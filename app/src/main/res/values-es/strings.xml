@@ -5498,4 +5498,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
     <string name="settings_search_section_pages">Páginas de ajustes</string>
     <string name="settings_search_section_rows">Opciones de ajustes</string>
+    <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
+    <string name="link_rules_title">Reglas de despacho de enlaces</string>
+    <string name="link_rules_reorder_title">%1$d seleccionados</string>
+    <string name="link_extraction_rules_title">Reglas de extracción de enlaces</string>
+    <string name="link_extraction_rules_subtitle">Expresiones regulares que encuentran enlaces en el texto, en orden</string>
+    <string name="link_dispatch_history_title">Historial de saltos</string>
 </resources>

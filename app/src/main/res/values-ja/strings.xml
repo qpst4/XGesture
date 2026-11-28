@@ -5486,4 +5486,10 @@
     <string name="settings_search_empty">一致する設定がありません</string>
     <string name="settings_search_section_pages">設定ページ</string>
     <string name="settings_search_section_rows">設定項目</string>
+    <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
+    <string name="link_rules_title">振り分けルール</string>
+    <string name="link_rules_reorder_title">%1$d 件選択中</string>
+    <string name="link_extraction_rules_title">リンク抽出ルール</string>
+    <string name="link_extraction_rules_subtitle">テキストからリンクを検出する正規表現（上から順に照合）</string>
+    <string name="link_dispatch_history_title">ジャンプ履歴</string>
 </resources>

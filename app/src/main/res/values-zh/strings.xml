@@ -5511,4 +5511,10 @@ adb 模式应返回 uid=2000。
     <string name="settings_search_empty">没有找到匹配的设置项</string>
     <string name="settings_search_section_pages">设置页面</string>
     <string name="settings_search_section_rows">设置项</string>
+    <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
+    <string name="link_rules_title">分发规则</string>
+    <string name="link_rules_reorder_title">已选 %1$d 项</string>
+    <string name="link_extraction_rules_title">链接提取规则</string>
+    <string name="link_extraction_rules_subtitle">从文本中找出链接的正则，按顺序匹配</string>
+    <string name="link_dispatch_history_title">跳转记录</string>
 </resources>

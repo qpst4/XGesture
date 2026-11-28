@@ -632,7 +632,10 @@ internal object SettingsSearchIndex {
             row(R.string.honeycomb_display_settings_entry)
         }
         page(R.string.icon_theme_title, MainBottomNavDestination.Extension, AppNavKey.IconThemeSettings)
+        page(R.string.link_dispatch_history_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchHistory, parent = AppNavKey.LinkDispatchSettings)
         page(R.string.link_dispatch_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchSettings)
+        page(R.string.link_extraction_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkExtractionRules, parent = AppNavKey.LinkRules)
+        page(R.string.link_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkRules, parent = AppNavKey.LinkDispatchSettings)
         page(R.string.macro_list_title, MainBottomNavDestination.Extension, AppNavKey.MacroList)
         page(R.string.page_scroll_prefs_title, MainBottomNavDestination.Extension, AppNavKey.PageScrollSettings) {
             row(R.string.page_scroll_speed_title)

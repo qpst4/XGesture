@@ -5518,4 +5518,10 @@
     <string name="settings_search_empty">Настройки не найдены</string>
     <string name="settings_search_section_pages">Страницы настроек</string>
     <string name="settings_search_section_rows">Пункты настроек</string>
+    <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
+    <string name="link_rules_title">Правила перенаправления ссылок</string>
+    <string name="link_rules_reorder_title">Выбрано: %1$d</string>
+    <string name="link_extraction_rules_title">Правила извлечения ссылок</string>
+    <string name="link_extraction_rules_subtitle">Регулярные выражения для поиска ссылок в тексте, по порядку</string>
+    <string name="link_dispatch_history_title">История переходов</string>
 </resources>

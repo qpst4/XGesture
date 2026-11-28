@@ -77,9 +77,6 @@ _FLOW_PAGES = (
 )
 # 标题是硬编码中文（i18n 迁移的遗留），没有 R.string 可用；补索引前得先把标题迁进资源。
 _HARDCODED_TITLE_PAGES = (
-    "LinkRules",
-    "LinkExtractionRules",
-    "LinkDispatchHistory",
     "FileShareEngineSettings",
 )
 # 调试/结果页，不是设置项。

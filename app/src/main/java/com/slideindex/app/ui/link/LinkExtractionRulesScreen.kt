@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,8 +115,8 @@ fun LinkExtractionRulesScreen(
     }
 
     SettingsLazyScreenScaffold(
-        title = "链接提取规则",
-        subtitle = "从文本中找出链接的正则，按顺序匹配",
+        title = stringResource(R.string.link_extraction_rules_title),
+        subtitle = stringResource(R.string.link_extraction_rules_subtitle),
         onBack = onBack,
         actions = {
             GlassIconButton(onClick = { showTestSheet = true }) {

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -294,7 +295,11 @@ fun LinkRulesScreen(
         )
     }
 
-    val pageTitle = if (isReorderMode) "已选 ${selectedIds.size}" else "分发规则"
+    val pageTitle = if (isReorderMode) {
+        stringResource(R.string.link_rules_reorder_title, selectedIds.size)
+    } else {
+        stringResource(R.string.link_rules_title)
+    }
 
     SettingsLazyScreenScaffoldWithExpandableSearch(
         title = pageTitle,

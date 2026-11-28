@@ -5490,4 +5490,10 @@
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
     <string name="settings_search_section_pages">صفحات الإعدادات</string>
     <string name="settings_search_section_rows">عناصر الإعدادات</string>
+    <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
+    <string name="link_rules_title">قواعد توجيه الروابط</string>
+    <string name="link_rules_reorder_title">تم تحديد %1$d</string>
+    <string name="link_extraction_rules_title">قواعد استخراج الروابط</string>
+    <string name="link_extraction_rules_subtitle">تعبيرات نمطية للعثور على الروابط في النص، تُطابَق بالترتيب</string>
+    <string name="link_dispatch_history_title">سجل الانتقالات</string>
 </resources>

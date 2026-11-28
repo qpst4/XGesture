@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.slideindex.app.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +92,7 @@ fun LinkDispatchHistoryScreen(
     val dateFormat = remember { SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault()) }
 
     SettingsScreenScaffold(
-        title = "跳转记录",
+        title = stringResource(R.string.link_dispatch_history_title),
         onBack = onBack,
         actions = {
             if (historyList.isNotEmpty()) {
