@@ -128,27 +128,29 @@ data class QuickWheelStyleSpec(
      */
     val columnCount: Int = QuickWheelLayoutEngine.DEFAULT_COLUMN_COUNT,
     /**
-     * 「容器底色全透明」**总开关**：应用图标 / 图库图片这类"用户提供的位图"的容器是否全透明。
+     * 位图图标（应用图标 / 图库图片 / 快捷方式 / 宏）的容器是否全透明。
      *
-     * - `false`（默认）：所有容器都有底板，观感统一（原行为）；
-     * - `true`：这些容器不铺任何底色，图标保持原样 —— 拟物风格图标包是异形 + 透明边角，
+     * - `false`（默认）：这些容器铺底板，观感统一（原行为）；
+     * - `true`：不铺任何底色，图标保持原样 —— 拟物风格图标包是异形 + 透明边角，
      *   铺方形底板会从轮廓外露出底色。
      *
-     * 总开关只管位图图标。内置图标是否跟着透明，由下面两个子开关**各自**决定
-     *（默认都关闭 = 与历史行为一致：内置图标始终铺底板）。
+     * ⚠️ 三个透明开关（本项 / [transparentBuiltinIcons] / [transparentTextIcons]）**互相独立**，
+     * 各自管一种图标来源，可任意组合。历史命名沿用至今，但它不再是"总开关"。
      */
     val transparentUserIcons: Boolean = false,
     /**
-     * 内置**矢量**图标（内置动作 / 图标库 / 字体图标）是否跟着透明。
+     * 内置**矢量**图标（内置动作 / 图标库 / 字体图标）是否透明。
      *
-     * ⚠️ 只有在 [transparentUserIcons] 为 `true` 时才生效；`false`（默认）= 始终铺底板
-     *（细线图标贴在花壁纸上会读不清，所以默认不开）。
+     * 与 [transparentUserIcons] **互不影响**，可以单独打开（例如位图铺底板、内置矢量透明）；
+     * `false`（默认）= 铺底板（细线图标贴在花壁纸上会读不清，所以默认不开）。
+     *
+     * ⚠️ 文字图标走 [transparentTextIcons]，不受本项控制。
      */
     val transparentBuiltinIcons: Boolean = false,
     /**
-     * **文字图标**是否跟着透明。
+     * **文字图标**是否透明。
      *
-     * ⚠️ 只有在 [transparentUserIcons] 为 `true` 时才生效；`false`（默认）= 始终铺底板。
+     * 与另两个开关**互不影响**；`false`（默认）= 铺底板。
      * 文字透明后建议配 [QuickWheelSlot.textColorArgb] 自定义颜色，否则浅色壁纸上会读不清。
      */
     val transparentTextIcons: Boolean = false,
