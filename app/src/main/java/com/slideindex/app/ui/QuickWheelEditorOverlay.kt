@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -172,6 +173,13 @@ fun QuickWheelEditorOverlay(
     var layoutGeneration by remember { mutableIntStateOf(0) }
     var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
     var trashBounds by remember { mutableStateOf(Rect.Zero) }
+    // 拖动开始那一刻的药丸组宽度，拖动全程用它参与「纵向选位」。
+    //
+    // ⚠️ 不能直接用药丸组的实时宽度：拖到「删除」上时药丸会变成 active（多出一个图标）而变宽，
+    // 而宽度又参与 [QuickWheelEditorChromePlacement] 的选位（更宽 = 横向压到更多容器 = 空档被切碎），
+    // 于是药丸整排跳到另一个位置 → 手指落空、active 取消 → 变窄 → 又跳回来 → 再次 active……
+    // 命中判定和它自己的几何互相喂养，表现就是"删除键疯狂闪动"。
+    var dragFrozenPillsWidth by remember { mutableFloatStateOf(0f) }
 
     // 与「轮盘预览」浮层、配置页常驻预览共用同一套屏幕尺寸与锚点，避免三处位置/尺寸对不上。
     val context = LocalContext.current
@@ -499,6 +507,7 @@ fun QuickWheelEditorOverlay(
                                             dragFinger = base
                                             dropTarget = DROP_NONE
                                             liveTarget = placed.index
+                                            dragFrozenPillsWidth = pillsSize.width.toFloat()
                                             // 长按满「长按时间」→ 立刻展开它的二级；
                                             // "到点前就先移动"（longPressed=false）只排序、不展开。
                                             if (longPressed) expandedPrimary = placed.index
@@ -602,6 +611,7 @@ fun QuickWheelEditorOverlay(
                                             dragFinger = base
                                             dropTarget = DROP_NONE
                                             liveTarget = placed.index
+                                            dragFrozenPillsWidth = pillsSize.width.toFloat()
                                         } else {
                                             draggingIndex = DROP_NONE
                                         }
@@ -711,8 +721,15 @@ fun QuickWheelEditorOverlay(
         val chromeVisibleHeightPx = (screenHeightPx - overlayOrigin.y).coerceAtLeast(1f)
         val pillsHeightPx = pillsSize.height.toFloat().takeIf { it > 0f }
             ?: (CHROME_PILL_FALLBACK_HEIGHT_DP * density)
-        val pillsWidthPx = pillsSize.width.toFloat().takeIf { it > 0f }
+        // 拖动期间用拖动开始时的宽度：药丸 active 会变宽，而宽度又参与纵向选位，
+        // 用实时宽度会让药丸在"命中 → 变宽 → 跳走 → 落空 → 缩回"之间反复震荡（见 dragFrozenPillsWidth）。
+        val measuredPillsWidthPx = pillsSize.width.toFloat().takeIf { it > 0f }
             ?: (CHROME_PILL_FALLBACK_WIDTH_DP * density)
+        val pillsWidthPx = if (draggingIndex != DROP_NONE && dragFrozenPillsWidth > 0f) {
+            dragFrozenPillsWidth
+        } else {
+            measuredPillsWidthPx
+        }
         val hintHeightPx = hintSize.height.toFloat().takeIf { it > 0f }
             ?: (CHROME_HINT_FALLBACK_HEIGHT_DP * density)
         val chromePlacement = remember(
