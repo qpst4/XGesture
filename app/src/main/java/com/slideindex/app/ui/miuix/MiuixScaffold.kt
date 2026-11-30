@@ -173,6 +173,8 @@ fun MiuixListScaffold(
     val resolvedListState = listState ?: rememberLazyListState()
     val resolvedScrollBehavior = scrollBehavior ?: MiuixScrollBehavior()
     val barBackdrop = rememberMiuixBlurBackdrop()
+    // 独立 Activity 的页面级 host 需要同一层做 page backdrop（弹窗玻璃采样）。
+    PublishPageBackdrop(barBackdrop)
     // 供顶栏内的玻璃组件（如 GlassSegmentedTabRow）决定 surfaceAlpha：内容滚到栏下才升起玻璃。
     val contentUnderBar = remember(resolvedListState) {
         derivedStateOf { resolvedListState.canScrollBackward }
@@ -265,6 +267,8 @@ fun MiuixSettingsScreenScaffold(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val barBackdrop = rememberMiuixBlurBackdrop(enabled = !overlayMode)
+    // 同上：把列表这层交给页面级 host。
+    PublishPageBackdrop(barBackdrop)
     val resolvedListState = listState ?: rememberLazyListState()
     // 供顶栏 bottomContent 里的玻璃组件（如 GlassSegmentedTabRow）决定 surfaceAlpha。
     val contentUnderBar = remember(resolvedListState) {

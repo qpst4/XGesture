@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import com.slideindex.app.ui.miuix.MiuixPageBackdropHost
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,13 +69,15 @@ class CornerGestureSlotPickTrampolineActivity : ComponentActivity() {
 
                 CompositionLocalProvider(LocalAppDependencies provides deps) {
                     com.slideindex.app.ui.miuix.theme.ModuleTheme(settings = appSettings) {
-                        CornerGestureSlotEditorHost(
-                            corner = corner,
-                            slotIndex = slotIndex,
-                            cornerTitle = getString(cornerTitleRes),
-                            onExit = { finishPicker() },
-                            settingsRepository = deps.settingsRepository
-                        )
+                        MiuixPageBackdropHost {
+                            CornerGestureSlotEditorHost(
+                                corner = corner,
+                                slotIndex = slotIndex,
+                                cornerTitle = getString(cornerTitleRes),
+                                onExit = { finishPicker() },
+                                settingsRepository = deps.settingsRepository
+                            )
+                        }
                     }
                 }
             }
