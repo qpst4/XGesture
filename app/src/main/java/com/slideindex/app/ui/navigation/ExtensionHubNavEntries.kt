@@ -66,6 +66,7 @@ import com.slideindex.app.ui.viewmodel.CloudBackupViewModel
 import com.slideindex.app.ui.viewmodel.CloudStorageSettingsViewModel
 import com.slideindex.app.ui.viewmodel.DiagnosticLogViewModel
 import com.slideindex.app.ui.viewmodel.ExtensionHubViewModel
+import com.slideindex.app.ui.viewmodel.NotificationHubViewModel
 import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 import com.slideindex.app.ui.viewmodel.HomeDetailSettingsViewModel
 import com.slideindex.app.ui.viewmodel.MultiTouchGestureViewModel
@@ -82,25 +83,26 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val permissions = ctx.collectPermissions()
         val viewModel: ExtensionHubViewModel = hiltViewModel()
         val hubSettings by viewModel.extensionHubSettings.collectAsStateWithLifecycle()
-        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val stashEntryCount by viewModel.stashEntryCount.collectAsStateWithLifecycle()
+        // 消息中心并入扩展后，这一屏直接复用消息页的统计口径（提醒开关 / 滤盒条数）。
+        val messageViewModel: NotificationHubViewModel = hiltViewModel()
+        val messageSettings by messageViewModel.messageReminderSettings.collectAsStateWithLifecycle()
+        val visibleHistoryCount by messageViewModel.visibleHistoryCount.collectAsStateWithLifecycle()
         ExtensionHubScreen(
             settings = hubSettings,
-            gestureActive = ctx.gestureActive(gestureSettings.serviceEnabled, permissions),
             stashEntryCount = stashEntryCount,
+            messageReminderEnabled = messageSettings.enabled &&
+                messageSettings.hasAnyStyleEnabled(),
+            messageReminderSettings = messageSettings,
+            notificationHistoryCount = visibleHistoryCount,
+            notificationListenerEnabled = permissions.notificationListenerEnabled,
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
-            onOpenActionCenter = { ctx.navigate(AppNavKey.ActionCenter) },
-            onOpenLayoutSettings = { ctx.navigate(AppNavKey.HomeLayout) },
-            onOpenQuickLauncher = { ctx.navigate(AppNavKey.QuickLauncher) },
-            onOpenQuickWheel = { ctx.navigate(AppNavKey.QuickWheelList) },
-            onOpenHoneycombLauncher = { ctx.navigate(AppNavKey.HoneycombLauncher) },
-            onOpenRingLauncher = { ctx.navigate(AppNavKey.RingLauncherSettings) },
-            onOpenHolographicLauncher = { ctx.navigate(AppNavKey.HolographicLauncherSettings) },
+            onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
+            onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
+            onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
             onOpenActivityShortcuts = { ctx.navigate(AppNavKey.ActivityShortcuts) },
             onOpenExternalInvocations = { ctx.navigate(AppNavKey.ExtensionExternalInvocations) },
-            onOpenShellCommands = { ctx.navigate(AppNavKey.ShellCommands) },
-            onOpenWidgetPanel = { ctx.navigate(AppNavKey.WidgetPanel) },
             onOpenStashClipboard = { ctx.navigate(AppNavKey.StashClipboard) },
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
@@ -183,8 +185,21 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.ActionCenter> {
+        val permissions = ctx.collectPermissions()
+        val viewModel: ExtensionHubViewModel = hiltViewModel()
+        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         ActionCenterScreen(
-            onBack = { ctx.navigateBack() },
+            gestureActive = ctx.gestureActive(gestureSettings.serviceEnabled, permissions),
+            bottomContentPadding = ctx.rootBottomContentPadding,
+            bottomNavReselectCount = ctx.bottomNavReselectCount,
+            onOpenLayoutSettings = { ctx.navigate(AppNavKey.HomeLayout) },
+            onOpenQuickLauncher = { ctx.navigate(AppNavKey.QuickLauncher) },
+            onOpenHoneycombLauncher = { ctx.navigate(AppNavKey.HoneycombLauncher) },
+            onOpenRingLauncher = { ctx.navigate(AppNavKey.RingLauncherSettings) },
+            onOpenHolographicLauncher = { ctx.navigate(AppNavKey.HolographicLauncherSettings) },
+            onOpenWidgetPanel = { ctx.navigate(AppNavKey.WidgetPanel) },
+            onOpenQuickWheel = { ctx.navigate(AppNavKey.QuickWheelList) },
+            onOpenShellCommands = { ctx.navigate(AppNavKey.ShellCommands) },
             onOpenActionDetail = { action ->
                 ctx.navigate(AppNavKey.ActionDetail(action.type.name))
             },

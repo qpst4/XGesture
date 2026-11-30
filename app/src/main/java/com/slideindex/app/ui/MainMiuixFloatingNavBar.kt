@@ -76,7 +76,7 @@ private fun mainFloatingNavIcon(destination: MainBottomNavDestination): ImageVec
     // 与设置页行首图标同一套 Material Symbols（wght=350）；「晃动」只有自绘线稿，保持原样。
     MainBottomNavDestination.Home -> materialSymbol("Home")
     MainBottomNavDestination.Shake -> ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
-    MainBottomNavDestination.Notification -> materialSymbol("Notifications")
+    MainBottomNavDestination.Library -> materialSymbol("Apps")
     MainBottomNavDestination.Extension -> materialSymbol("Widgets")
 }
 
@@ -87,6 +87,6 @@ private fun navSymbol(name: String): ImageVector =
 private fun mainFloatingNavLabel(destination: MainBottomNavDestination): String = when (destination) {
     MainBottomNavDestination.Home -> stringResource(R.string.main_nav_home)
     MainBottomNavDestination.Shake -> stringResource(R.string.main_nav_shake)
-    MainBottomNavDestination.Notification -> stringResource(R.string.main_nav_notification)
+    MainBottomNavDestination.Library -> stringResource(R.string.main_nav_library)
     MainBottomNavDestination.Extension -> stringResource(R.string.main_nav_extension)
 }

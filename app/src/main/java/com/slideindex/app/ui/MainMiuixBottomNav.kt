@@ -70,7 +70,7 @@ private fun mainLiquidGlassNavIcon(destination: MainBottomNavDestination): Image
     // 与悬浮栏、设置页行首图标同一套 Material Symbols（wght=350）；「晃动」只有自绘线稿，保持原样。
     MainBottomNavDestination.Home -> navSymbol("Home")
     MainBottomNavDestination.Shake -> ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
-    MainBottomNavDestination.Notification -> navSymbol("Notifications")
+    MainBottomNavDestination.Library -> navSymbol("Apps")
     MainBottomNavDestination.Extension -> navSymbol("Widgets")
 }
 
@@ -81,6 +81,6 @@ private fun navSymbol(name: String): ImageVector =
 private fun mainBottomNavLabel(destination: MainBottomNavDestination): String = when (destination) {
     MainBottomNavDestination.Home -> stringResource(R.string.main_nav_home)
     MainBottomNavDestination.Shake -> stringResource(R.string.main_nav_shake)
-    MainBottomNavDestination.Notification -> stringResource(R.string.main_nav_notification)
+    MainBottomNavDestination.Library -> stringResource(R.string.main_nav_library)
     MainBottomNavDestination.Extension -> stringResource(R.string.main_nav_extension)
 }

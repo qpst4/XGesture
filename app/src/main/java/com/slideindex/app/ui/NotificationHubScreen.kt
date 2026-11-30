@@ -6,41 +6,40 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.ui.miuix.MiuixHubScaffold
+import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 
+/**
+ * 消息中心：扩展 tab 下的二级页（原「消息」tab 的内容）。
+ *
+ * 从底栏一级页降为二级页后：顶栏带返回箭头，不再预留底栏留白、不再接收重按回顶计数。
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NotificationHubScreen(
     notificationListenerEnabled: Boolean,
     messageReminderEnabled: Boolean,
-    messageReminderSettings: com.slideindex.app.message.MessageSettings,
+    messageReminderSettings: MessageSettings,
     notificationHistoryCount: Int,
+    onBack: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
     onOpenMessageReminder: () -> Unit,
-    bottomContentPadding: Dp = 0.dp,
-    bottomNavReselectCount: Int = 0,
 ) {
     val listState = rememberLazyListState()
-    BottomNavReselectScrollEffect(
-        reselectCount = bottomNavReselectCount,
-        listState = listState,
-    )
 
     val messageReminderTitle = stringResource(R.string.message_reminder_title)
     val toolsTitle = stringResource(R.string.notification_hub_section_tools)
 
-    MiuixHubScaffold(
+    SettingsLazyScreenScaffold(
         title = stringResource(R.string.main_nav_notification),
         modifier = Modifier.fillMaxSize(),
+        onBack = onBack,
         listState = listState,
-        bottomContentPadding = bottomContentPadding,
     ) {
         settingsLazySmallTitle(key = "message_reminder_section", title = messageReminderTitle)
         groupedCardItems(

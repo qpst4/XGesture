@@ -143,13 +143,16 @@ fun MainNavHost(
     )
     var savedBottomNavTab by rememberSaveable {
         val initialTab = when {
+            // 消息中心已并入扩展 tab（二级页），深链先落扩展。
             initialIntentAction == MainActivity.ACTION_OPEN_NOTIFICATION_HISTORY -> {
-                MainBottomNavDestination.Notification.name
+                MainBottomNavDestination.Extension.name
             }
             initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER ||
-                initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS ||
-                initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true -> {
+                initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
                 MainBottomNavDestination.Extension.name
+            }
+            initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true -> {
+                MainBottomNavDestination.Library.name
             }
             else -> MainBottomNavDestination.Home.name
         }
@@ -160,19 +163,20 @@ fun MainNavHost(
 
     val shakeBackStack = rememberNavBackStack<AppNavKey>(AppNavKey.ShakeGestures)
 
-    val notificationInitial = if (initialIntentAction == MainActivity.ACTION_OPEN_NOTIFICATION_HISTORY) {
-        arrayOf(AppNavKey.NotificationHub, AppNavKey.NotificationHistory)
-    } else {
-        arrayOf(AppNavKey.NotificationHub)
-    }
-    val notificationBackStack = rememberNavBackStack<AppNavKey>(*notificationInitial)
-
     val deepLinkedAction = actionDetailTypeFromRoute(initialNavRoute)
+    // 库 tab 的根是内置动作目录；动作深链直接压在它上面，返回即回目录。
+    val libraryInitial = if (deepLinkedAction != null) {
+        arrayOf(AppNavKey.ActionCenter, AppNavKey.ActionDetail(deepLinkedAction.name))
+    } else {
+        arrayOf(AppNavKey.ActionCenter)
+    }
+    val libraryBackStack = rememberNavBackStack<AppNavKey>(*libraryInitial)
+
     val extensionInitial = when {
-        deepLinkedAction != null -> arrayOf(
+        initialIntentAction == MainActivity.ACTION_OPEN_NOTIFICATION_HISTORY -> arrayOf(
             AppNavKey.ExtensionHub,
-            AppNavKey.ActionCenter,
-            AppNavKey.ActionDetail(deepLinkedAction.name),
+            AppNavKey.NotificationHub,
+            AppNavKey.NotificationHistory,
         )
         initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
             arrayOf(AppNavKey.ExtensionHub, AppNavKey.ExtensionFreezer, AppNavKey.ExtensionFreezerApps)
@@ -187,11 +191,19 @@ fun MainNavHost(
     val backStacks = mapOf(
         MainBottomNavDestination.Home to homeBackStack,
         MainBottomNavDestination.Shake to shakeBackStack,
-        MainBottomNavDestination.Notification to notificationBackStack,
+        MainBottomNavDestination.Library to libraryBackStack,
         MainBottomNavDestination.Extension to extensionBackStack,
     )
     var deferredTabSelection by remember { mutableStateOf<MainBottomNavDestination?>(null) }
-    val currentTab = MainBottomNavDestination.valueOf(savedBottomNavTab)
+    // 旧版本把这格存成 Notification（消息 tab）；升级后按库恢复，不让 valueOf 直接抛。
+    val currentTab = runCatching { MainBottomNavDestination.valueOf(savedBottomNavTab) }
+        .getOrElse {
+            if (savedBottomNavTab == "Notification") {
+                MainBottomNavDestination.Library
+            } else {
+                MainBottomNavDestination.Home
+            }
+        }
     val bottomNavSelectedTab = deferredTabSelection ?: currentTab
     val activeBackStack = backStacks[currentTab]!!
     var bottomNavReselectCounts by remember {
@@ -298,17 +310,16 @@ fun MainNavHost(
 
     SideEffect {
         if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true) {
-            val extensionTab = MainBottomNavDestination.Extension.name
-            if (savedBottomNavTab != extensionTab) {
-                savedBottomNavTab = extensionTab
+            val libraryTab = MainBottomNavDestination.Library.name
+            if (savedBottomNavTab != libraryTab) {
+                savedBottomNavTab = libraryTab
             }
             if (deepLinkedAction != null) {
                 val target = AppNavKey.ActionDetail(deepLinkedAction.name)
-                if (extensionBackStack.lastOrNull() != target) {
-                    extensionBackStack.clear()
-                    extensionBackStack.add(AppNavKey.ExtensionHub)
-                    extensionBackStack.add(AppNavKey.ActionCenter)
-                    extensionBackStack.add(target)
+                if (libraryBackStack.lastOrNull() != target) {
+                    libraryBackStack.clear()
+                    libraryBackStack.add(AppNavKey.ActionCenter)
+                    libraryBackStack.add(target)
                 }
             }
             onNavRouteConsumed()
@@ -345,11 +356,13 @@ fun MainNavHost(
 
     LaunchedEffect(initialIntentAction, initialNavRoute) {
         if (initialIntentAction == MainActivity.ACTION_OPEN_NOTIFICATION_HISTORY) {
-            savedBottomNavTab = MainBottomNavDestination.Notification.name
-            if (notificationBackStack.lastOrNull() != AppNavKey.NotificationHistory) {
-                notificationBackStack.clear()
-                notificationBackStack.add(AppNavKey.NotificationHub)
-                notificationBackStack.add(AppNavKey.NotificationHistory)
+            // 消息中心现在是扩展 tab 下的二级页：栈底必须是 ExtensionHub，返回才有落点。
+            savedBottomNavTab = MainBottomNavDestination.Extension.name
+            if (extensionBackStack.lastOrNull() != AppNavKey.NotificationHistory) {
+                extensionBackStack.clear()
+                extensionBackStack.add(AppNavKey.ExtensionHub)
+                extensionBackStack.add(AppNavKey.NotificationHub)
+                extensionBackStack.add(AppNavKey.NotificationHistory)
             }
         }
     }
@@ -948,11 +961,18 @@ private fun NavEntryBuilder.registerMainTabNavEntries(
             floatingPointerNavEntries(ctx)
         }
         MainBottomNavDestination.Shake -> shakeNavEntries(ctx)
-        MainBottomNavDestination.Notification -> notificationNavEntries(ctx)
+        // 库根页（内置动作）的详情页能跳进几乎所有配置页，注册沿用扩展 tab 那份超集，
+        // 否则「打开配置」会点到本 tab 没注册的路由。
+        MainBottomNavDestination.Library -> {
+            extensionNavEntries(ctx)
+            macroNavEntries(ctx)
+            pageScrollNavEntries(ctx)
+        }
         MainBottomNavDestination.Extension -> {
             extensionNavEntries(ctx)
             macroNavEntries(ctx)
             pageScrollNavEntries(ctx)
+            notificationNavEntries(ctx)
         }
     }
 }

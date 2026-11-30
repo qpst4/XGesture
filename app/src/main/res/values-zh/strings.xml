@@ -4,6 +4,7 @@
     <string name="main_nav_home">首页</string>
     <string name="main_nav_shake">晃动</string>
     <string name="main_nav_notification">消息</string>
+    <string name="main_nav_library">库</string>
     <string name="main_nav_extension">扩展</string>
     <string name="extension_section_launch_panel">启动与面板</string>
     <string name="extension_section_shortcuts">快捷操作</string>

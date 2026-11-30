@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,36 +35,68 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
+import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixListScaffold
+import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
-import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
+import com.slideindex.app.ui.settings.components.SettingGrid2Row
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
-import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
-import com.slideindex.app.ui.miuix.LocalMiuixContentUnderBar
-import top.yukonga.miuix.kmp.glass.GlassTabRow
-import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 内置动作浏览页：按动作类型全量列出，分类分段 + 特殊入口角标 + 筛选。 */
+/**
+ * 库页（底栏第三格）：启动与面板 8 项置顶 + 内置动作目录。
+ *
+ * 它是 **tab 根页**，所以用 [MiuixListScaffold] 而不是带返回箭头的设置页骨架：
+ * 无返回按钮、预留底栏留白、重按 tab 回顶。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ActionCenterScreen(
-    onBack: () -> Unit,
+    gestureActive: Boolean,
+    bottomContentPadding: Dp = 0.dp,
+    bottomNavReselectCount: Int = 0,
+    onOpenLayoutSettings: () -> Unit,
+    onOpenQuickLauncher: () -> Unit,
+    onOpenHoneycombLauncher: () -> Unit,
+    onOpenRingLauncher: () -> Unit,
+    onOpenHolographicLauncher: () -> Unit,
+    onOpenWidgetPanel: () -> Unit,
+    onOpenQuickWheel: () -> Unit,
+    onOpenShellCommands: () -> Unit,
     onOpenActionDetail: (GestureAction) -> Unit,
 ) {
     val context = LocalContext.current
     var filter by rememberSaveable { mutableStateOf(ActionCenterFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    BottomNavReselectScrollEffect(
+        reselectCount = bottomNavReselectCount,
+        listState = listState,
+    )
+
     val entries = ActionCenterCatalog.entries
+    val searching = searchQuery.isNotBlank()
     val filtered = remember(entries, filter, searchQuery, context) {
         val byFilter = entries.filter { ActionCenterCatalog.matches(it, filter) }
         val q = searchQuery.trim()
@@ -80,20 +116,124 @@ fun ActionCenterScreen(
     // content 是 LazyListScope（非组合作用域），标题必须提前取好。
     val sectionTitles = ActionCenterSection.entries.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
+    val actionSectionTitle = stringResource(R.string.extension_action_center_title)
+    // 列数：手机 4 列；宽屏自适应（与 miuix 示例的 80dp 单格同口径），不改共享的 ACTION_GRID_COLUMNS。
+    val gridColumns = with(LocalConfiguration.current) {
+        ((screenWidthDp - 24) / 80).coerceIn(ACTION_GRID_COLUMNS, 8)
+    }
 
-    SettingsLazyScreenScaffoldWithExpandableSearch(
-        title = stringResource(R.string.extension_action_center_title),
-        pageHint = stringResource(R.string.extension_action_center_subtitle),
-        searchQuery = searchQuery,
-        onSearchQueryChange = { searchQuery = it },
-        onBack = onBack,
-        extraBottomContent = {
-            ActionCenterFilterRow(
-                selected = filter,
-                onSelect = { filter = it },
+    val searchBackState = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = searchBackState,
+        isBackEnabled = searchExpanded,
+        onBackCompleted = {
+            if (searchQuery.isNotBlank()) searchQuery = "" else searchExpanded = false
+        },
+    )
+
+    MiuixListScaffold(
+        title = stringResource(R.string.main_nav_library),
+        modifier = Modifier.fillMaxSize(),
+        actions = {
+            MiuixExpandableSearchIconAction(
+                expanded = searchExpanded,
+                query = searchQuery,
+                onExpandedChange = {
+                    searchExpanded = it
+                    if (!it) searchQuery = ""
+                },
+                onQueryChange = { searchQuery = it },
             )
         },
+        bottomContent = {
+            MiuixExpandableSearchBottomContent(
+                searchExpanded = searchExpanded,
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                focusRequester = searchFocusRequester,
+            )
+        },
+        listState = listState,
+        bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
+        if (!searching) {
+            // 第一段：启动与面板。不带段标题——它是这一页的主索引，标题只会让它看起来像二级区块。
+            groupedCardItems(
+                keyPrefix = "library_panels",
+                items = buildList {
+                    add(
+                        settingsCardScopeItem("library-grid-index-quick") {
+                            SettingGrid2Row(
+                                leftIcon = { label -> Icon(HubLeadingIcons.layoutSettings(true), contentDescription = label) },
+                                leftTitle = stringResource(R.string.layout_settings_entry_title),
+                                leftEnabled = gestureActive,
+                                onLeftClick = onOpenLayoutSettings,
+                                rightIcon = { label -> Icon(HubLeadingIcons.quickLauncher(true), contentDescription = label) },
+                                rightTitle = stringResource(R.string.quick_launcher_editor_title),
+                                rightEnabled = gestureActive,
+                                onRightClick = onOpenQuickLauncher,
+                            )
+                        }
+                    )
+                    add(
+                        settingsCardScopeItem("library-grid-honeycomb-ring") {
+                            SettingGrid2Row(
+                                leftIcon = { label -> Icon(HubLeadingIcons.honeycombLauncher(true), contentDescription = label) },
+                                leftTitle = stringResource(R.string.honeycomb_launcher_editor_title),
+                                leftEnabled = gestureActive,
+                                onLeftClick = onOpenHoneycombLauncher,
+                                rightIcon = { label -> Icon(HubLeadingIcons.ringLauncher(true), contentDescription = label) },
+                                rightTitle = stringResource(R.string.fv_ring_launcher_entry_title),
+                                rightEnabled = gestureActive,
+                                onRightClick = onOpenRingLauncher,
+                            )
+                        }
+                    )
+                    add(
+                        settingsCardScopeItem("library-grid-holo-widget") {
+                            SettingGrid2Row(
+                                leftIcon = { label -> Icon(HubLeadingIcons.holographicLauncher(true), contentDescription = label) },
+                                leftTitle = stringResource(R.string.holographic_launcher_entry_title),
+                                leftEnabled = gestureActive,
+                                onLeftClick = onOpenHolographicLauncher,
+                                rightIcon = { label -> Icon(HubLeadingIcons.widgetPanel(true), contentDescription = label) },
+                                rightTitle = stringResource(R.string.widget_panel_settings_title),
+                                rightEnabled = gestureActive,
+                                onRightClick = onOpenWidgetPanel,
+                            )
+                        }
+                    )
+                    add(
+                        settingsCardScopeItem("library-grid-wheel-shell") {
+                            SettingGrid2Row(
+                                leftIcon = { label ->
+                                    Icon(
+                                        gestureActionTypeOutlinedIcon(GestureActionType.QUICK_WHEEL),
+                                        contentDescription = label,
+                                    )
+                                },
+                                leftTitle = stringResource(R.string.extension_quick_wheel_entry_title),
+                                onLeftClick = onOpenQuickWheel,
+                                rightIcon = { label -> Icon(HubLeadingIcons.shellCommand(true), contentDescription = label) },
+                                rightTitle = stringResource(R.string.shell_panel_entry_title),
+                                onRightClick = onOpenShellCommands,
+                            )
+                        }
+                    )
+                },
+            )
+
+            settingsLazySmallTitle(
+                key = "library_actions_section",
+                title = actionSectionTitle,
+            )
+            item(key = "library-action-filter") {
+                ActionCenterFilterRow(
+                    selected = filter,
+                    onSelect = { filter = it },
+                )
+            }
+        }
         sections.forEach { (section, items) ->
             settingsLazySmallTitle(
                 key = "action-center-section-${section.name}",
@@ -102,6 +242,7 @@ fun ActionCenterScreen(
             actionCenterRows(
                 keyPrefix = "action-center-${section.name}",
                 entries = items,
+                columns = gridColumns,
                 onOpen = onOpenActionDetail,
             )
         }
@@ -111,7 +252,7 @@ fun ActionCenterScreen(
                     text = emptyText,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp),
                 )
             }
         }
@@ -123,41 +264,19 @@ private fun ActionCenterFilterRow(
     selected: ActionCenterFilter,
     onSelect: (ActionCenterFilter) -> Unit,
 ) {
-    val tabs = ActionCenterFilter.entries.map { stringResource(it.labelRes) }
-    // 与通知滤盒同源：内容滚到栏下才升起玻璃；无背板（浮层窗口）时退回实色 pills。
-    val backdrop = LocalMiuixScreenBackdrop.current ?: LocalMiuixPageBackdrop.current
-    if (backdrop != null) {
-        // 静息态：未选中是灰色胶囊；内容滚到栏下（材质升起）才交给玻璃（miuix neutralColors 的设计意图）。
-        val contentUnderBar = LocalMiuixContentUnderBar.current.value
-        GlassTabRow(
-            tabs = tabs,
-            selectedIndex = ActionCenterFilter.entries.indexOf(selected).coerceAtLeast(0),
-            onSelect = { index -> ActionCenterFilter.entries.getOrNull(index)?.let(onSelect) },
-            backdrop = backdrop,
-            surfaceAlpha = if (contentUnderBar) 1f else 0f,
-            height = GlassTabRowDefaults.Height,
-            // 选中态用主题蓝（同开关），静息态未选中仍是灰色胶囊：取中性套的静息灰 + 换掉选中色。
-            colors = GlassTabRowDefaults.neutralColors().copy(
-                selectedContainerColor = MiuixTheme.colorScheme.primary,
-                selectedContentColor = androidx.compose.ui.graphics.Color.White,
-            ),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        )
-    } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ActionCenterFilter.entries.forEach { filter ->
-                ActionCenterFilterPill(
-                    label = stringResource(filter.labelRes),
-                    selected = filter == selected,
-                    onClick = { onSelect(filter) },
-                )
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ActionCenterFilter.entries.forEach { filter ->
+            ActionCenterFilterPill(
+                label = stringResource(filter.labelRes),
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+            )
         }
     }
 }
@@ -213,14 +332,15 @@ private fun ActionCenterFilterPill(
 private fun LazyListScope.actionCenterRows(
     keyPrefix: String,
     entries: List<BuiltInActionEntry>,
+    columns: Int,
     onOpen: (GestureAction) -> Unit,
 ) {
-    entries.chunked(ACTION_GRID_COLUMNS).forEachIndexed { rowIndex, rowEntries ->
+    entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->
         item(key = "$keyPrefix-row-$rowIndex") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 rowEntries.forEach { entry ->
@@ -230,7 +350,7 @@ private fun LazyListScope.actionCenterRows(
                         onClick = { onOpen(entry.sample) },
                     )
                 }
-                repeat(ACTION_GRID_COLUMNS - rowEntries.size) {
+                repeat(columns - rowEntries.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }

@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.settings.ExtensionHubSettings
 import com.slideindex.app.settings.macro.ui.MacroEntryCard
 import com.slideindex.app.ui.miuix.MiuixHubScaffold
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.settings.components.SettingGrid2Row
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.settingsCardItem
@@ -35,21 +35,18 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 @Composable
 fun ExtensionHubScreen(
     settings: ExtensionHubSettings,
-    gestureActive: Boolean,
     stashEntryCount: Int,
+    messageReminderEnabled: Boolean,
+    messageReminderSettings: MessageSettings,
+    notificationHistoryCount: Int,
+    notificationListenerEnabled: Boolean,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
-    onOpenActionCenter: () -> Unit,
-    onOpenLayoutSettings: () -> Unit,
-    onOpenQuickLauncher: () -> Unit,
-    onOpenQuickWheel: () -> Unit,
-    onOpenHoneycombLauncher: () -> Unit,
-    onOpenRingLauncher: () -> Unit,
-    onOpenHolographicLauncher: () -> Unit,
+    onOpenMessageReminder: () -> Unit,
+    onOpenNotificationHistory: () -> Unit,
+    onOpenOtpHub: () -> Unit,
     onOpenActivityShortcuts: () -> Unit,
     onOpenExternalInvocations: () -> Unit,
-    onOpenShellCommands: () -> Unit,
-    onOpenWidgetPanel: () -> Unit,
     onOpenStashClipboard: () -> Unit,
     onOpenDragDropFlow: () -> Unit = {},
     onOpenShareSheet: () -> Unit = {},
@@ -72,7 +69,7 @@ fun ExtensionHubScreen(
     )
 
     val actionsTitle = stringResource(R.string.extension_section_actions)
-    val launchPanelTitle = stringResource(R.string.extension_section_launch_panel)
+    val messagesTitle = stringResource(R.string.main_nav_notification)
     val toolsTitle = stringResource(R.string.extension_section_tools)
     val shortcutsTitle = stringResource(R.string.extension_section_shortcuts)
     val maintenanceTitle = stringResource(R.string.extension_section_maintenance)
@@ -91,16 +88,8 @@ fun ExtensionHubScreen(
             keyPrefix = "extension_actions",
             items = buildList {
                 add(
-                    settingsCardItem("action-center-and-shortcuts") {
+                    settingsCardItem("shortcuts-and-tests") {
                         val card = settingsCardItems(settings.activityShortcutCount) {
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    Icon(ThinActionIcons.ActionCenter, contentDescription = label)
-                                },
-                                title = stringResource(R.string.extension_action_center_title),
-                                subtitle = stringResource(R.string.extension_action_center_subtitle),
-                                onClick = onOpenActionCenter,
-                            )
                             ActivityShortcutEntryCard(
                                 shortcutCount = settings.activityShortcutCount,
                                 outlinedLeadingIcons = true,
@@ -125,72 +114,37 @@ fun ExtensionHubScreen(
         )
 
         settingsLazySmallTitle(
-            key = "launch_panel_section",
-            title = launchPanelTitle
+            key = "messages_section",
+            title = messagesTitle
         )
         groupedCardItems(
-            keyPrefix = "extension_launch_panel",
+            keyPrefix = "extension_messages",
             items = buildList {
-                // 行 1：应用索引 & 快速启动器 (Bento 网格)
                 add(
-                    settingsCardScopeItem("grid-index-quick") {
-                        SettingGrid2Row(
-                            leftIcon = { label -> Icon(HubLeadingIcons.layoutSettings(true), contentDescription = label) },
-                            leftTitle = stringResource(R.string.layout_settings_entry_title),
-                            leftEnabled = gestureActive,
-                            onLeftClick = onOpenLayoutSettings,
-                            rightIcon = { label -> Icon(HubLeadingIcons.quickLauncher(true), contentDescription = label) },
-                            rightTitle = stringResource(R.string.quick_launcher_editor_title),
-                            rightEnabled = gestureActive,
-                            onRightClick = onOpenQuickLauncher,
+                    settingsCardScopeItem("message-reminder") {
+                        MessageReminderEntryCard(
+                            enabled = messageReminderEnabled,
+                            settings = messageReminderSettings,
+                            outlinedLeadingIcons = true,
+                            onClick = onOpenMessageReminder,
                         )
                     }
                 )
-                // 行 2：蜂窝启动器 & 圆环启动器 (Bento 网格)
                 add(
-                    settingsCardScopeItem("grid-honeycomb-ring") {
-                        SettingGrid2Row(
-                            leftIcon = { label -> Icon(HubLeadingIcons.honeycombLauncher(true), contentDescription = label) },
-                            leftTitle = stringResource(R.string.honeycomb_launcher_editor_title),
-                            leftEnabled = gestureActive,
-                            onLeftClick = onOpenHoneycombLauncher,
-                            rightIcon = { label -> Icon(HubLeadingIcons.ringLauncher(true), contentDescription = label) },
-                            rightTitle = stringResource(R.string.fv_ring_launcher_entry_title),
-                            rightEnabled = gestureActive,
-                            onRightClick = onOpenRingLauncher,
+                    settingsCardScopeItem("notification-history") {
+                        NotificationHistoryEntryCard(
+                            itemCount = notificationHistoryCount,
+                            listenerEnabled = notificationListenerEnabled,
+                            outlinedLeadingIcons = true,
+                            onClick = onOpenNotificationHistory,
                         )
                     }
                 )
-                // 行 3：全息启动器 & 小组件面板 (Bento 网格)
                 add(
-                    settingsCardScopeItem("grid-holo-widget") {
-                        SettingGrid2Row(
-                            leftIcon = { label -> Icon(HubLeadingIcons.holographicLauncher(true), contentDescription = label) },
-                            leftTitle = stringResource(R.string.holographic_launcher_entry_title),
-                            leftEnabled = gestureActive,
-                            onLeftClick = onOpenHolographicLauncher,
-                            rightIcon = { label -> Icon(HubLeadingIcons.widgetPanel(true), contentDescription = label) },
-                            rightTitle = stringResource(R.string.widget_panel_settings_title),
-                            rightEnabled = gestureActive,
-                            onRightClick = onOpenWidgetPanel,
-                        )
-                    }
-                )
-                // 行 4：快捷轮盘 & Shell 命令面板（两者都是手势唤出的面板，并成一行）
-                add(
-                    settingsCardScopeItem("grid-wheel-shell") {
-                        SettingGrid2Row(
-                            leftIcon = { label ->
-                                Icon(
-                                    gestureActionTypeOutlinedIcon(GestureActionType.QUICK_WHEEL),
-                                    contentDescription = label,
-                                )
-                            },
-                            leftTitle = stringResource(R.string.extension_quick_wheel_entry_title),
-                            onLeftClick = onOpenQuickWheel,
-                            rightIcon = { label -> Icon(HubLeadingIcons.shellCommand(true), contentDescription = label) },
-                            rightTitle = stringResource(R.string.shell_panel_entry_title),
-                            onRightClick = onOpenShellCommands,
+                    settingsCardScopeItem("otp-hub") {
+                        OtpHubEntryCard(
+                            outlinedLeadingIcons = true,
+                            onClick = onOpenOtpHub,
                         )
                     }
                 )

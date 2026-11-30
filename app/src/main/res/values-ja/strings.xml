@@ -14,6 +14,7 @@
     <string name="main_nav_home">ホーム</string>
     <string name="main_nav_shake">シェイク</string>
     <string name="main_nav_notification">メッセージ</string>
+    <string name="main_nav_library">ライブラリ</string>
     <string name="main_nav_extension">拡張機能</string>
     <string name="extension_section_launch_panel">ランチャーとパネル</string>
     <string name="extension_section_shortcuts">ショートカットとアクション</string>

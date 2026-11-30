@@ -66,11 +66,10 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
                 messageSettings.hasAnyStyleEnabled(),
             messageReminderSettings = messageSettings,
             notificationHistoryCount = visibleHistoryCount,
+            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
             onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
             onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
             onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
-            bottomContentPadding = ctx.rootBottomContentPadding,
-            bottomNavReselectCount = ctx.bottomNavReselectCount,
         )
     }
 

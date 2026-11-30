@@ -785,7 +785,7 @@ enum class FloatingPointerRadialActionTarget {
 fun AppNavKey.isRootDestination(): Boolean = when (this) {
     AppNavKey.HomeMain,
     AppNavKey.ShakeGestures,
-    AppNavKey.NotificationHub,
+    AppNavKey.ActionCenter,
     AppNavKey.ExtensionHub,
     -> true
     else -> false
@@ -793,15 +793,17 @@ fun AppNavKey.isRootDestination(): Boolean = when (this) {
 
 fun AppNavKey.toBottomNavDestination(): MainBottomNavDestination = when (this) {
     AppNavKey.ShakeGestures -> MainBottomNavDestination.Shake
-    AppNavKey.NotificationHub -> MainBottomNavDestination.Notification
-    AppNavKey.ExtensionHub -> MainBottomNavDestination.Extension
+    AppNavKey.ActionCenter -> MainBottomNavDestination.Library
+    AppNavKey.ExtensionHub,
+    AppNavKey.NotificationHub,
+    -> MainBottomNavDestination.Extension
     else -> MainBottomNavDestination.Home
 }
 
 fun MainBottomNavDestination.toRootNavKey(): AppNavKey = when (this) {
     MainBottomNavDestination.Home -> AppNavKey.HomeMain
     MainBottomNavDestination.Shake -> AppNavKey.ShakeGestures
-    MainBottomNavDestination.Notification -> AppNavKey.NotificationHub
+    MainBottomNavDestination.Library -> AppNavKey.ActionCenter
     MainBottomNavDestination.Extension -> AppNavKey.ExtensionHub
 }
 

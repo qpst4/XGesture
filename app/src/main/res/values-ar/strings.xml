@@ -14,6 +14,7 @@
     <string name="main_nav_home">الرئيسية</string>
     <string name="main_nav_shake">الهز</string>
     <string name="main_nav_notification">الرسائل</string>
+    <string name="main_nav_library">مكتبة</string>
     <string name="main_nav_extension">الإضافات</string>
     <string name="extension_section_launch_panel">التشغيل واللوحات</string>
     <string name="extension_section_shortcuts">إجراءات الاختصارات</string>

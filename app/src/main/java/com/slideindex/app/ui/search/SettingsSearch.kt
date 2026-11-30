@@ -99,7 +99,7 @@ internal fun buildSettingsSearchItems(resources: Resources): List<SettingsSearch
 private fun settingsSearchTabLabel(tab: MainBottomNavDestination): Int = when (tab) {
     MainBottomNavDestination.Home -> R.string.main_nav_home
     MainBottomNavDestination.Shake -> R.string.main_nav_shake
-    MainBottomNavDestination.Notification -> R.string.main_nav_notification
+    MainBottomNavDestination.Library -> R.string.main_nav_library
     MainBottomNavDestination.Extension -> R.string.main_nav_extension
 }
 

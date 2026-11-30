@@ -17,7 +17,7 @@ fun cdBottomNavHome(): String = stringResource(R.string.main_nav_home)
 fun cdBottomNavShake(): String = stringResource(R.string.main_nav_shake)
 
 @Composable
-fun cdBottomNavNotification(): String = stringResource(R.string.main_nav_notification)
+fun cdBottomNavLibrary(): String = stringResource(R.string.main_nav_library)
 
 @Composable
 fun cdBottomNavExtension(): String = stringResource(R.string.main_nav_extension)

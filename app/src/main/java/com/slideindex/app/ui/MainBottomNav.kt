@@ -83,7 +83,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import com.slideindex.app.ui.a11y.cdBottomNavExtension
 import com.slideindex.app.ui.a11y.cdBottomNavHome
-import com.slideindex.app.ui.a11y.cdBottomNavNotification
+import com.slideindex.app.ui.a11y.cdBottomNavLibrary
 import com.slideindex.app.ui.a11y.cdBottomNavShake
 import kotlin.math.min
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -91,7 +91,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 enum class MainBottomNavDestination {
     Home,
     Shake,
-    Notification,
+    /** 「库」：内置动作目录 + 启动与面板（原「消息」格；消息已并入扩展）。 */
+    Library,
     Extension,
 }
 
@@ -458,7 +459,7 @@ fun FloatingBottomNavBar(
                     label = stringResource(R.string.main_nav_shake),
                 )
                 FloatingBottomNavItem(
-                    selected = selected == MainBottomNavDestination.Notification,
+                    selected = selected == MainBottomNavDestination.Library,
                     showLabel = showLabels,
                     onPressedChange = { isPressed ->
                         pressedIndex = when {
@@ -469,16 +470,16 @@ fun FloatingBottomNavBar(
                     },
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onDestinationSelected(MainBottomNavDestination.Notification)
+                        onDestinationSelected(MainBottomNavDestination.Library)
                     },
                     icon = { isSelected ->
                         Icon(
-                            imageVector = if (isSelected) classicNavFilledSymbol("Notifications") else classicNavSymbol("Notifications"),
-                            contentDescription = cdBottomNavNotification(),
+                            imageVector = if (isSelected) classicNavFilledSymbol("Apps") else classicNavSymbol("Apps"),
+                            contentDescription = cdBottomNavLibrary(),
                             modifier = Modifier.size(MainBottomNavIconSize),
                         )
                     },
-                    label = stringResource(R.string.main_nav_notification),
+                    label = stringResource(R.string.main_nav_library),
                 )
                 FloatingBottomNavItem(
                     selected = selected == MainBottomNavDestination.Extension,
@@ -638,7 +639,7 @@ fun FloatingSideNavRail(
                 label = stringResource(R.string.main_nav_shake),
             )
             FloatingSideNavItem(
-                selected = selected == MainBottomNavDestination.Notification,
+                selected = selected == MainBottomNavDestination.Library,
                 showLabel = showLabels,
                 onPressedChange = { isPressed ->
                     pressedIndex = when {
@@ -649,16 +650,16 @@ fun FloatingSideNavRail(
                 },
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    onDestinationSelected(MainBottomNavDestination.Notification)
+                    onDestinationSelected(MainBottomNavDestination.Library)
                 },
                 icon = { isSelected ->
                     Icon(
-                        imageVector = if (isSelected) classicNavFilledSymbol("Notifications") else classicNavSymbol("Notifications"),
-                        contentDescription = cdBottomNavNotification(),
+                        imageVector = if (isSelected) classicNavFilledSymbol("Apps") else classicNavSymbol("Apps"),
+                        contentDescription = cdBottomNavLibrary(),
                         modifier = Modifier.size(MainBottomNavIconSize),
                     )
                 },
-                label = stringResource(R.string.main_nav_notification),
+                label = stringResource(R.string.main_nav_library),
             )
             FloatingSideNavItem(
                 selected = selected == MainBottomNavDestination.Extension,
@@ -815,6 +816,11 @@ private fun RowScope.FloatingBottomNavItem(
 private fun classicNavSymbol(name: String): ImageVector =
     requireNotNull(MaterialSymbolVectors.get(name)) { "unknown Material Symbol: $name" }
 
-/** 选中态使用同一套 Material Symbols 的 FILL=1 变体，避免切换时换几何。 */
+/**
+ * 选中态使用同一套 Material Symbols 的 FILL=1 变体，避免切换时换几何。
+ *
+ * 没有单独 FILL=1 字形的图标（如「库」用的 `Apps`：本身是点阵，两个字重几何一致）回落描边版，
+ * 不去为它单独维护一份 path。
+ */
 private fun classicNavFilledSymbol(name: String): ImageVector =
-    requireNotNull(MaterialSymbolVectors.getFilled(name)) { "unknown filled Material Symbol: $name" }
+    MaterialSymbolVectors.getFilled(name) ?: classicNavSymbol(name)

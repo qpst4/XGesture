@@ -24,32 +24,6 @@ fun FloatingPointerEdgeSide.toNavSide(): String = name
 fun String.toFloatingPointerEdgeSide(): FloatingPointerEdgeSide =
     runCatching { FloatingPointerEdgeSide.valueOf(this) }.getOrDefault(FloatingPointerEdgeSide.TOP)
 
-fun AppNavKey.isNotificationBranch(): Boolean = when (this) {
-    AppNavKey.NotificationHub,
-    AppNavKey.NotificationHistory,
-    AppNavKey.NotificationFilterRules,
-    is AppNavKey.NotificationFilterRuleEditor,
-    AppNavKey.NotificationFilterSettings,
-    AppNavKey.MessageReminder,
-    AppNavKey.MessageReminderUnlockRules,
-    AppNavKey.MessageReminderAllowedApps,
-    is AppNavKey.MessageReminderAppFilterEdit,
-    is AppNavKey.MessageReminderGestureActionPick,
-    AppNavKey.MessageReminderDndApps,
-    is AppNavKey.MessageStyleDetail,
-    AppNavKey.MessageStyleSideBubbleCount,
-    AppNavKey.OtpHub,
-    AppNavKey.OtpExtraction,
-    AppNavKey.OtpAutoFill,
-    AppNavKey.OtpRules,
-    AppNavKey.OtpRecords,
-    AppNavKey.OtpSmsBlacklist,
-    AppNavKey.OtpBlockedApps,
-    AppNavKey.OtpBlockedAppsPick,
-    -> true
-    else -> false
-}
-
 fun NavBackStack.navigate(key: AppNavKey) {
     if (key !in this) {
         add(key)

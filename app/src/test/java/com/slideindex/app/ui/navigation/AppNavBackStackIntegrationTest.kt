@@ -4,8 +4,6 @@ import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import com.slideindex.app.overlay.PanelSide
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppNavBackStackIntegrationTest {
@@ -80,13 +78,6 @@ class AppNavBackStackIntegrationTest {
 
         assertEquals(AppNavKey.ShakeGestures, backStack.last())
         assertEquals(1, backStack.size)
-    }
-
-    @Test
-    fun isNotificationBranch_coversOtpAndHistoryRoutes() {
-        assertTrue(AppNavKey.NotificationHub.isNotificationBranch())
-        assertTrue(AppNavKey.OtpSmsBlacklist.isNotificationBranch())
-        assertFalse(AppNavKey.HomeMain.isNotificationBranch())
     }
 
     @Test
