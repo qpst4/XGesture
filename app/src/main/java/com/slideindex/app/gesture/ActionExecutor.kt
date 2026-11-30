@@ -217,8 +217,12 @@ class ActionExecutor(
             GestureAction.OpenIndex,
             GestureAction.TaskSwitcher,
             -> overlayPanels.showEdgeHostedPanel(action, anchorRawY, resolvedSide)
-            is GestureAction.QuickLauncher ->
+            is GestureAction.QuickLauncher -> {
+                // 从另一层启动器里点「快速启动器」时，先收掉当前浮层，否则边沿 Host 不会接管。
+                HoneycombAppPickerOverlayWindow.dismiss()
+                RingLauncherOverlayWindow.dismiss()
                 overlayPanels.showEdgeHostedPanel(action, overlayAnchorY, resolvedSide)
+            }
             GestureAction.ShellCommandPanel -> overlayPanels.openShellCommandPanelStandalone()
             is GestureAction.ExecuteShellCommand -> executeShellCommand(action, settings)
             // 「运行宏」：宏的执行是"拉目标 App → 逐步骤注入手势"，整条流程在宏自己的工作线程上跑，
@@ -347,7 +351,9 @@ class ActionExecutor(
                         executeGesture = { action, actionSettings -> execute(action, actionSettings) },
                     )
                 }
-            is GestureAction.QuickWheel ->
+            is GestureAction.QuickWheel -> {
+                HoneycombAppPickerOverlayWindow.dismiss()
+                RingLauncherOverlayWindow.dismiss()
                 overlayPanels.showStandaloneOverlay(anchorRawY) { y ->
                     val x = anchorRawX ?: (context.resources.displayMetrics.widthPixels / 2f)
                     QuickWheelOverlayWindow.show(
@@ -367,6 +373,7 @@ class ActionExecutor(
                         touchDownRawY = gestureTouchDownRawY,
                     )
                 }
+            }
             is GestureAction.WidgetPopupOverlay ->
                 overlayPanels.showStandaloneOverlay(anchorRawY) { y ->
                     WidgetPopupOverlayWindow.show(
