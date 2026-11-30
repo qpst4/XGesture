@@ -14,7 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +42,8 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 fun CompositeActionPickDialog(
     onDismissRequest: () -> Unit,
     onPick: (CompositeActionPreset) -> Unit,
+    show: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val presets = remember { CompositeActionPresetStore.load(context) }
@@ -107,6 +111,8 @@ fun CompositeActionPickDialog(
 
     MiuixAdaptiveDialog(
         onDismissRequest = onDismissRequest,
+        show = show,
+        onDismissFinished = onDismissFinished,
         title = title,
         content = body,
     )
@@ -117,19 +123,33 @@ fun CompositeActionPickDialog(
  */
 @Composable
 fun rememberCompositePickRequester(): ((GestureAction) -> Unit) -> Unit {
-    val state = androidx.compose.runtime.remember {
+    var deliver by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<((GestureAction) -> Unit)?>(null)
     }
-    state.value?.let { deliver ->
+    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var pending by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<CompositeActionPreset?>(null)
+    }
+    deliver?.let { target ->
         CompositeActionPickDialog(
-            onDismissRequest = { state.value = null },
+            show = visible,
+            onDismissRequest = { visible = false },
             onPick = { preset ->
-                state.value = null
-                deliver(GestureAction.CompositeRef(preset.id))
+                pending = preset
+                visible = false
+            },
+            onDismissFinished = {
+                pending?.let { target(GestureAction.CompositeRef(it.id)) }
+                pending = null
+                deliver = null
+                visible = false
             },
         )
     }
-    return { deliver -> state.value = deliver }
+    return { target ->
+        deliver = target
+        visible = true
+    }
 }
 
 /** 「打开链接」共享弹窗（所有添加动作入口复用）。 */
@@ -139,6 +159,8 @@ fun OpenLinkActionDialog(
     initialLabel: String = "",
     onDismissRequest: () -> Unit,
     onConfirm: (url: String, label: String) -> Unit,
+    show: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val urlState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initialUrl) }
     val labelState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initialLabel) }
@@ -189,6 +211,8 @@ fun OpenLinkActionDialog(
     }
     MiuixAdaptiveDialog(
         onDismissRequest = onDismissRequest,
+        show = show,
+        onDismissFinished = onDismissFinished,
         title = title,
         content = body,
     )
@@ -197,17 +221,31 @@ fun OpenLinkActionDialog(
 /** 宿主一行接入：拿到“要配置打开链接”的回调，弹窗由本函数渲染。 */
 @Composable
 fun rememberOpenLinkRequester(): ((GestureAction) -> Unit) -> Unit {
-    val state = androidx.compose.runtime.remember {
+    var deliver by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<((GestureAction) -> Unit)?>(null)
     }
-    state.value?.let { deliver ->
+    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var pending by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<GestureAction.OpenLink?>(null)
+    }
+    deliver?.let { target ->
         OpenLinkActionDialog(
-            onDismissRequest = { state.value = null },
+            show = visible,
+            onDismissRequest = { visible = false },
             onConfirm = { url, label ->
-                state.value = null
-                deliver(GestureAction.OpenLink(url = url, label = label))
+                pending = GestureAction.OpenLink(url = url, label = label)
+                visible = false
+            },
+            onDismissFinished = {
+                pending?.let(target)
+                pending = null
+                deliver = null
+                visible = false
             },
         )
     }
-    return { deliver -> state.value = deliver }
+    return { target ->
+        deliver = target
+        visible = true
+    }
 }

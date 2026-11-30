@@ -49,6 +49,7 @@ fun MiuixAdaptiveDialog(
             modifier = modifier,
             title = title,
             summary = summary,
+            onDismissFinished = onDismissFinished,
             content = { MiuixGlassDialogScope(backdrop) { body() } },
         )
         return
