@@ -28,6 +28,8 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.CornerGestureSettings
 import com.slideindex.app.settings.CornerSlotSubMenuConfig
 import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.ui.GestureExecuteShellCommandScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
@@ -53,6 +55,7 @@ internal sealed interface CornerSlotEditorPage {
     data object SubMenuPickApp : CornerSlotEditorPage
     data class SubMenuPickActivity(val packageName: String) : CornerSlotEditorPage
     data class ShellCommand(val initialCommand: String) : CornerSlotEditorPage
+    data object SimulateKeyEvent : CornerSlotEditorPage
 }
 
 internal fun CornerSlotEditorPage.navDepth(): Int = when (this) {
@@ -62,6 +65,7 @@ internal fun CornerSlotEditorPage.navDepth(): Int = when (this) {
     CornerSlotEditorPage.ActionPickMyShortcuts,
     CornerSlotEditorPage.ActionPickPresetShortcuts,
     is CornerSlotEditorPage.ShellCommand,
+    CornerSlotEditorPage.SimulateKeyEvent,
     CornerSlotEditorPage.SubMenuMyShortcuts,
     CornerSlotEditorPage.SubMenuPresetShortcuts,
     -> 2
@@ -82,6 +86,7 @@ private fun CornerSlotEditorPage.contentKey(): Any = when (this) {
     CornerSlotEditorPage.SubMenuPickApp -> "subMenuPickApp"
     is CornerSlotEditorPage.SubMenuPickActivity -> "subMenuPickActivity:$packageName"
     is CornerSlotEditorPage.ShellCommand -> "shellCommand"
+    CornerSlotEditorPage.SimulateKeyEvent -> "simulateKeyEvent"
 }
 
 @Composable
@@ -98,6 +103,8 @@ fun CornerGestureSlotEditorHost(
     var draftAction by remember { mutableStateOf<GestureAction>(GestureAction.None) }
     var draftSubMenu by remember { mutableStateOf(CornerSlotSubMenuConfig()) }
     var page by remember { mutableStateOf<CornerSlotEditorPage>(CornerSlotEditorPage.SlotSettings) }
+    val actionPickerListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var revealActionPicker by remember { mutableStateOf(true) }
 
     LaunchedEffect(corner, slotIndex) {
         val overlay = settingsRepository.overlaySettings.first()
@@ -169,7 +176,11 @@ fun CornerGestureSlotEditorHost(
             CornerSlotEditorPage.SubMenuPresetShortcuts -> page = CornerSlotEditorPage.SubMenuActionPick
             CornerSlotEditorPage.SubMenuPickApp -> page = CornerSlotEditorPage.SubMenuActionPick
             is CornerSlotEditorPage.SubMenuPickActivity -> page = CornerSlotEditorPage.SubMenuPickApp
-            is CornerSlotEditorPage.ShellCommand -> page = CornerSlotEditorPage.ActionPick
+            is CornerSlotEditorPage.ShellCommand,
+            CornerSlotEditorPage.SimulateKeyEvent -> {
+                revealActionPicker = false
+                page = CornerSlotEditorPage.ActionPick
+            }
         }
     }
 
@@ -192,7 +203,10 @@ fun CornerGestureSlotEditorHost(
                 appSettings = appSettings,
                 onBack = onExit,
                 onSave = commitDraftAndExit,
-                onPickMainAction = { page = CornerSlotEditorPage.ActionPick },
+                onPickMainAction = {
+                    revealActionPicker = true
+                    page = CornerSlotEditorPage.ActionPick
+                },
                 onSubMenuEnabledChange = { enabled ->
                     updateDraftSubMenu(draftSubMenu.copy(enabled = enabled))
                 },
@@ -206,7 +220,10 @@ fun CornerGestureSlotEditorHost(
                 onReorderSubMenuItems = { items ->
                     updateDraftSubMenu(draftSubMenu.copy(items = items))
                 },
-                onAddSubMenuAction = { page = CornerSlotEditorPage.SubMenuActionPick },
+                onAddSubMenuAction = {
+                    revealActionPicker = true
+                    page = CornerSlotEditorPage.SubMenuActionPick
+                },
                 onImportFromApp = {
                     scope.launch {
                         val pkg = draftAction.resolveHostPackageName() ?: return@launch
@@ -244,8 +261,15 @@ fun CornerGestureSlotEditorHost(
                 onOpenPresetShortcuts = { page = CornerSlotEditorPage.ActionPickPresetShortcuts },
                 onOpenPickApp = { page = CornerSlotEditorPage.ActionPickPickApp },
                 onOpenExecuteShellCommand = { command ->
+                    revealActionPicker = false
                     page = CornerSlotEditorPage.ShellCommand(command)
                 },
+                onOpenSimulateKeyEvent = {
+                    revealActionPicker = false
+                    page = CornerSlotEditorPage.SimulateKeyEvent
+                },
+                listState = actionPickerListState,
+                revealCurrent = revealActionPicker,
             )
         }
 
@@ -387,10 +411,25 @@ fun CornerGestureSlotEditorHost(
                 initialCommand = screen.initialCommand,
                 shellCommands = appSettings.shellCommands,
                 overlayMode = true,
-                onBack = { page = CornerSlotEditorPage.ActionPick },
+                onBack = {
+                    revealActionPicker = false
+                    page = CornerSlotEditorPage.ActionPick
+                },
                 onConfirm = { command ->
                     updateDraftAction(GestureAction.ExecuteShellCommand(command))
                 },
+            )
+        }
+
+        CornerSlotEditorPage.SimulateKeyEvent -> {
+            GestureSimulateKeyEventScreen(
+                initialAction = draftAction as? GestureAction.SimulateKeyEvent,
+                overlayMode = true,
+                onBack = {
+                    revealActionPicker = false
+                    page = CornerSlotEditorPage.ActionPick
+                },
+                onConfirm = { action -> updateDraftAction(action) },
             )
         }
     }

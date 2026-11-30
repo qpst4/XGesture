@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -130,6 +131,10 @@ fun GestureActionPickerScreen(
     catalogPolicy: ActionPickerCatalogPolicy,
     /** 不进候选列表的动作类型；「晃动菜单」编辑页用它挡掉再套一层菜单造成的递归。 */
     excludeActionTypes: Set<GestureActionType> = emptySet(),
+    /** 宿主可提升列表状态，避免从子页返回时滚动位置丢失。 */
+    listState: LazyListState = rememberLazyListState(),
+    /** 从子页返回时传 false，避免再次定位到当前动作而跳动。 */
+    revealCurrent: Boolean = true,
 ) {
     // 打开时先落在「当前已绑定动作」所属的那一页，而不是永远从第 0 页开始。
     var selectedTab by remember { mutableIntStateOf(current.pickerTab().ordinal) }
@@ -264,11 +269,7 @@ fun GestureActionPickerScreen(
             )
         }
     }
-    // 往上多留一行（自己的分组标题 / 上一项），别让目标贴着顶栏。
-    // `rememberLazyListState` 只在首次组合读这个初值，之后用户怎么滚都不会被拽回去。
-    val pickerListState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (pickerTargetItemIndex?.minus(1) ?: 0).coerceAtLeast(0),
-    )
+    val pickerListState = listState
     // 顶栏折叠态（`TopAppBarState.heightOffset`）只由 nestedScroll 写；本页是程序化定位，
     // 所以要把 behavior 注入脚手架，定位完成后再同步一次折叠态（见下面的 LaunchedEffect）。
     val pickerScrollBehavior = MiuixScrollBehavior()
@@ -288,7 +289,11 @@ fun GestureActionPickerScreen(
     }
     // 定位到位后让目标那一行的卡片闪几下，帮眼睛找到它（只闪 3 下，不循环）。
     val pickerHighlightPulse = remember { Animatable(0f) }
-    LaunchedEffect(pickerTargetItemIndex) {
+    LaunchedEffect(pickerTargetItemIndex, revealCurrent) {
+        if (!revealCurrent) {
+            pickerRevealApplied = true
+            return@LaunchedEffect
+        }
         val target = pickerTargetItemIndex ?: return@LaunchedEffect
         if (pickerRevealApplied || pickerUserScrolled) return@LaunchedEffect
         pickerRevealApplied = true
