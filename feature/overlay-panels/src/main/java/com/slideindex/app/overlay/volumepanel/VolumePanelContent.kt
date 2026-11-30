@@ -194,6 +194,7 @@ fun VolumePanelContent(
                 }
                 com.slideindex.app.overlay.volumepanel.PanelSlotPickerHook.picker?.content(
                     com.slideindex.app.overlay.volumepanel.SlotPickerRequest(
+                        slotIndex = pickerSlot,
                         allApps = allApps,
                         activityShortcuts = activityShortcuts,
                         current = editingAction,

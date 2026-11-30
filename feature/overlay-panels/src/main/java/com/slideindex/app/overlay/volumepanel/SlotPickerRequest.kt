@@ -16,6 +16,8 @@ import com.slideindex.app.launcher.QuickLauncherPanel
  * 因此由 `:app` 实现并通过 [PanelSlotPickerHook] 注入。
  */
 data class SlotPickerRequest(
+    /** 正在编辑的槽位下标；-1 表示新建槽位（当前实现总是有效下标）。 */
+    val slotIndex: Int = -1,
     val allApps: List<AppInfo>,
     val activityShortcuts: List<ActivityShortcut>,
     val current: GestureAction?,
