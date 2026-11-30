@@ -220,6 +220,16 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## ScreenShot Dachshund（长截图）
+
+- **Copyright:** aiya000
+- **License:** [MIT License](app/src/main/assets/licenses/MIT.txt)
+- **Source:** https://github.com/aiya000/Android-ScreenShot-Dachshund
+- **Used in:** 长截图编辑与拼接核心（`app/.../longshot/port/`：捕获状态机、像素行匹配、接缝模型、PNG 写入、编辑与调整页面等 17 个文件）；单元测试 `JoinerTest` / `CaptureSessionTest` 由其测试裁剪改编；服务与浮层集成层（`LongScreenshotController`、`LongScreenshotOverlay`）为行为对齐改写
+- **Modifications:** 以 Kotlin 集成至 XGesture 的无障碍服务与手势动作；仅调整包名、资源引用与一处全限定类型名；编辑/调整页 UI 另由本项目迁移至 Miuix
+
+---
+
 ## 许可证全文
 
 - [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)

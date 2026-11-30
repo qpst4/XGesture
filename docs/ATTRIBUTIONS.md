@@ -164,6 +164,26 @@
 | `app/.../physicalkey/EvdevPhysicalKeyObserver.kt` | 同上 | 衍生/适配（`EVIOCGRAB` + input 节点扫描与手势事件转换） | GPL-3.0 |
 | `app/.../physicalkey/PhysicalKeyFilterBridge.kt` | 同上 | 衍生/适配（Root/Shizuku 特权拦截与 AIDL IPC 跨进程桥接） | GPL-3.0 |
 | `app/.../physicalkey/PhysicalKeyGestureRecognizer.kt` | 同上 | 行为参考（多击/长按消歧与动态 0 延迟即刻放行） | GPL-3.0 |
+| `app/.../longshot/port/capture/CaptureSession.kt` | [ScreenShot Dachshund](https://github.com/aiya000/Android-ScreenShot-Dachshund) | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/image/BitmapPixelRows.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/image/PixelRows.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/image/PngWriter.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/image/RowSketch.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/image/StoredPage.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/join/CutModel.kt` | 同上 | 移植（逐字，一处全限定类型名不同） | MIT |
+| `app/.../longshot/port/join/FixedEdges.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/join/JoinedImage.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/join/Joiner.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/join/PreviewLayout.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/join/Unsaved.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/storage/CaptureFiles.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/storage/SavedImages.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/ui/Joining.kt` | 同上 | 移植（逐字，仅包名/import） | MIT |
+| `app/.../longshot/port/ui/AdjustSeam.kt` | 同上 | 移植（逐字；UI 已迁移 Miuix） | MIT |
+| `app/.../longshot/port/ui/EditActivity.kt` | 同上 | 移植（逐字；UI 已迁移 Miuix） | MIT |
+| `app/src/test/.../longshot/port/JoinerTest.kt` | 同上 | 裁剪改编（同 fixture/测试名） | MIT |
+| `app/src/test/.../longshot/port/CaptureSessionTest.kt` | 同上 | 裁剪改编（同 fixture/测试名） | MIT |
+| `app/.../longshot/LongScreenshotController.kt`、`LongScreenshotOverlay.kt` | 同上 | 集成改写（行为对齐，无逐行对应） | MIT |
 | `app/.../search/settings/SystemSettingsSearch*.kt` | — | 本项目自有（Android `indexables/raw`） | AGPL-3.0 |
 
 更新借鉴代码时请同步修改 `THIRD_PARTY_NOTICES.md` 与本表。

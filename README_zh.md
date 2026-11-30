@@ -442,6 +442,7 @@ cd XGesture
 - [Miuix](https://github.com/compose-miuix-ui/miuix) — 优美的 Material & Miuix 风格 Compose 组件库
 - [Quick Search](https://github.com/teja2495/quick-search) — 聚合搜索的文件/联系人/计算器索引与网页建议
 - [QuickDash](https://github.com/balajitechlabs/quickdash) — 「快捷菜单」各工具的行为规格参考
+- [ScreenShot Dachshund](https://github.com/aiya000/Android-ScreenShot-Dachshund) — 滚动长截图的捕获、拼接与接缝调整核心（已移植）
 
 ---
 

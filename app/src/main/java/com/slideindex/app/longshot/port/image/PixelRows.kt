@@ -1,6 +1,12 @@
 package com.slideindex.app.longshot.port.image
 
 /**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
+/**
  * An image read one row at a time.
  *
  * Every image the app works with -- a screenshot, a page kept on disk, the joined

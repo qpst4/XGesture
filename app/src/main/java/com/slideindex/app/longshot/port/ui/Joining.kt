@@ -1,5 +1,11 @@
 package com.slideindex.app.longshot.port.ui
 
+/**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.slideindex.app.longshot.port.image.PngWriter

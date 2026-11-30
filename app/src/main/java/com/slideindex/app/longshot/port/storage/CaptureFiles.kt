@@ -1,5 +1,11 @@
 package com.slideindex.app.longshot.port.storage
 
+/**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
 import android.content.Context
 import java.io.File
 

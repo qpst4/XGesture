@@ -442,6 +442,7 @@ Special thanks to the following open-source projects for their architecture, ins
 - [Miuix](https://github.com/compose-miuix-ui/miuix) — Elegant Material & Miuix style Compose UI component library
 - [Quick Search](https://github.com/teja2495/quick-search) — Aggregated search: file/contact/calculator indexes and web suggestions
 - [QuickDash](https://github.com/balajitechlabs/quickdash) — Behaviour-spec reference for the Quick Menu tools
+- [ScreenShot Dachshund](https://github.com/aiya000/Android-ScreenShot-Dachshund) — Scrolling-screenshot capture, image joining, and seam adjustment core (ported)
 
 ---
 

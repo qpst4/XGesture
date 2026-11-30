@@ -423,6 +423,7 @@ XGesture が日常で役立つと感じたら、開発者にコーヒー ☕ を
 - [Miuix](https://github.com/compose-miuix-ui/miuix) — Miuix Compose コンポーネント
 - [Quick Search](https://github.com/teja2495/quick-search) — 集約検索のファイル/連絡先/電卓インデックスと Web サジェスト
 - [QuickDash](https://github.com/balajitechlabs/quickdash) — 「クイックメニュー」各ツールの仕様参考
+- [ScreenShot Dachshund](https://github.com/aiya000/Android-ScreenShot-Dachshund) — スクロール長スクリーンショットのキャプチャ・結合・継ぎ目調整コア（移植）
 
 ---
 

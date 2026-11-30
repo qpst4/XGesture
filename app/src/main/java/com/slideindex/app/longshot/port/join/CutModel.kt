@@ -1,6 +1,12 @@
 package com.slideindex.app.longshot.port.join
 
 /**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
+/**
  * The cuts of a capture as something the user can move.
  *
  * Between two cuts that follow each other there is a seam, and a seam has two edges the

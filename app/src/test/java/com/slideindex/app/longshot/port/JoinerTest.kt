@@ -1,5 +1,11 @@
 package com.slideindex.app.longshot.port
 
+/**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Trimmed and adapted for com.slideindex.app.
+ */
+
 import com.slideindex.app.longshot.port.image.ArrayPixelRows
 import com.slideindex.app.longshot.port.join.FixedEdge
 import com.slideindex.app.longshot.port.join.Joiner
