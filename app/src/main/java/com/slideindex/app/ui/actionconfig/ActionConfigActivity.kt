@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.slideindex.app.R
 import com.slideindex.app.di.AppDependencies
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.QuickWheelAnchorMode
@@ -52,6 +53,10 @@ class ActionConfigActivity : ComponentActivity() {
             finish()
             return
         }
+        overridePendingTransition(
+            R.anim.action_config_open_enter,
+            R.anim.action_config_open_exit,
+        )
         setContent {
             MiuixTopLayerRoot {
                 var appSettings by remember { mutableStateOf(deps.settingsRepository.readSnapshot()) }
@@ -105,6 +110,14 @@ class ActionConfigActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun finish() {
+        super.finish()
+        overridePendingTransition(
+            R.anim.action_config_close_enter,
+            R.anim.action_config_close_exit,
+        )
     }
 
     private fun finishWith(action: GestureAction) {
