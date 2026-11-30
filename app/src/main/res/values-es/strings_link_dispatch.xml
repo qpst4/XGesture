@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">Exacto</string>
     <string name="link_rule_resolve_direct">Resolver y ejecutar esta regla</string>
     <string name="link_rule_resolve_redispatch">Resolver y reenviar</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">Comportamiento de despacho y radar</string>
+    <string name="link_dispatch_radar_hold_title">Tiempo de permanencia del banner del radar</string>
+    <string name="link_dispatch_radar_screen_title">Radar de enlaces del contenido de pantalla</string>
+    <string name="link_dispatch_small_window_title">Abrir en ventana flotante</string>
+    <string name="link_dispatch_fallback_title">Predeterminado del sistema y respaldo</string>
+    <string name="link_dispatch_default_browser_title">Establecer como navegador predeterminado</string>
+    <string name="link_dispatch_fallback_browser_title">Navegador de respaldo</string>
+    <string name="link_dispatch_selector_timer_title">Apertura automática del selector con temporizador</string>
+    <string name="link_dispatch_selector_seconds_title">Duración del temporizador</string>
+    <string name="link_dispatch_tools_title">Herramientas y datos</string>
+    <string name="link_dispatch_templates_title">Importar plantillas</string>
+    <string name="link_dispatch_exempt_domains_title">Dominios exentos</string>
+    <string name="link_dispatch_import_title">Importar reglas del portapapeles</string>
+    <string name="link_rules_overview_title">Resumen de reglas</string>
+    <string name="link_rules_search_results_title">Resultados de búsqueda</string>
+    <string name="link_rules_section_redispatch">Reglas de redistribución</string>
+    <string name="link_rules_section_redirect">Reglas de redirección</string>
 </resources>

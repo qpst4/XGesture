@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">مطابقة تامة</string>
     <string name="link_rule_resolve_direct">حل هذه القاعدة وتنفيذها</string>
     <string name="link_rule_resolve_redispatch">حل وإعادة إرسال</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">سلوك التوزيع والرادار</string>
+    <string name="link_dispatch_radar_hold_title">مدة عرض لافتة الرادار</string>
+    <string name="link_dispatch_radar_screen_title">رادار روابط محتوى الشاشة</string>
+    <string name="link_dispatch_small_window_title">الفتح في نافذة عائمة</string>
+    <string name="link_dispatch_fallback_title">الإعدادات الافتراضية للنظام والاحتياطي</string>
+    <string name="link_dispatch_default_browser_title">تعيين كمتصفح افتراضي</string>
+    <string name="link_dispatch_fallback_browser_title">المتصفح الاحتياطي</string>
+    <string name="link_dispatch_selector_timer_title">فتح المحدد تلقائيًا بمؤقت</string>
+    <string name="link_dispatch_selector_seconds_title">مدة المؤقت</string>
+    <string name="link_dispatch_tools_title">الأدوات والبيانات</string>
+    <string name="link_dispatch_templates_title">استيراد القوالب</string>
+    <string name="link_dispatch_exempt_domains_title">النطاقات المستثناة</string>
+    <string name="link_dispatch_import_title">استيراد القواعد من الحافظة</string>
+    <string name="link_rules_overview_title">نظرة عامة على القواعد</string>
+    <string name="link_rules_search_results_title">نتائج البحث</string>
+    <string name="link_rules_section_redispatch">قواعد إعادة التوزيع</string>
+    <string name="link_rules_section_redirect">قواعد إعادة التوجيه</string>
 </resources>

@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">Точное совпадение</string>
     <string name="link_rule_resolve_direct">Разрешить и выполнить это правило</string>
     <string name="link_rule_resolve_redispatch">Разрешить и перенаправить</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">Поведение рассылки и радара</string>
+    <string name="link_dispatch_radar_hold_title">Время показа баннера радара</string>
+    <string name="link_dispatch_radar_screen_title">Радар ссылок на экране</string>
+    <string name="link_dispatch_small_window_title">Открывать в плавающем окне</string>
+    <string name="link_dispatch_fallback_title">Системные по умолчанию и резерв</string>
+    <string name="link_dispatch_default_browser_title">Сделать браузером по умолчанию</string>
+    <string name="link_dispatch_fallback_browser_title">Резервный браузер</string>
+    <string name="link_dispatch_selector_timer_title">Автооткрытие селектора по таймеру</string>
+    <string name="link_dispatch_selector_seconds_title">Длительность таймера</string>
+    <string name="link_dispatch_tools_title">Инструменты и данные</string>
+    <string name="link_dispatch_templates_title">Импорт шаблонов</string>
+    <string name="link_dispatch_exempt_domains_title">Исключённые домены</string>
+    <string name="link_dispatch_import_title">Импорт правил из буфера обмена</string>
+    <string name="link_rules_overview_title">Обзор правил</string>
+    <string name="link_rules_search_results_title">Результаты поиска</string>
+    <string name="link_rules_section_redispatch">Правила повторного перенаправления</string>
+    <string name="link_rules_section_redirect">Правила переходов</string>
 </resources>

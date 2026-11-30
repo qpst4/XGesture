@@ -277,7 +277,7 @@ fun LinkDispatchSettingsScreen(
             ) {
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
-                    title = "分发规则",
+                    title = stringResource(R.string.link_rules_title),
                     summary = "共 ${rules.size} 条规则 · 已启用 $enabledCount 条",
                     onClick = onNavigateToRules,
                     endActions = {
@@ -313,7 +313,7 @@ fun LinkDispatchSettingsScreen(
                 ) {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "分发与雷达行为",
+                        title = stringResource(R.string.link_dispatch_behavior_title),
                         summary = behaviorSummary,
                         onClick = { behaviorExpanded = !behaviorExpanded },
                         endActions = {
@@ -342,7 +342,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "指针雷达",
+                                title = stringResource(R.string.link_dispatch_radar_pointer),
                                 summary = "指针或悬浮球十字光标靠近屏幕链接时高亮并显示打开气泡，轻点直接跳转",
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setRadarPointerEnabled(context, !radarPointer) }
@@ -379,7 +379,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "雷达横幅停留时长",
+                                title = stringResource(R.string.link_dispatch_radar_hold_title),
                                 summary = "指针停在链接上保持显示横幅的时间，超时自动切换为取词",
                                 endActions = {
                                     MiuixGlassDropdownMenu(entry = holdDropdownEntry) {
@@ -416,7 +416,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "屏幕内容链接雷达",
+                                title = stringResource(R.string.link_dispatch_radar_screen_title),
                                 summary = "全局复制或框选悬浮窗中扫描屏幕链接，轻点直达目标应用",
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setRadarScreenContentEnabled(context, !radarScreenContent) }
@@ -439,7 +439,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "小窗打开",
+                                title = stringResource(R.string.link_dispatch_small_window_title),
                                 summary = "分发规则触发时优先用自由窗口小窗打开目标应用",
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setOpenInSmallWindowEnabled(context, !openInSmallWindow) }
@@ -483,7 +483,7 @@ fun LinkDispatchSettingsScreen(
                 ) {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "系统默认与兜底设置",
+                        title = stringResource(R.string.link_dispatch_fallback_title),
                         summary = fallbackSummary,
                         onClick = { fallbackExpanded = !fallbackExpanded },
                         endActions = {
@@ -512,7 +512,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "设为系统默认浏览器",
+                                title = stringResource(R.string.link_dispatch_default_browser_title),
                                 summary = "接管系统外部链接跳转，未匹配规则的网址交由备选浏览器打开",
                                 startAction = {
                                     Box(
@@ -546,7 +546,7 @@ fun LinkDispatchSettingsScreen(
                         ) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "兜底备选浏览器",
+                                title = stringResource(R.string.link_dispatch_fallback_browser_title),
                                 summary = if (fallbackBrowser.isNullOrBlank()) {
                                     "未指定（未匹配规则时将弹出浏览器选择器）"
                                 } else {
@@ -582,7 +582,7 @@ fun LinkDispatchSettingsScreen(
                             ) {
                                 BasicComponent(
                                     modifier = Modifier.fillMaxWidth(),
-                                    title = "选择器自动倒计时打开",
+                                    title = stringResource(R.string.link_dispatch_selector_timer_title),
                                     summary = "弹出选择器未操作时自动倒计时，超时以首选应用打开",
                                     onClick = {
                                         scope.launch {
@@ -626,7 +626,7 @@ fun LinkDispatchSettingsScreen(
                                 ) {
                                     BasicComponent(
                                         modifier = Modifier.fillMaxWidth(),
-                                        title = "倒计时时长",
+                                        title = stringResource(R.string.link_dispatch_selector_seconds_title),
                                         summary = "首位应用外轮廓描边倒计时走满的时长",
                                         endActions = {
                                             MiuixGlassDropdownMenu(entry = timerDropdownEntry) {
@@ -683,7 +683,7 @@ fun LinkDispatchSettingsScreen(
                 ) {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "工具与数据管理",
+                        title = stringResource(R.string.link_dispatch_tools_title),
                         summary = toolsSummary,
                         onClick = { toolsExpanded = !toolsExpanded },
                         endActions = {
@@ -708,7 +708,7 @@ fun LinkDispatchSettingsScreen(
                         CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "导入常用模板",
+                                title = stringResource(R.string.link_dispatch_templates_title),
                                 summary = "一键添加常用站点的深链规则（自动识别已安装应用）",
                                 startAction = {
                                     Icon(
@@ -731,7 +731,7 @@ fun LinkDispatchSettingsScreen(
                         CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "豁免域名",
+                                title = stringResource(R.string.link_dispatch_exempt_domains_title),
                                 summary = if (exempts.isEmpty()) "这些域名不会被规则接管" else "当前已配置 ${exempts.size} 项豁免域名",
                                 startAction = {
                                     Icon(
@@ -754,7 +754,7 @@ fun LinkDispatchSettingsScreen(
                         CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "导出配置到剪贴板",
+                                title = stringResource(R.string.link_dispatch_export_clipboard),
                                 summary = "复制全部规则、豁免域名与提取规则 JSON 到剪贴板",
                                 startAction = {
                                     Icon(
@@ -779,7 +779,7 @@ fun LinkDispatchSettingsScreen(
                         CardSegment(isFirst = false, isLast = true, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "从剪贴板导入规则",
+                                title = stringResource(R.string.link_dispatch_import_title),
                                 summary = "识别剪贴板中的备份或 LinkGo 规则 JSON 并勾选导入",
                                 startAction = {
                                     Icon(

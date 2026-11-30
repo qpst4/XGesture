@@ -633,9 +633,32 @@ internal object SettingsSearchIndex {
         }
         page(R.string.icon_theme_title, MainBottomNavDestination.Extension, AppNavKey.IconThemeSettings)
         page(R.string.link_dispatch_history_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchHistory, parent = AppNavKey.LinkDispatchSettings)
-        page(R.string.link_dispatch_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchSettings)
+        page(R.string.link_dispatch_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchSettings) {
+            // 「分发规则」与子页 LinkRules 标题同名，索引里已有那个页面；重复的 row 会被
+            // `rankSettingsSearch` 的 distinctBy(title) 吃掉，所以这里不再列。
+            row(R.string.link_dispatch_behavior_title)
+            row(R.string.link_dispatch_radar_pointer)
+            row(R.string.link_dispatch_radar_hold_title)
+            row(R.string.link_dispatch_radar_screen_title)
+            row(R.string.link_dispatch_small_window_title)
+            row(R.string.link_dispatch_fallback_title)
+            row(R.string.link_dispatch_default_browser_title)
+            row(R.string.link_dispatch_fallback_browser_title)
+            row(R.string.link_dispatch_selector_timer_title)
+            row(R.string.link_dispatch_selector_seconds_title)
+            row(R.string.link_dispatch_tools_title)
+            row(R.string.link_dispatch_templates_title)
+            row(R.string.link_dispatch_exempt_domains_title)
+            row(R.string.link_dispatch_export_clipboard)
+            row(R.string.link_dispatch_import_title)
+        }
         page(R.string.link_extraction_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkExtractionRules, parent = AppNavKey.LinkRules)
-        page(R.string.link_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkRules, parent = AppNavKey.LinkDispatchSettings)
+        page(R.string.link_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkRules, parent = AppNavKey.LinkDispatchSettings) {
+            // 同理：页内的「链接提取规则」入口与上面那个页面同名，不重复列。
+            row(R.string.link_rules_overview_title)
+            row(R.string.link_rules_section_redispatch)
+            row(R.string.link_rules_section_redirect)
+        }
         page(R.string.macro_list_title, MainBottomNavDestination.Extension, AppNavKey.MacroList)
         page(R.string.page_scroll_prefs_title, MainBottomNavDestination.Extension, AppNavKey.PageScrollSettings) {
             row(R.string.page_scroll_speed_title)

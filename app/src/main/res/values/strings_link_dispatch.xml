@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">Exact</string>
     <string name="link_rule_resolve_direct">Resolve and execute this rule</string>
     <string name="link_rule_resolve_redispatch">Resolve and re-dispatch</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">Dispatch &amp; radar behavior</string>
+    <string name="link_dispatch_radar_hold_title">Radar banner dwell time</string>
+    <string name="link_dispatch_radar_screen_title">Screen content link radar</string>
+    <string name="link_dispatch_small_window_title">Open in floating window</string>
+    <string name="link_dispatch_fallback_title">System default &amp; fallback</string>
+    <string name="link_dispatch_default_browser_title">Set as default browser</string>
+    <string name="link_dispatch_fallback_browser_title">Fallback browser</string>
+    <string name="link_dispatch_selector_timer_title">Auto-open selector with timer</string>
+    <string name="link_dispatch_selector_seconds_title">Timer duration</string>
+    <string name="link_dispatch_tools_title">Tools &amp; data</string>
+    <string name="link_dispatch_templates_title">Import presets</string>
+    <string name="link_dispatch_exempt_domains_title">Exempt domains</string>
+    <string name="link_dispatch_import_title">Import rules from clipboard</string>
+    <string name="link_rules_overview_title">Rules overview</string>
+    <string name="link_rules_search_results_title">Search results</string>
+    <string name="link_rules_section_redispatch">Redispatch rules</string>
+    <string name="link_rules_section_redirect">Redirect rules</string>
 </resources>

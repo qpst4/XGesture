@@ -449,7 +449,11 @@ fun LinkRulesScreen(
             ) {
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
-                    title = if (searchQuery.isBlank()) "规则概览" else "搜索结果",
+                    title = if (searchQuery.isBlank()) {
+                        stringResource(R.string.link_rules_overview_title)
+                    } else {
+                        stringResource(R.string.link_rules_search_results_title)
+                    },
                     summary = if (searchQuery.isBlank()) {
                         if (isReorderMode) "已进入选择模式：点击卡片可多选，底部工具栏可批量操作，点击右上角「完成」退出"
                         else "共 ${rules.size} 条规则 · 短链分发 ${dispatchRules.size} 条 · 应用直达 ${redirectRules.size} 条 · 长按卡片进入多选"
@@ -469,7 +473,7 @@ fun LinkRulesScreen(
             ) {
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
-                    title = "链接提取规则",
+                    title = stringResource(R.string.link_extraction_rules_title),
                     summary = "从文本中找出链接的正则（当前 ${extracts.size} 项）",
                     startAction = {
                         Box(
@@ -522,7 +526,7 @@ fun LinkRulesScreen(
             if (dispatchRules.isNotEmpty()) {
                 item(key = "header_dispatch_rules") {
                     SmallTitle(
-                        text = "重分发规则",
+                        text = stringResource(R.string.link_rules_section_redispatch),
                         textColor = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -578,7 +582,7 @@ fun LinkRulesScreen(
             if (redirectRules.isNotEmpty()) {
                 item(key = "header_redirect_rules") {
                     SmallTitle(
-                        text = "跳转规则",
+                        text = stringResource(R.string.link_rules_section_redirect),
                         textColor = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth(),
                     )

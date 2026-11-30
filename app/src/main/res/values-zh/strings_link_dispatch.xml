@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">精确</string>
     <string name="link_rule_resolve_direct">解析并执行本规则</string>
     <string name="link_rule_resolve_redispatch">解析后重新匹配规则</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">分发与雷达行为</string>
+    <string name="link_dispatch_radar_hold_title">雷达横幅停留时长</string>
+    <string name="link_dispatch_radar_screen_title">屏幕内容链接雷达</string>
+    <string name="link_dispatch_small_window_title">小窗打开</string>
+    <string name="link_dispatch_fallback_title">系统默认与兜底设置</string>
+    <string name="link_dispatch_default_browser_title">设为系统默认浏览器</string>
+    <string name="link_dispatch_fallback_browser_title">兜底备选浏览器</string>
+    <string name="link_dispatch_selector_timer_title">选择器自动倒计时打开</string>
+    <string name="link_dispatch_selector_seconds_title">倒计时时长</string>
+    <string name="link_dispatch_tools_title">工具与数据管理</string>
+    <string name="link_dispatch_templates_title">导入常用模板</string>
+    <string name="link_dispatch_exempt_domains_title">豁免域名</string>
+    <string name="link_dispatch_import_title">从剪贴板导入规则</string>
+    <string name="link_rules_overview_title">规则概览</string>
+    <string name="link_rules_search_results_title">搜索结果</string>
+    <string name="link_rules_section_redispatch">重分发规则</string>
+    <string name="link_rules_section_redirect">跳转规则</string>
 </resources>

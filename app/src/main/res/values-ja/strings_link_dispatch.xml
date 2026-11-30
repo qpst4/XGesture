@@ -48,4 +48,23 @@
     <string name="link_rule_match_exact">完全一致</string>
     <string name="link_rule_resolve_direct">このルールを解決して実行</string>
     <string name="link_rule_resolve_redispatch">解決して再ディスパッチ</string>
+
+    <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
+    <string name="link_dispatch_behavior_title">振り分けとレーダーの動作</string>
+    <string name="link_dispatch_radar_hold_title">レーダーバナーの表示時間</string>
+    <string name="link_dispatch_radar_screen_title">画面内容のリンクレーダー</string>
+    <string name="link_dispatch_small_window_title">フローティングウィンドウで開く</string>
+    <string name="link_dispatch_fallback_title">システム既定とフォールバック</string>
+    <string name="link_dispatch_default_browser_title">既定のブラウザに設定</string>
+    <string name="link_dispatch_fallback_browser_title">フォールバックブラウザ</string>
+    <string name="link_dispatch_selector_timer_title">セレクターをタイマーで自動オープン</string>
+    <string name="link_dispatch_selector_seconds_title">タイマー時間</string>
+    <string name="link_dispatch_tools_title">ツールとデータ管理</string>
+    <string name="link_dispatch_templates_title">プリセットをインポート</string>
+    <string name="link_dispatch_exempt_domains_title">除外ドメイン</string>
+    <string name="link_dispatch_import_title">クリップボードからルールをインポート</string>
+    <string name="link_rules_overview_title">ルール概要</string>
+    <string name="link_rules_search_results_title">検索結果</string>
+    <string name="link_rules_section_redispatch">再振り分けルール</string>
+    <string name="link_rules_section_redirect">リダイレクトルール</string>
 </resources>
