@@ -107,16 +107,17 @@ fun QuickWheelContainer(
     // placeholder：用户主动留出的空位（预览 / 配置显示"空白阴影"，运行时由 PlacedContainer 跳过）。
     // 其余容器一律是真实容器——哪怕点击 / 长按都没设动作，也渲染成"空图标"。
     val isEmptyGap = !slot.isConfigured && slot.placeholder
-    // 底板（容器底色）按「图标来源 + 三个开关」决定：
-    // - 总开关 [QuickWheelStyleSpec.transparentUserIcons] 关闭 → 一律铺底板（历史行为）；
-    // - 总开关打开 → 位图图标（应用 / 图库）一定透明；**文字图标**看 transparentTextIcons、
-    //   其它内置矢量（动作 / 图标库 / 字体图标）看 transparentBuiltinIcons（两个子开关默认关闭）。
+    // 底板（容器底色）按「图标来源」分到三个**互相独立**的开关上，三者是并列关系、没有主从：
+    // - 位图桶（应用图标 / 图库 / 快捷方式 / 宏）→ [QuickWheelStyleSpec.transparentUserIcons]（历史命名）；
+    // - 内置矢量桶（内置动作 / 图标库 / 字体图标）→ [QuickWheelStyleSpec.transparentBuiltinIcons]；
+    // - 文字桶（TEXT）→ [QuickWheelStyleSpec.transparentTextIcons]。
+    // 三个开关都默认关闭 = 一律铺底板（细线 / 字符没有底板，贴在花壁纸上会读不清）。
     // 底板的深浅跟着应用主题走，与全项目的界面配色同源。
     val plated = !isEmptyGap && when {
-        !style.transparentUserIcons -> true
+        // ⚠️ TEXT 必须排在 usesBuiltinVectorPlate() 前面：后者对 TEXT 也返回 true。
         slot.iconSource == QuickWheelIconSource.TEXT -> !style.transparentTextIcons
         slot.usesBuiltinVectorPlate() -> !style.transparentBuiltinIcons
-        else -> false
+        else -> !style.transparentUserIcons
     }
     val darkPlate = LocalAppDarkTheme.current
     val plateColor = if (darkPlate) PlateDark else PlateLight
@@ -217,11 +218,13 @@ fun QuickWheelContainer(
 /**
  * 该容器的图标是不是**内置绘制**（矢量 / 文字）。
  *
- * - 默认**铺底板**（细线 / 字符没有底板在壁纸上读不清）；
- * - 「容器底色全透明」总开关打开后，可按来源分别放开：文字图标看 `transparentTextIcons`，
- *   其它内置矢量看 `transparentBuiltinIcons`（见 `QuickWheelContainer` 里的 `plated`）；
+ * - 默认**铺底板**（细线 / 字符没有底板在壁纸上读不清），由 `transparentBuiltinIcons` 单独放开；
+ * - 与位图桶的开关（`transparentUserIcons`）**互不影响**：一边关着另一边照样可以透明；
  * - 应用图标 / 图库图片是用户提供的位图，拟物类图标包是异形 + 透明边角，
- *   总开关一开就透明，与这里无关。
+ *   走的是位图桶，与这里无关（`false`）。
+ *
+ * ⚠️ 本函数对 `TEXT` 也返回 `true`，但 `plated` 里 TEXT 分支排在它前面、
+ * 用的是 `transparentTextIcons`，所以文字图标不走这个判定。
  *
  * ⚠️ 只看「图标来源 + 动作类型」，**不去解析位图**（解析要读磁盘、也可能失败退回矢量）。
  * 因此「打开应用 / 快捷方式 / 宏」即使位图没取到、退回矢量，也按"用户选的是应用图标"处理。

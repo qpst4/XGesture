@@ -135,14 +135,14 @@ class QuickWheelCodecTest {
         // 没动过的二级两套仍是默认值（不透明 = 有底板）。
         assertEquals(false, decoded.secondaryCircleStyle.transparentUserIcons)
         assertEquals(false, decoded.secondaryRectStyle.transparentUserIcons)
-        // 只开总开关时，两个子开关必须保持 false —— 内置图标照旧铺底板（历史观感）。
+        // 只开位图那个开关时，另两个必须保持 false —— 内置图标与文字照旧铺底板（默认观感）。
         assertEquals(false, decoded.secondaryCircleStyle.transparentBuiltinIcons)
         assertEquals(false, decoded.secondaryCircleStyle.transparentTextIcons)
     }
 
     @Test
     fun roundTrip_preservesTransparentBuiltinAndTextSwitches() {
-        // 总开关打开后，两个子开关各自独立：只开"文字图标也透明"不能把内置矢量一起透明。
+        // 三个开关各自独立：只开「文字图标透明」不能把内置矢量一起透明。
         val wheel = sampleWheel().copy(
             primaryCircleStyle = primaryCircleStyle.copy(
                 transparentUserIcons = true,
@@ -157,6 +157,23 @@ class QuickWheelCodecTest {
         assertEquals(false, decoded.primaryRectStyle.transparentUserIcons)
         assertEquals(false, decoded.primaryRectStyle.transparentBuiltinIcons)
         assertEquals(false, decoded.primaryRectStyle.transparentTextIcons)
+    }
+
+    @Test
+    fun roundTrip_preservesTransparentSwitchesWithoutBitmapSwitch() {
+        // 三个开关并列之后新增的合法组合：位图开关关着，也要能单独让内置矢量 / 文字透明
+        //（旧实现里总开关会把这两个硬性压回"铺底板"）。
+        val wheel = sampleWheel().copy(
+            primaryCircleStyle = primaryCircleStyle.copy(
+                transparentUserIcons = false,
+                transparentBuiltinIcons = true,
+                transparentTextIcons = true,
+            ),
+        )
+        val decoded = roundTrip(listOf(wheel)).single()
+        assertEquals(false, decoded.primaryCircleStyle.transparentUserIcons)
+        assertTrue(decoded.primaryCircleStyle.transparentBuiltinIcons)
+        assertTrue(decoded.primaryCircleStyle.transparentTextIcons)
     }
 
     @Test
