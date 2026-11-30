@@ -102,6 +102,10 @@ class RingLauncherSlotConfigActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalAppDependencies provides deps) {
                     ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
+                        com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                            wheels = appSettings.launcher.quickWheels,
+                            panels = appSettings.quickLauncherPanels,
+                        ) {
                         if (iconEditing) {
                             val fvSettings = appSettings.fvRingLauncherFor(axis)
                             val slotLabel = fvSettings.itemAt(slotIndex)
@@ -175,6 +179,7 @@ class RingLauncherSlotConfigActivity : ComponentActivity() {
                                 },
                                 onBackHandlerReady = { handler -> sheetBack = handler },
                             )
+                        }
                         }
                         }
                     }

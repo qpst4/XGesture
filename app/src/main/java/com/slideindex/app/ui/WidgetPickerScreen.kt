@@ -96,8 +96,7 @@ import com.slideindex.app.widget.WidgetCatalog
 import com.slideindex.app.widget.WidgetPreviewLoader
 import com.slideindex.app.widget.WidgetProviderEntry
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.actionconfig.ActionConfigActivity
-import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerActionItems
 import com.slideindex.app.ui.quicklauncher.rememberQuickLauncherFilteredActions
@@ -168,7 +167,7 @@ fun WidgetPickerScreen(
       else -> onActionSelected?.invoke(action)
     }
   }
-  val actionConfigLauncher = rememberActionConfigLauncher { action ->
+  val openActionConfig = rememberActionConfigController { action ->
     submitConfiguredAction(action, gestureActionLabelText(context, action))
   }
   val macroPick = pendingMacroPick
@@ -739,16 +738,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
             }
           },
           onOpenExecuteShellCommand = { shellPageVisible = true },
-          onOpenQuickWheel = {
-            actionConfigLauncher.launch(
-              ActionConfigActivity.createIntent(context, GestureAction.QuickWheel()),
-            )
-          },
-          onOpenQuickLauncher = {
-            actionConfigLauncher.launch(
-              ActionConfigActivity.createIntent(context, GestureAction.QuickLauncher()),
-            )
-          },
+          onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+          onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
           onRequestOpenLink = requestOpenLink,
           onRequestComposite = requestComposite,
           onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },

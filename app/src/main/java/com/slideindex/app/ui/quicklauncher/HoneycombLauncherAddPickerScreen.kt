@@ -18,8 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.actionconfig.ActionConfigActivity
-import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
@@ -62,7 +61,7 @@ fun HoneycombLauncherAddPickerScreen(
     onOpenSimulateKeyEvent: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val actionConfigLauncher = rememberActionConfigLauncher { action ->
+    val openActionConfig = rememberActionConfigController { action ->
         onToggleItem(
             QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
             false,
@@ -194,16 +193,8 @@ fun HoneycombLauncherAddPickerScreen(
                     },
                     onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
                     onOpenOpenLink = onOpenOpenLink,
-                    onOpenQuickWheel = {
-                        actionConfigLauncher.launch(
-                            ActionConfigActivity.createIntent(context, GestureAction.QuickWheel()),
-                        )
-                    },
-                    onOpenQuickLauncher = {
-                        actionConfigLauncher.launch(
-                            ActionConfigActivity.createIntent(context, GestureAction.QuickLauncher()),
-                        )
-                    },
+                    onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                    onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
                     onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     liveRingerMode = liveRingerMode,

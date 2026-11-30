@@ -40,18 +40,23 @@ fun NavEntryBuilder.honeycombLauncherNavEntries(ctx: MainNavContext) {
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val settings = gestureSettings.toMinimalAppSettings()
-        HoneycombLauncherAddPickerScreen(
-            settings = settings,
-            onBack = { ctx.navigateBackTo(AppNavKey.HoneycombLauncher) },
-            onToggleItem = { item, added -> viewModel.toggleHoneycombItem(item, added) },
-            onAddItem = { item -> viewModel.addHoneycombItem(item) },
-            onPickApp = { ctx.navigate(AppNavKey.HoneycombLauncherPickApp) },
-            onMyShortcuts = { ctx.navigate(AppNavKey.HoneycombLauncherMyShortcuts) },
-            onPresetShortcuts = { ctx.navigate(AppNavKey.HoneycombLauncherPresetShortcuts) },
-            onOpenExecuteShellCommand = { cmd -> ctx.navigate(AppNavKey.HoneycombLauncherShellCommand(cmd)) },
-            onOpenOpenLink = { ctx.navigate(AppNavKey.HoneycombLauncherOpenLink()) },
-            onOpenSimulateKeyEvent = { ctx.navigate(AppNavKey.HoneycombLauncherSimulateKeyEvent()) },
-        )
+        com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+            wheels = settings.launcher.quickWheels,
+            panels = settings.quickLauncherPanels,
+        ) {
+            HoneycombLauncherAddPickerScreen(
+                settings = settings,
+                onBack = { ctx.navigateBackTo(AppNavKey.HoneycombLauncher) },
+                onToggleItem = { item, added -> viewModel.toggleHoneycombItem(item, added) },
+                onAddItem = { item -> viewModel.addHoneycombItem(item) },
+                onPickApp = { ctx.navigate(AppNavKey.HoneycombLauncherPickApp) },
+                onMyShortcuts = { ctx.navigate(AppNavKey.HoneycombLauncherMyShortcuts) },
+                onPresetShortcuts = { ctx.navigate(AppNavKey.HoneycombLauncherPresetShortcuts) },
+                onOpenExecuteShellCommand = { cmd -> ctx.navigate(AppNavKey.HoneycombLauncherShellCommand(cmd)) },
+                onOpenOpenLink = { ctx.navigate(AppNavKey.HoneycombLauncherOpenLink()) },
+                onOpenSimulateKeyEvent = { ctx.navigate(AppNavKey.HoneycombLauncherSimulateKeyEvent()) },
+            )
+        }
     }
 
     hiltEntry<AppNavKey.HoneycombLauncherPickApp> {

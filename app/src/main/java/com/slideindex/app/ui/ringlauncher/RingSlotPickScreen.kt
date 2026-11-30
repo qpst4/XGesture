@@ -26,8 +26,7 @@ import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.actionconfig.ActionConfigActivity
-import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.launcher.QuickLauncherItem
@@ -121,7 +120,7 @@ fun RingSlotPickScreen(
     }
 
     val localContext = LocalContext.current
-    val actionConfigLauncher = rememberActionConfigLauncher { action ->
+    val openActionConfig = rememberActionConfigController { action ->
         onSelectItem(
             QuickLauncherItem.action(action, gestureActionLabelText(localContext, action)),
         )
@@ -325,22 +324,8 @@ fun RingSlotPickScreen(
                             onToggleItem = { item, _ -> onSelectItem(item) },
                             onOpenExecuteShellCommand = { page = RingSlotPage.ShellCommand("") },
                             onOpenOpenLink = { page = RingSlotPage.OpenLink },
-                            onOpenQuickWheel = {
-                                actionConfigLauncher.launch(
-                                    ActionConfigActivity.createIntent(
-                                        localContext,
-                                        GestureAction.QuickWheel(),
-                                    ),
-                                )
-                            },
-                            onOpenQuickLauncher = {
-                                actionConfigLauncher.launch(
-                                    ActionConfigActivity.createIntent(
-                                        localContext,
-                                        GestureAction.QuickLauncher(),
-                                    ),
-                                )
-                            },
+                            onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                            onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
                             onOpenSimulateKeyEvent = { page = RingSlotPage.SimulateKeyEvent },
                             onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                             onRequestComposite = requestComposite,

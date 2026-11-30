@@ -52,8 +52,7 @@ import androidx.compose.foundation.layout.width
 import com.slideindex.app.ui.composite.CompositeActionPickDialog
 import com.slideindex.app.ui.composite.CompositeActionPreset
 import com.slideindex.app.ui.composite.OpenLinkActionDialog
-import com.slideindex.app.ui.actionconfig.ActionConfigActivity
-import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.navigation.AppNavKey
 import com.slideindex.app.ui.navigation.LocalMainNavContext
@@ -369,7 +368,7 @@ fun GestureActionPickerScreen(
         }
     }
 
-    val fallbackActionConfigLauncher = rememberActionConfigLauncher { action ->
+    val openFallbackActionConfig = rememberActionConfigController { action ->
         safeSelect(action)
     }
 
@@ -449,11 +448,8 @@ fun GestureActionPickerScreen(
                                     ),
                                 )
                             } else {
-                                fallbackActionConfigLauncher.launch(
-                                    ActionConfigActivity.createIntent(
-                                        context,
-                                        current as? GestureAction.QuickWheel ?: GestureAction.QuickWheel(),
-                                    ),
+                                openFallbackActionConfig(
+                                    current as? GestureAction.QuickWheel ?: GestureAction.QuickWheel(),
                                 )
                             }
                         },
@@ -468,12 +464,9 @@ fun GestureActionPickerScreen(
                                     ),
                                 )
                             } else {
-                                fallbackActionConfigLauncher.launch(
-                                    ActionConfigActivity.createIntent(
-                                        context,
-                                        current as? GestureAction.QuickLauncher
-                                            ?: GestureAction.QuickLauncher(),
-                                    ),
+                                openFallbackActionConfig(
+                                    current as? GestureAction.QuickLauncher
+                                        ?: GestureAction.QuickLauncher(),
                                 )
                             }
                         },

@@ -47,6 +47,10 @@ class WidgetPickerTrampolineActivity : ComponentActivity() {
           CompositionLocalProvider(LocalAppDependencies provides deps) {
             ModuleTheme(settings = appSettings) {
               MiuixPageBackdropHost {
+              com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                wheels = appSettings.launcher.quickWheels,
+                panels = appSettings.quickLauncherPanels,
+              ) {
               WidgetPickerScreen(
                 onBack = {
                   delivered = true
@@ -77,6 +81,7 @@ class WidgetPickerTrampolineActivity : ComponentActivity() {
                 },
                 enableBackHandler = true
               )
+              }
               }
             }
           }

@@ -64,11 +64,16 @@ class QuickLauncherAddTrampolineActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalAppDependencies provides deps) {
                     ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
-                            QuickLauncherAddFlowScreen(
-                                panelId = panelId,
-                                viewModel = viewModel,
-                                onExit = { finishPicker() },
-                            )
+                            com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                                wheels = appSettings.launcher.quickWheels,
+                                panels = appSettings.quickLauncherPanels,
+                            ) {
+                                QuickLauncherAddFlowScreen(
+                                    panelId = panelId,
+                                    viewModel = viewModel,
+                                    onExit = { finishPicker() },
+                                )
+                            }
                         }
                     }
                 }

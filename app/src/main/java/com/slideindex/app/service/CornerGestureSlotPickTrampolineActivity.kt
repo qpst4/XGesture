@@ -70,13 +70,18 @@ class CornerGestureSlotPickTrampolineActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalAppDependencies provides deps) {
                     com.slideindex.app.ui.miuix.theme.ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
-                            CornerGestureSlotEditorHost(
-                                corner = corner,
-                                slotIndex = slotIndex,
-                                cornerTitle = getString(cornerTitleRes),
-                                onExit = { finishPicker() },
-                                settingsRepository = deps.settingsRepository
-                            )
+                            com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                                wheels = appSettings.launcher.quickWheels,
+                                panels = appSettings.quickLauncherPanels,
+                            ) {
+                                CornerGestureSlotEditorHost(
+                                    corner = corner,
+                                    slotIndex = slotIndex,
+                                    cornerTitle = getString(cornerTitleRes),
+                                    onExit = { finishPicker() },
+                                    settingsRepository = deps.settingsRepository
+                                )
+                            }
                         }
                     }
                 }
