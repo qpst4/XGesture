@@ -256,8 +256,9 @@ internal class IndexPanelRenderer(
             cornerRadiusPx = railCorner,
         )
         if (!blurDrawn) {
-            val alphaScale = host.settings().panelOpacity.coerceIn(0f, 1f)
-            railBgPaint.color = Color.argb((255 * alphaScale).toInt(), 38, 38, 42)
+            // 与网格弹窗同一套实色降级：字母条必须跟随面板的日间 / 深色底色。
+            // 不要再写死深色 —— 关掉「面板毛玻璃」后日间会变成一条近黑竖条、墨黑字母读不出来。
+            railBgPaint.color = spec.solidFallbackColor(isDark)
             canvas.drawRoundRect(rail, railCorner, railCorner, railBgPaint)
         }
 
