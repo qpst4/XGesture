@@ -189,3 +189,29 @@ runCatching { MainBottomNavDestination.valueOf(saved) }
 
 1. `Apps` 的 FILL=1 字形能否从现有生成流程产出；不能就走回落描边。
 2. 库页宽屏列数在侧栏模式下实机看一次（3 列最窄时每格名称会不会挤成两行省略号）。
+
+---
+
+## 11. 实现记录
+
+分支 `feat/nav-library`（worktree `D:\AndroidDev\Projects\cebian-nav-library`），基于 `2b7166ecb`。三个提交：
+
+| 提交 | 内容 |
+| :--- | :--- |
+| `48c3fe3ca` | `feat(nav)`: 消息并入扩展 + 库 tab（22 文件） |
+| `18a1b81a9` | `fix(i18n)`: 快捷方式测试页中文补全 |
+| `303af695a` | `docs(nav)`: 本文 |
+
+### 与原计划的三处偏差
+
+1. **筛选条改为段内滚动项**，不再吸附顶栏下。原因：面板段在上面，把筛选条钉在顶栏等于暗示它会筛选那 8 个面板；仓库里也没有 `stickyHeader` 的既有样式可复用。搜索条仍在顶栏，滚动到任何位置都能用。要改成吸附，需要新写一个带实色背景的 sticky 头，建议单独一刀。
+2. **`Apps` 不新增 FILL=1 字形**：它本身是点阵图标，Material Symbols 的 FILL=0/1 几何一致；改成 `classicNavFilledSymbol` 缺字形时回落描边（2 行），不再为单图标维护一份 path。
+3. **两刀合并成一刀**：`MainNavHost.kt` 里"消息落栈"和"库 tab 落栈"改动交织，按 hunk 拆会产出不编译的中间提交；因此只保留独立的两刀（功能 / 文案）加一刀文档。
+
+### 验证状态
+
+- `.\gradlew.bat :app:compileFullDebugKotlin --offline` 通过（每次构建前确认没有别人的 Gradle 在跑；构建缓存目录 `D:\DevCache\.gradle` 与他人共享，遇到 `build-cache-1.lock` 超时重跑即可）。
+- `:app:testFullDebugUnitTest --tests ...AppNavBackStackIntegrationTest` 通过。
+- 改动文件全部 LF（`normalize-eol --check` 无告警），`git diff --numstat` 删除行数均为真实改动，无整文件假 diff。
+- **未上机验证**：库页三态（默认 / 滚到动作段 / 搜索态）、扩展页、消息子页返回、快捷方式与 app link 落点的截图都还没做，需在真机上按 §8 验收。
+
