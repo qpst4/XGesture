@@ -19,14 +19,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,12 +39,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -67,6 +76,7 @@ import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.PanelSide
+import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.overlay.animation.GestureAnimationOverlayRegistry
 import com.slideindex.app.overlay.backpanel.BackPanelOverlayRegistry
 import com.slideindex.app.overlay.history.HistoryHandleCaptureVisibility
@@ -74,6 +84,7 @@ import com.slideindex.app.service.ScreenshotCaptureOutcome
 import com.slideindex.app.service.SlideIndexAccessibilityGestureInjector
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.ui.theme.LocalAppDarkTheme
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import com.slideindex.app.util.HapticHelper
 import kotlin.math.roundToInt
@@ -587,17 +598,52 @@ private fun MoveScreenContent(
                 },
         )
 
-        MoveScreenActionPopup(state)
+        MoveScreenActionPopup(state = state, screenshot = image)
     }
 }
 
 @Composable
-private fun MoveScreenActionPopup(state: MoveScreenState) {
+private fun MoveScreenActionPopup(
+    state: MoveScreenState,
+    screenshot: ImageBitmap,
+) {
     val colorScheme = MaterialTheme.colorScheme
     val showLocation = state.popupAnchor
     val animationSpec = spring<Float>(stiffness = Spring.StiffnessHigh)
     val parentWidth = 70.dp
     val parentHeight = 150.dp
+
+    // 真毛玻璃：在菜单尺寸的层里重画冻结截图的对应区域，糊完再裁圆角；
+    // 不用 LocalFrostedGlassBackdrop（它糊的是窗口后面的真实屏幕，不是本窗口里的截图）。
+    val popupBlurRadius = 20.dp
+    val popupBlurPad = 24.dp
+
+    val materialSpec = rememberOverlayMaterialSpec()
+    val isDark = LocalAppDarkTheme.current
+    val density = LocalDensity.current
+    val shape = RoundedCornerShape(
+        with(density) { materialSpec.cornerRadiusPx(density.density).toDp() },
+    )
+    val baseTint = Color(materialSpec.tintColor(isDark))
+    // 糊完 tint 要更透，否则看不清下面的模糊截图。
+    val glassTint = baseTint.copy(
+        alpha = (baseTint.alpha * 0.7f).coerceIn(0.32f, 0.46f),
+    )
+    val glassBorderColor = Color(materialSpec.innerBorderColor(isDark))
+    val glassBorderWidth = with(density) {
+        materialSpec.innerBorderWidthPx(density.density).toDp()
+    }
+    val radialGlossAlpha = materialSpec.radialGlossAlpha(isDark)
+    val verticalGlossAlpha = materialSpec.verticalGlossAlpha(isDark)
+    val dividerColor = colorScheme.onSurface.copy(alpha = if (isDark) 0.16f else 0.10f)
+
+    val popupWidthPx = with(density) { parentWidth.toPx() }
+    val popupHeightPx = with(density) { parentHeight.toPx() }
+    val blurPadPx = with(density) { popupBlurPad.toPx() }
+    val popupLeftPx = showLocation.x - popupWidthPx / 2f
+    val popupTopPx = showLocation.y - popupHeightPx / 2f
+    val hasPopupLocation = showLocation.x.isFinite() && showLocation.y.isFinite()
+
     AnimatedVisibility(
         modifier = Modifier
             .graphicsLayer {
@@ -610,49 +656,128 @@ private fun MoveScreenActionPopup(state: MoveScreenState) {
         enter = fadeIn(animationSpec) + scaleIn(animationSpec, 0.9f),
         exit = fadeOut(animationSpec) + scaleOut(animationSpec, 0.9f),
     ) {
-        val density = LocalDensity.current
         // 旧版用 SystemFontScaleHandler(false) 锁死字号；这里同样固定 fontScale=1，
         // 避免大字体把 70x150dp 的三行菜单撑破。
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, fontScale = 1f),
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .width(parentWidth)
                     .height(parentHeight)
                     .onGloballyPositioned {
                         state.updateActionPopupBounds(it.boundsInRoot())
                     }
-                    .shadow(
-                        elevation = 4.dp,
-                        shape = MaterialTheme.shapes.small,
-                    )
-                    .background(
-                        color = colorScheme.surface,
-                        shape = MaterialTheme.shapes.small,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .shadow(elevation = 4.dp, shape = shape)
+                    .clip(shape),
             ) {
-                MoveScreenAction.entries.forEach { action ->
-                    key(action) {
-                        Text(
-                            modifier = Modifier
-                                .onGloballyPositioned {
-                                    state.updateActionBounds(action, it.boundsInRoot())
+                if (hasPopupLocation) {
+                    // 外扩一圈再糊，菜单四条边不会因为层边缘被裁出黑边。
+                    Box(
+                        modifier = Modifier
+                            .offset(x = -popupBlurPad, y = -popupBlurPad)
+                            .requiredSize(
+                                parentWidth + popupBlurPad * 2f,
+                                parentHeight + popupBlurPad * 2f,
+                            )
+                            .blur(
+                                radius = popupBlurRadius,
+                                edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                            )
+                            .drawBehind {
+                                translate(
+                                    left = -(popupLeftPx - blurPadPx),
+                                    top = -(popupTopPx - blurPadPx),
+                                ) {
+                                    drawImage(screenshot)
                                 }
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .wrapContentSize(),
-                            text = when (action) {
-                                MoveScreenAction.TAP -> stringResource(R.string.gesture_short_single_tap)
-                                MoveScreenAction.DOUBLE_TAP -> stringResource(R.string.gesture_short_double_tap)
-                                MoveScreenAction.LONG_PRESS -> stringResource(R.string.gesture_short_long_press)
                             },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colorScheme.onSurface,
-                        )
+                    )
+                }
+
+                // tint 必须盖在模糊层上面；外层的 background/border 会画在子内容下面，不能用。
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(glassTint),
+                )
+
+                if (radialGlossAlpha > 0.001f || verticalGlossAlpha > 0.001f) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .drawBehind {
+                                if (radialGlossAlpha > 0.001f) {
+                                    drawRect(
+                                        brush = Brush.radialGradient(
+                                            colorStops = arrayOf(
+                                                0f to Color.White.copy(alpha = radialGlossAlpha),
+                                                0.56f to Color.Transparent,
+                                            ),
+                                            center = Offset(
+                                                x = size.width * 0.16f,
+                                                y = -size.height * 0.22f,
+                                            ),
+                                            radius = size.width * 1.30f,
+                                        ),
+                                    )
+                                }
+                                if (verticalGlossAlpha > 0.001f) {
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0f to Color.White.copy(alpha = verticalGlossAlpha),
+                                                0.38f to Color.Transparent,
+                                            ),
+                                        ),
+                                    )
+                                }
+                            },
+                    )
+                }
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    MoveScreenAction.entries.forEachIndexed { index, action ->
+                        key(action) {
+                            // 命中 bounds 挂在整行 Box 上（不是 Text），分隔线不会变成选不中的死区。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .onGloballyPositioned {
+                                        state.updateActionBounds(action, it.boundsInRoot())
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = when (action) {
+                                        MoveScreenAction.TAP -> stringResource(R.string.gesture_short_single_tap)
+                                        MoveScreenAction.DOUBLE_TAP -> stringResource(R.string.gesture_short_double_tap)
+                                        MoveScreenAction.LONG_PRESS -> stringResource(R.string.gesture_short_long_press)
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colorScheme.onSurface,
+                                )
+                                if (index < MoveScreenAction.entries.lastIndex) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(horizontal = 10.dp)
+                                            .fillMaxWidth()
+                                            .height(0.5.dp)
+                                            .background(dividerColor),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .border(glassBorderWidth, glassBorderColor, shape),
+                )
             }
         }
     }
