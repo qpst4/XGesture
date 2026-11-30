@@ -199,7 +199,7 @@ private fun textFieldValueForInputBehavior(
     behavior: SearchPanelInputBehavior,
     lastQuery: String,
 ): TextFieldValue = when (behavior) {
-    SearchPanelInputBehavior.KEEP -> TextFieldValue(lastQuery)
+    SearchPanelInputBehavior.KEEP -> TextFieldValue(lastQuery, TextRange(lastQuery.length))
     SearchPanelInputBehavior.CLEAR -> TextFieldValue("")
     SearchPanelInputBehavior.SELECT_ALL -> TextFieldValue(lastQuery, TextRange(0, lastQuery.length))
 }
@@ -210,12 +210,29 @@ fun SearchPanelScreen(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val settingsHolder = remember { mutableStateOf(AppSettings()) }
+    // 面板每次呼出都是全新窗口 + 冷组合（dismiss 会销毁窗口），而 settingsFlow 是冷流：
+    // 要等 DataStore 读取 + 全量快照解析走完一次 IO 往返才会发首帧值。
+    // 若首帧先拿默认 AppSettings() 组帧，「打开时输入框行为」就会按默认的 KEEP 应用一次；
+    // 等真实设置到达时一次性守卫已经落锁，本次打开就再也不生效（历史 bug）。
+    // 因此先用同步快照（其它浮层同样走 settingsSnapshot）做首帧值，流只负责后续更新。
+    val initialSettings = remember(context) {
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(context)
+    }
+    val settingsHolder = remember { mutableStateOf(initialSettings ?: AppSettings()) }
+    // 只认「流已经发过至少一帧设置」为权威值：同步快照可能仍是进程早期默认值。
+    // 拿不到设置流时退化为当前快照，避免把打开行为永久挂住。
+    var settingsReady by remember { mutableStateOf(false) }
     LaunchedEffect(context) {
         val flow = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsFlow
             ?.invoke(context)
-            ?: return@LaunchedEffect
-        flow.collect { settingsHolder.value = it }
+        if (flow == null) {
+            settingsReady = true
+            return@LaunchedEffect
+        }
+        flow.collect {
+            settingsHolder.value = it
+            settingsReady = true
+        }
     }
     val settings = settingsHolder.value
     val longPressEnabled = settings.launchPolicyLongPressEligible()
@@ -228,7 +245,7 @@ fun SearchPanelScreen(
     val bottomUpListOrder = settings.searchPanelListOrder == SearchPanelListOrder.BOTTOM_UP
     val materialSpec = rememberOverlayMaterialSpec()
 
-    // 外部带图进来（拖拽动作 / 系统分享）：面板窗口保活、组合不重建，只能观察状态，不能用 remember 初值。
+    // 外部带图进来（拖拽动作 / 系统分享）：图片可能在面板已打开后才推入，只能观察状态，不能用 remember 初值。
     val pendingImage by SearchPanelSessionState.pendingImage
     var mode by remember { mutableStateOf(SearchMode.TEXT) }
     var textFieldValue by remember {
@@ -699,7 +716,10 @@ fun SearchPanelScreen(
         showContactPermissionPrompt ||
         showFilePermissionPrompt
 
-    var wasPanelVisible by remember { mutableStateOf(false) }
+    // 一次「打开」只应用一次输入框行为；隐藏时复位。
+    // 必须等 settingsReady 才应用：冷组合首帧的默认值（KEEP）一旦被应用并落锁，
+    // 真实设置到达后也不会再补一次（历史 bug）。拿不到设置流时 settingsReady 会立即为 true。
+    var inputBehaviorApplied by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         SearchPanelSessionState.persistBeforeDismiss = {
@@ -742,18 +762,21 @@ fun SearchPanelScreen(
         }
     }
 
-    LaunchedEffect(visibilityState.targetState, settings.searchPanelInputBehavior) {
+    LaunchedEffect(visibilityState.targetState, settings.searchPanelInputBehavior, settingsReady) {
         val visible = visibilityState.targetState
         if (!visible) {
             clearPreviewState()
-        } else if (!wasPanelVisible && mode == SearchMode.TEXT) {
+            inputBehaviorApplied = false
+        } else if (!inputBehaviorApplied && settingsReady && mode == SearchMode.TEXT) {
+            // 同步快照 + 首帧设置都已就绪才落值：避免拿默认 KEEP 把「清空 / 全选」吃掉，
+            // 也避免设置晚到时再改一次已经输入的内容。
             textFieldValue = textFieldValueForInputBehavior(
                 behavior = settings.searchPanelInputBehavior,
                 lastQuery = SearchPanelSessionState.lastTextQuery,
             )
             debouncedQuery = if (textFieldValue.text.isBlank()) "" else textFieldValue.text
+            inputBehaviorApplied = true
         }
-        wasPanelVisible = visible
     }
 
     // 文本搜索时让窗口保持「获得焦点即弹键盘」（窗口隐藏时不生效），图片模式关掉。
