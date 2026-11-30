@@ -53,11 +53,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.di.AppDependencies
+import com.slideindex.app.imageeditor.SlideIndexImageEditorActivity
 import com.slideindex.app.longshot.port.join.Adjusting
 import com.slideindex.app.longshot.port.join.CutModel
 import com.slideindex.app.longshot.port.join.PreviewLayout
@@ -70,7 +72,7 @@ import com.slideindex.app.longshot.port.storage.CaptureFiles
 import com.slideindex.app.longshot.port.storage.SavedImages
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import com.slideindex.app.ui.miuix.MiuixContentScaffold
+import com.slideindex.app.ui.miuix.MiuixContentScaffoldUnderBar
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
 import com.slideindex.app.ui.miuix.theme.ModuleTheme
@@ -86,6 +88,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Edit
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -119,6 +122,8 @@ class EditActivity : ComponentActivity() {
             /** The cut whose page the user is being asked whether to delete, or null. */
             val deleting: Int?,
             val saving: Boolean,
+            /** The joined PNG is being written so the image editor can open it. */
+            val preparingEdit: Boolean,
             /** The cuts as they were at the last save, or null before any; what "unsaved" is measured against. */
             val savedModel: CutModel?,
             /** Whether the user is being asked whether to leave with unsaved work. */
@@ -163,6 +168,7 @@ class EditActivity : ComponentActivity() {
                         EditScreen(
                             state = state,
                             onSave = ::save,
+                            onEdit = ::openImageEditor,
                             onAdjust = { target -> update { it.copy(adjusting = target) } },
                             onAdjustDone = { update { it.copy(adjusting = null) } },
                             onMoveUpperEdge = { target, rows -> update { it.copy(model = it.model.moveUpperEdge(target, rows)) } },
@@ -216,7 +222,7 @@ class EditActivity : ComponentActivity() {
                     onSuccess = {
                         State.Ready(
                             it, it.model,
-                            adjusting = null, deleting = null, saving = false,
+                            adjusting = null, deleting = null, saving = false, preparingEdit = false,
                             savedModel = null, leaving = false,
                         )
                     },
@@ -253,7 +259,7 @@ class EditActivity : ComponentActivity() {
 
     private fun save() {
         val ready = state as? State.Ready ?: return
-        if (ready.saving) return
+        if (ready.saving || ready.preparingEdit) return
         state = ready.copy(saving = true)
         val model = ready.model
         thread(name = "save") {
@@ -277,11 +283,43 @@ class EditActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Writes the joined image for the current cuts and opens the built-in image editor on it.
+     *
+     * The editor deletes the source file once it has decoded it, so the PNG is regenerated
+     * from the cuts every time; saving in the editor uses the editor's own save path.
+     */
+    private fun openImageEditor() {
+        val ready = state as? State.Ready ?: return
+        if (ready.preparingEdit || ready.saving) return
+        state = ready.copy(preparingEdit = true)
+        val model = ready.model
+        thread(name = "prepare-editor") {
+            val file = runCatching { Joining.write(files, ready.capture.pages, model) }
+                .onFailure { Log.w(TAG, "editor prepare failed", it) }
+                .getOrNull()
+            runOnUiThread {
+                update { it.copy(preparingEdit = false) }
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (file == null) {
+                    Toast.makeText(this, getString(R.string.edit_prepare_failed), Toast.LENGTH_SHORT).show()
+                } else {
+                    // 从 Activity 直接起编辑器，不要再加 NEW_TASK（那是浮层/跨进程入口用的）。
+                    startActivity(
+                        Intent(this, SlideIndexImageEditorActivity::class.java)
+                            .putExtra(SlideIndexImageEditorActivity.EXTRA_IMAGE_CACHE_PATH, file.path),
+                    )
+                }
+            }
+        }
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     private fun EditScreen(
         state: State,
         onSave: () -> Unit,
+        onEdit: () -> Unit,
         onAdjust: (Adjusting) -> Unit,
         onAdjustDone: () -> Unit,
         onMoveUpperEdge: (Adjusting, Int) -> Unit,
@@ -311,7 +349,7 @@ class EditActivity : ComponentActivity() {
             )
             return
         }
-        MiuixContentScaffold(
+        MiuixContentScaffoldUnderBar(
             // testTagsAsResourceId: the device tests reach the controls by these tags
             modifier = Modifier.semantics { testTagsAsResourceId = true },
             title = stringResource(R.string.edit_title),
@@ -319,11 +357,32 @@ class EditActivity : ComponentActivity() {
                 if (ready != null && unsavedWork(ready.savedModel, ready.model)) onLeave() else onLeaveConfirmed()
             },
             actions = {
+                val editLabel = stringResource(R.string.edit_image)
                 val savingLabel = stringResource(R.string.saving)
                 if (ready != null) {
                     MiuixTopBarIconButton(
+                        onClick = onEdit,
+                        enabled = !ready.preparingEdit && !ready.saving,
+                        modifier = Modifier.testTag("edit-image"),
+                    ) {
+                        if (ready.preparingEdit) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .semantics { contentDescription = editLabel },
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = MiuixIcons.Medium.Edit,
+                                contentDescription = editLabel,
+                                tint = MiuixTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    MiuixTopBarIconButton(
                         onClick = onSave,
-                        enabled = !ready.saving,
+                        enabled = !ready.saving && !ready.preparingEdit,
                         modifier = Modifier.testTag("save"),
                     ) {
                         if (ready.saving) {
@@ -343,7 +402,7 @@ class EditActivity : ComponentActivity() {
                     }
                 }
             },
-        ) {
+        ) { insets ->
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
@@ -371,6 +430,8 @@ class EditActivity : ComponentActivity() {
                             onAdjust = onAdjust,
                             onDelete = onDelete,
                             canDelete = state.model.cuts.size > 1,
+                            contentTopPadding = insets.calculateTopPadding(),
+                            contentBottomPadding = insets.calculateBottomPadding(),
                         )
                         DeletePageDialog(
                             pageNumber = state.deleting,
@@ -401,6 +462,8 @@ class EditActivity : ComponentActivity() {
         onAdjust: (Adjusting) -> Unit,
         onDelete: (Int) -> Unit,
         canDelete: Boolean,
+        contentTopPadding: Dp,
+        contentBottomPadding: Dp,
     ) {
         val density = LocalDensity.current
         val controlsWidth = 104.dp
@@ -408,6 +471,8 @@ class EditActivity : ComponentActivity() {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
+                // 页面级 12dp：图片与右侧按钮列都不贴边。
+                .padding(horizontal = 12.dp)
                 .verticalScroll(rememberScrollState())
                 .testTag("joined"),
         ) {
@@ -423,6 +488,12 @@ class EditActivity : ComponentActivity() {
             val sideTextStyle = MiuixTheme.textStyles.footnote1
             val sideInsideMargin = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
 
+            Column(
+                modifier = Modifier.padding(
+                    top = contentTopPadding,
+                    bottom = contentBottomPadding + 12.dp,
+                ),
+            ) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
@@ -533,6 +604,7 @@ class EditActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
     }

@@ -7,6 +7,8 @@
 
     <!-- the edit screen -->
     <string name="edit_title">Capture</string>
+    <string name="edit_image">Edit image</string>
+    <string name="edit_prepare_failed">The image could not be prepared for editing.</string>
     <string name="joining">Joining the pages…</string>
     <string name="join_failed">The pages could not be joined.</string>
     <string name="save">Save</string>

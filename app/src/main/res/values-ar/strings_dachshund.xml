@@ -4,6 +4,8 @@
     <string name="capture_nothing">لم يتم التقاط أي شيء.</string>
 
     <string name="edit_title">لقطة</string>
+    <string name="edit_image">تحرير الصورة</string>
+    <string name="edit_prepare_failed">تعذّر تجهيز الصورة للتحرير.</string>
     <string name="joining">يجري ضمّ الصفحات…</string>
     <string name="join_failed">تعذّر ضمّ الصفحات.</string>
     <string name="save">حفظ</string>

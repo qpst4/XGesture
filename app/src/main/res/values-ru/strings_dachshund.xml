@@ -4,6 +4,8 @@
     <string name="capture_nothing">Ничего не захвачено.</string>
 
     <string name="edit_title">Снимок</string>
+    <string name="edit_image">Редактировать изображение</string>
+    <string name="edit_prepare_failed">Не удалось подготовить изображение для редактирования.</string>
     <string name="joining">Соединение страниц…</string>
     <string name="join_failed">Не удалось соединить страницы.</string>
     <string name="save">Сохранить</string>

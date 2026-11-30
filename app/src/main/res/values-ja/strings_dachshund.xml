@@ -4,6 +4,8 @@
     <string name="capture_nothing">何も撮影されませんでした。</string>
 
     <string name="edit_title">撮影結果</string>
+    <string name="edit_image">画像を編集</string>
+    <string name="edit_prepare_failed">編集用の画像を準備できませんでした。</string>
     <string name="joining">ページをつないでいます…</string>
     <string name="join_failed">ページをつなげませんでした。</string>
     <string name="save">保存</string>

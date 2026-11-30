@@ -4,6 +4,8 @@
     <string name="capture_nothing">No se capturó nada.</string>
 
     <string name="edit_title">Captura</string>
+    <string name="edit_image">Editar imagen</string>
+    <string name="edit_prepare_failed">No se pudo preparar la imagen para editar.</string>
     <string name="joining">Uniendo las páginas…</string>
     <string name="join_failed">No se pudieron unir las páginas.</string>
     <string name="save">Guardar</string>

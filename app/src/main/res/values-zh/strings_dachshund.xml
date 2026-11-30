@@ -4,6 +4,8 @@
     <string name="capture_nothing">没有捕获到内容。</string>
 
     <string name="edit_title">长截图</string>
+    <string name="edit_image">编辑图片</string>
+    <string name="edit_prepare_failed">无法准备要编辑的图片。</string>
     <string name="joining">正在拼接页面…</string>
     <string name="join_failed">页面拼接失败。</string>
     <string name="save">保存</string>
