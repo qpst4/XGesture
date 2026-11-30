@@ -139,7 +139,7 @@ fun PickerSearchListHeader(
             .padding(horizontal = horizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SearchBar(
+        com.slideindex.app.ui.miuix.MiuixSearchField(
             query = query,
             onQueryChange = onQueryChange,
             hintResId = hintResId,
@@ -233,6 +233,7 @@ fun Md3PickerListRow(
     selected: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    outerHorizontalPadding: Dp = 12.dp,
     subtitle: String? = null,
     leadingContent: @Composable () -> Unit,
     supportingContent: (@Composable () -> Unit)? = null,
@@ -265,6 +266,7 @@ fun Md3PickerListRow(
     val cardModifier = modifier.pickerGroupedCardItem(
         index = segmentIndex,
         count = segmentCount,
+        outerHorizontalPadding = outerHorizontalPadding,
         color = if (highlightPulse > 0f) {
             lerp(
                 MiuixTheme.colorScheme.surfaceContainer,

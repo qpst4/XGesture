@@ -887,14 +887,16 @@ internal fun MainTabNavStackSingle(
         TriggerLayoutPreviewHost(enabled = isActiveForHaze && triggerPreviewRoute) {
             val previewFocus = if (isActiveForHaze) currentRoute.focusedTriggerPreviewKey() else null
             FocusedSideTriggerLayoutPreviewHost(focus = previewFocus) {
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { backStack.pop() },
-                    effects = NavDisplayEffects(
-                        cornerClipRadius = rememberNavSystemCornerRadius(),
-                    ),
-                    content = registerEntries,
-                )
+                CompositionLocalProvider(LocalMainNavContext provides tabNavContext) {
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { backStack.pop() },
+                        effects = NavDisplayEffects(
+                            cornerClipRadius = rememberNavSystemCornerRadius(),
+                        ),
+                        content = registerEntries,
+                    )
+                }
             }
         }
     }
@@ -913,6 +915,8 @@ private fun NavEntryBuilder.registerMainTabNavEntries(
     destination: MainBottomNavDestination,
     ctx: MainNavContext,
 ) {
+    // 动作参数配置页可能从任意 tab 的动作选择器进入，四个 tab 都注册。
+    actionConfigNavEntries(ctx)
     when (destination) {
         MainBottomNavDestination.Home -> {
             homeNavEntries(ctx)

@@ -53,6 +53,8 @@ import com.slideindex.app.ui.composite.CompositeActionPickDialog
 import com.slideindex.app.ui.composite.CompositeActionPreset
 import com.slideindex.app.ui.composite.OpenLinkActionDialog
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.navigation.AppNavKey
+import com.slideindex.app.ui.navigation.LocalMainNavContext
 import com.slideindex.app.ui.miuix.MiuixGlassSurfaceScope
 import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
 import com.slideindex.app.ui.miuix.MiuixDialogAction
@@ -356,6 +358,15 @@ fun GestureActionPickerScreen(
         }
     }
 
+    val mainNav = LocalMainNavContext.current
+    val pendingActionConfig = mainNav?.pendingActionConfig?.value
+    LaunchedEffect(pendingActionConfig) {
+        if (pendingActionConfig != null && mainNav != null) {
+            mainNav.pendingActionConfig.value = null
+            safeSelect(pendingActionConfig)
+        }
+    }
+
     val searchHintResId = when (ActionPickerTab.entries[selectedTab]) {
         ActionPickerTab.ACTIONS -> R.string.search_actions_hint
         ActionPickerTab.APPS, ActionPickerTab.SHORTCUTS -> R.string.search_hint
@@ -420,8 +431,35 @@ fun GestureActionPickerScreen(
                                 current as? GestureAction.SimulateKeyEvent ?: GestureAction.SimulateKeyEvent()
                             )
                         },
-                        onOpenQuickWheel = { quickWheelConfigVisible = true },
-                        onOpenQuickLauncher = { quickLauncherConfigVisible = true },
+                        onOpenQuickWheel = {
+                            val nav = mainNav
+                            if (nav != null) {
+                                nav.navigate(
+                                    AppNavKey.QuickWheelActionConfig(
+                                        wheelId = quickWheelInitial.first,
+                                        shape = quickWheelInitial.second.name,
+                                        sectorMask = quickWheelInitial.third ?: 0,
+                                        anchorMode = quickWheelInitialAnchorMode.name,
+                                    ),
+                                )
+                            } else {
+                                quickWheelConfigVisible = true
+                            }
+                        },
+                        onOpenQuickLauncher = {
+                            val nav = mainNav
+                            if (nav != null) {
+                                nav.navigate(
+                                    AppNavKey.QuickLauncherActionConfig(
+                                        panelId = quickLauncherInitial.first,
+                                        pinned = quickLauncherInitial.second,
+                                        pinCurrentApp = quickLauncherInitial.third,
+                                    ),
+                                )
+                            } else {
+                                quickLauncherConfigVisible = true
+                            }
+                        },
                         onOpenWidgetPanel = {
                             val only = widgetPanelPages.singleOrNull()
                             if (only != null) {
@@ -616,65 +654,6 @@ fun GestureActionPickerScreen(
 }
 
 
-@Composable
-private fun BrightnessActionConfigDialog(
-    show: Boolean,
-    initialCurve: com.slideindex.app.gesture.BrightnessCurve,
-    onDismissRequest: () -> Unit,
-    onConfirm: (com.slideindex.app.gesture.BrightnessCurve) -> Unit,
-) {
-    if (!show) return
-    var curve by remember(initialCurve) { mutableStateOf(initialCurve) }
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        androidx.compose.material3.Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
-                Text(
-                    text = stringResource(R.string.gesture_action_adjust_brightness),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                listOf(
-                    com.slideindex.app.gesture.BrightnessCurve.LINEAR to
-                        R.string.brightness_curve_linear,
-                    com.slideindex.app.gesture.BrightnessCurve.GAMMA to
-                        R.string.brightness_curve_gamma,
-                ).forEach { (option, label) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { curve = option }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.RadioButton(
-                            selected = curve == option,
-                            onClick = { curve = option },
-                        )
-                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismissRequest) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                    TextButton(onClick = { onConfirm(curve) }) {
-                        Text(stringResource(R.string.composite_library_save))
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun XiaomiMiniWindowConfigDialog(

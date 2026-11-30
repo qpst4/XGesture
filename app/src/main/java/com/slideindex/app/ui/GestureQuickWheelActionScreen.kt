@@ -114,7 +114,7 @@ fun GestureQuickWheelActionScreen(
     var anchorMode by remember(initialAnchorMode) { mutableStateOf(initialAnchorMode) }
     // 正在弹"二选一"的那一级；null = 没有弹框。
     var pickingLevel by remember { mutableStateOf<QuickWheelLevelTarget?>(null) }
-    var pickingAnchor by remember { mutableStateOf(false) }
+
 
     // LazyListScope 内容不是 composable 作用域，段标题需在此处先解析成 String。
     val wheelSectionTitle = stringResource(R.string.quick_wheel_action_wheel_section)
@@ -270,10 +270,20 @@ fun GestureQuickWheelActionScreen(
             keyPrefix = "qw_action_anchor",
             items = listOf(
                 settingsCardScopeItem("anchor-mode") {
-                    QuickWheelShapeChoiceRow(
+                    com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference(
                         title = stringResource(R.string.quick_wheel_action_anchor_row),
-                        value = quickWheelAnchorModeLabel(anchorMode),
-                        onClick = { pickingAnchor = true },
+                        items = listOf(
+                            stringResource(R.string.quick_wheel_action_anchor_edge),
+                            stringResource(R.string.quick_wheel_action_anchor_follow),
+                        ),
+                        selectedIndex = if (anchorMode == QuickWheelAnchorMode.TOUCH_DOWN) 0 else 1,
+                        onSelectedIndexChange = { index ->
+                            anchorMode = if (index == 0) {
+                                QuickWheelAnchorMode.TOUCH_DOWN
+                            } else {
+                                QuickWheelAnchorMode.FOLLOW_FINGER
+                            }
+                        },
                     )
                 },
             ),
@@ -305,15 +315,7 @@ fun GestureQuickWheelActionScreen(
     }
 
     // 锚点方式二选一弹框（跟手 / 贴边）。
-    QuickWheelAnchorModePickerDialog(
-        show = pickingAnchor,
-        current = anchorMode,
-        onPick = { picked ->
-            anchorMode = picked
-            pickingAnchor = false
-        },
-        onDismiss = { pickingAnchor = false },
-    )
+
 }
 
 /**
@@ -513,38 +515,7 @@ private fun quickWheelAnchorModeLabel(mode: QuickWheelAnchorMode): String = stri
     },
 )
 
-/** 锚点方式二选一弹框（居中卡片：跟手 / 贴边）。 */
-@Composable
-private fun QuickWheelAnchorModePickerDialog(
-    show: Boolean = true,
-    current: QuickWheelAnchorMode,
-    onPick: (QuickWheelAnchorMode) -> Unit,
-    onDismiss: () -> Unit,
-    onDismissFinished: (() -> Unit)? = null,
-) {
-    com.slideindex.app.ui.miuix.MiuixAdaptiveDialog(
-        onDismissRequest = onDismiss,
-        show = show,
-        onDismissFinished = onDismissFinished,
-        title = stringResource(R.string.quick_wheel_action_anchor_row),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 推荐项放前面：「按下的位置」是默认值，也更稳定。
-            QuickWheelActionChoiceRow(
-                title = stringResource(R.string.quick_wheel_action_anchor_edge),
-                subtitle = stringResource(R.string.quick_wheel_action_anchor_edge_desc),
-                selected = current == QuickWheelAnchorMode.TOUCH_DOWN,
-                onClick = { onPick(QuickWheelAnchorMode.TOUCH_DOWN) },
-            )
-            QuickWheelActionChoiceRow(
-                title = stringResource(R.string.quick_wheel_action_anchor_follow),
-                subtitle = stringResource(R.string.quick_wheel_action_anchor_follow_desc),
-                selected = current == QuickWheelAnchorMode.FOLLOW_FINGER,
-                onClick = { onPick(QuickWheelAnchorMode.FOLLOW_FINGER) },
-            )
-        }
-    }
-}
+
 
 /** 形态二选一弹框（居中卡片：圆形 / 矩形）。 */
 @Composable

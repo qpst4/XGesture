@@ -916,20 +916,17 @@ private fun MiuixEngineActionDialog(
     com.slideindex.app.ui.miuix.MiuixAdaptiveDialog(
         onDismissRequest = onDismiss,
         show = show,
+        largeScreen = true,
         onDismissFinished = onDismissFinished,
     ) {
         CardSegment(
             isFirst = true,
             isLast = true,
             outerHorizontalPadding = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(

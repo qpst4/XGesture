@@ -85,7 +85,7 @@ fun NotificationRuleAppPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(320.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(filtered, key = { it.packageName }) { appInfo ->
                     val index = filtered.indexOf(appInfo)
@@ -93,6 +93,7 @@ fun NotificationRuleAppPickerDialog(
                     Md3PickerListRow(
                         segmentIndex = pickerSegmentIndex(index, filtered.size),
                         segmentCount = pickerSegmentCount(filtered.size),
+                        outerHorizontalPadding = 0.dp,
                         title = appInfo.label,
                         subtitle = appInfo.packageName,
                         selected = checked,

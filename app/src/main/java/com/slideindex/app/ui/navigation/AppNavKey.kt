@@ -428,6 +428,21 @@ sealed interface AppNavKey : NavKey {
     @Serializable data class MacroTargetApp(val macroId: String) : AppNavKey
     @Serializable data object QuickWheelList : AppNavKey
     @Serializable data class QuickWheelConfig(val wheelId: String) : AppNavKey
+
+/** 动作列表 →「快捷轮盘」动作参数配置页。 */
+@Serializable data class QuickWheelActionConfig(
+    val wheelId: String,
+    val shape: String,
+    val sectorMask: Int,
+    val anchorMode: String,
+) : AppNavKey
+
+/** 动作列表 →「快速启动器」动作参数配置页。 */
+@Serializable data class QuickLauncherActionConfig(
+    val panelId: String,
+    val pinned: Boolean,
+    val pinCurrentApp: Boolean,
+) : AppNavKey
     @Serializable data class QuickWheelSlotEditor(
         val wheelId: String,
         /** `C` 中心容器 / `0:<i>` 一级 / `0:<i>>1:<j>` 二级。 */

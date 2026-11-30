@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -32,6 +34,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/** 当前 tab 的导航上下文；页面级子路由（如动作参数配置）用它读写结果。 */
+val LocalMainNavContext = staticCompositionLocalOf<MainNavContext?> { null }
 
 @Stable
 class MainNavContext(
@@ -84,6 +89,9 @@ class MainNavContext(
     /** 动作中心 → 配置页的临时返回目标；配置页自己的 onBack 仍然返回 ActionDetail。 */
     private var actionConfigReturnKey: AppNavKey? = null
     private var actionConfigRouteKey: AppNavKey? = null
+
+    /** 动作参数配置页（快捷轮盘 / 快速启动器）返回给动作选择页的结果。 */
+    val pendingActionConfig = mutableStateOf<GestureAction?>(null)
 
     /** 组合动作编辑页与“选择操作类型”页之间的单次选择结果，避免把页面结果塞进对话框。 */
     private var pendingCompositeAction: GestureAction? = null

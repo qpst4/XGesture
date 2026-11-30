@@ -28,6 +28,7 @@ fun MiuixAdaptiveDialog(
     title: String? = null,
     summary: String? = null,
     modifier: Modifier = Modifier,
+    largeScreen: Boolean? = null,
     actions: List<MiuixDialogAction> = emptyList(),
     /** 退出动画播完后回调；调用方在这之后再清数据。 */
     onDismissFinished: (() -> Unit)? = null,
@@ -49,6 +50,7 @@ fun MiuixAdaptiveDialog(
             modifier = modifier,
             title = title,
             summary = summary,
+            largeScreen = largeScreen,
             onDismissFinished = onDismissFinished,
             content = { MiuixGlassDialogScope(backdrop) { body() } },
         )
@@ -58,6 +60,7 @@ fun MiuixAdaptiveDialog(
         show = show,
         title = title,
         summary = summary,
+        largeScreen = largeScreen,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
     ) {
