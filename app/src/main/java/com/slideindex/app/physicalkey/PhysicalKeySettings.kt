@@ -110,6 +110,11 @@ class PhysicalKeySettingsStore @Inject constructor(
     private val _state = MutableStateFlow(read())
     val state: StateFlow<PhysicalKeySettings> = _state.asStateFlow()
 
+    /** 备份恢复后调用：prefs 被整份替换，内存单例必须重新读盘。 */
+    fun reload() {
+        _state.value = read()
+    }
+
     fun setEnabled(enabled: Boolean) {
         if (_state.value.enabled == enabled) return
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
@@ -277,7 +282,7 @@ class PhysicalKeySettingsStore @Inject constructor(
     }
 
     companion object {
-        private const val PREFS_NAME = "physical_key_gesture_settings"
+        internal const val PREFS_NAME = "physical_key_gesture_settings"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_ENTRIES = "entries"
         private const val KEY_LONG_PRESS_TIMEOUT = "long_press_timeout"

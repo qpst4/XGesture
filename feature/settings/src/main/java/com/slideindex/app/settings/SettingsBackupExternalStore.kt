@@ -54,6 +54,69 @@ enum class SettingsBackupExternalStore(
 
     /** 自定义手势录入弹窗的“同时添加对称手势”记忆位；`fv_gesture`。 */
     FV_GESTURE("fv_gesture", SettingsModule.FLOAT_BALL),
+
+    /** 链接分发全量配置；独立 DataStore `slide_index_link_dispatch`。 */
+    LINK_DISPATCH("link_dispatch", SettingsModule.LINK_DISPATCH),
+
+    /** 链接分发历史流水；独立 DataStore `slide_index_link_history`。 */
+    LINK_DISPATCH_HISTORY("link_dispatch_history", SettingsModule.LINK_DISPATCH, sensitive = true),
+
+    /** 命名保存的组合动作库；`composite_action_presets`。 */
+    COMPOSITE_PRESETS("composite_presets", SettingsModule.EDGE_GESTURE),
+
+    /** 全局图标包选择；`icon_theme`。 */
+    ICON_THEME("icon_theme", SettingsModule.THEME_UI),
+
+    /** 启动图标主题；`app_icon_theme_prefs`（恢复后需重放组件启用状态）。 */
+    APP_ICON_THEME("app_icon_theme", SettingsModule.THEME_UI),
+
+    /** 图标来源标签（来自哪个图标包）；`icon_pack_provenance`。 */
+    ICON_PACK_PROVENANCE("icon_pack_provenance", SettingsModule.THEME_UI),
+
+    /** 快捷方式自定义图标映射；`shortcut_icon_overrides`。 */
+    SHORTCUT_ICON_OVERRIDES("shortcut_icon_overrides", SettingsModule.ACTIVITY_SHORTCUTS),
+
+    /** 快捷方式图标快照映射；`shortcut_icon_snapshot`。 */
+    SHORTCUT_ICON_SNAPSHOT("shortcut_icon_snapshot", SettingsModule.ACTIVITY_SHORTCUTS),
+
+    /** 快捷方式数据源模式；`slide_index_shortcut_source_prefs` 的 mode 子集，不含固化记录。 */
+    SHORTCUT_SOURCE("shortcut_source", SettingsModule.ACTIVITY_SHORTCUTS),
+
+    /** 物理按键映射与超时；`physical_key_gesture_settings`。 */
+    PHYSICAL_KEY("physical_key", SettingsModule.EDGE_GESTURE),
+
+    /** 搜索面板应用别名 / 隐藏；`search_app_prefs`。 */
+    SEARCH_APP_PREFS("search_app_prefs", SettingsModule.SEARCH),
+
+    /** 放大镜倍率；`magnifier`。 */
+    MAGNIFIER("magnifier", SettingsModule.GENERAL),
+
+    /** 亮度滑杆响应曲线；`brightness_curve`。 */
+    BRIGHTNESS_CURVE("brightness_curve", SettingsModule.GENERAL),
+
+    /** 浮动导航条默认形态；`float_nav`。 */
+    FLOAT_NAV("float_nav", SettingsModule.GENERAL),
+
+    /** 屏幕绘制默认工具 / 方向；`screen_draw`。 */
+    SCREEN_DRAW("screen_draw", SettingsModule.GENERAL),
+
+    /** 输入法切换 / 循环动作的目标输入法；`input_method_actions`。 */
+    INPUT_METHOD_ACTIONS("input_method_actions", SettingsModule.GENERAL),
+
+    /** 取词面板“平铺”开关；`pick_result_flat`。 */
+    PICK_RESULT_FLAT("pick_result_flat", SettingsModule.SEARCH),
+
+    /** 自动检查更新 / 版本状态；独立 DataStore `slide_index_update`。 */
+    UPDATE_PREFS("update_prefs", SettingsModule.GENERAL),
+
+    /** 快捷菜单取色历史与取色倍率；独立 DataStore `slide_index_quick_menu_color_picker`。 */
+    QUICK_MENU_COLOR("quick_menu_color", SettingsModule.GENERAL),
+
+    /** 快捷菜单计时历史；独立 DataStore `slide_index_quick_menu_history`。 */
+    QUICK_MENU_HISTORY("quick_menu_history", SettingsModule.GENERAL),
+
+    /** 快捷菜单最近使用；独立 DataStore `slide_index_quick_menu`。 */
+    QUICK_MENU_RECENTS("quick_menu_recents", SettingsModule.GENERAL),
     ;
 
     companion object {

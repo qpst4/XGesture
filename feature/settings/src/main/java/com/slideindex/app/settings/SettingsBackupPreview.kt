@@ -34,6 +34,8 @@ data class SettingsBackupModuleSummary(
     val hasHistory: Boolean = false,
     /** 是否带该模块的文件目录（图标、剪贴板历史、收纳等）。 */
     val hasFiles: Boolean = false,
+    /** 该模块附带了多少项“主 DataStore 之外的独立存储”（宏、图标覆盖、链接分发等）。 */
+    val externalStoreCount: Int = 0,
 )
 
 enum class SettingsDomain {

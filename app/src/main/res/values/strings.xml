@@ -3669,6 +3669,11 @@
     <string name="settings_backup_preview_info">Backup created on %1$s, from version %2$s.</string>
     <string name="settings_backup_preview_domains">Included domains: %1$s</string>
     <string name="settings_backup_preview_sensitive">Note: This backup contains sensitive data (%1$s). Import will overwrite current records.</string>
+    <string name="settings_backup_sensitive_item_otp">OTP records</string>
+    <string name="settings_backup_sensitive_item_notification">notification history</string>
+    <string name="settings_backup_sensitive_item_clipboard">clipboard history</string>
+    <string name="settings_backup_sensitive_item_share_ocr">share-image OCR history</string>
+    <string name="settings_backup_sensitive_item_shell">shell output history</string>
     <string name="settings_backup_preview_warning">Confirm import? This operation cannot be undone.</string>
     <string name="settings_backup_preview_confirm">Confirm import</string>
     <string name="settings_domain_edge">Edge gestures</string>
@@ -3691,6 +3696,7 @@
     <string name="settings_backup_privacy_badge">Private</string>
     <string name="settings_backup_has_history">Includes history</string>
     <string name="settings_backup_has_files">Includes files</string>
+    <string name="settings_backup_external_data_count">%1$d extra data sets</string>
     <string name="settings_backup_restore_warning">Overwrites %1$d selected modules; the other %2$d keep their current data. This cannot be undone.</string>
     <string name="settings_backup_restore_warning_all">Overwrites all %1$d modules. This cannot be undone.</string>
     <string name="settings_module_group_input">Gestures &amp; entry</string>
@@ -3717,6 +3723,7 @@
     <string name="settings_module_free_window">Free window</string>
     <string name="settings_module_freezer">Freezer</string>
     <string name="settings_module_shell">Shell commands</string>
+    <string name="settings_module_link_dispatch">Link dispatch</string>
     <string name="settings_module_activity_shortcuts">In-app shortcuts</string>
     <string name="settings_module_theme_ui">Appearance</string>
     <string name="settings_module_general">General &amp; permissions</string>

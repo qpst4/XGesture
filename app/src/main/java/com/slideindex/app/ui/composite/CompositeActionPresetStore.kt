@@ -21,7 +21,7 @@ data class CompositeActionPreset(
  */
 object CompositeActionPresetStore {
 
-    private const val PREFS = "composite_action_presets"
+    internal const val PREFS = "composite_action_presets"
     private const val KEY = "presets"
 
     fun newId(): String = UUID.randomUUID().toString()

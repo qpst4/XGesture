@@ -3392,6 +3392,11 @@
     <string name="settings_backup_preview_info">バックアップ作成日: %1$s、バージョン: %2$s</string>
     <string name="settings_backup_preview_domains">含まれるドメイン: %1$s</string>
     <string name="settings_backup_preview_sensitive">注意: このバックアップには機密データ (%1$s) が含まれます。インポートすると現在の記録が上書きされます。</string>
+    <string name="settings_backup_sensitive_item_otp">ワンタイムパスワード記録</string>
+    <string name="settings_backup_sensitive_item_notification">通知履歴</string>
+    <string name="settings_backup_sensitive_item_clipboard">クリップボード履歴</string>
+    <string name="settings_backup_sensitive_item_share_ocr">共有画像のOCR履歴</string>
+    <string name="settings_backup_sensitive_item_shell">Shell出力履歴</string>
     <string name="settings_backup_preview_warning">インポートしますか？この操作は元に戻せません。</string>
     <string name="settings_backup_preview_confirm">インポートを確定</string>
     <string name="settings_domain_edge">エッジジェスチャ</string>
@@ -3414,6 +3419,7 @@
     <string name="settings_backup_privacy_badge">プライベート</string>
     <string name="settings_backup_has_history">履歴を含む</string>
     <string name="settings_backup_has_files">ファイルを含む</string>
+    <string name="settings_backup_external_data_count">%1$d 件の追加データ</string>
     <string name="settings_backup_restore_warning">選択した %1$d モジュールを上書きします。残り %2$d は現在のデータを保持します。この操作は元に戻せません。</string>
     <string name="settings_backup_restore_warning_all">%1$d モジュールすべてを上書きします。この操作は元に戻せません。</string>
     <string name="settings_module_group_input">ジェスチャーと入口</string>
@@ -3440,6 +3446,7 @@
     <string name="settings_module_free_window">フリーワインドウ</string>
     <string name="settings_module_freezer">フリーザー</string>
     <string name="settings_module_shell">Shell コマンド</string>
+    <string name="settings_module_link_dispatch">リンク振り分け</string>
     <string name="settings_module_activity_shortcuts">アプリ内ショートカット</string>
     <string name="settings_module_theme_ui">外観とテーマ</string>
     <string name="settings_module_general">一般と権限</string>

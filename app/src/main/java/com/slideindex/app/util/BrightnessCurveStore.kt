@@ -7,7 +7,7 @@ import android.content.Context
  * 用轻量 SharedPreferences，避免为了一个标量再走整份设置快照。
  */
 object BrightnessCurveStore {
-    private const val PREFS = "brightness_curve"
+    internal const val PREFS = "brightness_curve"
     private const val KEY_GAMMA = "gamma"
 
     fun isGamma(context: Context): Boolean =

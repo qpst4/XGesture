@@ -43,7 +43,7 @@ enum class AppIconTheme(
     );
 
     companion object {
-        private const val PREFS_NAME = "app_icon_theme_prefs"
+        internal const val PREFS_NAME = "app_icon_theme_prefs"
         private const val KEY_ICON_THEME_ID = "selected_icon_theme_id"
 
         fun fromId(id: Int): AppIconTheme = entries.firstOrNull { it.id == id } ?: VIOLET

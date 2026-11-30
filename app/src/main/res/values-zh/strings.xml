@@ -3698,6 +3698,11 @@
     <string name="settings_backup_preview_info">备份创建于 %1$s，来自版本 %2$s。</string>
     <string name="settings_backup_preview_domains">包含域：%1$s</string>
     <string name="settings_backup_preview_sensitive">注意：此备份包含敏感数据（%1$s）。导入将覆盖当前记录。</string>
+    <string name="settings_backup_sensitive_item_otp">验证码记录</string>
+    <string name="settings_backup_sensitive_item_notification">通知历史</string>
+    <string name="settings_backup_sensitive_item_clipboard">剪贴板历史</string>
+    <string name="settings_backup_sensitive_item_share_ocr">识图 OCR 历史</string>
+    <string name="settings_backup_sensitive_item_shell">Shell 输出历史</string>
     <string name="settings_backup_preview_warning">确认导入吗？该操作不可逆。</string>
     <string name="settings_backup_preview_cloud_config">含云端 OCR/翻译 API Key、接口与提示词</string>
     <string name="settings_backup_preview_confirm">确认导入</string>
@@ -3721,6 +3726,7 @@
     <string name="settings_backup_privacy_badge">隐私</string>
     <string name="settings_backup_has_history">含历史</string>
     <string name="settings_backup_has_files">含文件</string>
+    <string name="settings_backup_external_data_count">%1$d 项独立数据</string>
     <string name="settings_backup_restore_warning">将覆盖所选 %1$d 个模块；其余 %2$d 个保持当前数据。此操作不可逆。</string>
     <string name="settings_backup_restore_warning_all">将覆盖全部 %1$d 个模块。此操作不可逆。</string>
     <string name="settings_module_group_input">手势与入口</string>
@@ -3747,6 +3753,7 @@
     <string name="settings_module_free_window">小窗与启动策略</string>
     <string name="settings_module_freezer">冰箱</string>
     <string name="settings_module_shell">Shell 命令</string>
+    <string name="settings_module_link_dispatch">链接分发</string>
     <string name="settings_module_activity_shortcuts">应用内直达</string>
     <string name="settings_module_theme_ui">外观与主题</string>
     <string name="settings_module_general">通用与权限</string>

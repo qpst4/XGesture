@@ -282,12 +282,14 @@ class SettingsBackupManager @Inject constructor(
             settingsCount: Int = 0,
             history: Boolean = false,
             files: Boolean = false,
+            externalStores: Int = 0,
         ) {
             val old = summaries[module] ?: SettingsBackupModuleSummary()
             summaries[module] = old.copy(
                 settingsCount = old.settingsCount + settingsCount,
                 hasHistory = old.hasHistory || history,
                 hasFiles = old.hasFiles || files,
+                externalStoreCount = old.externalStoreCount + externalStores,
             )
         }
         document.preferences
@@ -297,6 +299,15 @@ class SettingsBackupManager @Inject constructor(
         // 只有历史/文件、没有偏好键的模块也要出现在列表里，否则用户没法单独恢复它。
         importedDirs.mapNotNull { SettingsModuleRegistry.moduleOfDirectory(it) }
             .forEach { module -> put(module, files = true) }
+        // 主 DataStore 之外的独立存储（宏、图标覆盖、链接分发、物理按键等）同样要出现在
+        // 模块列表里，并在行上标出“独立数据”数量；否则用户会以为只恢复了几个开关。
+        document.externalStores.keys
+            .mapNotNull { SettingsBackupExternalStore.fromId(it) }
+            .forEach { store -> put(store.module, externalStores = 1) }
+        // 多指手势不在主 DataStore，也不在 externalStores，属于 EDGE_GESTURE 的历史数据。
+        if (!document.multiTouchGestureJson.isNullOrBlank()) {
+            put(SettingsModule.EDGE_GESTURE, history = true)
+        }
         if (!document.otpRecordsJson.isNullOrBlank() || !document.otpAutoFillStatsJson.isNullOrBlank()) {
             put(SettingsModule.OTP, history = true)
         }

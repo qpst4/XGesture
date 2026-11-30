@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -106,5 +107,12 @@ object QuickMenuHistoryStore {
 
     suspend fun clear(context: Context) {
         runCatching { context.quickMenuHistoryDataStore.edit { it.remove(KEY) } }
+    }
+
+    suspend fun exportRawJson(context: Context): String =
+        DataStorePreferencesBackupCodec.export(context.quickMenuHistoryDataStore.data.first())
+
+    suspend fun importRawJson(context: Context, raw: String) {
+        DataStorePreferencesBackupCodec.import(context.quickMenuHistoryDataStore, raw)
     }
 }

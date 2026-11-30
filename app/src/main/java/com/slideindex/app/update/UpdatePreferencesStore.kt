@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,6 +52,13 @@ class UpdatePreferencesStore @Inject constructor(
             prefs.copy(state = result)
         }
         return result
+    }
+
+    suspend fun exportBackupJson(): String =
+        DataStorePreferencesBackupCodec.export(context.updatePreferencesDataStore.data.first())
+
+    suspend fun importBackupJson(raw: String) {
+        DataStorePreferencesBackupCodec.import(context.updatePreferencesDataStore, raw)
     }
 
     private companion object {

@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 
 /**
  * 动态快捷方式与全局快捷方式数据源模式核心管理器。
@@ -126,6 +127,33 @@ object DynamicShortcutsManager {
             .edit()
             .putString(KEY_PRIVILEGE_SUB_MODE, mode.name)
             .apply()
+    }
+
+    /**
+     * 备份用：只导出数据源模式与特权子模式。
+     *
+     * 固化记录（`key_pinned_dynamic_shortcuts_json`）刻意不备份：
+     * 系统里的 pin 属于 launcher 身份，卸载重装后系统记录已被清理，恢复这份本地清单只会
+     * 造成“显示已固化、实际点不开”的假状态。清数据/覆盖安装场景下，记录也应以系统
+     * `LauncherApps` 的实际 pinned 状态为准重新扫描，而不是从备份直接写回。
+     */
+    fun exportBackupJson(context: Context): String {
+        ensureInitialized(context)
+        return JSONObject()
+            .put(KEY_TEST_MODE, getTestMode(context).name)
+            .put(KEY_PRIVILEGE_SUB_MODE, getPrivilegeSubMode(context).name)
+            .toString()
+    }
+
+    fun importBackupJson(context: Context, raw: String) {
+        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        ensureInitialized(context)
+        val mode = obj.optString(KEY_TEST_MODE).takeIf { it.isNotBlank() }
+            ?.let { runCatching { ShortcutTestMode.valueOf(it) }.getOrNull() }
+        val subMode = obj.optString(KEY_PRIVILEGE_SUB_MODE).takeIf { it.isNotBlank() }
+            ?.let { runCatching { PrivilegeMode.valueOf(it) }.getOrNull() }
+        if (mode != null) setTestMode(context, mode)
+        if (subMode != null) setPrivilegeSubMode(context, subMode)
     }
 
     fun getPinnedRecords(context: Context): List<PinnedDynamicShortcutRecord> {

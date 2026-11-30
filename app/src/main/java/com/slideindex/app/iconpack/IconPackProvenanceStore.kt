@@ -14,7 +14,7 @@ import android.content.Context
  */
 object IconPackProvenanceStore {
 
-    private const val PREFS = "icon_pack_provenance"
+    internal const val PREFS = "icon_pack_provenance"
     private const val KEY_PREFIX = "src:"
     private const val SEPARATOR = '\u0001'
 

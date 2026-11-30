@@ -3573,6 +3573,11 @@
     <string name="settings_backup_preview_info">Резервная копия создана %1$s из версии %2$s.</string>
     <string name="settings_backup_preview_domains">Включённые области: %1$s</string>
     <string name="settings_backup_preview_sensitive">Примечание: эта резервная копия содержит конфиденциальные данные (%1$s). Импорт перезапишет текущие записи.</string>
+    <string name="settings_backup_sensitive_item_otp">Записи OTP</string>
+    <string name="settings_backup_sensitive_item_notification">История уведомлений</string>
+    <string name="settings_backup_sensitive_item_clipboard">История буфера обмена</string>
+    <string name="settings_backup_sensitive_item_share_ocr">История OCR изображений</string>
+    <string name="settings_backup_sensitive_item_shell">История вывода Shell</string>
     <string name="settings_backup_preview_warning">Подтвердить импорт? Это действие нельзя отменить.</string>
     <string name="settings_backup_preview_confirm">Подтвердить импорт</string>
     <string name="settings_domain_edge">Жесты от края</string>
@@ -3595,6 +3600,7 @@
     <string name="settings_backup_privacy_badge">Конфиденциально</string>
     <string name="settings_backup_has_history">Включает историю</string>
     <string name="settings_backup_has_files">Включает файлы</string>
+    <string name="settings_backup_external_data_count">%1$d доп. наборов данных</string>
     <string name="settings_backup_restore_warning">Перезапишет %1$d выбранных модулей; остальные %2$d сохранят текущие данные. Это действие нельзя отменить.</string>
     <string name="settings_backup_restore_warning_all">Перезапишет все %1$d модулей. Это действие нельзя отменить.</string>
     <string name="settings_module_group_input">Жесты и вход</string>
@@ -3621,6 +3627,7 @@
     <string name="settings_module_free_window">Свободное окно</string>
     <string name="settings_module_freezer">Морозилка</string>
     <string name="settings_module_shell">Shell-команды</string>
+    <string name="settings_module_link_dispatch">Распределение ссылок</string>
     <string name="settings_module_activity_shortcuts">Ярлыки в приложениях</string>
     <string name="settings_module_theme_ui">Внешний вид</string>
     <string name="settings_module_general">Общее и разрешения</string>

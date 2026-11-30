@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
  */
 object IconThemeStore {
 
-    private const val PREFS = "icon_theme"
+    internal const val PREFS = "icon_theme"
     private const val KEY_PACK = "theme_pack"
     private const val KEY_PACK_LABEL = "theme_pack_label"
 
@@ -52,4 +52,12 @@ object IconThemeStore {
     }
 
     fun isEnabled(context: Context): Boolean = pack(context) != null
+
+    /**
+     * 从备份恢复 `icon_theme` 后调用：让 Compose 侧失效，并通知所有面板清位图缓存重绘。
+     */
+    fun refreshAfterImport() {
+        revision++
+        com.slideindex.app.ui.GlobalIconStore.notifyIconSourceChanged()
+    }
 }

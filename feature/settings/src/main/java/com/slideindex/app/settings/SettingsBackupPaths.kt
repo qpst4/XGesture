@@ -16,6 +16,8 @@ internal object SettingsBackupPaths {
         // 快捷轮盘 / 圆环槽位自定义图标。
         "quick_wheel_icons",
         "fv_slot_icons",
+        // 链接分发规则的自定义头像。
+        "link_rule_icons",
     )
 
     val SENSITIVE_BACKUP_DIRS = listOf(

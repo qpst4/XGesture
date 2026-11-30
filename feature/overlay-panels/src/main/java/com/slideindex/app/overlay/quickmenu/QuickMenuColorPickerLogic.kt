@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlin.math.abs
@@ -376,6 +377,22 @@ object QuickMenuColorHistoryStore {
 private val Context.quickMenuColorPickerDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "slide_index_quick_menu_color_picker",
 )
+
+/**
+ * 取色历史与取色倍率的整份备份入口。
+ *
+ * 两者共用同一个 DataStore，必须整份导出/导入，不能只写其中一个键——
+ * 否则“只恢复倍率”会把另一边的历史整份清掉。
+ */
+object QuickMenuColorPreferences {
+
+    suspend fun exportRawJson(context: Context): String =
+        DataStorePreferencesBackupCodec.export(context.quickMenuColorPickerDataStore.data.first())
+
+    suspend fun importRawJson(context: Context, raw: String) {
+        DataStorePreferencesBackupCodec.import(context.quickMenuColorPickerDataStore, raw)
+    }
+}
 
 /**
  * 「取色速度」的持久化：准星位移 / 手指位移的倍率。

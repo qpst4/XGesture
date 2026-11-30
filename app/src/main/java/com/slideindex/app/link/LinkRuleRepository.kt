@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -275,6 +276,15 @@ object LinkRuleRepository {
 
     suspend fun setBrowserHiddenList(context: Context, hidden: List<String>) {
         context.linkDataStore.edit { it[KEY_BROWSER_HIDDEN_LIST] = jsonSerializer.encodeToString(hidden) }
+    }
+
+    /** 备份用：整个 DataStore 的键值表（规则、抓取、免分发、雷达、兜底浏览器、选择器、浏览器排序）。 */
+    suspend fun exportBackupJson(context: Context): String =
+        DataStorePreferencesBackupCodec.export(context.linkDataStore.data.first())
+
+    /** 恢复用：整份替换，保证规则顺序、雷达偏好、浏览器排序都回到备份那一刻。 */
+    suspend fun importBackupJson(context: Context, raw: String) {
+        DataStorePreferencesBackupCodec.import(context.linkDataStore, raw)
     }
 
     private suspend fun seedBuiltinExtractsIfNeeded(context: Context) {

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -103,5 +104,12 @@ object LinkDispatchHistoryRepository {
         context.historyDataStore.edit { prefs ->
             prefs.remove(KEY_HISTORY)
         }
+    }
+
+    suspend fun exportBackupJson(context: Context): String =
+        DataStorePreferencesBackupCodec.export(context.historyDataStore.data.first())
+
+    suspend fun importBackupJson(context: Context, raw: String) {
+        DataStorePreferencesBackupCodec.import(context.historyDataStore, raw)
     }
 }

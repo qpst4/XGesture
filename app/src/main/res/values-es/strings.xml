@@ -3468,6 +3468,11 @@
     <string name="settings_backup_preview_info">Respaldo creado en %1$s, de la versión %2$s.</string>
     <string name="settings_backup_preview_domains">Dominios incluidos:%1$s</string>
     <string name="settings_backup_preview_sensitive">Nota: Esta copia de seguridad contiene datos sensibles (%1$s). La importación sobrescribirá los registros actuales.</string>
+    <string name="settings_backup_sensitive_item_otp">Registros de OTP</string>
+    <string name="settings_backup_sensitive_item_notification">Historial de notificaciones</string>
+    <string name="settings_backup_sensitive_item_clipboard">Historial del portapapeles</string>
+    <string name="settings_backup_sensitive_item_share_ocr">Historial OCR de imágenes compartidas</string>
+    <string name="settings_backup_sensitive_item_shell">Historial de salida de Shell</string>
     <string name="settings_backup_preview_warning">¿Confirmar la importación? Esta operación no puede deshacerse.</string>
     <string name="settings_backup_preview_confirm">Confirmación de importación</string>
     <string name="settings_domain_edge">Gestos de borde</string>
@@ -3490,6 +3495,7 @@
     <string name="settings_backup_privacy_badge">Privado</string>
     <string name="settings_backup_has_history">Incluye historia</string>
     <string name="settings_backup_has_files">Incluye archivos</string>
+    <string name="settings_backup_external_data_count">%1$d conjuntos de datos extra</string>
     <string name="settings_backup_restore_warning">Sobrescribe módulos seleccionados %1$d; el otro %2$d mantiene sus datos actuales. Esto no puede ser deshecho.</string>
     <string name="settings_backup_restore_warning_all">Sobre supera todos los módulos %1$d. Esto no se puede deshacer.</string>
     <string name="settings_module_group_input">Gestos &amp;quot; entrada</string>
@@ -3516,6 +3522,7 @@
     <string name="settings_module_free_window">Ventana gratuita</string>
     <string name="settings_module_freezer">Congelador</string>
     <string name="settings_module_shell">Shell comandos</string>
+    <string name="settings_module_link_dispatch">Distribución de enlaces</string>
     <string name="settings_module_activity_shortcuts">Atajos en aplicación</string>
     <string name="settings_module_theme_ui">Apariencia</string>
     <string name="settings_module_general">Permisos generales</string>

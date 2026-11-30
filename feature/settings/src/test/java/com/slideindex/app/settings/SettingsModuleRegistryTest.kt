@@ -2,6 +2,7 @@ package com.slideindex.app.settings
 
 import androidx.datastore.preferences.core.Preferences
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,7 +64,27 @@ class SettingsModuleRegistryTest {
         assertEquals(SettingsModule.STASH, SettingsModuleRegistry.moduleOfDirectory("stash"))
         assertEquals(SettingsModule.CLIPBOARD, SettingsModuleRegistry.moduleOfDirectory("clipboard"))
         assertEquals(SettingsModule.SEARCH, SettingsModuleRegistry.moduleOfDirectory("share_image_ocr_history"))
+        assertEquals(SettingsModule.LINK_DISPATCH, SettingsModuleRegistry.moduleOfDirectory("link_rule_icons"))
         assertEquals(null, SettingsModuleRegistry.moduleOfDirectory("not_a_backup_dir"))
+    }
+
+    @Test
+    fun everyBackupDirectoryHasAnOwnerModule() {
+        val paths = (SettingsBackupPaths.ALWAYS_BACKUP_DIRS + SettingsBackupPaths.SENSITIVE_BACKUP_DIRS).toSet()
+        assertEquals(
+            "目录清单与模块映射必须一一对应，否则会出现“导出了但按模块恢复时被跳过”",
+            paths,
+            SettingsModuleRegistry.mappedDirectories,
+        )
+        paths.forEach { dir ->
+            assertNotNull("备份目录 `$dir` 没有归属模块", SettingsModuleRegistry.moduleOfDirectory(dir))
+        }
+    }
+
+    @Test
+    fun externalStoreIdsAreUnique() {
+        val ids = SettingsBackupExternalStore.entries.map { it.id }
+        assertEquals("external store id 会写进备份文件，不能重复", ids.size, ids.toSet().size)
     }
 
     @Test
@@ -134,32 +155,32 @@ class SettingsModuleRegistryTest {
         // 725 = 709 + 16：全局长按强行拖放 6 个键（`drag_drop_flow_global_press_*`，落 DRAG_DROP）
         //            + 物理 dp 小窗 10 个 `free_window_*_v2` 键（落 FREE_WINDOW）。
         // 747 = 746 + 1：边角轮盘「每圈数量」`corner_gesture_layer_slot_counts`（CORNER_WHEEL）。
-        // 749 = 748 + 1：取词面板「自定义落位」的底部间距 `float_ball_pick_panel_custom_bottom_inset_dp`（FLOAT_BALL）。
-        const val EXPECTED_TOTAL_KEYS = 749
+        // 766 = 749 + 17（本轮之前已存在的键漂移，按实际模块归属补快照）：
+        //        角轮盘 +3、拖放 +5、悬浮球 +1、小窗 +1、通用 +1、消息 +3、搜索 +1、收纳 +2。
+        const val EXPECTED_TOTAL_KEYS = 766
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
-            SettingsModule.CORNER_WHEEL to 36,
+            SettingsModule.CORNER_WHEEL to 39,
             SettingsModule.QUICK_WHEEL to 2,
-            // 80 = 79 + 1：`float_ball_pick_panel_custom_bottom_inset_dp`。
-            SettingsModule.FLOAT_BALL to 80,
+            SettingsModule.FLOAT_BALL to 81,
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 98,
             SettingsModule.WIDGET_PANEL to 10,
-            SettingsModule.MESSAGE to 76,
+            SettingsModule.MESSAGE to 79,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
             SettingsModule.CLIPBOARD to 63,
-            SettingsModule.DRAG_DROP to 11,
-            SettingsModule.STASH to 5,
-            SettingsModule.SEARCH to 43,
-            SettingsModule.FREE_WINDOW to 23,
+            SettingsModule.DRAG_DROP to 16,
+            SettingsModule.STASH to 7,
+            SettingsModule.SEARCH to 44,
+            SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 21,
-            SettingsModule.GENERAL to 50,
+            SettingsModule.GENERAL to 51,
         )
     }
 }

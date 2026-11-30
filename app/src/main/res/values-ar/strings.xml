@@ -3368,6 +3368,11 @@
     <string name="settings_backup_preview_info">تم إنشاء النسخة الاحتياطية في %1$s، من الإصدار %2$s.</string>
     <string name="settings_backup_preview_domains">المجالات المشمولة: %1$s</string>
     <string name="settings_backup_preview_sensitive">ملاحظة: تحتوي هذه النسخة الاحتياطية على بيانات حساسة (%1$s). سيؤدي الاستيراد إلى استبدال السجلات الحالية.</string>
+    <string name="settings_backup_sensitive_item_otp">سجلات رموز التحقق</string>
+    <string name="settings_backup_sensitive_item_notification">سجل الإشعارات</string>
+    <string name="settings_backup_sensitive_item_clipboard">سجل الحافظة</string>
+    <string name="settings_backup_sensitive_item_share_ocr">سجل OCR لصور المشاركة</string>
+    <string name="settings_backup_sensitive_item_shell">سجل مخرجات Shell</string>
     <string name="settings_backup_preview_warning">هل تؤكد الاستيراد؟ لا يمكن التراجع عن هذه العملية.</string>
     <string name="settings_backup_preview_cloud_config">يتضمن مفاتيح OCR/الترجمة السحابية وعناوين API والمطالبات</string>
     <string name="settings_backup_preview_confirm">تأكيد الاستيراد</string>
@@ -3391,6 +3396,7 @@
     <string name="settings_backup_privacy_badge">خاص</string>
     <string name="settings_backup_has_history">يتضمن سجلاً</string>
     <string name="settings_backup_has_files">يتضمن ملفات</string>
+    <string name="settings_backup_external_data_count">%1$d مجموعة بيانات إضافية</string>
     <string name="settings_backup_restore_warning">سيتم استبدال %1$d وحدة محددة، وتبقى %2$d الأخرى كما هي. لا يمكن التراجع.</string>
     <string name="settings_backup_restore_warning_all">سيتم استبدال جميع الوحدات البالغ عددها %1$d. لا يمكن التراجع.</string>
     <string name="settings_module_group_input">الإيماءات والمداخل</string>
@@ -3417,6 +3423,7 @@
     <string name="settings_module_free_window">النافذة الحرة</string>
     <string name="settings_module_freezer">المجمّد</string>
     <string name="settings_module_shell">أوامر Shell</string>
+    <string name="settings_module_link_dispatch">توجيه الروابط</string>
     <string name="settings_module_activity_shortcuts">اختصارات داخل التطبيق</string>
     <string name="settings_module_theme_ui">المظهر والسمة</string>
     <string name="settings_module_general">عام والأذونات</string>

@@ -67,6 +67,9 @@ enum class SettingsModule(val id: String) {
     /** 自用 shell 命令。 */
     SHELL("shell"),
 
+    /** 链接分发（分发规则、雷达、兜底浏览器、选择器）。 */
+    LINK_DISPATCH("link_dispatch"),
+
     /** 应用内直达。 */
     ACTIVITY_SHORTCUTS("activity_shortcuts"),
 
@@ -238,7 +241,12 @@ object SettingsModuleRegistry {
         "stash" to SettingsModule.STASH,
         "clipboard" to SettingsModule.CLIPBOARD,
         "share_image_ocr_history" to SettingsModule.SEARCH,
+        "link_rule_icons" to SettingsModule.LINK_DISPATCH,
     )
+
+    /** 仅供备份注册表守卫测试使用：所有“顶层目录 → 模块”的映射键。 */
+    internal val mappedDirectories: Set<String>
+        get() = DIRECTORY_MODULES.keys
 
     /** 云端 OCR / 翻译凭据文件的宿主模块。 */
     val CLOUD_CONFIG_MODULE: SettingsModule = SettingsModule.SEARCH

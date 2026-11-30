@@ -11,7 +11,7 @@ import android.content.Context
  */
 object ShortcutIconOverrideStore {
 
-    private const val PREFS = "shortcut_icon_overrides"
+    internal const val PREFS = "shortcut_icon_overrides"
 
     fun iconPath(context: Context, key: String?): String? {
         if (key.isNullOrBlank()) return null

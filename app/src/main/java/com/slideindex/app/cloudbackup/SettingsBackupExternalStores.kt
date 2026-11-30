@@ -1,23 +1,44 @@
 package com.slideindex.app.cloudbackup
 
 import android.content.Context
+import com.slideindex.app.activity.ShortcutIconOverrideStore
+import com.slideindex.app.activity.ShortcutIconSnapshotStore
 import com.slideindex.app.clipboard.ClipboardHistoryRepository
+import com.slideindex.app.data.SearchAppPrefs
 import com.slideindex.app.fvgesture.FvGesturePrefs
+import com.slideindex.app.iconpack.IconPackProvenanceStore
+import com.slideindex.app.iconpack.IconThemeStore
+import com.slideindex.app.link.LinkDispatchHistoryRepository
+import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
+import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
+import com.slideindex.app.overlay.floatnav.FloatNavPrefs
+import com.slideindex.app.overlay.pickresult.PickResultFlatPrefs
 import com.slideindex.app.overlay.pickresult.PickResultImageSharePrefs
+import com.slideindex.app.overlay.quickmenu.QuickMenuColorPreferences
+import com.slideindex.app.overlay.quickmenu.QuickMenuHistoryStore
 import com.slideindex.app.overlay.quickmenu.QuickMenuPreferences
+import com.slideindex.app.overlay.quickmenu.QuickMenuRecentsStore
 import com.slideindex.app.overlay.share.ShareSheetDefaults
 import com.slideindex.app.overlay.share.ShareSheetPins
 import com.slideindex.app.pagescroll.PageScrollPrefs
+import com.slideindex.app.physicalkey.PhysicalKeySettingsStore
+import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
 import com.slideindex.app.settings.SettingsBackupExternalStore
+import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.stash.StashMetaRepository
 import com.slideindex.app.stash.StashReminderMirror
 import com.slideindex.app.stash.StashReminderScheduler
 import com.slideindex.app.stash.StashRepository
 import com.slideindex.app.ui.ActionDisplayNameStore
 import com.slideindex.app.ui.GlobalIconStore
+import com.slideindex.app.ui.composite.CompositeActionPresetStore
+import com.slideindex.app.ui.icon.AppIconTheme
+import com.slideindex.app.update.UpdatePreferencesStore
+import com.slideindex.app.util.BrightnessCurveStore
+import com.slideindex.app.util.InputMethodActionPrefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,6 +48,9 @@ import javax.inject.Singleton
  *
  * 每一项的 id/模块/敏感标记登记在 [SettingsBackupExternalStore]（`feature/settings`），
  * 这里只负责“怎么读写”。文件目录不在这里（由 `SettingsBackupPaths` 按目录打包）。
+ *
+ * 编码/落库都用 `when (store)` 的穷举分支：新增一个 [SettingsBackupExternalStore]
+ * 而忘了接实现，会直接编译失败，不会再出现“枚举登记了、备份里却没有”的静默缺口。
  */
 @Singleton
 class SettingsBackupExternalStores @Inject constructor(
@@ -34,99 +58,157 @@ class SettingsBackupExternalStores @Inject constructor(
     private val clipboardHistoryRepository: ClipboardHistoryRepository,
     private val stashMetaRepository: StashMetaRepository,
     private val stashRepository: StashRepository,
+    private val physicalKeySettingsStore: PhysicalKeySettingsStore,
+    private val updatePreferencesStore: UpdatePreferencesStore,
 ) {
 
     suspend fun export(includeSensitive: Boolean): Map<String, String> {
         val stores = linkedMapOf<String, String>()
-        fun prefs(store: SettingsBackupExternalStore, name: String) {
-            stores[store.id] = SharedPreferencesBackupCodec.export(context, name)
+        SettingsBackupExternalStore.entries.forEach { store ->
+            if (store.sensitive && !includeSensitive) return@forEach
+            val raw = encode(store) ?: return@forEach
+            stores[store.id] = raw
         }
-
-        prefs(SettingsBackupExternalStore.MACRO, MacroStore.PREFS_NAME)
-        prefs(SettingsBackupExternalStore.ACTION_DISPLAY_NAMES, ActionDisplayNameStore.PREFS_NAME)
-        prefs(SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES, GlobalIconStore.PREFS)
-        prefs(SettingsBackupExternalStore.PAGE_SCROLL, PageScrollPrefs.PREFS_NAME)
-        prefs(SettingsBackupExternalStore.SCREEN_CONTROL, ScreenControlPrefs.PREFS_NAME)
-        prefs(SettingsBackupExternalStore.PICK_RESULT, PickResultImageSharePrefs.PREFS_NAME)
-        prefs(SettingsBackupExternalStore.FV_GESTURE, FvGesturePrefs.PREFS_NAME)
-
-        if (includeSensitive) {
-            clipboardHistoryRepository.exportRawJson()
-                .takeIf { it.isNotBlank() }
-                ?.let { stores[SettingsBackupExternalStore.CLIPBOARD_HISTORY.id] = it }
-        }
-
-        stashMetaRepository.exportRawJson()
-            .takeIf { it.isNotBlank() }
-            ?.let { stores[SettingsBackupExternalStore.STASH_META.id] = it }
-
-        FileBrowserPreferences.exportRawJson(context)
-            .takeIf { it.isNotBlank() }
-            ?.let { stores[SettingsBackupExternalStore.FILE_BROWSER.id] = it }
-
-        ShareSheetPins.exportRawJson(context)
-            .takeIf { it.isNotBlank() }
-            ?.let { stores[SettingsBackupExternalStore.SHARE_SHEET.id] = it }
-
-        ShareSheetDefaults.exportRawJson(context)
-            .takeIf { it.isNotBlank() }
-            ?.let { stores[SettingsBackupExternalStore.SHARE_DEFAULTS.id] = it }
-
-        QuickMenuPreferences.exportRawJson(context)
-            .takeIf { it.isNotBlank() }
-            ?.let { stores[SettingsBackupExternalStore.QUICK_MENU.id] = it }
-
         return stores
+    }
+
+    private suspend fun encode(store: SettingsBackupExternalStore): String? = when (store) {
+        SettingsBackupExternalStore.MACRO -> prefs(MacroStore.PREFS_NAME)
+        SettingsBackupExternalStore.ACTION_DISPLAY_NAMES -> prefs(ActionDisplayNameStore.PREFS_NAME)
+        SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES -> prefs(GlobalIconStore.PREFS)
+        SettingsBackupExternalStore.PAGE_SCROLL -> prefs(PageScrollPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.SCREEN_CONTROL -> prefs(ScreenControlPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.PICK_RESULT -> prefs(PickResultImageSharePrefs.PREFS_NAME)
+        SettingsBackupExternalStore.FV_GESTURE -> prefs(FvGesturePrefs.PREFS_NAME)
+        SettingsBackupExternalStore.COMPOSITE_PRESETS -> prefs(CompositeActionPresetStore.PREFS)
+        SettingsBackupExternalStore.ICON_THEME -> prefs(IconThemeStore.PREFS)
+        SettingsBackupExternalStore.APP_ICON_THEME -> prefs(AppIconTheme.PREFS_NAME)
+        SettingsBackupExternalStore.ICON_PACK_PROVENANCE -> prefs(IconPackProvenanceStore.PREFS)
+        SettingsBackupExternalStore.SHORTCUT_ICON_OVERRIDES -> prefs(ShortcutIconOverrideStore.PREFS)
+        SettingsBackupExternalStore.SHORTCUT_ICON_SNAPSHOT -> prefs(ShortcutIconSnapshotStore.PREFS)
+        SettingsBackupExternalStore.PHYSICAL_KEY -> prefs(PhysicalKeySettingsStore.PREFS_NAME)
+        SettingsBackupExternalStore.SEARCH_APP_PREFS -> prefs(SearchAppPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.MAGNIFIER -> prefs(MagnifierPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.BRIGHTNESS_CURVE -> prefs(BrightnessCurveStore.PREFS)
+        SettingsBackupExternalStore.FLOAT_NAV -> prefs(FloatNavPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.SCREEN_DRAW -> prefs(ScreenDrawPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.INPUT_METHOD_ACTIONS -> prefs(InputMethodActionPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.PICK_RESULT_FLAT -> prefs(PickResultFlatPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.SHORTCUT_SOURCE -> DynamicShortcutsManager.exportBackupJson(context)
+
+        SettingsBackupExternalStore.LINK_DISPATCH -> LinkRuleRepository.exportBackupJson(context)
+        SettingsBackupExternalStore.LINK_DISPATCH_HISTORY -> LinkDispatchHistoryRepository.exportBackupJson(context)
+        SettingsBackupExternalStore.UPDATE_PREFS -> updatePreferencesStore.exportBackupJson()
+        SettingsBackupExternalStore.QUICK_MENU_COLOR -> QuickMenuColorPreferences.exportRawJson(context)
+        SettingsBackupExternalStore.QUICK_MENU_HISTORY -> QuickMenuHistoryStore.exportRawJson(context)
+        SettingsBackupExternalStore.QUICK_MENU_RECENTS -> QuickMenuRecentsStore.exportRawJson(context)
+
+        SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
+            clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
+        SettingsBackupExternalStore.STASH_META ->
+            stashMetaRepository.exportRawJson().takeIf { it.isNotBlank() }
+        SettingsBackupExternalStore.FILE_BROWSER ->
+            FileBrowserPreferences.exportRawJson(context).takeIf { it.isNotBlank() }
+        SettingsBackupExternalStore.SHARE_SHEET ->
+            ShareSheetPins.exportRawJson(context).takeIf { it.isNotBlank() }
+        SettingsBackupExternalStore.SHARE_DEFAULTS ->
+            ShareSheetDefaults.exportRawJson(context).takeIf { it.isNotBlank() }
+        SettingsBackupExternalStore.QUICK_MENU ->
+            QuickMenuPreferences.exportRawJson(context).takeIf { it.isNotBlank() }
     }
 
     suspend fun import(stores: Map<String, String>) {
         if (stores.isEmpty()) return
 
-        stores[SettingsBackupExternalStore.MACRO.id]?.let {
-            SharedPreferencesBackupCodec.import(context, MacroStore.PREFS_NAME, it)
-        }
-        stores[SettingsBackupExternalStore.ACTION_DISPLAY_NAMES.id]?.let {
-            SharedPreferencesBackupCodec.import(context, ActionDisplayNameStore.PREFS_NAME, it)
-        }
-        stores[SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES.id]?.let {
-            SharedPreferencesBackupCodec.import(context, GlobalIconStore.PREFS, it)
-        }
-        stores[SettingsBackupExternalStore.PAGE_SCROLL.id]?.let {
-            SharedPreferencesBackupCodec.import(context, PageScrollPrefs.PREFS_NAME, it)
-        }
-        stores[SettingsBackupExternalStore.SCREEN_CONTROL.id]?.let {
-            SharedPreferencesBackupCodec.import(context, ScreenControlPrefs.PREFS_NAME, it)
-        }
-        stores[SettingsBackupExternalStore.PICK_RESULT.id]?.let {
-            SharedPreferencesBackupCodec.import(context, PickResultImageSharePrefs.PREFS_NAME, it)
-        }
-        stores[SettingsBackupExternalStore.FV_GESTURE.id]?.let {
-            SharedPreferencesBackupCodec.import(context, FvGesturePrefs.PREFS_NAME, it)
-        }
-
-        stores[SettingsBackupExternalStore.FILE_BROWSER.id]?.let {
-            FileBrowserPreferences.importRawJson(context, it)
-        }
-        stores[SettingsBackupExternalStore.SHARE_SHEET.id]?.let {
-            ShareSheetPins.importRawJson(context, it)
-        }
-        stores[SettingsBackupExternalStore.SHARE_DEFAULTS.id]?.let {
-            ShareSheetDefaults.importRawJson(context, it)
-        }
-        stores[SettingsBackupExternalStore.QUICK_MENU.id]?.let {
-            QuickMenuPreferences.importRawJson(context, it)
-        }
-
-        stores[SettingsBackupExternalStore.CLIPBOARD_HISTORY.id]?.let {
-            clipboardHistoryRepository.importRawJson(it)
-        }
-
-        stores[SettingsBackupExternalStore.STASH_META.id]?.let { raw ->
-            if (stashMetaRepository.importRawJson(raw)) {
-                rescheduleStashReminders()
-            }
+        SettingsBackupExternalStore.entries.forEach { store ->
+            val raw = stores[store.id] ?: return@forEach
+            apply(store, raw)
         }
     }
+
+    private suspend fun apply(store: SettingsBackupExternalStore, raw: String) {
+        when (store) {
+            SettingsBackupExternalStore.MACRO -> {
+                SharedPreferencesBackupCodec.import(context, MacroStore.PREFS_NAME, raw)
+                MacroStore.refreshAfterImport()
+            }
+            SettingsBackupExternalStore.ACTION_DISPLAY_NAMES ->
+                SharedPreferencesBackupCodec.import(context, ActionDisplayNameStore.PREFS_NAME, raw)
+            SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES ->
+                SharedPreferencesBackupCodec.import(context, GlobalIconStore.PREFS, raw)
+            SettingsBackupExternalStore.PAGE_SCROLL ->
+                SharedPreferencesBackupCodec.import(context, PageScrollPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.SCREEN_CONTROL ->
+                SharedPreferencesBackupCodec.import(context, ScreenControlPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.PICK_RESULT ->
+                SharedPreferencesBackupCodec.import(context, PickResultImageSharePrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.FV_GESTURE ->
+                SharedPreferencesBackupCodec.import(context, FvGesturePrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.COMPOSITE_PRESETS ->
+                SharedPreferencesBackupCodec.import(context, CompositeActionPresetStore.PREFS, raw)
+            SettingsBackupExternalStore.ICON_THEME -> {
+                SharedPreferencesBackupCodec.import(context, IconThemeStore.PREFS, raw)
+                IconThemeStore.refreshAfterImport()
+            }
+            SettingsBackupExternalStore.APP_ICON_THEME -> {
+                SharedPreferencesBackupCodec.import(context, AppIconTheme.PREFS_NAME, raw)
+                // 只靠 ensureSelectedThemeEnabled 不够：首次安装时目标组件的 enabled 状态是
+                // DEFAULT（不是 DISABLED），会跳过应用；这里强制按恢复后的选择重放一次。
+                AppIconTheme.applyIconTheme(context, AppIconTheme.getSelected(context))
+            }
+            SettingsBackupExternalStore.ICON_PACK_PROVENANCE ->
+                SharedPreferencesBackupCodec.import(context, IconPackProvenanceStore.PREFS, raw)
+            SettingsBackupExternalStore.SHORTCUT_ICON_OVERRIDES ->
+                SharedPreferencesBackupCodec.import(context, ShortcutIconOverrideStore.PREFS, raw)
+            SettingsBackupExternalStore.SHORTCUT_ICON_SNAPSHOT ->
+                SharedPreferencesBackupCodec.import(context, ShortcutIconSnapshotStore.PREFS, raw)
+            SettingsBackupExternalStore.SHORTCUT_SOURCE ->
+                DynamicShortcutsManager.importBackupJson(context, raw)
+            SettingsBackupExternalStore.PHYSICAL_KEY -> {
+                SharedPreferencesBackupCodec.import(context, PhysicalKeySettingsStore.PREFS_NAME, raw)
+                physicalKeySettingsStore.reload()
+            }
+            SettingsBackupExternalStore.SEARCH_APP_PREFS ->
+                SharedPreferencesBackupCodec.import(context, SearchAppPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.MAGNIFIER ->
+                SharedPreferencesBackupCodec.import(context, MagnifierPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.BRIGHTNESS_CURVE ->
+                SharedPreferencesBackupCodec.import(context, BrightnessCurveStore.PREFS, raw)
+            SettingsBackupExternalStore.FLOAT_NAV ->
+                SharedPreferencesBackupCodec.import(context, FloatNavPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.SCREEN_DRAW ->
+                SharedPreferencesBackupCodec.import(context, ScreenDrawPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.INPUT_METHOD_ACTIONS ->
+                SharedPreferencesBackupCodec.import(context, InputMethodActionPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.PICK_RESULT_FLAT ->
+                SharedPreferencesBackupCodec.import(context, PickResultFlatPrefs.PREFS_NAME, raw)
+
+            SettingsBackupExternalStore.LINK_DISPATCH -> LinkRuleRepository.importBackupJson(context, raw)
+            SettingsBackupExternalStore.LINK_DISPATCH_HISTORY ->
+                LinkDispatchHistoryRepository.importBackupJson(context, raw)
+            SettingsBackupExternalStore.UPDATE_PREFS -> updatePreferencesStore.importBackupJson(raw)
+            SettingsBackupExternalStore.QUICK_MENU_COLOR ->
+                QuickMenuColorPreferences.importRawJson(context, raw)
+            SettingsBackupExternalStore.QUICK_MENU_HISTORY ->
+                QuickMenuHistoryStore.importRawJson(context, raw)
+            SettingsBackupExternalStore.QUICK_MENU_RECENTS ->
+                QuickMenuRecentsStore.importRawJson(context, raw)
+
+            SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
+                clipboardHistoryRepository.importRawJson(raw)
+            SettingsBackupExternalStore.STASH_META -> {
+                if (stashMetaRepository.importRawJson(raw)) {
+                    rescheduleStashReminders()
+                }
+            }
+            SettingsBackupExternalStore.FILE_BROWSER -> FileBrowserPreferences.importRawJson(context, raw)
+            SettingsBackupExternalStore.SHARE_SHEET -> ShareSheetPins.importRawJson(context, raw)
+            SettingsBackupExternalStore.SHARE_DEFAULTS -> ShareSheetDefaults.importRawJson(context, raw)
+            SettingsBackupExternalStore.QUICK_MENU -> QuickMenuPreferences.importRawJson(context, raw)
+        }
+    }
+
+    private fun prefs(name: String): String = SharedPreferencesBackupCodec.export(context, name)
 
     private fun rescheduleStashReminders() {
         // 先清掉备份里已经不存在的旧闹钟/镜像，否则恢复后旧提醒还会响一次。

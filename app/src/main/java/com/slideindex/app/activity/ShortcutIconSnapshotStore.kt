@@ -22,7 +22,7 @@ import android.util.Log
 object ShortcutIconSnapshotStore {
 
     private const val TAG = "ShortcutIconSnapshot"
-    private const val PREFS = "shortcut_icon_snapshot"
+    internal const val PREFS = "shortcut_icon_snapshot"
 
     fun identityKeyForIntent(uri: String): String = "intent:$uri"
 

@@ -63,6 +63,17 @@ object MacroStore {
     /** 新宏的 id。 */
     fun newId(): String = UUID.randomUUID().toString()
 
+    /**
+     * 备份恢复后调用。
+     *
+     * 恢复走的是 `SharedPreferencesBackupCodec` 直接整份写 prefs，不经过 [save]，
+     * 所以这里必须补一次 revision 自增；否则图标 resolver / 分身映射这些按 revision
+     * 缓存的地方会继续用恢复前的宏表。
+     */
+    fun refreshAfterImport() {
+        revision++
+    }
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

@@ -242,6 +242,36 @@ fun SettingsBackupScreen(
                 modifier = Modifier.padding(top = 2.dp),
             )
 
+            // 敏感数据提示：旧版本只算了字段没接 UI，这里补上，避免用户不知道
+            // 这份 ZIP 里带着验证码/通知/剪贴板/Shell 输出。
+            val sensitiveItems = mutableListOf<String>()
+            if (preview.hasOtpRecords) {
+                sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_otp)
+            }
+            if (preview.hasNotificationHistory) {
+                sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_notification)
+            }
+            if (preview.hasClipboardDirectory) {
+                sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_clipboard)
+            }
+            if (preview.hasShareImageOcrHistoryDirectory) {
+                sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_share_ocr)
+            }
+            if (preview.hasShellOutputHistory) {
+                sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_shell)
+            }
+            if (sensitiveItems.isNotEmpty()) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_backup_preview_sensitive,
+                        sensitiveItems.joinToString("、"),
+                    ),
+                    color = MiuixTheme.colorScheme.error,
+                    style = MiuixTheme.textStyles.body2,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+
             // 警告放在列表**上面**：长列表一滚，底部的东西就永远看不到了。
             val unselectedCount = presentCount - selectedCount
             Text(
@@ -374,7 +404,15 @@ private fun SettingsBackupModuleRow(
             } else {
                 null
             }
-            val badges = listOfNotNull(privacy, history, files)
+            val external = if (summary.externalStoreCount > 0) {
+                stringResource(
+                    R.string.settings_backup_external_data_count,
+                    summary.externalStoreCount,
+                )
+            } else {
+                null
+            }
+            val badges = listOfNotNull(privacy, history, files, external)
             if (badges.isNotEmpty()) {
                 Text(
                     text = badges.joinToString(" · "),
@@ -400,7 +438,7 @@ private fun SettingsBackupModuleRow(
     }
 }
 
-private data class SettingsModuleGroup(
+internal data class SettingsModuleGroup(
     @StringRes val titleRes: Int,
     val modules: List<SettingsModule>,
 )
@@ -409,7 +447,7 @@ private data class SettingsModuleGroup(
  * 弹窗里的分组顺序：先入口，再启动器，最后外观/通用。
  * 只展示备份里真实存在的模块，空组自动跳过。
  */
-private val SETTINGS_MODULE_GROUPS = listOf(
+internal val SETTINGS_MODULE_GROUPS = listOf(
     SettingsModuleGroup(
         R.string.settings_module_group_input,
         listOf(
@@ -442,6 +480,7 @@ private val SETTINGS_MODULE_GROUPS = listOf(
             SettingsModule.SEARCH,
             SettingsModule.SHELL,
             SettingsModule.ACTIVITY_SHORTCUTS,
+            SettingsModule.LINK_DISPATCH,
         ),
     ),
     SettingsModuleGroup(
@@ -473,6 +512,7 @@ fun settingsModuleLabel(context: android.content.Context, module: SettingsModule
     SettingsModule.FREE_WINDOW -> context.getString(R.string.settings_module_free_window)
     SettingsModule.FREEZER -> context.getString(R.string.settings_module_freezer)
     SettingsModule.SHELL -> context.getString(R.string.settings_module_shell)
+    SettingsModule.LINK_DISPATCH -> context.getString(R.string.settings_module_link_dispatch)
     SettingsModule.ACTIVITY_SHORTCUTS -> context.getString(R.string.settings_module_activity_shortcuts)
     SettingsModule.THEME_UI -> context.getString(R.string.settings_module_theme_ui)
     SettingsModule.GENERAL -> context.getString(R.string.settings_module_general)
