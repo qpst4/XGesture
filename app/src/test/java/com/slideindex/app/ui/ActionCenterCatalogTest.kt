@@ -2,6 +2,7 @@ package com.slideindex.app.ui
 
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.ui.picker.GestureActionCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,12 +43,27 @@ class ActionCenterCatalogTest {
 
         assertTrue(
             entries.filter { it.special == ActionSpecialMark.CORNER }
-                .all { it.section == ActionCenterSection.SPECIAL },
+                .all { it.category == GestureActionCategory.Navigation },
         )
         assertTrue(
             entries.filter { it.special == ActionSpecialMark.SHAKE }
-                .all { it.section == ActionCenterSection.SPECIAL },
+                .all { it.category == GestureActionCategory.Panel },
         )
+    }
+
+    @Test
+    fun volumeFamilyStaysAdjacentInDisplayOrder() {
+        val order = ActionCenterCatalog.entries.map { it.type }
+        val volumeFamily = listOf(
+            GestureActionType.ADJUST_VOLUME,
+            GestureActionType.VOLUME_UP,
+            GestureActionType.VOLUME_DOWN,
+            GestureActionType.OPEN_VOLUME_SLIDER,
+            GestureActionType.OPEN_VOLUME_PANEL,
+        )
+        val firstIndex = order.indexOf(volumeFamily.first())
+        assertTrue("音量族不在清单里", firstIndex >= 0)
+        assertEquals(volumeFamily, order.subList(firstIndex, firstIndex + volumeFamily.size))
     }
 
     @Test

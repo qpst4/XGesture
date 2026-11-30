@@ -99,6 +99,32 @@ object GestureActionCatalog {
             }
     }
 
+    /**
+     * 库页（内置动作）用的显示顺序：与选择器**同一份手排顺序**，且覆盖全部类型
+     * （不做槽位策略过滤）。同族动作因此天然相邻（音量一族等）。
+     *
+     * 不另维护第二份清单：新增动作加进 [buildGesturePickerActions] 后两处自动一致；
+     * 没进选择器列表的类型追加在末尾，不会丢。
+     */
+    fun actionDisplayOrder(
+        trigger: GestureTriggerType = GestureTriggerType.SHORT_SWIPE_IN,
+    ): List<GestureActionType> {
+        val ordered = buildList {
+            // 角落内圈两个动作只在角落手势里出现，选择器按参数决定是否前置，这里固定放最前。
+            add(GestureAction.CornerInnerPinWheel.type)
+            add(GestureAction.CornerInnerCancel.type)
+            addAll(
+                buildGesturePickerActions(
+                    trigger = trigger,
+                    includePointerGestureActions = true,
+                    includeCornerInnerZoneActions = false,
+                ).map { it.type },
+            )
+        }.distinct()
+        val known = ordered.toSet()
+        return ordered + GestureActionType.entries.filterNot { it in known }
+    }
+
     fun categoryOf(action: GestureAction): GestureActionCategory = when (action.type) {
         // 1. 导航与系统 (Navigation & System)
         GestureActionType.NONE,

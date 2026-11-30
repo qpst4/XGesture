@@ -32,28 +32,15 @@ enum class ActionCenterFilter {
     CONFIGURABLE,
 }
 
-/** 动作中心的分段；分类沿用选择器，只有“仅特定入口”是动作中心自己的。 */
-enum class ActionCenterSection(@StringRes val titleRes: Int) {
-    NAVIGATION(R.string.action_category_navigation),
-    CONTROLS(R.string.action_category_controls),
-    INTELLIGENCE(R.string.action_category_intelligence),
-    PANEL(R.string.action_category_panel),
-    POINTER(R.string.action_category_pointer),
-    SPECIAL(R.string.action_center_section_special),
-    OTHER(R.string.action_category_other),
-    ;
-
-    companion object {
-        fun fromCategory(category: GestureActionCategory): ActionCenterSection = when (category) {
-            GestureActionCategory.Navigation -> NAVIGATION
-            GestureActionCategory.Controls -> CONTROLS
-            GestureActionCategory.Intelligence -> INTELLIGENCE
-            GestureActionCategory.Panel -> PANEL
-            GestureActionCategory.Pointer -> POINTER
-            GestureActionCategory.Other -> OTHER
-        }
-    }
-}
+/** 库页的分段顺序：面板优先（产品判断），其余沿用选择器的分类顺序。 */
+val ActionCenterCategoryOrder: List<GestureActionCategory> = listOf(
+    GestureActionCategory.Panel,
+    GestureActionCategory.Navigation,
+    GestureActionCategory.Controls,
+    GestureActionCategory.Intelligence,
+    GestureActionCategory.Pointer,
+    GestureActionCategory.Other,
+)
 
 /**
  * 动作中心的一格。
@@ -69,16 +56,7 @@ data class BuiltInActionEntry(
     val needsParams: Boolean,
     val testKind: ActionTestKind,
     @StringRes val testDisabledReasonRes: Int? = null,
-) {
-    val section: ActionCenterSection
-        get() = when (special) {
-            ActionSpecialMark.CORNER,
-            ActionSpecialMark.SINGLE_TAP,
-            ActionSpecialMark.SHAKE,
-            -> ActionCenterSection.SPECIAL
-            else -> ActionCenterSection.fromCategory(category)
-        }
-}
+)
 
 object ActionCenterCatalog {
 
@@ -163,11 +141,21 @@ object ActionCenterCatalog {
         GestureActionType.MOVE_SCREEN,
     )
 
-    val entries: List<BuiltInActionEntry> = GestureActionType.entries
-        .asSequence()
-        .filterNot { it in excludedTypes }
-        .map(::buildEntry)
-        .toList()
+    /**
+     * 全量条目，顺序与「选择操作类型」页同一份手排顺序（[GestureActionCatalog.actionDisplayOrder]）：
+     * 同类动作相邻（如音量一族），新增动作只需加进选择器列表，两处自动一致。
+     */
+    val entries: List<BuiltInActionEntry> = run {
+        val orderIndex = GestureActionCatalog.actionDisplayOrder()
+            .withIndex()
+            .associate { (index, type) -> type to index }
+        GestureActionType.entries
+            .asSequence()
+            .filterNot { it in excludedTypes }
+            .sortedBy { orderIndex[it] ?: Int.MAX_VALUE }
+            .map(::buildEntry)
+            .toList()
+    }
 
     private val byType: Map<GestureActionType, BuiltInActionEntry> =
         entries.associateBy { it.type }
@@ -176,9 +164,9 @@ object ActionCenterCatalog {
 
     fun matches(entry: BuiltInActionEntry, filter: ActionCenterFilter): Boolean = when (filter) {
         ActionCenterFilter.ALL -> true
-        ActionCenterFilter.PANEL -> entry.section == ActionCenterSection.PANEL ||
-            entry.section == ActionCenterSection.POINTER ||
-            entry.section == ActionCenterSection.SPECIAL
+        ActionCenterFilter.PANEL -> entry.category == GestureActionCategory.Panel ||
+            entry.category == GestureActionCategory.Pointer ||
+            entry.special != null
         ActionCenterFilter.CONFIGURABLE -> entry.needsParams || entry.type in configurableTypes
     }
 

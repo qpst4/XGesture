@@ -10,11 +10,13 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -57,9 +59,12 @@ import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
+import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.picker.GestureActionCategory
 import com.slideindex.app.ui.settings.components.SettingGrid2Row
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -108,15 +113,15 @@ fun ActionCenterScreen(
         }
     }
     val sections = remember(filtered) {
-        ActionCenterSection.entries.mapNotNull { section ->
-            val items = filtered.filter { it.section == section }
-            if (items.isEmpty()) null else section to items
+        ActionCenterCategoryOrder.mapNotNull { category ->
+            val items = filtered.filter { it.category == category }
+            if (items.isEmpty()) null else category to items
         }
     }
     // content 是 LazyListScope（非组合作用域），标题必须提前取好。
-    val sectionTitles = ActionCenterSection.entries.associateWith { stringResource(it.titleRes) }
+    val sectionTitles = ActionCenterCategoryOrder.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
-    val actionSectionTitle = stringResource(R.string.extension_action_center_title)
+    val launchPanelTitle = stringResource(R.string.extension_section_launch_panel)
     // 列数：手机 4 列；宽屏自适应（与 miuix 示例的 80dp 单格同口径），不改共享的 ACTION_GRID_COLUMNS。
     val gridColumns = with(LocalConfiguration.current) {
         ((screenWidthDp - 24) / 80).coerceIn(ACTION_GRID_COLUMNS, 8)
@@ -157,7 +162,11 @@ fun ActionCenterScreen(
         bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
         if (!searching) {
-            // 第一段：启动与面板。不带段标题——它是这一页的主索引，标题只会让它看起来像二级区块。
+            // 第一段：启动与面板（保留双列卡，先给个段标题让它和下面的动作段平级）
+            settingsLazySmallTitle(
+                key = "library_panels_section",
+                title = launchPanelTitle,
+            )
             groupedCardItems(
                 keyPrefix = "library_panels",
                 items = buildList {
@@ -223,10 +232,7 @@ fun ActionCenterScreen(
                 },
             )
 
-            settingsLazySmallTitle(
-                key = "library_actions_section",
-                title = actionSectionTitle,
-            )
+            // 动作段各自带标题，这里只保留筛选条（全局作用于下面的所有动作段）。
             item(key = "library-action-filter") {
                 ActionCenterFilterRow(
                     selected = filter,
@@ -234,13 +240,16 @@ fun ActionCenterScreen(
                 )
             }
         }
-        sections.forEach { (section, items) ->
-            settingsLazySmallTitle(
-                key = "action-center-section-${section.name}",
-                title = sectionTitles.getValue(section),
-            )
-            actionCenterRows(
-                keyPrefix = "action-center-${section.name}",
+        sections.forEach { (category, items) ->
+            item(key = "action-center-section-${category.name}") {
+                SmallTitle(
+                    text = sectionTitles.getValue(category),
+                    modifier = Modifier.fillMaxWidth(),
+                    textColor = MiuixTheme.colorScheme.primary,
+                )
+            }
+            actionCenterCard(
+                key = "action-center-card-${category.name}",
                 entries = items,
                 columns = gridColumns,
                 onOpen = onOpenActionDetail,
@@ -329,29 +338,38 @@ private fun ActionCenterFilterPill(
     }
 }
 
-private fun LazyListScope.actionCenterRows(
-    keyPrefix: String,
+private fun LazyListScope.actionCenterCard(
+    key: String,
     entries: List<BuiltInActionEntry>,
     columns: Int,
     onOpen: (GestureAction) -> Unit,
 ) {
-    entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->
-        item(key = "$keyPrefix-row-$rowIndex") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                rowEntries.forEach { entry ->
-                    ActionGridCell(
-                        modifier = Modifier.weight(1f),
-                        entry = entry,
-                        onClick = { onOpen(entry.sample) },
-                    )
+    // 一段一张卡（与「选择操作类型」页同构）：整段在单个 item 内组合，行数十几到二十几，规模可控。
+    item(key = key) {
+        CardSegment(
+            isFirst = true,
+            isLast = true,
+            outerHorizontalPadding = 12.dp,
+            insidePadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        ) {
+            entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->
+                if (rowIndex > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
-                repeat(columns - rowEntries.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    rowEntries.forEach { entry ->
+                        ActionGridCell(
+                            modifier = Modifier.weight(1f),
+                            entry = entry,
+                            onClick = { onOpen(entry.sample) },
+                        )
+                    }
+                    repeat(columns - rowEntries.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
