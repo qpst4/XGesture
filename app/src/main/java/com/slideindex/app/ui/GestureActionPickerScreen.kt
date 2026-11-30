@@ -52,6 +52,8 @@ import androidx.compose.foundation.layout.width
 import com.slideindex.app.ui.composite.CompositeActionPickDialog
 import com.slideindex.app.ui.composite.CompositeActionPreset
 import com.slideindex.app.ui.composite.OpenLinkActionDialog
+import com.slideindex.app.ui.actionconfig.ActionConfigActivity
+import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.navigation.AppNavKey
 import com.slideindex.app.ui.navigation.LocalMainNavContext
@@ -175,7 +177,7 @@ fun GestureActionPickerScreen(
             wheelAction?.manualSectorMask,
         )
     }
-    var quickWheelConfigVisible by remember { mutableStateOf(false) }
+
     var xiaomiMiniWindowConfigVisible by remember { mutableStateOf(false) }
     // 「组合动作」编辑弹窗：按顺序勾选要执行的动作。
     var compositePickVisible by remember { mutableStateOf(false) }
@@ -184,7 +186,7 @@ fun GestureActionPickerScreen(
         val ql = current as? GestureAction.QuickLauncher
         Triple(ql?.panelId.orEmpty(), ql?.pinned == true, ql?.pinCurrentApp == true)
     }
-    var quickLauncherConfigVisible by remember { mutableStateOf(false) }
+
     // 「小组件面板」动作可以指定打开哪一页（有多个页时先弹选择）。
     val widgetPanelPages = remember(appSettings.widgetPanelPages) {
         WidgetPanelDefaults.effectivePages(appSettings.widgetPanelPages)
@@ -367,6 +369,10 @@ fun GestureActionPickerScreen(
         }
     }
 
+    val fallbackActionConfigLauncher = rememberActionConfigLauncher { action ->
+        safeSelect(action)
+    }
+
     val searchHintResId = when (ActionPickerTab.entries[selectedTab]) {
         ActionPickerTab.ACTIONS -> R.string.search_actions_hint
         ActionPickerTab.APPS, ActionPickerTab.SHORTCUTS -> R.string.search_hint
@@ -443,7 +449,12 @@ fun GestureActionPickerScreen(
                                     ),
                                 )
                             } else {
-                                quickWheelConfigVisible = true
+                                fallbackActionConfigLauncher.launch(
+                                    ActionConfigActivity.createIntent(
+                                        context,
+                                        current as? GestureAction.QuickWheel ?: GestureAction.QuickWheel(),
+                                    ),
+                                )
                             }
                         },
                         onOpenQuickLauncher = {
@@ -457,7 +468,13 @@ fun GestureActionPickerScreen(
                                     ),
                                 )
                             } else {
-                                quickLauncherConfigVisible = true
+                                fallbackActionConfigLauncher.launch(
+                                    ActionConfigActivity.createIntent(
+                                        context,
+                                        current as? GestureAction.QuickLauncher
+                                            ?: GestureAction.QuickLauncher(),
+                                    ),
+                                )
                             }
                         },
                         onOpenWidgetPanel = {
@@ -544,60 +561,6 @@ fun GestureActionPickerScreen(
                 pendingComposite = null
             },
         )
-
-    if (quickWheelConfigVisible) {
-            Dialog(
-                onDismissRequest = { quickWheelConfigVisible = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                GestureQuickWheelActionScreen(
-                    wheels = appSettings.launcher.quickWheels,
-                    initialWheelId = quickWheelInitial.first,
-                    initialShape = quickWheelInitial.second,
-                    initialSectorMask = quickWheelInitial.third,
-                    initialAnchorMode = quickWheelInitialAnchorMode,
-                    onBack = { quickWheelConfigVisible = false },
-                    onConfirm = { wheelId, shape, manualSectorMask, anchorMode ->
-                        quickWheelConfigVisible = false
-                        safeSelect(
-                            GestureAction.QuickWheel(
-                                wheelId = wheelId,
-                                shape = shape,
-                                manualSectorMask = manualSectorMask,
-                                anchorMode = anchorMode,
-                            ),
-                        )
-                    },
-                    overlayMode = true,
-                )
-            }
-        }
-
-        if (quickLauncherConfigVisible) {
-            Dialog(
-                onDismissRequest = { quickLauncherConfigVisible = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
-            ) {
-                GestureQuickLauncherActionScreen(
-                    panels = appSettings.quickLauncherPanels,
-                    initialPanelId = quickLauncherInitial.first,
-                    initialPinned = quickLauncherInitial.second,
-                    initialPinCurrentApp = quickLauncherInitial.third,
-                    onBack = { quickLauncherConfigVisible = false },
-                    onConfirm = { panelId, pinned, pinCurrentApp ->
-                        quickLauncherConfigVisible = false
-                        safeSelect(
-                            GestureAction.QuickLauncher(
-                                panelId = panelId,
-                                pinned = pinned,
-                                pinCurrentApp = pinCurrentApp,
-                            ),
-                        )
-                    },
-                    overlayMode = true,
-                )
-            }
-        }
 
         // 对话框常驻组合，只由 show 驱动，关闭时才有退出动画。
         com.slideindex.app.ui.gesturepicker.WidgetPanelPagePickDialog(

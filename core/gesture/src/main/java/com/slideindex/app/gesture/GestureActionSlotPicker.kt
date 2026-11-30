@@ -44,8 +44,8 @@ fun GestureAction.isEligibleForSlotPicker(kind: SlotPickerKind): Boolean {
     if (this is GestureAction.FloatingPointer && kind != SlotPickerKind.QuickLauncher) return false
     // 指尖环仅允许绑定侧滑触钮（ActionPickerCatalogPolicy.EdgeGesture），所有槽位点选场景禁止。
     if (this is GestureAction.FingertipRing) return false
-    // 快速启动轮盘同样只允许绑定侧滑触钮，避免轮盘槽位内再嵌轮盘造成递归装配。
-    if (this is GestureAction.QuickWheel) return false
+    // 快捷轮盘允许放进启动器面板，但不允许塞进边角轮盘等轮盘槽位，避免槽位内再嵌轮盘。
+    if (this is GestureAction.QuickWheel && kind != SlotPickerKind.QuickLauncher) return false
     // 「晃动菜单」只属于晃动槽位：其它槽位点开它没有可执行的方向语义。
     if (this is GestureAction.OpenShakeMenu && kind != SlotPickerKind.ShakeGesture) return false
 

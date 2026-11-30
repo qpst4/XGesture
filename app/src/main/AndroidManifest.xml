@@ -386,6 +386,13 @@
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
         <activity
+            android:name=".ui.actionconfig.ActionConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex" />
+
+        <activity
             android:name=".service.CloneLaunchTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"

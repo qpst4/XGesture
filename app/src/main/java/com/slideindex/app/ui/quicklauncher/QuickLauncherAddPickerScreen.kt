@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.ui.actionconfig.ActionConfigActivity
+import com.slideindex.app.ui.actionconfig.rememberActionConfigLauncher
+import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.launcher.QuickLauncherItemType
@@ -87,6 +90,12 @@ fun QuickLauncherAddPickerScreen(
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val actionConfigLauncher = rememberActionConfigLauncher { action ->
+        onToggleItem(
+            QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
+            false,
+        )
+    }
 
     val appsByPackage = remember(allApps) {
         allApps.groupBy { it.packageName }.mapValues { (_, apps) ->
@@ -227,6 +236,16 @@ fun QuickLauncherAddPickerScreen(
                     },
                     onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
                     onOpenOpenLink = onOpenOpenLink,
+                    onOpenQuickWheel = {
+                        actionConfigLauncher.launch(
+                            ActionConfigActivity.createIntent(context, GestureAction.QuickWheel()),
+                        )
+                    },
+                    onOpenQuickLauncher = {
+                        actionConfigLauncher.launch(
+                            ActionConfigActivity.createIntent(context, GestureAction.QuickLauncher()),
+                        )
+                    },
                     onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
@@ -315,6 +334,12 @@ fun QuickLauncherCreateFolderScreen(
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val actionConfigLauncher = rememberActionConfigLauncher { action ->
+        onToggleItem(
+            QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
+            false,
+        )
+    }
     var folderSelectedTab by remember { mutableIntStateOf(0) }
 
     val appsByPackage = remember(allApps) {
@@ -474,6 +499,16 @@ fun QuickLauncherCreateFolderScreen(
                     },
                     onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
                     onOpenOpenLink = onOpenOpenLink,
+                    onOpenQuickWheel = {
+                        actionConfigLauncher.launch(
+                            ActionConfigActivity.createIntent(context, GestureAction.QuickWheel()),
+                        )
+                    },
+                    onOpenQuickLauncher = {
+                        actionConfigLauncher.launch(
+                            ActionConfigActivity.createIntent(context, GestureAction.QuickLauncher()),
+                        )
+                    },
                     onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,

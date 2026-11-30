@@ -78,6 +78,10 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
     onToggleItem: (QuickLauncherItem, Boolean) -> Unit,
     onOpenExecuteShellCommand: () -> Unit,
     onOpenOpenLink: () -> Unit = {},
+    /** 打开「快捷轮盘」参数页；null 时保留旧行为（直接加默认动作）。 */
+    onOpenQuickWheel: (() -> Unit)? = null,
+    /** 打开「快速启动器」参数页；null 时保留旧行为（直接加默认动作）。 */
+    onOpenQuickLauncher: (() -> Unit)? = null,
     /** 宿主提供共享「打开链接」弹窗时优先走它（null = 旧行为）。 */
     onRequestOpenLink: (((GestureAction) -> Unit) -> Unit)? = null,
     onOpenSimulateKeyEvent: () -> Unit = {},
@@ -262,6 +266,16 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                                 if (isNone) {
                                     onSelectNone()
                                 } else {
+                                    val addDefaultAction: () -> Unit = {
+                                        if (!added) requestPermissionForAdjustAction(context, action)
+                                        onToggleItem(
+                                            QuickLauncherItem.action(
+                                                action,
+                                                gestureActionLabelText(context, action),
+                                            ),
+                                            if (singleSelect) false else added,
+                                        )
+                                    }
                                     when (action.type) {
                                         GestureActionType.OPEN_LINK -> {
                                             val request = onRequestOpenLink
@@ -287,6 +301,22 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                                             requestPermissionForAdjustAction(context, action)
                                             onOpenSimulateKeyEvent()
                                         }
+                                        GestureActionType.QUICK_WHEEL -> {
+                                            val open = onOpenQuickWheel
+                                            if (open != null) {
+                                                open()
+                                            } else {
+                                                addDefaultAction()
+                                            }
+                                        }
+                                        GestureActionType.QUICK_LAUNCHER -> {
+                                            val open = onOpenQuickLauncher
+                                            if (open != null) {
+                                                open()
+                                            } else {
+                                                addDefaultAction()
+                                            }
+                                        }
                                         GestureActionType.COMPOSITE -> onRequestComposite { picked ->
                                             if (!added) requestPermissionForAdjustAction(context, picked)
                                             onToggleItem(
@@ -307,16 +337,7 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                                                 false,
                                             )
                                         }
-                                        else -> {
-                                            if (!added) requestPermissionForAdjustAction(context, action)
-                                            onToggleItem(
-                                                QuickLauncherItem.action(
-                                                    action,
-                                                    gestureActionLabelText(context, action),
-                                                ),
-                                                if (singleSelect) false else added,
-                                            )
-                                        }
+                                        else -> addDefaultAction()
                                     }
                                 }
                             },
