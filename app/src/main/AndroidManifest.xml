@@ -141,8 +141,10 @@
 
         <activity
             android:name="com.slideindex.app.longshot.port.ui.EditActivity"
+            android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.Dachshund" />
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex" />
 
         <activity
             android:name=".MainActivity"

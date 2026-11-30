@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -25,6 +26,8 @@ data class MiuixDialogAction(
     val onClick: () -> Unit,
     val enabled: Boolean = true,
     val primary: Boolean = false,
+    /** Optional test tag for device tests; null keeps the button untagged. */
+    val testTag: String? = null,
 )
 
 /**
@@ -60,7 +63,9 @@ fun MiuixDialogActionsRow(
                 } else {
                     GlassDialogButtonRole.Normal
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(if (action.testTag != null) Modifier.testTag(action.testTag) else Modifier),
                 glass = glass,
             )
         }

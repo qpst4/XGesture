@@ -41,10 +41,15 @@ fun MiuixConfirmDialog(
     title: String,
     message: String? = null,
     text: @Composable (() -> Unit)? = null,
+    /** Applied to the dialog body; use it for semantics such as `testTagsAsResourceId`. */
+    contentModifier: Modifier = Modifier,
     confirmText: String = stringResource(R.string.confirm),
     onConfirm: () -> Unit,
     dismissText: String = stringResource(R.string.cancel),
     dismissOnConfirm: Boolean = true,
+    /** Optional test tags for device tests; null keeps the buttons untagged. */
+    confirmTestTag: String? = null,
+    dismissTestTag: String? = null,
     secondaryConfirmText: String? = null,
     onSecondaryConfirm: (() -> Unit)? = null,
     secondaryDismissOnConfirm: Boolean = true,
@@ -55,7 +60,7 @@ fun MiuixConfirmDialog(
     val glassBackdrop = LocalMiuixPageBackdrop.current
     val glassActions = glassBackdrop != null
     val body: @Composable () -> Unit = {
-        Column {
+        Column(modifier = contentModifier) {
             when {
                 text != null -> text()
                 message != null -> {
@@ -87,6 +92,8 @@ fun MiuixConfirmDialog(
                         }
                     }
                 },
+                confirmTestTag = confirmTestTag,
+                dismissTestTag = dismissTestTag,
             )
         }
     }
@@ -269,14 +276,24 @@ private fun DialogActionsRow(
     secondaryConfirmText: String? = null,
     onSecondaryConfirm: (() -> Unit)? = null,
     secondaryConfirmEnabled: Boolean = true,
+    confirmTestTag: String? = null,
+    dismissTestTag: String? = null,
 ) {
     MiuixDialogActionsRow(
         actions = buildList {
             secondaryConfirmText?.let {
                 add(MiuixDialogAction(it, onSecondaryConfirm ?: {}, secondaryConfirmEnabled))
             }
-            add(MiuixDialogAction(dismissText, onDismissRequest))
-            add(MiuixDialogAction(confirmText, onConfirm, confirmEnabled, primary = true))
+            add(MiuixDialogAction(dismissText, onDismissRequest, testTag = dismissTestTag))
+            add(
+                MiuixDialogAction(
+                    confirmText,
+                    onConfirm,
+                    confirmEnabled,
+                    primary = true,
+                    testTag = confirmTestTag,
+                ),
+            )
         },
         glass = glass,
     )

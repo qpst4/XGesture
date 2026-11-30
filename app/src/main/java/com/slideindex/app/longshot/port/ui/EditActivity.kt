@@ -1,13 +1,22 @@
 package com.slideindex.app.longshot.port.ui
 
+/**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -15,27 +24,21 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -47,12 +50,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.di.AppDependencies
 import com.slideindex.app.longshot.port.join.Adjusting
 import com.slideindex.app.longshot.port.join.CutModel
 import com.slideindex.app.longshot.port.join.PreviewLayout
@@ -63,7 +68,26 @@ import com.slideindex.app.longshot.port.join.removeCut
 import com.slideindex.app.longshot.port.join.unsavedWork
 import com.slideindex.app.longshot.port.storage.CaptureFiles
 import com.slideindex.app.longshot.port.storage.SavedImages
+import com.slideindex.app.ui.compose.LocalAppDependencies
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixContentScaffold
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
+import com.slideindex.app.ui.miuix.theme.ModuleTheme
+import com.slideindex.app.util.AppLocaleApplier
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlin.concurrent.thread
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * The edit screen: the joined capture, with its seams to adjust, and a button to save it into
@@ -71,8 +95,18 @@ import kotlin.concurrent.thread
  *
  * The capture is kept as pages and cuts, not as one picture, so a seam can be moved and the
  * result drawn again at once; the joined PNG is only written when the user saves.
+ *
+ * This page is a standalone Activity launched by the accessibility service, so it owns its
+ * window and theme (see `docs/add-flow-activity-migration.md`). The seam editor is an
+ * in-page state of this Activity rather than a second navigation destination: the in-memory
+ * capture and the unsaved cuts would have to be carried across a second host. Back still
+ * walks adjust -> preview -> leave, so the user-visible hierarchy is preserved; making it a
+ * real page stack is tracked as a separate follow-up.
  */
+@AndroidEntryPoint
 class EditActivity : ComponentActivity() {
+
+    @Inject lateinit var deps: AppDependencies
 
     private sealed interface State {
         data object Loading : State
@@ -84,7 +118,6 @@ class EditActivity : ComponentActivity() {
             val adjusting: Adjusting?,
             /** The cut whose page the user is being asked whether to delete, or null. */
             val deleting: Int?,
-            val savedAs: String?,
             val saving: Boolean,
             /** The cuts as they were at the last save, or null before any; what "unsaved" is measured against. */
             val savedModel: CutModel?,
@@ -98,7 +131,19 @@ class EditActivity : ComponentActivity() {
     private var state by mutableStateOf<State>(State.Loading)
     private lateinit var files: CaptureFiles
 
+    /**
+     * Android 12/12L 上应用内语言只覆盖 `AppCompatActivity`，本页是普通
+     * `ComponentActivity`；显式包一层，避免设置页切了语言而这一页仍跟随系统。
+     */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleApplier.wrapContextIfNeeded(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         val dir = intent.getStringExtra(EXTRA_DIR)
         if (dir == null) {
@@ -107,21 +152,30 @@ class EditActivity : ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme {
-                EditScreen(
-                    state = state,
-                    onSave = ::save,
-                    onAdjust = { target -> update { it.copy(adjusting = target) } },
-                    onAdjustDone = { update { it.copy(adjusting = null) } },
-                    onMoveUpperEdge = { target, rows -> update { it.copy(model = it.model.moveUpperEdge(target, rows)) } },
-                    onMoveLowerEdge = { target, rows -> update { it.copy(model = it.model.moveLowerEdge(target, rows)) } },
-                    onDelete = { cut -> update { it.copy(deleting = cut) } },
-                    onDeleteCancelled = { update { it.copy(deleting = null) } },
-                    onDeleteConfirmed = ::deleteConfirmed,
-                    onLeave = { update { it.copy(leaving = true) } },
-                    onLeaveCancelled = { update { it.copy(leaving = false) } },
-                    onLeaveConfirmed = { finish() },
-                )
+            // 首帧就按用户主题画，避免先闪一下默认主题（见 add-flow-activity-migration §6）。
+            var appSettings by remember { mutableStateOf(deps.settingsRepository.readSnapshot()) }
+            LaunchedEffect(Unit) {
+                appSettings = deps.settingsRepository.settings.first()
+            }
+            MiuixTopLayerRoot {
+                CompositionLocalProvider(LocalAppDependencies provides deps) {
+                    ModuleTheme(settings = appSettings) {
+                        EditScreen(
+                            state = state,
+                            onSave = ::save,
+                            onAdjust = { target -> update { it.copy(adjusting = target) } },
+                            onAdjustDone = { update { it.copy(adjusting = null) } },
+                            onMoveUpperEdge = { target, rows -> update { it.copy(model = it.model.moveUpperEdge(target, rows)) } },
+                            onMoveLowerEdge = { target, rows -> update { it.copy(model = it.model.moveLowerEdge(target, rows)) } },
+                            onDelete = { cut -> update { it.copy(deleting = cut) } },
+                            onDeleteCancelled = { update { it.copy(deleting = null) } },
+                            onDeleteConfirmed = ::deleteConfirmed,
+                            onLeave = { update { it.copy(leaving = true) } },
+                            onLeaveCancelled = { update { it.copy(leaving = false) } },
+                            onLeaveConfirmed = { finish() },
+                        )
+                    }
+                }
             }
         }
 
@@ -162,7 +216,7 @@ class EditActivity : ComponentActivity() {
                     onSuccess = {
                         State.Ready(
                             it, it.model,
-                            adjusting = null, deleting = null, savedAs = null, saving = false,
+                            adjusting = null, deleting = null, saving = false,
                             savedModel = null, leaving = false,
                         )
                     },
@@ -211,7 +265,6 @@ class EditActivity : ComponentActivity() {
                 update {
                     it.copy(
                         saving = false,
-                        savedAs = name ?: it.savedAs,
                         savedModel = if (name != null) model else it.savedModel,
                     )
                 }
@@ -224,7 +277,7 @@ class EditActivity : ComponentActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+    @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     private fun EditScreen(
         state: State,
@@ -258,35 +311,41 @@ class EditActivity : ComponentActivity() {
             )
             return
         }
-        Scaffold(
-            // testTagsAsResourceId: the device tests reach the buttons by these tags
+        MiuixContentScaffold(
+            // testTagsAsResourceId: the device tests reach the controls by these tags
             modifier = Modifier.semantics { testTagsAsResourceId = true },
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.edit_title)) }) },
-            bottomBar = {
-                if (state is State.Ready) {
-                    Button(
+            title = stringResource(R.string.edit_title),
+            onBack = {
+                if (ready != null && unsavedWork(ready.savedModel, ready.model)) onLeave() else onLeaveConfirmed()
+            },
+            actions = {
+                val savingLabel = stringResource(R.string.saving)
+                if (ready != null) {
+                    MiuixTopBarIconButton(
                         onClick = onSave,
-                        enabled = !state.saving,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .testTag("save"),
+                        enabled = !ready.saving,
+                        modifier = Modifier.testTag("save"),
                     ) {
-                        Text(
-                            when {
-                                state.saving -> stringResource(R.string.saving)
-                                state.savedAs != null -> stringResource(R.string.save_again)
-                                else -> stringResource(R.string.save)
-                            },
-                        )
+                        if (ready.saving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .semantics { contentDescription = savingLabel },
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = MiuixIcons.Medium.Ok,
+                                contentDescription = stringResource(R.string.save),
+                                tint = MiuixTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             },
-        ) { padding ->
+        ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 when (state) {
@@ -294,11 +353,16 @@ class EditActivity : ComponentActivity() {
                         CircularProgressIndicator()
                         Text(
                             text = stringResource(R.string.joining),
+                            style = MiuixTheme.textStyles.body1,
                             modifier = Modifier.padding(top = 16.dp),
                         )
                     }
 
-                    is State.Failed -> Text(state.message, modifier = Modifier.padding(24.dp))
+                    is State.Failed -> Text(
+                        text = state.message,
+                        style = MiuixTheme.textStyles.body1,
+                        modifier = Modifier.padding(24.dp),
+                    )
 
                     is State.Ready -> {
                         JoinedPreview(
@@ -308,17 +372,16 @@ class EditActivity : ComponentActivity() {
                             onDelete = onDelete,
                             canDelete = state.model.cuts.size > 1,
                         )
-                        val deleting = state.deleting
-                        if (deleting != null) {
-                            DeletePageDialog(
-                                pageNumber = deleting + 1,
-                                onCancel = onDeleteCancelled,
-                                onConfirm = onDeleteConfirmed,
-                            )
-                        }
-                        if (state.leaving) {
-                            LeaveDialog(onCancel = onLeaveCancelled, onConfirm = onLeaveConfirmed)
-                        }
+                        DeletePageDialog(
+                            pageNumber = state.deleting,
+                            onCancel = onDeleteCancelled,
+                            onConfirm = onDeleteConfirmed,
+                        )
+                        LeaveDialog(
+                            show = state.leaving,
+                            onCancel = onLeaveCancelled,
+                            onConfirm = onLeaveConfirmed,
+                        )
                     }
                 }
             }
@@ -354,7 +417,11 @@ class EditActivity : ComponentActivity() {
             val layout = PreviewLayout.of(model, capture.sample, scale)
             val totalHeight = with(density) { layout.totalHeight.toDp() }
             val buttonHeightPx = with(density) { buttonHeight.roundToPx() }
-            val seamColor = MaterialTheme.colorScheme.primary
+            val seamColor = MiuixTheme.colorScheme.primary
+            // The side buttons are small (104 x 40dp); a smaller text style keeps the
+            // longer translations on one line and inside the 40dp button.
+            val sideTextStyle = MiuixTheme.textStyles.footnote1
+            val sideInsideMargin = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(
@@ -400,53 +467,70 @@ class EditActivity : ComponentActivity() {
                         for (segment in layout.segments) {
                             val y = (segment.centre - buttonHeightPx / 2).coerceIn(0, maxOf(0, layout.totalHeight - buttonHeightPx))
                             TextButton(
+                                text = stringResource(R.string.delete_page),
                                 onClick = { onDelete(segment.cutIndex) },
                                 modifier = Modifier
                                     .offset { IntOffset(0, y) }
                                     .width(controlsWidth)
                                     .height(buttonHeight)
                                     .testTag("delete-${segment.cutIndex}"),
-                            ) {
-                                Text(stringResource(R.string.delete_page))
-                            }
+                                minHeight = buttonHeight,
+                                cornerRadius = 12.dp,
+                                insideMargin = sideInsideMargin,
+                            )
                         }
                     }
                     layout.seamTops.forEachIndexed { seam, seamTop ->
                         val y = (seamTop - buttonHeightPx / 2).coerceIn(0, maxOf(0, layout.totalHeight - buttonHeightPx))
-                        OutlinedButton(
+                        TextButton(
+                            text = stringResource(R.string.adjust_seam),
                             onClick = { onAdjust(Adjusting.Seam(seam)) },
                             modifier = Modifier
                                 .offset { IntOffset(0, y) }
                                 .width(controlsWidth)
                                 .height(buttonHeight)
                                 .testTag("adjust-$seam"),
-                        ) {
-                            Text(stringResource(R.string.adjust_seam))
-                        }
+                            minHeight = buttonHeight,
+                            cornerRadius = 12.dp,
+                            insideMargin = sideInsideMargin,
+                        )
                     }
                     // The ends of the image: level with its top and with its bottom. Their
                     // labels are two words, so the button's own padding is tightened to fit them
-                    val trimPadding = PaddingValues(horizontal = 8.dp)
-                    OutlinedButton(
+                    Button(
                         onClick = { onAdjust(Adjusting.Start) },
-                        contentPadding = trimPadding,
                         modifier = Modifier
                             .width(controlsWidth)
                             .height(buttonHeight)
                             .testTag("trim-start"),
+                        minHeight = buttonHeight,
+                        cornerRadius = 12.dp,
+                        insideMargin = sideInsideMargin,
+                        colors = ButtonDefaults.buttonColors(),
                     ) {
-                        Text(stringResource(R.string.trim_start), maxLines = 1)
+                        Text(
+                            text = stringResource(R.string.trim_start),
+                            style = sideTextStyle,
+                            maxLines = 1,
+                        )
                     }
-                    OutlinedButton(
+                    Button(
                         onClick = { onAdjust(Adjusting.End) },
-                        contentPadding = trimPadding,
                         modifier = Modifier
                             .offset { IntOffset(0, maxOf(0, layout.totalHeight - buttonHeightPx)) }
                             .width(controlsWidth)
                             .height(buttonHeight)
                             .testTag("trim-end"),
+                        minHeight = buttonHeight,
+                        cornerRadius = 12.dp,
+                        insideMargin = sideInsideMargin,
+                        colors = ButtonDefaults.buttonColors(),
                     ) {
-                        Text(stringResource(R.string.trim_end), maxLines = 1)
+                        Text(
+                            text = stringResource(R.string.trim_end),
+                            style = sideTextStyle,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -456,45 +540,36 @@ class EditActivity : ComponentActivity() {
     /** The question before a page goes: nothing happens until the user says yes. */
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
-    private fun DeletePageDialog(pageNumber: Int, onCancel: () -> Unit, onConfirm: () -> Unit) {
-        AlertDialog(
+    private fun DeletePageDialog(pageNumber: Int?, onCancel: () -> Unit, onConfirm: () -> Unit) {
+        MiuixConfirmDialog(
+            show = pageNumber != null,
             onDismissRequest = onCancel,
-            // A dialog is a window of its own, so the device tests need this here too
-            modifier = Modifier.semantics { testTagsAsResourceId = true },
-            title = { Text(stringResource(R.string.delete_title, pageNumber)) },
-            text = { Text(stringResource(R.string.delete_message)) },
-            confirmButton = {
-                TextButton(onClick = onConfirm, modifier = Modifier.testTag("delete-confirm")) {
-                    Text(stringResource(R.string.delete_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancel, modifier = Modifier.testTag("delete-cancel")) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            title = if (pageNumber != null) stringResource(R.string.delete_title, pageNumber + 1) else "",
+            message = stringResource(R.string.delete_message),
+            confirmText = stringResource(R.string.delete_confirm),
+            onConfirm = onConfirm,
+            dismissText = stringResource(R.string.cancel),
+            contentModifier = Modifier.semantics { testTagsAsResourceId = true },
+            confirmTestTag = "delete-confirm",
+            dismissTestTag = "delete-cancel",
         )
     }
 
     /** The question before unsaved work is left behind: only Leave closes the screen. */
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
-    private fun LeaveDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
-        AlertDialog(
+    private fun LeaveDialog(show: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
+        MiuixConfirmDialog(
+            show = show,
             onDismissRequest = onCancel,
-            modifier = Modifier.semantics { testTagsAsResourceId = true },
-            title = { Text(stringResource(R.string.leave_title)) },
-            text = { Text(stringResource(R.string.leave_message)) },
-            confirmButton = {
-                TextButton(onClick = onConfirm, modifier = Modifier.testTag("leave-confirm")) {
-                    Text(stringResource(R.string.leave_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancel, modifier = Modifier.testTag("leave-cancel")) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            title = stringResource(R.string.leave_title),
+            message = stringResource(R.string.leave_message),
+            confirmText = stringResource(R.string.leave_confirm),
+            onConfirm = onConfirm,
+            dismissText = stringResource(R.string.cancel),
+            contentModifier = Modifier.semantics { testTagsAsResourceId = true },
+            confirmTestTag = "leave-confirm",
+            dismissTestTag = "leave-cancel",
         )
     }
 

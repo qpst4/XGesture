@@ -1,20 +1,21 @@
 package com.slideindex.app.longshot.port.ui
 
+/**
+ * Portions derived from ScreenShot Dachshund
+ * (https://github.com/aiya000/Android-ScreenShot-Dachshund), MIT License,
+ * Copyright (c) 2026 aiya000. Modified for com.slideindex.app.
+ */
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -32,8 +33,16 @@ import com.slideindex.app.R
 import com.slideindex.app.longshot.port.join.Adjusting
 import com.slideindex.app.longshot.port.join.Cut
 import com.slideindex.app.longshot.port.join.CutModel
+import com.slideindex.app.ui.miuix.MiuixContentScaffold
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Adjusting one seam, shown the way the saved image will look around it: the page above
@@ -45,8 +54,11 @@ import kotlin.math.roundToInt
  * The same screen trims the start and the end of the image: then only one page is drawn,
  * under the line for the start and above it for the end, with the other half left blank
  * and only that side's buttons shown.
+ *
+ * The back arrow and the top-bar Ok button both return to the preview (`adjust-done` keeps
+ * the device-test contract; the two affordances do the same thing on purpose).
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AdjustSeamScreen(
     capture: LoadedCapture,
@@ -66,31 +78,29 @@ fun AdjustSeamScreen(
         Adjusting.Start -> model.cuts.first()
         Adjusting.End -> null
     }
-    Scaffold(
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        when (adjusting) {
-                            is Adjusting.Seam -> stringResource(R.string.adjust_title, adjusting.seam + 1)
-                            Adjusting.Start -> stringResource(R.string.trim_start_title)
-                            Adjusting.End -> stringResource(R.string.trim_end_title)
-                        },
-                    )
-                },
-                actions = {
-                    TextButton(onClick = onDone, modifier = Modifier.testTag("adjust-done")) {
-                        Text(stringResource(R.string.adjust_done))
-                    }
-                },
-            )
+    MiuixContentScaffold(
+        title = when (adjusting) {
+            is Adjusting.Seam -> stringResource(R.string.adjust_title, adjusting.seam + 1)
+            Adjusting.Start -> stringResource(R.string.trim_start_title)
+            Adjusting.End -> stringResource(R.string.trim_end_title)
         },
-    ) { padding ->
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        onBack = onDone,
+        actions = {
+            MiuixTopBarIconButton(
+                onClick = onDone,
+                modifier = Modifier.testTag("adjust-done"),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Medium.Ok,
+                    contentDescription = stringResource(R.string.adjust_done),
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+            }
+        },
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (upperCut != null) {
                 EdgeButtons(
@@ -125,7 +135,11 @@ fun AdjustSeamScreen(
 @Composable
 private fun EdgeButtons(label: String, tag: String, onMove: (Int) -> Unit) {
     Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.body2,
+            modifier = Modifier.padding(start = 4.dp),
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -140,8 +154,20 @@ private fun EdgeButtons(label: String, tag: String, onMove: (Int) -> Unit) {
 
 @Composable
 private fun StepButton(tag: String, text: String, modifier: Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.testTag(tag)) {
-        Text(text)
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .height(40.dp)
+            .testTag(tag),
+        minHeight = 40.dp,
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.footnote1,
+            maxLines = 1,
+        )
     }
 }
 
@@ -168,7 +194,7 @@ private fun SeamPicture(
     val lowerImage = lower?.asImageBitmap()
     // every page is as wide as the screen, so any preview says how the picture is scaled
     val previewWidth = capture.previews.first().width
-    val seamColor = MaterialTheme.colorScheme.primary
+    val seamColor = MiuixTheme.colorScheme.primary
 
     Canvas(
         modifier = modifier
