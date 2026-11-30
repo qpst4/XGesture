@@ -44,6 +44,7 @@ import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.overlay.TaskSwitcherMenuItem
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.ui.GestureOpenLinkScreen
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
 import com.slideindex.app.ui.Md3PickerAppShortcutLeading
@@ -127,6 +128,7 @@ fun ExpandPanelSlotPicker(
     // 少了这一步就会把 macroId 为空的 RunMacro 直接回填成"运行一条不存在的宏"。
     var macroPickVisible by remember { mutableStateOf(false) }
     var subScreen by remember { mutableStateOf(ExpandPanelPickerSubScreen.LIST) }
+    val openActionConfig = rememberActionConfigController { action -> onSelect(action) }
     val currentAction = current ?: GestureAction.None
     // 键盘弹起时面板整体被抬起（见 VolumePanelOverlayRoot），内容也要按同一高度收短，
     // 否则抬起来之后上半截会被顶出屏幕。
@@ -335,9 +337,9 @@ fun ExpandPanelSlotPicker(
                                     picked is GestureAction.RunMacro && picked.macroId.isBlank() ->
                                         macroPickVisible = true
                                     picked.type == GestureActionType.QUICK_WHEEL ->
-                                        subScreen = ExpandPanelPickerSubScreen.WHEEL
+                                        openActionConfig(GestureAction.QuickWheel())
                                     picked.type == GestureActionType.QUICK_LAUNCHER ->
-                                        subScreen = ExpandPanelPickerSubScreen.LAUNCHER
+                                        openActionConfig(GestureAction.QuickLauncher())
                                     else -> onSelect(picked)
                                 }
                             },
