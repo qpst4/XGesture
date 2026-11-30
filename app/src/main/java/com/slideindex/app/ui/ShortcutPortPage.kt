@@ -87,7 +87,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
-import com.slideindex.app.service.LaunchTrampolineActivity
 import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.shortcut.port.ApkTools
 import com.slideindex.app.shortcut.port.RootShell
@@ -318,38 +317,37 @@ fun ShortcutPortPage(
     }
 
     fun executePrivilegeItem(entry: ShortcutPortEntry) {
-        val intent = entry.intent
-        val component = intent.component
-        val exported = component == null || runCatching {
-            context.packageManager.getActivityInfo(component, 0).exported
-        }.getOrDefault(false)
-
-        if (exported) {
-            runCatching {
-                context.startActivity(LaunchTrampolineActivity.createIntent(context, intent))
-                Toast.makeText(context, execSuccessText, Toast.LENGTH_SHORT).show()
-            }.onFailure {
-                Toast.makeText(context, execFailedText, Toast.LENGTH_SHORT).show()
-            }
-            return
+        // 统一走 ShortcutLaunchDispatcher：校验目标是否导出，未导出交给 RAL 以 Root / Shizuku
+        // 身份启动；成功与否只看回调结果，不能再把共享 shell 的任意输出当成启动成功。
+        val launchIntent = Intent(entry.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        var reported = false
+        fun reportSuccess() {
+            if (reported) return
+            reported = true
+            Toast.makeText(context, execSuccessText, Toast.LENGTH_SHORT).show()
+        }
+        fun reportFailure(failure: ShortcutLaunchDispatcher.Failure) {
+            if (reported) return
+            reported = true
+            ShortcutLaunchDispatcher.showFailure(context, failure)
         }
 
-        // 未导出组件通过当前选中的特权模式启动
-        scope.launch(Dispatchers.IO) {
-            val success = when (privilegeMode) {
-                PrivilegeMode.ROOT -> {
-                    val uri = intent.toUri(Intent.URI_INTENT_SCHEME)
-                    rootShell.execute("am start -d '$uri'").isNotBlank()
-                }
-                PrivilegeMode.SHIZUKU -> {
-                    val uri = intent.toUri(Intent.URI_INTENT_SCHEME)
-                    shizukuExec(shizukuShell, "am start -d '$uri'").isNotBlank()
-                }
-            }
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, if (success) execSuccessText else execFailedText, Toast.LENGTH_SHORT).show()
-            }
-        }
+        ShortcutLaunchDispatcher.launch(
+            context = context,
+            packageName = entry.item.pkg,
+            intent = launchIntent,
+            exportedLaunch = { target ->
+                runCatching { context.startActivity(target) }
+                    .onFailure { error ->
+                        Log.w("ShortcutPort", "direct launch failed: ${target.component}", error)
+                    }
+                    .isSuccess
+            },
+            onResult = { success ->
+                if (success) reportSuccess()
+            },
+            onFailure = { failure -> reportFailure(failure) },
+        )
     }
 
     // PRIVILEGE 模式加载
