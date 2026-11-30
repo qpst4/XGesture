@@ -4,12 +4,14 @@
 为什么需要它
 -----------
 索引（`SettingsSearchIndex.kt`）是人工维护的静态表。`R.string` 改名会编译失败，但**新增页面
-忘了加索引不会有任何报错**——用户只是搜不到。这个脚本把三类问题列出来：
+忘了加索引不会有任何报错**——用户只是搜不到。这个脚本把四类问题列出来：
 
 1. 缺页：导航里注册了、索引里没有 → 用户搜不到这个设置页；
 2. 死链：索引里有、导航里没注册 → 点结果会撞 `NavDisplay` 的
    `No entry … registered for`（`RegisteredNavEntries` 里是 `IllegalStateException`）；
-3. 陈旧：索引里的 `AppNavKey` 在 `AppNavKey.kt` 里已经不存在（编译期也会报，这里给一行提示）。
+3. 陈旧：索引里的 `AppNavKey` 在 `AppNavKey.kt` 里已经不存在（编译期也会报，这里给一行提示）；
+4. 零行：索引里有这个页面、但一条 `row(` 都没有 → 只能搜到页面名，页面里的设置项全搜不到。
+   数据/列表页允许零行，但必须显式写进 `ROW_LESS_PAGES`；新页面漏登记行会直接失败。
 
 只校验**无参路由**（`data object`）：带参路由是 picker / 详情 / 槽位配置，脱离上下文单独打开
 没有意义，本来就不进索引，见 `IGNORED_ROUTES`。
@@ -54,6 +56,7 @@ _FLOW_PAGES = (
     "ActivityShortcutPickShell",
     "ClipboardFloatBlacklistPick",
     "ClipboardLsposedWhitelistPick",
+    "CompositePresetActionPick",
     "ExtensionBackTapActionMyShortcuts",
     "ExtensionBackTapActionPick",
     "ExtensionBackTapActionPickApp",
@@ -75,19 +78,60 @@ _FLOW_PAGES = (
     "ShakeIndependentAppPick",
     "TranslateAppPicker",
 )
-# 标题是硬编码中文（i18n 迁移的遗留），没有 R.string 可用；补索引前得先把标题迁进资源。
-_HARDCODED_TITLE_PAGES = (
-    "FileShareEngineSettings",
-)
 # 调试/结果页，不是设置项。
 _DEBUG_PAGES = (
     "ExtensionShortcutTest",
     "ShellCommandResult",
 )
+# 允许「一条 row 都没有」的页面：行是运行期数据（列表/详情/网格）或纯输入表单，
+# 没有可静态登记的标题。新增页面如果确实属于这一类，把 nav key 加到这里并写清原因；
+# 否则补 row —— 漏登记行不会编译失败，只会让用户搜不到。
+ROW_LESS_PAGES: dict[str, str] = {
+    # 运行期数据列表 / 网格
+    "ActionCenter": "内置动作网格，条目来自动作目录",
+    "ClipboardFloatBlacklist": "应用黑名单列表",
+    "ClipboardLsposedWhitelist": "应用白名单列表",
+    "ExtensionDiagnosticLogs": "日志列表",
+    "ExtensionFreezer": "冰箱应用网格",
+    "ExtensionFreezerApps": "冰箱应用选择列表",
+    "ExtensionLauncherShortcutMenu": "桌面长按菜单项列表",
+    "GlobalIconLibrary": "图标库网格",
+    "HolographicLauncherApps": "全息球应用列表",
+    "HomeHiddenApps": "隐藏应用列表",
+    "HomePreviousAppBlacklist": "上一应用黑名单列表",
+    "IconThemeSettings": "图标包列表",
+    "LinkDispatchHistory": "跳转记录流水",
+    "LinkExtractionRules": "提取规则卡片列表",
+    "MacroList": "宏列表",
+    "MessageReminderAllowedApps": "应用列表",
+    "MessageReminderDndApps": "应用列表",
+    "NotificationFilterRules": "过滤规则列表",
+    "NotificationFilterSettings": "过滤设置入口列表",
+    "NotificationHub": "消息总览（入口卡片随状态变化）",
+    "OtpBlockedApps": "应用列表",
+    "OtpRecords": "验证码记录列表",
+    "QuickLauncher": "快速启动器面板列表",
+    "QuickWheelList": "快捷轮盘列表",
+    "SearchPanelAppSearch": "应用网格（行是应用名）",
+    "ShareImageOcrHistory": "长图识别历史列表",
+    "ShakeGestureBlacklist": "应用列表",
+    "ShakeIndependentAppSettings": "应用列表",
+    # 纯输入表单 / 选择页
+    "CloudTranslateSettings": "自定义翻译接口表单（全是输入框）",
+    "FloatBallSearchEnginePreviewSort": "排序预览页，无可登记的设置行",
+    "FvCustomGesture": "自定义手势数据页",
+    "HomeFreeWindowMode": "启动模式单选页",
+    "HomeTriggerCollection": "触钮集合编辑页（条目是触发钮）",
+    "HomeTriggerCollectionLandscape": "触钮集合编辑页（横屏）",
+    "ShakeIndependentSensitivity": "灵敏度滑条页（单值）",
+    "ShakeLockScreenSettings": "锁屏动作选择页",
+    # 说明性页面
+    "ExtensionPrivacy": "隐私政策正文",
+    "ExtensionThirdPartyNotices": "第三方开源许可正文",
+}
 
 IGNORED_ROUTES: dict[str, str] = {
     **dict.fromkeys(_FLOW_PAGES, "选择/编辑流程页，脱离上下文打开没有意义"),
-    **dict.fromkeys(_HARDCODED_TITLE_PAGES, "标题硬编码，未进 strings.xml"),
     **dict.fromkeys(_DEBUG_PAGES, "调试/结果页，不是设置项"),
 }
 
@@ -95,7 +139,25 @@ ENTRY_RE = re.compile(r"(?:hiltEntry|entry)<AppNavKey\.(\w+)>")
 INDEX_RE = re.compile(
     r"page\(\s*R\.string\.\w+,\s*MainBottomNavDestination\.\w+,\s*AppNavKey\.(\w+)"
 )
+ROW_RE = re.compile(r"row\(\s*R\.string\.\w+")
+PAGE_LINE_RE = re.compile(
+    r"^\s*page\(\s*R\.string\.\w+,\s*MainBottomNavDestination\.\w+,\s*AppNavKey\.(\w+)"
+)
 OBJECT_RE = re.compile(r"@Serializable\s+data\s+object\s+(\w+)\s*:\s*AppNavKey")
+
+
+def row_counts(index_text: str) -> dict[str, int]:
+    """每个页面登记了多少条 row；页面以 `page(` 行开头，行只出现在页面块内。"""
+    counts: dict[str, int] = {}
+    current: str | None = None
+    for line in index_text.splitlines():
+        match = PAGE_LINE_RE.match(line)
+        if match:
+            current = match.group(1)
+            counts.setdefault(current, 0)
+        elif current is not None and ROW_RE.search(line):
+            counts[current] += 1
+    return counts
 
 
 def nav_sources() -> str:
@@ -122,6 +184,9 @@ def main() -> int:
     missing = sorted(routable - indexed - set(IGNORED_ROUTES))
     dangling = sorted(indexed - registered)
     stale = sorted(indexed - objects)
+    counts = row_counts(index_text)
+    zero_row = sorted(key for key, count in counts.items() if count == 0)
+    zero_row_unallowed = [key for key in zero_row if key not in ROW_LESS_PAGES]
 
     if missing:
         print("缺页：以下路由在导航里注册了，但索引里没有（用户搜不到）")
@@ -138,12 +203,20 @@ def main() -> int:
         for key in stale:
             print(f"  - {key}")
         print()
+    if zero_row_unallowed:
+        print("零行：以下页面在索引里，但一条 row 都没有（页面能搜到、设置项搜不到）")
+        for key in zero_row_unallowed:
+            print(f"  - {key}")
+        print("  数据/列表页请把 nav key 加进 ROW_LESS_PAGES 并写清原因；否则补 row。")
+        print()
 
+    row_total = sum(counts.values())
     print(
         f"注册路由 {len(registered)} / 无参可路由 {len(routable)} / "
-        f"已收录 {len(indexed)} / 显式忽略 {len(IGNORED_ROUTES)}"
+        f"已收录 {len(indexed)} / 显式忽略 {len(IGNORED_ROUTES)} / "
+        f"行条目 {row_total} / 零行页 {len(zero_row)}（允许 {len(ROW_LESS_PAGES)}）"
     )
-    return 1 if (missing or dangling or stale) else 0
+    return 1 if (missing or dangling or stale or zero_row_unallowed) else 0
 
 
 if __name__ == "__main__":

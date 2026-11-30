@@ -98,4 +98,5 @@
     <string name="drag_drop_flow_global_press_whitelist_all">すべてのアプリ（制限なし）</string>
     <string name="drag_drop_flow_global_press_whitelist_summary">%1$d 個のアプリを有効化</string>
     <string name="drag_drop_flow_global_press_need_shizuku">グローバル長押しドラッグには Shizuku の権限が必要です</string>
+    <string name="file_share_engine_add_target">共有先を追加</string>
 </resources>

@@ -53,7 +53,7 @@ fun FileShareEngineSettingsScreen(
     var deletingEngine by remember { mutableStateOf<SearchEngineConfig?>(null) }
 
     SettingsScreenScaffold(
-        title = "文件分享引擎",
+        title = stringResource(R.string.drag_drop_flow_file_engines_title),
         subtitle = "管理拖拽音频或文件时的流转分享应用",
         onBack = onBack,
     ) {
@@ -73,7 +73,7 @@ fun FileShareEngineSettingsScreen(
                                 modifier = Modifier.size(24.dp),
                             )
                         },
-                        title = "添加分享目标",
+                        title = stringResource(R.string.file_share_engine_add_target),
                         subtitle = "选择支持接收文件分享的应用接口并加入流转栏",
                         onClick = onAddTarget,
                     )

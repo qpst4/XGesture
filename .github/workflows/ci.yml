@@ -173,6 +173,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python scripts/check-hardcoded-strings.py --diff "${BASE_SHA:-HEAD}"
 
+      # The settings search index is a hand-written table. A page that is registered but has
+      # no rows still opens from search, yet every setting on it is unsearchable — that cannot
+      # fail compilation, so it needs this explicit gate.
+      - name: Check settings search index coverage
+        run: python scripts/check-settings-search-index.py
+
   lint:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
     name: Lint Check

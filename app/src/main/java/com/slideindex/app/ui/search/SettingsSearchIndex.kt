@@ -36,7 +36,8 @@ internal class SettingsSearchRow(@StringRes val title: Int)
  * 2. 标题用页面顶栏那份 `R.string`，别另造文案；
  * 3. `parent` 只影响结果副标题的路径，填错不会跳错页；
  * 4. 跑 `python scripts/check-settings-search-index.py`，它会把"导航里注册了、索引里没有"
- *    的路由列出来（只校验路由覆盖率，标题对不对靠 review）。
+ *    的路由列出来，也会拦下"页面在索引里、但一条 row 都没有"的页面（数据/列表页需显式加进
+ *    脚本的 `ROW_LESS_PAGES`）。行标题全不全仍靠 review。
  */
 internal object SettingsSearchIndex {
     val pages: List<SettingsSearchPage> = buildPages()
@@ -50,6 +51,11 @@ internal object SettingsSearchIndex {
     private fun SettingsSearchIndexDsl.table() {
         page(R.string.cloud_translate_settings_title, MainBottomNavDestination.Home, AppNavKey.CloudTranslateSettings, parent = AppNavKey.FloatBallTranslation)
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture) {
+            row(R.string.multitouch_status_title)
+            row(R.string.multitouch_trigger_keyboard_title)
+            row(R.string.multitouch_finger_count_title)
+            row(R.string.multitouch_diagnostics_title)
+            row(R.string.multitouch_device_title)
             row(R.string.multitouch_enable_title)
         }
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall) {
@@ -62,6 +68,8 @@ internal object SettingsSearchIndex {
             row(R.string.float_ball_pick_settings_title)
         }
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall) {
+            row(R.string.float_ball_hide_when_idle)
+            row(R.string.float_ball_position)
             row(R.string.float_ball_style_picker_title)
             row(R.string.float_ball_size)
             row(R.string.float_ball_opacity)
@@ -96,6 +104,11 @@ internal object SettingsSearchIndex {
             row(R.string.search_engine_import_paste_json)
         }
         page(R.string.float_ball_pick_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPick) {
+            row(R.string.ocr_recognize_title)
+            row(R.string.search_panel_default_engine_title)
+            row(R.string.pick_image_tap_title)
+            row(R.string.image_viewer_default_title)
+            row(R.string.image_editor_gradient_title)
             row(R.string.pick_settings_panel_layout_behavior_title)
             row(R.string.pick_handfeel_settings_title)
             row(R.string.float_ball_translation_settings_title)
@@ -109,6 +122,15 @@ internal object SettingsSearchIndex {
             row(R.string.float_ball_pick_offset)
         }
         page(R.string.pick_settings_panel_layout_behavior_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPickPanelLayoutBehavior, parent = AppNavKey.FloatBallPick) {
+            row(R.string.float_ball_pick_panel_style)
+            row(R.string.float_ball_pick_source_chip_style)
+            row(R.string.pick_result_flat_title)
+            row(R.string.float_ball_pick_panel_placement)
+            row(R.string.float_ball_pick_copy_button_position)
+            row(R.string.float_ball_pick_image_toolbar_position)
+            row(R.string.float_ball_pick_text_mode_state_title)
+            row(R.string.float_ball_pick_word_tap_granularity_title)
+            row(R.string.float_ball_pick_search_grid_state_title)
             row(R.string.float_ball_pick_panel_custom_bottom_inset)
             row(R.string.float_ball_pick_text_size)
             row(R.string.float_ball_pick_merge_links)
@@ -127,12 +149,15 @@ internal object SettingsSearchIndex {
         }
         page(R.string.search_engine_preview_sort_title, MainBottomNavDestination.Home, AppNavKey.FloatBallSearchEnginePreviewSort, parent = AppNavKey.FloatBallSearchEngine)
         page(R.string.float_ball_style_picker_title, MainBottomNavDestination.Home, AppNavKey.FloatBallStyle, parent = AppNavKey.FloatBallAppearance) {
+            row(R.string.float_ball_style_slideshow_interval)
             row(R.string.float_ball_style_pick_image)
             row(R.string.float_ball_style_custom_image_no_crop)
             row(R.string.float_ball_style_pick_slideshow)
             row(R.string.float_ball_style_pick_gif)
         }
         page(R.string.float_ball_translation_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallTranslation, parent = AppNavKey.FloatBallPick) {
+            row(R.string.float_ball_translate_engine)
+            row(R.string.float_ball_translate_target_lang)
             row(R.string.float_ball_instant_translate)
             row(R.string.float_ball_translate_app)
             row(R.string.float_ball_translate_mlkit_models)
@@ -147,6 +172,7 @@ internal object SettingsSearchIndex {
             row(R.string.floating_pointer_edge_settings_title)
         }
         page(R.string.floating_pointer_edge_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatingPointerEdgeActions, parent = AppNavKey.FloatingPointer) {
+            row(R.string.floating_pointer_edge_visual_color)
             row(R.string.floating_pointer_edge_threshold)
             row(R.string.floating_pointer_edge_preview_sensitivity)
             row(R.string.floating_pointer_edge_preview_glow_size)
@@ -154,6 +180,12 @@ internal object SettingsSearchIndex {
             row(R.string.floating_pointer_edge_reset_defaults)
         }
         page(R.string.floating_pointer_joystick_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatingPointerJoystick, parent = AppNavKey.FloatingPointer) {
+            row(R.string.floating_pointer_joystick_inner_color)
+            row(R.string.floating_pointer_joystick_outer_color)
+            row(R.string.floating_pointer_reset_joystick_visual)
+            row(R.string.floating_pointer_release_click_mode)
+            row(R.string.floating_pointer_hide_idle)
+            row(R.string.floating_pointer_reset_joystick_behavior)
             row(R.string.floating_pointer_joystick_size)
             row(R.string.floating_pointer_joystick_gradient_radius)
             row(R.string.floating_pointer_click_distance_threshold)
@@ -163,6 +195,14 @@ internal object SettingsSearchIndex {
             row(R.string.floating_pointer_hide_idle_delay)
         }
         page(R.string.floating_pointer_pointer_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatingPointerPointer, parent = AppNavKey.FloatingPointer) {
+            row(R.string.floating_pointer_design_section)
+            row(R.string.floating_pointer_ring_color)
+            row(R.string.floating_pointer_fill_color)
+            row(R.string.floating_pointer_dot_color)
+            row(R.string.floating_pointer_click_visual_feedback)
+            row(R.string.floating_pointer_ripple_color)
+            row(R.string.floating_pointer_trail_color)
+            row(R.string.floating_pointer_reset_visual)
             row(R.string.floating_pointer_pointer_size)
             row(R.string.floating_pointer_ring_thickness)
             row(R.string.floating_pointer_dot_diameter)
@@ -173,6 +213,10 @@ internal object SettingsSearchIndex {
             row(R.string.floating_pointer_hide_on_release)
         }
         page(R.string.floating_pointer_radial_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatingPointerRadialMenu, parent = AppNavKey.FloatingPointer) {
+            row(R.string.floating_pointer_radial_outer_color)
+            row(R.string.floating_pointer_radial_inner_color)
+            row(R.string.floating_pointer_radial_divider_color)
+            row(R.string.floating_pointer_radial_icon_color)
             row(R.string.floating_pointer_radial_always_visible)
             row(R.string.floating_pointer_joystick_long_press_action)
             row(R.string.floating_pointer_radial_long_press_ms)
@@ -190,18 +234,45 @@ internal object SettingsSearchIndex {
             row(R.string.gesture_hint_finger_offset_title)
         }
         page(R.string.background_permissions_title, MainBottomNavDestination.Home, AppNavKey.HomeBackgroundPermissions) {
+            row(R.string.privilege_mode_status_title)
+            row(R.string.onboarding_accessibility_title)
+            row(R.string.permission_overlay_title)
+            row(R.string.onboarding_permission_app_list_title)
+            row(R.string.permission_notification_title)
+            row(R.string.battery_optimization_title)
+            row(R.string.permission_usage_title)
+            row(R.string.message_reminder_permission_listener_title)
+            row(R.string.permission_write_settings_title)
+            row(R.string.permission_read_logs_title)
+            row(R.string.auto_start_title)
+            row(R.string.permission_background_popup_title)
+            row(R.string.permission_media_images_title)
+            row(R.string.permission_contacts_title)
+            row(R.string.permission_camera_title)
+            row(R.string.permission_microphone_title)
+            row(R.string.permission_all_files_title)
+            row(R.string.permission_screen_record_title)
+            row(R.string.permission_unknown_sources_title)
+            row(R.string.permission_dnd_title)
+            row(R.string.permission_exact_alarm_title)
             row(R.string.privilege_mode_shizuku)
             row(R.string.privilege_mode_root)
             row(R.string.hide_from_recents_title)
             row(R.string.secure_settings_title)
         }
         page(R.string.gesture_hint_style_bubble, MainBottomNavDestination.Home, AppNavKey.HomeBubbleAnimationStyle) {
+            row(R.string.animation_style_background_color)
+            row(R.string.animation_style_stroke_color)
+            row(R.string.animation_style_tint)
             row(R.string.animation_style_stroke_width)
             row(R.string.animation_style_diameter)
             row(R.string.animation_style_pop_offset)
             row(R.string.animation_style_scaling)
         }
         page(R.string.gesture_hint_style_capsule, MainBottomNavDestination.Home, AppNavKey.HomeCapsuleAnimationStyle) {
+            row(R.string.animation_style_background_color)
+            row(R.string.animation_style_stroke_color)
+            row(R.string.animation_style_tint)
             row(R.string.animation_style_stroke_width)
             row(R.string.animation_style_width)
             row(R.string.animation_style_length)
@@ -216,6 +287,10 @@ internal object SettingsSearchIndex {
             row(R.string.corner_gesture_slots_section)
         }
         page(R.string.corner_gesture_interaction_appearance_title, MainBottomNavDestination.Home, AppNavKey.HomeCornerGestureInteraction, parent = AppNavKey.HomeCornerGesture) {
+            row(R.string.corner_gesture_offset_x)
+            row(R.string.corner_gesture_offset_y)
+            row(R.string.corner_gesture_slot_icon_shape)
+            row(R.string.corner_gesture_show_selected_name)
             row(R.string.corner_gesture_vertical_edge_height)
             row(R.string.corner_gesture_vertical_edge_width)
             row(R.string.corner_gesture_horizontal_edge_height)
@@ -233,6 +308,7 @@ internal object SettingsSearchIndex {
             row(R.string.corner_gesture_show_edit_button)
         }
         page(R.string.corner_gesture_slots_section, MainBottomNavDestination.Home, AppNavKey.HomeCornerGestureSlots, parent = AppNavKey.HomeCornerGesture) {
+            row(R.string.corner_gesture_empty_slot_behavior)
             row(R.string.corner_gesture_unified_slots)
             row(R.string.corner_gesture_layer_count)
             row(R.string.corner_gesture_layer_slot_count)
@@ -240,9 +316,13 @@ internal object SettingsSearchIndex {
             row(R.string.corner_gesture_slot_title)
         }
         page(R.string.excluded_apps_title, MainBottomNavDestination.Home, AppNavKey.HomeExcludedApps) {
+            row(R.string.permission_usage_title)
             row(R.string.excluded_apps_entry_title)
         }
         page(R.string.free_window_entry_title, MainBottomNavDestination.Home, AppNavKey.HomeFreeWindow) {
+            row(R.string.free_window_enabled)
+            row(R.string.launch_policy_title)
+            row(R.string.free_window_follow_trigger)
             row(R.string.long_press_launch_duration)
             row(R.string.free_window_launch_mode)
             row(R.string.free_window_adjust_layout)
@@ -268,6 +348,8 @@ internal object SettingsSearchIndex {
             row(R.string.haptic_action_confirm_title)
         }
         page(R.string.interaction_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.HomeInteractionAppearance) {
+            row(R.string.settings_section_theme_appearance)
+            row(R.string.settings_section_interaction_feedback)
             row(R.string.setting_icon_plate_enabled)
             row(R.string.overlay_material_settings_title)
             row(R.string.haptic_settings_title)
@@ -301,6 +383,9 @@ internal object SettingsSearchIndex {
         }
         page(R.string.previous_app_blacklist_title, MainBottomNavDestination.Home, AppNavKey.HomePreviousAppBlacklist)
         page(R.string.system_back_gesture_width_title, MainBottomNavDestination.Home, AppNavKey.HomeSystemBackGestureWidth) {
+            row(R.string.system_back_gesture_width_left)
+            row(R.string.system_back_gesture_width_right)
+            row(R.string.system_gesture_takeover_module_status)
             row(R.string.system_gesture_takeover_top)
             row(R.string.system_gesture_takeover_sides)
             row(R.string.system_gesture_takeover_bottom)
@@ -309,6 +394,9 @@ internal object SettingsSearchIndex {
         page(R.string.trigger_collection_title, MainBottomNavDestination.Home, AppNavKey.HomeTriggerCollection)
         page(R.string.trigger_collection_title, MainBottomNavDestination.Home, AppNavKey.HomeTriggerCollectionLandscape)
         page(R.string.gesture_hint_style_wave, MainBottomNavDestination.Home, AppNavKey.HomeWaveAnimationStyle) {
+            row(R.string.animation_style_background_color)
+            row(R.string.animation_style_stroke_color)
+            row(R.string.animation_style_tint)
             row(R.string.animation_style_stroke_width)
             row(R.string.animation_style_width)
             row(R.string.animation_style_length)
@@ -319,8 +407,12 @@ internal object SettingsSearchIndex {
         page(R.string.native_engine_packs_title, MainBottomNavDestination.Home, AppNavKey.NativeEnginePacks, parent = AppNavKey.TranslateModels) {
             row(R.string.ocr_download_wifi_only)
         }
-        page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick)
+        page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick) {
+            row(R.string.ocr_global_system_prompt)
+        }
         page(R.string.physical_key_title, MainBottomNavDestination.Home, AppNavKey.PhysicalKeySettings) {
+            row(R.string.physical_key_screen_on_action)
+            row(R.string.physical_key_screen_off_action)
             row(R.string.physical_key_enable_title)
             row(R.string.physical_key_intercept_native_title)
             row(R.string.physical_key_screen_off_trigger_title)
@@ -329,6 +421,9 @@ internal object SettingsSearchIndex {
             row(R.string.physical_key_double_tap_duration_title)
         }
         page(R.string.search_panel_settings_title, MainBottomNavDestination.Home, AppNavKey.SearchPanel) {
+            row(R.string.search_panel_default_engine_title)
+            row(R.string.search_panel_history_capacity_title)
+            row(R.string.search_panel_history_clear)
             row(R.string.search_panel_settings_section_layout)
             row(R.string.search_engine_settings_title)
             row(R.string.image_search_engine_settings_title)
@@ -352,6 +447,14 @@ internal object SettingsSearchIndex {
             row(R.string.search_panel_file_previews_title)
         }
         page(R.string.search_panel_settings_section_layout, MainBottomNavDestination.Home, AppNavKey.SearchPanelPresentationLayout, parent = AppNavKey.SearchPanel) {
+            row(R.string.search_panel_bar_position_title)
+            row(R.string.search_panel_follow_trigger_side)
+            row(R.string.search_panel_list_order_title)
+            row(R.string.search_panel_app_display_style_title)
+            row(R.string.search_panel_app_icon_shape_title)
+            row(R.string.fv_ring_launcher_icon_shape_title)
+            row(R.string.search_panel_input_behavior_title)
+            row(R.string.search_panel_enter_action_title)
             row(R.string.search_engine_grid_rows)
             row(R.string.search_engine_grid_columns)
             row(R.string.search_engine_show_labels)
@@ -366,6 +469,7 @@ internal object SettingsSearchIndex {
         }
         page(R.string.share_image_ocr_history_title, MainBottomNavDestination.Home, AppNavKey.ShareImageOcrHistory, parent = AppNavKey.FloatBallPick)
         page(R.string.float_ball_translate_mlkit_models, MainBottomNavDestination.Home, AppNavKey.TranslateModels, parent = AppNavKey.FloatBallTranslation) {
+            row(R.string.native_engine_pack_translate)
             row(R.string.ocr_download_wifi_only)
         }
         page(R.string.extension_back_tap_title, MainBottomNavDestination.Shake, AppNavKey.ExtensionBackTap) {
@@ -380,6 +484,7 @@ internal object SettingsSearchIndex {
             row(R.string.back_tap_pause_charging)
         }
         page(R.string.face_down_gestures_title, MainBottomNavDestination.Shake, AppNavKey.ShakeFaceDownSettings) {
+            row(R.string.face_down_gestures_audio_feedback)
             row(R.string.face_down_gestures_hold_duration)
             row(R.string.face_down_gestures_cooldown)
             row(R.string.face_down_gestures_require_proximity)
@@ -390,6 +495,7 @@ internal object SettingsSearchIndex {
         }
         page(R.string.shake_gestures_app_blacklist, MainBottomNavDestination.Shake, AppNavKey.ShakeGestureBlacklist)
         page(R.string.shake_gestures_title, MainBottomNavDestination.Shake, AppNavKey.ShakeGestures) {
+            row(R.string.shake_gestures_animation_color)
             row(R.string.shake_work_mode_always)
             row(R.string.shake_gestures_disable_landscape)
             row(R.string.shake_gestures_lock_screen)
@@ -412,6 +518,15 @@ internal object SettingsSearchIndex {
             row(R.string.shake_menu_name)
         }
         page(R.string.message_reminder_title, MainBottomNavDestination.Notification, AppNavKey.MessageReminder) {
+            row(R.string.message_reminder_permission_listener_title)
+            row(R.string.permission_overlay_title)
+            row(R.string.message_small_window_anchor_from_source)
+            row(R.string.message_reminder_gesture_tap)
+            row(R.string.message_reminder_gesture_swipe_up)
+            row(R.string.message_reminder_gesture_swipe_down)
+            row(R.string.message_reminder_gesture_swipe_left)
+            row(R.string.message_reminder_gesture_swipe_right)
+            row(R.string.message_reminder_gesture_long_press)
             row(R.string.message_reminder_enabled)
             row(R.string.message_reminder_intercept_notifications)
             row(R.string.message_reminder_return_chip)
@@ -447,6 +562,8 @@ internal object SettingsSearchIndex {
         }
         page(R.string.otp_blocked_apps_title, MainBottomNavDestination.Notification, AppNavKey.OtpBlockedApps, parent = AppNavKey.OtpExtraction)
         page(R.string.otp_extraction_entry_title, MainBottomNavDestination.Notification, AppNavKey.OtpExtraction, parent = AppNavKey.OtpHub) {
+            row(R.string.otp_code_notification_permission_title)
+            row(R.string.otp_blocked_apps_entry_title)
             row(R.string.otp_code_notification_title)
             row(R.string.otp_code_notification_retention_title)
             row(R.string.otp_copy_to_clipboard_title)
@@ -456,13 +573,16 @@ internal object SettingsSearchIndex {
             row(R.string.otp_delete_sms_after_extract_title)
         }
         page(R.string.otp_hub_entry_title, MainBottomNavDestination.Notification, AppNavKey.OtpHub) {
+            row(R.string.otp_auto_input_service_setup_title)
             row(R.string.otp_extraction_entry_title)
             row(R.string.otp_auto_input_entry_title)
             row(R.string.otp_match_rules_entry_title)
             row(R.string.otp_records_title)
         }
         page(R.string.otp_records_title, MainBottomNavDestination.Notification, AppNavKey.OtpRecords, parent = AppNavKey.OtpHub)
-        page(R.string.otp_match_rules_entry_title, MainBottomNavDestination.Notification, AppNavKey.OtpRules, parent = AppNavKey.OtpHub)
+        page(R.string.otp_match_rules_entry_title, MainBottomNavDestination.Notification, AppNavKey.OtpRules, parent = AppNavKey.OtpHub) {
+            row(R.string.otp_keywords_fallback_entry_title)
+        }
         page(R.string.otp_sms_blacklist_section, MainBottomNavDestination.Notification, AppNavKey.OtpSmsBlacklist, parent = AppNavKey.OtpExtraction) {
             row(R.string.otp_sms_blacklist_enabled_title)
             row(R.string.otp_sms_blacklist_action_block_title)
@@ -476,6 +596,8 @@ internal object SettingsSearchIndex {
             row(R.string.activity_shortcut_entry_title)
         }
         page(R.string.app_carousel_settings_title, MainBottomNavDestination.Extension, AppNavKey.AppCarouselSwitcherSettings) {
+            row(R.string.app_carousel_list_source_title)
+            row(R.string.app_carousel_close_mode_title)
             row(R.string.app_carousel_cancel_distance_up)
             row(R.string.app_carousel_slide_sensitivity)
             row(R.string.app_carousel_slide_reversed)
@@ -483,6 +605,12 @@ internal object SettingsSearchIndex {
         }
         page(R.string.clipboard_float_app_blacklist, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatBlacklist, parent = AppNavKey.ClipboardFloatSettings)
         page(R.string.clipboard_float_section, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatSettings, parent = AppNavKey.StashClipboard) {
+            row(R.string.clipboard_float_enabled_title)
+            row(R.string.clipboard_float_style_title)
+            row(R.string.clipboard_float_gesture_click)
+            row(R.string.clipboard_float_gesture_long_press)
+            row(R.string.clipboard_float_auto_close_title)
+            row(R.string.clipboard_float_reset_layout)
             row(R.string.stash_clipboard_section_clipboard)
             row(R.string.floating_panel_title)
             row(R.string.clipboard_overlay_preview_size_title)
@@ -503,6 +631,11 @@ internal object SettingsSearchIndex {
             row(R.string.stash_clipboard_entry_title)
         }
         page(R.string.stash_clipboard_section_clipboard, MainBottomNavDestination.Extension, AppNavKey.ClipboardHistorySettings, parent = AppNavKey.StashClipboard) {
+            row(R.string.clipboard_background_monitoring_title)
+            row(R.string.clipboard_overlay_enabled_title)
+            row(R.string.clipboard_history_capacity_title)
+            row(R.string.clipboard_clear_history)
+            row(R.string.clipboard_media_read_status_title)
             row(R.string.floating_panel_title)
             row(R.string.clipboard_float_section)
             row(R.string.clipboard_overlay_preview_size_title)
@@ -523,8 +656,21 @@ internal object SettingsSearchIndex {
             row(R.string.stash_clipboard_entry_title)
         }
         page(R.string.clipboard_lsposed_whitelist, MainBottomNavDestination.Extension, AppNavKey.ClipboardLsposedWhitelist, parent = AppNavKey.ClipboardMonitoringSettings)
-        page(R.string.clipboard_monitoring_page_title, MainBottomNavDestination.Extension, AppNavKey.ClipboardMonitoringSettings, parent = AppNavKey.ClipboardHistorySettings)
+        page(R.string.clipboard_monitoring_page_title, MainBottomNavDestination.Extension, AppNavKey.ClipboardMonitoringSettings, parent = AppNavKey.ClipboardHistorySettings) {
+            row(R.string.clipboard_read_logs_shizuku_grant)
+            row(R.string.clipboard_monitoring_diag_overlay)
+            row(R.string.clipboard_monitoring_diag_notification)
+            row(R.string.clipboard_monitoring_diag_battery)
+            row(R.string.clipboard_monitoring_diag_autostart)
+        }
         page(R.string.drag_drop_flow_title, MainBottomNavDestination.Extension, AppNavKey.DragDropFlowSettings) {
+            row(R.string.drag_drop_flow_position_title)
+            row(R.string.drag_drop_flow_ring_plate_style)
+            row(R.string.drag_drop_flow_ring_count)
+            row(R.string.drag_drop_flow_show_labels)
+            row(R.string.drag_drop_flow_ring_anchor_mode)
+            row(R.string.drag_drop_flow_ring_offset_y)
+            row(R.string.drag_drop_flow_global_press_timeout_title)
             row(R.string.drag_drop_flow_enable_title)
             row(R.string.drag_drop_flow_haptic_title)
             row(R.string.drag_drop_flow_inline_actions_title)
@@ -536,7 +682,12 @@ internal object SettingsSearchIndex {
             row(R.string.drag_drop_flow_global_press_immediate_title)
             row(R.string.drag_drop_flow_global_press_early_text_title)
         }
+        page(R.string.drag_drop_flow_file_engines_title, MainBottomNavDestination.Extension, AppNavKey.FileShareEngineSettings, parent = AppNavKey.DragDropFlowSettings) {
+            row(R.string.file_share_engine_add_target)
+        }
         page(R.string.about_section_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionAbout) {
+            row(R.string.auto_check_update_title)
+            row(R.string.app_icon_theme_title)
             row(R.string.about_check_update_title)
             row(R.string.about_release_notes_title)
             row(R.string.about_replay_onboarding_title)
@@ -554,6 +705,7 @@ internal object SettingsSearchIndex {
             row(R.string.settings_backup_include_sensitive)
         }
         page(R.string.cloud_storage_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudStorageSettings, parent = AppNavKey.ExtensionCloudBackup) {
+            row(R.string.cloud_storage_retention_title)
             row(R.string.cloud_storage_add)
         }
         page(R.string.composite_library_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCompositePresets) {
@@ -567,6 +719,7 @@ internal object SettingsSearchIndex {
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)
         page(R.string.freezer_manage_apps, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezerApps, parent = AppNavKey.ExtensionFreezer)
         page(R.string.freezer_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezerSettings, parent = AppNavKey.ExtensionFreezerApps) {
+            row(R.string.freezer_import_frozen_apps)
             row(R.string.freezer_action_freeze)
             row(R.string.freezer_action_pause)
             row(R.string.freezer_show_system_apps)
@@ -600,12 +753,18 @@ internal object SettingsSearchIndex {
         page(R.string.action_icon_library_title, MainBottomNavDestination.Extension, AppNavKey.GlobalIconLibrary)
         page(R.string.holographic_apps_entry_title, MainBottomNavDestination.Extension, AppNavKey.HolographicLauncherApps, parent = AppNavKey.HolographicLauncherSettings)
         page(R.string.holographic_launcher_entry_title, MainBottomNavDestination.Extension, AppNavKey.HolographicLauncherSettings) {
+            row(R.string.holographic_settings_haptic)
+            row(R.string.quick_launcher_icon_shape_section)
             row(R.string.holographic_settings_timeout)
             row(R.string.holographic_settings_sensitivity)
             row(R.string.holographic_apps_entry_title)
         }
         page(R.string.hidden_apps_title, MainBottomNavDestination.Extension, AppNavKey.HomeHiddenApps, parent = AppNavKey.HomeLayout)
         page(R.string.layout_settings_title, MainBottomNavDestination.Extension, AppNavKey.HomeLayout) {
+            row(R.string.hide_empty_index_letters)
+            row(R.string.index_height)
+            row(R.string.index_vertical_position)
+            row(R.string.apps_per_row)
             row(R.string.layout_settings_entry_title)
             row(R.string.quick_launcher_editor_title)
             row(R.string.honeycomb_launcher_editor_title)
@@ -614,6 +773,10 @@ internal object SettingsSearchIndex {
             row(R.string.quick_launcher_grid_rows)
         }
         page(R.string.honeycomb_display_settings_entry, MainBottomNavDestination.Extension, AppNavKey.HoneycombDisplaySettings, parent = AppNavKey.HoneycombLauncher) {
+            row(R.string.honeycomb_empty_tap_close)
+            row(R.string.honeycomb_show_selected_name)
+            row(R.string.honeycomb_follow_finger)
+            row(R.string.quick_launcher_icon_shape_section)
             row(R.string.honeycomb_mode_hold)
             row(R.string.honeycomb_mode_browse)
             row(R.string.honeycomb_selected_hint_icon_size)
@@ -667,6 +830,10 @@ internal object SettingsSearchIndex {
         page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Extension, AppNavKey.QuickLauncher)
         page(R.string.quick_wheel_title, MainBottomNavDestination.Extension, AppNavKey.QuickWheelList)
         page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Extension, AppNavKey.RingLauncherSettings) {
+            row(R.string.fv_ring_launcher_open_overlay)
+            row(R.string.fv_ring_launcher_icon_shape_title)
+            row(R.string.fv_ring_launcher_reset_defaults)
+            row(R.string.fv_ring_launcher_link_merge_title)
             row(R.string.fv_ring_launcher_link_appearance_axes_title)
             row(R.string.fv_ring_launcher_link_slot_axes_title)
             row(R.string.fv_ring_launcher_icon_size_title)
@@ -706,6 +873,12 @@ internal object SettingsSearchIndex {
             row(R.string.stash_clipboard_entry_title)
         }
         page(R.string.floating_panel_title, MainBottomNavDestination.Extension, AppNavKey.StashPanelSettings, parent = AppNavKey.StashClipboard) {
+            row(R.string.clipboard_history_float_open_overlay_permission)
+            row(R.string.clipboard_history_float_enabled_title)
+            row(R.string.stash_panel_handle_open_tab_title)
+            row(R.string.stash_panel_width_mode_title)
+            row(R.string.stash_panel_height_mode_title)
+            row(R.string.stash_panel_custom_height)
             row(R.string.stash_clipboard_section_clipboard)
             row(R.string.clipboard_float_section)
             row(R.string.clipboard_overlay_preview_size_title)
