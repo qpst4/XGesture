@@ -47,7 +47,10 @@ fun MiuixContentScaffold(
     val scrollBehavior = MiuixScrollBehavior()
     val barBackdrop = rememberMiuixBlurBackdrop()
     // 让顶栏 actions 与内容区的玻璃浮层都能取到页面背板（玻璃菜单采样用）。
-    CompositionLocalProvider(LocalMiuixScreenBackdrop provides barBackdrop) {
+    CompositionLocalProvider(
+        LocalMiuixScreenBackdrop provides barBackdrop,
+        LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
+    ) {
         Scaffold(
         contentWindowInsets = MiuixScaffoldContentWindowInsets,
             modifier = modifier
@@ -69,6 +72,8 @@ fun MiuixContentScaffold(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    // layerBackdrop 必须先于 padding：录整屏，弹窗在后段采样。
+                    .then(barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
                     .padding(innerPadding)
                     .horizontalCutoutPadding(),
             ) {
@@ -110,7 +115,7 @@ fun MiuixContentScaffoldUnderBar(
         LocalMiuixScreenBackdrop provides barBackdrop,
         // 同一层内容也作为整页背板：玻璃确认框（MiuixConfirmDialog）据此走
         // GlassDialog，而不是回退成不透明的 WindowDialog。
-        LocalMiuixPageBackdrop provides barBackdrop,
+        LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
     ) {
         Scaffold(
             contentWindowInsets = MiuixScaffoldContentWindowInsets,

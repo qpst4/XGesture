@@ -181,6 +181,9 @@ fun MiuixListScaffold(
     CompositionLocalProvider(
         LocalMiuixScreenBackdrop provides barBackdrop,
         LocalMiuixContentUnderBar provides contentUnderBar,
+        // 独立 Activity 的页面没有 MainNavHost 的整页背板；把列表这层同时作为
+        // page backdrop，确认框/自适应框才会走 GlassDialog（已有则透传，不覆盖）。
+        LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
     ) {
         Scaffold(
         contentWindowInsets = MiuixScaffoldContentWindowInsets,
@@ -270,6 +273,9 @@ fun MiuixSettingsScreenScaffold(
     CompositionLocalProvider(
         LocalMiuixScreenBackdrop provides barBackdrop,
         LocalMiuixContentUnderBar provides contentUnderBar,
+        // 独立 Activity 的页面没有 MainNavHost 的整页背板；把列表这层同时作为
+        // page backdrop，确认框/自适应框才会走 GlassDialog（已有则透传，不覆盖）。
+        LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
     ) {
         Scaffold(
         contentWindowInsets = MiuixScaffoldContentWindowInsets,
