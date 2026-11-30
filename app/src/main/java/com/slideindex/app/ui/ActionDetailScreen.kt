@@ -43,6 +43,7 @@ import com.slideindex.app.external.AppLinks
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.overlay.MagnifierPrefs
+import com.slideindex.app.overlay.movescreen.MoveScreenPrefs
 import com.slideindex.app.overlay.floatnav.FloatNavFormSetting
 import com.slideindex.app.overlay.floatnav.FloatNavPrefs
 import com.slideindex.app.screendraw.ScreenDrawPrefs
@@ -149,6 +150,9 @@ fun ActionDetailScreen(
     }
     var magnifierWindowScale by remember(context) {
         mutableFloatStateOf(MagnifierPrefs.readWindowScale(context))
+    }
+    var moveScreen by remember(context) {
+        mutableStateOf(MoveScreenPrefs.read(context))
     }
     // 输入法动作的配置：只在对应详情页查询，其它动作不白跑系统查询。
     val enabledInputMethods = remember(context, entry.type) {
@@ -648,6 +652,74 @@ fun ActionDetailScreen(
                                         if (rounded != magnifierWindowScale) {
                                             magnifierWindowScale = rounded
                                             MagnifierPrefs.writeWindowScale(context, rounded)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.MOVE_SCREEN -> {
+                        add(
+                            settingsCardScopeItem("move-screen-popup") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.move_screen_popup_enabled),
+                                    subtitle = stringResource(R.string.move_screen_popup_enabled_summary),
+                                    checked = moveScreen.popupEnabled,
+                                    enabled = true,
+                                    onCheckedChange = { checked ->
+                                        val updated = moveScreen.copy(popupEnabled = checked)
+                                        moveScreen = updated
+                                        MoveScreenPrefs.save(context, updated)
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("move-screen-rate") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.move_screen_rate),
+                                    value = moveScreen.rate,
+                                    valueRange = MoveScreenPrefs.MIN_RATE..MoveScreenPrefs.MAX_RATE,
+                                    steps = 0,
+                                    enabled = true,
+                                    label = String.format(
+                                        LocalConfiguration.current.locales[0],
+                                        "%.2f×",
+                                        moveScreen.rate,
+                                    ),
+                                    commitOnFinish = false,
+                                    onValueChange = { raw ->
+                                        val next = (raw * 10f).roundToInt() / 10f
+                                        if (next != moveScreen.rate) {
+                                            val updated = moveScreen.copy(rate = next)
+                                            moveScreen = updated
+                                            MoveScreenPrefs.save(context, updated)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("move-screen-hover-delay") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.move_screen_hover_delay),
+                                    value = moveScreen.hoverDelayMs.toFloat(),
+                                    valueRange = MoveScreenPrefs.MIN_HOVER_DELAY_MS.toFloat()..
+                                        MoveScreenPrefs.MAX_HOVER_DELAY_MS.toFloat(),
+                                    steps = 0,
+                                    enabled = moveScreen.popupEnabled,
+                                    label = "${moveScreen.hoverDelayMs} ms",
+                                    formatLabel = { "${it.roundToInt()} ms" },
+                                    commitOnFinish = false,
+                                    onValueChange = { raw ->
+                                        val next = raw.roundToInt().toLong().coerceIn(
+                                            MoveScreenPrefs.MIN_HOVER_DELAY_MS,
+                                            MoveScreenPrefs.MAX_HOVER_DELAY_MS,
+                                        )
+                                        if (next != moveScreen.hoverDelayMs) {
+                                            val updated = moveScreen.copy(hoverDelayMs = next)
+                                            moveScreen = updated
+                                            MoveScreenPrefs.save(context, updated)
                                         }
                                     },
                                 )

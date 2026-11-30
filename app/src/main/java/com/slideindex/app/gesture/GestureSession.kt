@@ -114,6 +114,9 @@ class GestureSession(
 
     /** 「放大镜」持续触发：按住跟手指放大，松手恢复。 */
     internal var sessionMagnifierHoldActive = false
+
+    /** 「移动屏幕」持续触发：抓屏后整屏跟手平移，松手在准星落点点击。 */
+    internal var sessionMoveScreenActive = false
     internal var sessionMoveTimeActionFired = false
     internal var sessionActiveHandleId = TriggerHandle.DEFAULT_ID
     internal var sessionQuickLauncherPanelId: String = ""
@@ -468,6 +471,12 @@ class GestureSession(
             return
         }
 
+        // 「移动屏幕」按住：抓屏阶段只记坐标，浮层出现后按 delta 平移，松手在 UP 分支确认。
+        if (sessionMoveScreenActive) {
+            actionExecutor.updateMoveScreen(rawX, rawY)
+            return
+        }
+
         if (sessionContinuousPick.honeycombActive()) {
             callbacks.onHoneycombLauncherPointerMove(rawX, rawY)
             return
@@ -613,6 +622,16 @@ class GestureSession(
                 if (sessionMagnifierHoldActive) {
                     stopMagnifierHold()
                     endSession()
+                    return
+                }
+
+                if (sessionMoveScreenActive) {
+                    sessionMoveScreenActive = false
+                    val target = actionExecutor.finishMoveScreen(rawX, rawY)
+                    endSession()
+                    if (target != null) {
+                        actionExecutor.dispatchMoveScreenTarget(target)
+                    }
                     return
                 }
 
@@ -875,6 +894,7 @@ class GestureSession(
         actionExecutor.endContinuousAdjust()
         stopPageScrollHoldDrag()
         stopMagnifierHold()
+        stopMoveScreenHold()
         pathRecognizer.reset()
         indexSession.endSession()
 
@@ -1026,6 +1046,31 @@ class GestureSession(
         if (!sessionMagnifierHoldActive) return
         sessionMagnifierHoldActive = false
         actionExecutor.endMagnifierHold()
+    }
+
+    /** 进入「移动屏幕」持续触发：抓屏、整屏跟手平移，松手在准星落点点击。 */
+    internal fun enterMoveScreenHold(rawX: Float, rawY: Float) {
+        if (sessionMoveScreenActive) return
+        // 抓屏后手指还会继续移动；先标记按住态，后续 MOVE 由 onTouchMove 直接喂给浮层。
+        val started = actionExecutor.beginMoveScreen(rawX, rawY, sessionSettings)
+        if (!started) return
+        sessionMoveScreenActive = true
+        // 移动屏幕一旦接管，长按判定不应再补发。
+        sessionCallbacks.cancelDelayed(sessionLongPressCheckRunnable)
+        sessionPathRecognizer.disqualifyLongPress()
+    }
+
+    internal fun stopMoveScreenHold() {
+        if (!sessionMoveScreenActive) return
+        sessionMoveScreenActive = false
+        actionExecutor.endMoveScreen()
+    }
+
+    /** ACTION_CANCEL 分支显式调用：取消跟手但**不点击**（onTouchUp 在 CANCEL 也会被调用）。 */
+    fun cancelMoveScreenHold() {
+        if (!sessionMoveScreenActive) return
+        sessionMoveScreenActive = false
+        actionExecutor.endMoveScreen()
     }
 
     internal fun enterIndexMode(localX: Float, localY: Float) {

@@ -18,6 +18,7 @@ import com.slideindex.app.overlay.FloatBallStashPanel
 import com.slideindex.app.overlay.GlobalOverlayDismissHelper
 import com.slideindex.app.overlay.WidgetPickerOverlayWindow
 import com.slideindex.app.overlay.WidgetPopupOverlayWindow
+import com.slideindex.app.overlay.movescreen.MoveScreenAction
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -743,6 +744,47 @@ internal object SlideIndexAccessibilityGestureInjector {
         if (!accepted) {
             Log.w(TAG, "dispatchGesture rejected at ($rawX, $rawY)")
             onFinished(false)
+        }
+    }
+
+    /**
+     * 「移动屏幕」松手注入：单击 100ms、双击两段 100ms（间隔 250ms）、长按 1000ms。
+     *
+     * 与 SideGesture 旧版 `AccessibilityUtils` 完全一致：只注入坐标手势，不做节点点击兜底。
+     */
+    fun dispatchMoveScreenGesture(
+        service: AccessibilityService?,
+        rawX: Float,
+        rawY: Float,
+        action: MoveScreenAction,
+    ) {
+        if (service == null) return
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { dispatchMoveScreenGesture(service, rawX, rawY, action) }
+            return
+        }
+        if (!rawX.isFinite() || !rawY.isFinite()) return
+
+        val builder = GestureDescription.Builder()
+        fun addStroke(startMs: Long, durationMs: Long) {
+            val path = Path().apply { moveTo(rawX, rawY) }
+            builder.addStroke(
+                GestureDescription.StrokeDescription(path, startMs, durationMs),
+            )
+        }
+        when (action) {
+            MoveScreenAction.TAP -> addStroke(0L, 100L)
+            MoveScreenAction.DOUBLE_TAP -> {
+                addStroke(0L, 100L)
+                addStroke(250L, 100L)
+            }
+            MoveScreenAction.LONG_PRESS -> addStroke(0L, 1000L)
+        }
+        val accepted = runCatching {
+            service.dispatchGesture(builder.build(), null, null)
+        }.getOrDefault(false)
+        if (!accepted) {
+            Log.w(TAG, "dispatchMoveScreenGesture rejected at ($rawX, $rawY) action=$action")
         }
     }
 

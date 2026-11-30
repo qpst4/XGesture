@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">Mover pantalla</string>
+    <string name="gesture_action_move_screen_desc">Disparo continuo: congela la pantalla y muévela con el dedo; apunta con la lupa superior y toca en la mira al soltar.</string>
+    <string name="move_screen_rate">Velocidad de movimiento</string>
+    <string name="move_screen_popup_enabled">Menú al mantener</string>
+    <string name="move_screen_popup_enabled_summary">Mantén para elegir toque, doble toque o pulsación larga; si está desactivado, se toca al soltar.</string>
+    <string name="move_screen_hover_delay">Retardo al mantener</string>
+</resources>

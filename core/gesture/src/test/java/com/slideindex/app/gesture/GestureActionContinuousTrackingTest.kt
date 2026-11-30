@@ -80,4 +80,32 @@ class GestureActionContinuousTrackingTest {
             )
         )
     }
+
+    @Test
+    fun moveScreen_isContinuousOnlyOnSwipeTriggers() {
+        val action = GestureAction.MoveScreen
+        assertTrue(action.requiresContinuousTriggerOnly())
+        assertTrue(action.isContinuousTrackingKind())
+        assertTrue(action.supportsContinuousTracking(GestureTriggerType.SHORT_SWIPE_IN))
+        assertTrue(action.supportsContinuousTracking(GestureTriggerType.LONG_SWIPE_IN))
+        assertFalse(action.supportsContinuousTracking(GestureTriggerType.SHORT_LONG_PRESS))
+        assertTrue(
+            GestureTriggerMode.CONTINUOUS.supportsAction(
+                action,
+                GestureTriggerType.SHORT_SWIPE_IN,
+            )
+        )
+        assertFalse(
+            GestureTriggerMode.ON_RELEASE.supportsAction(
+                action,
+                GestureTriggerType.SHORT_SWIPE_IN,
+            )
+        )
+        assertFalse(
+            GestureTriggerMode.IMMEDIATE.supportsAction(
+                action,
+                GestureTriggerType.SHORT_SWIPE_IN,
+            )
+        )
+    }
 }

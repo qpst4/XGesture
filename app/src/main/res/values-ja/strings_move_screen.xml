@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">画面移動</string>
+    <string name="gesture_action_move_screen_desc">継続トリガー：画面を1枚キャプチャして指に合わせて平行移動。上部のルーペで照準を合わせ、離すと照準位置をタップ。</string>
+    <string name="move_screen_rate">移動速度</string>
+    <string name="move_screen_popup_enabled">ホバーメニュー</string>
+    <string name="move_screen_popup_enabled_summary">オンにするとホバーでシングル/ダブル/長押しを選択、オフなら離した瞬間にシングルタップ。</string>
+    <string name="move_screen_hover_delay">ホバー待ち時間</string>
+</resources>

@@ -11,6 +11,7 @@ import com.slideindex.app.gesture.SlotPickerKind
 import com.slideindex.app.gesture.isEligibleForSlotPicker
 import com.slideindex.app.gesture.requiresContinuousTriggerOnly
 import com.slideindex.app.gesture.slotPickerKindOrNull
+import com.slideindex.app.gesture.supportsContinuousTracking
 import com.slideindex.app.ui.gesturepicker.filterGestureActions
 
 enum class GestureActionCatalogScope {
@@ -55,14 +56,11 @@ object GestureActionCatalog {
         } else {
             actions.filter { it.isEligibleForSlotPicker(slotPickerKind) }
         }
-        // 「只能持续触发」的动作需要按住拖动阶段；单击/双击/点按槽位没有这个阶段，即使
-        // EdgeGesture 策略整体保留持续动作，也要按当前槽位的触发类型再过滤一次。
-        val acceptsContinuousOnly = slotPickerKind == null &&
-            trigger !in GestureTriggerType.pressTapEntries()
-        return if (acceptsContinuousOnly) {
-            base
-        } else {
-            base.filterNot { it.requiresContinuousTriggerOnly() }
+        // 「只能持续触发」的动作需要按住拖动阶段；按该动作在当前触发类型下是否真的支持持续
+        // 跟踪来过滤，避免长按类槽位仍能绑定一个永远跑不起来的动作。
+        if (slotPickerKind != null) return base
+        return base.filterNot {
+            it.requiresContinuousTriggerOnly() && !it.supportsContinuousTracking(trigger)
         }
     }
 
@@ -242,6 +240,7 @@ object GestureActionCatalog {
         GestureActionType.REMIND_15M,
         GestureActionType.SNOOZE_OVERLAYS,
         GestureActionType.CLICK_PASSTHROUGH,
+        GestureActionType.MOVE_SCREEN,
         -> GestureActionCategory.Pointer
 
         else -> GestureActionCategory.Other
@@ -407,6 +406,7 @@ object GestureActionCatalog {
 
         // 5. 指针与高级工具 (Pointer & Advanced)
         GestureAction.FloatingPointer,
+        GestureAction.MoveScreen,
         GestureAction.ScreenControl,
         GestureAction.ShellCommandPanel,
         GestureAction.ExecuteShellCommand(),

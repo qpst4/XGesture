@@ -330,6 +330,8 @@ enum class GestureActionType(val id: Int) {
     DELAY(142),
     /** 智能长截图。 */
     LONG_SCREENSHOT(143),
+    /** 「移动屏幕」：持续触发下抓一帧整屏截图，画面跟手平移，松手在准星落点模拟点击。 */
+    MOVE_SCREEN(144),
     ;
 
     companion object {
@@ -1063,6 +1065,17 @@ sealed class GestureAction {
         override val payload = ""
     }
 
+    /**
+     * 「移动屏幕」：持续触发下抓一帧整屏截图，整屏画面按设置的「移动速率」跟手平移；
+     * 顶部取景圈显示准星落点，松手在落点注入单击/双击/长按。
+     *
+     * 只支持 [GestureTriggerMode.CONTINUOUS]（需要按住拖动阶段才能持续平移）。
+     */
+    data object MoveScreen : GestureAction() {
+        override val type = GestureActionType.MOVE_SCREEN
+        override val payload = ""
+    }
+
     /** Simulates a swipe starting at the floating pointer position. */
     data class SimulatePointerSwipe(
         val config: PointerSwipeConfig = PointerSwipeConfig.DEFAULT,
@@ -1636,6 +1649,8 @@ sealed class GestureAction {
                 PageScroll,
                 // 「放大镜」持续触发 = 按住放大、手指移动跟随、松手恢复。
                 Magnifier,
+                // 「移动屏幕」持续触发 = 抓一帧截图后整屏跟手平移，松手在准星落点点击。
+                MoveScreen,
             )
         }
 
@@ -1703,6 +1718,7 @@ sealed class GestureAction {
                 GestureActionType.COMPOSITE_REF -> CompositeRef(payload)
                 GestureActionType.PAGE_SCROLL -> PageScroll
                 GestureActionType.MAGNIFIER -> Magnifier
+                GestureActionType.MOVE_SCREEN -> MoveScreen
                 GestureActionType.REALTIME_PINCH -> PointerPinchZoom
                 GestureActionType.REALTIME_SCROLL -> PointerRealtimeScroll
                 GestureActionType.OPEN_LINK -> OpenLink.fromPayload(payload)
@@ -1825,7 +1841,7 @@ fun GestureAction.isCornerInnerZoneOnly(): Boolean =
 
 /** Actions that only work with [GestureTriggerMode.CONTINUOUS] (not on-release / immediate). */
 fun GestureAction.requiresContinuousTriggerOnly(): Boolean =
-    this is GestureAction.RegionalScreenshotPick
+    this is GestureAction.RegionalScreenshotPick || this is GestureAction.MoveScreen
 
 /**
  * 触发瞬间会抓屏的动作。
@@ -1839,6 +1855,7 @@ val GestureAction.capturesScreen: Boolean
         GestureAction.SmartScreenshot,
         GestureAction.FullscreenScreenshotPick,
         GestureAction.RegionalScreenshotPick,
+        GestureAction.MoveScreen,
         GestureAction.ScreenSearch,
         GestureAction.ScreenTranslate,
         GestureAction.UniversalCopy,
@@ -1894,6 +1911,7 @@ fun GestureAction.preferredTriggerMode(trigger: GestureTriggerType): GestureTrig
         GestureAction.FingertipRing,
         GestureAction.RegionalScreenshotPick,
         GestureAction.FloatingPointer,
+        GestureAction.MoveScreen,
         ->
             if (!trigger.isPressOrTap) GestureTriggerMode.CONTINUOUS else null
         else -> null

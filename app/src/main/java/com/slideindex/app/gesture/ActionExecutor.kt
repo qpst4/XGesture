@@ -30,6 +30,8 @@ import com.slideindex.app.overlay.panels.PanelFloatBallHooks
 import com.slideindex.app.overlay.PickResultFromHistoryCoordinator
 import com.slideindex.app.overlay.StashPanelInitialTab
 import com.slideindex.app.overlay.SystemMagnifierController
+import com.slideindex.app.overlay.movescreen.MoveScreenOverlay
+import com.slideindex.app.overlay.movescreen.MoveScreenTarget
 import com.slideindex.app.overlay.FloatingPointerOverlayWindow
 import com.slideindex.app.clipboard.ClipboardFocusReader
 import com.slideindex.app.overlay.HoneycombAppPickerOverlayWindow
@@ -111,6 +113,22 @@ class ActionExecutor(
     fun updateMagnifierHold(rawX: Float, rawY: Float) = SystemMagnifierController.update(rawX, rawY)
 
     fun endMagnifierHold() = SystemMagnifierController.stop()
+
+    // ---- 「移动屏幕」：持续触发下抓屏、整屏跟手平移，松手在准星落点注入点击 ----
+
+    fun beginMoveScreen(rawX: Float, rawY: Float, settings: AppSettings): Boolean =
+        MoveScreenOverlay.start(context, settings, rawX, rawY)
+
+    fun updateMoveScreen(rawX: Float, rawY: Float) =
+        MoveScreenOverlay.onPointerMove(rawX, rawY)
+
+    fun finishMoveScreen(rawX: Float, rawY: Float): MoveScreenTarget? =
+        MoveScreenOverlay.confirm(rawX, rawY)
+
+    fun dispatchMoveScreenTarget(target: MoveScreenTarget) =
+        MoveScreenOverlay.dispatch(target)
+
+    fun endMoveScreen() = MoveScreenOverlay.cancel()
 
     fun updateContinuousAdjust(mode: ContinuousAdjustController.Mode, rawY: Float) {
         mediaSystem.updateContinuousAdjust(mode, rawY)
@@ -273,6 +291,7 @@ class ActionExecutor(
             GestureAction.PointerRealtimeScroll,
             GestureAction.OpenFloatingPointerRadialMenu,
             GestureAction.FingertipRing,
+            GestureAction.MoveScreen,
             -> false
             GestureAction.QuickToolsOverlay ->
                 overlayPanels.showStandaloneOverlay(anchorRawY) { y ->

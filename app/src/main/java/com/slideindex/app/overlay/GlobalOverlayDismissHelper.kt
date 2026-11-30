@@ -55,6 +55,7 @@ object GlobalOverlayDismissHelper {
         }
         runCatching { FloatBallPickResultPanel.dismiss() }
         runCatching { RegionalPickOverlay.dismiss() }
+        runCatching { com.slideindex.app.overlay.movescreen.MoveScreenOverlay.cancel() }
         runCatching { OhoQuickToolsOverlayWindow.dismiss() }
         runCatching { HoneycombAppPickerOverlayWindow.dismiss() }
         runCatching { RingLauncherOverlayWindow.dismiss() }
@@ -135,6 +136,10 @@ object GlobalOverlayDismissHelper {
         dismissIfShowing({ FloatBallTranslatePanel.isShowing }, FloatBallTranslatePanel::dismiss)
         dismissIfShowing({ UniversalCopyOverlay.isShowing }, UniversalCopyOverlay::dismiss)
         dismissIfShowing({ RegionalPickOverlay.isActive }, RegionalPickOverlay::dismiss)
+        dismissIfShowing(
+            { com.slideindex.app.overlay.movescreen.MoveScreenOverlay.isActive },
+            com.slideindex.app.overlay.movescreen.MoveScreenOverlay::cancel,
+        )
         dismissIfShowing({ OhoQuickToolsOverlayWindow.isShowing }, OhoQuickToolsOverlayWindow::dismiss)
         dismissIfShowing(
             { HoneycombAppPickerOverlayWindow.isShowing },

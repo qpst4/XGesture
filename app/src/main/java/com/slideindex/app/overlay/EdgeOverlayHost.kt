@@ -452,6 +452,7 @@ class EdgeOverlayHost(
             "teardownOverlayWindows：拆掉整个浮层宿主（面板/触钮全没，且在重挂前不会再出现）"
         )
         runCatching { com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.dismiss() }
+        runCatching { com.slideindex.app.overlay.movescreen.MoveScreenOverlay.cancel() }
         runCatching { floatBallController?.stop() }
         floatBallController = null
         runCatching { cornerGestureHost?.stop() }
@@ -500,6 +501,7 @@ class EdgeOverlayHost(
         floatBallController?.onConfigurationChanged()
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onConfigurationChanged()
         RegionalPickOverlay.onConfigurationChanged()
+        com.slideindex.app.overlay.movescreen.MoveScreenOverlay.onConfigurationChanged()
         overlayManager?.relayoutTriggersForConfigurationChange()
         cornerGestureHost?.onConfigurationChanged()
         refreshOverlaySuppression()

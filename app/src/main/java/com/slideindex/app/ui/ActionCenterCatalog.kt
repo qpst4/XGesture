@@ -125,6 +125,7 @@ object ActionCenterCatalog {
         GestureActionType.PAGE_SCROLL,
         GestureActionType.REMIND,
         GestureActionType.MAGNIFIER,
+        GestureActionType.MOVE_SCREEN,
         // 目标输入法（循环切换 / 直切）在详情页内联配置，没有独立导航入口。
         GestureActionType.CYCLE_INPUT_METHOD,
         GestureActionType.SWITCH_INPUT_METHOD,
@@ -159,6 +160,7 @@ object ActionCenterCatalog {
     private val contextOnlyTypes: Set<GestureActionType> = setOf(
         GestureActionType.FINGERTIP_RING,
         GestureActionType.REGIONAL_SCREENSHOT_PICK,
+        GestureActionType.MOVE_SCREEN,
     )
 
     val entries: List<BuiltInActionEntry> = GestureActionType.entries

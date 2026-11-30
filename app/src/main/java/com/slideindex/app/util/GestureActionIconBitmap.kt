@@ -139,6 +139,7 @@ object GestureActionIconBitmap {
             }
             GestureActionType.SCREENSHOT,
             GestureActionType.REGIONAL_SCREENSHOT_PICK,
+            GestureActionType.MOVE_SCREEN,
             GestureActionType.FULLSCREEN_SCREENSHOT_PICK,
             GestureActionType.SCREEN_RECORD,
             GestureActionType.FLASHLIGHT -> {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">Move Screen</string>
+    <string name="gesture_action_move_screen_desc">Continuous trigger: freeze the screen and pan it with your finger; aim with the top loupe and tap at the crosshair on release.</string>
+    <string name="move_screen_rate">Move rate</string>
+    <string name="move_screen_popup_enabled">Hover menu</string>
+    <string name="move_screen_popup_enabled_summary">Hover to choose tap, double-tap, or long-press; off means tap on release.</string>
+    <string name="move_screen_hover_delay">Hover delay</string>
+</resources>

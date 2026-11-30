@@ -59,6 +59,12 @@ internal fun GestureSession.trackContinuousGesture(
         return
     }
 
+    // 「移动屏幕」在持续触发下 = 抓一帧截图后整屏跟手平移，松手在准星落点点击。
+    if (action is GestureAction.MoveScreen) {
+        enterMoveScreenHold(rawX, rawY)
+        return
+    }
+
     if (!action.supportsContinuousTracking(classification.trigger)) return
 
     when (action) {
@@ -288,6 +294,9 @@ internal fun GestureSession.handleClassifiedGesture(
                 sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)
             }
         }
+
+        // 「移动屏幕」只走持续触发；松手时才分类到这里说明没有拖动阶段，直接收尾。
+        GestureAction.MoveScreen -> endSession()
 
         // 组合动作：交给执行器顺序执行。
         is GestureAction.Composite, is GestureAction.CompositeRef ->

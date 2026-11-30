@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">移动屏幕</string>
+    <string name="gesture_action_move_screen_desc">持续触发：抓一帧整屏截图，画面跟手平移；顶部取景圈定位，松手在准星落点模拟点击</string>
+    <string name="move_screen_rate">移动速率</string>
+    <string name="move_screen_popup_enabled">悬停弹窗</string>
+    <string name="move_screen_popup_enabled_summary">开启后悬停可选单击/双击/长按，关闭则抬手直接单击</string>
+    <string name="move_screen_hover_delay">悬停触发延迟</string>
+</resources>

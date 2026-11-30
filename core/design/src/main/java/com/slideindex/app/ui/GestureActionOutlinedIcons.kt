@@ -107,6 +107,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.SCROLL_TO_BOTTOM -> ThinActionIcons.ScrollToBottom
     GestureActionType.PAGE_SCROLL -> MaterialSymbolThinIcons.SwapVert
             GestureActionType.MAGNIFIER -> ActionFilledIcons.ZoomIn
+            GestureActionType.MOVE_SCREEN -> ThinActionIcons.MyLocation
             GestureActionType.REALTIME_PINCH -> ActionFilledIcons.ZoomPinch
             GestureActionType.REALTIME_SCROLL -> ActionFilledIcons.ScrollAnyDirection
     GestureActionType.TOGGLE_DND -> ThinActionIcons.DoNotDisturb
@@ -244,6 +245,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.SCROLL_TO_BOTTOM -> ThinActionIcons.ScrollToBottom
     GestureActionType.PAGE_SCROLL -> MaterialSymbolThinIcons.SwapVert
             GestureActionType.MAGNIFIER -> ActionFilledIcons.ZoomIn
+            GestureActionType.MOVE_SCREEN -> ThinActionIcons.MyLocation
             GestureActionType.REALTIME_PINCH -> ActionFilledIcons.ZoomPinch
             GestureActionType.REALTIME_SCROLL -> ActionFilledIcons.ScrollAnyDirection
     GestureActionType.TOGGLE_DND -> ThinActionIcons.DoNotDisturb

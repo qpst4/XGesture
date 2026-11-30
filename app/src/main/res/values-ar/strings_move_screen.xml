@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">تحريك الشاشة</string>
+    <string name="gesture_action_move_screen_desc">تشغيل مستمر: تجميد الشاشة وتحريكها مع الإصبع؛ التصويب عبر العدسة العلوية والنقر عند نقطة التصويب عند الإفلات.</string>
+    <string name="move_screen_rate">سرعة الحركة</string>
+    <string name="move_screen_popup_enabled">قائمة التحويم</string>
+    <string name="move_screen_popup_enabled_summary">عند التفعيل يمكن اختيار نقرة/نقرتين/ضغط مطول بالتحويم؛ وعند الإيقاف تُنفَّذ نقرة عند الإفلات.</string>
+    <string name="move_screen_hover_delay">تأخير التحويم</string>
+</resources>

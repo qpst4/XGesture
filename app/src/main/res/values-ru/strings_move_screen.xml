@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_action_move_screen">Перемещение экрана</string>
+    <string name="gesture_action_move_screen_desc">Непрерывный триггер: замораживает экран и перемещает его за пальцем; прицел в верхней лупе, касание в точке прицела при отпускании.</string>
+    <string name="move_screen_rate">Скорость перемещения</string>
+    <string name="move_screen_popup_enabled">Меню при удержании</string>
+    <string name="move_screen_popup_enabled_summary">Удержание — выбор касания, двойного касания или долгого нажатия; выкл. — касание при отпускании.</string>
+    <string name="move_screen_hover_delay">Задержка удержания</string>
+</resources>

@@ -305,6 +305,16 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
     GestureActionType.TOGGLE_SHAKE_GESTURE -> listOf("shake", "晃动", "开关", "toggle")
     GestureActionType.CYCLE_INPUT_METHOD -> listOf("输入法", "循环切换输入法", "切换输入法", "键盘", "切换键盘", "cycle input method", "cycle keyboard", "ime", "switch ime")
     GestureActionType.MICROPHONE_MENU -> listOf("麦克风", "话筒", "静音麦克风", "开麦", "闭麦", "mic", "microphone", "mute mic")
+    GestureActionType.MOVE_SCREEN -> listOf(
+        "移动屏幕",
+        "移屏",
+        "精准点击",
+        "准星",
+        "截图",
+        "move screen",
+        "crosshair",
+        "precision tap",
+    )
     else -> emptyList()
 }
 
@@ -359,6 +369,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.REALTIME_PINCH -> context.getString(R.string.gesture_action_pointer_pinch_desc)
         GestureActionType.REALTIME_SCROLL -> context.getString(R.string.gesture_action_pointer_scroll_desc)
         GestureActionType.MAGNIFIER -> context.getString(R.string.gesture_action_magnifier_desc)
+        GestureActionType.MOVE_SCREEN -> context.getString(R.string.gesture_action_move_screen_desc)
         GestureActionType.TOGGLE_MUTE -> context.getString(R.string.gesture_action_sound_mode_desc)
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake_desc)
         GestureActionType.TOGGLE_FLOAT_BALL -> context.getString(R.string.gesture_action_toggle_float_ball_desc)
@@ -538,6 +549,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.REALTIME_PINCH -> context.getString(R.string.gesture_action_pointer_pinch)
         GestureActionType.REALTIME_SCROLL -> context.getString(R.string.gesture_action_pointer_scroll)
         GestureActionType.MAGNIFIER -> context.getString(R.string.gesture_action_magnifier)
+        GestureActionType.MOVE_SCREEN -> context.getString(R.string.gesture_action_move_screen)
         GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU -> context.getString(R.string.gesture_action_open_floating_pointer_radial_menu)
         GestureActionType.TOGGLE_DND -> context.getString(R.string.gesture_action_toggle_dnd)
         GestureActionType.TIMED_DND -> context.getString(R.string.gesture_action_timed_dnd)
@@ -776,6 +788,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
     GestureActionType.REALTIME_PINCH -> stringResource(R.string.gesture_action_pointer_pinch)
     GestureActionType.REALTIME_SCROLL -> stringResource(R.string.gesture_action_pointer_scroll)
     GestureActionType.MAGNIFIER -> stringResource(R.string.gesture_action_magnifier)
+    GestureActionType.MOVE_SCREEN -> stringResource(R.string.gesture_action_move_screen)
         GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU -> stringResource(R.string.gesture_action_open_floating_pointer_radial_menu)
         GestureActionType.TOGGLE_DND -> stringResource(R.string.gesture_action_toggle_dnd)
         GestureActionType.TIMED_DND -> stringResource(R.string.gesture_action_timed_dnd)
@@ -893,6 +906,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.REALTIME_PINCH -> stringResource(R.string.gesture_action_pointer_pinch_desc)
     GestureActionType.REALTIME_SCROLL -> stringResource(R.string.gesture_action_pointer_scroll_desc)
     GestureActionType.MAGNIFIER -> stringResource(R.string.gesture_action_magnifier_desc)
+    GestureActionType.MOVE_SCREEN -> stringResource(R.string.gesture_action_move_screen_desc)
     GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU -> stringResource(R.string.gesture_action_open_floating_pointer_radial_menu_desc)
     GestureActionType.TOGGLE_MUTE -> stringResource(R.string.gesture_action_sound_mode_desc)
     GestureActionType.TOGGLE_AIRPLANE -> stringResource(R.string.gesture_action_toggle_airplane_desc)
