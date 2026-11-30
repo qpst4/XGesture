@@ -53,6 +53,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
 
     private var saving = false
     private var restoreScheduled = false
+    private var canRestore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -65,6 +66,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
             finish()
             return
         }
+        canRestore = true
         val initial = intent.getStringExtra(EXTRA_CURRENT_ACTION)
             ?.let(QuickLauncherItemCodec::parseActionPayload)
             ?: GestureAction.None
@@ -163,26 +165,16 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
         }
     }
 
-    override fun onDestroy() {
-        if (isFinishing) scheduleRestorePanel()
-        super.onDestroy()
-    }
-
     private fun scheduleRestorePanel() {
-        if (restoreScheduled) return
+        if (!canRestore || restoreScheduled) return
         restoreScheduled = true
-        val context = applicationContext
-        val handler = Handler(Looper.getMainLooper())
-        var attempts = 0
-        fun attempt() {
-            if (com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.show(context)) return
-            if (++attempts < 4) handler.postDelayed({ attempt() }, 250L)
-        }
-        // Let the Activity close transition finish before the panel fades in.
-        handler.postDelayed({ attempt() }, 500L)
+        // Start the panel under the closing Activity immediately; its 450ms exit transition
+        // reveals an already-visible panel instead of adding a hard 500ms delay.
+        com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.show(applicationContext)
     }
 
     override fun finish() {
+        scheduleRestorePanel()
         super.finish()
         overridePendingTransition(
             R.anim.action_config_close_enter,
