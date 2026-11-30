@@ -571,10 +571,10 @@ object QuickWheelCodec {
             // 第 12 段（索引 11）为矩形列数；旧记录没有这段 → 用默认列数（向后兼容）。
             columnCount = parts.getOrNull(11)?.toIntOrNull()
                 ?: QuickWheelLayoutEngine.DEFAULT_COLUMN_COUNT,
-            // 第 13 段（索引 12）= 容器底色是否全透明；旧记录没有这段 → 默认不透明（原观感）。
+            // 第 13 段（索引 12）= 位图图标（应用 / 图库）是否透明；旧记录没有这段 → 默认铺底板（原观感）。
             transparentUserIcons = parts.getOrNull(12) == "1",
-            // 第 14 / 15 段（索引 13 / 14）= 内置图标 / 文字图标是否跟着透明；
-            // 旧记录缺段 → false（内置图标始终铺底板，与历史行为一致）。
+            // 第 14 / 15 段（索引 13 / 14）= 内置矢量 / 文字图标是否透明。
+            // 三者**并列**、互不门控（任一项都能单独打开）；旧记录缺段 → false = 铺底板，与历史观感一致。
             transparentBuiltinIcons = parts.getOrNull(13) == "1",
             transparentTextIcons = parts.getOrNull(14) == "1",
         )
