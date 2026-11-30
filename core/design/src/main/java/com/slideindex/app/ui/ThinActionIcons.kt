@@ -1304,6 +1304,45 @@ object ThinActionIcons {
         }
     }
 
+    /** 长截图：四角取景框 + 向下箭头，区别于区域截图的直角取景框。 */
+    val LongScreenshot: ImageVector by lazy {
+        createThinIcon("ThinLongScreenshot") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // 左上
+                moveTo(4f, 8f)
+                lineTo(4f, 7f)
+                curveTo(4f, 5.34f, 5.34f, 4f, 7f, 4f)
+                lineTo(8f, 4f)
+                // 右上
+                moveTo(16f, 4f)
+                lineTo(17f, 4f)
+                curveTo(18.66f, 4f, 20f, 5.34f, 20f, 7f)
+                lineTo(20f, 8f)
+                // 右下
+                moveTo(20f, 16f)
+                lineTo(20f, 17f)
+                curveTo(20f, 18.66f, 18.66f, 20f, 17f, 20f)
+                lineTo(16f, 20f)
+                // 左下
+                moveTo(8f, 20f)
+                lineTo(7f, 20f)
+                curveTo(5.34f, 20f, 4f, 18.66f, 4f, 17f)
+                lineTo(4f, 16f)
+                // 向下箭头
+                moveTo(12f, 8f)
+                lineTo(12f, 16f)
+                moveTo(8.5f, 12.5f)
+                lineTo(12f, 16f)
+                lineTo(15.5f, 12.5f)
+            }
+        }
+    }
+
     val TextFields: ImageVector by lazy {
         createThinIcon("ThinTextFields") {
             path(

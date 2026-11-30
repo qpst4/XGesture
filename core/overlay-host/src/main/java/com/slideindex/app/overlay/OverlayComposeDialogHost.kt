@@ -37,7 +37,10 @@ class OverlayComposeDialogHost(
         if (wrapper != null) wrapper.wrap(content) else content()
     },
 
-    private val fullScreen: Boolean = true
+    private val fullScreen: Boolean = true,
+
+    /** 非全屏时的窗口重力；长截图工具条用底部居中。 */
+    private val gravity: Int = Gravity.CENTER,
 
 ) {
 
@@ -332,7 +335,7 @@ class OverlayComposeDialogHost(
 
         ).apply {
 
-            gravity = if (fullScreen) Gravity.TOP or Gravity.START else Gravity.CENTER
+            gravity = if (fullScreen) Gravity.TOP or Gravity.START else gravity
 
             @Suppress("DEPRECATION")
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE

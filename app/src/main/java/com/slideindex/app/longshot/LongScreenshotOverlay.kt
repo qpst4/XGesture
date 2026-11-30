@@ -1,6 +1,7 @@
 package com.slideindex.app.longshot
 
 import android.content.Context
+import android.view.Gravity
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -96,7 +97,11 @@ object LongScreenshotOverlay {
         manualScrollState.intValue = 0
         onManualScroll = null
         dismissToolbar()
-        val host = OverlayComposeDialogHost(context, fullScreen = false)
+        val host = OverlayComposeDialogHost(
+            context = context,
+            fullScreen = false,
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+        )
         toolbarHost = host
         host.show(
             onBackPressed = {
@@ -107,73 +112,33 @@ object LongScreenshotOverlay {
             },
         ) {
             OverlayAwareModuleTheme {
-                Row(
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (onStart != null && !isStarted) {
-                        TextButton(
-                            onClick = {
-                                startedState.intValue = 1
-                                onStart()
-                            },
-                        ) { Text(stringResource(R.string.long_screenshot_start)) }
-                        TextButton(
-                            onClick = {
-                                cancelState.value = true
-                                onCancel()
-                                dismissToolbar()
-                            },
-                        ) { Text(stringResource(android.R.string.cancel)) }
-                    } else {
-                    TextButton(onClick = { pausedState.value = !pausedState.value }) {
-                        Text(
-                            text = if (pausedState.value) {
-                                stringResource(R.string.long_screenshot_resume)
-                            } else {
-                                stringResource(R.string.long_screenshot_pause)
-                            },
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            manualScrollState.intValue = -1
-                            onManualScroll?.invoke(-1)
-                        },
-                    ) { Text(stringResource(R.string.long_screenshot_scroll_up)) }
-                    TextButton(
-                        onClick = {
-                            manualScrollState.intValue = 1
-                            onManualScroll?.invoke(1)
-                        },
-                    ) { Text(stringResource(R.string.long_screenshot_scroll_down)) }
-                    Text(
-                        text = stringResource(
-                            R.string.long_screenshot_frame_count,
-                            frameCountState.intValue,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    TextButton(
-                        onClick = {
-                            finishState.value = true
-                            onManualScroll?.invoke(0)
-                        },
-                    ) { Text(stringResource(R.string.long_screenshot_finish)) }
-                    TextButton(
-                        onClick = {
-                            cancelState.value = true
-                            onCancel()
-                            dismissToolbar()
-                        },
-                    ) { Text(stringResource(android.R.string.cancel)) }
-                    }
-                }
+                LongScreenshotToolbar(
+                    isStarted = onStart == null || isStarted,
+                    isPaused = pausedState.value,
+                    frameCount = frameCountState.intValue,
+                    onStart = {
+                        startedState.intValue = 1
+                        onStart?.invoke()
+                    },
+                    onPauseToggle = { pausedState.value = !pausedState.value },
+                    onScrollUp = {
+                        manualScrollState.intValue = -1
+                        onManualScroll?.invoke(-1)
+                    },
+                    onScrollDown = {
+                        manualScrollState.intValue = 1
+                        onManualScroll?.invoke(1)
+                    },
+                    onFinish = {
+                        finishState.value = true
+                        onManualScroll?.invoke(0)
+                    },
+                    onCancel = {
+                        cancelState.value = true
+                        onCancel()
+                        dismissToolbar()
+                    },
+                )
             }
         }
     }

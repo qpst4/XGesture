@@ -57,7 +57,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.FREE_WINDOW_CURRENT_APP -> ThinActionIcons.FreeWindow
     GestureActionType.XIAOMI_MINI_WINDOW -> ThinActionIcons.FreeWindow
     GestureActionType.DELAY -> ThinActionIcons.PlayCircle
-    GestureActionType.LONG_SCREENSHOT -> ThinActionIcons.Screenshot
+    GestureActionType.LONG_SCREENSHOT -> ThinActionIcons.LongScreenshot
     GestureActionType.CLICK_PASSTHROUGH -> MaterialSymbolThinIcons.TouchApp
     GestureActionType.FLASHLIGHT -> ThinActionIcons.Flashlight
     GestureActionType.ADJUST_VOLUME -> ThinActionIcons.VolumeUp
@@ -195,7 +195,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.FREE_WINDOW_CURRENT_APP -> ThinActionIcons.FreeWindow
     GestureActionType.XIAOMI_MINI_WINDOW -> ThinActionIcons.FreeWindow
     GestureActionType.DELAY -> ThinActionIcons.PlayCircle
-    GestureActionType.LONG_SCREENSHOT -> ThinActionIcons.Screenshot
+    GestureActionType.LONG_SCREENSHOT -> ThinActionIcons.LongScreenshot
     GestureActionType.CLICK_PASSTHROUGH -> MaterialSymbolThinIcons.TouchApp
     GestureActionType.FLASHLIGHT -> ThinActionIcons.Flashlight
     GestureActionType.ADJUST_VOLUME -> ThinActionIcons.VolumeUp
