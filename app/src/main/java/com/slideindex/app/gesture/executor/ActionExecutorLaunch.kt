@@ -38,6 +38,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+private const val HOST_FREE_WINDOW_BOOTSTRAP_DELAY_MS = 480L
+
 internal class ActionExecutorLaunch(
     private val context: Context,
     private val appRepository: AppRepository,
@@ -207,13 +209,40 @@ internal class ActionExecutorLaunch(
      * 其余模式照搬 SideGesture「应用小窗(7.0+)」：取前台包 → 解析它的 launcher Activity →
      * 一次 `startActivity` + ActivityOptions；不搬移已有任务、不校验、不重试，也不叠加 MULTIPLE_TASK。
      */
-    fun freeWindowForegroundApp(settings: AppSettings) {
+    fun freeWindowForegroundApp(settings: AppSettings, swapExisting: Boolean = false) {
         val effectiveSettings = settings.copy(freeWindow = settings.freeWindow.copy(freeWindowEnabled = true))
+        if (swapExisting) {
+            swapForegroundIntoSingleFreeWindow(effectiveSettings)
+            return
+        }
         if (effectiveSettings.resolvedFreeWindowMode() == FreeWindowMode.FLYME) {
             freeWindowForegroundAppViaTaskMove(effectiveSettings)
             return
         }
         launchCurrentAppInFreeWindow(effectiveSettings)
+    }
+
+    /**
+     * 已有小窗时互换：先把旧 freeform 恢复全屏，再把当前前台转小窗。
+     * 旧小窗恢复失败就保持原样，避免出现两个半态窗口。
+     */
+    private fun swapForegroundIntoSingleFreeWindow(settings: AppSettings) {
+        Thread {
+            val existingTaskId = TaskManagerUtil.findFreeWindowTaskId()
+            if (existingTaskId != null && TaskManagerUtil.moveTaskToFullscreen(existingTaskId)) {
+                mainHandler.post {
+                    if (ForegroundHostPackageResolver.resolveForFreeWindow(context) != null) {
+                        FreeWindowLauncher.launchPackageInFreeWindow(
+                            context,
+                            ForegroundHostPackageResolver.resolveForFreeWindow(context)!!,
+                            settings,
+                        )
+                    }
+                }
+            } else {
+                mainHandler.post { launchCurrentAppInFreeWindow(settings) }
+            }
+        }.start()
     }
 
     /** 魅族模式：先试原地搬移，搬不动退回同一个"一次启动"路径。 */
@@ -395,26 +424,16 @@ internal class ActionExecutorLaunch(
         item: TaskSwitcherMenuItem,
         settings: AppSettings,
     ) {
-        val intent = item.shortcutIntent
-        if (intent != null) {
-            FreeWindowLauncher.launch(context, intent, settings, fullscreen = false)
+        // 约定顺序：先宿主 app 小窗建任务，再执行快捷方式。
+        val hostStarted = FreeWindowLauncher.launchPackageInFreeWindow(context, packageName, settings)
+        if (!hostStarted) {
+            AppShortcutLoader.launchShortcut(context, packageName, item)
             return
         }
-        val shortcutId = item.shortcutId
-        if (!shortcutId.isNullOrBlank()) {
-            val options = FreeWindowLauncher.launchOptionsBundle(context, settings)
-            val trampoline = com.slideindex.app.service.LaunchTrampolineActivity.createShortcutIntent(
-                context,
-                packageName,
-                shortcutId,
-                options,
-            )
-            val started = runCatching {
-                context.startActivity(trampoline)
-            }.isSuccess
-            if (started) return
-        }
-        AppShortcutLoader.launchShortcut(context, packageName, item)
+        mainHandler.postDelayed(
+            { AppShortcutLoader.launchShortcut(context, packageName, item) },
+            HOST_FREE_WINDOW_BOOTSTRAP_DELAY_MS,
+        )
     }
 
     private fun launchIntentShortcut(

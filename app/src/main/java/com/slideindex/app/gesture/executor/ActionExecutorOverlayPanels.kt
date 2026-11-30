@@ -49,6 +49,6 @@ internal class ActionExecutorOverlayPanels(
         settings: com.slideindex.app.settings.AppSettings,
         side: com.slideindex.app.overlay.PanelSide?
     ): Boolean {
-        return com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.show(context)
+        return com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.show(context, side)
     }
 }

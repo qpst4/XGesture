@@ -80,6 +80,8 @@ data class OverlaySettings(
     val floatBallPickBottomTransitionFraction: Float = 0f,
     val floatBallPickTextFirstPanel: Boolean = false,
     val floatBallPickPanelStyle: PickResultPanelStyle = PickResultPanelStyle.TAB_PAGED,
+    /** 取词文本工具条来源芯片外观。 */
+    val floatBallPickSourceChipStyle: PickResultSourceChipStyle = PickResultSourceChipStyle.PILL,
     val floatBallPickPanelPlacement: PickResultPanelPlacement = PickResultPanelPlacement.BOTTOM_DOCKED,
     val floatBallPickPanelCustomBottomInsetDp: Float = 0f,
     val floatBallPickSearchGridDefaultState: PickResultSearchGridDefaultState = PickResultSearchGridDefaultState.REMEMBER_LAST,
@@ -178,11 +180,14 @@ data class OverlaySettings(
     val stashPanelHandleOpenTab: StashPanelHandleOpenTab = StashPanelHandleOpenTab.CLIPBOARD,
     /** 侧拉面板宽度档位，见 [StashPanelWidthMode]。 */
     val stashPanelWidthMode: StashPanelWidthMode = StashPanelWidthMode.STANDARD,
+    val stashPanelHeightMode: StashPanelHeightMode = StashPanelHeightMode.FULL,
     val stashPanelCustomWidthFraction: Float? = null,
+    val stashPanelCustomHeightFraction: Float? = null,
     val defaultImageViewerPackage: String? = null,
     /** 单击图片执行的动作，见 [PickImageTapAction]。 */
     val pickImageTapActionId: String = PickImageTapAction.VIEW.id,
     val imageEditorDelayDeleteEnabled: Boolean = false,
+    val imageEditorGradientBackgroundEnabled: Boolean = false,
     val searchPanel: SearchPanelSettings = SearchPanelSettings(),
     /** 拖拽流转栏里的文字目标（从搜索引擎卡片拖进去的独立副本）。 */
     val dragFlowTextEngines: List<SearchEngineConfig> = emptyList(),
@@ -286,6 +291,7 @@ data class OverlaySettings(
     val searchPanelFileFolderWhitelist: Set<String> get() = searchPanel.searchPanelFileFolderWhitelist
     val searchPanelFileFolderBlacklist: Set<String> get() = searchPanel.searchPanelFileFolderBlacklist
     val searchPanelBarPosition: SearchPanelBarPosition get() = searchPanel.searchPanelBarPosition
+    val searchPanelFollowTriggerSide: Boolean get() = searchPanel.searchPanelFollowTriggerSide
     val searchPanelListOrder: SearchPanelListOrder get() = searchPanel.searchPanelListOrder
     val searchPanelAppDisplayStyle: SearchPanelAppDisplayStyle get() = searchPanel.searchPanelAppDisplayStyle
     val searchPanelCalculatorEnabled: Boolean get() = searchPanel.searchPanelCalculatorEnabled
@@ -356,6 +362,7 @@ data class OverlaySettings(
             floatBallPickBottomTransitionFraction = settings.floatBallPickBottomTransitionFraction,
             floatBallPickTextFirstPanel = settings.floatBallPickTextFirstPanel,
             floatBallPickPanelStyle = settings.floatBallPickPanelStyle,
+            floatBallPickSourceChipStyle = settings.floatBallPickSourceChipStyle,
             floatBallPickPanelPlacement = settings.floatBallPickPanelPlacement,
             floatBallPickPanelCustomBottomInsetDp = settings.floatBallPickPanelCustomBottomInsetDp,
             floatBallPickSearchGridDefaultState = settings.floatBallPickSearchGridDefaultState,
@@ -445,10 +452,13 @@ data class OverlaySettings(
             stashPanelBackgroundBlurRadiusDp = settings.stashPanelBackgroundBlurRadiusDp,
             stashPanelHandleOpenTab = settings.stashPanelHandleOpenTab,
             stashPanelWidthMode = settings.stashPanelWidthMode,
+            stashPanelHeightMode = settings.stashPanelHeightMode,
             stashPanelCustomWidthFraction = settings.stashPanelCustomWidthFraction,
+            stashPanelCustomHeightFraction = settings.stashPanelCustomHeightFraction,
             defaultImageViewerPackage = settings.defaultImageViewerPackage,
             pickImageTapActionId = settings.pickImageTapActionId,
             imageEditorDelayDeleteEnabled = settings.imageEditorDelayDeleteEnabled,
+            imageEditorGradientBackgroundEnabled = settings.imageEditorGradientBackgroundEnabled,
             searchPanel = settings.searchPanel,
             dragFlowTextEngines = settings.dragFlowTextEngines,
             cornerGestureSettings = settings.cornerGestureSettings,

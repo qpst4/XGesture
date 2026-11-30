@@ -250,7 +250,9 @@ class ActionExecutor(
             GestureAction.CornerInnerCancel, GestureAction.CornerInnerPinWheel,
             -> false
             GestureAction.AdjustVolume -> overlayPanels.showEdgeHostedPanel(GestureAction.AdjustVolume, anchorRawY, resolvedSide)
-            GestureAction.AdjustBrightness -> overlayPanels.showEdgeHostedPanel(GestureAction.AdjustBrightness, anchorRawY, resolvedSide)
+            is GestureAction.AdjustBrightness -> {
+                overlayPanels.showEdgeHostedPanel(action, anchorRawY, resolvedSide)
+            }
             is GestureAction.SimulatePointerSwipe -> {
                 val x = anchorRawX ?: return false
                 val y = anchorRawY ?: return false
@@ -446,10 +448,23 @@ class ActionExecutor(
                 launchHelper.forceStopCurrentApp()
                 true
             }
-            GestureAction.FreeWindowCurrentApp -> {
-                launchHelper.freeWindowForegroundApp(settings)
+            is GestureAction.FreeWindowCurrentApp -> {
+                launchHelper.freeWindowForegroundApp(
+                    settings,
+                    action.swapExisting || settings.freeWindowSwapExisting,
+                )
                 true
             }
+            is GestureAction.XiaomiMiniWindow -> {
+                com.slideindex.app.shizuku.MiuiMiniWindowOps.launchForeground(
+                    context = context,
+                    position = action.position,
+                    triggerRawX = anchorRawX,
+                )
+            }
+            is GestureAction.Delay -> true
+            GestureAction.LongScreenshot ->
+                com.slideindex.app.service.SlideIndexAccessibilityService.startLongScreenshot()
             is GestureAction.Flashlight -> when (action.mode) {
                 ToggleMode.TOGGLE -> FlashlightHelper.toggle(context)
                 ToggleMode.ON -> FlashlightHelper.set(context, enabled = true)
@@ -886,7 +901,16 @@ class ActionExecutor(
         }
         if (children.isEmpty()) return false
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        children.forEachIndexed { index, child ->
+        var atMs = 0L
+        var hasScheduledAction = false
+        children.forEach { child ->
+            if (child is GestureAction.Delay) {
+                atMs += child.durationMs.coerceIn(0, 120_000).toLong()
+                // 等待后紧接的动作不应再额外加动作间间隔。
+                hasScheduledAction = false
+                return@forEach
+            }
+            if (hasScheduledAction) atMs += 180L
             val run = Runnable {
                 execute(
                     action = child,
@@ -900,7 +924,8 @@ class ActionExecutor(
                     gestureTouchDownRawY = gestureTouchDownRawY,
                 )
             }
-            if (index == 0) run.run() else handler.postDelayed(run, 180L * index)
+            if (atMs <= 0L) run.run() else handler.postDelayed(run, atMs)
+            hasScheduledAction = true
         }
         return true
     }

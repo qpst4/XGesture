@@ -102,6 +102,8 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
             onClipboardHistoryFloatHandleAlphaChange = viewModel::setClipboardHistoryFloatHandleAlpha,
             onStashPanelHandleOpenTabChange = viewModel::setStashPanelHandleOpenTab,
             onStashPanelWidthModeChange = viewModel::setStashPanelWidthMode,
+            onStashPanelHeightModeChange = viewModel::setStashPanelHeightMode,
+            onStashPanelCustomHeightChange = viewModel::setStashPanelCustomHeightFraction,
             onOpenOverlayPermission = {
                 context.startActivity(PermissionHelper.overlaySettingsIntent(context))
             },

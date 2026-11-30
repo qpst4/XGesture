@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""UI 页面静态检查：只检查本次改动/指定文件，避免历史存量噪声。
+
+用法:
+    python scripts/check-ui-patterns.py [file.kt ...]
+
+不传文件时检查 git 工作区中已修改和未跟踪的 .kt 文件。
+默认只报告，退出码始终为 0；加 --strict 时有命中则退出 1。
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+PATTERNS = [
+    ('summary = ""', "导航行/控制行 summary 为空"),
+    ("AnimatedContent", "业务页面用 AnimatedContent 冒充页面导航"),
+    ("remember(revision)", "列表只靠本地 revision 刷新"),
+    ("import top.yukonga.miuix.kmp.basic.Card", "业务页面直接 import Card"),
+]
+
+
+def git_changed_kotlin() -> list[Path]:
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True, encoding="utf-8"
+        )
+    except Exception:
+        return []
+    files: list[Path] = []
+    for line in out.splitlines():
+        path = line[3:].strip().strip('"')
+        if path.endswith(".kt"):
+            files.append(Path(path))
+    return files
+
+
+def main() -> int:
+    strict = "--strict" in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    files = [Path(a) for a in args] if args else git_changed_kotlin()
+    hits: list[str] = []
+    for path in files:
+        if not path.is_file() or path.suffix != ".kt":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for pattern, reason in PATTERNS:
+            if pattern in text:
+                hits.append(f"{path}: {reason}  <{pattern}>")
+    if hits:
+        print("UI 模式检查命中：")
+        for hit in hits:
+            print("  -", hit)
+        print("\n请对照 AGENTS.md 第 5 节和 docs/ui-page-review-checklist.md。")
+    else:
+        print("UI 模式检查通过。")
+    return 1 if (strict and hits) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

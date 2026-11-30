@@ -104,6 +104,63 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 2. **弹窗脱外边距**：在 `MiuixBottomSheet` / 底部弹窗内使用 `CardSegment` 时，由于 Sheet 自身已内置 `insideMargin`，必须显式指定 `outerHorizontalPadding = 0.dp`，**严禁双重缩进**。
 3. **卡片行内部边距**：卡片行自身的 `insideMargin` 必须用 `BasicComponentDefaults.InsideMargin`（左右 16dp，水波纹撑满切角），**严禁**使用横向为 0 的 `MiuixInsetCardComponentMargin`（父容器已提供横向内边距的除外，如弹窗、浮层面板内部；此时必须确认不会出现双重缩进）。
 
+### 5.3 页面结构先映射，再写代码
+
+新增/重做页面前，先在实现说明里列出：
+
+```text
+页面区域 → 组件 → 理由
+```
+
+映射必须满足：
+
+1. **跳转型行**必须用 `SettingNavigationRow`：必须有 title、subtitle 和标准 Miuix 箭头。
+2. **行内控制型行**才用 `BasicComponent + miuixGroupedCardItem`；必须提供有意义的 summary，不能写空字符串。
+3. **空状态**必须放进 `groupedCardItems` 或完整宽度卡片，不能裸 `Card + Text` 贴边。
+4. **保存/主操作**必须用标准 Miuix 行或按钮，不能拿普通 `BasicComponent` 冒充。
+5. 映射里出现裸 `Card(`、空 summary 的导航行、手写 `Row + Text`，直接驳回。
+
+### 5.4 页面导航硬约束
+
+1. 页面跳转必须走 `AppNavKey` + 现有 Miuix NavHost。
+2. **禁止**用 `AnimatedContent`、`Dialog`、全屏 `Surface` 冒充页面导航。
+3. 进入、返回必须使用 Miuix 页面转场和真实返回栈。
+4. 选择器类页面（选择操作类型、选择应用、选择快捷方式）必须复用现有页面，不能自建精简列表。
+
+### 5.5 保存/列表刷新硬约束
+
+1. 保存页禁止只依赖局部 `remember(revision)` 刷新列表。
+2. 列表必须订阅 Store/Repository 的可观察数据，或在 `ON_RESUME` / `LifecycleResumeEffect` 重新加载。
+3. 保存成功必须有明确结果：列表出现新项、toast 或返回后刷新；没有结果不许说“已保存”。
+
+### 5.6 UI 提交前验收
+
+每次 UI 改动必须完成：
+
+1. `.\gradlew.bat :app:compileFullDebugKotlin --offline`
+2. 搜索并确认没有新增：
+   - `summary = ""` 的导航行
+   - 业务页面里的 `AnimatedContent`
+   - 用 `Dialog` 当页面
+   - 裸 `Card(`
+   - 只靠 `remember(revision)` 刷新列表
+3. 真机截图/操作验证：
+   - 进入页面
+   - 返回页面
+   - 添加项
+   - 保存后列表刷新
+4. 对照 `docs/ui-page-review-checklist.md` 逐项打勾；没有验证截图不许声称完成。
+
+### 5.7 边距唯一负责人
+
+页面、卡片组、卡片行、弹窗、BottomSheet、Preference 组件只能有一层负责边距。
+
+1. 自带 `insideMargin` 的组件（`MiuixSliderRow`、`SliderPreference`、`ArrowPreference` 等）禁止再外包带横向边距的 `Card` / `GlassCard` / `Column`。
+2. 弹窗/BottomSheet 内容区已经负责边距时，内部禁止再手写 `padding(horizontal = 12.dp)`；卡片必须铺满内容区。
+3. 页面级 12dp 只能由页面容器提供；卡片组、卡片行不得重复加 12dp。
+4. 需要 glass 分组时用 `GlassCard`，不要用普通 `Card` 盖住玻璃；`GlassCard` 与内部 Preference 只能有一层 `insideMargin`。
+5. 卡片边距验收必须用 `uiautomator` bounds 核对左右边界，不能只看截图。
+
 ## 六、多入口功能排查（硬规则）
 
 > 起因：修小组件面板图标时，只凭 grep 命中的 `launchCreateShortcut` 就当成入口改了两轮，实际执行的是页面内 `createLauncher`，改动一次都没跑过。
@@ -111,3 +168,53 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 1. **入口先枚举，再动手**：同一功能在多个入口表现不一致时，先把所有入口列成清单（每个调用点、触发条件、哪条实际会执行），写不出清单不许改代码。**禁止**把 grep 命中的某个调用点直接当成入口。改完按清单逐项确认：入口要么共用了被改代码，要么单独修复并验证；共用组件的改动要列出受益入口，不能默认“应该都好了”。
 2. **先证明“别的入口为什么能行”，再谈系统限制**：判断某能力“系统不允许 / 无解”之前，必须先解释其它入口是怎么做到的；如果别的入口正常，那就是本入口没接上，不是限制。
 3. **新增可配置动作必须接全入口**：新增需要二次配置弹窗的动作（打开链接、运行宏、组合动作、Shell 命令等）时，必须接全所有“可添加动作”的入口。**入口以 `grep -rl 'GestureActionPickerScreen\|GestureActionPickerLazyItems'` 的实际结果为准**——不要依赖一份写死的名单（名单一定会过期，照它接必漏）；凡复用共享选择器的入口自动受益，独立实现的入口逐个接并验证。优先放共享组件。
+
+## 七、排序/拖拽列表（硬规则）
+
+> 起因：边角轮盘二级菜单多次手写 `detectDragGesturesAfterLongPress + translationY`，出现拖一格就落盘、原位置空白、拖动卡片被遮挡、卡片背景丢失、与下方卡片贴死。项目已有完整 reorderable 实现，禁止再从零写半套。
+
+1. **优先使用 `sh.calvin.reorderable`**
+   - 依赖：`libs.reorderable`（2.5.1）
+   - 参考：`QuickLauncherListScreen`、`QuickWheelListScreen`
+   - 使用 `rememberReorderableLazyListState` + `ReorderableItem` + `longPressDraggableHandle`。
+   - 禁止手写 `detectDragGesturesAfterLongPress` + `translationY` 的排序实现。
+
+2. **卡片行必须保留分段信息**
+   ```kotlin
+   BasicComponent(
+       modifier = dragModifier.miuixGroupedCardItem(segmentIndex, segmentCount),
+       ...
+   )
+   ```
+   禁止用 `SettingsCardScopeContent` / `SettingNavigationRow` 包一层后丢掉 `segmentIndex/segmentCount`，否则没有卡片背景和分段圆角。
+
+3. **组间距必须是 12dp**
+   - Miuix 的组与组之间是 12dp；`pickerListSegmentedGap()` 是列表内分段间距，不是组间距。
+   - 排序列表与下一个 `groupedCardItems` 之间必须显式：
+     `Spacer(Modifier.height(12.dp))`
+     或给组尾 `outerBottomPadding = 12.dp`。
+   - 禁止用 `pickerListSegmentedGap()` 代替组间距。
+
+4. **拖动视觉必须完整**
+   - 原 item 隐藏/浮层置顶由 reorderable 处理
+   - 不允许只平移原卡片
+   - 不允许拖动中提前落盘，松手再提交
+
+5. **验收**
+   - 原位置无空白
+   - 拖动卡片始终在最上层
+   - 其他项实时让位
+   - 可连续拖多格
+   - 松手才提交顺序
+   - 组间距 12dp
+
+6. **修改排序组件前先列入口**
+   `grep -rl 'SettingsVerticalReorderList\|detectDragGesturesAfterLongPress\|rememberReorderableLazyListState'`
+   共享组件改动要列出所有受益入口；独立实现逐个接。
+
+7. **长按拖拽必须有触感反馈**
+   - `longPressDraggableHandle` 的 `onDragStarted` 触发一次
+     `HapticFeedbackType.LongPress` / `GestureThresholdActivate`
+   - 拖过目标格可用 `SegmentTick`
+   - 松手用 `GestureEnd`
+   - 一次拖拽只触发一次阈值震动，不能每帧重复

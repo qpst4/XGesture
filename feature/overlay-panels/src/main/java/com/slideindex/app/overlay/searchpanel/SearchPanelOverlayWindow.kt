@@ -144,17 +144,21 @@ object SearchPanelOverlayWindow {
         }
     }
 
-    fun show(context: Context): Boolean {
+    fun show(
+        context: Context,
+        side: com.slideindex.app.overlay.PanelSide? = null,
+    ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             var result = false
             val latch = java.util.concurrent.CountDownLatch(1)
             mainHandler.post {
-                result = show(context)
+                result = show(context, side)
                 latch.countDown()
             }
             runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
             return result
         }
+        SearchPanelSessionState.setTriggerSide(side)
         // 之前建窗失败或被系统摘掉的壳子先销毁重建，否则会在死状态里打转。
         if (composeView != null && composeView?.isAttachedToWindow != true) {
             Log.w(TAG, "show: stale shell not attached, rebuilding window")

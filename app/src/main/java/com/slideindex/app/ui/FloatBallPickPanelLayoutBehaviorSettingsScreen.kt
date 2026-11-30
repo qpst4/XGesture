@@ -46,6 +46,7 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     settings: AppSettings,
     onBack: () -> Unit,
     onPickPanelStyleChange: (com.slideindex.app.settings.PickResultPanelStyle) -> Unit,
+    onPickSourceChipStyleChange: (com.slideindex.app.settings.PickResultSourceChipStyle) -> Unit,
     onPickPanelPlacementChange: (com.slideindex.app.settings.PickResultPanelPlacement) -> Unit,
     /** 自定义落位：面板底边距屏幕底部的距离（dp）。 */
     onPickPanelCustomBottomInsetChange: (Float) -> Unit,
@@ -85,6 +86,7 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     // 本地乐观状态：点选后立刻生效，不等 DataStore 写盘 + settings flow 回流。
     var localIconBarEnabled by remember { mutableStateOf(settings.floatBallPickIconBarEnabled) }
     var localPanelStyle by remember { mutableStateOf(settings.floatBallPickPanelStyle) }
+    var localSourceChipStyle by remember { mutableStateOf(settings.floatBallPickSourceChipStyle) }
     var localPanelPlacement by remember { mutableStateOf(settings.floatBallPickPanelPlacement) }
     var localGranularity by remember { mutableStateOf(settings.floatBallPickWordTapGranularity) }
     LaunchedEffect(settings.floatBallPickWordTapGranularity) {
@@ -95,6 +97,9 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     }
     LaunchedEffect(settings.floatBallPickPanelStyle) {
         localPanelStyle = settings.floatBallPickPanelStyle
+    }
+    LaunchedEffect(settings.floatBallPickSourceChipStyle) {
+        localSourceChipStyle = settings.floatBallPickSourceChipStyle
     }
     LaunchedEffect(settings.floatBallPickPanelPlacement) {
         localPanelPlacement = settings.floatBallPickPanelPlacement
@@ -149,6 +154,31 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
                             onSelect = { style ->
                                 localPanelStyle = style
                                 onPickPanelStyleChange(style)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("source-chip-style") {
+                        SettingSegmentedRow(
+                            title = stringResource(R.string.float_ball_pick_source_chip_style),
+                            items = listOf(
+                                com.slideindex.app.settings.PickResultSourceChipStyle.PILL,
+                                com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
+                            ),
+                            selected = localSourceChipStyle,
+                            labelRes = { style ->
+                                when (style) {
+                                    com.slideindex.app.settings.PickResultSourceChipStyle.PILL ->
+                                        R.string.float_ball_pick_source_chip_style_pill
+
+                                    com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN ->
+                                        R.string.float_ball_pick_source_chip_style_plain
+                                }
+                            },
+                            onSelect = { style ->
+                                localSourceChipStyle = style
+                                onPickSourceChipStyleChange(style)
                             },
                         )
                     },

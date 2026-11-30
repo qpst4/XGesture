@@ -440,6 +440,12 @@ sealed interface AppNavKey : NavKey {
 
 /** 组合动作库（命名保存的组合）。 */
 @Serializable data object ExtensionCompositePresets : AppNavKey
+
+/** 组合动作新建/编辑页；[presetId] 为空表示新建。 */
+@Serializable data class CompositePresetEditor(val presetId: String?) : AppNavKey
+
+/** 组合动作编辑页的“选择操作类型”页；选择结果回写到当前导航上下文。 */
+@Serializable data object CompositePresetActionPick : AppNavKey
     @Serializable data object DragDropFlowSettings : AppNavKey
     @Serializable data object FileShareEngineSettings : AppNavKey
     @Serializable data object FileSharePickApp : AppNavKey

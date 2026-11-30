@@ -203,6 +203,9 @@ fun CornerGestureSlotEditorHost(
                         updateDraftSubMenu(draftSubMenu.copy(items = items))
                     }
                 },
+                onReorderSubMenuItems = { items ->
+                    updateDraftSubMenu(draftSubMenu.copy(items = items))
+                },
                 onAddSubMenuAction = { page = CornerSlotEditorPage.SubMenuActionPick },
                 onImportFromApp = {
                     scope.launch {

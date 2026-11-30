@@ -2027,13 +2027,14 @@ fun PickResultSegmentedTabHeader(
     pagerProgress: Float = selectedTab.toFloat(),
 ) {
     val isDark = LocalAppDarkTheme.current
+    // 深色模式跟随主题；浅色保持原有配色，避免把浅色也一起改掉。
     val containerBg = if (isDark) {
-        androidx.compose.ui.graphics.Color(0xFF232429)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f)
     } else {
         androidx.compose.ui.graphics.Color(0xFFEAEBED)
     }
     val activeBg = if (isDark) {
-        androidx.compose.ui.graphics.Color(0xFF383A40)
+        MaterialTheme.colorScheme.surfaceContainerHighest
     } else {
         androidx.compose.ui.graphics.Color(0xFFFFFFFF)
     }
@@ -2055,7 +2056,11 @@ fun PickResultSegmentedTabHeader(
                 .background(containerBg, CircleShape)
                 .border(
                     width = 0.5.dp,
-                    color = if (isDark) androidx.compose.ui.graphics.Color(0x28FFFFFF) else androidx.compose.ui.graphics.Color(0x18000000),
+                    color = if (isDark) {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                    } else {
+                        androidx.compose.ui.graphics.Color(0x18000000)
+                    },
                     shape = CircleShape
                 )
                 .padding(3.dp)

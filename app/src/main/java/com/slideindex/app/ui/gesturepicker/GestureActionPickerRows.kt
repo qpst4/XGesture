@@ -2,6 +2,8 @@ package com.slideindex.app.ui.gesturepicker
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Shortcut
@@ -33,6 +35,9 @@ import com.slideindex.app.ui.pickerSegmentCount
 import com.slideindex.app.ui.pickerSegmentIndex
 import com.slideindex.app.util.ShortcutKind
 import androidx.compose.material3.MaterialTheme
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 
 internal enum class ActionPickerTab {
     ACTIONS,
@@ -215,18 +220,22 @@ internal fun GestureLaunchWindowModeDialog(
         title = stringResource(R.string.launch_window_mode_title),
         onConfirm = { onConfirm(selected) },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            options.forEachIndexed { index, mode ->
-                Md3PickerListRow(
-                    segmentIndex = pickerSegmentIndex(index, options.size),
-                    segmentCount = pickerSegmentCount(options.size),
-                    title = stringResource(launchWindowModeTitleRes(mode)),
-                    subtitle = mode.descriptionRes?.let { stringResource(it) },
-                    selected = selected == mode,
-                    onClick = { selected = mode },
-                    leadingContent = { Md3PickerAppLeading(app) },
-                    trailingMode = PickerTrailingMode.Radio,
-                )
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(0.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                options.forEachIndexed { _, mode ->
+                    RadioButtonPreference(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = stringResource(launchWindowModeTitleRes(mode)),
+                        summary = mode.descriptionRes?.let { stringResource(it) },
+                        selected = selected == mode,
+                        onClick = { selected = mode },
+                        startAction = { Md3PickerAppLeading(app) },
+                        radioButtonLocation = RadioButtonLocation.End,
+                    )
+                }
             }
         }
     }

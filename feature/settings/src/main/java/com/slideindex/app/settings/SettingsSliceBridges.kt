@@ -230,6 +230,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         floatBallPickBottomTransitionFraction = floatBallPickBottomTransitionFraction,
         floatBallPickTextFirstPanel = floatBallPickTextFirstPanel,
         floatBallPickPanelStyle = floatBallPickPanelStyle,
+        floatBallPickSourceChipStyle = floatBallPickSourceChipStyle,
         floatBallPickPanelPlacement = floatBallPickPanelPlacement,
         floatBallPickPanelCustomBottomInsetDp = floatBallPickPanelCustomBottomInsetDp,
         floatBallPickSearchGridDefaultState = floatBallPickSearchGridDefaultState,
@@ -321,11 +322,14 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         stashPanelBackgroundBlurRadiusDp = stashPanelBackgroundBlurRadiusDp,
         stashPanelHandleOpenTab = stashPanelHandleOpenTab,
         stashPanelWidthMode = stashPanelWidthMode,
+        stashPanelHeightMode = stashPanelHeightMode,
         stashPanelCustomWidthFraction = stashPanelCustomWidthFraction,
+        stashPanelCustomHeightFraction = stashPanelCustomHeightFraction,
     ),
     defaultImageViewerPackage = defaultImageViewerPackage,
     pickImageTapActionId = pickImageTapActionId,
     imageEditorDelayDeleteEnabled = imageEditorDelayDeleteEnabled,
+    imageEditorGradientBackgroundEnabled = imageEditorGradientBackgroundEnabled,
     // 浮层域没有整块拖拽设置，只把这一个字段投影过去：
     // 「文字搜索引擎」页顶部的流转栏卡片要靠它显示，漏投影就会一直显示空。
     dragDropFlow = DragDropFlowSettings(
@@ -354,6 +358,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         searchPanelFileFolderWhitelist = searchPanelFileFolderWhitelist,
         searchPanelFileFolderBlacklist = searchPanelFileFolderBlacklist,
         searchPanelBarPosition = searchPanelBarPosition,
+        searchPanelFollowTriggerSide = searchPanelFollowTriggerSide,
         searchPanelListOrder = searchPanelListOrder,
         searchPanelAppDisplayStyle = searchPanelAppDisplayStyle,
         searchPanelCalculatorEnabled = searchPanelCalculatorEnabled,

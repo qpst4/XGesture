@@ -12,6 +12,8 @@ import com.slideindex.app.settings.CornerGestureSettings
 import com.slideindex.app.settings.CornerRadialMenuCodec
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingDropdownRow
+import com.slideindex.app.ui.settings.components.SettingLinkRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -33,7 +35,8 @@ fun CornerGestureSlotsSettingsScreen(
     onLayerSlotCountsChange: (List<Int>) -> Unit = {},
     onOpenInnerZoneActionPick: () -> Unit,
     onOpenLeftSlotActionPick: (Int) -> Unit,
-    onOpenRightSlotActionPick: (Int) -> Unit
+    onOpenRightSlotActionPick: (Int) -> Unit,
+    onEmptySlotBehaviorChange: (com.slideindex.app.settings.CornerEmptySlotBehavior) -> Unit = {},
 ) {
     val corner = settings.cornerGestureSettings
     val slotsEnabled = serviceEnabled && corner.enabled
@@ -106,6 +109,29 @@ fun CornerGestureSlotsSettingsScreen(
                             onCheckedChange = onUnifiedSlotsChange
                         )
                     }
+                )
+                add(
+                    settingsCardScopeItem("empty-slot-behavior") {
+                        val behaviors = com.slideindex.app.settings.CornerEmptySlotBehavior.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.corner_gesture_empty_slot_behavior),
+                            items = behaviors.map { behavior ->
+                                stringResource(
+                                    when (behavior) {
+                                        com.slideindex.app.settings.CornerEmptySlotBehavior.TRANSPARENT ->
+                                            R.string.corner_gesture_empty_slot_transparent
+                                        com.slideindex.app.settings.CornerEmptySlotBehavior.AUTO_FILL ->
+                                            R.string.corner_gesture_empty_slot_auto_fill
+                                    },
+                                )
+                            },
+                            selectedIndex = behaviors.indexOf(corner.emptySlotBehavior)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                onEmptySlotBehaviorChange(behaviors[index])
+                            },
+                        )
+                    },
                 )
                 add(
                     settingsCardScopeItem("wheel-layer-count") {

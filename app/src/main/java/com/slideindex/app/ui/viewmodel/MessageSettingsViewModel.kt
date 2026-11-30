@@ -243,6 +243,18 @@ class MessageSettingsViewModel @Inject constructor(
         settingsRepository.setMessageSideMaxLines(lines)
     }
 
+    fun setMessageSideTapToExpand(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setMessageSideTapToExpand(enabled)
+    }
+
+    fun setMessageSideMarquee(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setMessageSideMarquee(enabled)
+    }
+
+    fun setMessageSmallWindowAnchorFromSource(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setMessageSmallWindowAnchorFromSource(enabled)
+    }
+
     fun setMessageFloatIconAutoDismissSeconds(seconds: Int) = launchSettingsWrite {
         settingsRepository.setMessageFloatIconAutoDismissSeconds(seconds)
     }

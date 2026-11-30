@@ -47,6 +47,8 @@ fun PickResultImageSection(
     imageDisplaySize: PickResultImageDisplaySize,
     searchEngines: List<com.slideindex.app.settings.SearchEngineConfig>,
     showImageSearchBar: Boolean = true,
+    /** TAB_PAGED：图片区底部铺一排全部分享目标。 */
+    showImageShareGrid: Boolean = false,
     imageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,
     /** 纯图标模式：图片区底栏不再画分享引擎主芯片。 */
     iconBarEnabled: Boolean = false,
@@ -82,6 +84,7 @@ fun PickResultImageSection(
                 imageDisplaySize = imageDisplaySize,
                 searchEngines = searchEngines,
                 showImageSearchBar = showImageSearchBar,
+                showImageShareGrid = showImageShareGrid,
                 imageToolbarPosition = imageToolbarPosition,
                 iconBarEnabled = iconBarEnabled,
                 iconBarOrder = iconBarOrder,
@@ -114,6 +117,8 @@ fun PickResultImageSectionGallery(
     imageDisplaySize: PickResultImageDisplaySize,
     searchEngines: List<com.slideindex.app.settings.SearchEngineConfig>,
     showImageSearchBar: Boolean = true,
+    /** TAB_PAGED：图片区底部铺一排全部分享目标。 */
+    showImageShareGrid: Boolean = false,
     imageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,
     /** 纯图标模式：图片区底栏不再画分享引擎主芯片。 */
     iconBarEnabled: Boolean = false,
@@ -305,6 +310,30 @@ fun PickResultImageSectionGallery(
                     iconBarOrder = iconBarOrder,
                     iconBarHidden = iconBarHidden,
                 )
+            }
+            if (showImageShareGrid) {
+                val shareEngines = com.slideindex.app.settings.SearchEngineStore
+                    .imageSharePanelEngines(searchEngines)
+                if (shareEngines.isNotEmpty()) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        items(shareEngines.size, key = { shareEngines[it].id }) { index ->
+                            val engine = shareEngines[index]
+                            SearchEngineIcon(
+                                engine = engine,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onShareEngineClick(engine) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }

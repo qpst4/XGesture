@@ -225,6 +225,24 @@ class StashClipboardSettingsViewModel @Inject constructor(
         settingsRepository.setStashPanelWidthMode(mode)
     }
 
+    fun setStashPanelHeightMode(
+        mode: com.slideindex.app.settings.StashPanelHeightMode,
+    ) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(stashPanelHeightMode = mode))
+        },
+    ) {
+        settingsRepository.setStashPanelHeightMode(mode)
+    }
+
+    fun setStashPanelCustomHeightFraction(fraction: Float?) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(stashPanelCustomHeightFraction = fraction))
+        },
+    ) {
+        settingsRepository.setStashPanelCustomHeightFraction(fraction)
+    }
+
     fun syncHistoryFloatFromSettings() {
         viewModelScope.launch {
             HistoryFloatLifecycle.syncFromSettings(appContext, settingsRepository)

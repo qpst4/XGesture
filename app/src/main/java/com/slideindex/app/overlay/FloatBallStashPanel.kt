@@ -262,8 +262,13 @@ object FloatBallStashPanel {
             val currentFraction = settings.stashPanelCustomWidthFraction
                 ?.coerceIn(0.35f, 0.96f)
                 ?: settings.stashPanelWidthMode.fraction
+            val heightFraction = settings.stashPanelCustomHeightFraction
+                ?.coerceIn(0.4f, 1f)
+                ?: settings.stashPanelHeightMode.fraction
             CompositionLocalProvider(
-                LocalStashPanelWidthFraction provides currentFraction
+                LocalStashPanelWidthFraction provides currentFraction,
+                com.slideindex.app.overlay.history.LocalStashPanelHeightFraction provides
+                    heightFraction,
             ) {
                 HistoryPanelScreen(
                     gravityEnd = gravityEnd,

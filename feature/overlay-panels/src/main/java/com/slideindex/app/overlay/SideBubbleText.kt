@@ -1,8 +1,29 @@
 package com.slideindex.app.overlay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.AnnotatedString
@@ -45,6 +66,7 @@ fun SideBubbleTitleText(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SideBubbleContentText(
     title: String,
@@ -53,18 +75,79 @@ fun SideBubbleContentText(
     contentColor: Color,
     maxLines: Int,
     fontSize: TextUnit = SideBubbleContentFontSize,
-    lineHeight: TextUnit = SideBubbleContentLineHeight
+    lineHeight: TextUnit = SideBubbleContentLineHeight,
+    /** 单行走马灯。 */
+    marquee: Boolean = false,
+    /** 文本是否被截断（用于“点击先展开”的判断）。 */
+    onOverflowChange: ((Boolean) -> Unit)? = null,
 ) {
     val displayText = resolveSideBubbleContent(title, text)
-    Text(
-        text = buildSideBubbleContentText(displayText, titleColor, contentColor, fontSize),
-        style = TextStyle(
-            lineHeight = lineHeight,
-            platformStyle = SideBubbleCompactPlatformStyle
-        ),
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis
+    val content = buildSideBubbleContentText(displayText, titleColor, contentColor, fontSize)
+    val style = TextStyle(
+        lineHeight = lineHeight,
+        platformStyle = SideBubbleCompactPlatformStyle,
     )
+    if (marquee && maxLines > 1) {
+        // 多行：完全按贴边卡片模型逐行慢滚，最后一次停在末行，不回顶。
+        val density = LocalDensity.current
+        val viewportHeight = with(density) { lineHeight.toDp() * maxLines.toFloat() }
+        val viewportHeightPx = with(density) { viewportHeight.toPx() }
+        var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+        val scrollOffset = remember { Animatable(0f) }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = viewportHeight)
+                .clipToBounds(),
+        ) {
+            Text(
+                text = content,
+                style = style,
+                maxLines = Int.MAX_VALUE,
+                onTextLayout = { layout ->
+                    layoutResult = layout
+                    onOverflowChange?.invoke(layout.size.height > viewportHeightPx)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight(
+                        align = androidx.compose.ui.Alignment.Top,
+                        unbounded = true,
+                    )
+                    .offset { IntOffset(0, -scrollOffset.value.roundToInt()) },
+            )
+        }
+        LaunchedEffect(layoutResult?.size?.height, maxLines) {
+            val layout = layoutResult ?: return@LaunchedEffect
+            val overflowLines = (layout.lineCount - maxLines).coerceAtLeast(0)
+            if (overflowLines <= 0) {
+                scrollOffset.snapTo(0f)
+                return@LaunchedEffect
+            }
+            val maxOffset = (layout.size.height - viewportHeightPx).coerceAtLeast(0f)
+            val offsets = ArrayList<Float>(overflowLines + 1)
+            for (index in 0 until overflowLines) {
+                offsets.add(layout.getLineTop(index).coerceAtMost(maxOffset))
+            }
+            offsets.add(maxOffset)
+            scrollOffset.snapTo(0f)
+            for (index in 0 until overflowLines) {
+                val hold = (index.toLong() * 28L).coerceIn(1_200L, 4_500L)
+                delay(hold)
+                scrollOffset.animateTo(offsets[index + 1], tween(350))
+                delay(800L)
+            }
+        }
+    } else {
+        Text(
+            text = content,
+            style = style,
+            maxLines = if (marquee) 1 else maxLines,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { onOverflowChange?.invoke(it.hasVisualOverflow) },
+            modifier = if (marquee) Modifier.fillMaxWidth().basicMarquee() else Modifier,
+        )
+    }
 }
 
 fun resolveSideBubbleContent(title: String, content: String): String {

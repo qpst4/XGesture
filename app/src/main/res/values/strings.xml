@@ -341,6 +341,12 @@
     <string name="message_style_section_side_theme">Side theme</string>
     <string name="message_style_section_display">Display</string>
     <string name="message_style_max_lines">Max lines</string>
+    <string name="message_side_tap_to_expand">Tap to expand full text</string>
+    <string name="message_side_tap_to_expand_desc">When content is clipped, the first tap expands it; the next tap runs the normal tap action.</string>
+    <string name="message_side_marquee">Marquee content</string>
+    <string name="message_side_marquee_desc">Scroll long content on one line instead of ellipsizing it.</string>
+    <string name="message_small_window_anchor_from_source">Anchor small window to notification source</string>
+    <string name="message_small_window_anchor_from_source_desc">When opening a message in a small window, use the bubble/card position as its anchor. Off by default.</string>
     <string name="message_style_side_count">Count</string>
     <string name="message_style_side_count_option">%1$d</string>
     <string name="message_action_read">Read message</string>
@@ -364,6 +370,8 @@
     <string name="message_action_quick_reply_ignore_desc">Send reply and dismiss reminder; notification stays in the shade</string>
     <string name="message_action_quick_reply_remove">Quick reply and remove</string>
     <string name="message_action_quick_reply_remove_desc">Send reply, dismiss reminder, and remove from the shade</string>
+    <string name="message_action_move_side_bubble">Move bubble</string>
+    <string name="message_action_move_side_bubble_desc">Long-press the side bubble and drag to reposition; release to snap and save</string>
     <string name="message_action_quick_reply_hint">Type a reply</string>
     <string name="message_action_quick_reply_send">Send</string>
     <string name="message_action_quick_reply_to">Reply to %1$s</string>
@@ -639,6 +647,8 @@
     <string name="corner_gesture_horizontal_edge_width">Horizontal edge width</string>
     <string name="corner_gesture_trigger_slop">Inward swipe distance</string>
     <string name="corner_gesture_inner_diameter">Menu inner diameter</string>
+    <string name="corner_gesture_offset_x">Horizontal offset</string>
+    <string name="corner_gesture_offset_y">Vertical offset</string>
     <string name="corner_gesture_ring_spacing">Ring spacing</string>
     <string name="corner_gesture_ring_spacing_value">%1$d dp · edge ≈ %2$d dp</string>
     <string name="corner_gesture_bubble_size">Bubble size</string>
@@ -699,6 +709,12 @@
     <string name="corner_gesture_slots_section">Wheel slots</string>
     <string name="corner_gesture_unified_slots">Shared left/right slots</string>
     <string name="corner_gesture_unified_slots_desc">Use the same slot layout for both bottom corners</string>
+    <string name="corner_gesture_auto_fill_slots">Auto-fill empty slots</string>
+    <string name="corner_gesture_auto_fill_slots_desc">Fill every empty slot with installed apps in order; existing actions stay unchanged</string>
+    <string name="corner_gesture_empty_slot_behavior">Empty slots</string>
+    <string name="corner_gesture_empty_slot_placeholder">Show “+” placeholder</string>
+    <string name="corner_gesture_empty_slot_transparent">Transparent</string>
+    <string name="corner_gesture_empty_slot_auto_fill">Auto-fill with apps</string>
     <string name="corner_gesture_inner_zone_action">Inner blank behavior</string>
     <string name="gesture_action_corner_inner_cancel">Cancel</string>
     <string name="gesture_action_corner_inner_cancel_desc">Dismiss the wheel on release</string>
@@ -1175,10 +1191,15 @@
     <string name="float_ball_pick_panel_style_desc">Choose the presentation layout for pick &amp; screenshot results</string>
     <string name="float_ball_pick_panel_style_integrated">Twin Cards</string>
     <string name="float_ball_pick_panel_style_tab_paged">Tab Paged</string>
+    <string name="float_ball_pick_source_chip_style">Source chips</string>
+    <string name="float_ball_pick_source_chip_style_pill">Pill</string>
+    <string name="float_ball_pick_source_chip_style_plain">Plain</string>
     <string name="float_ball_pick_panel_placement">Panel position</string>
     <string name="float_ball_pick_panel_placement_bottom">Bottom docked</string>
     <string name="float_ball_pick_panel_placement_center">Screen center</string>
     <string name="float_ball_pick_panel_placement_custom">Custom</string>
+
+
     <string name="float_ball_pick_panel_custom_bottom_inset">Distance from screen bottom</string>
     <string name="float_ball_pick_search_grid_state_title">Search bar expand mode</string>
     <string name="float_ball_pick_search_grid_state_desc">Controls the initial state of the bottom search engines area when the panel opens</string>
@@ -2677,6 +2698,9 @@
     <string name="gesture_action_adjust_volume_desc">Show a volume bar and adjust while swiping</string>
     <string name="gesture_action_adjust_volume_permission">Needs Do Not Disturb access</string>
     <string name="gesture_action_adjust_brightness">Swipe to adjust brightness</string>
+    <string name="brightness_curve_linear">Linear (legacy)</string>
+    <string name="brightness_curve_gamma">Gamma curve (perceptual)</string>
+    <string name="brightness_curve_title">Brightness response</string>
     <string name="gesture_action_adjust_brightness_desc">Show a brightness bar and adjust while swiping</string>
     <string name="gesture_action_adjust_brightness_permission">Needs write settings permission</string>
     <string name="gesture_action_toggle_auto_brightness">Auto brightness</string>
@@ -4036,6 +4060,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_settings_section_engines">Search engines</string>
     <string name="search_panel_overlay_fullscreen">Fullscreen</string>
     <string name="search_panel_bar_position_title">Search bar position</string>
+    <string name="search_panel_follow_trigger_side">Follow trigger side</string>
+    <string name="search_panel_follow_trigger_side_desc">Align the panel to the side that triggered the gesture instead of centring it.</string>
     <string name="search_panel_bar_position_top">Top</string>
     <string name="search_panel_bar_position_bottom">Bottom</string>
     <string name="search_panel_list_order_title">Candidate list order</string>
@@ -4445,6 +4471,11 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="stash_panel_handle_open_tab_title">Tab opened from handle</string>
     <string name="stash_panel_handle_open_tab_remember">Last used tab</string>
     <string name="stash_panel_width_mode_title">Panel width</string>
+    <string name="stash_panel_height_mode_title">Panel height</string>
+    <string name="stash_panel_height_mode_full">Full screen (default)</string>
+    <string name="stash_panel_height_mode_compact">Compact</string>
+    <string name="stash_panel_height_mode_custom">Custom</string>
+    <string name="stash_panel_custom_height">Custom height</string>
     <string name="stash_panel_width_mode_standard">Standard</string>
     <string name="stash_panel_width_mode_compact">Compact</string>
     <string name="clipboard_history_float_overlay_permission_hint">Display over other apps permission is required for the edge handle.</string>
@@ -4834,6 +4865,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="image_viewer_ask_every_time">Ask every time</string>
     <string name="image_viewer_builtin_editor">Use built-in image editor</string>
     <string name="image_editor_delay_delete_title">Delete image after 5 minutes</string>
+    <string name="image_editor_gradient_title">Gradient background from image</string>
+    <string name="image_editor_gradient_desc">Sample colors from the image to draw a gradient background and soft shadow.</string>
     <string name="image_editor_delay_delete_desc">When enabled, tap save to delete after delay, long press to save permanently</string>
     <string name="inspire_image_edit_menu_save_persist">Save to album</string>
     <string name="inspire_image_edit_menu_save_auto_delete">Temporary save (delete in 5 minutes)</string>
@@ -5452,7 +5485,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="composite_library_title">Composite action library</string>
     <string name="composite_library_subtitle">Chain actions in order, save with a name, reuse anytime</string>
     <string name="composite_library_add">New composite</string>
+    <string name="composite_library_add_desc">Name a new combination and add action steps</string>
     <string name="composite_library_empty">No saved composites yet</string>
+    <string name="composite_library_no_steps">No steps yet</string>
     <string name="composite_library_untitled">Untitled composite</string>
     <string name="composite_library_action_count">%1$d actions</string>
     <string name="composite_library_edit_title">Edit composite</string>
@@ -5466,7 +5501,19 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="composite_library_pick_action">Add action</string>
     <string name="composite_library_search_hint">Search actions</string>
     <string name="composite_library_back">Back</string>
-    <string name="composite_library_add_step">+ Add action</string>
+    <string name="composite_library_add_step">Add action</string>
+    <string name="composite_library_add_step_desc">Choose from action types, apps, or shortcuts</string>
+    <string name="composite_library_add_delay_desc">Insert a wait step</string>
+    <string name="composite_library_save_desc">Save the preset and return to the library</string>
+    <string name="composite_library_delete_step">Delete step</string>
+    <string name="composite_delay_title">Wait duration</string>
+    <string name="composite_delay_summary_hint">Slide or type 0–10 seconds, 0.1s steps</string>
+    <string name="composite_delay_unit_seconds">s</string>
+    <string name="composite_delay_input_label">Seconds</string>
+    <string name="composite_library_step_hint">Use the controls on the right to reorder or remove</string>
+    <string name="composite_library_delay_summary">Wait %1$s s</string>
+    <string name="composite_library_add_delay">Add wait</string>
+    <string name="composite_library_delay_value">Wait %1$d ms</string>
     <string name="composite_library_save_as_preset">Save as composite</string>
     <string name="composite_library_save_preset_title">Save to my composites</string>
     <string name="composite_library_save_preset_done">Saved to composite library</string>

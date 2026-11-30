@@ -296,6 +296,8 @@ internal object SettingsSnapshotReader {
                 freeWindowModeId = prefs[SettingsPreferenceKeys.FREE_WINDOW_MODE] ?: FreeWindowMode.detectDefault().id,
                 freeWindowFollowTriggerSide =
                     prefs[SettingsPreferenceKeys.FREE_WINDOW_FOLLOW_TRIGGER] ?: false,
+                freeWindowSwapExisting =
+                    prefs[SettingsPreferenceKeys.FREE_WINDOW_SWAP_EXISTING] ?: false,
                 freeWindowWidthDp = prefs[SettingsPreferenceKeys.FREE_WINDOW_WIDTH_DP] ?: 230,
                 freeWindowHeightDp = prefs[SettingsPreferenceKeys.FREE_WINDOW_HEIGHT_DP] ?: 380,
                 freeWindowLeftDp = prefs[SettingsPreferenceKeys.FREE_WINDOW_LEFT_DP] ?: 70,
@@ -593,6 +595,9 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_TEXT_FIRST_PANEL] ?: false,
             floatBallPickPanelStyle =
                 PickResultPanelStyle.fromStorageKey(prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_STYLE]),
+            floatBallPickSourceChipStyle = PickResultSourceChipStyle.fromStorageKey(
+                prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_SOURCE_CHIP_STYLE],
+            ),
             floatBallPickPanelPlacement = PickResultPanelPlacement.fromStorageKey(
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_PLACEMENT],
             ),
@@ -852,7 +857,12 @@ internal object SettingsSnapshotReader {
             stashPanelWidthMode = prefs[SettingsPreferenceKeys.STASH_PANEL_WIDTH_MODE]
                 ?.let { name -> runCatching { StashPanelWidthMode.valueOf(name) }.getOrNull() }
                 ?: StashPanelWidthMode.STANDARD,
+            stashPanelHeightMode = prefs[SettingsPreferenceKeys.STASH_PANEL_HEIGHT_MODE]
+                ?.let { name -> runCatching { StashPanelHeightMode.valueOf(name) }.getOrNull() }
+                ?: StashPanelHeightMode.FULL,
             stashPanelCustomWidthFraction = prefs[SettingsPreferenceKeys.STASH_PANEL_CUSTOM_WIDTH_FRACTION],
+            stashPanelCustomHeightFraction =
+                prefs[SettingsPreferenceKeys.STASH_PANEL_CUSTOM_HEIGHT_FRACTION],
             ),
             overlayBlur = OverlayBlurSettings(
                 overlayBlurEnabled = prefs[SettingsPreferenceKeys.OVERLAY_BLUR_ENABLED] ?: true,
@@ -876,6 +886,20 @@ internal object SettingsSnapshotReader {
                 dragDropFlowEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ENABLED] ?: false,
                 dragDropFlowPositionId = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_POSITION]
                     ?: DragDropFlowPosition.BOTTOM.id,
+                dragDropFlowRingPlateStyle = RingPlateStyle.fromStorageKey(
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_PLATE_STYLE],
+                ),
+                dragDropFlowRingCount =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] ?: 1)
+                        .coerceIn(1, 3),
+                dragDropFlowShowLabels =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_SHOW_LABELS] ?: true,
+                dragDropFlowRingAnchorMode = RingAnchorMode.fromStorageKey(
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ANCHOR_MODE],
+                ),
+                dragDropFlowRingOffsetYDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] ?: 0f)
+                        .coerceIn(-200f, 200f),
                 dragDropFlowHapticEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_HAPTIC] ?: true,
                 dragDropFlowActionsInline = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ACTIONS_INLINE] ?: true,
                 dragDropFlowGlobalPressEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_ENABLED] ?: false,
@@ -895,6 +919,8 @@ internal object SettingsSnapshotReader {
             pickImageTapActionId = prefs[SettingsPreferenceKeys.PICK_IMAGE_TAP_ACTION]
                 ?: PickImageTapAction.VIEW.id,
             imageEditorDelayDeleteEnabled = prefs[SettingsPreferenceKeys.IMAGE_EDITOR_DELAY_DELETE_ENABLED] ?: false,
+            imageEditorGradientBackgroundEnabled =
+                prefs[SettingsPreferenceKeys.IMAGE_EDITOR_GRADIENT_BACKGROUND_ENABLED] ?: false,
             searchPanel = SearchPanelSettings(
             searchEngines = readSearchEngines(prefs, context),
             searchEngineGridColumns = prefs[SettingsPreferenceKeys.SEARCH_ENGINE_GRID_COLUMNS]?.coerceIn(3, 8) ?: 5,
@@ -932,6 +958,8 @@ internal object SettingsSnapshotReader {
             searchPanelBarPosition = SearchPanelBarPosition.fromId(
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_BAR_POSITION],
             ),
+            searchPanelFollowTriggerSide =
+                prefs[SettingsPreferenceKeys.SEARCH_PANEL_FOLLOW_TRIGGER_SIDE] ?: false,
             searchPanelListOrder = SearchPanelListOrder.fromPrefs(
                 orderId = prefs[SettingsPreferenceKeys.SEARCH_PANEL_LIST_ORDER],
                 oneHandedLegacy = prefs[SettingsPreferenceKeys.SEARCH_PANEL_ONE_HANDED_MODE],
@@ -1161,6 +1189,12 @@ internal object SettingsSnapshotReader {
             triggerSlopDp = CornerGestureSettings.clampTriggerSlopDp(
                 prefs[SettingsPreferenceKeys.CORNER_GESTURE_TRIGGER_SLOP_DP] ?: 40f,
             ),
+            cornerOffsetXDp = CornerGestureSettings.clampCornerOffsetDp(
+                prefs[SettingsPreferenceKeys.CORNER_GESTURE_OFFSET_X_DP] ?: 0f,
+            ),
+            cornerOffsetYDp = CornerGestureSettings.clampCornerOffsetDp(
+                prefs[SettingsPreferenceKeys.CORNER_GESTURE_OFFSET_Y_DP] ?: 0f,
+            ),
             hideInLandscape = prefs[SettingsPreferenceKeys.CORNER_GESTURE_HIDE_LANDSCAPE] ?: true,
             landscapePreventFalseTouch = prefs[SettingsPreferenceKeys.CORNER_GESTURE_LANDSCAPE_PREVENT_FALSE_TOUCH]
                 ?: true,
@@ -1202,6 +1236,9 @@ internal object SettingsSnapshotReader {
                     ?: CornerGestureSettings.DEFAULT_DIM_PERCENT,
             ),
             unifiedSlots = prefs[SettingsPreferenceKeys.CORNER_GESTURE_UNIFIED_SLOTS] ?: true,
+            emptySlotBehavior = CornerEmptySlotBehavior.fromStorageKey(
+                prefs[SettingsPreferenceKeys.CORNER_GESTURE_EMPTY_SLOT_BEHAVIOR],
+            ),
             innerZoneAction = CornerInnerZoneActionCodec.decode(
                 prefs[SettingsPreferenceKeys.CORNER_GESTURE_INNER_ZONE_ACTION_PAYLOAD],
                 prefs[SettingsPreferenceKeys.CORNER_GESTURE_INNER_ZONE_ACTION_ID],
@@ -1326,6 +1363,13 @@ internal object SettingsSnapshotReader {
             sideMaxCount = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_COUNT] ?: base.sideMaxCount,
             sideMaxWidthDp = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_WIDTH_DP] ?: base.sideMaxWidthDp,
             sideMaxLines = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_LINES] ?: base.sideMaxLines,
+            sideBubbleTapToExpand =
+                prefs[SettingsPreferenceKeys.MESSAGE_SIDE_TAP_TO_EXPAND] ?: base.sideBubbleTapToExpand,
+            sideBubbleMarquee =
+                prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MARQUEE] ?: base.sideBubbleMarquee,
+            smallWindowAnchorFromSource =
+                prefs[SettingsPreferenceKeys.MESSAGE_SMALL_WINDOW_ANCHOR_FROM_SOURCE]
+                    ?: base.smallWindowAnchorFromSource,
             floatIconSizeDp = prefs[SettingsPreferenceKeys.MESSAGE_FLOAT_ICON_SIZE_DP] ?: base.floatIconSizeDp,
             cNoticeIconSizeDp = prefs[SettingsPreferenceKeys.MESSAGE_C_NOTICE_ICON_SIZE_DP]
                 ?: base.cNoticeIconSizeDp,

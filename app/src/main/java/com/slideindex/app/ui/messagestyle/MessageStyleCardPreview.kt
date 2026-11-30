@@ -78,6 +78,14 @@ fun primaryDisplayCardItems(
     opacityTitleRes: Int,
     onOpacityChange: (Float) -> Unit,
     onMaxLinesChange: (Int) -> Unit,
+    /** 侧边气泡：点击先展开全文。非 null 时显示开关。 */
+    tapToExpand: Boolean? = null,
+    onTapToExpandChange: ((Boolean) -> Unit)? = null,
+    /** 侧边气泡：单行走马灯。非 null 时显示开关。 */
+    marquee: Boolean? = null,
+    onMarqueeChange: ((Boolean) -> Unit)? = null,
+    anchorFromSource: Boolean? = null,
+    onAnchorFromSourceChange: ((Boolean) -> Unit)? = null,
     autoDismissSeconds: Int,
     onAutoDismissSecondsChange: (Int) -> Unit,
     /** 非 null 时显示"锁屏也显示"开关（侧边气泡用）。 */
@@ -125,6 +133,45 @@ fun primaryDisplayCardItems(
                 )
             },
         )
+        if (tapToExpand != null && onTapToExpandChange != null) {
+            add(
+                settingsCardScopeItem("tap-to-expand") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.message_side_tap_to_expand),
+                        subtitle = stringResource(R.string.message_side_tap_to_expand_desc),
+                        checked = tapToExpand,
+                        enabled = enabled,
+                        onCheckedChange = onTapToExpandChange,
+                    )
+                },
+            )
+        }
+        if (marquee != null && onMarqueeChange != null) {
+            add(
+                settingsCardScopeItem("marquee") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.message_side_marquee),
+                        subtitle = stringResource(R.string.message_side_marquee_desc),
+                        checked = marquee,
+                        enabled = enabled,
+                        onCheckedChange = onMarqueeChange,
+                    )
+                },
+            )
+        }
+        if (anchorFromSource != null && onAnchorFromSourceChange != null) {
+            add(
+                settingsCardScopeItem("anchor-from-source") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.message_small_window_anchor_from_source),
+                        subtitle = stringResource(R.string.message_small_window_anchor_from_source_desc),
+                        checked = anchorFromSource,
+                        enabled = enabled,
+                        onCheckedChange = onAnchorFromSourceChange,
+                    )
+                },
+            )
+        }
         if (onPickSideCount != null) {
             add(
                 settingsCardScopeItem("side-count") {

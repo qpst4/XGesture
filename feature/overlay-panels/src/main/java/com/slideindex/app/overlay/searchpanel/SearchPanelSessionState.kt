@@ -8,6 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 object SearchPanelSessionState {
     var lastTextQuery: String = ""
 
+    /** 本次打开时的触发侧；只在“跟随触发侧”开关打开时被面板消费。 */
+    private val triggerSideState = mutableStateOf<com.slideindex.app.overlay.PanelSide?>(null)
+    val triggerSide: com.slideindex.app.overlay.PanelSide? get() = triggerSideState.value
+
+    fun setTriggerSide(side: com.slideindex.app.overlay.PanelSide?) {
+        triggerSideState.value = side
+    }
+
     /**
      * 外部（拖拽动作 / 系统分享）塞进来、等面板消费的图片。
      *

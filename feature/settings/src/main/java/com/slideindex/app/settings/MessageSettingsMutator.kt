@@ -213,6 +213,17 @@ class MessageSettingsMutator @Inject constructor(
     suspend fun setMessageSideMaxLines(lines: Int) =
         editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_LINES] = lines.coerceIn(1, 3) }
 
+    suspend fun setMessageSideTapToExpand(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_TAP_TO_EXPAND] = enabled }
+
+    suspend fun setMessageSideMarquee(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MARQUEE] = enabled }
+
+    suspend fun setMessageSmallWindowAnchorFromSource(enabled: Boolean) =
+        editor.edit {
+            it[SettingsPreferenceKeys.MESSAGE_SMALL_WINDOW_ANCHOR_FROM_SOURCE] = enabled
+        }
+
     suspend fun setMessageFloatIconAutoDismissSeconds(seconds: Int) =
         editor.edit {
             it[SettingsPreferenceKeys.MESSAGE_FLOAT_ICON_AUTO_DISMISS_SECONDS] =

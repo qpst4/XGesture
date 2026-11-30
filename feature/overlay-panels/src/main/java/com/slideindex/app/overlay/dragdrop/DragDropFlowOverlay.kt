@@ -122,6 +122,8 @@ class DragDropFlowController(
     private val hapticEnabledState = mutableStateOf(true)
     private val itemsState = mutableStateOf<List<DragDropFlowItem>>(emptyList())
     private val dragPositionState = mutableStateOf<Offset?>(null)
+    /** 本次拖拽第一次进入浮层的坐标：环形以此为圆心展开。 */
+    private val dragAnchorState = mutableStateOf<Offset?>(null)
     private val hoveredIdState = mutableStateOf<String?>(null)
     private var currentHoveredId: String? = null
         set(value) {
@@ -228,6 +230,17 @@ class DragDropFlowController(
         isHandlingDrop = false
 
         expandToActiveRegion()
+        // 全局强制拖拽没有系统 ACTION_DRAG_STARTED，必须在这里把按下点写成锚点，
+        // 否则环形会等第一次 ACTION_DRAG_LOCATION 才出现，跟随触发点就丢了。
+        val anchorLoc = IntArray(2)
+        composeView?.getLocationOnScreen(anchorLoc)
+        dragAnchorState.value = if (positionState.value == DragDropFlowPosition.RING) {
+            // 环形窗口是全屏 TOP|START，origin 为 (0,0)；此处必须用屏幕坐标，
+            // 不能再减 updateViewLayout 尚未生效的旧窗口位置。
+            Offset(x, y)
+        } else {
+            Offset(x - anchorLoc[0], y - anchorLoc[1])
+        }
         visibleState.value = true
         onReady()
         updateContentDrag(x, y, release = false)
@@ -244,8 +257,9 @@ class DragDropFlowController(
 
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)
-        val localX = x - loc[0]
-        val localY = y - loc[1]
+        val isRing = positionState.value == DragDropFlowPosition.RING
+        val localX = if (isRing) x else x - loc[0]
+        val localY = if (isRing) y else y - loc[1]
 
         val inBounds = localX >= 0 && localY >= 0 && localX < view.width && localY < view.height
         if (inBounds) {
@@ -316,9 +330,15 @@ class DragDropFlowController(
                         position = positionState.value,
                         items = itemsState.value,
                         dragPosition = dragPositionState.value,
+                        dragAnchor = dragAnchorState.value,
                         hapticEnabled = hapticEnabledState.value,
                         hubExpanded = hubExpandedState.value,
                         canRestore = restoreAvailableState.value,
+                        ringPlateStyle = latestSettings.dragDropFlowRingPlateStyle,
+                        ringCount = latestSettings.dragDropFlowRingCount,
+                        showLabels = latestSettings.dragDropFlowShowLabels,
+                        ringAnchorMode = latestSettings.dragDropFlowRingAnchorMode,
+                        ringOffsetYDp = latestSettings.dragDropFlowRingOffsetYDp,
                         onHoverChanged = { id ->
                             currentHoveredId = id
                             handleConversionHover(id)
@@ -419,13 +439,11 @@ class DragDropFlowController(
                 }
             }
             DragDropFlowPosition.RING -> {
-                // 圆盘只占屏幕中央的一块正方形：盘外不归我们，手指划到盘外松手时
-                // drop 仍然落到下面的应用，不会被这块浮层吃掉。
+                // 全屏透明层：圆心要能落在任意触发点；固定 92% 方块会把跟随触点限制在几 dp 内。
                 val metrics = context.resources.displayMetrics
-                val side = (minOf(metrics.widthPixels, metrics.heightPixels) * 0.92f).toInt()
                 WindowManager.LayoutParams(
-                    side,
-                    side,
+                    metrics.widthPixels,
+                    metrics.heightPixels,
                     OverlayWindowTypes.overlayWindowType(context),
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -433,7 +451,7 @@ class DragDropFlowController(
                         WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                     PixelFormat.TRANSLUCENT,
                 ).apply {
-                    gravity = Gravity.CENTER
+                    gravity = Gravity.TOP or Gravity.START
                 }
             }
         }
@@ -506,13 +524,21 @@ class DragDropFlowController(
                 )
 
                 // 瞬时展开为边缘带状窗并展示流转栏
+                val loc = IntArray(2)
+                composeView?.getLocationOnScreen(loc)
+                val startAnchor = Offset(event.x + loc[0], event.y + loc[1])
+                dragAnchorState.value = startAnchor.takeIf {
+                    event.x != 0f || event.y != 0f
+                }
                 expandToActiveRegion()
                 visibleState.value = true
                 return true
             }
 
             DragEvent.ACTION_DRAG_LOCATION -> {
-                dragPositionState.value = Offset(event.x, event.y)
+                val position = Offset(event.x, event.y)
+                if (dragAnchorState.value == null) dragAnchorState.value = position
+                dragPositionState.value = position
                 return true
             }
 

@@ -14,6 +14,10 @@ import kotlin.math.roundToInt
 
 object BrightnessControlHelper {
 
+    /** 当前亮度动作选择的响应曲线；由 ActionExecutor 在打开面板前设置。 */
+    @Volatile
+    var useGammaResponse: Boolean = false
+
     const val UI_NIGHT_MODE_KEY = "ui_night_mode"
 
     /** 自动亮度偏移提交：单线程后台，绝不阻塞拖动或手势线程。 */
@@ -113,7 +117,13 @@ object BrightnessControlHelper {
         val max = brightnessMax(context).coerceAtLeast(level)
         val min = writableMin(context, max)
         if (max <= min) return 0f
-        return ((level - min).toFloat() / (max - min)).coerceIn(0f, 1f)
+        val linear = ((level - min).toFloat() / (max - min)).coerceIn(0f, 1f)
+        // int 量程是 linear 空间；曲线是全局设置，所有触发点共用。
+        return if (BrightnessCurveStore.isGamma(context)) {
+            BrightnessGamma.linearToGamma(linear)
+        } else {
+            linear
+        }
     }
 
     /**
@@ -280,7 +290,12 @@ object BrightnessControlHelper {
         val targetIntLevel = if (max <= min) {
             min
         } else {
-            (min + (max - min) * clamped).roundToInt().coerceIn(min, max)
+            val linear = if (BrightnessCurveStore.isGamma(appContext)) {
+                BrightnessGamma.gammaToLinear(clamped)
+            } else {
+                clamped
+            }
+            (min + (max - min) * linear).roundToInt().coerceIn(min, max)
         }
         var intOk = false
         var shellOk = false

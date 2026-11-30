@@ -193,11 +193,21 @@ class CornerGestureController(
         val isLeft = cornerSettings.unifiedSlots || anchor == CornerAnchor.LEFT
         val slots = (if (isLeft) cornerSettings.leftSlots else cornerSettings.rightSlots).toMutableList()
         if (from !in slots.indices || to !in slots.indices) return
-        val moved = slots.removeAt(from)
-        slots.add(to, moved)
-        // 一次事务写完整组槽位：逐槽位写会让轮盘把中间顺序也画出来（图标一个一个挪）。
+        val movedSlots = com.slideindex.app.settings.CornerSlotOrder.move(slots, from, to)
+        val rawMenus = (if (isLeft) {
+            cornerSettings.leftSlotSubMenus
+        } else {
+            cornerSettings.rightSlotSubMenus
+        }).toMutableList()
+        while (rawMenus.size < movedSlots.size) {
+            rawMenus += com.slideindex.app.settings.CornerSlotSubMenuConfig()
+        }
+        val movedMenus = com.slideindex.app.settings.CornerSlotOrder.move(rawMenus, from, to)
+        // 一次事务写完整组槽位 + 二级菜单：分两次写会让轮盘画出中间顺序。
         scope.launch {
-            runCatching { repository.setCornerGestureSlots(isLeft, slots) }
+            runCatching {
+                repository.setCornerGestureSlotsAndSubMenus(isLeft, movedSlots, movedMenus)
+            }
         }
     }
     fun resumeAfterSlotPicker() {        if (!suspendedForExternalActivity) return

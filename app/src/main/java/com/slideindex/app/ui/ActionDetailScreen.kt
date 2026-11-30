@@ -54,6 +54,7 @@ import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.TaskSwitcherCloseMode
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.InputMethodCatalog
+import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingCheckboxRow
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
@@ -92,6 +93,8 @@ fun ActionDetailScreen(
     onTaskSwitcherCloseModeChange: ((TaskSwitcherCloseMode) -> Unit)? = null,
     appCarouselSwitcher: AppCarouselSwitcherSettings? = null,
     onAppCarouselSwitcherChange: ((AppCarouselSwitcherSettings) -> Unit)? = null,
+    freeWindowSwapExisting: Boolean = false,
+    onFreeWindowSwapExistingChange: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -127,6 +130,9 @@ fun ActionDetailScreen(
     var command by rememberSaveable(action.type) { mutableStateOf("") }
     var keyCodeText by rememberSaveable(action.type) { mutableStateOf("82") }
     var isLongPress by rememberSaveable(action.type) { mutableStateOf(false) }
+    var brightnessGamma by remember(context) {
+        mutableStateOf(com.slideindex.app.util.BrightnessCurveStore.isGamma(context))
+    }
     var remindMinutes by rememberSaveable(action.type) { mutableIntStateOf(5) }
     var pageScroll by remember(context) { mutableStateOf(PageScrollPrefs.read(context)) }
     var screenDrawDefaultTool by remember(context) {
@@ -461,6 +467,40 @@ fun ActionDetailScreen(
             keyPrefix = "action-detail-settings",
             items = buildList {
                 when {
+                    entry.type == GestureActionType.FREE_WINDOW_CURRENT_APP -> {
+                        add(
+                            settingsCardScopeItem("free-window-swap-existing") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.action_center_free_window_swap_title),
+                                    subtitle = stringResource(R.string.gesture_action_free_window_swap),
+                                    checked = freeWindowSwapExisting,
+                                    enabled = onFreeWindowSwapExistingChange != null,
+                                    onCheckedChange = { onFreeWindowSwapExistingChange?.invoke(it) },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.ADJUST_BRIGHTNESS -> {
+                        add(
+                            settingsCardScopeItem("brightness-curve") {
+                                SettingDropdownRow(
+                                    title = stringResource(R.string.brightness_curve_title),
+                                    items = listOf(
+                                        stringResource(R.string.brightness_curve_linear),
+                                        stringResource(R.string.brightness_curve_gamma),
+                                    ),
+                                    selectedIndex = if (brightnessGamma) 1 else 0,
+                                    onSelectedIndexChange = { index ->
+                                        brightnessGamma = index == 1
+                                        com.slideindex.app.util.BrightnessCurveStore.setGamma(
+                                            context,
+                                            brightnessGamma,
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    }
                     entry.type == GestureActionType.TASK_SWITCHER -> {
                         add(
                             settingsCardScopeItem("task-switcher-width") {

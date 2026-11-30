@@ -86,6 +86,14 @@ object RingLauncherSlotIconBitmap {
                 ?.invoke(context, packageName, sizePx)
                 ?.let { return it }
         }
+        // 快捷方式自定义图标必须先于宿主 app 图标/resolvedIcon，否则会被主题或宿主图标覆盖。
+        if (item.type == QuickLauncherItemType.SHORTCUT ||
+            item.type == QuickLauncherItemType.ACTION
+        ) {
+            com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap
+                ?.invoke(item, appsByPackage, sizePx, context, activityShortcuts, shellCommands)
+                ?.let { return it }
+        }
         resolvedIcon?.let { return drawableToBitmap(it, sizePx) }
         if (item.type == QuickLauncherItemType.APP && item.payload.isNotBlank() && appRepository != null) {
             val packageName = item.appTarget?.packageName ?: item.payload

@@ -43,6 +43,9 @@ val LocalStashPanelWidthFraction = staticCompositionLocalOf {
     StashPanelWidthMode.STANDARD.fraction
 }
 
+/** 面板高度比例（1f = 满屏；紧凑/自定义时小于 1）。 */
+val LocalStashPanelHeightFraction = staticCompositionLocalOf { 1f }
+
 /** 面板宽度 = 可用宽度 × 当前档位比例，再用 [PANEL_WIDTH_MAX] 封顶。 */
 @Composable
 fun panelWidthOf(available: Dp): Dp =

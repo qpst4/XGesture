@@ -48,8 +48,6 @@ import com.slideindex.app.imageeditor.ui.ImageEditorView
 import com.slideindex.app.inspire.ManagedBitmap
 import com.slideindex.app.util.ImageDecodeGuard
 import com.slideindex.app.di.OverlayDependencyAccess
-import com.slideindex.app.overlay.FloatBallPickResult
-import com.slideindex.app.overlay.FloatBallPickResultPanel
 import com.slideindex.app.overlay.FloatBallTextPick
 import com.slideindex.app.overlay.ScreenshotLayoutMeta
 import com.slideindex.app.settings.SearchEngineConfig
@@ -127,6 +125,9 @@ class SlideIndexImageEditorActivity : AppCompatActivity() {
         quickTools = ImageEditorQuickToolsCoordinator(this, binding, editorSession)
 
         binding.editorView.bindSession(editorSession)
+        binding.editorView.setGradientBackgroundEnabled(
+            settingsRepository.readSnapshot().imageEditorGradientBackgroundEnabled,
+        )
         binding.editorView.setCallback(object : ImageEditorView.Callback {
             override fun onRequestAddText(anchor: EditorPoint, suggestedSize: Float) {
                 showTextEditor(anchor, suggestedSize, null)
@@ -169,13 +170,8 @@ class SlideIndexImageEditorActivity : AppCompatActivity() {
     }
 
     private fun setupToolbar() {
+        // 取词面板进入编辑器时已经关闭；从编辑器返回必须保持关闭，不再重新 showResult。
         binding.btnClose.setOnClickListener { finish() }
-        binding.btnClose.setOnLongClickListener {
-            if (pickReturnContext != null) {
-                returnEditedImageToPickPanel()
-            }
-            pickReturnContext != null
-        }
     }
 
     private fun setupShareEngineDrag() {
@@ -532,51 +528,6 @@ class SlideIndexImageEditorActivity : AppCompatActivity() {
                 bitmap,
                 settingsRepository.readSnapshot().searchEngines,
             )
-        }
-    }
-
-    private fun returnEditedImageToPickPanel() {
-        val returnContext = pickReturnContext ?: return
-        exportJob?.cancel()
-        val editedBitmap = exportEditedBitmap() ?: run {
-            toast(R.string.inspire_image_edit_export_failed)
-            return
-        }
-        exportJob = lifecycleScope.launch {
-            val index = returnContext.editedImageIndex.coerceIn(0, returnContext.imageCopies.lastIndex)
-            val images = returnContext.imageCopies.toMutableList()
-            val previous = images[index]
-            if (previous !== editedBitmap && !previous.isRecycled) {
-                previous.recycle()
-            }
-            images[index] = editedBitmap
-            val result = FloatBallPickResult(
-                a11yText = returnContext.a11yText,
-                ocrText = returnContext.ocrText,
-                screenshot = images.getOrNull(index),
-                screenRect = pinScreenRect?.let { Rect(it) },
-                layoutMeta = pinLayoutMeta,
-                activeSource = returnContext.activeSource,
-                ocrAvailable = returnContext.ocrAvailable,
-                ocrPending = false,
-                ocrPreferSwitchOnComplete = returnContext.ocrPreferSwitchOnComplete,
-                a11ySourceEnabled = returnContext.a11ySourceEnabled,
-                isShareImageOcr = returnContext.isShareImageOcr,
-                barcodeResults = returnContext.barcodeResults,
-                contentOrigin = returnContext.contentOrigin,
-                contentKind = returnContext.contentKind,
-                images = images,
-                initialImageIndex = index,
-                ownsImages = true,
-            )
-            pickReturnContext = null
-            FloatBallPickResultPanel.showResult(
-                overlayContext(),
-                result = result,
-                initialTextMode = returnContext.textMode,
-                ocrTextsByImageIndex = returnContext.ocrTextsByImageIndex,
-            )
-            finish()
         }
     }
 

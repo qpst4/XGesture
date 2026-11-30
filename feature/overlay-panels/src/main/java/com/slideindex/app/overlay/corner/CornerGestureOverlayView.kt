@@ -4,6 +4,8 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -36,6 +38,7 @@ import com.slideindex.app.settings.shouldLaunchFullscreen
 import com.slideindex.app.settings.launchPolicyLongPressEligible
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.util.HapticHelper
+import com.slideindex.app.util.PermissionHelper
 import kotlin.math.hypot
 
 @SuppressLint("ViewConstructor")
@@ -74,6 +77,8 @@ class CornerGestureOverlayView(
     private var activeAnchor: CornerAnchor? = null
     private var wheelPinned = false
     private var sessionMode = SessionMode.NORMAL
+    /** 自动填充只在最近使用候选里轮换；每次展开移动起点。 */
+    private var autoFillRotation = 0
     private var menuActive = false
     private var activated = false
     private var startRawX = 0f
@@ -99,6 +104,9 @@ class CornerGestureOverlayView(
     private var shortcutSubMenuSlot = -1
     private var shortcutSubMenuLayout: CornerShortcutSubMenuLayout? = null
     private var highlightedShortcutIndex = -1
+    /** 子菜单项按下起点：长按判定用（与父槽位按下时间无关）。 */
+    private var shortcutPressIndex = -1
+    private var shortcutPressDownTime = 0L
     private var lastHapticHighlightedShortcutIndex = -1
     private var shortcutSubMenuRevealProgress = 0f
     private var subMenuRevealAnimator: ValueAnimator? = null
@@ -176,6 +184,7 @@ class CornerGestureOverlayView(
         activeAnchor = anchor
         wheelPinned = false
         sessionMode = SessionMode.NORMAL
+        autoFillRotation = (autoFillRotation + 1) and 0x7fffffff
         menuActive = false
         activated = false
         highlightedSlot = -1
@@ -416,8 +425,92 @@ class CornerGestureOverlayView(
      * 松手后先按乐观顺序（override）绘制与命中，等真实设置回流（或超时）再清掉，
      * 这样不用等一次 DataStore 往返，视觉上松手即定位。
      */
-    private fun effectiveSlots(anchor: CornerAnchor): List<GestureAction> =
-        overrideSlots?.takeIf { overrideAnchor == anchor } ?: cornerSettings.slotsFor(anchor)
+    private fun effectiveSlots(anchor: CornerAnchor): List<GestureAction> {
+        val raw = overrideSlots?.takeIf { overrideAnchor == anchor }
+            ?: cornerSettings.slotsFor(anchor)
+        if (sessionMode == SessionMode.EDIT ||
+            cornerSettings.emptySlotBehavior !=
+            com.slideindex.app.settings.CornerEmptySlotBehavior.AUTO_FILL
+        ) {
+            return raw
+        }
+        // 自动填充只使用最近使用/最近任务候选，避免把用户几乎不打开的 app 塞进空槽。
+        val packages = recentAutoFillPackages()
+        if (packages.isEmpty()) return raw
+        // 最新使用的那一个永远固定在第一位；轮换只作用于其余候选，避免“刚切过去的 app”被转走。
+        val ordered = if (packages.size <= 1) {
+            packages
+        } else {
+            val rest = packages.drop(1)
+            val start = autoFillRotation % rest.size
+            listOf(packages.first()) + rest.drop(start) + rest.take(start)
+        }
+        var next = 0
+        return raw.map { action ->
+            if (action == GestureAction.None && next < ordered.size) {
+                val pkg = ordered[next]
+                next++
+                GestureAction.LaunchApp(pkg)
+            } else {
+                action
+            }
+        }
+    }
+
+    private fun recentAutoFillPackages(): List<String> {
+        val cached = appRepository.getCachedApps()
+            .asSequence()
+            .filter { it.packageName.isNotBlank() && it.packageName != context.packageName }
+            .associateBy { it.packageName }
+        if (cached.isEmpty()) return emptyList()
+        val result = LinkedHashSet<String>()
+
+        if (PermissionHelper.hasUsageAccess(context)) {
+            val manager = context.getSystemService(UsageStatsManager::class.java)
+            if (manager != null) {
+                val end = System.currentTimeMillis()
+                // 刚切换过去的 app，UsageStats 的 lastTimeUsed 往往还没更新；
+                // 先读 UsageEvents 的最近前台事件，保证它就是候选第一位。
+                runCatching {
+                    val events = manager.queryEvents(end - 10L * 60 * 1000, end)
+                    val event = UsageEvents.Event()
+                    var latestPackage: String? = null
+                    var latestTime = 0L
+                    while (events.hasNextEvent()) {
+                        events.getNextEvent(event)
+                        if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND &&
+                            event.timeStamp >= latestTime &&
+                            event.packageName in cached
+                        ) {
+                            latestTime = event.timeStamp
+                            latestPackage = event.packageName
+                        }
+                    }
+                    latestPackage?.let { result.add(it) }
+                }
+                val stats = runCatching {
+                    manager.queryUsageStats(
+                        UsageStatsManager.INTERVAL_BEST,
+                        end - 7L * 24 * 60 * 60 * 1000,
+                        end,
+                    )
+                }.getOrNull().orEmpty()
+                stats.asSequence()
+                    .filter { it.lastTimeUsed > 0 }
+                    .sortedByDescending { it.lastTimeUsed }
+                    .map { it.packageName }
+                    .filter { it in cached }
+                    .forEach { result.add(it) }
+            }
+        }
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.cachedRecentTasks
+            ?.invoke()
+            .orEmpty()
+            .map { it.app.packageName }
+            .filter { it in cached }
+            .forEach { result.add(it) }
+        return result.toList()
+    }
 
     private fun clearOverride() {
         overrideClearTimeout?.let { removeCallbacks(it) }
@@ -571,8 +664,17 @@ class CornerGestureOverlayView(
                 return true
             }
             mode == SessionMode.NORMAL && isFingerOnShortcutSubMenu(rawX, rawY) -> {
-                resolveShortcutSubMenuRelease(anchor, rawX, rawY)?.let { shortcut ->
-                    executeAction(shortcut, anchor, rawX, rawY, longPressArmed = false)
+                resolveShortcutSubMenuRelease(anchor, rawX, rawY)?.let { (shortcut, index) ->
+                    val longPress = settings.launchPolicyLongPressEligible() &&
+                        shortcut.usesLaunchPolicy() &&
+                        shortcutPressIndex == index &&
+                        shortcutPressDownTime > 0L &&
+                        event.eventTime - shortcutPressDownTime >=
+                        settings.effectiveLongPressDurationMs()
+                    if (longPress) {
+                        HapticHelper.confirmLaunch(this, settings)
+                    }
+                    executeAction(shortcut, anchor, rawX, rawY, longPressArmed = longPress)
                 }
                 cancelSlotLongPress()
                 hideShortcutSubMenu()
@@ -656,6 +758,8 @@ class CornerGestureOverlayView(
         shortcutSubMenuRevealProgress = 0f
         highlightedShortcutIndex = -1
         lastHapticHighlightedShortcutIndex = -1
+        shortcutPressIndex = -1
+        shortcutPressDownTime = 0L
     }
 
     private fun showShortcutSubMenu(anchor: CornerAnchor, slot: Int) {
@@ -685,12 +789,14 @@ class CornerGestureOverlayView(
         anchor: CornerAnchor,
         rawX: Float,
         rawY: Float,
-    ): GestureAction? {
+    ): Pair<GestureAction, Int>? {
         if (!shortcutSubMenuVisible || shortcutSubMenuSlot < 0) return null
         val layout = shortcutSubMenuLayout ?: return null
         val index = layout.indexAt(rawX, rawY, fingerSubMenuSlopPx())
         if (index < 0) return null
-        return cornerSettings.slotSubMenuFor(anchor, shortcutSubMenuSlot).items.getOrNull(index)
+        val action = cornerSettings.slotSubMenuFor(anchor, shortcutSubMenuSlot)
+            .items.getOrNull(index) ?: return null
+        return action to index
     }
 
     private fun resolveSlotAtFinger(
@@ -840,10 +946,16 @@ class CornerGestureOverlayView(
             val onSlot = slotAtFinger == shortcutSubMenuSlot
             if (onSubMenu || onSlot) {
                 highlightedSlot = shortcutSubMenuSlot
-                highlightedShortcutIndex = if (onSubMenu) {
-                    layout.indexAt(rawX, rawY, slop)
+                val subIndex = if (onSubMenu) layout.indexAt(rawX, rawY, slop) else -1
+                highlightedShortcutIndex = subIndex
+                if (subIndex >= 0) {
+                    if (subIndex != shortcutPressIndex) {
+                        shortcutPressIndex = subIndex
+                        shortcutPressDownTime = eventTime
+                    }
                 } else {
-                    -1
+                    shortcutPressIndex = -1
+                    shortcutPressDownTime = 0L
                 }
                 if (highlightedShortcutIndex >= 0) {
                     maybeHapticForShortcutChange(highlightedShortcutIndex)
@@ -1094,9 +1206,13 @@ class CornerGestureOverlayView(
         else -> false
     }
 
-    private fun anchorCenter(anchor: CornerAnchor): Pair<Float, Float> = when (anchor) {
-        CornerAnchor.LEFT -> 0f to height.toFloat()
-        CornerAnchor.RIGHT -> width.toFloat() to height.toFloat()
+    private fun anchorCenter(anchor: CornerAnchor): Pair<Float, Float> {
+        val offsetX = cornerSettings.cornerOffsetXDp * density
+        val offsetY = cornerSettings.cornerOffsetYDp * density
+        return when (anchor) {
+            CornerAnchor.LEFT -> offsetX to (height.toFloat() - offsetY)
+            CornerAnchor.RIGHT -> (width.toFloat() - offsetX) to (height.toFloat() - offsetY)
+        }
     }
 
     fun handlePinnedTouchEvent(event: MotionEvent): Boolean = handlePinnedTouch(event)
@@ -1337,17 +1453,16 @@ class CornerGestureOverlayView(
      */
     private fun hintRingProgress(): Float {
         if (sessionMode == SessionMode.EDIT) return -1f
-        // 只在小窗功能开着、且启动策略是「长按触发」那一档时才画：
-        // 策略为"始终全屏/始终小窗"时，长按根本不会改变启动形态，这条线没有意义。
-        if (!settings.launchPolicyLongPressEligible()) return -1f
         val slot = hintRingSlot
         if (slot < 0 || slot != highlightedSlot) return -1f
         val anchor = activeAnchor ?: return -1f
         val action = cornerSettings.slotsFor(anchor).getOrElse(slot) { GestureAction.None }
         if (action is GestureAction.None) return -1f
-        // 只给"长按会改变启动方式"的槽位（App 跟随全局策略 / 快捷方式）——
-        // 内置动作、Shell 命令这类槽位长按没有"小窗/全屏"语义，不画。
-        if (!action.usesLaunchPolicy()) return -1f
+        val hasSubMenu = cornerSettings.slotSubMenuFor(anchor, slot).isActive()
+        // 有二级菜单时，长按本身就是有效操作（展开子盘），无论动作类型都画蓝环；
+        // 没有子菜单时仍只给「长按会改变启动方式」的槽位画。
+        if (!hasSubMenu && !settings.launchPolicyLongPressEligible()) return -1f
+        if (!hasSubMenu && !action.usesLaunchPolicy()) return -1f
         val elapsed = SystemClock.uptimeMillis() - hintRingEnteredAt
         if (elapsed < 0) return -1f
         val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)

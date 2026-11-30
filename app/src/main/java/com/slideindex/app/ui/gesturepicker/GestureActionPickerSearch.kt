@@ -463,6 +463,9 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.CLOSE_CURRENT_APP -> context.getString(R.string.gesture_action_close_current_app)
         GestureActionType.FORCE_STOP_CURRENT_APP -> context.getString(R.string.gesture_action_force_stop_current_app)
         GestureActionType.FREE_WINDOW_CURRENT_APP -> context.getString(R.string.gesture_action_free_window_current_app)
+        GestureActionType.XIAOMI_MINI_WINDOW -> context.getString(R.string.gesture_action_xiaomi_mini_window)
+        GestureActionType.LONG_SCREENSHOT -> context.getString(R.string.gesture_action_long_screenshot)
+        GestureActionType.DELAY -> context.getString(R.string.gesture_action_delay)
         GestureActionType.CLICK_PASSTHROUGH -> context.getString(R.string.gesture_action_click_passthrough)
         GestureActionType.FLASHLIGHT -> context.getString(R.string.gesture_action_flashlight)
         GestureActionType.ADJUST_VOLUME -> context.getString(R.string.gesture_action_adjust_volume)
@@ -698,6 +701,9 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.CLOSE_CURRENT_APP -> stringResource(R.string.gesture_action_close_current_app)
         GestureActionType.FORCE_STOP_CURRENT_APP -> stringResource(R.string.gesture_action_force_stop_current_app)
         GestureActionType.FREE_WINDOW_CURRENT_APP -> stringResource(R.string.gesture_action_free_window_current_app)
+        GestureActionType.XIAOMI_MINI_WINDOW -> stringResource(R.string.gesture_action_xiaomi_mini_window)
+        GestureActionType.LONG_SCREENSHOT -> stringResource(R.string.gesture_action_long_screenshot)
+        GestureActionType.DELAY -> stringResource(R.string.gesture_action_delay)
         GestureActionType.CLICK_PASSTHROUGH -> stringResource(R.string.gesture_action_click_passthrough)
         GestureActionType.FLASHLIGHT -> stringResource(R.string.gesture_action_flashlight)
         GestureActionType.ADJUST_VOLUME -> stringResource(R.string.gesture_action_adjust_volume)
@@ -817,6 +823,9 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
 
 @Composable
 fun gestureActionLabel(action: GestureAction, settings: AppSettings? = null): String {
+    if (action is GestureAction.Delay) {
+        return stringResource(R.string.composite_library_delay_value, action.durationMs)
+    }
     val base = gestureActionBaseLabel(action, settings)
     val context = LocalContext.current
     val suffix = gestureActionModeLabelText(context, action) ?: return base
@@ -930,6 +939,11 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.CLOSE_CURRENT_APP -> stringResource(R.string.gesture_action_close_current_app_desc)
     GestureActionType.FREE_WINDOW_CURRENT_APP ->
         stringResource(R.string.gesture_action_free_window_current_app_desc)
+    GestureActionType.XIAOMI_MINI_WINDOW ->
+        stringResource(R.string.gesture_action_xiaomi_mini_window_desc)
+    GestureActionType.LONG_SCREENSHOT ->
+        stringResource(R.string.gesture_action_long_screenshot_desc)
+    GestureActionType.DELAY -> stringResource(R.string.gesture_action_delay_desc)
     GestureActionType.CLICK_PASSTHROUGH -> stringResource(R.string.gesture_action_click_passthrough_desc)
     GestureActionType.FLASHLIGHT -> stringResource(R.string.gesture_action_flashlight_desc)
     GestureActionType.LAUNCH_ASSISTANT -> stringResource(R.string.gesture_action_launch_assistant_desc)
@@ -1202,7 +1216,7 @@ fun requestPermissionForAdjustAction(context: Context, action: GestureAction) {
         GestureAction.LockScreenAndSilenceRing, GestureAction.LockScreenAndMuteAll,
         ->
             PermissionHelper.requestNotificationPolicyAccess(context)
-        GestureAction.AdjustBrightness,
+        GestureAction.AdjustBrightness(),
         is GestureAction.ToggleAutoBrightness,
         is GestureAction.ToggleAutoRotate,
         is GestureAction.ToggleDarkMode,

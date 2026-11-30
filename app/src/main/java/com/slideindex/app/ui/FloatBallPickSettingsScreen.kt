@@ -57,7 +57,10 @@ import com.slideindex.app.ui.settings.components.SettingDropdownRow
 
 import com.slideindex.app.ui.settings.components.SettingSpinnerRow
 
+import com.slideindex.app.ui.settings.components.SettingExpandableSwitchRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import com.slideindex.app.ui.settings.components.SettingsSliderRow
+import kotlin.math.roundToInt
 
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 
@@ -89,6 +92,7 @@ fun FloatBallPickSettingsScreen(
     onPickImageTapActionChange: (com.slideindex.app.settings.PickImageTapAction) -> Unit,
 
     onImageEditorDelayDeleteChange: (Boolean) -> Unit = {},
+    onImageEditorGradientBackgroundChange: (Boolean) -> Unit = {},
 
     onOpenOcrModels: () -> Unit,
 
@@ -527,19 +531,19 @@ fun FloatBallPickSettingsScreen(
 
                 add(
 
-                    settingsCardScopeItem("image-editor-delay-delete") {
+                    settingsCardScopeItem("image-editor-gradient") {
 
                         SettingSwitchRow(
 
-                            title = stringResource(R.string.image_editor_delay_delete_title),
+                            title = stringResource(R.string.image_editor_gradient_title),
 
-                            subtitle = stringResource(R.string.image_editor_delay_delete_desc),
+                            subtitle = stringResource(R.string.image_editor_gradient_desc),
 
-                            checked = settings.imageEditorDelayDeleteEnabled,
+                            checked = settings.imageEditorGradientBackgroundEnabled,
 
                             enabled = true,
 
-                            onCheckedChange = onImageEditorDelayDeleteChange,
+                            onCheckedChange = onImageEditorGradientBackgroundChange,
 
                         )
 

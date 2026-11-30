@@ -605,7 +605,9 @@ class RingLauncherOverlayView(
         if (slotLongPressArmed) return true
         if (!settings.launchPolicyLongPressEligible()) return false
         val target = targets.getOrNull(slot) ?: return false
-        if (target.item.type != QuickLauncherItemType.APP) return false
+        if (target.item.type != QuickLauncherItemType.APP &&
+            target.item.type != QuickLauncherItemType.SHORTCUT
+        ) return false
         if (slotPressIndex < 0 || slotPressIndex != slot) return false
         return eventTime - slotPressDownTime >= settings.effectiveLongPressDurationMs()
     }
@@ -779,7 +781,9 @@ class RingLauncherOverlayView(
         cancelSlotLongPressPending()
         if (!settings.launchPolicyLongPressEligible()) return
         val target = targets.getOrNull(slot) ?: return
-        if (target.item.type != QuickLauncherItemType.APP) return
+        if (target.item.type != QuickLauncherItemType.APP &&
+            target.item.type != QuickLauncherItemType.SHORTCUT
+        ) return
         slotLongPressTrackingIndex = slot
         val runnable = Runnable {
             if (slotPressIndex == slotLongPressTrackingIndex && slotLongPressTrackingIndex >= 0) {

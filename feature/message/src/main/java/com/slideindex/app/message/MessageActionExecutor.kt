@@ -65,6 +65,7 @@ class MessageActionExecutor @Inject constructor(
                 )
             }
             MessageAction.Ignore -> Unit
+            MessageAction.MoveSideBubble -> Unit
             MessageAction.IgnoreAndRemove -> cancelNotification(data.key)
             MessageAction.IgnoreAll,
             MessageAction.IgnoreAndRemoveAll,

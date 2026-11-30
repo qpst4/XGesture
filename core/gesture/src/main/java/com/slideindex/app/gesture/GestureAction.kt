@@ -21,6 +21,31 @@ enum class LaunchWindowMode(val id: Int) {
     val followsGlobalPolicy: Boolean get() = this == FOLLOW_GLOBAL
 }
 
+/** 小米迷你小窗挂起位置：右上/左上/自适应。 */
+enum class XiaomiMiniWindowPosition(val id: Int) {
+    RIGHT_TOP(2),
+    LEFT_TOP(1),
+    AUTO(0),
+    ;
+
+    companion object {
+        fun fromId(id: Int): XiaomiMiniWindowPosition =
+            entries.firstOrNull { it.id == id } ?: RIGHT_TOP
+    }
+}
+
+/** 亮度滑杆响应曲线。 */
+enum class BrightnessCurve(val id: Int) {
+    LINEAR(0),
+    GAMMA(1),
+    ;
+
+    companion object {
+        fun fromId(id: Int): BrightnessCurve =
+            entries.firstOrNull { it.id == id } ?: LINEAR
+    }
+}
+
 enum class GestureActionType(val id: Int) {
     OPEN_INDEX(0),
     LAUNCH_APP(1),
@@ -299,6 +324,12 @@ enum class GestureActionType(val id: Int) {
      * 跟手选择态，松手落在哪个键上就执行哪个导航键。
      */
     FLOAT_NAV(130),
+    /** 小米私有迷你小窗（Shizuku）：挂起位置。 */
+    XIAOMI_MINI_WINDOW(141),
+    /** 组合动作里的等待步骤。 */
+    DELAY(142),
+    /** 智能长截图。 */
+    LONG_SCREENSHOT(143),
     ;
 
     companion object {
@@ -552,8 +583,30 @@ sealed class GestureAction {
         override val payload = ""
     }
 
-    data object FreeWindowCurrentApp : GestureAction() {
+    data class FreeWindowCurrentApp(
+        /** 检测到已有小窗时：先把旧小窗恢复全屏，再把当前前台转小窗。 */
+        val swapExisting: Boolean = false,
+    ) : GestureAction() {
         override val type = GestureActionType.FREE_WINDOW_CURRENT_APP
+        override val payload = if (swapExisting) "1" else ""
+    }
+
+    /** 小米私有迷你小窗（Shizuku）。 */
+    data class XiaomiMiniWindow(
+        val position: XiaomiMiniWindowPosition = XiaomiMiniWindowPosition.RIGHT_TOP,
+    ) : GestureAction() {
+        override val type = GestureActionType.XIAOMI_MINI_WINDOW
+        override val payload = position.id.toString()
+    }
+
+    /** 组合动作里的固定等待。 */
+    data class Delay(val durationMs: Int = 1000) : GestureAction() {
+        override val type = GestureActionType.DELAY
+        override val payload = durationMs.coerceIn(0, 120_000).toString()
+    }
+
+    data object LongScreenshot : GestureAction() {
+        override val type = GestureActionType.LONG_SCREENSHOT
         override val payload = ""
     }
 
@@ -576,9 +629,11 @@ sealed class GestureAction {
         override val payload = ""
     }
 
-    data object AdjustBrightness : GestureAction() {
+    data class AdjustBrightness(
+        val curve: BrightnessCurve = BrightnessCurve.LINEAR,
+    ) : GestureAction() {
         override val type = GestureActionType.ADJUST_BRIGHTNESS
-        override val payload = ""
+        override val payload = curve.id.toString()
     }
 
     data object LaunchAssistant : GestureAction() {
@@ -885,6 +940,16 @@ sealed class GestureAction {
                     val length = part.substring(first + 1, second).toIntOrNull() ?: return@mapNotNull null
                     val body = part.substring(second + 1)
                     if (body.length != length) return@mapNotNull null
+                    // 旧版 DELAY(132) / XIAOMI_MINI_WINDOW(131) 与 COMPOSITE_REF / COMPOSITE
+                    // 共用过 id。纯数字正文只能来自这两个新动作，先按旧 id 兼容解析。
+                    if (typeId == 132) {
+                        body.toIntOrNull()?.let { return@mapNotNull Delay(it) }
+                    }
+                    if (typeId == 131) {
+                        body.toIntOrNull()?.let {
+                            return@mapNotNull XiaomiMiniWindow(XiaomiMiniWindowPosition.fromId(it))
+                        }
+                    }
                     val childType = GestureActionType.entries.firstOrNull { it.id == typeId }
                         ?: return@mapNotNull null
                     if (childType == GestureActionType.COMPOSITE) return@mapNotNull null
@@ -1561,7 +1626,7 @@ sealed class GestureAction {
                 AppCarouselSwitcher,
                 FingertipRing,
                 AdjustVolume,
-                AdjustBrightness,
+                AdjustBrightness(),
                 FloatingPointer,
                 // 浮条在持续触发下进入跟手选择态，松手落在哪个键上执行哪个导航键。
                 FloatNav,
@@ -1590,11 +1655,16 @@ sealed class GestureAction {
                 GestureActionType.RECENTS -> Recents
                 GestureActionType.CLOSE_CURRENT_APP -> CloseCurrentApp
                 GestureActionType.FORCE_STOP_CURRENT_APP -> ForceStopCurrentApp
-                GestureActionType.FREE_WINDOW_CURRENT_APP -> FreeWindowCurrentApp
+                GestureActionType.FREE_WINDOW_CURRENT_APP -> FreeWindowCurrentApp(payload == "1")
+                GestureActionType.XIAOMI_MINI_WINDOW ->
+                    XiaomiMiniWindow(XiaomiMiniWindowPosition.fromId(payload.toIntOrNull() ?: 2))
+                GestureActionType.DELAY -> Delay(payload.toIntOrNull() ?: 1000)
+                GestureActionType.LONG_SCREENSHOT -> LongScreenshot
                 GestureActionType.CLICK_PASSTHROUGH -> ClickPassthrough
                 GestureActionType.FLASHLIGHT -> Flashlight(ToggleMode.decode(payload))
                 GestureActionType.ADJUST_VOLUME -> AdjustVolume
-                GestureActionType.ADJUST_BRIGHTNESS -> AdjustBrightness
+                GestureActionType.ADJUST_BRIGHTNESS ->
+                    AdjustBrightness(BrightnessCurve.fromId(payload.toIntOrNull() ?: 0))
                 GestureActionType.LAUNCH_ASSISTANT -> LaunchAssistant
                 GestureActionType.VOICE_SEARCH -> VoiceSearch
                 GestureActionType.VOICE_ASSISTANT -> VoiceAssistant
@@ -1818,7 +1888,7 @@ fun GestureAction.preferredTriggerMode(trigger: GestureTriggerType): GestureTrig
                 trigger.supportsIndex -> GestureTriggerMode.CONTINUOUS
                 else -> null
             }
-        GestureAction.AdjustVolume, GestureAction.AdjustBrightness ->
+        GestureAction.AdjustVolume, is GestureAction.AdjustBrightness ->
             if (!trigger.isPressOrTap) GestureTriggerMode.ON_RELEASE else null
         GestureAction.AppCarouselSwitcher,
         GestureAction.FingertipRing,

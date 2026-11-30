@@ -655,6 +655,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setImageEditorDelayDeleteEnabled(enabled)
     }
 
+    fun setImageEditorGradientBackgroundEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setImageEditorGradientBackgroundEnabled(enabled)
+    }
+
     fun setFloatBallOcrFallbackEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setFloatBallOcrFallbackEnabled(enabled)
     }
@@ -811,6 +815,12 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallPickPanelStyle(style)
     }
 
+    fun setFloatBallPickSourceChipStyle(
+        style: com.slideindex.app.settings.PickResultSourceChipStyle,
+    ) = launchSettingsWrite {
+        settingsRepository.setFloatBallPickSourceChipStyle(style)
+    }
+
     fun setFloatBallPickPanelPlacement(
         placement: com.slideindex.app.settings.PickResultPanelPlacement,
     ) = launchSettingsWrite {
@@ -959,6 +969,30 @@ class ExtensionSettingsViewModel @Inject constructor(
 
     fun setDragDropFlowPosition(position: com.slideindex.app.settings.DragDropFlowPosition) = launchSettingsWrite {
         settingsRepository.setDragDropFlowPosition(position)
+    }
+
+    fun setDragDropFlowRingPlateStyle(
+        style: com.slideindex.app.settings.RingPlateStyle,
+    ) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingPlateStyle(style)
+    }
+
+    fun setDragDropFlowRingCount(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingCount(count)
+    }
+
+    fun setDragDropFlowShowLabels(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowShowLabels(enabled)
+    }
+
+    fun setDragDropFlowRingAnchorMode(
+        mode: com.slideindex.app.settings.RingAnchorMode,
+    ) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingAnchorMode(mode)
+    }
+
+    fun setDragDropFlowRingOffsetYDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingOffsetYDp(value)
     }
 
     fun setDragDropFlowHapticEnabled(enabled: Boolean) = launchSettingsWrite {

@@ -128,6 +128,7 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
             if (slot == hiddenSlot) continue
             val action = slots.getOrElse(slot) { GestureAction.None }
             val isEmpty = action is GestureAction.None
+            // 透明空槽只约束展示态；编辑态必须画出空位和加号，否则用户没地方添加动作。
             if (!editMode && isEmpty) continue
 
             val target = CornerRadialMenuGeometry.bubbleCenterForSlot(

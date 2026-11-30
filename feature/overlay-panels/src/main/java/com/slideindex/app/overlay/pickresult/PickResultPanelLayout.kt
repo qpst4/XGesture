@@ -396,6 +396,7 @@ fun PickResultAuxiliaryImageBlock(
     onImageIndexChange: (Int) -> Unit,
     onSectionExpandedChange: (Boolean) -> Unit,
     showImageSearchBar: Boolean = true,
+    showImageShareGrid: Boolean = false,
     imageToolbarPosition: com.slideindex.app.settings.PickResultImageToolbarPosition =
         com.slideindex.app.settings.PickResultImageToolbarPosition.LEFT,
     iconBarEnabled: Boolean = false,
@@ -415,6 +416,7 @@ fun PickResultAuxiliaryImageBlock(
         imageDisplaySize = panelImageDisplaySize,
         searchEngines = searchEngines,
         showImageSearchBar = showImageSearchBar,
+        showImageShareGrid = showImageShareGrid,
         imageToolbarPosition = imageToolbarPosition,
         iconBarEnabled = iconBarEnabled,
         iconBarOrder = iconBarOrder,
@@ -611,6 +613,9 @@ fun PickResultPanelTextSlot(
     showBackgroundOcrAction: Boolean,
     auxiliaryDragEnabled: Boolean,
     activeText: String,
+    /** 来源芯片外观；默认胶囊，旧调用方不改。 */
+    sourceChipStyle: com.slideindex.app.settings.PickResultSourceChipStyle =
+        com.slideindex.app.settings.PickResultSourceChipStyle.PILL,
     onTextModeChange: (PickResultTextMode) -> Unit,
     onTextChange: (String) -> Unit,
     onBackgroundOcr: () -> Unit,
@@ -704,6 +709,7 @@ fun PickResultPanelTextSlot(
                 showBackgroundOcrAction = showBackgroundOcrAction,
                 onBackgroundOcr = onBackgroundOcr,
                 onTextSourceChange = onTextSourceChange,
+                sourceChipStyle = sourceChipStyle,
                 pinActionBarOutside = true,
                 expandTextBlock = useExpandedLayout,
                 auxiliaryDragEnabled = auxiliaryDragEnabled,
@@ -1339,6 +1345,7 @@ fun PickResultCollapsePanelColumn(
             showBackgroundOcrAction = isShareImageOcr && ocrLoading,
             auxiliaryDragEnabled = auxiliaryDragEnabled,
             activeText = activeText,
+            sourceChipStyle = appSettings.floatBallPickSourceChipStyle,
             onTextModeChange = onTextModeChange,
             onTextChange = onTextChange,
             onBackgroundOcr = onBackgroundOcr,
@@ -1406,6 +1413,8 @@ fun PickResultCollapsePanelColumn(
             onImageIndexChange = onImageIndexChange,
             onSectionExpandedChange = onImageSectionExpandedChange,
             showImageSearchBar = true,
+            showImageShareGrid = appSettings.floatBallPickPanelStyle ==
+                com.slideindex.app.settings.PickResultPanelStyle.TAB_PAGED,
             imageToolbarPosition = appSettings.floatBallPickImageToolbarPosition,
             iconBarEnabled = appSettings.floatBallPickIconBarEnabled,
             iconBarOrder = appSettings.floatBallPickImageBarOrder,

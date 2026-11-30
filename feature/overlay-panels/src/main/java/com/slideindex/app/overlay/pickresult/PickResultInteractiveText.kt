@@ -134,6 +134,9 @@ fun PickResultInteractiveTextSection(
     onBackgroundOcr: () -> Unit = {},
     onTextSourceChange: (PickResultTextSource) -> Unit = {},
     showSourceChips: Boolean = true,
+    /** 来源芯片外观：胶囊（默认）/ 极简（去底板与选中填充）。 */
+    sourceChipStyle: com.slideindex.app.settings.PickResultSourceChipStyle =
+        com.slideindex.app.settings.PickResultSourceChipStyle.PILL,
     a11yAvailable: Boolean = true,
     barcodeResults: List<BarcodeScanResult> = emptyList(),
     showingTranslation: Boolean = false,
@@ -662,6 +665,7 @@ fun PickResultInteractiveTextSection(
                         a11yAvailable = a11yAvailable,
                         barcodeResults = barcodeResults,
                         showSourceChips = showSourceChips,
+                        sourceChipStyle = sourceChipStyle,
                         showEditingToolbar = showEditingToolbar,
                         sectionTitle = sectionTitle,
                         onSourceChange = onTextSourceChange,
@@ -736,6 +740,7 @@ fun PickResultInteractiveTextSection(
                         a11yAvailable = a11yAvailable,
                         barcodeResults = barcodeResults,
                         showSourceChips = showSourceChips,
+                        sourceChipStyle = sourceChipStyle,
                         showEditingToolbar = showEditingToolbar,
                         sectionTitle = sectionTitle,
                         onSourceChange = onTextSourceChange,
@@ -950,6 +955,9 @@ fun PickResultTextToolbar(
     a11yAvailable: Boolean = true,
     barcodeResults: List<BarcodeScanResult> = emptyList(),
     showSourceChips: Boolean = true,
+    /** 来源芯片外观：PILL = 胶囊底 + 选中铺主色；PLAIN = 去底板、选中只换色。 */
+    sourceChipStyle: com.slideindex.app.settings.PickResultSourceChipStyle =
+        com.slideindex.app.settings.PickResultSourceChipStyle.PILL,
     showEditingToolbar: Boolean = true,
     sectionTitle: String? = null,
     onSourceChange: (PickResultTextSource) -> Unit,
@@ -994,12 +1002,20 @@ fun PickResultTextToolbar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else if (hasVisibleSources) {
+            val sourceRowChrome = if (sourceChipStyle ==
+                com.slideindex.app.settings.PickResultSourceChipStyle.PILL
+            ) {
+                Modifier
+                    .background(color = microBg, shape = RoundedCornerShape(18.dp))
+                    .border(0.5.dp, microBorder, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 4.dp)
+            } else {
+                Modifier.padding(horizontal = 4.dp)
+            }
             Row(
                 modifier = Modifier
                     .height(36.dp)
-                    .background(color = microBg, shape = RoundedCornerShape(18.dp))
-                    .border(0.5.dp, microBorder, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 4.dp),
+                    .then(sourceRowChrome),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -1010,6 +1026,8 @@ fun PickResultTextToolbar(
                         // 以前写死 true：单颗来源时这颗不会出现所以看不出来，常驻后必须跟随可用性置灰。
                         enabled = a11yAvailable,
                         compact = true,
+                        plain = sourceChipStyle ==
+                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
                         onClick = { onSourceChange(PickResultTextSource.A11Y) },
                     )
                 }
@@ -1019,6 +1037,8 @@ fun PickResultTextToolbar(
                         selected = activeSource == PickResultTextSource.OCR,
                         enabled = ocrAvailable || ocrLoading,
                         compact = true,
+                        plain = sourceChipStyle ==
+                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
                         onClick = {
                             if (ocrAvailable || ocrLoading) onSourceChange(PickResultTextSource.OCR)
                         },
@@ -1030,6 +1050,8 @@ fun PickResultTextToolbar(
                         selected = activeSource == PickResultTextSource.BARCODE,
                         enabled = true,
                         compact = true,
+                        plain = sourceChipStyle ==
+                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
                         onClick = { onSourceChange(PickResultTextSource.BARCODE) },
                     )
                 }
@@ -1094,22 +1116,29 @@ private fun PickResultSourceChip(
     selected: Boolean,
     enabled: Boolean = true,
     compact: Boolean = false,
+    /** 极简：不铺胶囊底，选中态只换文字颜色/字重。 */
+    plain: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val background = when {
         !enabled -> androidx.compose.ui.graphics.Color.Transparent
+        plain -> androidx.compose.ui.graphics.Color.Transparent
         selected -> colors.primary
         else -> androidx.compose.ui.graphics.Color.Transparent
     }
     val contentColor = when {
         !enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
-        selected -> colors.onPrimary
+        selected -> if (plain) colors.primary else colors.onPrimary
         else -> colors.onSurfaceVariant
     }
     val chipStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 13.sp,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+        fontWeight = if (plain && selected) {
+            androidx.compose.ui.text.font.FontWeight.SemiBold
+        } else {
+            androidx.compose.ui.text.font.FontWeight.Medium
+        },
     )
     val shape = RoundedCornerShape(14.dp)
     val chipModifier = Modifier

@@ -66,6 +66,7 @@ fun MessageReminderSettingsScreen(
     onEnabledChange: (Boolean) -> Unit,
     onInterceptNotificationsChange: (Boolean) -> Unit,
     onOpenLastMessageOnUnlockChange: (Boolean) -> Unit,
+    onSmallWindowAnchorFromSourceChange: (Boolean) -> Unit = {},
     onOpenLastMessageOnUnlockRules: () -> Unit,
     onReturnChipEnabledChange: (Boolean) -> Unit,
     onReturnChipAutoDismissSecondsChange: (Int) -> Unit,
@@ -209,6 +210,18 @@ fun MessageReminderSettingsScreen(
                             enabled = controlsEnabled,
                             onCheckedChange = onOpenLastMessageOnUnlockChange,
                             onNavigate = onOpenLastMessageOnUnlockRules,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("small-window-anchor") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.message_small_window_anchor_from_source),
+                            subtitle = stringResource(R.string.message_small_window_anchor_from_source_desc),
+                            icon = { label -> SymbolsIcon("OpenInNew", contentDescription = label) },
+                            checked = settings.smallWindowAnchorFromSource,
+                            enabled = controlsEnabled,
+                            onCheckedChange = onSmallWindowAnchorFromSourceChange,
                         )
                     },
                 )

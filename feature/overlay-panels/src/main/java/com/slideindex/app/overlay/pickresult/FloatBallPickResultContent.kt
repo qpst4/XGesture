@@ -9,7 +9,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -58,7 +64,7 @@ import com.slideindex.app.overlay.overlayContainerHeightDp
 import com.slideindex.app.overlay.overlayContainerWidthDp
 import com.slideindex.app.overlay.overlayIsLandscape
 import com.slideindex.app.overlay.rememberOverlayImeBottomHeight
-import com.slideindex.app.overlay.pickresult.detectPickResultDismissOutsidePanelTap
+import kotlin.math.roundToInt
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineStore
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
@@ -435,6 +441,8 @@ fun FloatBallPickResultContent(
     }
 
     val overlayImeBottom = rememberOverlayImeBottomHeight()
+    val overlayStatusTopPx = WindowInsets.statusBars.getTop(density)
+    val overlayImeBottomPx = with(density) { overlayImeBottom.toPx() }
     val hasAuxiliaryCollapse = showImageSection || hasSearchGrid
     // 高度上限按「整屏可用高度」算，键盘让位交给下游各自让一次：
     // 居中落位由本函数外层的 `padding(bottom = ime)` 让，贴底落位由 PickResultPanelLayout 内层让。
@@ -528,6 +536,8 @@ fun FloatBallPickResultContent(
     }
 
     var panelBoundsInRoot by remember { mutableStateOf(ComposeRect.Zero) }
+    var containerHeightPx by remember { mutableIntStateOf(0) }
+    var panelHeightPx by remember { mutableIntStateOf(0) }
     var translateTargetMenuVisible by remember { mutableStateOf(false) }
     val panelBoundsState = rememberUpdatedState(panelBoundsInRoot)
 
@@ -536,6 +546,7 @@ fun FloatBallPickResultContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .onSizeChanged { containerHeightPx = it.height }
                 .pointerInput(imageViewerVisible) {
                     // 查看器盖住整屏时不能再认「点面板外 = 关面板」，否则点一下图就把面板关了。
                     if (!imageViewerVisible) {
@@ -550,6 +561,7 @@ fun FloatBallPickResultContent(
             Box(
                 modifier = Modifier
                     .overlayPickPanelWidth(appSettings.floatBallPickPanelPlacement)
+                    .onSizeChanged { panelHeightPx = it.height }
                     .then(
                         when {
                             // 居中样式：把居中山区域抬到输入法之上，避免被键盘遮住。

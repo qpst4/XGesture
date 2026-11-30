@@ -1,7 +1,22 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -17,16 +32,27 @@ import com.slideindex.app.settings.CornerSlotSubMenuConfig
 import com.slideindex.app.ui.gesturepicker.launchShortcutDisplayLabel
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.miuix.miuixGroupedCardItem
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Delete
+
+private data class CornerSubMenuItem(
+    val id: Int,
+    val action: GestureAction,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -41,6 +67,7 @@ fun CornerGestureSlotSettingsScreen(
     onPickMainAction: () -> Unit,
     onSubMenuEnabledChange: (Boolean) -> Unit,
     onRemoveSubMenuItem: (Int) -> Unit,
+    onReorderSubMenuItems: (List<GestureAction>) -> Unit,
     onAddSubMenuAction: () -> Unit,
     onImportFromApp: () -> Unit,
     canImportFromHost: Boolean
@@ -57,8 +84,33 @@ fun CornerGestureSlotSettingsScreen(
     val subMenuImportDesc = stringResource(R.string.corner_gesture_slot_submenu_import_desc)
     val subMenuRemoveItem = stringResource(R.string.corner_gesture_slot_submenu_remove_item)
     val mainActionLabel = gestureActionLabel(currentAction, appSettings)
+    val listState = rememberLazyListState()
+    var localItems by remember {
+        mutableStateOf(subMenuConfig.items.mapIndexed { index, action ->
+            CornerSubMenuItem(index, action)
+        })
+    }
+    LaunchedEffect(subMenuConfig.items) {
+        if (subMenuConfig.items != localItems.map { it.action }) {
+            localItems = subMenuConfig.items.mapIndexed { index, action ->
+                CornerSubMenuItem(index, action)
+            }
+        }
+    }
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromId = (from.key as? String)?.removePrefix("corner-submenu-")?.toIntOrNull()
+        val toId = (to.key as? String)?.removePrefix("corner-submenu-")?.toIntOrNull()
+        val fromIndex = localItems.indexOfFirst { it.id == fromId }
+        val toIndex = localItems.indexOfFirst { it.id == toId }
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            localItems = localItems.toMutableList().apply {
+                add(toIndex, removeAt(fromIndex))
+            }
+        }
+    }
 
-    SettingsScreenScaffold(
+    com.slideindex.app.ui.settings.components.SettingsScreenScaffold(
+        listState = listState,
         title = slotTitle,
         pageHint = stringResource(R.string.corner_gesture_slots_entry_desc),
         onBack = onBack,
@@ -67,6 +119,7 @@ fun CornerGestureSlotSettingsScreen(
                 Icon(
                     imageVector = MiuixIcons.Medium.Ok,
                     contentDescription = stringResource(R.string.fv_ring_launcher_done),
+                    tint = MiuixTheme.colorScheme.primary,
                 )
             }
         },
@@ -122,50 +175,59 @@ fun CornerGestureSlotSettingsScreen(
         )
 
         if (subMenuConfig.enabled) {
-            subMenuConfig.items.forEachIndexed { index, action ->
-                groupedCardItems(
-                    keyPrefix = "corner-slot-submenu-item-$index",
-                    items = buildList {
-                        add(
-                            settingsCardScopeItem("item") {
-                                SettingNavigationRow(
-                                    icon = { label ->
-                                        if (action is GestureAction.LaunchShortcut) {
-                                            Md3PickerLaunchShortcutLeading(
-                                                action = action,
-                                                activityShortcuts = appSettings.activityShortcuts
-                                            )
-                                        } else {
-                                            GestureSlotActionIcon(
-                                                action = action,
-                                                settings = appSettings,
-                                                contentDescription = label,
-                                            )
-                                        }
+            localItems.forEachIndexed { index, entry ->
+                val itemKey = "corner-submenu-${entry.id}"
+                item(key = itemKey) {
+                    ReorderableItem(state = reorderState, key = itemKey) { _ ->
+                        val haptic = LocalHapticFeedback.current
+                        BasicComponent(
+                            modifier = Modifier
+                                .miuixGroupedCardItem(index, localItems.size)
+                                .longPressDraggableHandle(
+                                    onDragStarted = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     },
-                                    title = if (action is GestureAction.LaunchShortcut) {
-                                        launchShortcutDisplayLabel(action).ifBlank {
-                                            gestureActionLabel(action, appSettings)
-                                        }
-                                    } else {
-                                        gestureActionLabel(action, appSettings)
+                                    onDragStopped = {
+                                        onReorderSubMenuItems(localItems.map { it.action })
                                     },
-                                    subtitle = "",
-                                    onClick = {},
-                                    trailingContent = {
-                                        IconButton(onClick = { onRemoveSubMenuItem(index) }) {
-                                            Icon(
-                                                imageVector = MiuixIcons.Glass.Delete,
-                                                contentDescription = subMenuRemoveItem,
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-                                )
-                            }
+                                ),
+                            title = if (entry.action is GestureAction.LaunchShortcut) {
+                                launchShortcutDisplayLabel(entry.action).ifBlank {
+                                    gestureActionLabel(entry.action, appSettings)
+                                }
+                            } else {
+                                gestureActionLabel(entry.action, appSettings)
+                            },
+                            summary = "",
+                            startAction = {
+                                if (entry.action is GestureAction.LaunchShortcut) {
+                                    Md3PickerLaunchShortcutLeading(
+                                        action = entry.action,
+                                        activityShortcuts = appSettings.activityShortcuts
+                                    )
+                                } else {
+                                    GestureSlotActionIcon(
+                                        action = entry.action,
+                                        settings = appSettings,
+                                        contentDescription = "",
+                                    )
+                                }
+                            },
+                            endActions = {
+                                IconButton(onClick = { onRemoveSubMenuItem(index) }) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Glass.Delete,
+                                        contentDescription = subMenuRemoveItem,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            },
                         )
                     }
-                )
+                }
+            }
+            LazySettingsItem(key = "corner-submenu-gap") {
+                Spacer(modifier = Modifier.height(12.dp))
             }
             groupedCardItems(
                 keyPrefix = "corner-slot-submenu-add",

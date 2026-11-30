@@ -125,6 +125,8 @@ data class AppSettings(
     /** 单击图片执行的动作（[PickImageTapAction.id]）。 */
     val pickImageTapActionId: String = PickImageTapAction.VIEW.id,
     val imageEditorDelayDeleteEnabled: Boolean = false,
+    /** 图片编辑器背景：true = 随图渐变，false = 原棋盘格。 */
+    val imageEditorGradientBackgroundEnabled: Boolean = false,
     val searchPanel: SearchPanelSettings = SearchPanelSettings(),
     val overlayBlur: OverlayBlurSettings = OverlayBlurSettings(),
     val dragDropFlow: DragDropFlowSettings = DragDropFlowSettings(),
@@ -163,6 +165,7 @@ data class AppSettings(
     val freeWindowLeftFraction get() = freeWindow.freeWindowLeftFraction
     val freeWindowTopFraction get() = freeWindow.freeWindowTopFraction
     val freeWindowFollowTriggerSide get() = freeWindow.freeWindowFollowTriggerSide
+    val freeWindowSwapExisting get() = freeWindow.freeWindowSwapExisting
     val freeWindowLandWidthFraction get() = freeWindow.freeWindowLandWidthFraction
     val freeWindowLandHeightFraction get() = freeWindow.freeWindowLandHeightFraction
     val freeWindowLandLeftFraction get() = freeWindow.freeWindowLandLeftFraction
@@ -386,6 +389,7 @@ data class AppSettings(
     val floatBallPickBottomTransitionFraction get() = floatBall.floatBallPickBottomTransitionFraction
     val floatBallPickTextFirstPanel get() = floatBall.floatBallPickTextFirstPanel
     val floatBallPickPanelStyle get() = floatBall.floatBallPickPanelStyle
+    val floatBallPickSourceChipStyle get() = floatBall.floatBallPickSourceChipStyle
     val floatBallPickPanelPlacement get() = floatBall.floatBallPickPanelPlacement
     val floatBallPickPanelCustomBottomInsetDp get() = floatBall.floatBallPickPanelCustomBottomInsetDp
     val floatBallPickSearchGridDefaultState get() = floatBall.floatBallPickSearchGridDefaultState
@@ -478,7 +482,9 @@ data class AppSettings(
     val stashPanelBackgroundBlurRadiusDp get() = clipboard.stashPanelBackgroundBlurRadiusDp
     val stashPanelHandleOpenTab get() = clipboard.stashPanelHandleOpenTab
     val stashPanelWidthMode get() = clipboard.stashPanelWidthMode
+    val stashPanelHeightMode get() = clipboard.stashPanelHeightMode
     val stashPanelCustomWidthFraction get() = clipboard.stashPanelCustomWidthFraction
+    val stashPanelCustomHeightFraction get() = clipboard.stashPanelCustomHeightFraction
 
     val searchEngines get() = searchPanel.searchEngines
     val searchEngineGridColumns get() = searchPanel.searchEngineGridColumns
@@ -501,6 +507,7 @@ data class AppSettings(
     val searchPanelFileFolderWhitelist get() = searchPanel.searchPanelFileFolderWhitelist
     val searchPanelFileFolderBlacklist get() = searchPanel.searchPanelFileFolderBlacklist
     val searchPanelBarPosition get() = searchPanel.searchPanelBarPosition
+    val searchPanelFollowTriggerSide get() = searchPanel.searchPanelFollowTriggerSide
     val searchPanelListOrder get() = searchPanel.searchPanelListOrder
     val searchPanelAppDisplayStyle get() = searchPanel.searchPanelAppDisplayStyle
     val searchPanelCalculatorEnabled get() = searchPanel.searchPanelCalculatorEnabled
@@ -538,6 +545,11 @@ data class AppSettings(
     val dragDropFlowEnabled get() = dragDropFlow.dragDropFlowEnabled
     val dragDropFlowPositionId get() = dragDropFlow.dragDropFlowPositionId
     val dragDropFlowPosition: DragDropFlowPosition get() = DragDropFlowPosition.fromId(dragDropFlow.dragDropFlowPositionId)
+    val dragDropFlowRingPlateStyle get() = dragDropFlow.dragDropFlowRingPlateStyle
+    val dragDropFlowRingCount get() = dragDropFlow.dragDropFlowRingCount
+    val dragDropFlowShowLabels get() = dragDropFlow.dragDropFlowShowLabels
+    val dragDropFlowRingAnchorMode get() = dragDropFlow.dragDropFlowRingAnchorMode
+    val dragDropFlowRingOffsetYDp get() = dragDropFlow.dragDropFlowRingOffsetYDp
     val dragDropFlowHapticEnabled get() = dragDropFlow.dragDropFlowHapticEnabled
     val dragDropFlowActionsInline get() = dragDropFlow.dragDropFlowActionsInline
     val dragDropFlowGlobalPressEnabled get() = dragDropFlow.dragDropFlowGlobalPressEnabled

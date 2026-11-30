@@ -30,10 +30,12 @@ object SmartScreenshotOverlay {
     fun show(
         context: Context,
         screenshot: Bitmap,
-        freeSelection: Boolean = true
+        freeSelection: Boolean = true,
+        /** 长截图：进入后直接选中整张长图。 */
+        selectAll: Boolean = false,
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(context, screenshot, freeSelection) }
+            mainHandler.post { show(context, screenshot, freeSelection, selectAll) }
             return
         }
 
@@ -45,6 +47,7 @@ object SmartScreenshotOverlay {
         val hostContext = overlayHostContext() ?: context.applicationContext
         val minSelectionPx = (48 * hostContext.resources.displayMetrics.density).toInt()
         state.show(screenshot, minSelectionPx, freeSelection)
+        if (selectAll) state.selectFullImage()
 
         val host = dialogHost ?: OverlayComposeDialogHost(
             context = hostContext,

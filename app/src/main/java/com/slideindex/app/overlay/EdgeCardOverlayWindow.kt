@@ -911,6 +911,18 @@ object EdgeCardOverlayWindow {
     }
 
     private fun dispatch(entry: EdgeCardEntry, action: MessageAction) {
+        val settings = entry.plan.settings
+        if (action == MessageAction.ReadInSmallWindow && settings.smallWindowAnchorFromSource) {
+            val side = when (settings.edgeCardHorizontalEdge) {
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Right ->
+                    PanelSide.RIGHT
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Left ->
+                    PanelSide.LEFT
+            }
+            val rawY = settings.edgeCardYFraction *
+                (appContext?.resources?.displayMetrics?.heightPixels ?: 0)
+            com.slideindex.app.util.FreeWindowTriggerAnchor.record(side = side, rawY = rawY)
+        }
         val callback = entry.actionCallback
         mainHandler.post { removeEntry(entry, notifyDismiss = false) }
         callback?.invoke(action)

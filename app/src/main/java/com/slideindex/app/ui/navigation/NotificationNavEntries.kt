@@ -147,6 +147,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             onEnabledChange = viewModel::setMessageReminderEnabled,
             onInterceptNotificationsChange = viewModel::setMessageInterceptNotifications,
             onOpenLastMessageOnUnlockChange = viewModel::setMessageOpenLastOnUnlock,
+            onSmallWindowAnchorFromSourceChange = viewModel::setMessageSmallWindowAnchorFromSource,
             onOpenLastMessageOnUnlockRules = {
                 ctx.navigate(AppNavKey.MessageReminderUnlockRules)
             },
@@ -263,6 +264,9 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             onDanmakuMaxLinesChange = viewModel::setMessageDanmakuMaxLines,
             onSideMaxCountChange = viewModel::setMessageSideMaxCount,
             onSideMaxLinesChange = viewModel::setMessageSideMaxLines,
+            onSideTapToExpandChange = viewModel::setMessageSideTapToExpand,
+            onSideMarqueeChange = viewModel::setMessageSideMarquee,
+            onSmallWindowAnchorFromSourceChange = viewModel::setMessageSmallWindowAnchorFromSource,
             onFloatIconSizeDpChange = viewModel::setMessageFloatIconSizeDp,
             onFloatIconAutoDismissSecondsChange = viewModel::setMessageFloatIconAutoDismissSeconds,
             onFloatIconKeepAfterUnlockChange = viewModel::setMessageKeepFloatIconAfterUnlock,

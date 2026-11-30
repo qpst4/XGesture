@@ -3,6 +3,8 @@ package com.slideindex.app.shizuku
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.content.Intent
+import android.content.res.Resources
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Process
@@ -272,6 +274,40 @@ internal object SystemRecentsAccess {
         }
         Log.w(TAG, "switchToTask($taskId) failed")
         return false
+    }
+
+    /** 把一个小窗任务恢复全屏（互换流程用）。成功以系统返回码为准。 */
+    fun moveTaskToFullscreen(taskId: Int): Boolean {
+        if (taskId <= 0) return false
+        val atm = primaryTaskManager() ?: return false
+        val options = ActivityOptions.makeBasic()
+        runCatching {
+            val method = options.javaClass.getMethod(
+                "setLaunchWindowingMode",
+                Int::class.javaPrimitiveType,
+            )
+            method.invoke(options, 1)
+        }
+        val result = runCatching {
+            SystemReflect.invoke(atm, "startActivityFromRecents", taskId, options.toBundle()) as? Number
+        }.getOrNull()?.toInt()
+        if (result != null && result in START_SUCCESS..START_DELIVERED_TO_TOP) {
+            Log.i(TAG, "moveTaskToFullscreen($taskId) via startActivityFromRecents")
+            return true
+        }
+        val metrics = Resources.getSystem().displayMetrics
+        val resized = runCatching {
+            SystemReflect.invoke(
+                atm,
+                "resizeTask",
+                taskId,
+                Rect(0, 0, metrics.widthPixels, metrics.heightPixels),
+                0,
+            )
+            true
+        }.getOrDefault(false)
+        Log.i(TAG, "moveTaskToFullscreen($taskId) via resizeTask -> $resized")
+        return resized
     }
 
     fun removeTask(taskId: Int): Boolean {

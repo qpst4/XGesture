@@ -1237,6 +1237,7 @@ fun HistoryPanelScreen(
             }
         }
         val maxWidthPx = with(density) { maxWidth.toPx() }
+        val panelHeight = maxHeight * LocalStashPanelHeightFraction.current
         // 面板宽度 = 窗口宽 × 当前动态比例（封顶 PANEL_WIDTH_MAX）。
         val panelWidth = minOf(maxWidth * dynamicFraction, PANEL_WIDTH_MAX)
         val panelWidthPx = with(density) { panelWidth.toPx() }
@@ -1287,7 +1288,7 @@ fun HistoryPanelScreen(
 
         Box(
             modifier = Modifier
-                .fillMaxHeight()
+                .height(panelHeight)
                 .width(panelWidth)
                 // ⚠️ 位移/透明度必须放在 background/border **之前**：`graphicsLayer` 只包住它之后的绘制，
                 // 放在后面面板底色会留在最终位置不动，只有内容跟着手指跑（踩过）。

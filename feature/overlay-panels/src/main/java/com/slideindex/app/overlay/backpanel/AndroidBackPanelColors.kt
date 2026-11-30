@@ -27,8 +27,10 @@ internal object AndroidBackPanelColors {
             }
         }
         return Paints(
-            background = scheme.secondaryContainer.toArgb(),
-            arrow = scheme.onSecondaryContainer.toArgb(),
+            // 系统箭头必须跟 app 主题强调色同族；secondaryContainer 来自 seed 派生色，
+            // 没有经过 Miuix 主题重映射，会稳定偏色。
+            background = scheme.primaryContainer.toArgb(),
+            arrow = scheme.onPrimaryContainer.toArgb(),
         )
     }
 }

@@ -60,4 +60,49 @@ object RingFlowGeometry {
         val normalized = ((degrees % 360f) + 360f) % 360f
         return (normalized / step).roundToInt() % count
     }
+
+    /**
+     * 多圈命中：每个环有独立的项数和半径；先取径向最近的一圈，再按该圈的角度取项。
+     * [bandHalfPx] 是允许偏离环半径的最大距离（约等于一圈底板半高）。
+     */
+    fun targetIndexAt(
+        x: Float,
+        y: Float,
+        centerX: Float,
+        centerY: Float,
+        ringItemCounts: List<Int>,
+        ringRadiiPx: List<Float>,
+        bandHalfPx: Float,
+    ): Int? {
+        if (ringItemCounts.isEmpty() || ringItemCounts.size != ringRadiiPx.size) return null
+        val dx = x - centerX
+        val dy = y - centerY
+        val distance = hypot(dx, dy)
+        var bestRing = -1
+        var bestDelta = Float.MAX_VALUE
+        ringRadiiPx.forEachIndexed { index, radius ->
+            val delta = kotlin.math.abs(distance - radius)
+            if (delta < bestDelta) {
+                bestDelta = delta
+                bestRing = index
+            }
+        }
+        if (bestRing < 0 || bestDelta > bandHalfPx) return null
+        val count = ringItemCounts[bestRing]
+        if (count <= 0) return null
+        val step = 360f / count
+        val degrees = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f
+        val normalized = ((degrees % 360f) + 360f) % 360f
+        val local = (normalized / step).roundToInt() % count
+        return ringItemCounts.take(bestRing).sum() + local
+    }
+
+    /** 前 [ringCount] 圈里的项数分布；每圈尽量平均，最后一圈可能更少。 */
+    fun ringItemCounts(total: Int, ringCount: Int): List<Int> {
+        if (total <= 0) return emptyList()
+        val rings = ringCount.coerceIn(1, 3).coerceAtMost(total)
+        val base = total / rings
+        val extra = total % rings
+        return List(rings) { index -> base + if (index < extra) 1 else 0 }
+    }
 }

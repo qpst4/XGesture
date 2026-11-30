@@ -20,6 +20,7 @@ import com.slideindex.app.overlay.LayoutPreviewContent
 import com.slideindex.app.overlay.LayoutPreviewFocus
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.gesture.GestureAngles
+import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.util.HapticHelper
 import com.slideindex.app.util.KeepAliveHelper
@@ -83,6 +84,19 @@ class MainNavContext(
     /** 动作中心 → 配置页的临时返回目标；配置页自己的 onBack 仍然返回 ActionDetail。 */
     private var actionConfigReturnKey: AppNavKey? = null
     private var actionConfigRouteKey: AppNavKey? = null
+
+    /** 组合动作编辑页与“选择操作类型”页之间的单次选择结果，避免把页面结果塞进对话框。 */
+    private var pendingCompositeAction: GestureAction? = null
+
+    fun setPendingCompositeAction(action: GestureAction) {
+        pendingCompositeAction = action
+    }
+
+    fun consumePendingCompositeAction(): GestureAction? {
+        val action = pendingCompositeAction
+        pendingCompositeAction = null
+        return action
+    }
 
     /** 推迟一帧再入栈，避免 Hub 行在 Miuix 按压高亮绘制前就被 Nav 转场卸掉。 */
     fun navigate(key: AppNavKey) {

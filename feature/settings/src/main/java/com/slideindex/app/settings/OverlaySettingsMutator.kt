@@ -121,6 +121,10 @@ class OverlaySettingsMutator @Inject constructor(
     suspend fun setFreeWindowFollowTriggerSide(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.FREE_WINDOW_FOLLOW_TRIGGER] = enabled
     }
+
+    suspend fun setFreeWindowSwapExisting(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FREE_WINDOW_SWAP_EXISTING] = enabled
+    }
     suspend fun setFreeWindowLayout(
         portrait: FreeWindowLayoutFractions,
         landscape: FreeWindowLayoutFractions,
@@ -1179,6 +1183,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_STYLE] = style.storageKey
     }
 
+    suspend fun setFloatBallPickSourceChipStyle(style: PickResultSourceChipStyle) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_PICK_SOURCE_CHIP_STYLE] = style.storageKey
+    }
+
     suspend fun setFloatBallPickPanelPlacement(placement: PickResultPanelPlacement) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_PLACEMENT] = placement.storageKey
     }
@@ -1770,6 +1778,22 @@ class OverlaySettingsMutator @Inject constructor(
         }
     }
 
+    /** 收纳面板高度档位；切档时清掉自定义比例。 */
+    suspend fun setStashPanelHeightMode(mode: StashPanelHeightMode) = editor.edit {
+        it[SettingsPreferenceKeys.STASH_PANEL_HEIGHT_MODE] = mode.name
+        it.remove(SettingsPreferenceKeys.STASH_PANEL_CUSTOM_HEIGHT_FRACTION)
+    }
+
+    /** 收纳面板自定义高度比例（0.4..1.0）。 */
+    suspend fun setStashPanelCustomHeightFraction(fraction: Float?) = editor.edit {
+        if (fraction == null) {
+            it.remove(SettingsPreferenceKeys.STASH_PANEL_CUSTOM_HEIGHT_FRACTION)
+        } else {
+            it[SettingsPreferenceKeys.STASH_PANEL_CUSTOM_HEIGHT_FRACTION] =
+                fraction.coerceIn(0.4f, 1.0f)
+        }
+    }
+
     suspend fun setDefaultImageViewerPackage(packageName: String?) = editor.edit {
         if (packageName == null) {
             it.remove(SettingsPreferenceKeys.DEFAULT_IMAGE_VIEWER_PACKAGE)
@@ -1784,6 +1808,10 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setImageEditorDelayDeleteEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.IMAGE_EDITOR_DELAY_DELETE_ENABLED] = enabled
+    }
+
+    suspend fun setImageEditorGradientBackgroundEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.IMAGE_EDITOR_GRADIENT_BACKGROUND_ENABLED] = enabled
     }
 
     suspend fun setLauncherShortcutMenuOrder(ids: List<String>) = editor.edit {
@@ -1886,6 +1914,10 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setSearchPanelBarPosition(position: SearchPanelBarPosition) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_BAR_POSITION] = position.name
+    }
+
+    suspend fun setSearchPanelFollowTriggerSide(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_FOLLOW_TRIGGER_SIDE] = enabled
     }
 
     suspend fun setSearchPanelListOrder(order: SearchPanelListOrder) = editor.edit {
@@ -2088,6 +2120,16 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.CORNER_GESTURE_SLOT_HAPTIC] = enabled
     }
 
+    suspend fun setCornerGestureOffsetXDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.CORNER_GESTURE_OFFSET_X_DP] =
+            CornerGestureSettings.clampCornerOffsetDp(value)
+    }
+
+    suspend fun setCornerGestureOffsetYDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.CORNER_GESTURE_OFFSET_Y_DP] =
+            CornerGestureSettings.clampCornerOffsetDp(value)
+    }
+
     suspend fun setCornerGestureShowSelectedName(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.CORNER_GESTURE_SHOW_SELECTED_NAME] = enabled
     }
@@ -2133,6 +2175,11 @@ class OverlaySettingsMutator @Inject constructor(
         prefs[SettingsPreferenceKeys.CORNER_GESTURE_UNIFIED_SLOTS] = enabled
     }
 
+    suspend fun setCornerGestureEmptySlotBehavior(behavior: CornerEmptySlotBehavior) =
+        editor.edit {
+            it[SettingsPreferenceKeys.CORNER_GESTURE_EMPTY_SLOT_BEHAVIOR] = behavior.storageKey
+        }
+
     suspend fun setCornerGestureInnerZoneAction(action: GestureAction) = editor.edit {
         val sanitized = CornerInnerZoneActionCodec.sanitize(action)
         it[SettingsPreferenceKeys.CORNER_GESTURE_INNER_ZONE_ACTION_PAYLOAD] =
@@ -2156,6 +2203,31 @@ class OverlaySettingsMutator @Inject constructor(
             }
         } else {
             prefs[SettingsPreferenceKeys.CORNER_GESTURE_RIGHT_SLOTS] = encoded
+        }
+    }
+
+    /**
+     * 槽位换位时主槽位与二级菜单必须在同一个事务里写：
+     * 分两次写会让轮盘先画出“槽位已换、菜单还留在原位”的中间态。
+     */
+    suspend fun setCornerGestureSlotsAndSubMenus(
+        isLeft: Boolean,
+        actions: List<GestureAction>,
+        subMenus: List<CornerSlotSubMenuConfig>,
+    ) = editor.edit { prefs ->
+        if (actions.isEmpty() || actions.size > CornerRadialMenuCodec.MAX_SLOT_COUNT) return@edit
+        val encodedSlots = CornerRadialMenuCodec.encode(actions)
+        val encodedMenus = CornerSlotSubMenuCodec.encode(subMenus)
+        if (isLeft) {
+            prefs[SettingsPreferenceKeys.CORNER_GESTURE_LEFT_SLOTS] = encodedSlots
+            prefs[SettingsPreferenceKeys.CORNER_GESTURE_LEFT_SLOT_SUB_MENUS] = encodedMenus
+            if (prefs[SettingsPreferenceKeys.CORNER_GESTURE_UNIFIED_SLOTS] ?: true) {
+                prefs[SettingsPreferenceKeys.CORNER_GESTURE_RIGHT_SLOTS] = encodedSlots
+                prefs[SettingsPreferenceKeys.CORNER_GESTURE_RIGHT_SLOT_SUB_MENUS] = encodedMenus
+            }
+        } else {
+            prefs[SettingsPreferenceKeys.CORNER_GESTURE_RIGHT_SLOTS] = encodedSlots
+            prefs[SettingsPreferenceKeys.CORNER_GESTURE_RIGHT_SLOT_SUB_MENUS] = encodedMenus
         }
     }
     suspend fun setCornerGestureRightSlotAction(index: Int, action: GestureAction) = editor.edit { prefs ->
@@ -2301,6 +2373,26 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setDragDropFlowPosition(position: DragDropFlowPosition) = editor.edit {
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_POSITION] = position.id
+    }
+
+    suspend fun setDragDropFlowRingPlateStyle(style: RingPlateStyle) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_PLATE_STYLE] = style.storageKey
+    }
+
+    suspend fun setDragDropFlowRingCount(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] = count.coerceIn(1, 3)
+    }
+
+    suspend fun setDragDropFlowShowLabels(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_SHOW_LABELS] = enabled
+    }
+
+    suspend fun setDragDropFlowRingAnchorMode(mode: RingAnchorMode) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ANCHOR_MODE] = mode.storageKey
+    }
+
+    suspend fun setDragDropFlowRingOffsetYDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] = value.coerceIn(-200f, 200f)
     }
 
     suspend fun setDragDropFlowHapticEnabled(enabled: Boolean) = editor.edit {

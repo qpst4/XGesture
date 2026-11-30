@@ -814,7 +814,7 @@ class GestureSession(
                 val fraction = actionExecutor.readCurrentAdjustFraction(ContinuousAdjustController.Mode.VOLUME)
                 callbacks.onShowAdjustPanel(ContinuousAdjustController.Mode.VOLUME, fraction, rawY)
             }
-            GestureAction.AdjustBrightness -> {
+            is GestureAction.AdjustBrightness -> {
                 active = true
                 val fraction = actionExecutor.readCurrentAdjustFraction(ContinuousAdjustController.Mode.BRIGHTNESS)
                 callbacks.onShowAdjustPanel(ContinuousAdjustController.Mode.BRIGHTNESS, fraction, rawY)

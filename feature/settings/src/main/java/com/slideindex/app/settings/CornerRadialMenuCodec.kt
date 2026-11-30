@@ -95,7 +95,7 @@ object CornerRadialMenuCodec {
         GestureAction.QuickLauncher(),
         GestureAction.Screenshot,
         // layer 2 — 5
-        GestureAction.FreeWindowCurrentApp,
+        GestureAction.FreeWindowCurrentApp(),
         GestureAction.Back,
         GestureAction.Home,
         GestureAction.Recents,
@@ -111,7 +111,7 @@ object CornerRadialMenuCodec {
     )
 
     fun defaultRightSlots(): List<GestureAction> = listOf(
-        GestureAction.FreeWindowCurrentApp,
+        GestureAction.FreeWindowCurrentApp(),
         GestureAction.QuickLauncher(),
         GestureAction.OpenIndex,
         GestureAction.Screenshot,

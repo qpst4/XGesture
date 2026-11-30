@@ -13,6 +13,8 @@ enum class MessageAction(val id: Int) {
     QuickReplyAndRemove(9),
     IgnoreSameSource(10),
     IgnoreSameSourceAndRemove(11),
+    /** 侧边气泡专用：长按不松手直接拖动气泡位置，松手保存。 */
+    MoveSideBubble(12),
     ;
 
     val affectsAllDisplayed: Boolean

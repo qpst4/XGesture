@@ -6,10 +6,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -33,6 +35,7 @@ import com.slideindex.app.ui.DiagnosticLogDetailScreen
 import com.slideindex.app.ui.DiagnosticLogListScreen
 import com.slideindex.app.ui.ExtensionAboutScreen
 import com.slideindex.app.ui.ExtensionHubScreen
+import com.slideindex.app.ui.GestureActionPickerScreen
 import com.slideindex.app.ui.ExternalInvocationHelpScreen
 import com.slideindex.app.ui.FreezerAppsPickerScreen
 import com.slideindex.app.ui.FreezerHomeScreen
@@ -118,6 +121,64 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.ExtensionCompositePresets> {
         com.slideindex.app.ui.composite.CompositeActionPresetsScreen(
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
+            onEditPreset = { preset ->
+                ctx.navigate(AppNavKey.CompositePresetEditor(preset?.id))
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.CompositePresetEditor> { key ->
+        val context = LocalContext.current
+        val preset = remember(key.presetId) {
+            key.presetId?.let { id ->
+                com.slideindex.app.ui.composite.CompositeActionPresetStore
+                    .load(context)
+                    .firstOrNull { it.id == id }
+            }
+        }
+        var pickedAction by remember { mutableStateOf<GestureAction?>(null) }
+        LifecycleResumeEffect(Unit) {
+            pickedAction = ctx.consumePendingCompositeAction()
+            onPauseOrDispose { }
+        }
+        com.slideindex.app.ui.composite.CompositePresetEditorScreen(
+            initial = preset,
+            pickedAction = pickedAction,
+            onPickedActionConsumed = { pickedAction = null },
+            onAddAction = { ctx.navigate(AppNavKey.CompositePresetActionPick) },
+            onBack = { ctx.navigateBack() },
+            onSave = { name, actions ->
+                val id = preset?.id ?: com.slideindex.app.ui.composite.CompositeActionPresetStore.newId()
+                com.slideindex.app.ui.composite.CompositeActionPresetStore.upsert(
+                    context,
+                    com.slideindex.app.ui.composite.CompositeActionPreset(
+                        id = id,
+                        name = name,
+                        actions = actions,
+                    ),
+                )
+                ctx.navigateBack()
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.CompositePresetActionPick> {
+        GestureActionPickerScreen(
+            trigger = com.slideindex.app.gesture.GestureTriggerType.SHORT_SINGLE_TAP,
+            current = GestureAction.None,
+            onDismiss = { ctx.navigateBack() },
+            onSelect = { action ->
+                ctx.setPendingCompositeAction(action)
+                ctx.navigateBack()
+            },
+            onOpenMyShortcuts = { },
+            onOpenPresetShortcuts = { },
+            onOpenPickApp = { },
+            onOpenExecuteShellCommand = { },
+            includePointerGestureActions = false,
+            includeCornerInnerZoneActions = false,
+            pinNoneAtTop = false,
+            catalogPolicy = com.slideindex.app.gesture.ActionPickerCatalogPolicy.EdgeGesture,
         )
     }
 
@@ -155,6 +216,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onTaskSwitcherCloseModeChange = viewModel::setTaskSwitcherCloseMode,
                 appCarouselSwitcher = settings.appCarouselSwitcher,
                 onAppCarouselSwitcherChange = viewModel::setAppCarouselSwitcherSettings,
+                freeWindowSwapExisting = settings.freeWindowSwapExisting,
+                onFreeWindowSwapExistingChange = viewModel::setFreeWindowSwapExisting,
             )
         }
     }
@@ -180,6 +243,11 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
             onEnabledChange = viewModel::setDragDropFlowEnabled,
             onPositionChange = viewModel::setDragDropFlowPosition,
+            onRingPlateStyleChange = viewModel::setDragDropFlowRingPlateStyle,
+            onRingCountChange = viewModel::setDragDropFlowRingCount,
+            onShowLabelsChange = viewModel::setDragDropFlowShowLabels,
+            onRingAnchorModeChange = viewModel::setDragDropFlowRingAnchorMode,
+            onRingOffsetYChange = viewModel::setDragDropFlowRingOffsetYDp,
             onHapticChange = viewModel::setDragDropFlowHapticEnabled,
             onActionsInlineChange = viewModel::setDragDropFlowActionsInline,
             onGlobalPressEnabledChange = viewModel::setDragDropFlowGlobalPressEnabled,

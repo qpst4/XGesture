@@ -50,7 +50,10 @@ internal class FloatingPointerInputHandler(
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val hoverSelectController = FloatingPointerHoverSelectController(session, mainHandler)
+    private val hoverSelectController = FloatingPointerHoverSelectController(
+        session = session,
+        mainHandler = mainHandler,
+    )
 
     /** 「松手即点、摇杆保留」模式下的空闲收起定时器。 */
     private var keepJoystickIdleRunnable: Runnable? = null

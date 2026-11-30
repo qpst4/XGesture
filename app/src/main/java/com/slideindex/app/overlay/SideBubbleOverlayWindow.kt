@@ -47,7 +47,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import com.slideindex.app.message.MessageAction
 import com.slideindex.app.message.MessageDisplayPlan
 import com.slideindex.app.message.NotificationData
@@ -81,6 +85,8 @@ object SideBubbleOverlayWindow {
     private var nextEntryId = 0L
     private var horizontalEdgeState = mutableStateOf(SideBubbleHorizontalEdge.Right)
     private var sideBubbleYFraction = 0.5f
+    /** 正在整体拖动气泡的窗口位移状态。 */
+    private var movingBubble = false
 
     /** 最近一次展示用的设置：锁屏开关 / 自动关闭都要读它。 */
     private var currentSettings: com.slideindex.app.message.MessageSettings? = null
@@ -249,7 +255,10 @@ object SideBubbleOverlayWindow {
                     onDismiss = { entry -> onEntryDismiss(entry) },
                     onClearAll = { dismiss() },
                     cancelAutoDismiss = ::cancelAutoDismiss,
-                    scheduleAutoDismiss = ::scheduleAutoDismiss
+                    scheduleAutoDismiss = ::scheduleAutoDismiss,
+                    onMoveStart = { entry -> beginBubbleMove(entry) },
+                    onMove = { dx, dy -> moveBubbleBy(dx, dy) },
+                    onMoveEnd = { entry -> finishBubbleMove(entry) },
                 )
             }
         }
@@ -430,6 +439,23 @@ object SideBubbleOverlayWindow {
 
     private fun onEntryAction(entry: SideBubbleEntry, action: MessageAction) {
         if (entry.plan.data.key == MessageReminderPreviewController.PREVIEW_KEY) return
+        val settings = entry.plan.settings
+        if (action == MessageAction.ReadInSmallWindow &&
+            settings.smallWindowAnchorFromSource
+        ) {
+            // 气泡没有“手势触点”，用气泡自身的位置当一次性锚点：
+            // 横向贴气泡那一侧，纵向以气泡高度居中（FreeWindowLauncher 读 3 秒内的锚点）。
+            val side = when (settings.sideBubbleHorizontalEdge) {
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Right -> PanelSide.RIGHT
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Left -> PanelSide.LEFT
+            }
+            val rawY = settings.sideBubbleYFraction *
+                android.content.res.Resources.getSystem().displayMetrics.heightPixels
+            com.slideindex.app.util.FreeWindowTriggerAnchor.record(
+                side = side,
+                rawY = rawY,
+            )
+        }
         if (action.opensQuickReply) {
             cancelAutoDismiss(entry)
         }
@@ -442,6 +468,90 @@ object SideBubbleOverlayWindow {
         if (entry.plan.data.key == MessageReminderPreviewController.PREVIEW_KEY) return
         entry.onDismiss()
         removeEntry(entry, animate = true)
+    }
+
+    /**
+     * 「移动气泡」动作：长按成立后把窗口从“贴边 gravity”切成绝对坐标，
+     * 后续位移直接 updateViewLayout；松手吸附最近一侧并写回设置。
+     */
+    private fun beginBubbleMove(entry: SideBubbleEntry) {
+        if (movingBubble) return
+        val wm = windowManager ?: return
+        val view = composeView ?: return
+        val params = rootLayoutParams ?: return
+        val metrics = view.resources.displayMetrics
+        val screenWidth = metrics.widthPixels
+        val screenHeight = metrics.heightPixels
+        val horizontalGravity = params.gravity and Gravity.HORIZONTAL_GRAVITY_MASK
+        val absoluteX = if (horizontalGravity == Gravity.END) {
+            screenWidth - params.x - view.width
+        } else {
+            params.x
+        }
+        params.gravity = Gravity.TOP or Gravity.START
+        params.x = absoluteX.coerceIn(0, (screenWidth - view.width).coerceAtLeast(0))
+        params.y = params.y.coerceIn(0, (screenHeight - view.height).coerceAtLeast(0))
+        runCatching { wm.updateViewLayout(view, params) }
+        movingBubble = true
+    }
+
+    private fun moveBubbleBy(dx: Float, dy: Float) {
+        if (!movingBubble) return
+        val wm = windowManager ?: return
+        val view = composeView ?: return
+        val params = rootLayoutParams ?: return
+        val metrics = view.resources.displayMetrics
+        params.x = (params.x + dx.roundToInt()).coerceIn(
+            0,
+            (metrics.widthPixels - view.width).coerceAtLeast(0),
+        )
+        params.y = (params.y + dy.roundToInt()).coerceIn(
+            0,
+            (metrics.heightPixels - view.height).coerceAtLeast(0),
+        )
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    private fun finishBubbleMove(entry: SideBubbleEntry) {
+        if (!movingBubble) return
+        movingBubble = false
+        val wm = windowManager ?: return
+        val view = composeView ?: return
+        val params = rootLayoutParams ?: return
+        val metrics = view.resources.displayMetrics
+        val screenWidth = metrics.widthPixels
+        val screenHeight = metrics.heightPixels
+        val density = metrics.density
+        val edge = if (params.x + view.width / 2f < screenWidth / 2f) {
+            SideBubbleHorizontalEdge.Left
+        } else {
+            SideBubbleHorizontalEdge.Right
+        }
+        val fraction = ((params.y + view.height / 2f) / screenHeight)
+            .coerceIn(0.05f, 0.95f)
+        val margin = (EDGE_MARGIN_DP * density).roundToInt()
+        params.gravity = Gravity.TOP or Gravity.START
+        params.x = if (edge == SideBubbleHorizontalEdge.Left) {
+            margin
+        } else {
+            (screenWidth - margin - view.width).coerceAtLeast(margin)
+        }
+        params.y = (fraction * screenHeight - view.height / 2f).roundToInt()
+            .coerceIn(margin, (screenHeight - view.height - margin).coerceAtLeast(margin))
+        runCatching { wm.updateViewLayout(view, params) }
+        horizontalEdgeState.value = edge
+        sideBubbleYFraction = fraction
+        val host = appContext ?: view.context
+        val repository = com.slideindex.app.di.OverlayDependencyAccess
+            .overlayDependencies(host)?.settingsRepository
+        if (repository != null) {
+            CoroutineScope(Dispatchers.Main.immediate).launch {
+                runCatching {
+                    repository.setMessageSideHorizontalEdge(edge.id)
+                    repository.setMessageSideBubbleYFraction(fraction)
+                }
+            }
+        }
     }
 
     private fun cleanupWindow() {
@@ -497,7 +607,10 @@ private fun SideBubbleStackContent(
     onDismiss: (SideBubbleEntry) -> Unit,
     onClearAll: () -> Unit,
     cancelAutoDismiss: (SideBubbleEntry) -> Unit,
-    scheduleAutoDismiss: (SideBubbleEntry) -> Unit
+    scheduleAutoDismiss: (SideBubbleEntry) -> Unit,
+    onMoveStart: (SideBubbleEntry) -> Unit,
+    onMove: (Float, Float) -> Unit,
+    onMoveEnd: (SideBubbleEntry) -> Unit,
 ) {
     if (items.isEmpty()) return
 
@@ -534,7 +647,10 @@ private fun SideBubbleStackContent(
                     onClearAll = onClearAll,
                     onAutoDismissHoldChanged = { hold ->
                         if (hold) cancelAutoDismiss(entry) else scheduleAutoDismiss(entry)
-                    }
+                    },
+                    onMoveStart = { onMoveStart(entry) },
+                    onMove = onMove,
+                    onMoveEnd = { onMoveEnd(entry) },
                 )
             }
         }
@@ -548,7 +664,10 @@ private fun SideBubbleItem(
     onAction: (MessageAction) -> Unit,
     onDismiss: () -> Unit,
     onClearAll: () -> Unit,
-    onAutoDismissHoldChanged: (Boolean) -> Unit
+    onAutoDismissHoldChanged: (Boolean) -> Unit,
+    onMoveStart: () -> Unit,
+    onMove: (Float, Float) -> Unit,
+    onMoveEnd: () -> Unit,
 ) {
     val plan = entry.planState.value
     val theme = plan.sideTheme ?: return
@@ -589,9 +708,17 @@ private fun SideBubbleItem(
     val view = LocalView.current
     val density = LocalDensity.current
     var menuExpanded by remember { mutableStateOf(false) }
+    var expanded by remember(entry.id) { mutableStateOf(false) }
+    var contentTruncated by remember(entry.id) { mutableStateOf(false) }
 
-    LaunchedEffect(menuExpanded) {
-        onAutoDismissHoldChanged(menuExpanded)
+    LaunchedEffect(menuExpanded, expanded) {
+        onAutoDismissHoldChanged(menuExpanded || expanded)
+    }
+    LaunchedEffect(expanded, entry.id) {
+        if (expanded) {
+            kotlinx.coroutines.delay(5000)
+            expanded = false
+        }
     }
 
     var bubbleWidthPx by remember { mutableFloatStateOf(0f) }
@@ -640,7 +767,27 @@ private fun SideBubbleItem(
                 settings = settings,
                 onAction = onAction,
                 onLongPressMenu = { menuExpanded = true },
-                onLongPressHaptic = { MessageGestureHaptics.longPress(view) }
+                onLongPressHaptic = { MessageGestureHaptics.longPress(view) },
+                onMoveStart = {
+                    onAutoDismissHoldChanged(true)
+                    onMoveStart()
+                },
+                onMove = onMove,
+                onMoveEnd = {
+                    onMoveEnd()
+                    onAutoDismissHoldChanged(false)
+                },
+                onTap = {
+                    if (settings.sideBubbleTapToExpand &&
+                        !expanded &&
+                        contentTruncated
+                    ) {
+                        expanded = true
+                        true
+                    } else {
+                        false
+                    }
+                },
             )
         }
         Row(
@@ -676,9 +823,11 @@ private fun SideBubbleItem(
                         text = data.content,
                         titleColor = Color(theme.titleColorArgb),
                         contentColor = Color(theme.contentColorArgb),
-                        maxLines = settings.sideMaxLines.coerceIn(1, 3),
+                        maxLines = if (expanded) 8 else settings.sideMaxLines.coerceIn(1, 3),
                         fontSize = fontMetrics.contentSize,
-                        lineHeight = fontMetrics.contentLineHeight
+                        lineHeight = fontMetrics.contentLineHeight,
+                        marquee = settings.sideBubbleMarquee,
+                        onOverflowChange = { contentTruncated = it },
                     )
                 }
             }

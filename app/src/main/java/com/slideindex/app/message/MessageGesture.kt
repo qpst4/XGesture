@@ -17,8 +17,17 @@ fun Modifier.messageGestureActions(
     settings: MessageSettings,
     onAction: (MessageAction) -> Unit,
     onLongPressMenu: (() -> Unit)? = null,
-    onLongPressHaptic: (() -> Unit)? = null
-): Modifier = pointerInput(gestureKey, settings, onLongPressMenu, onLongPressHaptic) {
+    onLongPressHaptic: (() -> Unit)? = null,
+    /** 单击优先处理（例如“先展开”）；返回 true 表示已消费，不再走全局单击动作。 */
+    onTap: (() -> Boolean)? = null,
+    /** 长按“移动气泡”动作：按下起点之后持续回调位移。 */
+    onMoveStart: (() -> Unit)? = null,
+    onMove: ((Float, Float) -> Unit)? = null,
+    onMoveEnd: (() -> Unit)? = null,
+): Modifier = pointerInput(
+    gestureKey, settings, onLongPressMenu, onLongPressHaptic, onTap,
+    onMoveStart, onMove, onMoveEnd,
+) {
     val touchSlop = viewConfiguration.touchSlop
     val swipeThreshold = maxOf(MESSAGE_GESTURE_SWIPE_THRESHOLD_PX, touchSlop)
     val longPressTimeoutMs = viewConfiguration.longPressTimeoutMillis
@@ -30,6 +39,7 @@ fun Modifier.messageGestureActions(
         var totalX = 0f
         var totalY = 0f
         var longPressTriggered = false
+        var moveMode = false
 
         val longPressJob = gestureJobScope.launch {
             delay(longPressTimeoutMs)
@@ -37,7 +47,12 @@ fun Modifier.messageGestureActions(
                 longPressTriggered = true
                 onLongPressHaptic?.invoke()
                 val longPressAction = settings.longPressAction
-                if (longPressAction != MessageAction.Ignore) {
+                if (longPressAction == MessageAction.MoveSideBubble &&
+                    onMoveStart != null && onMove != null
+                ) {
+                    moveMode = true
+                    onMoveStart.invoke()
+                } else if (longPressAction != MessageAction.Ignore) {
                     onAction(longPressAction)
                 } else {
                     onLongPressMenu?.invoke()
@@ -54,8 +69,12 @@ fun Modifier.messageGestureActions(
                     val delta = change.positionChange()
                     if (delta != Offset.Zero) {
                         change.consume()
-                        totalX += delta.x
-                        totalY += delta.y
+                        if (moveMode) {
+                            onMove?.invoke(delta.x, delta.y)
+                        } else {
+                            totalX += delta.x
+                            totalY += delta.y
+                        }
                     }
                     if (!longPressTriggered &&
                         (abs(totalX) > touchSlop || abs(totalY) > touchSlop)
@@ -65,7 +84,9 @@ fun Modifier.messageGestureActions(
                     continue
                 }
 
-                if (!longPressTriggered) {
+                if (moveMode) {
+                    onMoveEnd?.invoke()
+                } else if (!longPressTriggered) {
                     val swipeAction = resolveMessageSwipeAction(
                         totalX,
                         totalY,
@@ -74,8 +95,11 @@ fun Modifier.messageGestureActions(
                     )
                     when {
                         swipeAction != null -> onAction(swipeAction)
-                        abs(totalX) <= touchSlop && abs(totalY) <= touchSlop ->
-                            onAction(settings.singleTapAction)
+                        abs(totalX) <= touchSlop && abs(totalY) <= touchSlop -> {
+                            if (onTap?.invoke() != true) {
+                                onAction(settings.singleTapAction)
+                            }
+                        }
                     }
                 }
                 break

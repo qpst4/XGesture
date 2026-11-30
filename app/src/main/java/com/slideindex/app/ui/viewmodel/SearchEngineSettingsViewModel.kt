@@ -773,6 +773,10 @@ class SearchEngineSettingsViewModel @Inject constructor(
             settingsRepository.setSearchPanelBarPosition(position)
         }
 
+    fun setSearchPanelFollowTriggerSide(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setSearchPanelFollowTriggerSide(enabled)
+    }
+
     fun setSearchPanelListOrder(order: com.slideindex.app.settings.SearchPanelListOrder) =
         launchSettingsWrite {
             settingsRepository.setSearchPanelListOrder(order)

@@ -9,5 +9,13 @@
                 <action android:name="com.slideindex.app.DEBUG_HOTSPOT" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".debug.LongScreenshotDebugReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.slideindex.app.DEBUG_LONG_SCREENSHOT" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

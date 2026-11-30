@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- the accessibility service, as the system settings show it -->
+    <string name="service_label">ScreenShot Dachshund</string>
+    <string name="service_summary">Takes scrolling screenshots</string>
+    <string name="service_description">Takes a screenshot, scrolls the app on screen, takes another, and joins them into one tall image. The service reads nothing from the screen: it only takes screenshots, scrolls, and listens for scroll events while a capture runs.</string>
+
+    <!-- the quick-settings tile -->
+    <string name="tile_label">Scrolling screenshot</string>
+
+    <!-- the home screen -->
+    <string name="home_intro">Takes a scrolling screenshot of the app on screen, for apps that have no such screenshot of their own.</string>
+    <string name="service_status_on">The accessibility service is on.</string>
+    <string name="service_status_off">The accessibility service is off. Switch it on in the accessibility settings first.</string>
+    <string name="open_accessibility_settings">Open accessibility settings</string>
+    <string name="start_capture">Start a capture</string>
+    <string name="home_tile_hint">Tip: add the \"Scrolling screenshot\" tile to the quick settings to start a capture from any app.</string>
+    <string name="service_not_enabled">The accessibility service is not on.</string>
+    <string name="settings_not_opened">The accessibility settings could not be opened.</string>
+
+    <!-- the question asked while the service is off -->
+    <string name="prompt_title">Switch the accessibility service on</string>
+    <string name="prompt_message">The app takes its screenshots and scrolls the page through an accessibility service, and that service is off. Nothing can be captured until it is switched on in the system settings. The button takes you to the switch.</string>
+    <string name="prompt_open">Open the settings</string>
+    <string name="prompt_later">Later</string>
+
+    <!-- the floating bar -->
+    <string name="overlay_start">Start</string>
+    <string name="overlay_dismiss">✕</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_stopping">Stopping…</string>
+
+    <!-- the capture -->
+    <string name="capture_failed">The screenshot failed.</string>
+    <string name="capture_nothing">Nothing was captured.</string>
+
+    <!-- the edit screen -->
+    <string name="edit_title">Capture</string>
+    <string name="joining">Joining the pages…</string>
+    <string name="join_failed">The pages could not be joined.</string>
+    <string name="joined_image">The joined screenshot</string>
+    <string name="save">Save</string>
+    <string name="saving">Saving…</string>
+    <string name="save_again">Save again</string>
+    <string name="saved_to">Saved as %1$s</string>
+    <string name="save_failed">The image could not be saved.</string>
+
+    <!-- adjusting a seam -->
+    <string name="adjust_seam">Adjust</string>
+    <string name="adjust_title">Seam %1$d</string>
+    <string name="adjust_upper_edge">Where the page above ends</string>
+    <string name="adjust_lower_edge">Where the page below starts</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">Done</string>
+
+    <!-- trimming the start and the end of the image -->
+    <string name="trim_start">Start here</string>
+    <string name="trim_end">End here</string>
+    <string name="trim_start_title">Start of the image</string>
+    <string name="trim_end_title">End of the image</string>
+    <string name="trim_start_edge">Where the image starts</string>
+    <string name="trim_end_edge">Where the image ends</string>
+
+    <!-- leaving the edit screen -->
+    <string name="leave_title">Leave without saving?</string>
+    <string name="leave_message">What is on screen has not been saved. If you leave now, it is gone.</string>
+    <string name="leave_confirm">Leave</string>
+
+    <!-- deleting a page -->
+    <string name="delete_page">Delete</string>
+    <string name="delete_title">Delete page %1$d?</string>
+    <string name="delete_message">The page is taken out of the image. The pages around it are joined to each other.</string>
+    <string name="delete_confirm">Delete</string>
+</resources>

@@ -24,7 +24,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 internal object SettingsSchemaMigrations {
 
     /** 当前 schema 版本；每次新增迁移都必须同步加一。 */
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     class Migration(
         val version: Int,
@@ -39,6 +39,11 @@ internal object SettingsSchemaMigrations {
      */
     val all: List<Migration> = listOf(
         Migration(2) { prefs -> dropLegacyClipboardHistoryFloatHandleWidth(prefs) },
+        Migration(3) { prefs ->
+            if (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] == 3) {
+                prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] = 1
+            }
+        },
     )
 
     /**

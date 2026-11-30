@@ -33,8 +33,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -1169,7 +1171,20 @@ fun SearchPanelScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-            Box(modifier = panelModifier) {
+            val followSide = if (settings.searchPanelFollowTriggerSide) {
+                SearchPanelSessionState.triggerSide
+            } else {
+                null
+            }
+            val panelContentAlignment = when (followSide) {
+                com.slideindex.app.overlay.PanelSide.LEFT -> Alignment.TopStart
+                com.slideindex.app.overlay.PanelSide.RIGHT -> Alignment.TopEnd
+                else -> Alignment.TopCenter
+            }
+            Box(
+                modifier = panelModifier,
+                contentAlignment = panelContentAlignment,
+            ) {
                 val hasQueryCandidates = mode == SearchMode.TEXT && textQuery.isNotBlank()
                 val hasCandidatePanel = hasQueryCandidates || showHistoryPanel
 
@@ -1181,10 +1196,15 @@ fun SearchPanelScreen(
                             indication = null,
                             onClick = ::dismissPanel,
                         ),
+                    // 之前这里没有 alignment：外层 TopStart/TopEnd 只作用在满屏的点击层上，
+                    // 真正的 440dp 卡片永远被放在左上角，所以横屏两侧触发都看起来在左边。
+                    contentAlignment = panelContentAlignment,
                 ) {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxHeight()
+                            .widthIn(max = 440.dp)
+                            .fillMaxWidth()
                             .padding(
                                 horizontal = SearchPanelCardHorizontalPadding,
                                 vertical = 12.dp,

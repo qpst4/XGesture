@@ -380,6 +380,16 @@ object FloatIconOverlayWindow {
 
     private fun onEntryAction(entry: FloatIconEntry, action: MessageAction) {
         if (entry.plan.data.key == MessageReminderPreviewController.PREVIEW_KEY) return
+        val settings = entry.plan.settings
+        if (action == MessageAction.ReadInSmallWindow && settings.smallWindowAnchorFromSource) {
+            val side = when (settings.floatIconCorner.horizontalEdge()) {
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Right -> PanelSide.RIGHT
+                com.slideindex.app.message.SideBubbleHorizontalEdge.Left -> PanelSide.LEFT
+            }
+            val rawY = settings.floatIconYFraction *
+                (appContext?.resources?.displayMetrics?.heightPixels ?: 0)
+            com.slideindex.app.util.FreeWindowTriggerAnchor.record(side = side, rawY = rawY)
+        }
         if (action.opensQuickReply) {
             cancelAutoDismiss(entry)
         }

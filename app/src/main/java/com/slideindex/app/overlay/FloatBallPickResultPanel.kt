@@ -1409,13 +1409,18 @@ object FloatBallPickResultPanel {
                                 screenWidthPx = overlayContext.resources.displayMetrics.widthPixels,
                                 screenHeightPx = overlayContext.resources.displayMetrics.heightPixels,
                             )
-                            FloatBallTextPick.openBuiltinImageEditor(
+                            val opened = FloatBallTextPick.openBuiltinImageEditor(
                                 context = ctx,
                                 bitmap = bmp,
                                 screenRect = screenRect,
                                 layoutMeta = meta,
                                 pickReturnContext = capturePickReturnContextForEditor(),
                             )
+                            // 编辑器和取词面板都是系统浮层：进入编辑器前收起面板；
+                            // 从编辑器返回后保持关闭，不重新 showResult。
+                            if (opened) {
+                                dismiss()
+                            }
                         }
                     },
                     onTextSourceChange = { source ->

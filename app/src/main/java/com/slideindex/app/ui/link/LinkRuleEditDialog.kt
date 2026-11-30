@@ -85,7 +85,9 @@ internal fun LinkAppIcon(
     val context = LocalContext.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
-    var bitmap by remember(packageName, sizePx) { mutableStateOf(linkAppIconCache[packageName]) }
+    var bitmap by remember(packageName, sizePx, com.slideindex.app.ui.IconThemeRevision.value) {
+        mutableStateOf(linkAppIconCache[packageName])
+    }
 
     LaunchedEffect(packageName, sizePx) {
         if (packageName.isBlank()) return@LaunchedEffect

@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
@@ -166,6 +169,7 @@ fun GestureActionPickerScreen(
         )
     }
     var quickWheelConfigVisible by remember { mutableStateOf(false) }
+    var xiaomiMiniWindowConfigVisible by remember { mutableStateOf(false) }
     // 「组合动作」编辑弹窗：按顺序勾选要执行的动作。
     var compositePickVisible by remember { mutableStateOf(false) }
     val quickLauncherInitial = remember(current) {
@@ -395,6 +399,8 @@ fun GestureActionPickerScreen(
                         onSelect = { picked ->
                             if (picked is GestureAction.Composite) {
                                 compositePickVisible = true
+                            } else if (picked is GestureAction.XiaomiMiniWindow) {
+                                xiaomiMiniWindowConfigVisible = true
                             } else {
                                 safeSelect(picked)
                             }
@@ -646,19 +652,141 @@ fun GestureActionPickerScreen(
         )
 
         // 对话框常驻组合，只由 show 驱动，关闭时才有退出动画。
-        ShakeMenuPickDialog(
-            show = shakeMenuPickVisible,
-            menus = appSettings.shakeGestureSettings.menus,
-            selectedMenuId = (current as? GestureAction.OpenShakeMenu)?.menuId,
-            onDismissRequest = { shakeMenuPickVisible = false },
-            onPick = { menu ->
-                shakeMenuPickVisible = false
-                safeSelect(GestureAction.OpenShakeMenu(menu.id))
+        XiaomiMiniWindowConfigDialog(
+            show = xiaomiMiniWindowConfigVisible,
+            initialPosition = (current as? GestureAction.XiaomiMiniWindow)?.position
+                ?: com.slideindex.app.gesture.XiaomiMiniWindowPosition.RIGHT_TOP,
+            onDismissRequest = { xiaomiMiniWindowConfigVisible = false },
+            onConfirm = { position ->
+                xiaomiMiniWindowConfigVisible = false
+                safeSelect(GestureAction.XiaomiMiniWindow(position))
             },
         )
+
     }
 }
 
+
+@Composable
+private fun BrightnessActionConfigDialog(
+    show: Boolean,
+    initialCurve: com.slideindex.app.gesture.BrightnessCurve,
+    onDismissRequest: () -> Unit,
+    onConfirm: (com.slideindex.app.gesture.BrightnessCurve) -> Unit,
+) {
+    if (!show) return
+    var curve by remember(initialCurve) { mutableStateOf(initialCurve) }
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+                Text(
+                    text = stringResource(R.string.gesture_action_adjust_brightness),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                listOf(
+                    com.slideindex.app.gesture.BrightnessCurve.LINEAR to
+                        R.string.brightness_curve_linear,
+                    com.slideindex.app.gesture.BrightnessCurve.GAMMA to
+                        R.string.brightness_curve_gamma,
+                ).forEach { (option, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { curve = option }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = curve == option,
+                            onClick = { curve = option },
+                        )
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismissRequest) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                    TextButton(onClick = { onConfirm(curve) }) {
+                        Text(stringResource(R.string.composite_library_save))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun XiaomiMiniWindowConfigDialog(
+    show: Boolean,
+    initialPosition: com.slideindex.app.gesture.XiaomiMiniWindowPosition,
+    onDismissRequest: () -> Unit,
+    onConfirm: (com.slideindex.app.gesture.XiaomiMiniWindowPosition) -> Unit,
+) {
+    if (!show) return
+    var position by remember(initialPosition) { mutableStateOf(initialPosition) }
+    val options = com.slideindex.app.gesture.XiaomiMiniWindowPosition.entries
+    MiuixAdaptiveDialog(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.gesture_action_xiaomi_mini_window),
+        content = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                options.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { position = option }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = position == option,
+                            onClick = { position = option },
+                        )
+                        Text(
+                            text = stringResource(
+                                when (option) {
+                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.RIGHT_TOP ->
+                                        R.string.xiaomi_mini_window_right_top
+                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.LEFT_TOP ->
+                                        R.string.xiaomi_mini_window_left_top
+                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.AUTO ->
+                                        R.string.xiaomi_mini_window_auto
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                MiuixDialogActionsRow(
+                    actions = listOf(
+                        MiuixDialogAction(
+                            text = stringResource(android.R.string.cancel),
+                            onClick = onDismissRequest,
+                        ),
+                        MiuixDialogAction(
+                            text = stringResource(R.string.composite_library_save),
+                            onClick = { onConfirm(position) },
+                            primary = true,
+                        ),
+                    ),
+                )
+            }
+        },
+    )
+}
 
 /** 「打开链接」的 Miuix 弹窗：链接 + 名称两个输入框。 */
 @Composable

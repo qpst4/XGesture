@@ -3,6 +3,7 @@ package com.slideindex.app.overlay.ringlauncher
 import com.slideindex.app.overlay.overlayHostContext
 
 import android.annotation.SuppressLint
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -712,6 +713,43 @@ object RingLauncherOverlayWindow {
         }
 
         val autoFillQueue = ArrayDeque<AppInfo>()
+
+        // 0. UsageEvents 的最近前台：刚切过去的 app，lastTimeUsed 往往还没刷新，
+        //    必须从事件流里把它放到队列最前面。
+        if (PermissionHelper.hasUsageAccess(context)) {
+            val usageStatsManager = context.getSystemService(UsageStatsManager::class.java)
+            if (usageStatsManager != null) {
+                val end = System.currentTimeMillis()
+                runCatching {
+                    val events = usageStatsManager.queryEvents(end - 10L * 60 * 1000, end)
+                    val event = UsageEvents.Event()
+                    var latestPackage: String? = null
+                    var latestTime = 0L
+                    while (events.hasNextEvent()) {
+                        events.getNextEvent(event)
+                        if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND &&
+                            event.timeStamp >= latestTime
+                        ) {
+                            latestTime = event.timeStamp
+                            latestPackage = event.packageName
+                        }
+                    }
+                    latestPackage
+                        ?.takeIf {
+                            it != context.packageName &&
+                                it in appsByPackage &&
+                                it !in usedPackages &&
+                                !isSystemInternalPackage(it)
+                        }
+                        ?.let { pkg ->
+                            appsByPackage[pkg]?.let { app ->
+                                autoFillQueue.add(app)
+                                usedPackages.add(pkg)
+                            }
+                        }
+                }
+            }
+        }
 
         // 1. 使用情况统计（UsageStatsManager）：系统级实时 API，毫秒级最新使用时间戳，首帧直接同步直出。
         if (PermissionHelper.hasUsageAccess(context)) {

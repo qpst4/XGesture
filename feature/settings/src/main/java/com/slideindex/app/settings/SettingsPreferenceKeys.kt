@@ -123,6 +123,8 @@ internal object SettingsPreferenceKeys {
     val FREE_WINDOW_TOP = floatPreferencesKey("free_window_top_fraction")
     /** 「跟随触发位置」：小窗按手势触发侧贴边、按触发高度居中。 */
     val FREE_WINDOW_FOLLOW_TRIGGER = booleanPreferencesKey("free_window_follow_trigger")
+    /** 「小窗化当前应用」遇到已有小窗时：先恢复全屏，再转当前前台。 */
+    val FREE_WINDOW_SWAP_EXISTING = booleanPreferencesKey("free_window_swap_existing")
     val FREE_WINDOW_LAND_WIDTH = floatPreferencesKey("free_window_land_width_fraction")
     val FREE_WINDOW_LAND_HEIGHT = floatPreferencesKey("free_window_land_height_fraction")
     val FREE_WINDOW_LAND_LEFT = floatPreferencesKey("free_window_land_left_fraction")
@@ -372,6 +374,7 @@ internal object SettingsPreferenceKeys {
     val FLOATING_POINTER_CLICK_VISUAL_FEEDBACK =
             booleanPreferencesKey("floating_pointer_click_visual_feedback")
     val FLOATING_POINTER_CLICK_HAPTIC = booleanPreferencesKey("floating_pointer_click_haptic")
+    /** 取词红框停留后才显示。 */
     val FLOATING_POINTER_RIPPLE_COLOR = intPreferencesKey("floating_pointer_ripple_color")
     val FLOATING_POINTER_RIPPLE_SIZE_DP = floatPreferencesKey("floating_pointer_ripple_size_dp")
     val FLOATING_POINTER_RIPPLE_DURATION_MS = intPreferencesKey("floating_pointer_ripple_duration_ms")
@@ -561,6 +564,10 @@ internal object SettingsPreferenceKeys {
     val MESSAGE_SIDE_MAX_COUNT = intPreferencesKey("message_side_max_count")
     val MESSAGE_SIDE_MAX_WIDTH_DP = floatPreferencesKey("message_side_max_width_dp")
     val MESSAGE_SIDE_MAX_LINES = intPreferencesKey("message_side_max_lines")
+    val MESSAGE_SIDE_TAP_TO_EXPAND = booleanPreferencesKey("message_side_tap_to_expand")
+    val MESSAGE_SIDE_MARQUEE = booleanPreferencesKey("message_side_marquee")
+    val MESSAGE_SMALL_WINDOW_ANCHOR_FROM_SOURCE =
+        booleanPreferencesKey("message_small_window_anchor_from_source")
     val MESSAGE_FLOAT_ICON_SIZE_DP = floatPreferencesKey("message_float_icon_size_dp")
     val MESSAGE_C_NOTICE_ICON_SIZE_DP = floatPreferencesKey("message_c_notice_icon_size_dp")
     val MESSAGE_C_NOTICE_MAX_COUNT = intPreferencesKey("message_c_notice_max_count")
@@ -681,6 +688,9 @@ internal object SettingsPreferenceKeys {
         floatPreferencesKey("float_ball_pick_bottom_transition_fraction_v2")
     val FLOAT_BALL_PICK_TEXT_FIRST_PANEL = booleanPreferencesKey("float_ball_pick_text_first_panel")
     val FLOAT_BALL_PICK_PANEL_STYLE = stringPreferencesKey("float_ball_pick_panel_style")
+    /** 取词文本工具条来源芯片外观：pill（默认）/ plain。 */
+    val FLOAT_BALL_PICK_SOURCE_CHIP_STYLE =
+        stringPreferencesKey("float_ball_pick_source_chip_style")
     /** 取词面板落位方式：贴底 / 屏幕中间 / 自定义。 */
     val FLOAT_BALL_PICK_PANEL_PLACEMENT = stringPreferencesKey("float_ball_pick_panel_placement")
     /** 自定义落位时，面板底边距屏幕底部的间距（dp）。 */
@@ -855,6 +865,11 @@ internal object SettingsPreferenceKeys {
 
     /** 侧拉面板宽度档位（[StashPanelWidthMode] 的 name）。 */
     val STASH_PANEL_WIDTH_MODE = stringPreferencesKey("stash_panel_width_mode")
+    /** 收纳面板高度档位（FULL / COMPACT）。 */
+    val STASH_PANEL_HEIGHT_MODE = stringPreferencesKey("stash_panel_height_mode")
+    /** 收纳面板自定义高度比例（0.4..1.0），存在时优先于档位。 */
+    val STASH_PANEL_CUSTOM_HEIGHT_FRACTION =
+        floatPreferencesKey("stash_panel_custom_height_fraction")
 
     /** 侧拉面板用户直接拖拽的自定义宽度比例（0.40f ~ 0.85f），存在时优先于 [STASH_PANEL_WIDTH_MODE]。 */
     val STASH_PANEL_CUSTOM_WIDTH_FRACTION = floatPreferencesKey("stash_panel_custom_width_fraction")
@@ -877,6 +892,8 @@ internal object SettingsPreferenceKeys {
     val DEFAULT_IMAGE_VIEWER_PACKAGE = stringPreferencesKey("default_image_viewer_package")
     val PICK_IMAGE_TAP_ACTION = stringPreferencesKey("pick_image_tap_action")
     val IMAGE_EDITOR_DELAY_DELETE_ENABLED = booleanPreferencesKey("image_editor_delay_delete_enabled")
+    val IMAGE_EDITOR_GRADIENT_BACKGROUND_ENABLED =
+        booleanPreferencesKey("image_editor_gradient_background_enabled")
     val OCR_ENGINE_ID = stringPreferencesKey("ocr_engine_id")
     val SEARCH_ENGINES_JSON = stringPreferencesKey("search_engines_json")
     val DRAG_FLOW_TEXT_ENGINES_JSON = stringPreferencesKey("drag_flow_text_engines_json")
@@ -905,6 +922,9 @@ internal object SettingsPreferenceKeys {
     val SEARCH_PANEL_FILE_FOLDER_WHITELIST = stringSetPreferencesKey("search_panel_file_folder_whitelist")
     val SEARCH_PANEL_FILE_FOLDER_BLACKLIST = stringSetPreferencesKey("search_panel_file_folder_blacklist")
     val SEARCH_PANEL_BAR_POSITION = stringPreferencesKey("search_panel_bar_position")
+    /** 搜索面板横向跟随触发侧。 */
+    val SEARCH_PANEL_FOLLOW_TRIGGER_SIDE =
+        booleanPreferencesKey("search_panel_follow_trigger_side")
     val SEARCH_PANEL_ONE_HANDED_MODE = booleanPreferencesKey("search_panel_one_handed_mode")
     val SEARCH_PANEL_LIST_ORDER = stringPreferencesKey("search_panel_list_order")
     val SEARCH_PANEL_APP_DISPLAY_STYLE = stringPreferencesKey("search_panel_app_display_style")
@@ -951,6 +971,9 @@ internal object SettingsPreferenceKeys {
         stringPreferencesKey("corner_gesture_layer_slot_counts")
     /** 槽位气泡/图标形状（FvIconShape.name）；缺省按圆形处理，保持历史观感。 */
     val CORNER_GESTURE_SLOT_ICON_SHAPE = stringPreferencesKey("corner_gesture_slot_icon_shape")
+    /** 边角轮盘圆心横向/纵向偏移（dp）。 */
+    val CORNER_GESTURE_OFFSET_X_DP = floatPreferencesKey("corner_gesture_offset_x_dp")
+    val CORNER_GESTURE_OFFSET_Y_DP = floatPreferencesKey("corner_gesture_offset_y_dp")
     /** 轮盘层数（3/4/5）。取代未发布的 corner_gesture_layer4_enabled / layer5_enabled 两个布尔键。 */
     val CORNER_GESTURE_WHEEL_LAYER_COUNT = intPreferencesKey("corner_gesture_wheel_layer_count")
     val CORNER_GESTURE_LEFT_SLOTS = stringSetPreferencesKey("corner_gesture_left_slots")
@@ -969,6 +992,8 @@ internal object SettingsPreferenceKeys {
     val CORNER_GESTURE_BLUR_DP = intPreferencesKey("corner_gesture_blur_dp")
     val CORNER_GESTURE_DIM_PERCENT = intPreferencesKey("corner_gesture_dim_percent")
     val CORNER_GESTURE_UNIFIED_SLOTS = booleanPreferencesKey("corner_gesture_unified_slots")
+    val CORNER_GESTURE_EMPTY_SLOT_BEHAVIOR =
+        stringPreferencesKey("corner_gesture_empty_slot_behavior")
     val CORNER_GESTURE_INNER_ZONE_ACTION_ID = intPreferencesKey("corner_gesture_inner_zone_action_id")
     val CORNER_GESTURE_INNER_ZONE_ACTION_PAYLOAD = stringPreferencesKey("corner_gesture_inner_zone_action_payload")
 
@@ -982,6 +1007,18 @@ internal object SettingsPreferenceKeys {
 
     val DRAG_DROP_FLOW_ENABLED = booleanPreferencesKey("drag_drop_flow_enabled")
     val DRAG_DROP_FLOW_POSITION = intPreferencesKey("drag_drop_flow_position")
+    /** 环形罗盘底板：separate / unified_disc。 */
+    val DRAG_DROP_FLOW_RING_PLATE_STYLE =
+        stringPreferencesKey("drag_drop_flow_ring_plate_style")
+    /** 环形罗盘圈数（1..3）。 */
+    val DRAG_DROP_FLOW_RING_COUNT = intPreferencesKey("drag_drop_flow_ring_count")
+    val DRAG_DROP_FLOW_SHOW_LABELS = booleanPreferencesKey("drag_drop_flow_show_labels")
+    /** 环形罗盘圆心：center / follow_touch。 */
+    val DRAG_DROP_FLOW_RING_ANCHOR_MODE =
+        stringPreferencesKey("drag_drop_flow_ring_anchor_mode")
+    /** 环形罗盘圆心竖直偏移（dp）。 */
+    val DRAG_DROP_FLOW_RING_OFFSET_Y_DP =
+        floatPreferencesKey("drag_drop_flow_ring_offset_y_dp")
     val DRAG_DROP_FLOW_HAPTIC = booleanPreferencesKey("drag_drop_flow_haptic")
 
     /** 内置动作是否直接平铺在流转栏上（关掉则收进「操作」枢纽）。 */

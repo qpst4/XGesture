@@ -18,6 +18,10 @@ data class CornerGestureSettings(
     /** 横边高度：贴屏幕水平边缘的触发区厚度（dp） */
     val horizontalEdgeHeightDp: Float = 13f,
     val triggerSlopDp: Float = 40f,
+    /** 轮盘圆心横向偏移（dp，正值向屏内）。 */
+    val cornerOffsetXDp: Float = 0f,
+    /** 轮盘圆心纵向偏移（dp，正值向屏内/向上）。 */
+    val cornerOffsetYDp: Float = 0f,
     val hideInLandscape: Boolean = true,
     val landscapePreventFalseTouch: Boolean = true,
     val overrideSystemNav: Boolean = false,
@@ -66,6 +70,7 @@ data class CornerGestureSettings(
     val dimPercent: Int = DEFAULT_DIM_PERCENT,
     /** 左右轮盘共用同一套槽位配置。关闭后可分别配置左/右轮盘。 */
     val unifiedSlots: Boolean = true,
+    val emptySlotBehavior: CornerEmptySlotBehavior = CornerEmptySlotBehavior.TRANSPARENT,
     val innerZoneAction: GestureAction = GestureAction.CornerInnerCancel,
     val leftSlots: List<GestureAction> = CornerRadialMenuCodec.defaultLeftSlots(),
     val rightSlots: List<GestureAction> = CornerRadialMenuCodec.defaultRightSlots(),
@@ -124,6 +129,7 @@ data class CornerGestureSettings(
         fun clampHorizontalEdgeWidthDp(value: Float): Float = value.coerceIn(0f, 160f)
         fun clampHorizontalEdgeHeightDp(value: Float): Float = value.coerceIn(0f, 160f)
         fun clampTriggerSlopDp(value: Float): Float = value.coerceIn(24f, 96f)
+        fun clampCornerOffsetDp(value: Float): Float = value.coerceIn(-120f, 120f)
         fun clampWheelLayerCount(value: Int): Int =
             value.coerceIn(CornerRadialMenuCodec.BASE_LAYER_COUNT, CornerRadialMenuCodec.layerCount())
         fun clampInnerDiameterDp(value: Float): Float =

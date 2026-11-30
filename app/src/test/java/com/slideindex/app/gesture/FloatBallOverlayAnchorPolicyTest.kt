@@ -54,7 +54,7 @@ class FloatBallOverlayAnchorPolicyTest {
             GestureAction.TaskSwitcher,
             GestureAction.OpenIndex,
             GestureAction.AdjustVolume,
-            GestureAction.AdjustBrightness,
+            GestureAction.AdjustBrightness(),
             GestureAction.HoneycombLauncher,
             GestureAction.FloatingPointer,
         ).forEach { action ->

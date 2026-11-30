@@ -64,6 +64,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             settings = overlaySettings.toMinimalAppSettings(),
             onBack = { ctx.navigateBackTo(AppNavKey.SearchPanel) },
             onSetSearchPanelBarPosition = viewModel::setSearchPanelBarPosition,
+            onSetSearchPanelFollowTriggerSide = viewModel::setSearchPanelFollowTriggerSide,
             onSetSearchPanelListOrder = viewModel::setSearchPanelListOrder,
             onSetSearchPanelAppDisplayStyle = viewModel::setSearchPanelAppDisplayStyle,
             onSetSearchPanelIconShape = viewModel::setSearchPanelIconShape,

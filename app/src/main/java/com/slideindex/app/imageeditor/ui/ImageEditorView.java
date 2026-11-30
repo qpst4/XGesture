@@ -12,13 +12,19 @@ import com.slideindex.app.imageeditor.EditorViewMetrics;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -68,6 +74,17 @@ public final class ImageEditorView extends View {
     private final Paint centerBrushPreviewOutlinePaint;
     private boolean centerBrushPreviewVisible;
     private final Paint checkerPaint;
+    /** GEVO 取色光晕背景：底图上下平均色 + 两层径向光。 */
+    private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint upperGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint lowerGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint imageShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint imageBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix checkerboardMatrix = new Matrix();
+    private BitmapShader checkerboardShader;
+    private int[] imageBackgroundColors = new int[0];
+    /** false = 原棋盘格；true = “随图渐变”外观。 */
+    private boolean gradientBackgroundEnabled = false;
     private final Paint controlOutlinePaint;
     private CropDragMode cropDragMode;
     private EditorPoint cropDragStartPoint;
@@ -353,6 +370,17 @@ public final class ImageEditorView extends View {
                     return kotlin.Unit.INSTANCE;
                 }
         );
+        this.backgroundPaint.setStyle(Paint.Style.FILL);
+        this.upperGlowPaint.setStyle(Paint.Style.FILL);
+        this.lowerGlowPaint.setStyle(Paint.Style.FILL);
+        this.imageShadowPaint.setStyle(Paint.Style.FILL);
+        this.imageShadowPaint.setColor(Color.argb(90, 0, 0, 0));
+        this.imageShadowPaint.setMaskFilter(new BlurMaskFilter(
+                EditorViewMetrics.dp(context, 16.0f),
+                BlurMaskFilter.Blur.NORMAL
+        ));
+        this.imageBorderPaint.setStyle(Paint.Style.STROKE);
+        this.imageBorderPaint.setStrokeWidth(EditorViewMetrics.dp(context, 1.0f));
     }
 
     public final Callback getCallback() {
@@ -464,6 +492,7 @@ public final class ImageEditorView extends View {
         releaseBaseBitmap();
         this.baseBitmapHandle = handle.acquire();
         rebuildMosaicBitmap();
+        updateCanvasColors();
         resetViewport();
         ensureCropSelectionInitialized();
         invalidate();
@@ -622,10 +651,20 @@ public final class ImageEditorView extends View {
     }
 
     @Override // android.view.View
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        rebuildCanvasBackground();
+    }
+
+    @Override // android.view.View
     protected void onDraw(Canvas canvas) {
         Intrinsics.checkNotNullParameter(canvas, "canvas");
         super.onDraw(canvas);
-        drawCheckerboard(canvas);
+        if (this.gradientBackgroundEnabled) {
+            drawBackground(canvas);
+        } else {
+            drawCheckerboard(canvas);
+        }
         Bitmap baseBitmap = getBaseBitmap();
         if (baseBitmap == null) {
             return;
@@ -633,6 +672,12 @@ public final class ImageEditorView extends View {
         float currentDisplayScale = currentDisplayScale(baseBitmap);
         float currentOriginX = currentOriginX(baseBitmap, currentDisplayScale);
         float currentOriginY = currentOriginY(baseBitmap, currentDisplayScale);
+        float imageWidth = baseBitmap.getWidth() * currentDisplayScale;
+        float imageHeight = baseBitmap.getHeight() * currentDisplayScale;
+        if (this.gradientBackgroundEnabled) {
+            drawImageShadow(canvas, currentOriginX, currentOriginY, imageWidth, imageHeight);
+            drawTransparencyGrid(canvas, baseBitmap, currentOriginX, currentOriginY, imageWidth, imageHeight);
+        }
         updateOverlayPaints(currentDisplayScale);
         canvas.save();
         canvas.translate(currentOriginX, currentOriginY);
@@ -665,6 +710,9 @@ public final class ImageEditorView extends View {
             drawSelectedNumberHandle(canvas, selectedNumberBadge, baseBitmap);
         }
         canvas.restore();
+        if (this.gradientBackgroundEnabled) {
+            drawImageBorder(canvas, currentOriginX, currentOriginY, imageWidth, imageHeight);
+        }
         drawCenterBrushPreview(canvas);
     }
 
@@ -1578,10 +1626,141 @@ public final class ImageEditorView extends View {
         return mode == EditorMode.DOODLE || mode == EditorMode.ERASER || mode == EditorMode.SHAPE || mode == EditorMode.MOSAIC;
     }
 
+    /**
+     * 移植自 GEVO：取底图 32×32 采样，算上下两块平均色，用于画取色光晕背景。
+     */
+    private void updateCanvasColors() {
+        Bitmap source = getBaseBitmap();
+        if (source == null || source.isRecycled()) {
+            this.imageBackgroundColors = new int[0];
+            rebuildCanvasBackground();
+            return;
+        }
+        Bitmap sample = source;
+        boolean copied = false;
+        try {
+            if (source.getConfig() == Bitmap.Config.HARDWARE) {
+                sample = source.copy(Bitmap.Config.ARGB_8888, false);
+                copied = sample != null;
+            }
+        } catch (Throwable ignored) {
+            sample = null;
+        }
+        if (sample == null) {
+            this.imageBackgroundColors = new int[0];
+            rebuildCanvasBackground();
+            return;
+        }
+        int columns = Math.min(32, sample.getWidth());
+        int rows = Math.min(32, sample.getHeight());
+        long[][] sums = new long[2][4];
+        for (int row = 0; row < rows; row++) {
+            for (int column = 0; column < columns; column++) {
+                int x = (int) ((column + 0.5f) * sample.getWidth() / columns);
+                int y = (int) ((row + 0.5f) * sample.getHeight() / rows);
+                int pixel = sample.getPixel(
+                        Math.min(Math.max(x, 0), sample.getWidth() - 1),
+                        Math.min(Math.max(y, 0), sample.getHeight() - 1)
+                );
+                long alpha = Color.alpha(pixel);
+                for (int region = 0; region < 2; region++) {
+                    long weight = alpha * (region == 0 ? rows - row : row + 1);
+                    sums[region][0] += weight;
+                    sums[region][1] += Color.red(pixel) * weight;
+                    sums[region][2] += Color.green(pixel) * weight;
+                    sums[region][3] += Color.blue(pixel) * weight;
+                }
+            }
+        }
+        int[] colors = new int[2];
+        int count = 0;
+        for (long[] sum : sums) {
+            if (sum[0] <= 0L) continue;
+            colors[count++] = Color.rgb(
+                    (int) (sum[1] / sum[0]),
+                    (int) (sum[2] / sum[0]),
+                    (int) (sum[3] / sum[0])
+            );
+        }
+        int[] result = new int[count];
+        System.arraycopy(colors, 0, result, 0, count);
+        this.imageBackgroundColors = result;
+        if (copied && !sample.isRecycled()) {
+            sample.recycle();
+        }
+        rebuildCanvasBackground();
+    }
+
+    private boolean isDarkCanvasBackground() {
+        int surface = MaterialColors.getColor(this, R.attr.colorSurface);
+        return ColorUtils.calculateLuminance(surface) < 0.5;
+    }
+
+    private void rebuildCanvasBackground() {
+        int surface = MaterialColors.getColor(this, R.attr.colorSurface);
+        boolean dark = ColorUtils.calculateLuminance(surface) < 0.5;
+        int neutral = dark ? Color.rgb(27, 27, 27) : Color.rgb(244, 244, 244);
+        int base = ColorUtils.blendARGB(neutral, surface, 0.2f);
+        this.backgroundPaint.setColor(base);
+        if (getWidth() > 0 && getHeight() > 0) {
+            this.backgroundPaint.setShader(new LinearGradient(
+                    0.0f,
+                    0.0f,
+                    getWidth(),
+                    getHeight(),
+                    ColorUtils.blendARGB(base, Color.WHITE, dark ? 0.06f : 0.02f),
+                    ColorUtils.blendARGB(base, Color.BLACK, dark ? 0.08f : 0.07f),
+                    Shader.TileMode.CLAMP
+            ));
+        } else {
+            this.backgroundPaint.setShader(null);
+        }
+        this.upperGlowPaint.setShader(null);
+        this.lowerGlowPaint.setShader(null);
+        if (getWidth() <= 0 || getHeight() <= 0 || this.imageBackgroundColors.length == 0) {
+            invalidate();
+            return;
+        }
+        float radius = Math.max(getWidth(), getHeight()) * 0.95f;
+        Paint[] paints = {this.upperGlowPaint, this.lowerGlowPaint};
+        for (int index = 0; index < paints.length; index++) {
+            int sourceColor = this.imageBackgroundColors[
+                    Math.min(index, this.imageBackgroundColors.length - 1)
+            ];
+            float[] hsl = new float[3];
+            ColorUtils.colorToHSL(sourceColor, hsl);
+            hsl[1] = Math.min(hsl[1] * 1.25f, 0.65f);
+            hsl[2] = dark ? 0.48f : 0.64f;
+            int color = ColorUtils.HSLToColor(hsl);
+            paints[index].setShader(new RadialGradient(
+                    getWidth() * (index == 0 ? 0.08f : 0.92f),
+                    getHeight() * (index == 0 ? 0.12f : 0.88f),
+                    radius,
+                    ColorUtils.setAlphaComponent(color, 175),
+                    ColorUtils.setAlphaComponent(color, 0),
+                    Shader.TileMode.CLAMP
+            ));
+        }
+        invalidate();
+    }
+
+    public final void setGradientBackgroundEnabled(boolean enabled) {
+        if (this.gradientBackgroundEnabled == enabled) {
+            return;
+        }
+        this.gradientBackgroundEnabled = enabled;
+        if (enabled) {
+            updateCanvasColors();
+        } else {
+            invalidate();
+        }
+    }
+
     private void drawCheckerboard(Canvas canvas) {
         int cell = Math.max(18, (int) (getResources().getDisplayMetrics().density * 12));
         int colorA = Color.parseColor("#2A2A2A");
         int colorB = Color.parseColor("#1F1F1F");
+        this.checkerPaint.setShader(null);
         int row = 0;
         for (int y = 0; y < getHeight(); y += cell, row++) {
             int col = 0;
@@ -1595,6 +1774,70 @@ public final class ImageEditorView extends View {
                         this.checkerPaint);
             }
         }
+    }
+
+    private void drawBackground(Canvas canvas) {
+        canvas.drawRect(0.0f, 0.0f, getWidth(), getHeight(), this.backgroundPaint);
+        if (this.upperGlowPaint.getShader() != null) {
+            canvas.drawRect(0.0f, 0.0f, getWidth(), getHeight(), this.upperGlowPaint);
+            canvas.drawRect(0.0f, 0.0f, getWidth(), getHeight(), this.lowerGlowPaint);
+        }
+    }
+
+    private void drawImageShadow(Canvas canvas, float x, float y, float width, float height) {
+        boolean dark = isDarkCanvasBackground();
+        this.imageShadowPaint.setColor(Color.argb(dark ? 55 : 28, 0, 0, 0));
+        float spread = EditorViewMetrics.dp(getContext(), 2.0f);
+        canvas.drawRect(
+                x - spread,
+                y - spread,
+                x + width + spread,
+                y + height + spread,
+                this.imageShadowPaint
+        );
+    }
+
+    private void drawImageBorder(Canvas canvas, float x, float y, float width, float height) {
+        boolean dark = isDarkCanvasBackground();
+        this.imageBorderPaint.setColor(
+                dark ? Color.argb(65, 255, 255, 255) : Color.argb(45, 0, 0, 0)
+        );
+        float halfBorder = this.imageBorderPaint.getStrokeWidth() / 2.0f;
+        canvas.drawRect(
+                x - halfBorder,
+                y - halfBorder,
+                x + width + halfBorder,
+                y + height + halfBorder,
+                this.imageBorderPaint
+        );
+    }
+
+    private void drawTransparencyGrid(Canvas canvas, Bitmap bitmap, float x, float y, float width, float height) {
+        if (!bitmap.hasAlpha()) {
+            return;
+        }
+        if (this.checkerboardShader == null) {
+            boolean dark = isDarkCanvasBackground();
+            int light = dark ? Color.rgb(65, 65, 65) : Color.rgb(242, 242, 242);
+            int darkColor = dark ? Color.rgb(52, 52, 52) : Color.rgb(221, 221, 221);
+            Bitmap tile = Bitmap.createBitmap(
+                    new int[]{light, darkColor, darkColor, light},
+                    2,
+                    2,
+                    Bitmap.Config.ARGB_8888
+            );
+            this.checkerboardShader = new BitmapShader(
+                    tile,
+                    Shader.TileMode.REPEAT,
+                    Shader.TileMode.REPEAT
+            );
+        }
+        float cell = EditorViewMetrics.dp(getContext(), 8.0f);
+        this.checkerboardMatrix.setScale(cell, cell);
+        this.checkerboardMatrix.postTranslate(x, y);
+        this.checkerboardShader.setLocalMatrix(this.checkerboardMatrix);
+        this.checkerPaint.setShader(this.checkerboardShader);
+        canvas.drawRect(x, y, x + width, y + height, this.checkerPaint);
     }
 
     private final float currentDisplayScale(Bitmap bitmap) {
@@ -1792,6 +2035,8 @@ public final class ImageEditorView extends View {
             }
         }
         this.mosaicBitmap = null;
+        this.imageBackgroundColors = new int[0];
+        rebuildCanvasBackground();
         ManagedBitmap managedBitmap = this.baseBitmapHandle;
         if (managedBitmap != null) {
             managedBitmap.close();

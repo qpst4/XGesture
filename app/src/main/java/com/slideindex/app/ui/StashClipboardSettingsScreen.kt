@@ -416,6 +416,8 @@ fun StashPanelSettingsScreen(
     onClipboardHistoryFloatHandleAlphaChange: (Float) -> Unit,
     onStashPanelHandleOpenTabChange: (StashPanelHandleOpenTab) -> Unit,
     onStashPanelWidthModeChange: (StashPanelWidthMode) -> Unit,
+    onStashPanelHeightModeChange: (com.slideindex.app.settings.StashPanelHeightMode) -> Unit,
+    onStashPanelCustomHeightChange: (Float) -> Unit,
     onOpenOverlayPermission: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -438,6 +440,17 @@ fun StashPanelSettingsScreen(
         when (mode) {
             StashPanelWidthMode.STANDARD -> stringResource(R.string.stash_panel_width_mode_standard)
             StashPanelWidthMode.COMPACT -> stringResource(R.string.stash_panel_width_mode_compact)
+        }
+    }
+    val heightModeEntries = com.slideindex.app.settings.StashPanelHeightMode.entries
+    val heightModeLabels = heightModeEntries.map { mode ->
+        when (mode) {
+            com.slideindex.app.settings.StashPanelHeightMode.FULL ->
+                stringResource(R.string.stash_panel_height_mode_full)
+            com.slideindex.app.settings.StashPanelHeightMode.COMPACT ->
+                stringResource(R.string.stash_panel_height_mode_compact)
+            com.slideindex.app.settings.StashPanelHeightMode.CUSTOM ->
+                stringResource(R.string.stash_panel_height_mode_custom)
         }
     }
 
@@ -546,6 +559,29 @@ fun StashPanelSettingsScreen(
                                     onStashPanelWidthModeChange(widthModeEntries[it])
                                 },
                             )
+                            SettingDropdownRow(
+                                title = stringResource(R.string.stash_panel_height_mode_title),
+                                items = heightModeLabels,
+                                selectedIndex = heightModeEntries
+                                    .indexOf(settings.stashPanelHeightMode)
+                                    .coerceAtLeast(0),
+                                onSelectedIndexChange = {
+                                    onStashPanelHeightModeChange(heightModeEntries[it])
+                                },
+                            )
+                            if (settings.stashPanelHeightMode ==
+                                com.slideindex.app.settings.StashPanelHeightMode.CUSTOM
+                            ) {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.stash_panel_custom_height),
+                                    value = settings.stashPanelCustomHeightFraction ?: 0.8f,
+                                    valueRange = 0.4f..1.0f,
+                                    steps = 11,
+                                    enabled = true,
+                                    label = "${(((settings.stashPanelCustomHeightFraction ?: 0.8f) * 100).toInt())}%",
+                                    onValueChange = onStashPanelCustomHeightChange,
+                                )
+                            }
                         }
                     },
                 )

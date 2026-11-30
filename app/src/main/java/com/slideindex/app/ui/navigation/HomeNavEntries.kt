@@ -566,6 +566,8 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onLandscapePreventFalseTouchChange = viewModel::setCornerGestureLandscapePreventFalseTouch,
             onOverrideSystemNavChange = viewModel::setCornerGestureOverrideSystemNav,
             onInnerDiameterChange = viewModel::setCornerGestureInnerDiameterDp,
+            onCornerOffsetXChange = viewModel::setCornerGestureOffsetXDp,
+            onCornerOffsetYChange = viewModel::setCornerGestureOffsetYDp,
             onRingSpacingChange = viewModel::setCornerGestureRingSpacingDp,
             onBubbleSizeChange = viewModel::setCornerGestureBubbleSizeDp,
             onSlotIconShapeChange = viewModel::setCornerGestureSlotIconShape,
@@ -600,6 +602,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onOpenRightSlotActionPick = { slotIndex ->
                 ctx.navigate(AppNavKey.HomeCornerGestureSlotEditor("right", slotIndex))
             },
+            onEmptySlotBehaviorChange = viewModel::setCornerGestureEmptySlotBehavior,
         )
     }
 

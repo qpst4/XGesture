@@ -14,6 +14,17 @@
     <string name="drag_drop_flow_position_left">Left edge, vertical</string>
     <string name="drag_drop_flow_position_right">Right edge, vertical</string>
     <string name="drag_drop_flow_position_ring">Ring compass (centred)</string>
+    <string name="drag_drop_flow_ring_plate_style">Ring base</string>
+    <string name="drag_drop_flow_ring_count">Rings</string>
+    <string name="drag_drop_flow_ring_count_value">%1$d ring(s)</string>
+    <string name="drag_drop_flow_show_labels">Show text labels</string>
+    <string name="drag_drop_flow_show_labels_desc">Turn off to show icons only.</string>
+    <string name="drag_drop_flow_ring_plate_separate">Per-icon plates</string>
+    <string name="drag_drop_flow_ring_plate_unified">One circular disc</string>
+    <string name="drag_drop_flow_ring_anchor_mode">Ring centre</string>
+    <string name="drag_drop_flow_ring_anchor_center">Screen centre</string>
+    <string name="drag_drop_flow_ring_anchor_follow">Follow touch</string>
+    <string name="drag_drop_flow_ring_offset_y">Vertical offset</string>
     <string name="drag_drop_flow_haptic_title">Haptic feedback</string>
     <string name="drag_drop_flow_haptic_summary">A subtle vibration when you hover a target, Cancel or Restore.</string>
     <string name="drag_drop_flow_inline_actions_title">Show built-in actions inline</string>

@@ -319,9 +319,10 @@ data class FloatBallSettings(
     val floatBallPickTextFirstPanel: Boolean = false,
     /** Pick panel presentation style: INTEGRATED_SCROLL vs TAB_PAGED. */
     val floatBallPickPanelStyle: PickResultPanelStyle = PickResultPanelStyle.TAB_PAGED,
+    /** 取词文本工具条来源芯片：胶囊（默认）/ 极简。 */
+    val floatBallPickSourceChipStyle: PickResultSourceChipStyle = PickResultSourceChipStyle.PILL,
     /** 取词面板在屏幕上的落位方式：贴底（默认）、屏幕中间或自定义。 */
     val floatBallPickPanelPlacement: PickResultPanelPlacement = PickResultPanelPlacement.BOTTOM_DOCKED,
-    /** 自定义落位：面板底边距屏幕底部的间距（dp），0 = 等同贴底。 */
     val floatBallPickPanelCustomBottomInsetDp: Float = 0f,
     /** Pick panel: default search grid display state (REMEMBER_LAST, ALWAYS_EXPANDED, ALWAYS_COLLAPSED). */
     val floatBallPickSearchGridDefaultState: PickResultSearchGridDefaultState = PickResultSearchGridDefaultState.REMEMBER_LAST,
@@ -590,8 +591,12 @@ data class ClipboardSettings(
     val stashPanelHandleOpenTab: StashPanelHandleOpenTab = StashPanelHandleOpenTab.CLIPBOARD,
     /** 侧拉面板宽度档位，见 [StashPanelWidthMode]。默认保持设计稿规格。 */
     val stashPanelWidthMode: StashPanelWidthMode = StashPanelWidthMode.STANDARD,
+    /** 收纳面板高度档位；默认满屏。 */
+    val stashPanelHeightMode: StashPanelHeightMode = StashPanelHeightMode.FULL,
     /** 侧拉面板用户直接拖拽的自定义宽度比例。 */
     val stashPanelCustomWidthFraction: Float? = null,
+    /** 侧拉面板自定义高度比例（0.4..1.0）；null = 用档位。 */
+    val stashPanelCustomHeightFraction: Float? = null,
 )
 
 /** 搜索面板与搜索引擎。 */
@@ -624,6 +629,8 @@ data class SearchPanelSettings(
     val searchPanelFileFolderWhitelist: Set<String> = emptySet(),
     val searchPanelFileFolderBlacklist: Set<String> = emptySet(),
     val searchPanelBarPosition: SearchPanelBarPosition = SearchPanelBarPosition.TOP,
+    /** 搜索面板横向跟随触发侧（默认关）。 */
+    val searchPanelFollowTriggerSide: Boolean = false,
     val searchPanelListOrder: SearchPanelListOrder = SearchPanelListOrder.TOP_DOWN,
     val searchPanelAppDisplayStyle: SearchPanelAppDisplayStyle = SearchPanelAppDisplayStyle.ICONS,
     val searchPanelCalculatorEnabled: Boolean = true,
@@ -649,6 +656,8 @@ data class FreeWindowSettings(
      * 拿不到触发信息（或已过期）时仍用上面的固定坐标。
      */
     val freeWindowFollowTriggerSide: Boolean = false,
+    /** 已有小窗时先恢复全屏，再把当前前台转小窗；内置动作详情页统一设置。 */
+    val freeWindowSwapExisting: Boolean = false,
 
     // 竖屏预置 (dp 体系，对齐 GestureEVO 默认尺寸与边距)
     val freeWindowWidthDp: Int = 230,
@@ -777,6 +786,16 @@ data class DragDropFlowSettings(
     val dragDropFlowEnabled: Boolean = false,
     /** 流转栏出现位置（底边横向 / 左侧纵向 / 右侧纵向）。 */
     val dragDropFlowPositionId: Int = DragDropFlowPosition.BOTTOM.id,
+    /** 环形罗盘底板：分格（默认）/ 整块圆盘。 */
+    val dragDropFlowRingPlateStyle: RingPlateStyle = RingPlateStyle.SEPARATE,
+    /** 罗盘最多圈数：默认 1；只有上一圈满了才会真正创建下一圈。 */
+    val dragDropFlowRingCount: Int = 1,
+    /** 流转栏图标下方是否显示文字标签。 */
+    val dragDropFlowShowLabels: Boolean = true,
+    /** 环形罗盘圆心：屏幕中心（默认）/ 跟随触点。 */
+    val dragDropFlowRingAnchorMode: RingAnchorMode = RingAnchorMode.CENTER,
+    /** 圆心的竖直偏移（dp）。 */
+    val dragDropFlowRingOffsetYDp: Float = 0f,
     /** 拖拽至引擎或取消时是否震动。 */
     val dragDropFlowHapticEnabled: Boolean = true,
     /**

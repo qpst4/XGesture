@@ -19,6 +19,7 @@ private val messageGesturePickerActions = listOf(
     MessageAction.IgnoreSameSource,
     MessageAction.IgnoreSameSourceAndRemove,
     MessageAction.Dnd5Min,
+    MessageAction.MoveSideBubble,
 )
 
 @Composable
@@ -62,6 +63,7 @@ fun messageActionLabel(action: MessageAction): String = when (action) {
     MessageAction.QuickReply -> stringResource(R.string.message_action_quick_reply)
     MessageAction.QuickReplyAndIgnore -> stringResource(R.string.message_action_quick_reply_ignore)
     MessageAction.QuickReplyAndRemove -> stringResource(R.string.message_action_quick_reply_remove)
+    MessageAction.MoveSideBubble -> stringResource(R.string.message_action_move_side_bubble)
 }
 
 @Composable
@@ -75,5 +77,6 @@ private fun messageActionSubtitle(action: MessageAction): String? = when (action
     MessageAction.QuickReply -> stringResource(R.string.message_action_quick_reply_desc)
     MessageAction.QuickReplyAndIgnore -> stringResource(R.string.message_action_quick_reply_ignore_desc)
     MessageAction.QuickReplyAndRemove -> stringResource(R.string.message_action_quick_reply_remove_desc)
+    MessageAction.MoveSideBubble -> stringResource(R.string.message_action_move_side_bubble_desc)
     else -> null
 }

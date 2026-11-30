@@ -208,6 +208,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setFreeWindowFollowTriggerSide(enabled)
     }
 
+    fun setFreeWindowSwapExisting(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFreeWindowSwapExisting(enabled)
+    }
+
     /**
      * 一次性保存竖屏与横屏两套小窗尺寸位置；两套互不影响，运行时按当前显示方向取用。
      */
@@ -495,6 +499,14 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setCornerGestureInnerDiameterDp(value)
     }
 
+    fun setCornerGestureOffsetXDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setCornerGestureOffsetXDp(value)
+    }
+
+    fun setCornerGestureOffsetYDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setCornerGestureOffsetYDp(value)
+    }
+
     fun setCornerGestureRingSpacingDp(value: Float) = launchSettingsWrite {
         settingsRepository.setCornerGestureRingSpacingDp(value)
     }
@@ -555,6 +567,12 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setCornerGestureUnifiedSlots(enabled)
     }
 
+    fun setCornerGestureEmptySlotBehavior(
+        behavior: com.slideindex.app.settings.CornerEmptySlotBehavior,
+    ) = launchSettingsWrite {
+        settingsRepository.setCornerGestureEmptySlotBehavior(behavior)
+    }
+
     fun setCornerGestureInnerZoneAction(action: GestureAction) = launchSettingsWrite {
         settingsRepository.setCornerGestureInnerZoneAction(action)
     }
@@ -567,6 +585,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setCornerGestureRightSlotAction(index, action)
     }
 
+    /**
+     * 空槽自动填充：用当前可启动应用的包名按顺序填入 `GestureAction.None` 槽位。
+     * 不清掉已有动作；统一模式下只写左侧，由 mutator 同步右侧。
+     */
     fun setCornerSlotAction(corner: String, slotIndex: Int, action: GestureAction) = launchSettingsWrite {
         val overlay = settingsRepository.overlaySettings.first()
         val unified = overlay.cornerGestureSettings.unifiedSlots

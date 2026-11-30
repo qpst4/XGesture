@@ -153,6 +153,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 foregroundTracker.handleWindowsChanged()
                 handleImeWindowsChanged()
             }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                com.slideindex.app.longshot.LongScreenshotController.onViewScrolled()
+            }
         }
     }
 
@@ -460,8 +463,13 @@ class SlideIndexAccessibilityService : AccessibilityService() {
          *
          * @return false 表示压根没能发起（服务未连接 / 系统版本不够），此时**不会**回调。
          */
-        fun captureDisplayBitmap(onResult: (ScreenshotCaptureOutcome) -> Unit): Boolean {
+        /** 长截图入口：只允许无障碍服务存活时启动，避免从普通 Activity 空转。 */
+        fun startLongScreenshot(): Boolean {
             val service = instance ?: return false
+            return com.slideindex.app.longshot.LongScreenshotController.start(service)
+        }
+
+        fun captureDisplayBitmap(onResult: (ScreenshotCaptureOutcome) -> Unit): Boolean {            val service = instance ?: return false
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false
             service.takeScreenshot(
                 android.view.Display.DEFAULT_DISPLAY,

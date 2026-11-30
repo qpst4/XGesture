@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,12 +57,14 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 @Composable
 fun CompositeActionPresetsScreen(
     onBack: () -> Unit,
+    onEditPreset: (CompositeActionPreset?) -> Unit,
 ) {
     val context = LocalContext.current
-    var revision by remember { mutableStateOf(0) }
-    val presets = remember(revision) { CompositeActionPresetStore.load(context) }
-    var editing by remember { mutableStateOf<CompositeActionPreset?>(null) }
-    var creating by remember { mutableStateOf(false) }
+    var presets by remember { mutableStateOf(CompositeActionPresetStore.load(context)) }
+    LifecycleResumeEffect(Unit) {
+        presets = CompositeActionPresetStore.load(context)
+        onPauseOrDispose { }
+    }
     var deleteTarget by remember { mutableStateOf<CompositeActionPreset?>(null) }
 
     SettingsScreenScaffold(
@@ -77,8 +80,8 @@ fun CompositeActionPresetsScreen(
                         SettingNavigationRow(
                             icon = { label -> SymbolsIcon("Bolt", contentDescription = label) },
                             title = stringResource(R.string.composite_library_add),
-                            subtitle = "",
-                            onClick = { creating = true },
+                            subtitle = stringResource(R.string.composite_library_add_desc),
+                            onClick = { onEditPreset(null) },
                         )
                     },
                 )
@@ -101,7 +104,7 @@ fun CompositeActionPresetsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { editing = preset }
+                                .clickable { onEditPreset(preset) }
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -140,27 +143,7 @@ fun CompositeActionPresetsScreen(
         }
     }
 
-    if (creating || editing != null) {
-        CompositePresetEditorDialog(
-            initial = editing,
-            onDismiss = {
-                creating = false
-                editing = null
-            },
-            onSave = { name, actions ->
-                val id = editing?.id ?: CompositeActionPresetStore.newId()
-                CompositeActionPresetStore.upsert(
-                    context,
-                    CompositeActionPreset(id = id, name = name, actions = actions),
-                )
-                creating = false
-                editing = null
-                revision++
-            },
-        )
-    }
-
-    // 同上：show 绑状态，避免关闭时整棵子树立即离开组合。
+    // 删除确认等常驻弹窗；编辑已切到全屏页，不再走弹窗。
     val deletingPreset = deleteTarget
     com.slideindex.app.ui.miuix.MiuixConfirmDialog(
         show = deletingPreset != null,
@@ -173,7 +156,7 @@ fun CompositeActionPresetsScreen(
                 CompositeActionPresetStore.delete(context, target.id)
             }
             deleteTarget = null
-            revision++
+            presets = CompositeActionPresetStore.load(context)
         },
         dismissText = stringResource(android.R.string.cancel),
     )

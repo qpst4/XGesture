@@ -51,6 +51,8 @@ fun CornerGestureInteractionScreen(
     onLandscapePreventFalseTouchChange: (Boolean) -> Unit,
     onOverrideSystemNavChange: (Boolean) -> Unit,
     onInnerDiameterChange: (Float) -> Unit,
+    onCornerOffsetXChange: (Float) -> Unit,
+    onCornerOffsetYChange: (Float) -> Unit,
     onRingSpacingChange: (Float) -> Unit,
     onBubbleSizeChange: (Float) -> Unit,
     onSlotIconShapeChange: (PanelIconShape) -> Unit,
@@ -237,6 +239,38 @@ fun CornerGestureInteractionScreen(
                             onValueChange = onInnerDiameterChange
                         )
                     }
+                )
+                add(
+                    settingsCardScopeItem("corner-offset-x") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.corner_gesture_offset_x),
+                            value = corner.cornerOffsetXDp,
+                            valueRange = -120f..120f,
+                            steps = 23,
+                            enabled = serviceEnabled && corner.enabled,
+                            label = stringResource(
+                                R.string.corner_gesture_zone_dp_value,
+                                corner.cornerOffsetXDp.roundToInt(),
+                            ),
+                            onValueChange = onCornerOffsetXChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("corner-offset-y") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.corner_gesture_offset_y),
+                            value = corner.cornerOffsetYDp,
+                            valueRange = -120f..120f,
+                            steps = 23,
+                            enabled = serviceEnabled && corner.enabled,
+                            label = stringResource(
+                                R.string.corner_gesture_zone_dp_value,
+                                corner.cornerOffsetYDp.roundToInt(),
+                            ),
+                            onValueChange = onCornerOffsetYChange,
+                        )
+                    },
                 )
                 add(
                     settingsCardScopeItem("ring-spacing") {

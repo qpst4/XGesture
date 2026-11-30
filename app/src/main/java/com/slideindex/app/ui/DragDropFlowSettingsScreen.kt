@@ -95,6 +95,11 @@ fun DragDropFlowSettingsScreen(
     onBack: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onPositionChange: (DragDropFlowPosition) -> Unit,
+    onRingPlateStyleChange: (com.slideindex.app.settings.RingPlateStyle) -> Unit,
+    onRingCountChange: (Int) -> Unit,
+    onShowLabelsChange: (Boolean) -> Unit,
+    onRingAnchorModeChange: (com.slideindex.app.settings.RingAnchorMode) -> Unit,
+    onRingOffsetYChange: (Float) -> Unit,
     onHapticChange: (Boolean) -> Unit,
     onActionsInlineChange: (Boolean) -> Unit,
     onGlobalPressEnabledChange: (Boolean) -> Unit = {},
@@ -207,6 +212,86 @@ fun DragDropFlowSettingsScreen(
                             },
                         )
                     }
+                )
+                add(
+                    settingsCardScopeItem("ring-plate-style") {
+                        val plateEntries = com.slideindex.app.settings.RingPlateStyle.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_plate_style),
+                            items = plateEntries.map { style ->
+                                stringResource(
+                                    when (style) {
+                                        com.slideindex.app.settings.RingPlateStyle.SEPARATE ->
+                                            R.string.drag_drop_flow_ring_plate_separate
+                                        com.slideindex.app.settings.RingPlateStyle.UNIFIED_DISC ->
+                                            R.string.drag_drop_flow_ring_plate_unified
+                                    },
+                                )
+                            },
+                            selectedIndex = plateEntries.indexOf(settings.dragDropFlowRingPlateStyle)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingPlateStyleChange(plateEntries[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-count") {
+                        val counts = listOf(1, 2, 3)
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_count),
+                            items = counts.map {
+                                stringResource(R.string.drag_drop_flow_ring_count_value, it)
+                            },
+                            selectedIndex = counts.indexOf(settings.dragDropFlowRingCount)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingCountChange(counts[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("show-labels") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.drag_drop_flow_show_labels),
+                            subtitle = stringResource(R.string.drag_drop_flow_show_labels_desc),
+                            checked = settings.dragDropFlowShowLabels,
+                            enabled = true,
+                            onCheckedChange = onShowLabelsChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-anchor-mode") {
+                        val anchorEntries = com.slideindex.app.settings.RingAnchorMode.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_anchor_mode),
+                            items = anchorEntries.map { mode ->
+                                stringResource(
+                                    when (mode) {
+                                        com.slideindex.app.settings.RingAnchorMode.CENTER ->
+                                            R.string.drag_drop_flow_ring_anchor_center
+                                        com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH ->
+                                            R.string.drag_drop_flow_ring_anchor_follow
+                                    },
+                                )
+                            },
+                            selectedIndex = anchorEntries.indexOf(settings.dragDropFlowRingAnchorMode)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingAnchorModeChange(anchorEntries[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-offset-y") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_offset_y),
+                            value = settings.dragDropFlowRingOffsetYDp,
+                            valueRange = -200f..200f,
+                            steps = 39,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingOffsetYDp.toInt()} dp",
+                            onValueChange = onRingOffsetYChange,
+                        )
+                    },
                 )
                 add(
                     settingsCardScopeItem("haptic") {

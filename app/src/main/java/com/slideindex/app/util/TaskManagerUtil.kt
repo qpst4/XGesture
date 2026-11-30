@@ -23,6 +23,7 @@ import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.shell.ShellExecutionMode
 import com.slideindex.app.shizuku.ITaskManagerService
 import com.slideindex.app.shizuku.ShizukuUserServiceHost
+import com.slideindex.app.shizuku.SystemRecentsAccess
 import rikka.shizuku.Shizuku
 
 object TaskManagerUtil {
@@ -947,6 +948,14 @@ object TaskManagerUtil {
             null
         }
     }
+
+    /** 当前系统里已有的 freeform 任务（互换流程用）。 */
+    fun findFreeWindowTaskId(): Int? =
+        SystemRecentsAccess.listTasks().firstOrNull { it.windowingMode == 5 }?.taskId
+
+    /** 把小窗任务恢复全屏；失败返回 false，由调用方保持原状。 */
+    fun moveTaskToFullscreen(taskId: Int): Boolean =
+        SystemRecentsAccess.moveTaskToFullscreen(taskId)
 
     fun moveFrontTaskToFreeWindow(settings: AppSettings): Boolean {
         if (!hasPrivilegedAccess()) return false

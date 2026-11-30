@@ -51,6 +51,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -125,9 +127,17 @@ fun DragDropFlowBarLayout(
     position: DragDropFlowPosition,
     items: List<DragDropFlowItem>,
     dragPosition: Offset?,
+    dragAnchor: Offset? = null,
     hapticEnabled: Boolean,
     hubExpanded: Boolean,
     canRestore: Boolean,
+    ringPlateStyle: com.slideindex.app.settings.RingPlateStyle =
+        com.slideindex.app.settings.RingPlateStyle.SEPARATE,
+    ringCount: Int = 1,
+    showLabels: Boolean = true,
+    ringAnchorMode: com.slideindex.app.settings.RingAnchorMode =
+        com.slideindex.app.settings.RingAnchorMode.CENTER,
+    ringOffsetYDp: Float = 0f,
     onHoverChanged: (String?) -> Unit,
     onHubHoverChanged: (Boolean) -> Unit,
     onLeavePanel: () -> Unit,
@@ -199,15 +209,15 @@ fun DragDropFlowBarLayout(
             cancelBounds?.contains(pos) == true -> "__cancel__"
             restoreBounds?.contains(pos) == true -> "__restore__"
             position == DragDropFlowPosition.RING && curRing != null -> {
-                // 圆盘按角度取最近的目标，但只在环带里算数：环带以内（圆心）和以外都算没瞄准。
+                // 多圈也按角度取最近目标：先径向选圈，再在该圈里选扇区。
                 RingFlowGeometry.targetIndexAt(
                     x = pos.x,
                     y = pos.y,
                     centerX = curRing.center.x,
                     centerY = curRing.center.y,
-                    count = items.size,
-                    innerRadiusPx = curRing.bandInnerPx,
-                    outerRadiusPx = curRing.bandOuterPx,
+                    ringItemCounts = curRing.ringItemCounts,
+                    ringRadiiPx = curRing.ringRadiiPx,
+                    bandHalfPx = curRing.bandHalfPx,
                 )?.let { index -> items.getOrNull(index)?.id }
             }
             curBar?.contains(pos) == true -> {
@@ -254,7 +264,7 @@ fun DragDropFlowBarLayout(
                 true
             } else {
                 kotlin.math.hypot(pos.x - ring.center.x, pos.y - ring.center.y) <=
-                    ring.bandOuterPx + slop
+                    (ring.ringRadiiPx.lastOrNull() ?: 0f) + ring.bandHalfPx + slop
             }
         } else {
             // 条状栏就用整条栏的矩形，栏内任何位置都算"还在里面"。
@@ -273,11 +283,12 @@ fun DragDropFlowBarLayout(
     }
 
     AnimatedVisibility(
-        visible = visible,
+        visible = visible && (position != DragDropFlowPosition.RING || dragAnchor != null),
         enter = fadeIn(tween(160)),
         exit = fadeOut(tween(140)),
         modifier = Modifier.fillMaxSize(),
     ) {
+        CompositionLocalProvider(LocalDragFlowShowLabels provides showLabels) {
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -336,11 +347,18 @@ fun DragDropFlowBarLayout(
                         onGeometryChanged = { ringGeometry = it },
                         onCancelPositioned = { cancelBounds = it },
                         onRestorePositioned = { restoreBounds = it },
+                        plateStyle = ringPlateStyle,
+                        ringCount = ringCount,
+                        anchorMode = ringAnchorMode,
+                        offsetYDp = ringOffsetYDp,
+                        dragPosition = dragPosition,
+                        dragAnchor = dragAnchor,
                     )
                 }
             }
         }
     }
+}
 }
 
 /**
@@ -654,9 +672,9 @@ private fun SideFlowContent(
  */
 private data class RingGeometry(
     val center: Offset,
-    val iconRadiusPx: Float,
-    val bandInnerPx: Float,
-    val bandOuterPx: Float,
+    val ringItemCounts: List<Int>,
+    val ringRadiiPx: List<Float>,
+    val bandHalfPx: Float,
 )
 
 /**
@@ -675,6 +693,12 @@ private fun RingFlowContent(
     onGeometryChanged: (RingGeometry) -> Unit,
     onCancelPositioned: (Rect) -> Unit,
     onRestorePositioned: (Rect) -> Unit,
+    plateStyle: com.slideindex.app.settings.RingPlateStyle,
+    ringCount: Int,
+    anchorMode: com.slideindex.app.settings.RingAnchorMode,
+    offsetYDp: Float,
+    dragPosition: Offset?,
+    dragAnchor: Offset?,
 ) {
     val density = LocalDensity.current
     var rootBounds by remember { mutableStateOf<Rect?>(null) }
@@ -688,22 +712,80 @@ private fun RingFlowContent(
     ) {
         // 图标中心所在圆：比窗口短边再收 96dp，环带和图标标签才不会被窗口边缘裁掉。
         val radiusPx = with(density) { ((minOf(maxWidth, maxHeight) - 96.dp) / 2).toPx() }
+        // 只有上一圈真的满了才创建下一圈；容量按该圈周长 / 单格占位估算。
+        val maxRings = ringCount.coerceIn(1, 3)
+        val spacingPx = with(density) { 72.dp.toPx() }
+        val computedCounts = mutableListOf<Int>()
+        var remainingItems = items.size
+        for (ring in 0 until maxRings) {
+            val ratio = if (maxRings <= 1) 1f else 0.64f + 0.36f * ring / (maxRings - 1)
+            val capacity = kotlin.math.max(
+                1,
+                (2f * Math.PI.toFloat() * radiusPx * ratio / spacingPx).toInt(),
+            )
+            // 最后一圈必须吃下所有剩余项：ringCount=1 时就是“全部硬挤一圈”，
+            // 不允许 take=min 后把剩余项丢掉，否则它们会落到同一角度重叠。
+            val take = if (ring == maxRings - 1) {
+                remainingItems
+            } else {
+                kotlin.math.min(remainingItems, capacity)
+            }
+            if (take <= 0) break
+            computedCounts.add(take)
+            remainingItems -= take
+            if (remainingItems <= 0) break
+        }
+        if (computedCounts.isEmpty()) computedCounts.add(items.size)
+        val ringItemCounts = computedCounts
+        val effectiveRingCount = ringItemCounts.size
+        // 单圈沿用原半径；多圈把第一圈压到 0.64r，给圆心状态/取消按钮留空间。
+        val ringRadiiPx = if (effectiveRingCount <= 1) {
+            listOf(radiusPx)
+        } else {
+            List(effectiveRingCount) { index ->
+                radiusPx * (0.64f + 0.36f * index / (effectiveRingCount - 1))
+            }
+        }
+        val outerRadiusPx = ringRadiiPx.lastOrNull() ?: radiusPx
+        val bandHalfPx = with(density) { (if (effectiveRingCount > 1) 34.dp else 44.dp).toPx() }
+        val bandOuterPx = outerRadiusPx + bandHalfPx
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val halfWidth = widthPx / 2f
+        val halfHeight = heightPx / 2f
+        val edgeMargin = bandOuterPx
+        val maxShiftX = (halfWidth - edgeMargin).coerceAtLeast(0f)
+        val maxShiftY = (halfHeight - edgeMargin).coerceAtLeast(0f)
+        val desiredX = if (anchorMode ==
+            com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH &&
+            (dragAnchor ?: dragPosition) != null
+        ) {
+            (dragAnchor ?: dragPosition)!!.x
+        } else {
+            halfWidth
+        }
+        val desiredY = if (anchorMode ==
+            com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH &&
+            (dragAnchor ?: dragPosition) != null
+        ) {
+            (dragAnchor ?: dragPosition)!!.y
+        } else {
+            halfHeight
+        }
+        val centerShiftX = (desiredX - halfWidth).coerceIn(-maxShiftX, maxShiftX)
+        val centerShiftY = (desiredY - halfHeight + with(density) { offsetYDp.dp.toPx() })
+            .coerceIn(-maxShiftY, maxShiftY)
+        val centerShift = Offset(centerShiftX, centerShiftY)
 
-        // 环带底盘：只给“图标那一圈”上底，中间留空。
-        // 真模糊直接画在画布上再按环带裁剪 —— 跨窗模糊是个 Drawable，可以画进任意画布，
-        // 这样模糊只出现在环上，圆心能看到下面的内容，也不会再出现整块圆盘。
-        val bandOuterPx = radiusPx + with(density) { 44.dp.toPx() }
-        val bandInnerPx = radiusPx - with(density) { 40.dp.toPx() }
-
-        LaunchedEffect(rootBounds, radiusPx, bandInnerPx, bandOuterPx) {
+        LaunchedEffect(rootBounds, ringItemCounts, ringRadiiPx, bandHalfPx, centerShift) {
             val bounds = rootBounds ?: return@LaunchedEffect
-            if (bandOuterPx > bandInnerPx) {
+            if (ringRadiiPx.isNotEmpty() && bandHalfPx > 0f) {
                 onGeometryChanged(
                     RingGeometry(
-                        center = bounds.center,
-                        iconRadiusPx = radiusPx,
-                        bandInnerPx = bandInnerPx,
-                        bandOuterPx = bandOuterPx,
+                        center = bounds.center + centerShift,
+                        ringItemCounts = ringItemCounts,
+                        ringRadiiPx = ringRadiiPx,
+                        bandHalfPx = bandHalfPx,
                     )
                 )
             }
@@ -711,8 +793,42 @@ private fun RingFlowContent(
 
         val scheme = MaterialTheme.colorScheme
         val plateShape = RoundedCornerShape(18.dp)
+        if (plateStyle == com.slideindex.app.settings.RingPlateStyle.UNIFIED_DISC) {
+            val discDiameterPx = bandOuterPx * 2f
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset {
+                        IntOffset(centerShiftX.roundToInt(), centerShiftY.roundToInt())
+                    }
+                    .size(with(density) { discDiameterPx.toDp() })
+                    .clip(CircleShape)
+                    .border(
+                        BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)),
+                        CircleShape,
+                    ),
+            ) {
+                LocalFrostedGlassBackdrop(
+                    modifier = Modifier.matchParentSize(),
+                    cornerRadiusPx = discDiameterPx / 2f,
+                    solidFallbackColor = scheme.surface.toArgb(),
+                )
+            }
+        }
         items.forEachIndexed { index, item ->
-            val (dx, dy) = RingFlowGeometry.offsetFor(index, items.size, radiusPx)
+            var ringIndex = 0
+            var localIndex = index
+            for (ring in ringItemCounts.indices) {
+                val countInRing = ringItemCounts[ring]
+                if (localIndex < countInRing) {
+                    ringIndex = ring
+                    break
+                }
+                localIndex -= countInRing
+            }
+            val countInRing = ringItemCounts.getOrElse(ringIndex) { items.size }
+            val ringRadius = ringRadiiPx.getOrElse(ringIndex) { radiusPx }
+            val (dx, dy) = RingFlowGeometry.offsetFor(localIndex, countInRing, ringRadius)
             val appear = remember(item.id) { Animatable(0f) }
             LaunchedEffect(items, item.id) {
                 appear.snapTo(0f)
@@ -725,7 +841,12 @@ private fun RingFlowContent(
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset { IntOffset(dx.roundToInt(), dy.roundToInt()) }
+                    .offset {
+                        IntOffset(
+                            (dx + centerShiftX).roundToInt(),
+                            (dy + centerShiftY).roundToInt(),
+                        )
+                    }
                     .graphicsLayer {
                         val p = appear.value
                         alpha = p
@@ -735,19 +856,24 @@ private fun RingFlowContent(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                // 每个目标一块独立底板：模糊只落在这块板子里，圆心保持透明。
-                // 用整块圆盘再挖洞会被系统跨窗模糊绕过裁剪，所以走"一格一块"。
-                Box(
-                    modifier = Modifier
-                        .size(width = 66.dp, height = 86.dp)
-                        .clip(plateShape)
-                        .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)), plateShape),
-                ) {
-                    LocalFrostedGlassBackdrop(
-                        modifier = Modifier.matchParentSize(),
-                        cornerRadiusPx = with(density) { 18.dp.toPx() },
-                        solidFallbackColor = scheme.surface.toArgb(),
-                    )
+                // 每格独立底板：模糊只落在这块板子里，圆心保持透明。
+                // 整块圆盘样式走上面的 UNIFIED_DISC，不会走这里。
+                if (plateStyle == com.slideindex.app.settings.RingPlateStyle.SEPARATE) {
+                    Box(
+                        modifier = Modifier
+                            .size(
+                                width = if (effectiveRingCount > 1) 52.dp else 66.dp,
+                                height = if (effectiveRingCount > 1) 64.dp else 86.dp,
+                            )
+                            .clip(plateShape)
+                            .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)), plateShape),
+                    ) {
+                        LocalFrostedGlassBackdrop(
+                            modifier = Modifier.matchParentSize(),
+                            cornerRadiusPx = with(density) { 18.dp.toPx() },
+                            solidFallbackColor = scheme.surface.toArgb(),
+                        )
+                    }
                 }
                 FlowItemCard(
                     item = item,
@@ -765,6 +891,9 @@ private fun RingFlowContent(
 
         // 圆心：当前瞄准的目标 +【恢复】/【取消】。指在圆心里不算命中任何目标。
         Column(
+            modifier = Modifier.offset {
+                IntOffset(centerShiftX.roundToInt(), centerShiftY.roundToInt())
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -874,6 +1003,8 @@ private fun PillActionCapsule(
  * 命中区 = 整格（图标 + 标签）：松手落在名字上也该算选中，以前只算图标，
  * 用户对着名字松手就会"看起来没反应"。震动另用 [onIconPositioned] 收窄到图标。
  */
+private val LocalDragFlowShowLabels = staticCompositionLocalOf { true }
+
 @Composable
 private fun FlowItemCard(
     item: DragDropFlowItem,
@@ -894,6 +1025,7 @@ private fun FlowItemCard(
         animationSpec = tween(120),
         label = "itemScale",
     )
+    val showLabels = LocalDragFlowShowLabels.current
     val buttonShape = RoundedCornerShape(14.dp)
     val iconClipShape = RoundedCornerShape(10.dp)
 
@@ -966,16 +1098,18 @@ private fun FlowItemCard(
         }
 
         // 标签文字
-        Text(
-            text = item.title,
-            fontSize = 11.sp,
-            fontWeight = if (isHovered) FontWeight.Bold else FontWeight.Normal,
-            color = if (isHovered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
+        if (showLabels) {
+            Text(
+                text = item.title,
+                fontSize = 11.sp,
+                fontWeight = if (isHovered) FontWeight.Bold else FontWeight.Normal,
+                color = if (isHovered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
     }
 }
 

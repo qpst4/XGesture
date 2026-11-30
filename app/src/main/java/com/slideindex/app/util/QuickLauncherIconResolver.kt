@@ -61,6 +61,7 @@ object QuickLauncherIconResolver {
             append('\u0000').append(activityShortcuts.size).append(':').append(activityShortcuts.hashCode())
             append('\u0000').append(shellCommands.size).append(':').append(shellCommands.hashCode())
             // 图标覆盖变更后必须换 key，否则会一直命中改图标前的旧缓存
+            append('\u0000').append(com.slideindex.app.ui.IconThemeRevision.value)
             append('\u0000').append(com.slideindex.app.ui.GlobalIconStore.revision)
             // 「创建快捷方式」的图标覆盖存在独立表里：换了图标必须换缓存 key
             if (context != null) {

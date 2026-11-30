@@ -52,6 +52,7 @@ fun SearchPanelPresentationLayoutSettingsScreen(
     settings: AppSettings,
     onBack: () -> Unit,
     onSetSearchPanelBarPosition: (SearchPanelBarPosition) -> Unit,
+    onSetSearchPanelFollowTriggerSide: (Boolean) -> Unit = {},
     onSetSearchPanelListOrder: (SearchPanelListOrder) -> Unit,
     onSetSearchPanelAppDisplayStyle: (SearchPanelAppDisplayStyle) -> Unit,
     onSetSearchPanelIconShape: (PanelIconShape) -> Unit = {},
@@ -110,6 +111,17 @@ fun SearchPanelPresentationLayoutSettingsScreen(
                             items = barPositions.map { searchPanelBarPositionLabel(it) },
                             selectedIndex = barPositions.indexOf(settings.searchPanelBarPosition).coerceAtLeast(0),
                             onSelectedIndexChange = { onSetSearchPanelBarPosition(barPositions[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("follow-trigger-side") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.search_panel_follow_trigger_side),
+                            subtitle = stringResource(R.string.search_panel_follow_trigger_side_desc),
+                            checked = settings.searchPanelFollowTriggerSide,
+                            enabled = true,
+                            onCheckedChange = onSetSearchPanelFollowTriggerSide,
                         )
                     },
                 )

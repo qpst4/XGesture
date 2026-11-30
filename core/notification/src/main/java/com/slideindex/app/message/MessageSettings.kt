@@ -23,6 +23,12 @@ data class MessageSettings(
     val danmakuMaxLines: Int = 1,
     val sideMaxCount: Int = 3,
     val sideMaxWidthDp: Float = 168f,
+    /** 点击气泡先展开全文（内容被截断时）；默认关，点击直接走全局单击动作。 */
+    val sideBubbleTapToExpand: Boolean = false,
+    /** 气泡内容单行走马灯；默认关。 */
+    val sideBubbleMarquee: Boolean = false,
+    /** 小窗打开时用通知来源位置作为锚点；默认关。 */
+    val smallWindowAnchorFromSource: Boolean = false,
     val sideMaxLines: Int = 2,
     val floatIconSizeDp: Float = 44f,
     val cNoticeIconSizeDp: Float = 44f,

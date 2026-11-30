@@ -111,6 +111,14 @@ class SmartScreenshotState {
         isCapturing = false
     }
 
+    /** 长截图预览：默认把整张长图作为选区，用户可直接保存/分享整图。 */
+    fun selectFullImage() {
+        val bitmap = screenshot ?: return
+        shape = ScreenshotShape.Rectangle
+        isFreeSelecting = false
+        selectionRect = Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+    }
+
     fun dismiss() {
         visible = false
         screenshot = null
