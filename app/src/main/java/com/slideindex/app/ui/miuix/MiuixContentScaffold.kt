@@ -106,7 +106,12 @@ fun MiuixContentScaffoldUnderBar(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val barBackdrop = rememberMiuixBlurBackdrop()
-    CompositionLocalProvider(LocalMiuixScreenBackdrop provides barBackdrop) {
+    CompositionLocalProvider(
+        LocalMiuixScreenBackdrop provides barBackdrop,
+        // 同一层内容也作为整页背板：玻璃确认框（MiuixConfirmDialog）据此走
+        // GlassDialog，而不是回退成不透明的 WindowDialog。
+        LocalMiuixPageBackdrop provides barBackdrop,
+    ) {
         Scaffold(
             contentWindowInsets = MiuixScaffoldContentWindowInsets,
             modifier = modifier
