@@ -49,6 +49,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.width
+import com.slideindex.app.ui.composite.CompositeActionPickDialog
+import com.slideindex.app.ui.composite.CompositeActionPreset
+import com.slideindex.app.ui.composite.OpenLinkActionDialog
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixGlassSurfaceScope
 import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
@@ -174,6 +177,7 @@ fun GestureActionPickerScreen(
     var xiaomiMiniWindowConfigVisible by remember { mutableStateOf(false) }
     // 「组合动作」编辑弹窗：按顺序勾选要执行的动作。
     var compositePickVisible by remember { mutableStateOf(false) }
+    var pendingComposite by remember { mutableStateOf<CompositeActionPreset?>(null) }
     val quickLauncherInitial = remember(current) {
         val ql = current as? GestureAction.QuickLauncher
         Triple(ql?.panelId.orEmpty(), ql?.pinned == true, ql?.pinCurrentApp == true)
@@ -475,7 +479,7 @@ fun GestureActionPickerScreen(
             }
         }
 
-        OpenLinkMiuixDialog(
+        OpenLinkActionDialog(
             show = openLinkConfigVisible,
             initialUrl = openLinkInitial.first,
             initialLabel = openLinkInitial.second,
@@ -490,78 +494,18 @@ fun GestureActionPickerScreen(
             },
         )
 
-        if (compositePickVisible) {
-            val pickContext = LocalContext.current
-            val presets = remember(compositePickVisible) {
-                com.slideindex.app.ui.composite.CompositeActionPresetStore.load(pickContext)
-            }
-
-            val dialogTitle = stringResource(R.string.gesture_action_composite)
-            val body: @Composable () -> Unit = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (presets.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.composite_pick_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 360.dp)
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            presets.forEach { preset ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            compositePickVisible = false
-                                            safeSelect(GestureAction.CompositeRef(preset.id))
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = preset.name.ifBlank {
-                                            stringResource(R.string.composite_library_untitled)
-                                        },
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.composite_library_action_count,
-                                            preset.actions.size,
-                                        ),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    MiuixDialogActionsRow(
-                        actions = listOf(
-                            MiuixDialogAction(
-                                text = stringResource(android.R.string.cancel),
-                                onClick = { compositePickVisible = false },
-                            ),
-                        ),
-                    )
-                }
-            }
-            MiuixAdaptiveDialog(
-                onDismissRequest = { compositePickVisible = false },
-                title = dialogTitle,
-                content = body,
-            )
-        }
+        CompositeActionPickDialog(
+            show = compositePickVisible,
+            onDismissRequest = { compositePickVisible = false },
+            onPick = { preset ->
+                pendingComposite = preset
+                compositePickVisible = false
+            },
+            onDismissFinished = {
+                pendingComposite?.let { safeSelect(GestureAction.CompositeRef(it.id)) }
+                pendingComposite = null
+            },
+        )
 
     if (quickWheelConfigVisible) {
             Dialog(
@@ -793,75 +737,4 @@ private fun XiaomiMiniWindowConfigDialog(
     )
 }
 
-/** 「打开链接」的 Miuix 弹窗：链接 + 名称两个输入框。 */
-@Composable
-private fun OpenLinkMiuixDialog(
-    show: Boolean,
-    initialUrl: String,
-    initialLabel: String,
-    onDismissRequest: () -> Unit,
-    onConfirm: (url: String, label: String) -> Unit,
-    onDismissFinished: () -> Unit,
-) {
-    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var label by remember(initialLabel) { mutableStateOf(initialLabel) }
-    // 弹窗常驻后状态不会随打开重置，这里在每次打开时回填当前动作。
-    LaunchedEffect(show) {
-        if (show) {
-            url = initialUrl
-            label = initialLabel
-        }
-    }
-    val canSave = url.trim().isNotBlank()
-    val dialogTitle = stringResource(R.string.gesture_action_open_link)
 
-    val body: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            MiuixLabeledTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = stringResource(R.string.gesture_open_link_url_field),
-                singleLine = false,
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            MiuixLabeledTextField(
-                value = label,
-                onValueChange = { label = it },
-                label = stringResource(R.string.gesture_open_link_label_field),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MiuixDialogActionsRow(
-                    actions = listOf(
-                        MiuixDialogAction(
-                            text = stringResource(android.R.string.cancel),
-                            onClick = onDismissRequest,
-                        ),
-                        MiuixDialogAction(
-                            text = stringResource(R.string.composite_library_save),
-                            onClick = { onConfirm(url.trim(), label.trim()) },
-                            enabled = canSave,
-                            primary = true,
-                        ),
-                    ),
-                )
-            }
-        }
-    }
-
-    MiuixAdaptiveDialog(
-        onDismissRequest = onDismissRequest,
-        show = show,
-        onDismissFinished = onDismissFinished,
-        title = dialogTitle,
-        content = body,
-    )
-}

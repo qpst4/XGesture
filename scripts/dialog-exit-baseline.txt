@@ -1,0 +1,29 @@
+# Legacy dialog call sites accepted until migrated.
+# Key: path::symbol. Regenerate with --update only intentionally.
+app/src/main/java/com/slideindex/app/ui/ExcludedAppsScreen.kt::ExcludedAppAddScopesDialog
+app/src/main/java/com/slideindex/app/ui/ExcludedAppsScreen.kt::ExcludedAppScopesEditorDialog
+app/src/main/java/com/slideindex/app/ui/FloatingPointerEdgeActionsSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/FloatingPointerJoystickSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/FloatingPointerPointerSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/FloatingPointerRadialMenuSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/FvCustomGestureScreen.kt::FvCustomGestureEditDialog
+app/src/main/java/com/slideindex/app/ui/GestureQuickWheelActionScreen.kt::QuickWheelAnchorModePickerDialog
+app/src/main/java/com/slideindex/app/ui/NotificationRuleEditorScreen.kt::NotificationRuleAppPickerDialog
+app/src/main/java/com/slideindex/app/ui/OtpRulesScreen.kt::OtpRuleEditorDialog
+app/src/main/java/com/slideindex/app/ui/SearchEngineEditorScreen.kt::TextIconDialog
+app/src/main/java/com/slideindex/app/ui/SearchEngineIconPickerHost.kt::SearchEngineAppIconPickerDialog
+app/src/main/java/com/slideindex/app/ui/SearchEngineIconPickerHost.kt::TextIconDialog
+app/src/main/java/com/slideindex/app/ui/ShakeGesturesScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/ShellCommandEditorIconSection.kt::ShellTextIconDialog
+app/src/main/java/com/slideindex/app/ui/TriggerDesignSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/animationstyle/BubbleStyleSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/animationstyle/CapsuleStyleSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/animationstyle/WaveStyleSettingsScreen.kt::AnimationStyleColorPickerDialog
+app/src/main/java/com/slideindex/app/ui/searchengine/AggregatedSearchEngineManager.kt::MiuixEngineActionDialog
+app/src/main/java/com/slideindex/app/ui/settings/components/AliasPill.kt::SectionAliasEditDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserMediaViewer.kt::MediaDeleteConfirmDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserMediaViewer.kt::MediaDetailsDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserPanel.kt::FileBrowserConflictDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserPanel.kt::FileBrowserDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserPanel.kt::FileBrowserPathDialog
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserPanel.kt::FileBrowserSearchDialog

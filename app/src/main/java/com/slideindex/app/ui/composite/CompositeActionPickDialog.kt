@@ -164,6 +164,13 @@ fun OpenLinkActionDialog(
 ) {
     val urlState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initialUrl) }
     val labelState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initialLabel) }
+    // 常驻组合后状态不会随打开重置，每次打开回填当前动作。
+    androidx.compose.runtime.LaunchedEffect(show) {
+        if (show) {
+            urlState.value = initialUrl
+            labelState.value = initialLabel
+        }
+    }
     val url = urlState.value
     val label = labelState.value
     val canSave = url.trim().isNotBlank()
