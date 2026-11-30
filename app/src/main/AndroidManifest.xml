@@ -393,6 +393,13 @@
             android:theme="@style/Theme.SlideIndex" />
 
         <activity
+            android:name=".service.ExpandPanelSlotEditActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex" />
+
+        <activity
             android:name=".service.CloneLaunchTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"

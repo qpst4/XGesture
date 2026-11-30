@@ -436,23 +436,14 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             }
         com.slideindex.app.overlay.volumepanel.PanelSlotPickerHook.picker =
             com.slideindex.app.overlay.volumepanel.PanelSlotPicker { request ->
-                com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
-                    wheels = request.wheels,
-                    panels = request.panels,
-                ) {
-                    com.slideindex.app.overlay.volumepanel.ExpandPanelSlotPicker(
-                        allApps = request.allApps,
-                        activityShortcuts = request.activityShortcuts,
-                        current = request.current,
-                        editingSubtitle = request.editingSubtitle,
-                        wheels = request.wheels,
-                        panels = request.panels,
-                        widgetPanelPages = request.widgetPanelPages,
-                        imeBottom = request.imeBottom,
-                        onSelect = request.onSelect,
-                        onCancel = request.onCancel,
-                        onClearSlot = request.onClearSlot,
-                    )
+                val context = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.runtime.LaunchedEffect(request) {
+                    if (com.slideindex.app.service.ExpandPanelSlotEditActivity.pendingRequest == null) {
+                        com.slideindex.app.service.ExpandPanelSlotEditActivity.pendingRequest = request
+                        context.startActivity(
+                            com.slideindex.app.service.ExpandPanelSlotEditActivity.createIntent(context),
+                        )
+                    }
                 }
             }
         com.slideindex.app.overlay.pickresult.PickResultHostAccess.host =
