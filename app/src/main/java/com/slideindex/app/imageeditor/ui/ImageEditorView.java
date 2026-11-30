@@ -107,6 +107,8 @@ public final class ImageEditorView extends View {
     private float imagePanX;
     private float imagePanY;
     private float imageZoom;
+    /** Upper zoom bound; raised for long screenshots so "fit width" stays reachable. */
+    private float maxImageZoom = MAX_IMAGE_ZOOM;
     private float lastFocusX;
     private float lastFocusY;
     private EditorMode lastObservedMode;
@@ -544,7 +546,29 @@ public final class ImageEditorView extends View {
     }
 
     public final void resetViewport() {
-        this.imageZoom = 0.92f;
+        Bitmap bitmap = getBaseBitmap();
+        this.maxImageZoom = MAX_IMAGE_ZOOM;
+        if (bitmap != null && getWidth() > 0 && getHeight() > 0) {
+            float contain = Math.min(
+                    (float) getWidth() / bitmap.getWidth(),
+                    (float) getHeight() / bitmap.getHeight()
+            );
+            // Long screenshots are unusable with a contain-fit: fit the width and pan
+            // vertically instead. The zoom bound is raised by the same factor so pinch
+            // can still reach this initial state.
+            if (contain > 0.0f
+                    && bitmap.getHeight() > getHeight() * 1.5f
+                    && bitmap.getHeight() > bitmap.getWidth() * 2) {
+                float fitWidthZoom = ((float) getWidth() / bitmap.getWidth()) / contain;
+                this.maxImageZoom = Math.max(MAX_IMAGE_ZOOM, fitWidthZoom);
+                this.imageZoom = RangesKt.coerceIn(fitWidthZoom, MIN_IMAGE_ZOOM, this.maxImageZoom);
+                this.imagePanX = 0.0f;
+                this.imagePanY = -baseOriginY(bitmap, currentDisplayScale(bitmap));
+                invalidate();
+                return;
+            }
+        }
+        this.imageZoom = INITIAL_IMAGE_FIT_ZOOM;
         this.imagePanX = 0.0f;
         this.imagePanY = 0.0f;
         invalidate();
@@ -653,6 +677,11 @@ public final class ImageEditorView extends View {
     @Override // android.view.View
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        // The bitmap may arrive before the first layout pass; recompute the initial
+        // viewport once the real size is known (long images need fit-width).
+        if ((oldw == 0 || oldh == 0) && getBaseBitmap() != null) {
+            resetViewport();
+        }
         rebuildCanvasBackground();
     }
 
@@ -1356,7 +1385,7 @@ public final class ImageEditorView extends View {
         float currentDisplayScale = currentDisplayScale(baseBitmap);
         float currentOriginX = currentOriginX(baseBitmap, currentDisplayScale);
         float currentOriginY = currentOriginY(baseBitmap, currentDisplayScale);
-        this.imageZoom = RangesKt.coerceIn(this.imageZoom * scaleFactor, 0.35f, MAX_IMAGE_ZOOM);
+        this.imageZoom = RangesKt.coerceIn(this.imageZoom * scaleFactor, MIN_IMAGE_ZOOM, this.maxImageZoom);
         float currentDisplayScale2 = currentDisplayScale(baseBitmap);
         float baseOriginX = baseOriginX(baseBitmap, currentDisplayScale2);
         float baseOriginY = baseOriginY(baseBitmap, currentDisplayScale2);
@@ -1841,7 +1870,12 @@ public final class ImageEditorView extends View {
     }
 
     private final float currentDisplayScale(Bitmap bitmap) {
-        return Math.min(getWidth() / bitmap.getWidth(), getHeight() / bitmap.getHeight()) * this.imageZoom;
+        // Float division: int division made any image taller than the view scale to 0
+        // (a long screenshot was drawn as a single pixel).
+        return Math.min(
+                (float) getWidth() / bitmap.getWidth(),
+                (float) getHeight() / bitmap.getHeight()
+        ) * this.imageZoom;
     }
 
     private final float currentOriginX(Bitmap bitmap, float scale) {

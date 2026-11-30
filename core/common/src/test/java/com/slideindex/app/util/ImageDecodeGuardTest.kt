@@ -24,4 +24,19 @@ class ImageDecodeGuardTest {
         assertEquals(1, ImageDecodeGuard.sampleSize(0, 1000, 512))
         assertEquals(1, ImageDecodeGuard.sampleSize(1000, 1000, 0))
     }
+
+    @Test
+    fun sampleSizeForPixels_keepsLongScreenshotWidth() {
+        // A 7000-row capture already fits the 16MP editor budget at full resolution.
+        assertEquals(1, ImageDecodeGuard.sampleSizeForPixels(1080, 7000, 16_000_000L))
+        // A 50000-row capture only needs one halving, so the width stays 540px.
+        assertEquals(2, ImageDecodeGuard.sampleSizeForPixels(1080, 50_000, 16_000_000L))
+        assertEquals(16, ImageDecodeGuard.sampleSizeForPixels(40_000, 40_000, 16_000_000L))
+    }
+
+    @Test
+    fun sampleSizeForPixels_handlesInvalidInput() {
+        assertEquals(1, ImageDecodeGuard.sampleSizeForPixels(0, 1000, 16_000_000L))
+        assertEquals(1, ImageDecodeGuard.sampleSizeForPixels(1000, 1000, 0L))
+    }
 }

@@ -369,9 +369,8 @@ class SlideIndexImageEditorActivity : AppCompatActivity() {
                 val crossPath = intent.getStringExtra(EXTRA_IMAGE_CACHE_PATH)
                 val decoded = crossPath?.takeIf { it.isNotBlank() }?.let { path ->
                     withContext(Dispatchers.Default) {
-                        ImageDecodeGuard.decodeFile(
+                        ImageDecodeGuard.decodeFileForEditor(
                             path = path,
-                            maxSidePx = ImageDecodeGuard.MAX_EDITOR_SIDE_PX,
                             mutable = true,
                         )
                     }?.also { runCatching { java.io.File(path).delete() } }
