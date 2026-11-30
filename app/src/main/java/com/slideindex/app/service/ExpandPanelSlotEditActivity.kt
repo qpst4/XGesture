@@ -12,25 +12,29 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slideindex.app.R
 import com.slideindex.app.di.AppDependencies
-import com.slideindex.app.overlay.volumepanel.ExpandPanelSlotPicker
+import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.gesture.GestureTriggerType
+import com.slideindex.app.gesture.SlotPickerKind
 import com.slideindex.app.overlay.volumepanel.SlotPickerRequest
+import com.slideindex.app.ui.GestureActionPickerScreen
+import com.slideindex.app.ui.GestureExecuteShellCommandScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.actionconfig.ActionConfigNavHost
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixPageBackdropHost
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
 import com.slideindex.app.ui.miuix.theme.ModuleTheme
+import com.slideindex.app.gesture.ActionPickerCatalogPolicy
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * 扩展面板槽位编辑的真实页面。
- *
- * 扩展面板本身是 overlay 窗口，不能承载页面级导航；编辑槽位时收起面板语义，
- * 由本 Activity 承载编辑页，结果通过 [pendingRequest] 回调回面板。
+ * 扩展面板槽位编辑的真实页面：直接复用共享 [GestureActionPickerScreen]。
  */
 @AndroidEntryPoint
 class ExpandPanelSlotEditActivity : ComponentActivity() {
@@ -64,33 +68,51 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                 wheels = request.wheels,
                                 panels = request.panels,
                             ) {
-                                ExpandPanelSlotPicker(
-                                    allApps = request.allApps,
-                                    activityShortcuts = request.activityShortcuts,
-                                    current = request.current,
-                                    editingSubtitle = request.editingSubtitle,
-                                    wheels = request.wheels,
-                                    panels = request.panels,
-                                    widgetPanelPages = request.widgetPanelPages,
-                                    imeBottom = request.imeBottom,
-                                    onSelect = { action ->
-                                        pendingRequest = null
-                                        request.onSelect(action)
-                                        finish()
-                                    },
-                                    onCancel = {
-                                        pendingRequest = null
-                                        request.onCancel()
-                                        finish()
-                                    },
-                                    onClearSlot = request.onClearSlot?.let { clear ->
-                                        {
+                                var subPage by remember { mutableIntStateOf(0) }
+                                val current = request.current ?: GestureAction.None
+                                when (subPage) {
+                                    1 -> GestureExecuteShellCommandScreen(
+                                        initialCommand = "",
+                                        shellCommands = appSettings.shellCommands,
+                                        onBack = { subPage = 0 },
+                                        onConfirm = { command ->
                                             pendingRequest = null
-                                            clear()
+                                            request.onSelect(GestureAction.ExecuteShellCommand(command))
                                             finish()
-                                        }
-                                    },
-                                )
+                                        },
+                                    )
+
+                                    2 -> GestureSimulateKeyEventScreen(
+                                        initialAction = current as? GestureAction.SimulateKeyEvent,
+                                        onBack = { subPage = 0 },
+                                        onConfirm = { action ->
+                                            pendingRequest = null
+                                            request.onSelect(action)
+                                            finish()
+                                        },
+                                    )
+
+                                    else -> GestureActionPickerScreen(
+                                        trigger = GestureTriggerType.SHORT_SINGLE_TAP,
+                                        current = current,
+                                        catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.OverlayTap),
+                                        onDismiss = {
+                                            pendingRequest = null
+                                            request.onCancel()
+                                            finish()
+                                        },
+                                        onSelect = { action ->
+                                            pendingRequest = null
+                                            request.onSelect(action)
+                                            finish()
+                                        },
+                                        onOpenMyShortcuts = {},
+                                        onOpenPresetShortcuts = {},
+                                        onOpenPickApp = {},
+                                        onOpenExecuteShellCommand = { subPage = 1 },
+                                        onOpenSimulateKeyEvent = { subPage = 2 },
+                                    )
+                                }
                             }
                         }
                     }
@@ -108,7 +130,6 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
     }
 
     companion object {
-        /** The overlay window has no ActivityResultRegistry; deliver through this hand-off. */
         @Volatile
         var pendingRequest: SlotPickerRequest? = null
 
