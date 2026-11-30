@@ -76,6 +76,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                 val deliver: (GestureAction) -> Unit = { action ->
                                     pendingRequest = null
                                     request.onSelect(action)
+                                    restorePanel()
                                     finish()
                                 }
                                 when (subPage) {
@@ -84,9 +85,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         shellCommands = appSettings.shellCommands,
                                         onBack = { subPage = 0 },
                                         onConfirm = { command ->
-                                            pendingRequest = null
-                                            request.onSelect(GestureAction.ExecuteShellCommand(command))
-                                            finish()
+                                            deliver(GestureAction.ExecuteShellCommand(command))
                                         },
                                     )
 
@@ -133,6 +132,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         onDismiss = {
                                             pendingRequest = null
                                             request.onCancel()
+                                            restorePanel()
                                             finish()
                                         },
                                         onSelect = { action -> deliver(action) },
@@ -149,6 +149,10 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun restorePanel() {
+        com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.show(applicationContext)
     }
 
     override fun finish() {

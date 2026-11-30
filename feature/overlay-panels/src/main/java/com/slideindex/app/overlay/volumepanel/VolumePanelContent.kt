@@ -154,10 +154,10 @@ fun VolumePanelContent(
     }
 
     fun saveSlotAction(index: Int, action: GestureAction?) {
-        scope.launch {
-            com.slideindex.app.overlay.panels.PanelRuntimeHooks.setExpandPanelSlotAction
-                ?.invoke(index, action)
-        }
+        // 槽位编辑可能已经切到独立页面，overlay 的组合作用域可能已销毁；
+        // 这里必须用应用级 hook，不能再用 rememberCoroutineScope。
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.setExpandPanelSlotAction
+            ?.invoke(index, action)
     }
 
     ExpandPanelFrostedSurface {

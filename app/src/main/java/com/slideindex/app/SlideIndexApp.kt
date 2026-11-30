@@ -440,9 +440,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 androidx.compose.runtime.LaunchedEffect(request) {
                     if (com.slideindex.app.service.ExpandPanelSlotEditActivity.pendingRequest == null) {
                         com.slideindex.app.service.ExpandPanelSlotEditActivity.pendingRequest = request
-                        context.startActivity(
-                            com.slideindex.app.service.ExpandPanelSlotEditActivity.createIntent(context),
-                        )
+                        com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.dismiss()
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            context.startActivity(
+                                com.slideindex.app.service.ExpandPanelSlotEditActivity.createIntent(context),
+                            )
+                        }, 400L)
                     }
                 }
             }
