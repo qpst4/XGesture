@@ -145,13 +145,32 @@ fun rememberActionConfigController(
     onResult: (GestureAction) -> Unit,
 ): (GestureAction) -> Unit {
     val host = LocalActionConfigHost.current
-    val context = LocalContext.current
-    val result = host?.result
+    return if (host != null) {
+        rememberLocalActionConfigController(host, onResult)
+    } else {
+        rememberActivityActionConfigController(onResult)
+    }
+}
+
+@Composable
+private fun rememberLocalActionConfigController(
+    host: ActionConfigHostState,
+    onResult: (GestureAction) -> Unit,
+): (GestureAction) -> Unit {
+    val result = host.result
     LaunchedEffect(result) {
         if (result != null) {
-            host?.consumeResult()?.let(onResult)
+            host.consumeResult()?.let(onResult)
         }
     }
+    return { action -> host.open(action) }
+}
+
+@Composable
+private fun rememberActivityActionConfigController(
+    onResult: (GestureAction) -> Unit,
+): (GestureAction) -> Unit {
+    val context = LocalContext.current
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { activityResult ->
@@ -160,10 +179,6 @@ fun rememberActionConfigController(
         }
     }
     return { action ->
-        if (host != null) {
-            host.open(action)
-        } else {
-            activityLauncher.launch(ActionConfigActivity.createIntent(context, action))
-        }
+        activityLauncher.launch(ActionConfigActivity.createIntent(context, action))
     }
 }
