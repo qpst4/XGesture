@@ -47,7 +47,8 @@ fun GestureAction.isEligibleForSlotPicker(kind: SlotPickerKind): Boolean {
     // 快捷轮盘跟其它启动器动作一样允许嵌套；只排除没有实际触发语义的槽位。
     if (this is GestureAction.QuickWheel &&
         kind != SlotPickerKind.QuickLauncher &&
-        kind != SlotPickerKind.CornerWheel
+        kind != SlotPickerKind.CornerWheel &&
+        kind != SlotPickerKind.OverlayTap
     ) {
         return false
     }
