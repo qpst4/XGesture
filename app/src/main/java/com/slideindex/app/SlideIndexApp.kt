@@ -438,16 +438,14 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             com.slideindex.app.overlay.volumepanel.PanelSlotPicker { request ->
                 val context = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.runtime.LaunchedEffect(request) {
+                    context.startActivity(
+                        com.slideindex.app.service.ExpandPanelSlotEditActivity.createIntent(
+                            context = context,
+                            slotIndex = request.slotIndex,
+                            current = request.current,
+                        ),
+                    )
                     com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.dismiss()
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        context.startActivity(
-                            com.slideindex.app.service.ExpandPanelSlotEditActivity.createIntent(
-                                context = context,
-                                slotIndex = request.slotIndex,
-                                current = request.current,
-                            ),
-                        )
-                    }, 400L)
                 }
             }
         com.slideindex.app.overlay.pickresult.PickResultHostAccess.host =

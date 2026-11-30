@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -50,6 +52,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
     @javax.inject.Inject lateinit var deps: AppDependencies
 
     private var saving = false
+    private var restoreScheduled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -89,7 +92,6 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         saving = true
                                         lifecycleScope.launch {
                                             deps.settingsRepository.setExpandPanelSlotAction(slotIndex, action)
-                                            restorePanel()
                                             finish()
                                         }
                                     }
@@ -144,10 +146,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         trigger = GestureTriggerType.SHORT_SINGLE_TAP,
                                         current = current,
                                         catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.OverlayTap),
-                                        onDismiss = {
-                                            restorePanel()
-                                            finish()
-                                        },
+                                        onDismiss = { finish() },
                                         onSelect = { action -> save(action) },
                                         onOpenMyShortcuts = { subPage = 3 },
                                         onOpenPresetShortcuts = { subPage = 4 },
@@ -164,8 +163,23 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
         }
     }
 
-    private fun restorePanel() {
-        com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.show(applicationContext)
+    override fun onDestroy() {
+        if (isFinishing) scheduleRestorePanel()
+        super.onDestroy()
+    }
+
+    private fun scheduleRestorePanel() {
+        if (restoreScheduled) return
+        restoreScheduled = true
+        val context = applicationContext
+        val handler = Handler(Looper.getMainLooper())
+        var attempts = 0
+        fun attempt() {
+            if (com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.show(context)) return
+            if (++attempts < 4) handler.postDelayed({ attempt() }, 250L)
+        }
+        // Let the Activity close transition finish before the panel fades in.
+        handler.postDelayed({ attempt() }, 500L)
     }
 
     override fun finish() {
