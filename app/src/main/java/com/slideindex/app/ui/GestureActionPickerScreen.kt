@@ -160,6 +160,8 @@ fun GestureActionPickerScreen(
         link?.url.orEmpty() to link?.label.orEmpty()
     }
     var openLinkConfigVisible by remember { mutableStateOf(false) }
+    // 退场动画结束后再选中动作，否则换页会把弹窗一起卸载。
+    var pendingOpenLink by remember { mutableStateOf<GestureAction.OpenLink?>(null) }
     val quickWheelInitial = remember(current) {
         val wheelAction = current as? GestureAction.QuickWheel
         Triple(
@@ -473,17 +475,20 @@ fun GestureActionPickerScreen(
             }
         }
 
-        if (openLinkConfigVisible) {
-            OpenLinkMiuixDialog(
-                initialUrl = openLinkInitial.first,
-                initialLabel = openLinkInitial.second,
-                onDismissRequest = { openLinkConfigVisible = false },
-                onConfirm = { url, label ->
-                    openLinkConfigVisible = false
-                    safeSelect(GestureAction.OpenLink(url = url, label = label))
-                },
-            )
-        }
+        OpenLinkMiuixDialog(
+            show = openLinkConfigVisible,
+            initialUrl = openLinkInitial.first,
+            initialLabel = openLinkInitial.second,
+            onDismissRequest = { openLinkConfigVisible = false },
+            onConfirm = { url, label ->
+                pendingOpenLink = GestureAction.OpenLink(url = url, label = label)
+                openLinkConfigVisible = false
+            },
+            onDismissFinished = {
+                pendingOpenLink?.let { safeSelect(it) }
+                pendingOpenLink = null
+            },
+        )
 
         if (compositePickVisible) {
             val pickContext = LocalContext.current
@@ -791,13 +796,22 @@ private fun XiaomiMiniWindowConfigDialog(
 /** 「打开链接」的 Miuix 弹窗：链接 + 名称两个输入框。 */
 @Composable
 private fun OpenLinkMiuixDialog(
+    show: Boolean,
     initialUrl: String,
     initialLabel: String,
     onDismissRequest: () -> Unit,
     onConfirm: (url: String, label: String) -> Unit,
+    onDismissFinished: () -> Unit,
 ) {
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var label by remember(initialLabel) { mutableStateOf(initialLabel) }
+    // 弹窗常驻后状态不会随打开重置，这里在每次打开时回填当前动作。
+    LaunchedEffect(show) {
+        if (show) {
+            url = initialUrl
+            label = initialLabel
+        }
+    }
     val canSave = url.trim().isNotBlank()
     val dialogTitle = stringResource(R.string.gesture_action_open_link)
 
@@ -845,6 +859,8 @@ private fun OpenLinkMiuixDialog(
 
     MiuixAdaptiveDialog(
         onDismissRequest = onDismissRequest,
+        show = show,
+        onDismissFinished = onDismissFinished,
         title = dialogTitle,
         content = body,
     )
