@@ -88,6 +88,8 @@ fun ActionCenterScreen(
     onOpenQuickWheel: () -> Unit,
     onOpenShellCommands: () -> Unit,
     onOpenActionDetail: (GestureAction) -> Unit,
+    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var filter by rememberSaveable { mutableStateOf(ActionCenterFilter.ALL) }
@@ -156,6 +158,7 @@ fun ActionCenterScreen(
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
                 focusRequester = searchFocusRequester,
+                extraContent = bottomContent,
             )
         },
         listState = listState,

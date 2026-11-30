@@ -111,73 +111,26 @@ internal object SettingsSearchIndex {
         page(R.string.shake_gestures_independent_app, MainBottomNavDestination.Shake, AppNavKey.ShakeIndependentAppSettings)
         page(R.string.shake_gestures_independent_sensitivity, MainBottomNavDestination.Shake, AppNavKey.ShakeIndependentSensitivity)
         page(R.string.shake_gestures_lock_screen, MainBottomNavDestination.Shake, AppNavKey.ShakeLockScreenSettings)
-        page(R.string.shake_menu_title, MainBottomNavDestination.Shake, AppNavKey.ShakeMenuSettings) {
-            row(R.string.shake_menu_guard_duration)
-            row(R.string.shake_menu_display_delay)
-            row(R.string.shake_menu_show_overlay)
-            row(R.string.shake_menu_add)
-            row(R.string.shake_menu_name)
-        }
-        page(R.string.message_reminder_title, MainBottomNavDestination.Extension, AppNavKey.MessageReminder) {
-            row(R.string.message_reminder_enabled)
-            row(R.string.message_reminder_intercept_notifications)
-            row(R.string.message_reminder_return_chip)
-            row(R.string.message_reminder_return_chip_dismiss)
-            row(R.string.message_reminder_allowed_apps)
-            row(R.string.message_reminder_dnd_apps)
-            row(R.string.message_reminder_suppress_system_dnd)
-            row(R.string.message_reminder_hide_in_landscape)
-            row(R.string.message_reminder_portrait_danmaku)
-            row(R.string.message_reminder_landscape_danmaku)
-        }
+        page(R.string.shake_menu_title, MainBottomNavDestination.Shake, AppNavKey.ShakeMenuSettings)
+        page(R.string.message_reminder_title, MainBottomNavDestination.Extension, AppNavKey.MessageReminder)
         page(R.string.message_reminder_allowed_apps_title, MainBottomNavDestination.Extension, AppNavKey.MessageReminderAllowedApps, parent = AppNavKey.MessageReminder)
         page(R.string.message_reminder_dnd_apps_title, MainBottomNavDestination.Extension, AppNavKey.MessageReminderDndApps, parent = AppNavKey.MessageReminder)
-        page(R.string.message_reminder_open_last_on_unlock, MainBottomNavDestination.Extension, AppNavKey.MessageReminderUnlockRules, parent = AppNavKey.MessageReminder) {
-            row(R.string.message_reminder_unlock_open_delay)
-            row(R.string.message_reminder_unlock_auto_dismiss)
-        }
-        page(R.string.message_style_side_count, MainBottomNavDestination.Extension, AppNavKey.MessageStyleSideBubbleCount) {
-            row(R.string.message_style_side_count_option)
-        }
+        page(R.string.message_reminder_open_last_on_unlock, MainBottomNavDestination.Extension, AppNavKey.MessageReminderUnlockRules, parent = AppNavKey.MessageReminder)
+        page(R.string.message_style_side_count, MainBottomNavDestination.Extension, AppNavKey.MessageStyleSideBubbleCount)
         page(R.string.notification_filter_tab_rules, MainBottomNavDestination.Extension, AppNavKey.NotificationFilterRules, parent = AppNavKey.NotificationHistory)
         page(R.string.notification_filter_settings_title, MainBottomNavDestination.Extension, AppNavKey.NotificationFilterSettings, parent = AppNavKey.NotificationHistory)
-        page(R.string.notification_history_title, MainBottomNavDestination.Extension, AppNavKey.NotificationHistory) {
-            row(R.string.notification_history_entry_title)
-        }
+        page(R.string.notification_history_title, MainBottomNavDestination.Extension, AppNavKey.NotificationHistory)
         page(R.string.main_nav_notification, MainBottomNavDestination.Extension, AppNavKey.NotificationHub)
-        page(R.string.otp_auto_input_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpAutoFill, parent = AppNavKey.OtpHub) {
-            row(R.string.otp_auto_input_enabled_title)
-            row(R.string.otp_auto_confirm_title)
-            row(R.string.otp_auto_input_delay_title)
-            row(R.string.otp_auto_input_interval_title)
-            row(R.string.otp_lsposed_inject_title)
-        }
+        page(R.string.otp_auto_input_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpAutoFill, parent = AppNavKey.OtpHub)
         page(R.string.otp_blocked_apps_title, MainBottomNavDestination.Extension, AppNavKey.OtpBlockedApps, parent = AppNavKey.OtpExtraction)
-        page(R.string.otp_extraction_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpExtraction, parent = AppNavKey.OtpHub) {
-            row(R.string.otp_code_notification_title)
-            row(R.string.otp_code_notification_retention_title)
-            row(R.string.otp_copy_to_clipboard_title)
-            row(R.string.otp_show_code_toast_title)
-            row(R.string.otp_block_code_sms_title)
-            row(R.string.otp_mark_sms_read_title)
-            row(R.string.otp_delete_sms_after_extract_title)
-        }
-        page(R.string.otp_hub_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpHub) {
-            row(R.string.otp_extraction_entry_title)
-            row(R.string.otp_auto_input_entry_title)
-            row(R.string.otp_match_rules_entry_title)
-            row(R.string.otp_records_title)
-        }
+        page(R.string.otp_extraction_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpExtraction, parent = AppNavKey.OtpHub)
+        page(R.string.otp_hub_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpHub)
         page(R.string.otp_records_title, MainBottomNavDestination.Extension, AppNavKey.OtpRecords, parent = AppNavKey.OtpHub)
         page(R.string.otp_match_rules_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpRules, parent = AppNavKey.OtpHub)
-        page(R.string.otp_sms_blacklist_section, MainBottomNavDestination.Extension, AppNavKey.OtpSmsBlacklist, parent = AppNavKey.OtpExtraction) {
-            row(R.string.otp_sms_blacklist_enabled_title)
-            row(R.string.otp_sms_blacklist_action_block_title)
-            row(R.string.otp_sms_blacklist_action_delete_title)
-        }
+        page(R.string.otp_sms_blacklist_section, MainBottomNavDestination.Extension, AppNavKey.OtpSmsBlacklist, parent = AppNavKey.OtpExtraction)
         page(R.string.extension_action_center_title, MainBottomNavDestination.Extension, AppNavKey.ActionCenter)
-        page(R.string.activity_shortcut_presets_title, MainBottomNavDestination.Extension, AppNavKey.ActivityShortcutPresets, parent = AppNavKey.ActivityShortcuts)
-        page(R.string.activity_shortcut_title, MainBottomNavDestination.Extension, AppNavKey.ActivityShortcuts)
+        page(R.string.activity_shortcut_presets_title, MainBottomNavDestination.Library, AppNavKey.ActivityShortcutPresets, parent = AppNavKey.ActionCenter)
+        page(R.string.activity_shortcut_title, MainBottomNavDestination.Library, AppNavKey.ActionCenter)
         page(R.string.app_carousel_settings_title, MainBottomNavDestination.Extension, AppNavKey.AppCarouselSwitcherSettings)
         page(R.string.clipboard_float_app_blacklist, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatBlacklist, parent = AppNavKey.ClipboardFloatSettings)
         page(R.string.clipboard_float_section, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatSettings, parent = AppNavKey.StashClipboard)

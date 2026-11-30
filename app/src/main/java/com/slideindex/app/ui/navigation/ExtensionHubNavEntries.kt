@@ -25,7 +25,11 @@ import com.slideindex.app.gesture.GestureActionPermissionAuditor
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.activity.ActivityShortcutFileSupport
+import com.slideindex.app.activity.ActivityShortcutImageSupport
 import com.slideindex.app.ui.ActionCenterScreen
+import com.slideindex.app.ui.LibraryScreen
+import com.slideindex.app.ui.viewmodel.ActivityShortcutPickerViewModel
 import com.slideindex.app.ui.ActionDetailScreen
 import com.slideindex.app.ui.AppCarouselSwitcherSettingsScreen
 import com.slideindex.app.ui.CloudBackupScreen
@@ -101,7 +105,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
             onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
             onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
-            onOpenActivityShortcuts = { ctx.navigate(AppNavKey.ActivityShortcuts) },
             onOpenExternalInvocations = { ctx.navigate(AppNavKey.ExtensionExternalInvocations) },
             onOpenStashClipboard = { ctx.navigate(AppNavKey.StashClipboard) },
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
@@ -112,7 +115,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onOpenDiagnosticLogs = { ctx.navigate(AppNavKey.ExtensionDiagnosticLogs) },
-            onOpenShortcutTest = { ctx.navigate(AppNavKey.ExtensionShortcutTest) },
             onOpenLinkDispatch = { ctx.navigate(AppNavKey.LinkDispatchSettings) },
             onOpenIconLibrary = { ctx.navigate(AppNavKey.GlobalIconLibrary) },
             onOpenIconTheme = { ctx.navigate(AppNavKey.IconThemeSettings) },
@@ -185,10 +187,12 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.ActionCenter> {
-        val permissions = ctx.collectPermissions()
-        val viewModel: ExtensionHubViewModel = hiltViewModel()
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val pickerViewModel: ActivityShortcutPickerViewModel = hiltViewModel(ctx.activity)
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
-        ActionCenterScreen(
+        val settings = gestureSettings.toMinimalAppSettings()
+        val permissions = ctx.collectPermissions()
+        LibraryScreen(
             gestureActive = ctx.gestureActive(gestureSettings.serviceEnabled, permissions),
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
@@ -202,6 +206,25 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenShellCommands = { ctx.navigate(AppNavKey.ShellCommands) },
             onOpenActionDetail = { action ->
                 ctx.navigate(AppNavKey.ActionDetail(action.type.name))
+            },
+            savedShortcuts = settings.activityShortcuts,
+            onSaveShortcuts = viewModel::setActivityShortcuts,
+            activityShortcutSettings = settings,
+            onAddDirectShortcut = { ctx.navigate(AppNavKey.ActivityShortcutPickApp) },
+            onAddDirectAppShortcut = { ctx.navigate(AppNavKey.ActivityShortcutPickAppShortcut) },
+            onAddDirectShellCommand = { ctx.navigate(AppNavKey.ActivityShortcutPickShell) },
+            onAddDirectImage = { ctx.navigate(AppNavKey.ActivityShortcutAddImage) },
+            onAddDirectFile = { ctx.navigate(AppNavKey.ActivityShortcutAddFile) },
+            onOpenDirectPresets = { ctx.navigate(AppNavKey.ActivityShortcutPresets) },
+            onEditDirectShortcut = { shortcut ->
+                pickerViewModel.consume()
+                if (ActivityShortcutImageSupport.isImageShortcut(shortcut)) {
+                    ctx.navigate(AppNavKey.ActivityShortcutEditImage(shortcut.id))
+                } else if (ActivityShortcutFileSupport.isFileShortcut(shortcut)) {
+                    ctx.navigate(AppNavKey.ActivityShortcutEditFile(shortcut.id))
+                } else {
+                    ctx.navigate(AppNavKey.ActivityShortcutEdit(shortcut.id))
+                }
             },
         )
     }
@@ -320,17 +343,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.IconThemeSettings> {
         com.slideindex.app.ui.IconThemeSettingsScreen(
-            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
-        )
-    }
-
-    hiltEntry<AppNavKey.ExtensionShortcutTest> {
-        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
-        val settings = gestureSettings.toMinimalAppSettings()
-        ShortcutTestScreen(
-            shortcuts = settings.activityShortcuts,
-            onSaveShortcuts = viewModel::setActivityShortcuts,
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
         )
     }

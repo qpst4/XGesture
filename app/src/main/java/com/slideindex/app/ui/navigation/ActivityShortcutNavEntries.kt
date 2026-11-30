@@ -38,34 +38,6 @@ import com.slideindex.app.ui.viewmodel.ActivityShortcutPickerViewModel
 import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 
 fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
-    hiltEntry<AppNavKey.ActivityShortcuts> {
-        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val pickerViewModel: ActivityShortcutPickerViewModel = hiltViewModel(ctx.activity)
-        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
-        val settings = gestureSettings.toMinimalAppSettings()
-        ActivityShortcutScreen(
-            settings = settings,
-            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
-            onSaveShortcuts = viewModel::setActivityShortcuts,
-            onAdd = { ctx.navigate(AppNavKey.ActivityShortcutPickApp) },
-            onAddAppShortcut = { ctx.navigate(AppNavKey.ActivityShortcutPickAppShortcut) },
-            onAddShellCommand = { ctx.navigate(AppNavKey.ActivityShortcutPickShell) },
-            onAddImage = { ctx.navigate(AppNavKey.ActivityShortcutAddImage) },
-            onAddFile = { ctx.navigate(AppNavKey.ActivityShortcutAddFile) },
-            onOpenPresets = { ctx.navigate(AppNavKey.ActivityShortcutPresets) },
-            onEdit = { shortcut ->
-                pickerViewModel.consume()
-                if (ActivityShortcutImageSupport.isImageShortcut(shortcut)) {
-                    ctx.navigate(AppNavKey.ActivityShortcutEditImage(shortcut.id))
-                } else if (ActivityShortcutFileSupport.isFileShortcut(shortcut)) {
-                    ctx.navigate(AppNavKey.ActivityShortcutEditFile(shortcut.id))
-                } else {
-                    ctx.navigate(AppNavKey.ActivityShortcutEdit(shortcut.id))
-                }
-            },
-        )
-    }
-
     hiltEntry<AppNavKey.ActivityShortcutEdit> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val pickerViewModel: ActivityShortcutPickerViewModel = hiltViewModel(ctx.activity)
@@ -80,7 +52,7 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
                     R.string.activity_shortcut_entry_missing,
                     Toast.LENGTH_SHORT,
                 ).show()
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             }
         } else {
             ActivityShortcutEditScreen(
@@ -109,12 +81,12 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
                 onTest = { ActivityShortcutLauncher.launch(ctx.activity, it, settings) },
                 onBack = {
                     pickerViewModel.consume()
-                    ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                    ctx.navigateBackTo(AppNavKey.ActionCenter)
                 },
                 onSave = { updated ->
                     pickerViewModel.consume()
                     viewModel.setActivityShortcuts(updated)
-                    ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                    ctx.navigateBackTo(AppNavKey.ActionCenter)
                 },
             )
         }
@@ -165,13 +137,13 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         val settings = gestureSettings.toMinimalAppSettings()
         ActivityShortcutPickShellScreen(
             shellCommands = settings.shellCommands,
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onPick = { cmd ->
                 val shortcut = ActivityShortcutShellIconBridge.withCopiedIcon(ctx.activity, cmd)
                 if (settings.activityShortcuts.none { it.identityKey() == shortcut.identityKey() }) {
                     viewModel.setActivityShortcuts(settings.activityShortcuts + shortcut)
                 }
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             },
         )
     }
@@ -183,14 +155,14 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         ActivityShortcutPresetsScreen(
             settings = settings,
             shortcuts = settings.activityShortcuts,
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onSaveShortcuts = viewModel::setActivityShortcuts,
         )
     }
 
     hiltEntry<AppNavKey.ActivityShortcutPickApp> {
         ActivityShortcutPickAppScreen(
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onSelectApp = { app ->
                 ctx.navigate(AppNavKey.ActivityShortcutPickActivity(app.packageName))
             },
@@ -203,13 +175,13 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         val settings = gestureSettings.toMinimalAppSettings()
         ActivityShortcutPickAppShortcutScreen(
             existingIdentityKeys = settings.activityShortcuts.map { it.identityKey() }.toSet(),
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onOpenPresetShortcuts = { ctx.navigate(AppNavKey.ActivityShortcutPickAppShortcutPresets) },
             onAddShortcut = { shortcut ->
                 if (settings.activityShortcuts.none { it.identityKey() == shortcut.identityKey() }) {
                     viewModel.setActivityShortcuts(settings.activityShortcuts + shortcut)
                 }
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             },
         )
     }
@@ -266,7 +238,7 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
                         settings.activityShortcuts + candidate,
                     )
                 }
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             },
         )
     }
@@ -278,10 +250,10 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         ActivityShortcutEditImageScreen(
             initialShortcut = null,
             allShortcuts = settings.activityShortcuts,
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onSave = { updated ->
                 viewModel.setActivityShortcuts(updated)
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             },
         )
     }
@@ -294,16 +266,16 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         if (shortcut == null) {
             LaunchedEffect(key.shortcutId) {
                 Toast.makeText(ctx.activity, R.string.activity_shortcut_entry_missing, Toast.LENGTH_SHORT).show()
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             }
         } else {
             ActivityShortcutEditImageScreen(
                 initialShortcut = shortcut,
                 allShortcuts = settings.activityShortcuts,
-                onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+                onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
                 onSave = { updated ->
                     viewModel.setActivityShortcuts(updated)
-                    ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                    ctx.navigateBackTo(AppNavKey.ActionCenter)
                 },
             )
         }
@@ -325,10 +297,10 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
             onPickApp = { mimeType, isShareMode ->
                 ctx.navigate(AppNavKey.ActivityShortcutPickFileApp(mimeType, isShareMode))
             },
-            onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+            onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
             onSave = { updated ->
                 viewModel.setActivityShortcuts(updated)
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             },
         )
     }
@@ -343,7 +315,7 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         if (shortcut == null) {
             LaunchedEffect(key.shortcutId) {
                 Toast.makeText(ctx.activity, R.string.activity_shortcut_entry_missing, Toast.LENGTH_SHORT).show()
-                ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                ctx.navigateBackTo(AppNavKey.ActionCenter)
             }
         } else {
             ActivityShortcutEditFileScreen(
@@ -356,10 +328,10 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
                 onPickApp = { mimeType, isShareMode ->
                     ctx.navigate(AppNavKey.ActivityShortcutPickFileApp(mimeType, isShareMode))
                 },
-                onBack = { ctx.navigateBackTo(AppNavKey.ActivityShortcuts) },
+                onBack = { ctx.navigateBackTo(AppNavKey.ActionCenter) },
                 onSave = { updated ->
                     viewModel.setActivityShortcuts(updated)
-                    ctx.navigateBackTo(AppNavKey.ActivityShortcuts)
+                    ctx.navigateBackTo(AppNavKey.ActionCenter)
                 },
             )
         }

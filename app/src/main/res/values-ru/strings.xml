@@ -16,6 +16,7 @@
     <string name="main_nav_shake">Встряхивание</string>
     <string name="main_nav_notification">Сообщения</string>
     <string name="main_nav_library">Библиотека</string>
+    <string name="library_tab_shortcuts">Ярлыки</string>
     <string name="main_nav_extension">Расширения</string>
     <string name="extension_section_launch_panel">Лаунчеры и панели</string>
     <string name="extension_section_shortcuts">Ярлыки и действия</string>

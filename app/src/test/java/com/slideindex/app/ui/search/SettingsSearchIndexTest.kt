@@ -94,10 +94,10 @@ class SettingsSearchIndexTest {
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
-                MainBottomNavDestination.Home to 351,
+                MainBottomNavDestination.Home to 353,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Notification to 50,
-                MainBottomNavDestination.Extension to 182,
+                MainBottomNavDestination.Library to 1,
+                MainBottomNavDestination.Extension to 229,
             ),
             byTab,
         )

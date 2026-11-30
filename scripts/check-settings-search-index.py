@@ -85,7 +85,6 @@ _FLOW_PAGES = (
 )
 # 调试/结果页，不是设置项。
 _DEBUG_PAGES = (
-    "ExtensionShortcutTest",
     "ShellCommandResult",
 )
 

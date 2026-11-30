@@ -157,7 +157,12 @@ private data class UnifiedShortcutRowData(
 fun ShortcutPortPage(
     savedShortcuts: List<ActivityShortcut> = emptyList(),
     onSaveShortcuts: (List<ActivityShortcut>) -> Unit = {},
-    onBack: () -> Unit,
+    /** null = 作为 tab 根页使用（不显示返回箭头）。 */
+    onBack: (() -> Unit)? = null,
+    /** 覆盖顶栏标题：库 tab 里统一叫「库」。 */
+    title: String? = null,
+    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
+    extraBottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -588,11 +593,12 @@ fun ShortcutPortPage(
     }
 
     SettingsLazyScreenScaffoldWithExpandableSearch(
-        title = stringResource(R.string.shortcut_test_title),
+        title = title ?: stringResource(R.string.shortcut_test_title),
         searchQuery = searchQuery,
         onSearchQueryChange = { searchQuery = it },
         onBack = onBack,
         hintResId = R.string.shortcut_test_search_hint,
+        extraBottomContent = extraBottomContent,
         extraActions = {
             if (testMode == ShortcutTestMode.DYNAMIC && pinnedRecords.isNotEmpty()) {
                 MiuixTopBarIconButton(

@@ -469,7 +469,6 @@ sealed interface AppNavKey : NavKey {
 @Serializable data object GlobalIconLibrary : AppNavKey
 @Serializable data object IconThemeSettings : AppNavKey
     @Serializable data object ExtensionDiagnosticLogs : AppNavKey
-    @Serializable data object ExtensionShortcutTest : AppNavKey
     @Serializable data class ExtensionDiagnosticLogDetail(val fileName: String) : AppNavKey
     @Serializable data object ExtensionFreezer : AppNavKey
     @Serializable data object ExtensionFreezerApps : AppNavKey
@@ -572,7 +571,6 @@ sealed interface AppNavKey : NavKey {
     /** 全息启动器「自添加应用」列表（用户自己挑球面上显示哪些应用）。 */
     @Serializable data object HolographicLauncherApps : AppNavKey
     @Serializable data object ShellCommands : AppNavKey
-    @Serializable data object ActivityShortcuts : AppNavKey
     @Serializable data object ActivityShortcutPresets : AppNavKey
     @Serializable data class ActivityShortcutEdit(val shortcutId: String) : AppNavKey
     @Serializable data class ActivityShortcutEditPickApp(

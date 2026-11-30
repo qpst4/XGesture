@@ -45,7 +45,6 @@ fun ExtensionHubScreen(
     onOpenMessageReminder: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
-    onOpenActivityShortcuts: () -> Unit,
     onOpenExternalInvocations: () -> Unit,
     onOpenStashClipboard: () -> Unit,
     onOpenDragDropFlow: () -> Unit = {},
@@ -58,7 +57,6 @@ fun ExtensionHubScreen(
     onOpenSettingsBackup: () -> Unit,
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
-    onOpenShortcutTest: () -> Unit = {},
     onOpenLinkDispatch: () -> Unit = {},
     onOpenAbout: () -> Unit,
 ) {
@@ -68,7 +66,6 @@ fun ExtensionHubScreen(
         listState = listState
     )
 
-    val actionsTitle = stringResource(R.string.extension_section_actions)
     val messagesTitle = stringResource(R.string.main_nav_notification)
     val toolsTitle = stringResource(R.string.extension_section_tools)
     val shortcutsTitle = stringResource(R.string.extension_section_shortcuts)
@@ -80,39 +77,6 @@ fun ExtensionHubScreen(
         listState = listState,
         bottomContentPadding = bottomContentPadding
     ) {
-        settingsLazySmallTitle(
-            key = "actions_section",
-            title = actionsTitle
-        )
-        groupedCardItems(
-            keyPrefix = "extension_actions",
-            items = buildList {
-                add(
-                    settingsCardItem("shortcuts-and-tests") {
-                        val card = settingsCardItems(settings.activityShortcutCount) {
-                            ActivityShortcutEntryCard(
-                                shortcutCount = settings.activityShortcutCount,
-                                outlinedLeadingIcons = true,
-                                onClick = onOpenActivityShortcuts,
-                            )
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    Icon(
-                                        ThinActionIcons.Shortcut,
-                                        contentDescription = label,
-                                    )
-                                },
-                                title = stringResource(R.string.extension_shortcut_test_title),
-                                subtitle = stringResource(R.string.extension_shortcut_test_subtitle),
-                                onClick = onOpenShortcutTest,
-                            )
-                        }
-                        card.RenderRows()
-                    }
-                )
-            }
-        )
-
         settingsLazySmallTitle(
             key = "messages_section",
             title = messagesTitle

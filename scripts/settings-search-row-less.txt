@@ -11,7 +11,6 @@
 # 名单里的「跨文件」类缺陷可修：把行内组件挪回页面文件，或让生成器跟进跨文件组装。
 
 ActionCenter                    # 内置动作网格，条目来自动作目录
-ActivityShortcuts               # 快捷方式列表，条目是运行期数据
 ClipboardFloatBlacklist         # 应用黑名单列表
 ClipboardLsposedWhitelist       # 应用白名单列表
 ExtensionDiagnosticLogs         # 日志列表

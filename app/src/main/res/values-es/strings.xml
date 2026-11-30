@@ -5,6 +5,7 @@
     <string name="main_nav_shake">Agitar</string>
     <string name="main_nav_notification">Mensajes</string>
     <string name="main_nav_library">Biblioteca</string>
+    <string name="library_tab_shortcuts">Accesos directos</string>
     <string name="main_nav_extension">Extensiones</string>
     <string name="extension_section_launch_panel">Lanzadores y paneles</string>
     <string name="extension_section_shortcuts">Accesos directos y acciones</string>

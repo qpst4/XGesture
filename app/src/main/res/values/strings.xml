@@ -6,6 +6,7 @@
     <string name="main_nav_shake">Shake</string>
     <string name="main_nav_notification">Messages</string>
     <string name="main_nav_library">Library</string>
+    <string name="library_tab_shortcuts">Shortcuts</string>
     <string name="main_nav_extension">Extensions</string>
     <string name="extension_section_launch_panel">Launchers &amp; panels</string>
     <string name="extension_section_shortcuts">Shortcuts &amp; actions</string>

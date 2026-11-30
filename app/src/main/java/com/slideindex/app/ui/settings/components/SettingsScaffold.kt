@@ -143,7 +143,8 @@ fun SettingsLazyScreenScaffoldWithExpandableSearch(
     title: String,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    onBack: () -> Unit,
+    /** null = 作为 tab 根页使用：不显示返回箭头，返回键交给外层导航。 */
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     pageHint: String? = null,
     subtitle: String? = null,
@@ -161,16 +162,18 @@ fun SettingsLazyScreenScaffoldWithExpandableSearch(
 ) {
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
-    val handleBack: () -> Unit = {
-        if (
-            !consumeExpandableSearchBack(
-                expanded = searchExpanded,
-                query = searchQuery,
-                onExpandedChange = { searchExpanded = it },
-                onQueryChange = onSearchQueryChange,
-            )
-        ) {
-            onBack()
+    val handleBack: (() -> Unit)? = onBack?.let { back ->
+        {
+            if (
+                !consumeExpandableSearchBack(
+                    expanded = searchExpanded,
+                    query = searchQuery,
+                    onExpandedChange = { searchExpanded = it },
+                    onQueryChange = onSearchQueryChange,
+                )
+            ) {
+                back()
+            }
         }
     }
     SettingsLazyScreenScaffold(

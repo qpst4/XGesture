@@ -78,7 +78,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun ActivityShortcutScreen(
     settings: AppSettings,
-    onBack: () -> Unit,
+    /** null = 作为 tab 根页使用（不显示返回箭头）。 */
+    onBack: (() -> Unit)?,
     onSaveShortcuts: (List<ActivityShortcut>) -> Unit,
     onAdd: () -> Unit,
     onAddAppShortcut: () -> Unit,
@@ -86,7 +87,11 @@ fun ActivityShortcutScreen(
     onAddImage: () -> Unit = {},
     onAddFile: () -> Unit = {},
     onOpenPresets: () -> Unit,
-    onEdit: (ActivityShortcut) -> Unit
+    onEdit: (ActivityShortcut) -> Unit,
+    /** 覆盖顶栏标题：库 tab 里统一叫「库」。 */
+    title: String? = null,
+    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -201,9 +206,10 @@ fun ActivityShortcutScreen(
     val shortcutHint = stringResource(R.string.activity_shortcut_hint)
 
     SettingsLazyScreenScaffold(
-        title = stringResource(R.string.activity_shortcut_title),
+        title = title ?: stringResource(R.string.activity_shortcut_title),
         pageHint = stringResource(R.string.activity_shortcut_entry_desc),
         onBack = onBack,
+        bottomContent = { bottomContent?.invoke() },
         floatingActionButton = {
             MiuixSettingsFab(
                 onClick = { showAddSheet = true },
