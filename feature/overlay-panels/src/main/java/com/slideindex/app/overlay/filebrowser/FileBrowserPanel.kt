@@ -287,6 +287,8 @@ fun FileBrowserPanel(
     var exportFailed by remember { mutableStateOf(false) }
     var nameTarget by remember { mutableStateOf<FileBrowserNameTarget?>(null) }
     var deleteTarget by remember { mutableStateOf<FileBrowserEntry?>(null) }
+    var lastDeleteTarget by remember { mutableStateOf<FileBrowserEntry?>(null) }
+    var lastOcrText by remember { mutableStateOf<String?>(null) }
     var operationError by remember { mutableStateOf(false) }
     var showBatchDelete by remember { mutableStateOf(false) }
     var ocrText by remember { mutableStateOf<String?>(null) }
@@ -779,39 +781,41 @@ fun FileBrowserPanel(
                             },
                         )
                     }
-                    ocrText?.let { text ->
-                        FileBrowserDialog(
-                            title = stringResource(R.string.file_browser_media_ocr),
-                            onDismiss = { ocrText = null },
-                            confirmLabel = stringResource(R.string.file_browser_close),
-                            onConfirm = { ocrText = null },
-                        ) {
-                            SelectionContainer {
-                                Text(text = text, style = MaterialTheme.typography.bodyMedium)
-                            }
+                    if (ocrText != null) lastOcrText = ocrText
+                    FileBrowserDialog(
+                        show = ocrText != null,
+                        title = stringResource(R.string.file_browser_media_ocr),
+                        onDismiss = { ocrText = null },
+                        confirmLabel = stringResource(R.string.file_browser_close),
+                        onConfirm = { ocrText = null },
+                        onDismissFinished = { lastOcrText = null },
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = lastOcrText.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
                     }
-                    if (showPathDialog) {
-                        FileBrowserPathDialog(
-                            initialPath = state.path,
-                            onDismiss = { showPathDialog = false },
-                            onNavigate = { target ->
-                                showPathDialog = false
-                                focusManager.clearFocus()
-                                controller.navigateTo(target)
-                            },
-                        )
-                    }
-                    if (showSearchDialog) {
-                        FileBrowserSearchDialog(
-                            onDismiss = { showSearchDialog = false },
-                            onSearch = { query ->
-                                showSearchDialog = false
-                                focusManager.clearFocus()
-                                controller.searchRecursive(query)
-                            },
-                        )
-                    }
+                    FileBrowserPathDialog(
+                        show = showPathDialog,
+                        initialPath = state.path,
+                        onDismiss = { showPathDialog = false },
+                        onNavigate = { target ->
+                            showPathDialog = false
+                            focusManager.clearFocus()
+                            controller.navigateTo(target)
+                        },
+                    )
+                    FileBrowserSearchDialog(
+                        show = showSearchDialog,
+                        onDismiss = { showSearchDialog = false },
+                        onSearch = { query ->
+                            showSearchDialog = false
+                            focusManager.clearFocus()
+                            controller.searchRecursive(query)
+                        },
+                    )
                     state.searchResults?.let { results ->
                         FileBrowserSearchOverlay(
                             query = state.searchQuery.orEmpty(),
@@ -927,36 +931,37 @@ fun FileBrowserPanel(
                             },
                         )
                     }
-                    deleteTarget?.let { target ->
-                        FileBrowserDialog(
-                            title = stringResource(R.string.file_browser_delete),
-                            onDismiss = { deleteTarget = null },
-                            confirmLabel = stringResource(R.string.file_browser_delete),
-                            confirmColor = MaterialTheme.colorScheme.error,
-                            onConfirm = {
-                                deleteTarget = null
-                                controller.deleteEntry(target)
-                            },
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.file_browser_delete_message,
-                                    target.name,
-                                ),
-                            )
-                        }
+                    if (deleteTarget != null) lastDeleteTarget = deleteTarget
+                    FileBrowserDialog(
+                        show = deleteTarget != null,
+                        title = stringResource(R.string.file_browser_delete),
+                        onDismiss = { deleteTarget = null },
+                        confirmLabel = stringResource(R.string.file_browser_delete),
+                        confirmColor = MaterialTheme.colorScheme.error,
+                        onConfirm = {
+                            deleteTarget?.let(controller::deleteEntry)
+                            deleteTarget = null
+                        },
+                        onDismissFinished = { lastDeleteTarget = null },
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.file_browser_delete_message,
+                                lastDeleteTarget?.name.orEmpty(),
+                            ),
+                        )
                     }
-                    if (showBatchDelete) {
-                        FileBrowserDialog(
-                            title = stringResource(R.string.file_browser_delete),
-                            onDismiss = { showBatchDelete = false },
-                            confirmLabel = stringResource(R.string.file_browser_delete),
-                            confirmColor = MaterialTheme.colorScheme.error,
-                            onConfirm = {
-                                showBatchDelete = false
-                                controller.deleteSelected()
-                            },
-                        ) {
+                    FileBrowserDialog(
+                        show = showBatchDelete,
+                        title = stringResource(R.string.file_browser_delete),
+                        onDismiss = { showBatchDelete = false },
+                        confirmLabel = stringResource(R.string.file_browser_delete),
+                        confirmColor = MaterialTheme.colorScheme.error,
+                        onConfirm = {
+                            showBatchDelete = false
+                            controller.deleteSelected()
+                        },
+                    ) {
                             Text(
                                 stringResource(
                                     R.string.file_browser_delete_selected_message,
@@ -964,16 +969,14 @@ fun FileBrowserPanel(
                                 ),
                             )
                         }
-                    }
-                    if (state.pendingPaste != null) {
-                        FileBrowserConflictDialog(
-                            count = state.pendingConflicts,
-                            onRename = { controller.resolvePaste(FileConflictPolicy.RENAME) },
-                            onOverwrite = { controller.resolvePaste(FileConflictPolicy.OVERWRITE) },
-                            onSkip = { controller.resolvePaste(FileConflictPolicy.SKIP) },
-                            onCancel = controller::cancelPaste,
-                        )
-                    }
+                    FileBrowserConflictDialog(
+                        show = state.pendingPaste != null,
+                        count = state.pendingConflicts,
+                        onRename = { controller.resolvePaste(FileConflictPolicy.RENAME) },
+                        onOverwrite = { controller.resolvePaste(FileConflictPolicy.OVERWRITE) },
+                        onSkip = { controller.resolvePaste(FileConflictPolicy.SKIP) },
+                        onCancel = controller::cancelPaste,
+                    )
                     imagePreview?.let { entry ->
                         val viewerItem = fileImageItems.firstOrNull {
                             it.relativePath == entry.path
@@ -1839,62 +1842,66 @@ private fun FileBrowserFavoriteRow(
 
 @Composable
 private fun FileBrowserConflictDialog(
+    show: Boolean = true,
     count: Int,
     onRename: () -> Unit,
     onOverwrite: () -> Unit,
     onSkip: () -> Unit,
     onCancel: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.32f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onCancel,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
+    OverlayDialogAnimation(show = show, onDismissFinished = onDismissFinished) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {},
+                    onClick = onCancel,
                 ),
-            shape = RoundedCornerShape(22.dp),
-            tonalElevation = 6.dp,
+            contentAlignment = Alignment.Center,
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = stringResource(R.string.file_browser_conflict_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.file_browser_conflict_message, count),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = onRename, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.file_browser_conflict_rename))
-                    }
-                    TextButton(onClick = onOverwrite, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.file_browser_conflict_overwrite),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.file_browser_conflict_skip))
-                    }
-                    TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.file_browser_cancel))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+                shape = RoundedCornerShape(22.dp),
+                tonalElevation = 6.dp,
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = stringResource(R.string.file_browser_conflict_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.file_browser_conflict_message, count),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = onRename, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.file_browser_conflict_rename))
+                        }
+                        TextButton(onClick = onOverwrite, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.file_browser_conflict_overwrite),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.file_browser_conflict_skip))
+                        }
+                        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.file_browser_cancel))
+                        }
                     }
                 }
             }
@@ -2138,56 +2145,60 @@ private fun copyToClipboard(context: Context, text: String) {
 
 @Composable
 private fun FileBrowserDialog(
+    show: Boolean = true,
     title: String,
     onDismiss: () -> Unit,
     confirmLabel: String,
     onConfirm: () -> Unit,
     confirmColor: Color = MaterialTheme.colorScheme.primary,
+    onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.32f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
+    OverlayDialogAnimation(show = show, onDismissFinished = onDismissFinished) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {},
+                    onClick = onDismiss,
                 ),
-            shape = RoundedCornerShape(22.dp),
-            tonalElevation = 6.dp,
+            contentAlignment = Alignment.Center,
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                content()
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.file_browser_cancel))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = onConfirm) {
-                        Text(text = confirmLabel, color = confirmColor)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+                shape = RoundedCornerShape(22.dp),
+                tonalElevation = 6.dp,
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    content()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.file_browser_cancel))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = onConfirm) {
+                            Text(text = confirmLabel, color = confirmColor)
+                        }
                     }
                 }
             }
@@ -2225,11 +2236,15 @@ private fun FileBrowserNameDialog(
 
 @Composable
 private fun FileBrowserSearchDialog(
+    show: Boolean = true,
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var value by remember { mutableStateOf("") }
     FileBrowserDialog(
+        show = show,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.file_browser_recursive_search),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.file_browser_go),
@@ -2255,12 +2270,16 @@ private sealed interface FileBrowserNameTarget {
 
 @Composable
 private fun FileBrowserPathDialog(
+    show: Boolean = true,
     initialPath: String,
     onDismiss: () -> Unit,
     onNavigate: (String) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var value by remember(initialPath) { mutableStateOf(initialPath) }
     FileBrowserDialog(
+        show = show,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.file_browser_jump_path),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.file_browser_go),

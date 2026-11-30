@@ -72,6 +72,7 @@ internal fun FvCustomGestureEditDialog(
     onMirrorChanged: (Boolean) -> Unit,
     onConfirm: (gesture: Gesture?, mirrored: Gesture?, mirror: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var mirror by remember { mutableStateOf(initialMirror) }
     val panelState = remember { mutableStateOf<FvGesturePanel?>(null) }
@@ -86,6 +87,7 @@ internal fun FvCustomGestureEditDialog(
         show = show,
         title = stringResource(R.string.fv_custom_gesture_dialog_title),
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             AndroidView(

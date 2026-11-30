@@ -47,16 +47,15 @@ fun FloatingPointerEdgeActionsSettingsScreen(
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
 
-    if (showColorPicker) {
-        AnimationStyleColorPickerDialog(
-            initialColor = settings.floatingPointerEdgeVisualColorArgb,
-            onDismissRequest = { showColorPicker = false },
-            onColorPicked = {
-                onVisualColorChange(it)
-                showColorPicker = false
-            }
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = showColorPicker,
+        initialColor = settings.floatingPointerEdgeVisualColorArgb,
+        onDismissRequest = { showColorPicker = false },
+        onColorPicked = {
+            onVisualColorChange(it)
+            showColorPicker = false
+        }
+    )
 
     val generalSectionTitle = stringResource(R.string.floating_pointer_edge_section_general)
     val sidesSectionTitle = stringResource(R.string.floating_pointer_edge_section_sides)

@@ -342,10 +342,10 @@ internal fun ShellCommandEditorIconSection(
         }
     }
 
-    if (showTextIconDialog) {
-        ShellTextIconDialog(
-            initialText = iconDraft.textIcon ?: label.take(1),
-            onDismiss = { showTextIconDialog = false },
+    ShellTextIconDialog(
+        show = showTextIconDialog,
+        initialText = iconDraft.textIcon ?: label.take(1),
+        onDismiss = { showTextIconDialog = false },
             onConfirm = { text ->
                 discardShellPendingIconPath(context, iconDraft.iconPath, initial?.iconPath)
                 onIconDraftChange(
@@ -358,8 +358,7 @@ internal fun ShellCommandEditorIconSection(
                 )
                 showTextIconDialog = false
             },
-        )
-    }
+    )
 }
 
 private fun ShellCommandIconDraft.hasSelection(initial: ShellCommand?): Boolean =
@@ -398,14 +397,17 @@ private fun ShellIconSourceButton(
 
 @Composable
 private fun ShellTextIconDialog(
+    show: Boolean = true,
     initialText: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var input by remember(initialText) { mutableStateOf(initialText) }
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.search_engine_text_icon_title),
         confirmEnabled = input.trim().isNotEmpty(),
         onConfirm = { onConfirm(input.trim()) },

@@ -33,22 +33,21 @@ fun WaveStyleSettingsScreen(
     var colorTarget by remember { mutableStateOf<WaveColorTarget?>(null) }
     var pickerInitialColor by remember { mutableIntStateOf(0) }
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                draft = when (colorTarget) {
-                    WaveColorTarget.Background -> draft.copy(backgroundColor = color)
-                    WaveColorTarget.Stroke -> draft.copy(strokeColor = color)
-                    WaveColorTarget.Icon -> draft.copy(iconColor = color)
-                    null -> draft
-                }
-                colorTarget = null
-                onStyleChange(draft)
-            },
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            draft = when (colorTarget) {
+                WaveColorTarget.Background -> draft.copy(backgroundColor = color)
+                WaveColorTarget.Stroke -> draft.copy(strokeColor = color)
+                WaveColorTarget.Icon -> draft.copy(iconColor = color)
+                null -> draft
+            }
+            colorTarget = null
+            onStyleChange(draft)
+        },
+    )
 
     val colorOutlineTitle = stringResource(R.string.animation_style_color_outline)
     val shapeSizeTitle = stringResource(R.string.animation_style_shape_size)

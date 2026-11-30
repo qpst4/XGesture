@@ -24,17 +24,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AnimationStyleColorPickerDialog(
+    show: Boolean = true,
     initialColor: Int,
     onDismissRequest: () -> Unit,
     onColorPicked: (Int) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var currentColorArgb by remember(initialColor) { mutableIntStateOf(initialColor) }
     var hexInput by remember(initialColor) { mutableStateOf(formatArgbHex(initialColor)) }
     var hexError by remember { mutableStateOf(false) }
 
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.animation_style_color_picker_title),
         onConfirm = {
             val parsed = parseHexColor(hexInput)

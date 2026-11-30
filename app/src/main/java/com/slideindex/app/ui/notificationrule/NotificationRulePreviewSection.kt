@@ -31,10 +31,12 @@ import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
 
 @Composable
 fun NotificationRuleAppPickerDialog(
+    show: Boolean = true,
     viewModel: NotificationHistoryViewModel,
     initialPackageNames: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var query by remember { mutableStateOf("") }
@@ -47,8 +49,9 @@ fun NotificationRuleAppPickerDialog(
     }
 
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.notification_rule_pick_app),
         onConfirm = { onConfirm(selected) },
     ) {

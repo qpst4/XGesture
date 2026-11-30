@@ -144,22 +144,21 @@ fun TriggerDesignSettingsScreen(
         ?: TriggerDesignPresets.detectPreset(design)
         ?: TriggerDesignPreset.BAR
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                val updated = when (colorTarget) {
-                    TriggerDesignColorTarget.Background -> design.copy(backgroundColor = color)
-                    TriggerDesignColorTarget.Border -> design.copy(borderColor = color)
-                    TriggerDesignColorTarget.Halo -> design.copy(haloColor = color)
-                    null -> design
-                }
-                colorTarget = null
-                updateDesign(updated)
-            },
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            val updated = when (colorTarget) {
+                TriggerDesignColorTarget.Background -> design.copy(backgroundColor = color)
+                TriggerDesignColorTarget.Border -> design.copy(borderColor = color)
+                TriggerDesignColorTarget.Halo -> design.copy(haloColor = color)
+                null -> design
+            }
+            colorTarget = null
+            updateDesign(updated)
+        },
+    )
 
     val designSectionTitle = stringResource(R.string.trigger_design_section)
     val customizeSectionTitle = stringResource(R.string.trigger_design_customize)

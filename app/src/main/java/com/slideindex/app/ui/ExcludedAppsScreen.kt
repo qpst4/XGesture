@@ -149,17 +149,20 @@ fun ExcludedAppsScreen(
         )
     }
 
-    editingEntry?.let { editing ->
-        ExcludedAppScopesEditorDialog(
-            appLabel = editing.label,
-            scopes = editing.scopes,
-            onDismiss = { editingEntry = null },
-            onConfirm = { scopes ->
-                onExcludedAppScopesChange(editing.packageName, scopes)
-                editingEntry = null
-            }
-        )
-    }
+    var lastEditingEntry by remember { mutableStateOf<EditingExcludedApp?>(null) }
+    if (editingEntry != null) lastEditingEntry = editingEntry
+    val shownEditing = editingEntry ?: lastEditingEntry
+    ExcludedAppScopesEditorDialog(
+        show = editingEntry != null,
+        appLabel = shownEditing?.label.orEmpty(),
+        scopes = shownEditing?.scopes ?: ExcludedAppScopes(),
+        onDismiss = { editingEntry = null },
+        onConfirm = { scopes ->
+            shownEditing?.let { onExcludedAppScopesChange(it.packageName, scopes) }
+            editingEntry = null
+        },
+        onDismissFinished = { lastEditingEntry = null },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -186,18 +189,23 @@ fun ExcludedAppPickScreen(
         }
     )
 
-    pending?.let { target ->
-        ExcludedAppAddScopesDialog(
-            appLabel = target.label,
-            scopes = target.scopes,
-            onDismiss = { pending = null },
-            onConfirm = { scopes ->
-                onConfirmAdd(target.packageName, scopes)
-                pending = null
+    var lastPending by remember { mutableStateOf<PendingExcludeApp?>(null) }
+    if (pending != null) lastPending = pending
+    val shownPending = pending ?: lastPending
+    ExcludedAppAddScopesDialog(
+        show = pending != null,
+        appLabel = shownPending?.label.orEmpty(),
+        scopes = shownPending?.scopes ?: ExcludedAppScopes(),
+        onDismiss = { pending = null },
+        onConfirm = { scopes ->
+            shownPending?.let {
+                onConfirmAdd(it.packageName, scopes)
                 onBack()
             }
-        )
-    }
+            pending = null
+        },
+        onDismissFinished = { lastPending = null },
+    )
 }
 
 @Composable
@@ -298,15 +306,18 @@ private fun formatExcludedAppScopesSummary(scopes: ExcludedAppScopes): String {
 
 @Composable
 private fun ExcludedAppScopesEditorDialog(
+    show: Boolean = true,
     appLabel: String,
     scopes: ExcludedAppScopes,
     onDismiss: () -> Unit,
-    onConfirm: (ExcludedAppScopes) -> Unit
+    onConfirm: (ExcludedAppScopes) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var localScopes by remember(scopes, appLabel) { mutableStateOf(scopes) }
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = appLabel,
         confirmEnabled = localScopes.hasAny(),
         onConfirm = { onConfirm(localScopes) }
@@ -320,15 +331,18 @@ private fun ExcludedAppScopesEditorDialog(
 
 @Composable
 private fun ExcludedAppAddScopesDialog(
+    show: Boolean = true,
     appLabel: String,
     scopes: ExcludedAppScopes,
     onDismiss: () -> Unit,
-    onConfirm: (ExcludedAppScopes) -> Unit
+    onConfirm: (ExcludedAppScopes) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var localScopes by remember(appLabel) { mutableStateOf(scopes) }
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.excluded_apps_confirm_add_title),
         confirmEnabled = localScopes.hasAny(),
         onConfirm = { onConfirm(localScopes) }

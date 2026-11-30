@@ -170,15 +170,14 @@ fun NotificationRuleEditorScreen(
         }
     }
 
-    if (showAppPicker) {
-        NotificationRuleAppPickerDialog(
-            viewModel = viewModel,
+    NotificationRuleAppPickerDialog(
+        show = showAppPicker,
+        viewModel = viewModel,
             initialPackageNames = appTargets.map { it.packageName }.toSet(),
             onDismiss = { showAppPicker = false },
             onConfirm = { selected ->
                 appTargets = selected.map { AppTarget(it) }
                 showAppPicker = false
             },
-        )
-    }
+    )
 }

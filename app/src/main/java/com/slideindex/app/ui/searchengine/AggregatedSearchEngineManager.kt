@@ -193,6 +193,7 @@ fun AggregatedSearchEngineManager(
 
     // 快捷管理弹窗
     var actionTargetEngine by remember { mutableStateOf<SearchEngineConfig?>(null) }
+    var lastActionTargetEngine by remember { mutableStateOf<SearchEngineConfig?>(null) }
 
     Box(
         modifier = modifier
@@ -583,13 +584,17 @@ fun AggregatedSearchEngineManager(
         }
 
         // 6. 单项快捷操作弹窗
-        actionTargetEngine?.let { target ->
+        if (actionTargetEngine != null) lastActionTargetEngine = actionTargetEngine
+        val shownActionEngine = actionTargetEngine ?: lastActionTargetEngine
+        if (shownActionEngine != null) {
             MiuixEngineActionDialog(
-                engine = target,
+                show = actionTargetEngine != null,
+                engine = shownActionEngine,
                 onDismiss = { actionTargetEngine = null },
+                onDismissFinished = { lastActionTargetEngine = null },
                 onToggleVisibility = {
                     val updated = workingEngines.map {
-                        if (it.id == target.id) it.copy(showInPickPanel = !it.showInPickPanel) else it
+                        if (it.id == shownActionEngine.id) it.copy(showInPickPanel = !it.showInPickPanel) else it
                     }
                     val partitioned = updated.filter { it.showInPickPanel } + updated.filter { !it.showInPickPanel }
                     val sorted = partitioned.mapIndexed { idx, itm -> itm.copy(sortOrder = idx) }
@@ -601,11 +606,11 @@ fun AggregatedSearchEngineManager(
                 },
                 onEdit = {
                     actionTargetEngine = null
-                    onEditEngine(target.id)
+                    onEditEngine(shownActionEngine.id)
                 },
                 onDelete = {
                     actionTargetEngine = null
-                    onDeleteEngine(target.id)
+                    onDeleteEngine(shownActionEngine.id)
                 },
             )
         }
@@ -900,13 +905,19 @@ private fun calculateIconSize(columns: Int): Dp = when {
 /** 单个引擎弹窗操作 */
 @Composable
 private fun MiuixEngineActionDialog(
+    show: Boolean = true,
     engine: SearchEngineConfig,
     onDismiss: () -> Unit,
     onToggleVisibility: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    com.slideindex.app.ui.miuix.MiuixAdaptiveDialog(
+        onDismissRequest = onDismiss,
+        show = show,
+        onDismissFinished = onDismissFinished,
+    ) {
         CardSegment(
             isFirst = true,
             isLast = true,

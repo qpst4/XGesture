@@ -100,20 +100,19 @@ fun FloatingPointerJoystickSettingsScreen(
         )
     )
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                when (colorTarget) {
-                    JoystickColorTarget.Inner -> onInnerColorChange(color)
-                    JoystickColorTarget.Outer -> onOuterColorChange(color)
-                    null -> Unit
-                }
-                colorTarget = null
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            when (colorTarget) {
+                JoystickColorTarget.Inner -> onInnerColorChange(color)
+                JoystickColorTarget.Outer -> onOuterColorChange(color)
+                null -> Unit
             }
-        )
-    }
+            colorTarget = null
+        }
+    )
 
     val previewSectionTitle = stringResource(R.string.floating_pointer_preview_section)
     val visualSectionTitle = stringResource(R.string.floating_pointer_joystick_visual_section)

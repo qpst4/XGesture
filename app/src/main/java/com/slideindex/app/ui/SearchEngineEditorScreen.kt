@@ -573,9 +573,9 @@ fun SearchEngineEditorScreen(
         }
     }
 
-    if (showTextIconDialog) {
-        TextIconDialog(
-            initialText = pendingTextIcon.orEmpty().ifBlank { name.take(2) },
+    TextIconDialog(
+        show = showTextIconDialog,
+        initialText = pendingTextIcon.orEmpty().ifBlank { name.take(2) },
             onDismiss = { showTextIconDialog = false },
             onConfirm = { text ->
                 discardPendingIconPath(context, pendingIconPath, initialEngine?.iconPath)
@@ -589,8 +589,7 @@ fun SearchEngineEditorScreen(
                 }
                 showTextIconDialog = false
             },
-        )
-    }
+    )
 
     MiuixFormDialog(
         show = showIdentityDialog,
@@ -1048,14 +1047,17 @@ private fun IconSourceButton(
 
 @Composable
 internal fun TextIconDialog(
+    show: Boolean = true,
     initialText: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var input by remember(initialText) { mutableStateOf(initialText) }
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = stringResource(R.string.search_engine_text_icon_title),
         confirmEnabled = input.trim().isNotEmpty(),
         onConfirm = { onConfirm(searchTextIconGraphemes(input).joinToString("")) },

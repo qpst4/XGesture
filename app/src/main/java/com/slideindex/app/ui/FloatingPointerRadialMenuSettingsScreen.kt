@@ -112,22 +112,21 @@ fun FloatingPointerRadialMenuSettingsScreen(
         )
     )
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                when (colorTarget) {
-                    RadialColorTarget.Outer -> onOuterColorChange(color)
-                    RadialColorTarget.Inner -> onInnerColorChange(color)
-                    RadialColorTarget.Divider -> onDividerColorChange(color)
-                    RadialColorTarget.Icon -> onIconColorChange(color)
-                    null -> Unit
-                }
-                colorTarget = null
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            when (colorTarget) {
+                RadialColorTarget.Outer -> onOuterColorChange(color)
+                RadialColorTarget.Inner -> onInnerColorChange(color)
+                RadialColorTarget.Divider -> onDividerColorChange(color)
+                RadialColorTarget.Icon -> onIconColorChange(color)
+                null -> Unit
             }
-        )
-    }
+            colorTarget = null
+        }
+    )
 
     val functionsSectionTitle = stringResource(R.string.floating_pointer_radial_functions_section)
     val resetDesignTitle = stringResource(R.string.floating_pointer_radial_reset_design)

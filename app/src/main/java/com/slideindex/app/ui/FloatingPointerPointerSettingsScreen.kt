@@ -117,23 +117,22 @@ fun FloatingPointerPointerSettingsScreen(
     @Composable
     fun pxDpLabel(px: Float): String = formatPxDpLabel(px)
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                when (colorTarget) {
-                    PointerColorTarget.Ring -> onRingColorChange(color)
-                    PointerColorTarget.Fill -> onFillColorChange(color)
-                    PointerColorTarget.Dot -> onDotColorChange(color)
-                    PointerColorTarget.Trail -> onTrailColorChange(color)
-                    PointerColorTarget.Ripple -> onRippleColorChange(color)
-                    null -> Unit
-                }
-                colorTarget = null
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            when (colorTarget) {
+                PointerColorTarget.Ring -> onRingColorChange(color)
+                PointerColorTarget.Fill -> onFillColorChange(color)
+                PointerColorTarget.Dot -> onDotColorChange(color)
+                PointerColorTarget.Trail -> onTrailColorChange(color)
+                PointerColorTarget.Ripple -> onRippleColorChange(color)
+                null -> Unit
             }
-        )
-    }
+            colorTarget = null
+        }
+    )
 
     val designEntries = FloatingPointerDesign.entries
     val selectedDesignIndex = designEntries.indexOf(selectedDesign).coerceAtLeast(0)

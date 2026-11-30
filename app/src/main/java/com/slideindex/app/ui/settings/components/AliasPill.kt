@@ -130,9 +130,9 @@ fun SectionAliasCodeDisplay(
     var showDialog by remember { mutableStateOf(false) }
     val displayCode = aliasCode.trim()
 
-    if (showDialog) {
-        SectionAliasEditDialog(
-            currentCode = displayCode,
+    SectionAliasEditDialog(
+        show = showDialog,
+        currentCode = displayCode,
             sectionTitle = sectionTitle,
             defaultAlias = defaultAlias,
             sectionAliases = sectionAliases,
@@ -142,9 +142,8 @@ fun SectionAliasCodeDisplay(
                 onAliasChange(code)
                 showDialog = false
             },
-            onDismiss = { showDialog = false },
-        )
-    }
+        onDismiss = { showDialog = false },
+    )
 
     Row(
         modifier = modifier.padding(top = 4.dp),
@@ -172,6 +171,7 @@ fun SectionAliasCodeDisplay(
 
 @Composable
 private fun SectionAliasEditDialog(
+    show: Boolean = true,
     currentCode: String,
     sectionTitle: String,
     defaultAlias: String,
@@ -180,6 +180,7 @@ private fun SectionAliasEditDialog(
     excludeSectionKey: String,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     var draft by remember(currentCode) { mutableStateOf(currentCode) }
     val normalized = remember(draft) { SearchPanelAliasResolver.normalizeAliasCode(draft) }
@@ -201,8 +202,9 @@ private fun SectionAliasEditDialog(
     }
 
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = if (currentCode.isBlank()) {
             stringResource(R.string.search_panel_section_alias_add_title, sectionTitle)
         } else {

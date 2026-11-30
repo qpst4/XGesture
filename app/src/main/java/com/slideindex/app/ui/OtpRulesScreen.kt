@@ -172,14 +172,11 @@ fun OtpRulesScreen(
             onDismiss = { showTestDialog = false },
         )
     }
-    if (showEditor) {
-        OtpRuleEditorDialog(
-            initialRule = editingRule,
+    OtpRuleEditorDialog(
+        show = showEditor,
+        initialRule = editingRule,
             keywordsRegex = keywordsText.value,
-            onDismiss = {
-                showEditor = false
-                editingRule = null
-            },
+            onDismiss = { showEditor = false },
             onSave = { saved ->
                 val updated = if (editingRule != null) {
                     settings.otpUserMatchRules.map { if (it.id == saved.id) saved else it }
@@ -188,8 +185,7 @@ fun OtpRulesScreen(
                 }
                 onUserRulesChange(updated)
                 showEditor = false
-                editingRule = null
             },
+            onDismissFinished = { editingRule = null },
         )
-    }
 }

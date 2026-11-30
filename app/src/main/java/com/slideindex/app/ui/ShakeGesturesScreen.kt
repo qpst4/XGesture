@@ -91,16 +91,15 @@ fun ShakeGesturesScreen(
     )
     var showColorPicker by remember { mutableStateOf(false) }
 
-    if (showColorPicker) {
-        AnimationStyleColorPickerDialog(
-            initialColor = settings.animationColorArgb,
-            onDismissRequest = { showColorPicker = false },
-            onColorPicked = { color ->
-                onAnimationColorChange(color)
-                showColorPicker = false
-            },
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = showColorPicker,
+        initialColor = settings.animationColorArgb,
+        onDismissRequest = { showColorPicker = false },
+        onColorPicked = { color ->
+            onAnimationColorChange(color)
+            showColorPicker = false
+        },
+    )
 
     val basicSectionTitle = stringResource(R.string.shake_gestures_section_basic)
     val serviceSectionTitle = stringResource(R.string.settings_section_general)

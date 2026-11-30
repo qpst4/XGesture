@@ -274,10 +274,12 @@ private fun OtpRuleRowContent(
 @Composable
 @android.annotation.SuppressLint("LocalContextGetResourceValueCall")
 internal fun OtpRuleEditorDialog(
+    show: Boolean = true,
     initialRule: OtpMatchRule?,
     onDismiss: () -> Unit,
     onSave: (OtpMatchRule) -> Unit,
     keywordsRegex: String = OtpKeywords.DEFAULT_KEYWORDS_REGEX,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // 同上：资源读取跟随配置变化。
@@ -309,8 +311,9 @@ internal fun OtpRuleEditorDialog(
 
     val invalidMessage = stringResource(R.string.otp_rules_invalid)
     MiuixFormDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         title = stringResource(
             if (initialRule != null) R.string.otp_rules_edit else R.string.otp_rules_add,
         ),

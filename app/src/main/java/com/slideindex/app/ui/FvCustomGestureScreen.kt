@@ -146,9 +146,12 @@ fun FvCustomGestureScreen(
     var conflict by remember { mutableStateOf<FvGestureConflict?>(null) }
 
     // ---------------------------------------------------------------- 录入弹窗（Miuix，Compose）
-    val currentDraft = draft
+    var lastDraft by remember { mutableStateOf<FvGestureDraft?>(null) }
+    if (draft != null) lastDraft = draft
+    val currentDraft = draft ?: lastDraft
     if (currentDraft != null && stage == FvGestureStage.List) {
         FvCustomGestureEditDialog(
+            show = draft != null,
             initialGesture = currentDraft.gesture,
             initialMirror = currentDraft.mirror,
             actionLabel = gestureActionLabelText(context, currentDraft.action).ifBlank { noneLabel },
@@ -166,6 +169,8 @@ fun FvCustomGestureScreen(
                 stage = FvGestureStage.PickActions
             },
             onMirrorChanged = { currentDraft.mirror = it },
+            onDismiss = { draft = null },
+            onDismissFinished = { lastDraft = null },
             onConfirm = { gesture, mirrored, mirror ->
                 when {
                     gesture == null || gesture.strokesCount <= 0 ->
@@ -212,7 +217,6 @@ fun FvCustomGestureScreen(
                     }
                 }
             },
-            onDismiss = { draft = null },
         )
     }
 

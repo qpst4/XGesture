@@ -305,16 +305,15 @@ fun GestureQuickWheelActionScreen(
     }
 
     // 锚点方式二选一弹框（跟手 / 贴边）。
-    if (pickingAnchor) {
-        QuickWheelAnchorModePickerDialog(
-            current = anchorMode,
-            onPick = { picked ->
-                anchorMode = picked
-                pickingAnchor = false
-            },
-            onDismiss = { pickingAnchor = false },
-        )
-    }
+    QuickWheelAnchorModePickerDialog(
+        show = pickingAnchor,
+        current = anchorMode,
+        onPick = { picked ->
+            anchorMode = picked
+            pickingAnchor = false
+        },
+        onDismiss = { pickingAnchor = false },
+    )
 }
 
 /**
@@ -517,56 +516,32 @@ private fun quickWheelAnchorModeLabel(mode: QuickWheelAnchorMode): String = stri
 /** 锚点方式二选一弹框（居中卡片：跟手 / 贴边）。 */
 @Composable
 private fun QuickWheelAnchorModePickerDialog(
+    show: Boolean = true,
     current: QuickWheelAnchorMode,
     onPick: (QuickWheelAnchorMode) -> Unit,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    Dialog(
+    com.slideindex.app.ui.miuix.MiuixAdaptiveDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        show = show,
+        onDismissFinished = onDismissFinished,
+        title = stringResource(R.string.quick_wheel_action_anchor_row),
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.width(300.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.quick_wheel_action_anchor_row),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(
-                            start = 20.dp,
-                            end = 20.dp,
-                            top = 12.dp,
-                            bottom = 4.dp,
-                        ),
-                    )
-                    // 推荐项放前面：「按下的位置」是默认值，也更稳定。
-                    QuickWheelActionChoiceRow(
-                        title = stringResource(R.string.quick_wheel_action_anchor_edge),
-                        subtitle = stringResource(R.string.quick_wheel_action_anchor_edge_desc),
-                        selected = current == QuickWheelAnchorMode.TOUCH_DOWN,
-                        onClick = { onPick(QuickWheelAnchorMode.TOUCH_DOWN) },
-                    )
-                    QuickWheelActionChoiceRow(
-                        title = stringResource(R.string.quick_wheel_action_anchor_follow),
-                        subtitle = stringResource(R.string.quick_wheel_action_anchor_follow_desc),
-                        selected = current == QuickWheelAnchorMode.FOLLOW_FINGER,
-                        onClick = { onPick(QuickWheelAnchorMode.FOLLOW_FINGER) },
-                    )
-                }
-            }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 推荐项放前面：「按下的位置」是默认值，也更稳定。
+            QuickWheelActionChoiceRow(
+                title = stringResource(R.string.quick_wheel_action_anchor_edge),
+                subtitle = stringResource(R.string.quick_wheel_action_anchor_edge_desc),
+                selected = current == QuickWheelAnchorMode.TOUCH_DOWN,
+                onClick = { onPick(QuickWheelAnchorMode.TOUCH_DOWN) },
+            )
+            QuickWheelActionChoiceRow(
+                title = stringResource(R.string.quick_wheel_action_anchor_follow),
+                subtitle = stringResource(R.string.quick_wheel_action_anchor_follow_desc),
+                selected = current == QuickWheelAnchorMode.FOLLOW_FINGER,
+                onClick = { onPick(QuickWheelAnchorMode.FOLLOW_FINGER) },
+            )
         }
     }
 }

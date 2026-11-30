@@ -32,22 +32,21 @@ fun BubbleStyleSettingsScreen(
     var colorTarget by remember { mutableStateOf<BubbleColorTarget?>(null) }
     var pickerInitialColor by remember { mutableIntStateOf(0) }
 
-    if (colorTarget != null) {
-        AnimationStyleColorPickerDialog(
-            initialColor = pickerInitialColor,
-            onDismissRequest = { colorTarget = null },
-            onColorPicked = { color ->
-                draft = when (colorTarget) {
-                    BubbleColorTarget.Background -> draft.copy(backgroundColor = color)
-                    BubbleColorTarget.Stroke -> draft.copy(strokeColor = color)
-                    BubbleColorTarget.Icon -> draft.copy(iconColor = color)
-                    null -> draft
-                }
-                colorTarget = null
-                onStyleChange(draft)
-            },
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = colorTarget != null,
+        initialColor = pickerInitialColor,
+        onDismissRequest = { colorTarget = null },
+        onColorPicked = { color ->
+            draft = when (colorTarget) {
+                BubbleColorTarget.Background -> draft.copy(backgroundColor = color)
+                BubbleColorTarget.Stroke -> draft.copy(strokeColor = color)
+                BubbleColorTarget.Icon -> draft.copy(iconColor = color)
+                null -> draft
+            }
+            colorTarget = null
+            onStyleChange(draft)
+        },
+    )
 
     val colorOutlineTitle = stringResource(R.string.animation_style_color_outline)
     val shapeSizeTitle = stringResource(R.string.animation_style_shape_size)

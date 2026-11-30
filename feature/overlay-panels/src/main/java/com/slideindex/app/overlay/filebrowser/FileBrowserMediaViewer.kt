@@ -128,6 +128,9 @@ fun FileBrowserMediaViewer(
     var continuous by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<FileBrowserMediaItem?>(null) }
     var deleteTarget by remember { mutableStateOf<FileBrowserMediaItem?>(null) }
+    var lastDetails by remember { mutableStateOf<FileBrowserMediaItem?>(null) }
+    var lastDeleteTarget by remember { mutableStateOf<FileBrowserMediaItem?>(null) }
+    var pendingDelete by remember { mutableStateOf<FileBrowserMediaItem?>(null) }
     var currentBitmap by remember { mutableStateOf<Pair<Int, Bitmap>?>(null) }
     var zoomed by remember { mutableStateOf(false) }
     var resetToken by remember { mutableIntStateOf(0) }
@@ -244,17 +247,32 @@ fun FileBrowserMediaViewer(
                 )
             }
         }
-        details?.let { item ->
-            MediaDetailsDialog(item = item, onDismiss = { details = null })
+        if (details != null) lastDetails = details
+        lastDetails?.let { item ->
+            MediaDetailsDialog(
+                show = details != null,
+                item = item,
+                onDismiss = { details = null },
+                onDismissFinished = { lastDetails = null },
+            )
         }
-        deleteTarget?.let { item ->
+        if (deleteTarget != null) lastDeleteTarget = deleteTarget
+        lastDeleteTarget?.let { item ->
             MediaDeleteConfirmDialog(
+                show = deleteTarget != null,
                 item = item,
                 onDismiss = { deleteTarget = null },
                 onConfirm = {
+                    pendingDelete = item
                     deleteTarget = null
-                    onDelete(item)
-                    onClose()
+                },
+                onDismissFinished = {
+                    pendingDelete?.let {
+                        onDelete(it)
+                        onClose()
+                    }
+                    pendingDelete = null
+                    lastDeleteTarget = null
                 },
             )
         }
@@ -615,10 +633,12 @@ private fun ViewerAction(
 
 @Composable
 private fun MediaDetailsDialog(
+    show: Boolean = true,
     item: FileBrowserMediaItem,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    MediaDialogShell(onDismiss = onDismiss) {
+    MediaDialogShell(show = show, onDismiss = onDismiss, onDismissFinished = onDismissFinished) {
         Text(
             text = stringResource(R.string.file_browser_media_details),
             style = MaterialTheme.typography.titleMedium,
@@ -650,11 +670,13 @@ private fun MediaDetailsDialog(
 
 @Composable
 private fun MediaDeleteConfirmDialog(
+    show: Boolean = true,
     item: FileBrowserMediaItem,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
-    MediaDialogShell(onDismiss = onDismiss) {
+    MediaDialogShell(show = show, onDismiss = onDismiss, onDismissFinished = onDismissFinished) {
         Text(
             text = stringResource(R.string.file_browser_delete),
             style = MaterialTheme.typography.titleMedium,
@@ -682,36 +704,40 @@ private fun MediaDeleteConfirmDialog(
 
 @Composable
 private fun MediaDialogShell(
+    show: Boolean = true,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.48f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
+    OverlayDialogAnimation(show = show, onDismissFinished = onDismissFinished) {
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.48f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {},
+                    onClick = onDismiss,
                 ),
-            shape = RoundedCornerShape(20.dp),
-            tonalElevation = 6.dp,
+            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+                shape = RoundedCornerShape(20.dp),
+                tonalElevation = 6.dp,
             ) {
-                content()
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                ) {
+                    content()
+                }
             }
         }
     }
