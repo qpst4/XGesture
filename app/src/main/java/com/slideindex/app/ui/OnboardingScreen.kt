@@ -62,9 +62,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -152,15 +149,6 @@ fun OnboardingScreen(
             isFullSize = true,
             modifier = Modifier.fillMaxSize(),
         ) {
-            // Background decorative Origami Plane at middle-right edge
-            DecorativePaperPlane(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
-                    .size(46.dp),
-                isDark = isDark,
-            )
-
             OnboardingMainFlow(
                 permissions = permissions,
                 settingsRepository = settingsRepository,
@@ -1070,43 +1058,5 @@ private fun BoxProxyFacetShield(
             close()
         }
         drawPath(pBR, color = palette.bottomRight)
-    }
-}
-
-/**
- * Subtle decorative Origami Paper Plane outline in background
- */
-@Composable
-private fun DecorativePaperPlane(
-    modifier: Modifier = Modifier,
-    isDark: Boolean,
-) {
-    val planeColor = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFF6366F1).copy(alpha = 0.28f)
-
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        val path = Path().apply {
-            moveTo(w * 0.95f, h * 0.05f)
-            lineTo(w * 0.05f, h * 0.55f)
-            lineTo(w * 0.45f, h * 0.65f)
-            lineTo(w * 0.65f, h * 0.95f)
-            lineTo(w * 0.95f, h * 0.05f)
-            close()
-
-            moveTo(w * 0.95f, h * 0.05f)
-            lineTo(w * 0.45f, h * 0.65f)
-        }
-
-        drawPath(
-            path = path,
-            color = planeColor,
-            style = Stroke(
-                width = 2.2.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            ),
-        )
     }
 }
