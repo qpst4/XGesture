@@ -113,7 +113,6 @@ fun GestureQuickWheelActionScreen(
     // 圆心锚点：按下的位置（默认）/ 触发时的位置。与形态开关无关，始终可选。
     var anchorMode by remember(initialAnchorMode) { mutableStateOf(initialAnchorMode) }
     // 正在弹"二选一"的那一级；null = 没有弹框。
-    var pickingLevel by remember { mutableStateOf<QuickWheelLevelTarget?>(null) }
 
 
     // LazyListScope 内容不是 composable 作用域，段标题需在此处先解析成 String。
@@ -224,10 +223,20 @@ fun GestureQuickWheelActionScreen(
                 if (!useWheelShape) {
                     add(
                         settingsCardScopeItem("shape-primary") {
-                            QuickWheelShapeChoiceRow(
+                            com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference(
                                 title = stringResource(R.string.quick_wheel_action_shape_primary_row),
-                                value = quickWheelShapeLabel(primaryShapeChoice),
-                                onClick = { pickingLevel = QuickWheelLevelTarget.PRIMARY },
+                                items = listOf(
+                                    quickWheelShapeLabel(QuickWheelShape.CIRCLE),
+                                    quickWheelShapeLabel(QuickWheelShape.RECT),
+                                ),
+                                selectedIndex = if (primaryShapeChoice == QuickWheelShape.CIRCLE) 0 else 1,
+                                onSelectedIndexChange = { index ->
+                                    primaryShapeChoice = if (index == 0) {
+                                        QuickWheelShape.CIRCLE
+                                    } else {
+                                        QuickWheelShape.RECT
+                                    }
+                                },
                             )
                         },
                     )
@@ -249,10 +258,20 @@ fun GestureQuickWheelActionScreen(
                     }
                     add(
                         settingsCardScopeItem("shape-secondary") {
-                            QuickWheelShapeChoiceRow(
+                            com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference(
                                 title = stringResource(R.string.quick_wheel_action_shape_secondary_row),
-                                value = quickWheelShapeLabel(secondaryShapeChoice),
-                                onClick = { pickingLevel = QuickWheelLevelTarget.SECONDARY },
+                                items = listOf(
+                                    quickWheelShapeLabel(QuickWheelShape.CIRCLE),
+                                    quickWheelShapeLabel(QuickWheelShape.RECT),
+                                ),
+                                selectedIndex = if (secondaryShapeChoice == QuickWheelShape.CIRCLE) 0 else 1,
+                                onSelectedIndexChange = { index ->
+                                    secondaryShapeChoice = if (index == 0) {
+                                        QuickWheelShape.CIRCLE
+                                    } else {
+                                        QuickWheelShape.RECT
+                                    }
+                                },
                             )
                         },
                     )
@@ -289,32 +308,6 @@ fun GestureQuickWheelActionScreen(
             ),
         )
     }
-
-    // 形态二选一弹框（一级 / 二级共用同一个）。
-    pickingLevel?.let { level ->
-        val isPrimary = level == QuickWheelLevelTarget.PRIMARY
-        QuickWheelShapePickerDialog(
-            title = stringResource(
-                if (isPrimary) {
-                    R.string.quick_wheel_action_shape_primary_row
-                } else {
-                    R.string.quick_wheel_action_shape_secondary_row
-                },
-            ),
-            current = if (isPrimary) primaryShapeChoice else secondaryShapeChoice,
-            onPick = { picked ->
-                if (isPrimary) {
-                    primaryShapeChoice = picked
-                } else {
-                    secondaryShapeChoice = picked
-                }
-                pickingLevel = null
-            },
-            onDismiss = { pickingLevel = null },
-        )
-    }
-
-    // 锚点方式二选一弹框（跟手 / 贴边）。
 
 }
 
@@ -384,35 +377,13 @@ private fun QuickWheelActionChoiceRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (selected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = QuickWheelAccent,
-            )
-        }
-    }
+    top.yukonga.miuix.kmp.preference.RadioButtonPreference(
+        title = title,
+        summary = subtitle,
+        selected = selected,
+        onClick = onClick,
+        radioButtonLocation = top.yukonga.miuix.kmp.preference.RadioButtonLocation.End,
+    )
 }
 
 @Composable
@@ -452,8 +423,6 @@ fun quickWheelLaunchShapeLabel(shape: QuickWheelLaunchShape): String = when (sha
     )
 }
 
-/** 二选一弹框正在为哪一级选形态。 */
-private enum class QuickWheelLevelTarget { PRIMARY, SECONDARY }
 /** 一级 + 二级形态 → 呼出形态的四组合值（映射放 app 层：`:core:gesture` 不依赖 `:core:overlay-layout`）。 */
 internal fun quickWheelLaunchShapeOf(
     primary: QuickWheelShape,
@@ -470,109 +439,7 @@ internal fun quickWheelLaunchShapeOf(
     }
 }
 
-/** 一级 / 二级形态选择行：左边标题、右边当前值（+ 箭头），整行可点。 */
-@Composable
-private fun QuickWheelShapeChoiceRow(
-    title: String,
-    value: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelMedium,
-                color = QuickWheelAccent,
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
-/** 锚点方式展示名（按下的位置 / 触发时的位置）。 */
-@Composable
-private fun quickWheelAnchorModeLabel(mode: QuickWheelAnchorMode): String = stringResource(
-    when (mode) {
-        QuickWheelAnchorMode.TOUCH_DOWN -> R.string.quick_wheel_action_anchor_edge
-        QuickWheelAnchorMode.FOLLOW_FINGER -> R.string.quick_wheel_action_anchor_follow
-    },
-)
-
-
-
-/** 形态二选一弹框（居中卡片：圆形 / 矩形）。 */
-@Composable
-private fun QuickWheelShapePickerDialog(
-    title: String,
-    current: QuickWheelShape,
-    onPick: (QuickWheelShape) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.width(300.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(
-                            start = 20.dp,
-                            end = 20.dp,
-                            top = 12.dp,
-                            bottom = 4.dp,
-                        ),
-                    )
-                    QuickWheelActionChoiceRow(
-                        title = quickWheelShapeLabel(QuickWheelShape.CIRCLE),
-                        subtitle = stringResource(R.string.quick_wheel_shape_circle_desc),
-                        selected = current == QuickWheelShape.CIRCLE,
-                        onClick = { onPick(QuickWheelShape.CIRCLE) },
-                    )
-                    QuickWheelActionChoiceRow(
-                        title = quickWheelShapeLabel(QuickWheelShape.RECT),
-                        subtitle = stringResource(R.string.quick_wheel_shape_rect_desc),
-                        selected = current == QuickWheelShape.RECT,
-                        onClick = { onPick(QuickWheelShape.RECT) },
-                    )
-                }
-            }
-        }
-    }
-}
 
 /**
  * 单个层级的形态名（圆形 / 矩形）。

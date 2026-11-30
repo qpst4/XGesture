@@ -1,6 +1,6 @@
 package com.slideindex.app.ui
 
-import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import com.slideindex.app.ui.miuix.MiuixSwitchRow
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -1261,29 +1261,12 @@ internal fun QuickWheelSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val interact = LocalQuickWheelAppearanceInteract.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .appearanceInteract(interact)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        MiuixSwitch(checked = checked, onCheckedChange = { onCheckedChange(it) })
-    }
+    MiuixSwitchRow(
+        title = title,
+        summary = description,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
 }
 
 /**
