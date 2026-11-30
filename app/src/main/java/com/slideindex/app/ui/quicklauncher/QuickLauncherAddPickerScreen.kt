@@ -233,11 +233,11 @@ fun QuickLauncherAddPickerScreen(
                         }
                         onToggleItem(item, added)
                     },
-                    onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
+                    onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
                     onOpenOpenLink = onOpenOpenLink,
                     onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
                     onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                    onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
+                    onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
                     onRequestOpenLink = requestOpenLink,
@@ -488,11 +488,11 @@ fun QuickLauncherCreateFolderScreen(
                         }
                         onToggleItem(item, added)
                     },
-                    onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
+                    onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
                     onOpenOpenLink = onOpenOpenLink,
                     onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
                     onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                    onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
+                    onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
                     onRequestOpenLink = requestOpenLink,
@@ -546,3 +546,4 @@ fun QuickLauncherCreateFolderScreen(
         },
     )
 }
+

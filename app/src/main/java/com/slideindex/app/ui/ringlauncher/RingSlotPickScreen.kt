@@ -322,11 +322,15 @@ fun RingSlotPickScreen(
                             filtered = filteredActions,
                             configuredActionKeys = configuredActionKeys,
                             onToggleItem = { item, _ -> onSelectItem(item) },
-                            onOpenExecuteShellCommand = { page = RingSlotPage.ShellCommand("") },
+                            onOpenExecuteShellCommand = {
+                                openActionConfig(GestureAction.ExecuteShellCommand(""))
+                            },
                             onOpenOpenLink = { page = RingSlotPage.OpenLink },
                             onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
                             onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                            onOpenSimulateKeyEvent = { page = RingSlotPage.SimulateKeyEvent },
+                            onOpenSimulateKeyEvent = {
+                                openActionConfig(GestureAction.SimulateKeyEvent())
+                            },
                             onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                             onRequestComposite = requestComposite,
                             onRequestOpenLink = requestOpenLink,

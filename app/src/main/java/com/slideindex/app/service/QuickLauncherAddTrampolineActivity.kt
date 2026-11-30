@@ -67,6 +67,7 @@ class QuickLauncherAddTrampolineActivity : ComponentActivity() {
                             com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
                                 wheels = appSettings.launcher.quickWheels,
                                 panels = appSettings.quickLauncherPanels,
+                                shellCommands = appSettings.shellCommands,
                             ) {
                                 QuickLauncherAddFlowScreen(
                                     panelId = panelId,

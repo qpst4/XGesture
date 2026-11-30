@@ -43,6 +43,7 @@ fun NavEntryBuilder.honeycombLauncherNavEntries(ctx: MainNavContext) {
         com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
             wheels = settings.launcher.quickWheels,
             panels = settings.quickLauncherPanels,
+            shellCommands = settings.shellCommands,
         ) {
             HoneycombLauncherAddPickerScreen(
                 settings = settings,

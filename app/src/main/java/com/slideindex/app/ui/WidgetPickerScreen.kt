@@ -737,13 +737,13 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
               }
             }
           },
-          onOpenExecuteShellCommand = { shellPageVisible = true },
+          onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
           onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
           onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
           onRequestOpenLink = requestOpenLink,
           onRequestComposite = requestComposite,
           onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-          onOpenSimulateKeyEvent = {},
+          onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
           searchQuery = searchQuery,
         )
       }

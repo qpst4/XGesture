@@ -30,6 +30,7 @@ import com.slideindex.app.ui.GestureActionPickerScreen
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.actionconfig.ActionConfigNavHost
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixPageBackdropHost
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
@@ -86,6 +87,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                             ActionConfigNavHost(
                                 wheels = appSettings.launcher.quickWheels,
                                 panels = appSettings.quickLauncherPanels,
+                                shellCommands = appSettings.shellCommands,
                             ) {
                                 var subPage by remember { mutableIntStateOf(0) }
                                 val current = initial
@@ -98,22 +100,10 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                val openActionConfig = rememberActionConfigController { action ->
+                                    save(action)
+                                }
                                 when (subPage) {
-                                    1 -> GestureExecuteShellCommandScreen(
-                                        initialCommand = "",
-                                        shellCommands = appSettings.shellCommands,
-                                        onBack = { subPage = 0 },
-                                        onConfirm = { command ->
-                                            save(GestureAction.ExecuteShellCommand(command))
-                                        },
-                                    )
-
-                                    2 -> GestureSimulateKeyEventScreen(
-                                        initialAction = current as? GestureAction.SimulateKeyEvent,
-                                        onBack = { subPage = 0 },
-                                        onConfirm = { action -> save(action) },
-                                    )
-
                                     3 -> MyShortcutsFolderScreen(
                                         activityShortcuts = deps.settingsRepository.readSnapshot().activityShortcuts,
                                         onBack = { subPage = 0 },
@@ -153,8 +143,12 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                         onOpenMyShortcuts = { subPage = 3 },
                                         onOpenPresetShortcuts = { subPage = 4 },
                                         onOpenPickApp = { subPage = 5 },
-                                        onOpenExecuteShellCommand = { subPage = 1 },
-                                        onOpenSimulateKeyEvent = { subPage = 2 },
+                                        onOpenExecuteShellCommand = {
+                                            openActionConfig(GestureAction.ExecuteShellCommand(""))
+                                        },
+                                        onOpenSimulateKeyEvent = {
+                                            openActionConfig(GestureAction.SimulateKeyEvent())
+                                        },
                                     )
                                 }
                             }
@@ -204,3 +198,4 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
         }
     }
 }
+

@@ -105,6 +105,7 @@ class RingLauncherSlotConfigActivity : ComponentActivity() {
                         com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
                             wheels = appSettings.launcher.quickWheels,
                             panels = appSettings.quickLauncherPanels,
+                            shellCommands = appSettings.shellCommands,
                         ) {
                         if (iconEditing) {
                             val fvSettings = appSettings.fvRingLauncherFor(axis)

@@ -73,6 +73,7 @@ class CornerGestureSlotPickTrampolineActivity : ComponentActivity() {
                             com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
                                 wheels = appSettings.launcher.quickWheels,
                                 panels = appSettings.quickLauncherPanels,
+                                shellCommands = appSettings.shellCommands,
                             ) {
                                 CornerGestureSlotEditorHost(
                                     corner = corner,

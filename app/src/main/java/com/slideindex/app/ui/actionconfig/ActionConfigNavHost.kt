@@ -16,8 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.QuickLauncherItemCodec
+import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
+import com.slideindex.app.shell.ShellCommand
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -42,11 +45,13 @@ fun ActionConfigNavHost(
     modifier: Modifier = Modifier,
     wheels: List<com.slideindex.app.settings.QuickWheel> = emptyList(),
     panels: List<com.slideindex.app.launcher.QuickLauncherPanel> = emptyList(),
+    shellCommands: List<ShellCommand> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     val state = remember { ActionConfigHostState() }
     state.wheels = wheels
     state.panels = panels
+    state.shellCommands = shellCommands
     val backStack = rememberNavBackStack<ActionConfigNavRoute>(ActionConfigNavRoute.Host)
     val request = state.openRequest
     LaunchedEffect(request) {
@@ -92,6 +97,25 @@ fun ActionConfigNavHost(
                         },
                     )
 
+                    is GestureAction.ExecuteShellCommand -> GestureExecuteShellCommandScreen(
+                        initialCommand = action.command,
+                        shellCommands = state.shellCommands,
+                        onBack = { back() },
+                        onConfirm = { command ->
+                            state.result = GestureAction.ExecuteShellCommand(command)
+                            back()
+                        },
+                    )
+
+                    is GestureAction.SimulateKeyEvent -> GestureSimulateKeyEventScreen(
+                        initialAction = action,
+                        onBack = { back() },
+                        onConfirm = { keyEvent ->
+                            state.result = keyEvent
+                            back()
+                        },
+                    )
+
                     is GestureAction.QuickLauncher -> GestureQuickLauncherActionScreen(
                         panels = state.panels,
                         initialPanelId = action.panelId,
@@ -122,6 +146,7 @@ class ActionConfigHostState internal constructor() {
     /** Filled by the host before opening the config destination. */
     var wheels: List<com.slideindex.app.settings.QuickWheel> = emptyList()
     var panels: List<com.slideindex.app.launcher.QuickLauncherPanel> = emptyList()
+    var shellCommands: List<ShellCommand> = emptyList()
 
     fun open(action: GestureAction) {
         openRequest = action
