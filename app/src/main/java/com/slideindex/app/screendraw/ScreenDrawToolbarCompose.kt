@@ -142,11 +142,9 @@ internal fun ScreenDrawMainToolbarCompose(
 
     val scheme = MaterialTheme.colorScheme
     val isDark = isSystemInDarkTheme()
-    val containerColor = if (isDark) {
-        if (blurEnabled) Color(0xFF1E2024).copy(alpha = 0.65f) else Color(0xFF22242A).copy(alpha = 0.92f)
-    } else {
-        if (blurEnabled) Color(0xFFF0F2F5).copy(alpha = 0.82f) else Color(0xFFF7F8FA).copy(alpha = 0.96f)
-    }
+    // 关闭「面板毛玻璃」时，这一层是面板唯一的背景来源：不透明纯色（日间 / 深色两套）。
+    // 毛玻璃开启时它不参与绘制（底色交给 backdrop 的 tint），否则两层叠加会明显发闷。
+    val containerColor = if (isDark) Color(0xFF22242A) else Color(0xFFF7F8FA)
     val borderColor = scheme.outline.copy(alpha = 0.18f)
     val capsuleShadow = if (blurEnabled) 18.dp else 12.dp
 
@@ -162,7 +160,7 @@ internal fun ScreenDrawMainToolbarCompose(
         }
     }
 
-    GlassCapsule(containerColor, borderColor, capsuleShadow) {
+    GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         if (orientation == ScreenDrawOrientation.VERTICAL) {
             // 竖排：2 列 × 7 行（宽 86dp，高 316dp，两列宽各 34dp，左右 padding 各 7dp）
             Row(
@@ -321,11 +319,9 @@ internal fun ScreenDrawFinishActionsCard(
     val blurEnabled = rememberOverlayBlurEnabled()
     val scheme = MaterialTheme.colorScheme
     val isDark = isSystemInDarkTheme()
-    val containerColor = if (isDark) {
-        if (blurEnabled) Color(0xFF1E2024).copy(alpha = 0.65f) else Color(0xFF22242A).copy(alpha = 0.92f)
-    } else {
-        if (blurEnabled) Color(0xFFF0F2F5).copy(alpha = 0.82f) else Color(0xFFF7F8FA).copy(alpha = 0.96f)
-    }
+    // 关闭「面板毛玻璃」时，这一层是面板唯一的背景来源：不透明纯色（日间 / 深色两套）。
+    // 毛玻璃开启时它不参与绘制（底色交给 backdrop 的 tint），否则两层叠加会明显发闷。
+    val containerColor = if (isDark) Color(0xFF22242A) else Color(0xFFF7F8FA)
     val borderColor = scheme.outline.copy(alpha = 0.18f)
     val capsuleShadow = if (blurEnabled) 16.dp else 10.dp
     val isVertical = orientation == ScreenDrawOrientation.VERTICAL
@@ -342,7 +338,7 @@ internal fun ScreenDrawFinishActionsCard(
     val shareIcon = rememberVectorPainter(Icons.Outlined.Share)
     val pinIcon = rememberVectorPainter(Icons.Outlined.PushPin)
 
-    GlassCapsule(containerColor, borderColor, capsuleShadow) {
+    GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         if (isVertical) {
             Column(
                 modifier = Modifier
@@ -589,11 +585,8 @@ internal fun ScreenDrawOptionsPanelCompose(
 
     val blurEnabled = rememberOverlayBlurEnabled()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = if (blurEnabled) {
-        scheme.surface.copy(alpha = 0.65f)
-    } else {
-        scheme.surface.copy(alpha = 0.90f)
-    }
+    // 关闭「面板毛玻璃」时这一层是唯一底色：不透明纯色（跟随主题日间 / 深色）。
+    val containerColor = scheme.surface
     val borderColor = scheme.outline.copy(alpha = 0.18f)
     val capsuleShadow = if (blurEnabled) 16.dp else 10.dp
     val isVertical = orientation == ScreenDrawOrientation.VERTICAL
@@ -601,7 +594,7 @@ internal fun ScreenDrawOptionsPanelCompose(
     val panelWidth = if (isVertical) 148.dp else 316.dp
     val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false).dp
 
-    GlassCapsule(containerColor, borderColor, capsuleShadow) {
+    GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         Box(
             modifier = Modifier
                 .width(panelWidth)
@@ -672,6 +665,7 @@ internal fun ScreenDrawOptionsPanelCompose(
 private fun GlassCapsule(
     containerColor: Color,
     borderColor: Color,
+    blurEnabled: Boolean,
     shadowElevation: Dp,
     content: @Composable () -> Unit,
 ) {
@@ -723,11 +717,22 @@ private fun GlassCapsule(
             .clip(shape)
             .border(BorderStroke(1.dp, softGlassBorder), shape),
     ) {
-        LocalFrostedGlassBackdrop(
-            modifier = Modifier.matchParentSize(),
-            cornerRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-            solidFallbackColor = MaterialTheme.colorScheme.surface.toArgb(),
-        )
+        if (blurEnabled) {
+            // 能糊时底色由 backdrop 的 tint 负责；糊不了（系统不支持 / 软件渲染）时它自己降级成实色。
+            LocalFrostedGlassBackdrop(
+                modifier = Modifier.matchParentSize(),
+                cornerRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
+                solidFallbackColor = MaterialTheme.colorScheme.surface.toArgb(),
+            )
+        } else {
+            // 面板毛玻璃关闭：LocalFrostedGlassBackdrop 会整层 early-return，
+            // 必须自己铺不透明底色，否则胶囊只剩描边和一层白色微光（用户报的"工具栏透明"）。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(containerColor),
+            )
+        }
         // 柔光漫反射覆层
         Box(
             modifier = Modifier
@@ -1131,11 +1136,9 @@ internal fun ScreenDrawMinimizedBallCompose(
     val blurEnabled = rememberOverlayBlurEnabled()
     val scheme = MaterialTheme.colorScheme
     val isDark = isSystemInDarkTheme()
-    val containerColor = if (isDark) {
-        if (blurEnabled) Color(0xFF1E2024).copy(alpha = 0.65f) else Color(0xFF22242A).copy(alpha = 0.92f)
-    } else {
-        if (blurEnabled) Color(0xFFF0F2F5).copy(alpha = 0.82f) else Color(0xFFF7F8FA).copy(alpha = 0.96f)
-    }
+    // 关闭「面板毛玻璃」时，这一层是面板唯一的背景来源：不透明纯色（日间 / 深色两套）。
+    // 毛玻璃开启时它不参与绘制（底色交给 backdrop 的 tint），否则两层叠加会明显发闷。
+    val containerColor = if (isDark) Color(0xFF22242A) else Color(0xFFF7F8FA)
     val iconPainter = when (currentTool) {
         ScreenDrawTool.PEN -> painterResource(R.drawable.ic_iconoir_edit_pencil)
         ScreenDrawTool.ERASER -> painterResource(R.drawable.ic_remix_eraser)
@@ -1199,11 +1202,20 @@ internal fun ScreenDrawMinimizedBallCompose(
             .border(BorderStroke(1.2.dp, softGlassBorder), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        LocalFrostedGlassBackdrop(
-            modifier = Modifier.matchParentSize(),
-            cornerRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-            solidFallbackColor = MaterialTheme.colorScheme.surface.toArgb(),
-        )
+        if (blurEnabled) {
+            LocalFrostedGlassBackdrop(
+                modifier = Modifier.matchParentSize(),
+                cornerRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
+                solidFallbackColor = MaterialTheme.colorScheme.surface.toArgb(),
+            )
+        } else {
+            // 与 GlassCapsule 同因：毛玻璃关闭时 backdrop 不画，浮球必须自己铺不透明底色。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(containerColor),
+            )
+        }
         Box(
             modifier = Modifier
                 .matchParentSize()
