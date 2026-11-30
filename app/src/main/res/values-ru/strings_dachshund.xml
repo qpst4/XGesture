@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_failed">Не удалось сделать снимок экрана.</string>
+    <string name="capture_nothing">Ничего не захвачено.</string>
+
+    <string name="edit_title">Снимок</string>
+    <string name="joining">Соединение страниц…</string>
+    <string name="join_failed">Не удалось соединить страницы.</string>
+    <string name="save">Сохранить</string>
+    <string name="saving">Сохранение…</string>
+    <string name="saved_to">Сохранено как %1$s</string>
+    <string name="save_failed">Не удалось сохранить изображение.</string>
+
+    <string name="adjust_seam">Настроить</string>
+    <string name="adjust_title">Шов %1$d</string>
+    <string name="adjust_upper_edge">Где заканчивается верхняя страница</string>
+    <string name="adjust_lower_edge">Где начинается нижняя страница</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">Готово</string>
+
+    <string name="trim_start">Начать здесь</string>
+    <string name="trim_end">Закончить здесь</string>
+    <string name="trim_start_title">Начало изображения</string>
+    <string name="trim_end_title">Конец изображения</string>
+    <string name="trim_start_edge">Где начинается изображение</string>
+    <string name="trim_end_edge">Где заканчивается изображение</string>
+
+    <string name="leave_title">Выйти без сохранения?</string>
+    <string name="leave_message">Содержимое экрана не сохранено. Если выйти сейчас, оно пропадёт.</string>
+    <string name="leave_confirm">Выйти</string>
+
+    <string name="delete_page">Удалить</string>
+    <string name="delete_title">Удалить страницу %1$d?</string>
+    <string name="delete_message">Страница будет убрана из изображения. Соседние страницы будут соединены друг с другом.</string>
+    <string name="delete_confirm">Удалить</string>
+</resources>

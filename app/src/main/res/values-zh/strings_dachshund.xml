@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_failed">截图失败。</string>
+    <string name="capture_nothing">没有捕获到内容。</string>
+
+    <string name="edit_title">长截图</string>
+    <string name="joining">正在拼接页面…</string>
+    <string name="join_failed">页面拼接失败。</string>
+    <string name="save">保存</string>
+    <string name="saving">保存中…</string>
+    <string name="saved_to">已保存为 %1$s</string>
+    <string name="save_failed">图片保存失败。</string>
+
+    <string name="adjust_seam">调整</string>
+    <string name="adjust_title">接缝 %1$d</string>
+    <string name="adjust_upper_edge">上一页结束位置</string>
+    <string name="adjust_lower_edge">下一页开始位置</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">完成</string>
+
+    <string name="trim_start">从这里开始</string>
+    <string name="trim_end">到这里结束</string>
+    <string name="trim_start_title">图片开头</string>
+    <string name="trim_end_title">图片结尾</string>
+    <string name="trim_start_edge">图片开始位置</string>
+    <string name="trim_end_edge">图片结束位置</string>
+
+    <string name="leave_title">不保存就离开？</string>
+    <string name="leave_message">当前内容尚未保存，离开后将丢失。</string>
+    <string name="leave_confirm">离开</string>
+
+    <string name="delete_page">删除</string>
+    <string name="delete_title">删除第 %1$d 页？</string>
+    <string name="delete_message">该页会从图片中移除，前后两页将重新拼接。</string>
+    <string name="delete_confirm">删除</string>
+</resources>

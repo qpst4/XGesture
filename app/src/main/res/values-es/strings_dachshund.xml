@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_failed">No se pudo tomar la captura.</string>
+    <string name="capture_nothing">No se capturó nada.</string>
+
+    <string name="edit_title">Captura</string>
+    <string name="joining">Uniendo las páginas…</string>
+    <string name="join_failed">No se pudieron unir las páginas.</string>
+    <string name="save">Guardar</string>
+    <string name="saving">Guardando…</string>
+    <string name="saved_to">Guardado como %1$s</string>
+    <string name="save_failed">No se pudo guardar la imagen.</string>
+
+    <string name="adjust_seam">Ajustar</string>
+    <string name="adjust_title">Unión %1$d</string>
+    <string name="adjust_upper_edge">Dónde termina la página superior</string>
+    <string name="adjust_lower_edge">Dónde empieza la página inferior</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">Listo</string>
+
+    <string name="trim_start">Empezar aquí</string>
+    <string name="trim_end">Terminar aquí</string>
+    <string name="trim_start_title">Inicio de la imagen</string>
+    <string name="trim_end_title">Final de la imagen</string>
+    <string name="trim_start_edge">Dónde empieza la imagen</string>
+    <string name="trim_end_edge">Dónde termina la imagen</string>
+
+    <string name="leave_title">¿Salir sin guardar?</string>
+    <string name="leave_message">Lo que hay en pantalla no se ha guardado. Si sales ahora, se perderá.</string>
+    <string name="leave_confirm">Salir</string>
+
+    <string name="delete_page">Eliminar</string>
+    <string name="delete_title">¿Eliminar la página %1$d?</string>
+    <string name="delete_message">La página se quitará de la imagen. Las páginas contiguas se unirán entre sí.</string>
+    <string name="delete_confirm">Eliminar</string>
+</resources>

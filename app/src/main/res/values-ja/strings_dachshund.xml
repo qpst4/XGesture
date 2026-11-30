@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_failed">スクリーンショットに失敗しました。</string>
+    <string name="capture_nothing">何も撮影されませんでした。</string>
+
+    <string name="edit_title">撮影結果</string>
+    <string name="joining">ページをつないでいます…</string>
+    <string name="join_failed">ページをつなげませんでした。</string>
+    <string name="save">保存</string>
+    <string name="saving">保存中…</string>
+    <string name="saved_to">%1$s として保存しました</string>
+    <string name="save_failed">画像を保存できませんでした。</string>
+
+    <string name="adjust_seam">調整</string>
+    <string name="adjust_title">継ぎ目 %1$d</string>
+    <string name="adjust_upper_edge">上のページの終わり</string>
+    <string name="adjust_lower_edge">下のページの始まり</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">完了</string>
+
+    <string name="trim_start">ここから</string>
+    <string name="trim_end">ここまで</string>
+    <string name="trim_start_title">始まりの位置</string>
+    <string name="trim_end_title">終わりの位置</string>
+    <string name="trim_start_edge">画像の始まり</string>
+    <string name="trim_end_edge">画像の終わり</string>
+
+    <string name="leave_title">保存せずに閉じますか？</string>
+    <string name="leave_message">いまの内容はまだ保存されていません。閉じると失われます。</string>
+    <string name="leave_confirm">閉じる</string>
+
+    <string name="delete_page">削除</string>
+    <string name="delete_title">ページ %1$d を削除しますか？</string>
+    <string name="delete_message">このページを画像から取り除きます。前後のページは互いにつながれます。</string>
+    <string name="delete_confirm">削除</string>
+</resources>

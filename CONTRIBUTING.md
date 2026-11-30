@@ -22,6 +22,7 @@ The easiest way to help with **in-app UI text** is [Weblate](https://hosted.webl
 | Included | Not included (yet) |
 |----------|-------------------|
 | `app/src/main/res/values*/strings.xml` | `preset_shortcuts.json` (preset shortcut names) |
+| `app/src/main/res/values*/strings_dachshund.xml` (long-screenshot screens) | Other split `strings_*.xml` files |
 | Main app UI | README markdown files (use GitHub PR) |
 | | `core/*` / `feature/*` module strings (may be added as extra components later) |
 

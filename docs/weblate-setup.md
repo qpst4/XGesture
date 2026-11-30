@@ -6,7 +6,7 @@
 
 - GitHub 仓库：`https://github.com/qpst4/XGesture`
 - 仓库根目录已包含 [`weblate.yml`](../weblate.yml)
-- 源语言为 **英语**（`app/src/main/res/values/strings.xml`，简体中文位于 `values-zh/`）
+- 源语言为 **英语**（模板分别是 `values/strings.xml` 与 `values/strings_dachshund.xml`，简体中文位于 `values-zh/`）
 
 ## 步骤
 
@@ -39,7 +39,14 @@
 | Monolingual base language file | `app/src/main/res/values/strings.xml` |
 | Source language | English |
 
-当前 **仅** 覆盖主应用 `app` 模块字符串。`core/*`、`feature/*` 与 `preset_shortcuts.json` 未纳入；需要时可后续增加 linked component。
+当前覆盖两个组件：
+
+| Name | Slug | File mask | Monolingual base |
+|------|------|-----------|------------------|
+| App strings | `app-strings` | `app/src/main/res/values-*/strings.xml` | `app/src/main/res/values/strings.xml` |
+| Long screenshot strings | `long-screenshot-strings` | `app/src/main/res/values-*/strings_dachshund.xml` | `app/src/main/res/values/strings_dachshund.xml` |
+
+两个组件的源语言都是英语，File format 都是 Android String Resource。其余 `strings_*.xml` 拆分文件、`core/*`、`feature/*` 与 `preset_shortcuts.json` 仍未纳入；需要时按同样方式增加 linked component。
 
 ### 3. 版本控制与合并
 
@@ -63,7 +70,7 @@
 ### 5. 验证
 
 1. 打开 https://hosted.weblate.org/projects/XGesture/
-2. 选择 **简体中文** / **Japanese**，确认加载 `values-zh`、`values-ja`
+2. 选择 **简体中文** / **Japanese**，确认两个组件都加载 `values-zh`、`values-ja`
 3. 试译一条并提交，检查 GitHub 是否出现 PR
 4. README 徽章：`https://hosted.weblate.org/widget/XGesture/app-strings/svg-badge.svg`
 
@@ -80,7 +87,7 @@
 
 - **源语言冲突**：monolingual base 必须是 `values/strings.xml`，源语言设为英语（English），简体中文放在 `values-zh/`。
 - **Lint 失败**：占位符 `%1$s` / `%1$d` 类型须与源字符串一致。
-- **缺 key**：Repository → **Update** 同步最新 `strings.xml`。
+- **缺 key**：Repository → **Update** 同步最新 `strings.xml`；长截图组件对应的是 `strings_dachshund.xml`。
 
 ## 贡献者文档
 

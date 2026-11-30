@@ -22,6 +22,7 @@
 | 包含 | 暂不包含 |
 |------|----------|
 | `app/src/main/res/values*/strings.xml` | `preset_shortcuts.json`（预设快捷方式名称） |
+| `app/src/main/res/values*/strings_dachshund.xml`（长截图页面） | 其余 `strings_*.xml` 拆分文件 |
 | 主应用界面 | README（请直接 GitHub PR） |
 | | `core/*`、`feature/*` 模块字符串（后续可能增加组件） |
 

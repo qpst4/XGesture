@@ -22,6 +22,7 @@
 | 含む | 現時点で含まない |
 |------|------------------|
 | `app/src/main/res/values*/strings.xml` | `preset_shortcuts.json`（プリセット名） |
+| `app/src/main/res/values*/strings_dachshund.xml`（長いスクリーンショット画面） | その他の `strings_*.xml` 分割ファイル |
 | メインアプリ UI | README（GitHub PR で） |
 | | `core/*` / `feature/*` モジュール（将来コンポーネント追加の可能性） |
 

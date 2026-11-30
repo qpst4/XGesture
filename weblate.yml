@@ -1,18 +1,38 @@
 # Hosted Weblate: https://hosted.weblate.org/projects/XGesture/
 #
-# Primary app UI strings (largest catalog). Additional module strings live under
-# core/* and feature/* and can be added as linked components later if needed.
+# Component discovery in the official `weblate.yml` format (format_version 1).
+# Maintainer-only setup steps live in docs/weblate-setup.md.
 #
-# Maintainer one-time setup on hosted.weblate.org:
-# 1. Create project "XGesture" (project name and slug are both `XGesture`), link https://github.com/qpst4/XGesture.git
-# 2. Import this file or add component manually with the fields below
-# 3. Set source language to English — template is values/strings.xml (Simplified Chinese lives in values-zh/)
-# 4. Enable "Create pull request" / push addon; do not push directly to main
+# Source language is English: each component's `template` is the `values/` file,
+# and the translations live next to it (`values-zh/`, `values-ja/`, `values-es/`,
+# `values-ru/`, `values-ar/`).
+#
+# Maintainer notes:
+# 1. Project "XGesture" (name and slug both `XGesture`), repository
+#    https://github.com/qpst4/XGesture.git
+# 2. Import this file, or add the components manually with the fields below
+# 3. Enable "Create pull request" / push addon; do not push directly to main
+format_version: 1
 
-component:
-  name: App strings
-  slug: app-strings
-  project: XGesture
-  filemask: app/src/main/res/values-*/strings.xml
-  template: app/src/main/res/values/strings.xml
-  file_format: aresource
+project:
+  name: XGesture
+  slug: XGesture
+  web: https://github.com/qpst4/XGesture
+
+components:
+  - name: App strings
+    slug: app-strings
+    source_language: en
+    file_format: aresource
+    filemask: app/src/main/res/values-*/strings.xml
+    template: app/src/main/res/values/strings.xml
+
+  # The long-screenshot edit/seam screens keep their own resource file.
+  # Other split `strings_*.xml` files are still maintained by hand (see
+  # docs/weblate-setup.md) and can be added the same way later.
+  - name: Long screenshot strings
+    slug: long-screenshot-strings
+    source_language: en
+    file_format: aresource
+    filemask: app/src/main/res/values-*/strings_dachshund.xml
+    template: app/src/main/res/values/strings_dachshund.xml

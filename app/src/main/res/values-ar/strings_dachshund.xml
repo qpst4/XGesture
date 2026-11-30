@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_failed">تعذّر التقاط الشاشة.</string>
+    <string name="capture_nothing">لم يتم التقاط أي شيء.</string>
+
+    <string name="edit_title">لقطة</string>
+    <string name="joining">يجري ضمّ الصفحات…</string>
+    <string name="join_failed">تعذّر ضمّ الصفحات.</string>
+    <string name="save">حفظ</string>
+    <string name="saving">جارٍ الحفظ…</string>
+    <string name="saved_to">حُفظ باسم %1$s</string>
+    <string name="save_failed">تعذّر حفظ الصورة.</string>
+
+    <string name="adjust_seam">ضبط</string>
+    <string name="adjust_title">الوصلة %1$d</string>
+    <string name="adjust_upper_edge">حيث تنتهي الصفحة العليا</string>
+    <string name="adjust_lower_edge">حيث تبدأ الصفحة السفلى</string>
+    <string name="adjust_up">▲ %1$d</string>
+    <string name="adjust_down">▼ %1$d</string>
+    <string name="adjust_done">تم</string>
+
+    <string name="trim_start">ابدأ هنا</string>
+    <string name="trim_end">انتهِ هنا</string>
+    <string name="trim_start_title">بداية الصورة</string>
+    <string name="trim_end_title">نهاية الصورة</string>
+    <string name="trim_start_edge">من أين تبدأ الصورة</string>
+    <string name="trim_end_edge">أين تنتهي الصورة</string>
+
+    <string name="leave_title">المغادرة دون حفظ؟</string>
+    <string name="leave_message">ما على الشاشة لم يُحفظ بعد. إذا غادرت الآن فسيضيع.</string>
+    <string name="leave_confirm">مغادرة</string>
+
+    <string name="delete_page">حذف</string>
+    <string name="delete_title">حذف الصفحة %1$d؟</string>
+    <string name="delete_message">ستُزال الصفحة من الصورة، وستُوصل الصفحتان المجاورتان ببعضهما.</string>
+    <string name="delete_confirm">حذف</string>
+</resources>
