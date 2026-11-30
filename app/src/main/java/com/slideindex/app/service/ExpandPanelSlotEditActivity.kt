@@ -25,6 +25,9 @@ import com.slideindex.app.overlay.volumepanel.SlotPickerRequest
 import com.slideindex.app.ui.GestureActionPickerScreen
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
+import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
+import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
+import com.slideindex.app.ui.picker.PresetShortcutsFolderScreen
 import com.slideindex.app.ui.actionconfig.ActionConfigNavHost
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixPageBackdropHost
@@ -70,6 +73,11 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                             ) {
                                 var subPage by remember { mutableIntStateOf(0) }
                                 val current = request.current ?: GestureAction.None
+                                val deliver: (GestureAction) -> Unit = { action ->
+                                    pendingRequest = null
+                                    request.onSelect(action)
+                                    finish()
+                                }
                                 when (subPage) {
                                     1 -> GestureExecuteShellCommandScreen(
                                         initialCommand = "",
@@ -85,11 +93,37 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                     2 -> GestureSimulateKeyEventScreen(
                                         initialAction = current as? GestureAction.SimulateKeyEvent,
                                         onBack = { subPage = 0 },
-                                        onConfirm = { action ->
-                                            pendingRequest = null
-                                            request.onSelect(action)
-                                            finish()
+                                        onConfirm = { action -> deliver(action) },
+                                    )
+
+                                    3 -> MyShortcutsFolderScreen(
+                                        activityShortcuts = request.activityShortcuts,
+                                        onBack = { subPage = 0 },
+                                        onBrowseNewShortcut = { subPage = 5 },
+                                        currentAction = current,
+                                        onSelectRadio = { action -> deliver(action) },
+                                        overlayMode = true,
+                                    )
+
+                                    4 -> PresetShortcutsFolderScreen(
+                                        onBack = { subPage = 0 },
+                                        currentAction = current,
+                                        onSelectRadio = { action -> deliver(action) },
+                                        overlayMode = true,
+                                    )
+
+                                    5 -> ActivityShortcutPickAppScreen(
+                                        onBack = { subPage = 0 },
+                                        onSelectApp = { app ->
+                                            deliver(
+                                                GestureAction.LaunchApp(
+                                                    packageName = app.packageName,
+                                                    cloneUserId = app.cloneUserId,
+                                                ),
+                                            )
                                         },
+                                        selectedPackageName = (current as? GestureAction.LaunchApp)
+                                            ?.packageName,
                                     )
 
                                     else -> GestureActionPickerScreen(
@@ -101,14 +135,10 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                                             request.onCancel()
                                             finish()
                                         },
-                                        onSelect = { action ->
-                                            pendingRequest = null
-                                            request.onSelect(action)
-                                            finish()
-                                        },
-                                        onOpenMyShortcuts = {},
-                                        onOpenPresetShortcuts = {},
-                                        onOpenPickApp = {},
+                                        onSelect = { action -> deliver(action) },
+                                        onOpenMyShortcuts = { subPage = 3 },
+                                        onOpenPresetShortcuts = { subPage = 4 },
+                                        onOpenPickApp = { subPage = 5 },
                                         onOpenExecuteShellCommand = { subPage = 1 },
                                         onOpenSimulateKeyEvent = { subPage = 2 },
                                     )
