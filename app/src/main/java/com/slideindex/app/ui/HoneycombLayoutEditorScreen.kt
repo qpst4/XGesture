@@ -39,11 +39,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +68,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.data.AppInfo
+import com.slideindex.app.launcher.HoneycombLauncherCodec
 import com.slideindex.app.launcher.QuickLauncherItem
+import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.launcher.showsMacroBadge
 import com.slideindex.app.launcher.showsShellCommandBadge
 import com.slideindex.app.launcher.showsShortcutBadge
@@ -77,10 +81,14 @@ import com.slideindex.app.overlay.drawShellCommandBadge
 import com.slideindex.app.overlay.drawShortcutBadge
 import com.slideindex.app.settings.HoneycombDisplaySettings
 import com.slideindex.app.ui.compose.rememberAppRepository
+import com.slideindex.app.ui.honeycomb.liveArrangement
+import com.slideindex.app.ui.honeycomb.tidyHoneycomb
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.util.QuickLauncherIconResolver
-import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
@@ -93,7 +101,6 @@ private const val HoneycombLayoutLongPressDelayMs = 360L
 private val PreviewBackground = Color(0xFF15161B)
 private val IconPlateColor = Color(0xFF272930)
 private val SlotStrokeColor = Color(0x66FFFFFF)
-private val TargetStrokeColor = Color(0xFF7783FF)
 private val PreviewHintColor = Color(0xB3FFFFFF)
 private val DeleteZoneIdleColor = Color(0x44FFFFFF)
 private val DeleteZoneActiveColor = Color(0xCCE53935)
@@ -104,11 +111,16 @@ private data class HoneycombPreviewLayout(
     val width: Float,
     val height: Float,
     val center: Offset,
-    val scale: Float,
+    /** 1 个 pitch（图标大小 + 间距）对应多少屏幕像素；世界坐标单位就是 pitch。 */
+    val pixelsPerPitch: Float,
     val iconRadius: Float,
-    val screenSlots: List<Offset>,
-    val pitchPx: Float,
-)
+) {
+    fun toScreen(x: Float, y: Float): Offset =
+        Offset(center.x + x * pixelsPerPitch, center.y + y * pixelsPerPitch)
+
+    fun toWorld(position: Offset): Offset =
+        Offset((position.x - center.x) / pixelsPerPitch, (position.y - center.y) / pixelsPerPitch)
+}
 
 @Composable
 fun HoneycombLauncherItemsSection(
@@ -130,19 +142,32 @@ fun HoneycombLauncherItemsSection(
     val view = LocalView.current
     var editing by remember { mutableStateOf(false) }
     var dragIndex by remember { mutableIntStateOf(-1) }
-    var targetIndex by remember { mutableIntStateOf(-1) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dragFinger by remember { mutableStateOf(Offset.Zero) }
+    var dragTargets by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var deleteZoneActive by remember { mutableStateOf(false) }
     val previewHeight = 360.dp
     val touchSlop = remember(context) {
         android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     }
-    var iconBitmaps by remember { mutableStateOf<List<ImageBitmap?>>(emptyList()) }
-    LaunchedEffect(items, appsByPackage, activityShortcuts, shellCommands) {
-        iconBitmaps = withContext(Dispatchers.IO) {
-            items.map { item ->
+    // 本地即时态：松手/删除/整理先更新界面，再异步落库；等设置回传后同步。
+    // 这样不会出现"松手先弹回旧位置、几百毫秒后再跳到新位置"的抖动。
+    var localItems by remember { mutableStateOf(items) }
+    LaunchedEffect(items) { localItems = items }
+    val itemKeys = remember(localItems) { honeycombItemKeys(localItems) }
+    val iconBitmaps = remember { mutableStateMapOf<String, ImageBitmap?>() }
+    LaunchedEffect(appsByPackage, activityShortcuts, shellCommands) {
+        iconBitmaps.clear()
+    }
+    LaunchedEffect(itemKeys, appsByPackage, activityShortcuts, shellCommands) {
+        val valid = itemKeys.toSet()
+        iconBitmaps.keys.toList().filterNot { it in valid }.forEach { iconBitmaps.remove(it) }
+        val itemsByKey = itemKeys.zip(localItems).toMap()
+        val missing = itemsByKey.keys.filterNot { iconBitmaps.containsKey(it) }
+        if (missing.isEmpty()) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            missing.associateWith { key ->
                 QuickLauncherIconResolver.iconBitmap(
-                    item,
+                    itemsByKey.getValue(key),
                     appsByPackage,
                     128,
                     context,
@@ -151,6 +176,7 @@ fun HoneycombLauncherItemsSection(
                 )?.asImageBitmap()
             }
         }
+        iconBitmaps.putAll(loaded)
     }
     val scrollState = rememberScrollState()
     val interactionActive = editing || dragIndex >= 0
@@ -205,41 +231,75 @@ fun HoneycombLauncherItemsSection(
                         .clip(RoundedCornerShape(16.dp))
                         .background(PreviewBackground),
                 ) {
+                    val contentRadius = remember(localItems) {
+                        localItems.asSequence()
+                            .filter { it.hasPosition }
+                            .maxOfOrNull { hypot(it.posX.toDouble(), it.posY.toDouble()) }
+                            ?.toFloat() ?: 0f
+                    }
+                    // 视野按当前内容自适应；量化到 0.5 pitch 一步，避免拖动时轻微缩放抖动。
+                    val fittedWorldRadius = remember(contentRadius) {
+                        val padded = contentRadius + 0.45f
+                        val quantized = ceil(padded / 0.5f) * 0.5f
+                        quantized.coerceIn(1.8f, HoneycombLauncherCodec.MAX_RADIUS + 0.6f)
+                    }
+                    // 拖动中冻结视野：否则图标越拖越靠外，整块会被越缩越小。
+                    var frozenWorldRadius by remember { mutableStateOf<Float?>(null) }
+                    LaunchedEffect(dragIndex) {
+                        frozenWorldRadius = if (dragIndex >= 0) fittedWorldRadius else null
+                    }
+                    val worldRadius = frozenWorldRadius ?: fittedWorldRadius
                     val layout = remember(
                         maxWidth,
                         maxHeight,
-                        items.size,
                         display.iconSizeDp,
                         display.spacingDp,
                         density.density,
+                        worldRadius,
                     ) {
                         computePreviewLayout(
                             width = with(density) { maxWidth.toPx() },
                             height = with(density) { maxHeight.toPx() },
                             iconSizeDp = display.iconSizeDp,
                             spacingDp = display.spacingDp,
-                            count = items.size.coerceAtLeast(1),
                             density = density.density,
+                            worldRadius = worldRadius,
                         )
                     }
                     HoneycombLayoutPreview(
-                        items = items,
+                        items = localItems,
+                        itemKeys = itemKeys,
                         iconBitmaps = iconBitmaps,
                         shellCommands = shellCommands,
                         editing = editing,
                         dragIndex = dragIndex,
-                        targetIndex = targetIndex,
-                        dragOffset = dragOffset,
+                        dragFinger = dragFinger,
+                        dragTargets = dragTargets,
                         deleteZoneActive = deleteZoneActive,
                         previewLayout = layout,
                         touchSlop = touchSlop,
-                        onDragStateChange = { nextDragIndex, nextTargetIndex, nextOffset, nextDeleteZoneActive ->
+                        onDragStateChange = { nextDragIndex, nextFinger, nextTargets, nextDeleteZoneActive ->
                             dragIndex = nextDragIndex
-                            targetIndex = nextTargetIndex
-                            dragOffset = nextOffset
+                            dragFinger = nextFinger
+                            dragTargets = nextTargets
                             deleteZoneActive = nextDeleteZoneActive
                         },
-                        onItemsChange = onItemsChange,
+                        onDrop = { _, targets ->
+                            // 松手时把"让位后"的整盘坐标一起落下：被挤开的图标就停在让开的位置。
+                            if (targets.size == localItems.size) {
+                                val next = localItems.mapIndexed { itemIndex, item ->
+                                    val target = targets[itemIndex]
+                                    item.copy(posX = target.x, posY = target.y)
+                                }
+                                localItems = next
+                                onItemsChange(next)
+                            }
+                        },
+                        onDelete = { index ->
+                            val next = localItems.filterIndexed { itemIndex, _ -> itemIndex != index }
+                            localItems = next
+                            onItemsChange(next)
+                        },
                         onLongPressHaptic = {
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         },
@@ -250,7 +310,7 @@ fun HoneycombLauncherItemsSection(
                             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         },
                     )
-                    if (items.isEmpty()) {
+                    if (localItems.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
@@ -266,15 +326,22 @@ fun HoneycombLauncherItemsSection(
                 HoneycombEditorActionsRow(
                     editMode = editing,
                     onAdd = onAdd,
+                    onTidy = {
+                        // 一键把当前视觉顺序压成环形紧凑布局，补掉删除留下的缺口。
+                        val next = tidyHoneycomb(localItems)
+                        localItems = next
+                        onItemsChange(next)
+                    },
                     onToggleEdit = {
                         val leavingEdit = editing
                         editing = !editing
                         if (leavingEdit) {
                             dragIndex = -1
-                            targetIndex = -1
+                            dragFinger = Offset.Zero
+                            dragTargets = emptyList()
                             deleteZoneActive = false
                             // 点「完成」时强制再提交一次当前列表，避免仅本地预览未落盘�?
-                            onItemsChange(items)
+                            onItemsChange(localItems)
                         }
                     },
                 )
@@ -323,6 +390,7 @@ fun HoneycombLayoutEditorScreen(
 private fun HoneycombEditorActionsRow(
     editMode: Boolean,
     onAdd: () -> Unit,
+    onTidy: () -> Unit,
     onToggleEdit: () -> Unit,
 ) {
     Row(
@@ -343,6 +411,13 @@ private fun HoneycombEditorActionsRow(
                     Icons.Outlined.Add,
                     contentDescription = stringResource(R.string.quick_launcher_add),
                     tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            HoneycombActionButton(onClick = onTidy) {
+                Text(
+                    text = stringResource(R.string.honeycomb_layout_editor_tidy),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             HoneycombActionButton(onClick = onToggleEdit, selected = editMode) {
@@ -388,17 +463,19 @@ private fun HoneycombActionButton(
 @Composable
 private fun HoneycombLayoutPreview(
     items: List<QuickLauncherItem>,
-    iconBitmaps: List<ImageBitmap?>,
+    itemKeys: List<String>,
+    iconBitmaps: Map<String, ImageBitmap?>,
     shellCommands: List<com.slideindex.app.shell.ShellCommand>,
     editing: Boolean,
     dragIndex: Int,
-    targetIndex: Int,
-    dragOffset: Offset,
+    dragFinger: Offset,
+    dragTargets: List<Offset>,
     deleteZoneActive: Boolean,
     previewLayout: HoneycombPreviewLayout,
     touchSlop: Float,
-    onDragStateChange: (dragIndex: Int, targetIndex: Int, dragOffset: Offset, deleteZoneActive: Boolean) -> Unit,
-    onItemsChange: (List<QuickLauncherItem>) -> Unit,
+    onDragStateChange: (dragIndex: Int, finger: Offset, targets: List<Offset>, deleteZoneActive: Boolean) -> Unit,
+    onDrop: (itemIndex: Int, targets: List<Offset>) -> Unit,
+    onDelete: (itemIndex: Int) -> Unit,
     onLongPressHaptic: () -> Unit,
     onSlotTickHaptic: () -> Unit,
     onDeleteHaptic: () -> Unit,
@@ -406,13 +483,70 @@ private fun HoneycombLayoutPreview(
     val density = LocalDensity.current
     val densityValue = density.density
     val itemsState = rememberUpdatedState(items)
-    val onItemsChangeState = rememberUpdatedState(onItemsChange)
     val deleteZoneSize = 52.dp
+
+    // 位置用"逐帧阻尼跟随"驱动：目标随时变也不会取消动画，手指一动邻居立刻开始滑。
+    val targets = remember(items, dragIndex, dragTargets, deleteZoneActive) {
+        if (dragIndex >= 0 && dragTargets.size == items.size && !deleteZoneActive) {
+            dragTargets
+        } else {
+            items.map { if (it.hasPosition) Offset(it.posX, it.posY) else Offset.Zero }
+        }
+    }
+    val targetsByKey = remember(itemKeys, targets) {
+        val map = HashMap<String, Offset>(itemKeys.size)
+        itemKeys.forEachIndexed { index, key ->
+            targets.getOrNull(index)?.let { map[key] = it }
+        }
+        map
+    }
+    val latestTargets = rememberUpdatedState(targetsByKey)
+    val currentPositions = remember { HashMap<String, Offset>() }
+    val frameTick = remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { now ->
+                val dt = if (lastNanos == 0L) {
+                    0f
+                } else {
+                    ((now - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                }
+                lastNanos = now
+                val targetsNow = latestTargets.value
+                currentPositions.keys.toList().forEach { key ->
+                    if (key !in targetsNow) currentPositions.remove(key)
+                }
+                if (dt <= 0f) {
+                    targetsNow.forEach { (key, target) ->
+                        if (key !in currentPositions) currentPositions[key] = target
+                    }
+                    return@withFrameNanos
+                }
+                val factor = 1f - exp(-16f * dt)
+                var moved = false
+                targetsNow.forEach { (key, target) ->
+                    val current = currentPositions[key]
+                    if (current == null) {
+                        currentPositions[key] = target
+                        moved = true
+                    } else {
+                        val delta = target - current
+                        if (delta.getDistance() > 0.0015f) {
+                            currentPositions[key] = current + delta * factor
+                            moved = true
+                        }
+                    }
+                }
+                if (moved) frameTick.intValue++
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(editing, items.size, previewLayout, touchSlop) {
+            .pointerInput(editing, previewLayout, touchSlop) {
                 if (!editing || itemsState.value.isEmpty()) return@pointerInput
                 val gestureJobScope = CoroutineScope(coroutineContext)
                 detectHoneycombLayoutDrag(
@@ -420,21 +554,15 @@ private fun HoneycombLayoutPreview(
                     touchSlop = touchSlop,
                     density = densityValue,
                     gestureJobScope = gestureJobScope,
-                    onDragStateChange = onDragStateChange,
-                    onSwap = { from, to ->
-                        val snapshot = itemsState.value
-                        if (from !in snapshot.indices || to !in snapshot.indices || from == to) return@detectHoneycombLayoutDrag
-                        val updated = snapshot.toMutableList()
-                        val temp = updated[from]
-                        updated[from] = updated[to]
-                        updated[to] = temp
-                        onItemsChangeState.value(updated)
+                    itemAt = { position -> hitTestItem(itemsState.value, position, previewLayout) },
+                    liveTargets = { itemIndex, world ->
+                        liveArrangement(itemsState.value, itemIndex, world.x, world.y)
                     },
+                    onDragStateChange = onDragStateChange,
+                    onDrop = onDrop,
                     onDelete = { index ->
-                        val snapshot = itemsState.value
-                        if (index !in snapshot.indices) return@detectHoneycombLayoutDrag
                         onDeleteHaptic()
-                        onItemsChangeState.value(snapshot.filterIndexed { itemIndex, _ -> itemIndex != index })
+                        onDelete(index)
                     },
                     onLongPressHaptic = onLongPressHaptic,
                     onSlotTickHaptic = onSlotTickHaptic,
@@ -444,61 +572,56 @@ private fun HoneycombLayoutPreview(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            // 订阅逐帧位置更新：位置是普通 HashMap，靠这个 tick 触发重绘。
+            frameTick.intValue
             val layout = previewLayout
 
             val slotStroke = Stroke(width = 1.5f * densityValue)
-            val targetStroke = Stroke(width = 3f * densityValue)
-            val itemCount = items.size
 
-            layout.screenSlots.forEachIndexed { index, slot ->
-                if (index >= itemCount) return@forEachIndexed
+            // 位置来自条目自己的坐标 + 逐帧阻尼跟随：拖动时邻居立刻滑开，落位/整理也会滑过去。
+            items.forEachIndexed { index, item ->
+                if (!item.hasPosition) return@forEachIndexed
+                val key = itemKeys.getOrNull(index) ?: return@forEachIndexed
+                val target = targets.getOrNull(index) ?: return@forEachIndexed
+                val position = currentPositions[key] ?: target
+                val center = layout.toScreen(position.x, position.y)
 
                 if (editing) {
                     drawCircle(
                         color = SlotStrokeColor,
                         radius = layout.iconRadius + 4f * densityValue,
-                        center = slot,
+                        center = center,
                         style = slotStroke,
                     )
                 }
                 if (index == dragIndex) return@forEachIndexed
-                val bitmap = iconBitmaps.getOrNull(index)
                 drawHoneycombIcon(
-                    bitmap = bitmap,
-                    center = slot,
+                    bitmap = iconBitmaps[key],
+                    center = center,
                     radius = layout.iconRadius,
                     densityValue = densityValue,
-                    showShortcutBadge = items.getOrNull(index)?.showsShortcutBadge() == true,
-                    showShellCommandBadge = items.getOrNull(index)
-                        ?.let { !it.showsShortcutBadge() && it.showsShellCommandBadge(shellCommands) } == true,
-                    showMacroBadge = items.getOrNull(index)?.showsMacroBadge() == true,
-                    isClone = items.getOrNull(index)?.appTarget?.isClone == true,
-                )
-            }
-
-            if (itemCount > 0 && targetIndex in layout.screenSlots.indices && dragIndex >= 0 && !deleteZoneActive) {
-                val target = layout.screenSlots[targetIndex]
-                drawCircle(
-                    color = TargetStrokeColor,
-                    radius = layout.iconRadius + 7f * densityValue,
-                    center = target,
-                    style = targetStroke,
+                    showShortcutBadge = item.showsShortcutBadge(),
+                    showShellCommandBadge = !item.showsShortcutBadge() &&
+                        item.showsShellCommandBadge(shellCommands),
+                    showMacroBadge = item.showsMacroBadge(),
+                    isClone = item.appTarget?.isClone == true,
                 )
             }
 
             if (dragIndex in items.indices) {
-                val bitmap = iconBitmaps.getOrNull(dragIndex)
+                val item = items[dragIndex]
+                val key = itemKeys.getOrNull(dragIndex)
                 drawHoneycombIcon(
-                    bitmap = bitmap,
-                    center = dragOffset,
+                    bitmap = key?.let { iconBitmaps[it] },
+                    center = dragFinger,
                     radius = layout.iconRadius * 1.12f,
                     alpha = 0.92f,
                     densityValue = densityValue,
-                    showShortcutBadge = items[dragIndex].showsShortcutBadge(),
-                    showShellCommandBadge = !items[dragIndex].showsShortcutBadge() &&
-                        items[dragIndex].showsShellCommandBadge(shellCommands),
-                    showMacroBadge = items[dragIndex].showsMacroBadge(),
-                    isClone = items[dragIndex].appTarget?.isClone == true,
+                    showShortcutBadge = item.showsShortcutBadge(),
+                    showShellCommandBadge = !item.showsShortcutBadge() &&
+                        item.showsShellCommandBadge(shellCommands),
+                    showMacroBadge = item.showsMacroBadge(),
+                    isClone = item.appTarget?.isClone == true,
                 )
             }
         }
@@ -526,57 +649,64 @@ private fun HoneycombLayoutPreview(
     }
 }
 
+/** 手指下面命中的条目（按图标半径放大一点，好按）。 */
+private fun hitTestItem(
+    items: List<QuickLauncherItem>,
+    position: Offset,
+    layout: HoneycombPreviewLayout,
+): Int {
+    val radius = layout.iconRadius * 1.35f
+    var best = -1
+    var bestDistance = radius * radius
+    items.forEachIndexed { index, item ->
+        if (!item.hasPosition) return@forEachIndexed
+        val center = layout.toScreen(item.posX, item.posY)
+        val dx = position.x - center.x
+        val dy = position.y - center.y
+        val distance = dx * dx + dy * dy
+        if (distance <= bestDistance) {
+            bestDistance = distance
+            best = index
+        }
+    }
+    return best
+}
+
+/** 条目身份键：同一张图/同一个动作重复出现时加序号，保证缓存键稳定且唯一。 */
+private fun honeycombItemKeys(items: List<QuickLauncherItem>): List<String> {
+    val counts = HashMap<String, Int>(items.size)
+    return items.map { item ->
+        val base = QuickLauncherItemCodec.encode(item)
+        val ordinal = counts[base] ?: 0
+        counts[base] = ordinal + 1
+        if (ordinal == 0) base else "$base#$ordinal"
+    }
+}
+
+
 private fun computePreviewLayout(
     width: Float,
     height: Float,
     iconSizeDp: Int,
     spacingDp: Int,
-    count: Int,
     density: Float,
+    worldRadius: Float,
 ): HoneycombPreviewLayout {
     val pitchPx = HoneycombGeometry.pitchPx(iconSizeDp.toFloat(), spacingDp.toFloat(), density)
-    val slots = HoneycombGeometry.layoutSlots(count, pitchPx)
-    val centerX = width * 0.5f
-    val centerY = height * 0.5f
-    var maxX = 0f
-    var maxY = 0f
-    for (slot in slots) {
-        maxX = max(maxX, abs(slot.x))
-        maxY = max(maxY, abs(slot.y))
-    }
-    val rawRadius = iconSizeDp * density * 0.5f
-    val fitX = (width - 28f * density) / max(1f, maxX * 2f + rawRadius * 2f)
-    val fitY = (height - 28f * density) / max(1f, maxY * 2f + rawRadius * 2f)
-    val scale = min(1f, max(0.12f, min(fitX, fitY)))
-    val iconRadius = rawRadius * scale
-    val screenSlots = slots.map { slot ->
-        Offset(centerX + slot.x * scale, centerY + slot.y * scale)
-    }
+    // 视野按当前内容自适应（worldRadius 由调用方算好），所以小簇不会被压小、大簇也不会溢出。
+    val fitPerPitch = min(
+        (width - 24f * density) / (worldRadius * 2f),
+        (height - 24f * density) / (worldRadius * 2f),
+    )
+    val pixelsPerPitch = min(pitchPx, max(1f, fitPerPitch))
+    val scale = if (pitchPx > 0f) pixelsPerPitch / pitchPx else 1f
     return HoneycombPreviewLayout(
         width = width,
         height = height,
-        center = Offset(centerX, centerY),
-        scale = scale,
-        iconRadius = iconRadius,
-        screenSlots = screenSlots,
-        pitchPx = pitchPx,
+        center = Offset(width * 0.5f, height * 0.5f),
+        pixelsPerPitch = pixelsPerPitch,
+        iconRadius = iconSizeDp * density * 0.5f * scale,
     )
-}
-
-private fun nearestSlotAt(
-    position: Offset,
-    layout: HoneycombPreviewLayout,
-    dragging: Boolean,
-): Int {
-    val radius = if (dragging) {
-        max(layout.iconRadius * 1.45f, layout.pitchPx * layout.scale * 0.58f)
-    } else {
-        layout.iconRadius * 1.25f
-    }
-    val screenSlots = layout.screenSlots.map { slot ->
-        HoneycombGeometry.LayoutSlot(slot.x, slot.y)
-    }
-    return HoneycombGeometry.nearestLayoutSlot(screenSlots, position.x, position.y, radius)
 }
 
 private fun deleteZoneBounds(width: Float, height: Float, density: Float): Rect {
@@ -598,22 +728,24 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
     touchSlop: Float,
     density: Float,
     gestureJobScope: CoroutineScope,
-    onDragStateChange: (dragIndex: Int, targetIndex: Int, dragOffset: Offset, deleteZoneActive: Boolean) -> Unit,
-    onSwap: (from: Int, to: Int) -> Unit,
-    onDelete: (index: Int) -> Unit,
+    itemAt: (Offset) -> Int,
+    liveTargets: (itemIndex: Int, world: Offset) -> List<Offset>,
+    onDragStateChange: (dragIndex: Int, finger: Offset, targets: List<Offset>, deleteZoneActive: Boolean) -> Unit,
+    onDrop: (itemIndex: Int, targets: List<Offset>) -> Unit,
+    onDelete: (itemIndex: Int) -> Unit,
     onLongPressHaptic: () -> Unit,
     onSlotTickHaptic: () -> Unit,
     onDeleteZoneTickHaptic: () -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val downIndex = nearestSlotAt(down.position, layout, dragging = false)
+        val downIndex = itemAt(down.position)
         if (downIndex < 0) return@awaitEachGesture
 
         val downPosition = down.position
         var dragIndex = -1
-        var targetIndex = -1
-        var dragOffset = downPosition
+        var dragFinger = downPosition
+        var dragTargets = liveTargets(downIndex, layout.toWorld(downPosition))
         var deleteZoneActive = false
 
         val longPressReady = gestureJobScope.async {
@@ -630,14 +762,14 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
                     if (dragIndex >= 0) {
                         if (isInDeleteZone(change.position, layout.width, layout.height, density)) {
                             onDelete(dragIndex)
-                        } else if (targetIndex >= 0 && dragIndex != targetIndex) {
-                            onSwap(dragIndex, targetIndex)
+                        } else {
+                            onDrop(dragIndex, dragTargets)
                         }
                     }
                     break
                 }
 
-                dragOffset = change.position
+                dragFinger = change.position
 
                 if (dragIndex < 0) {
                     if ((change.position - downPosition).getDistance() > touchSlop) {
@@ -646,9 +778,9 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
                     }
                     if (longPressReady.isCompleted) {
                         dragIndex = downIndex
-                        targetIndex = downIndex
+                        dragTargets = liveTargets(downIndex, layout.toWorld(dragFinger))
                         onLongPressHaptic()
-                        onDragStateChange(dragIndex, targetIndex, dragOffset, false)
+                        onDragStateChange(dragIndex, dragFinger, dragTargets, false)
                     }
                 } else {
                     change.consume()
@@ -658,18 +790,20 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
                         if (overDelete) onDeleteZoneTickHaptic()
                     }
                     if (!overDelete) {
-                        val next = nearestSlotAt(change.position, layout, dragging = true)
-                        if (next != targetIndex) {
-                            targetIndex = next
-                            if (next >= 0) onSlotTickHaptic()
+                        val next = liveTargets(dragIndex, layout.toWorld(change.position))
+                        val previous = dragTargets.getOrNull(dragIndex)
+                        val current = next.getOrNull(dragIndex)
+                        if (previous != null && current != null && (current - previous).getDistance() > 0.25f) {
+                            onSlotTickHaptic()
                         }
+                        dragTargets = next
                     }
-                    onDragStateChange(dragIndex, targetIndex, dragOffset, deleteZoneActive)
+                    onDragStateChange(dragIndex, dragFinger, dragTargets, deleteZoneActive)
                 }
             }
         } finally {
             longPressReady.cancel()
-            onDragStateChange(-1, -1, Offset.Zero, false)
+            onDragStateChange(-1, Offset.Zero, emptyList(), false)
         }
     }
 }

@@ -25,111 +25,46 @@ public final class HoneycombGeometry {
 
     private HoneycombGeometry() { }
 
-    static List<Point> compactPoints(int count, float pitch) {
+    /**
+     * 槽位坐标：第 k 个槽位的位置只由 k 决定，与当前图标总数无关。
+     *
+     * 从中心格开始按六边形环（半径 1、2、3……）递增枚举，环内从正上方开始顺时针。
+     * 因此追加/删除末尾图标不会移动任何已有槽位（见 HoneycombGeometryTest）。
+     */
+    static List<Point> stablePoints(int count, float pitch) {
         if (count <= 0 || pitch <= 0f) return Collections.emptyList();
-        int[] capacities = circularRowCapacities(count);
         ArrayList<Point> result = new ArrayList<>(count);
-        float verticalPitch = pitch * SQRT_THREE_OVER_TWO;
-        float centerRow = (capacities.length - 1) * 0.5f;
-        for (int row = 0; row < capacities.length; row++) {
-            int capacity = capacities[row];
-            float y = (row - centerRow) * verticalPitch;
-            int latticeRow = row - capacities.length / 2;
-            float stagger = Math.floorMod(latticeRow, 2) == 0 ? 0f : 0.5f;
-            ArrayList<Point> rowPoints = new ArrayList<>(capacity + 4);
-            for (int column = -capacity - 2; column <= capacity + 2; column++) {
-                rowPoints.add(new Point((column + stagger) * pitch, y));
+        result.add(new Point(0f, 0f));
+        int ring = 1;
+        while (result.size() < count && ring <= count) {
+            ArrayList<Point> ringPoints = new ArrayList<>(6 * ring);
+            for (int axialQ = -ring; axialQ <= ring; axialQ++) {
+                for (int axialR = -ring; axialR <= ring; axialR++) {
+                    if (hexDistance(axialQ, axialR) != ring) continue;
+                    ringPoints.add(new Point(
+                            (axialQ + axialR * 0.5f) * pitch,
+                            axialR * SQRT_THREE_OVER_TWO * pitch));
+                }
             }
-            rowPoints.sort(Comparator.comparingDouble(point -> Math.abs(point.x)));
-            result.addAll(rowPoints.subList(0, capacity));
+            ringPoints.sort(Comparator.comparingDouble(HoneycombGeometry::angleFromTop));
+            for (Point point : ringPoints) {
+                if (result.size() >= count) break;
+                result.add(point);
+            }
+            ring++;
         }
-        recenter(result);
-        result.sort(Comparator
-                .comparingDouble(HoneycombGeometry::squaredRadius)
-                .thenComparingDouble(point -> Math.atan2(point.y, point.x)));
         return result;
     }
 
-    private static void recenter(ArrayList<Point> points) {
-        if (points.isEmpty()) return;
-        float sumX = 0f;
-        float sumY = 0f;
-        for (Point point : points) {
-            sumX += point.x;
-            sumY += point.y;
-        }
-        float centerX = sumX / points.size();
-        float centerY = sumY / points.size();
-        for (int index = 0; index < points.size(); index++) {
-            Point point = points.get(index);
-            points.set(index, new Point(point.x - centerX, point.y - centerY));
-        }
+    /** 轴向坐标的六边形距离。 */
+    private static int hexDistance(int axialQ, int axialR) {
+        return (Math.abs(axialQ) + Math.abs(axialR) + Math.abs(axialQ + axialR)) / 2;
     }
 
-    private static int[] circularRowCapacities(int count) {
-        int maximumRows = Math.max(1, Math.min(count,
-                (int) Math.ceil(Math.sqrt(count) * 1.65f) + 2));
-        int[] best = null;
-        float bestScore = Float.MAX_VALUE;
-        for (int rows = 1; rows <= maximumRows; rows++) {
-            if (rows > count || (rows % 2 == 0 && count % 2 != 0)) continue;
-            int[] candidate = allocateCircularRows(count, rows);
-            int maximumCapacity = 0;
-            for (int capacity : candidate) maximumCapacity = Math.max(maximumCapacity, capacity);
-            float width = maximumCapacity;
-            float height = (rows - 1) * SQRT_THREE_OVER_TWO + 1f;
-            float aspectPenalty = Math.abs((float) Math.log(width / height));
-            float targetRows = 1.20f * (float) Math.sqrt(count);
-            float densityPenalty = Math.abs(rows - targetRows) * 0.018f;
-            float score = aspectPenalty + densityPenalty;
-            if (score < bestScore) {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-        return best == null ? new int[] {count} : best;
-    }
-
-    private static int[] allocateCircularRows(int count, int rows) {
-        int[] capacities = new int[rows];
-        float[] targets = new float[rows];
-        for (int row = 0; row < rows; row++) capacities[row] = 1;
-        float center = (rows - 1) * 0.5f;
-        float radius = Math.max(0.5f, rows * 0.5f);
-        float weightSum = 0f;
-        for (int row = 0; row < rows; row++) {
-            float normalized = (row - center) / radius;
-            targets[row] = (float) Math.sqrt(Math.max(0f, 1f - normalized * normalized));
-            weightSum += targets[row];
-        }
-        int remaining = count - rows;
-        for (int row = 0; row < rows; row++) {
-            targets[row] = 1f + remaining * targets[row] / Math.max(0.001f, weightSum);
-        }
-        while (remaining > 0) {
-            int bestRow = 0;
-            float bestDeficit = -Float.MAX_VALUE;
-            int bestMirrorImbalance = Integer.MAX_VALUE;
-            for (int row = 0; row < rows; row++) {
-                float deficit = targets[row] - capacities[row];
-                int mirror = rows - 1 - row;
-                int mirrorImbalance = Math.abs(capacities[row] + 1 - capacities[mirror]);
-                if (deficit > bestDeficit + 0.0001f
-                        || (Math.abs(deficit - bestDeficit) <= 0.0001f
-                        && mirrorImbalance < bestMirrorImbalance)) {
-                    bestDeficit = deficit;
-                    bestRow = row;
-                    bestMirrorImbalance = mirrorImbalance;
-                }
-            }
-            capacities[bestRow]++;
-            remaining--;
-        }
-        return capacities;
-    }
-
-    private static float squaredRadius(Point point) {
-        return point.x * point.x + point.y * point.y;
+    /** 以正上方为 0、顺时针递增的角度，用于同一个环内排序。 */
+    private static double angleFromTop(Point point) {
+        double angle = Math.atan2(point.x, -point.y);
+        return angle < 0 ? angle + Math.PI * 2 : angle;
     }
 
     static float smoothScale(float distance, float radius,
@@ -286,7 +221,7 @@ public final class HoneycombGeometry {
     }
 
     public static List<LayoutSlot> layoutSlots(int count, float pitchPx) {
-        List<Point> points = compactPoints(count, pitchPx);
+        List<Point> points = stablePoints(count, pitchPx);
         ArrayList<LayoutSlot> result = new ArrayList<>(points.size());
         for (Point point : points) {
             result.add(new LayoutSlot(point.x, point.y));

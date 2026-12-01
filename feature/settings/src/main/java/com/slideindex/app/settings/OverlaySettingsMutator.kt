@@ -650,7 +650,8 @@ class OverlaySettingsMutator @Inject constructor(
     suspend fun setHoneycombLauncherItems(
         items: List<com.slideindex.app.launcher.QuickLauncherItem>,
     ) = editor.edit { prefs ->
-        prefs[SettingsPreferenceKeys.HONEYCOMB_LAUNCHER] = QuickLauncherItemCodec.encodeAll(items)
+        prefs[SettingsPreferenceKeys.HONEYCOMB_LAUNCHER] =
+            com.slideindex.app.launcher.HoneycombLauncherCodec.encodeAll(items)
     }
 
     suspend fun setQuickWheels(wheels: List<QuickWheel>) = editor.edit { prefs ->

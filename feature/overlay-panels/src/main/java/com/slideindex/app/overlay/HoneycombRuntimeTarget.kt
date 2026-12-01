@@ -19,6 +19,9 @@ class HoneycombRuntimeTarget(
     shellCommands: List<ShellCommand> = emptyList(),
     /** 分身条目：右上角黄点由渲染器在形状裁剪之外绘制。 */
     @JvmField val isClone: Boolean = false,
+    /** 蜂窝自由摆放坐标（单位 pitch，原点 = 锚点，0,0 = 正中心）；圆环启动器不用，保持 0。 */
+    @JvmField val posX: Float = item.posX,
+    @JvmField val posY: Float = item.posY,
 ) {
     val isShortcut: Boolean = item.showsShortcutBadge()
     val isShellCommandBadge: Boolean = item.showsShellCommandBadge(shellCommands)

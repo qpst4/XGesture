@@ -3212,9 +3212,10 @@
     <string name="honeycomb_inertia_medium">Medium</string>
     <string name="honeycomb_inertia_high">High</string>
     <string name="honeycomb_layout_editor_title">Honeycomb position</string>
-    <string name="honeycomb_layout_editor_hint">Layout matches the live honeycomb. Tap Edit, long-press an icon and drag to another slot to swap, or drag to the bottom-left corner to remove.</string>
+    <string name="honeycomb_layout_editor_hint">Layout matches the live honeycomb. Tap Edit, then long-press an icon and drag it anywhere (it nudges aside when overlapping); drag to the bottom-left corner to remove. Tap Tidy to gather everything.</string>
     <string name="honeycomb_layout_editor_edit">Edit</string>
     <string name="honeycomb_layout_editor_done">Done</string>
+    <string name="honeycomb_layout_editor_tidy">Tidy</string>
     <string name="honeycomb_layout_editor_delete_zone">Drag here to remove</string>
     <string name="honeycomb_layout_editor_empty">Tap + below to add apps or shortcuts</string>
     <string name="quick_launcher_panels_section">Launcher panels</string>

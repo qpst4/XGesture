@@ -71,7 +71,9 @@ public final class HoneycombOverlayView extends View {
     private float[] stableHitRadius = new float[0];
 
     private List<HoneycombRuntimeTarget> targets = Collections.emptyList();
-    private List<HoneycombGeometry.Point> basePoints = Collections.emptyList();
+    /** 每个 target 的布局坐标（像素，相对锚点），与 targets 等长；由条目自己的 posX/posY 换算。 */
+    private float[] targetPointX = new float[0];
+    private float[] targetPointY = new float[0];
     private HoneycombCorner corner;
     private Listener listener;
     private boolean browseMode;
@@ -257,12 +259,20 @@ public final class HoneycombOverlayView extends View {
         selectionSettledUptimeMs = 0L;
         selectionTouchDownUptimeMs = 0L;
         cancelSelectionLongPressCheck();
-        basePoints = HoneycombGeometry.compactPoints(targets.size(), pitch);
+        // 位置来自条目自己保存的坐标（单位 pitch，原点 = 锚点）：自由摆放，
+        // 删除只会让对应位置空出来，其它图标原地不动。
+        targetPointX = new float[targets.size()];
+        targetPointY = new float[targets.size()];
         baseMaximumX = 0f;
         baseMaximumY = 0f;
-        for (HoneycombGeometry.Point point : basePoints) {
-            baseMaximumX = Math.max(baseMaximumX, Math.abs(point.x));
-            baseMaximumY = Math.max(baseMaximumY, Math.abs(point.y));
+        for (int index = 0; index < targets.size(); index++) {
+            HoneycombRuntimeTarget target = targets.get(index);
+            float x = Float.isFinite(target.posX) ? target.posX * pitch : 0f;
+            float y = Float.isFinite(target.posY) ? target.posY * pitch : 0f;
+            targetPointX[index] = x;
+            targetPointY[index] = y;
+            baseMaximumX = Math.max(baseMaximumX, Math.abs(x));
+            baseMaximumY = Math.max(baseMaximumY, Math.abs(y));
         }
         visualX = new float[targets.size()];
         visualY = new float[targets.size()];
@@ -304,7 +314,8 @@ public final class HoneycombOverlayView extends View {
         cancelSelectionLongPressCheck();
         recycleVelocityTracker();
         targets = Collections.emptyList();
-        basePoints = Collections.emptyList();
+        targetPointX = new float[0];
+        targetPointY = new float[0];
     }
 
     void playEntry() {
@@ -604,11 +615,10 @@ public final class HoneycombOverlayView extends View {
     private void updateVisualCenters() {
         float centerX = resolvedCenterX();
         float centerY = resolvedCenterY();
-        int count = Math.min(basePoints.size(), visualX.length);
+        int count = Math.min(targets.size(), visualX.length);
         for (int index = 0; index < count; index++) {
-            HoneycombGeometry.Point point = basePoints.get(index);
-            visualX[index] = centerX + (point.x + panX) * zoom;
-            visualY[index] = centerY + (point.y + panY) * zoom;
+            visualX[index] = centerX + (targetPointX[index] + panX) * zoom;
+            visualY[index] = centerY + (targetPointY[index] + panY) * zoom;
         }
     }
 
@@ -1164,9 +1174,8 @@ public final class HoneycombOverlayView extends View {
     }
 
     private float entryDelay(int index) {
-        if (basePoints.isEmpty()) return 0f;
-        HoneycombGeometry.Point point = basePoints.get(index);
-        float distance = (float) Math.hypot(point.x, point.y);
+        if (index < 0 || index >= targetPointX.length) return 0f;
+        float distance = (float) Math.hypot(targetPointX[index], targetPointY[index]);
         float maximum = pitch * 4.5f;
         return HoneycombGeometry.clamp(distance / maximum, 0f, 1f) * 0.20f;
     }

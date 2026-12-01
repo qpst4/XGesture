@@ -1938,9 +1938,10 @@
     <string name="honeycomb_inertia_medium">中</string>
     <string name="honeycomb_inertia_high">高</string>
     <string name="honeycomb_layout_editor_title">蜂窝位置</string>
-    <string name="honeycomb_layout_editor_hint">排列与实际蜂窝一致。点击编辑后，长按图标拖到另一格交换；拖到左下角删除。</string>
+    <string name="honeycomb_layout_editor_hint">排列与实际蜂窝一致。点击编辑后，长按图标拖到任意位置（与别的图标重叠时会自动让开）；拖到左下角删除。点「整理」可一键收拢。</string>
     <string name="honeycomb_layout_editor_edit">编辑</string>
     <string name="honeycomb_layout_editor_done">完成</string>
+    <string name="honeycomb_layout_editor_tidy">整理</string>
     <string name="honeycomb_layout_editor_delete_zone">拖到此处移除</string>
     <string name="honeycomb_layout_editor_empty">点击下方 + 添加应用或快捷方式</string>
     <string name="quick_launcher_entry_desc">编辑快捷项内容</string>

@@ -55,7 +55,20 @@ data class QuickLauncherItem(
     val type: QuickLauncherItemType,
     val payload: String,
     val label: String = "",
+    /**
+     * 蜂窝启动器专用：以 pitch（图标大小 + 间距）为单位的相对坐标，原点 = 面板锚点 / 预览卡中心。
+     *
+     * 存的是归一化位置而不是像素：改图标大小、间距或屏幕密度时会等比缩放，不会错位。
+     * 两个都是 NaN 表示"还没摆过"，读取时由 [HoneycombLauncherCodec.resolvePositions] 补一个空位。
+     * 其他面板（快速启动器 / 圆环 / 文件夹）不使用，[QuickLauncherItemCodec] 的通用编码里也不包含。
+     */
+    val posX: Float = Float.NaN,
+    val posY: Float = Float.NaN,
 ) {
+    /** 是否已经有摆放位置（蜂窝专用）。 */
+    val hasPosition: Boolean
+        get() = !posX.isNaN() && !posY.isNaN() && posX.isFinite() && posY.isFinite()
+
     val isFolder: Boolean get() = type == QuickLauncherItemType.FOLDER
 
     /** 仅 APP 条目有意义；其他类型返回 null。 */

@@ -340,7 +340,7 @@ internal object SettingsSnapshotReader {
             gestureRules = readGestureRules(prefs),
             quickLauncherPanels = readQuickLauncherPanels(prefs),
             quickLauncherDisplay = QuickLauncherDisplaySettings.fromPreferences(prefs),
-            honeycombLauncher = QuickLauncherItemCodec.decodeAll(
+            honeycombLauncher = com.slideindex.app.launcher.HoneycombLauncherCodec.decodeAll(
                 prefs[SettingsPreferenceKeys.HONEYCOMB_LAUNCHER] ?: emptySet(),
             ),
             honeycombDisplay = HoneycombDisplaySettings.fromPreferences(prefs),
