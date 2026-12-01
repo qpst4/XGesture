@@ -94,8 +94,8 @@ class OverlayPanelEnterAnimator(
         }
         animator = ValueAnimator.ofFloat(progress, 0f).apply {
             duration = when (panelMode) {
-                OverlayPanelMode.SHELL_COMMANDS -> SHELL_PANEL_ENTER_DURATION_MS
-                else -> PANEL_ENTER_DURATION_MS
+                OverlayPanelMode.SHELL_COMMANDS -> SHELL_PANEL_EXIT_DURATION_MS
+                else -> PANEL_EXIT_DURATION_MS
             }
             interpolator = AccelerateInterpolator()
             addUpdateListener { valueAnimator ->
@@ -124,8 +124,14 @@ class OverlayPanelEnterAnimator(
     }
 
     companion object {
-        private const val PANEL_ENTER_DURATION_MS = 180L
+        /**
+         * 进场比退场慢一档：180ms 滑完整块面板宽度会显得"啪一下贴上来"，
+         * 240ms 更接近系统浮层的节奏；退场保持利落，避免收起发黏。
+         */
+        private const val PANEL_ENTER_DURATION_MS = 240L
+        private const val PANEL_EXIT_DURATION_MS = 180L
         private const val SHELL_PANEL_ENTER_DURATION_MS = 260L
+        private const val SHELL_PANEL_EXIT_DURATION_MS = 260L
         private const val PANEL_ENTER_OFFSCREEN_MARGIN_DP = 16f
     }
 }
