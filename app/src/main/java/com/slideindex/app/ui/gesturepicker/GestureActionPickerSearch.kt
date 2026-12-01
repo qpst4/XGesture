@@ -395,6 +395,30 @@ fun launchShortcutDisplayLabel(action: GestureAction.LaunchShortcut): String =
         GestureShortcutPayload.decode(action.payloadKey)?.label.orEmpty()
     }
 
+/**
+ * 组合动作条目的显示名：**直接用组合自己的名字**，不拼「组合动作：」前缀。
+ *
+ * 图标已经把动作类型说清楚了，前缀只会把有限的行宽吃掉（与启动应用 / 快捷方式的口径一致）。
+ * 动作里只存 `presetId`（[GestureAction.CompositeRef]），名字必须现查组合库；
+ * 库里没有这条（组合被删）时给明确的失效文案，否则用户看不出这是哪个组合。
+ */
+private fun compositeRefLabelText(context: Context, action: GestureAction): String {
+    val presetId = (action as? GestureAction.CompositeRef)?.presetId.orEmpty()
+    val preset = com.slideindex.app.ui.composite.CompositeActionPresetStore.byId(context, presetId)
+        ?: return context.getString(R.string.gesture_action_composite_missing)
+    return preset.name.ifBlank { context.getString(R.string.composite_library_untitled) }
+}
+
+/** [compositeRefLabelText] 的可组合版：设置页的行文案走这里（读不到库时给失效文案）。 */
+@Composable
+private fun compositeRefLabel(action: GestureAction): String {
+    val context = LocalContext.current
+    val presetId = (action as? GestureAction.CompositeRef)?.presetId.orEmpty()
+    val preset = com.slideindex.app.ui.composite.CompositeActionPresetStore.byId(context, presetId)
+        ?: return stringResource(R.string.gesture_action_composite_missing)
+    return preset.name.ifBlank { stringResource(R.string.composite_library_untitled) }
+}
+
 private fun gestureActionBaseLabelText(context: Context, action: GestureAction): String = when (action) {
     is GestureAction.LaunchApp -> {
         // 反馈 #385 ④ / #10：不再拼「启动应用：」前缀（图标已说明类型）。
@@ -444,9 +468,9 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         }
     }
     else -> when (action.type) {
-        GestureActionType.COMPOSITE,
-        GestureActionType.COMPOSITE_REF ->
-            context.getString(R.string.gesture_action_composite)
+        // 内联组合（旧版自由组合）没有名字，只能显示类型名；带 id 的引用走组合库现查。
+        GestureActionType.COMPOSITE -> context.getString(R.string.gesture_action_composite)
+        GestureActionType.COMPOSITE_REF -> compositeRefLabelText(context, action)
         GestureActionType.RUN_MACRO -> {
             // 显示"运行宏：<宏名>"；宏被删掉时给一个明确的失效文案，而不是空字符串。
             val macroId = (action as? GestureAction.RunMacro)?.macroId.orEmpty()
@@ -694,7 +718,8 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         }
     }
     else -> when (action.type) {
-        GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> stringResource(R.string.gesture_action_composite)
+        GestureActionType.COMPOSITE -> stringResource(R.string.gesture_action_composite)
+        GestureActionType.COMPOSITE_REF -> compositeRefLabel(action)
         GestureActionType.RUN_MACRO -> stringResource(R.string.macro_action_run_macro)
         GestureActionType.PAGE_SCROLL -> stringResource(R.string.page_scroll_action_name)
         GestureActionType.NONE -> stringResource(R.string.gesture_action_none)

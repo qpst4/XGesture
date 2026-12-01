@@ -144,8 +144,11 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, PickResultImageSharePrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.FV_GESTURE ->
                 SharedPreferencesBackupCodec.import(context, FvGesturePrefs.PREFS_NAME, raw)
-            SettingsBackupExternalStore.COMPOSITE_PRESETS ->
+            SettingsBackupExternalStore.COMPOSITE_PRESETS -> {
                 SharedPreferencesBackupCodec.import(context, CompositeActionPresetStore.PREFS, raw)
+                // 恢复是整份写 prefs，不经过 save()：补一次代次自增，面板上的组合名才会刷新。
+                CompositeActionPresetStore.refreshAfterImport()
+            }
             SettingsBackupExternalStore.ICON_THEME -> {
                 SharedPreferencesBackupCodec.import(context, IconThemeStore.PREFS, raw)
                 IconThemeStore.refreshAfterImport()

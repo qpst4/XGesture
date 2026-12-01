@@ -5523,6 +5523,7 @@
     <string name="corner_gesture_layer_slot_count_value">%1$d 個・計 %2$d</string>
     <string name="corner_gesture_layer_title">%1$d レイヤー目</string>
     <string name="gesture_action_composite">組み合わせアクション</string>
+    <string name="gesture_action_composite_missing">組み合わせアクション（削除済み）</string>
     <string name="gesture_action_composite_desc">複数のアクションを順番に実行。追加や並べ替えも自由にできます</string>
     <string name="gesture_action_composite_save">組み合わせを保存</string>
     <string name="gesture_app_profiles_new_desc">1 つのアプリに専用のジェスチャー設定を割り当てます</string>

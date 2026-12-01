@@ -328,15 +328,24 @@ class WidgetCardContainer(
         addView(iconView, LayoutParams(iconSize, iconSize))
 
         val isDark = com.slideindex.app.overlay.OverlayPanelTheme.isDarkTheme(context)
-        val labelView = android.widget.TextView(context).apply {
-          text = item.label.ifBlank {
-            if (item.itemType == ITEM_TYPE_ACTION) {
-              val action = com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(item.intentUri)
-              if (action != null) {
-                com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, action)
-              } else ""
+        // 动作卡片的名称：组合动作的条目里只存 presetId，标签必须按 id 现查组合库。
+        // 旧数据里存的是「组合动作」这种类型名，光靠 item.label 会一直是错的（也跟不上改名）。
+        val actionForLabel = if (item.itemType == ITEM_TYPE_ACTION) {
+          com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(item.intentUri)
+        } else {
+          null
+        }
+        val labelText: CharSequence = when {
+          actionForLabel is com.slideindex.app.gesture.GestureAction.CompositeRef ->
+            com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, actionForLabel)
+          else -> item.label.ifBlank {
+            if (actionForLabel != null) {
+              com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, actionForLabel)
             } else ""
           }
+        }
+        val labelView = android.widget.TextView(context).apply {
+          text = labelText
           setTextColor(if (isDark) 0xFFEDEDED.toInt() else 0xFF1F1F1F.toInt())
           setShadowLayer(
             2f * density,

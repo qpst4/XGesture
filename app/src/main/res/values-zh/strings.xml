@@ -5501,6 +5501,7 @@ adb 模式应返回 uid=2000。
     <string name="search_group_create_new">创建分享组</string>
     <string name="search_group_create_new_subtitle">把多个图片分享目标组合成一个入口</string>
     <string name="gesture_action_composite">组合动作</string>
+    <string name="gesture_action_composite_missing">组合动作（已删除）</string>
     <string name="gesture_action_composite_desc">按顺序执行多个动作，可自行添加与排序</string>
     <string name="gesture_action_composite_save">保存组合</string>
     <string name="corner_gesture_layer_slot_count">第 %1$d 圈数量</string>

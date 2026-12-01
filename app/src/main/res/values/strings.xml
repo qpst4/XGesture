@@ -5482,6 +5482,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="search_group_create_new">Create share group</string>
     <string name="search_group_create_new_subtitle">Combine multiple image share targets into one entry</string>
     <string name="gesture_action_composite">Composite action</string>
+    <string name="gesture_action_composite_missing">Composite action (deleted)</string>
     <string name="gesture_action_composite_desc">Run multiple actions in order; add and reorder them yourself</string>
     <string name="gesture_action_composite_save">Save composite</string>
     <string name="corner_gesture_layer_slot_count">Slots in ring %1$d</string>

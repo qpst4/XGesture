@@ -1241,7 +1241,9 @@ internal class QuickLauncherOverlayController(
         // 宏会影响「运行宏」条目的图标与名字（标签每次按宏表解析），代次必须进 key，
         // 否则改了宏之后面板还是旧的图标 / 名字。
         // Shell 命令同理：标签按命令表回查自定义名，命令表变了必须让缓存失效。
+        // 组合动作同理：条目里只存 presetId，名字按组合库现查，改组合名必须让标签缓存失效。
         "${item.type.id}\u0000${item.payload}\u0000${com.slideindex.app.macro.MacroStore.revision}" +
+            "\u0000${com.slideindex.app.ui.composite.CompositeActionPresetStore.revision}" +
             "\u0000${quickLauncherShellCommands().hashCode()}"
 
     /** 当前 Shell 命令表（供标签解析 / 无障碍描述与缓存 key 使用）。 */

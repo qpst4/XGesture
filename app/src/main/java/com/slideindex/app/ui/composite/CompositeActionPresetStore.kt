@@ -24,7 +24,23 @@ object CompositeActionPresetStore {
     internal const val PREFS = "composite_action_presets"
     private const val KEY = "presets"
 
+    /**
+     * 组合库数据代次：任何写操作后 +1。
+     *
+     * 条目里只存 `presetId`，名字是渲染时现查库的；而面板标签 / 图标都带缓存
+     * （见 `QuickLauncherOverlayController.quickLauncherItemCacheKey`）。
+     * 缓存键必须带上这一代次，否则改了组合名之后面板上还是旧字。
+     * 做法与 `MacroStore.revision` 一致。
+     */
+    @Volatile
+    var revision: Int = 0
+        private set
+
     fun newId(): String = UUID.randomUUID().toString()
+
+    /** 按 id 取一条；id 为空或已删除时返回 null（调用方负责给失效文案）。 */
+    fun byId(context: Context, id: String): CompositeActionPreset? =
+        if (id.isBlank()) null else load(context).firstOrNull { it.id == id }
 
     fun load(context: Context): List<CompositeActionPreset> {
         val raw = prefs(context).getString(KEY, null) ?: return emptyList()
@@ -68,6 +84,17 @@ object CompositeActionPresetStore {
             )
         }
         prefs(context).edit().putString(KEY, array.toString()).apply()
+        revision++
+    }
+
+    /**
+     * 备份恢复后调用。
+     *
+     * 恢复走的是 `SharedPreferencesBackupCodec` 直接整份写 prefs，不经过 [save]，
+     * 所以必须补一次代次自增，否则面板上的组合名 / 图标还是旧值。
+     */
+    fun refreshAfterImport() {
+        revision++
     }
 
     private fun prefs(context: Context) =
