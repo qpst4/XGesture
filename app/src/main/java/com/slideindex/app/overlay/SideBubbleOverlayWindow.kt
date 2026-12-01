@@ -774,11 +774,13 @@ private fun SideBubbleItem(
 
     val avatarOnRight = settings.sideBubbleHorizontalEdge == SideBubbleHorizontalEdge.Right
     val fontMetrics = sideBubbleFontMetrics(settings.sideBubbleFontSizeLevel)
-    // 玻璃态底色不再由主题决定，文字色也必须跟着材质明暗走，否则深色玻璃上白字/深灰字会读不出来。
-    val glassColors = if (glassEnabled) OverlayPanelTheme.colors(glassIsDark) else null
-    val titleColor = glassColors?.let { Color(it.textPrimary) } ?: Color(theme.contentColorArgb)
-    val subTitleColor = glassColors?.let { Color(it.textMuted) } ?: Color(theme.titleColorArgb)
-    val contentColor = glassColors?.let { Color(it.textSecondary) } ?: Color(theme.contentColorArgb)
+    // 玻璃态文字用**不透明**色：面板调色板那套带 70% alpha，是给不透明面板调的，
+    // 放在半透明玻璃上会和背后内容复合（浅色玻璃 + 深色应用 = 正文 2:1，发灰）。
+    // 当前实现用 `buildSideBubbleContentText` 的 titleColor 画整段正文，所以正文取 primary、小标题取 secondary。
+    val glassColors = if (glassEnabled) MessageGlassMaterial.textColors(glassIsDark) else null
+    val titleColor = glassColors?.let { Color(it.secondary) } ?: Color(theme.contentColorArgb)
+    val subTitleColor = glassColors?.let { Color(it.primary) } ?: Color(theme.titleColorArgb)
+    val contentColor = glassColors?.let { Color(it.primary) } ?: Color(theme.contentColorArgb)
 
     Box(modifier = bubbleModifier) {
         // 毛玻璃样式：材质铺在内容之下（含高光与描边），系统不支持时由 backdrop 自己退实色。

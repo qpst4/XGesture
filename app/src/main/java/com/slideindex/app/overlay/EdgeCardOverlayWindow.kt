@@ -1460,10 +1460,10 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
      */
     private fun applyTextColors() {
         if (glassEnabled) {
-            val colors = OverlayPanelTheme.colors(isDark)
-            titleView.setTextColor(colors.textPrimary)
-            senderView.setTextColor(colors.textMuted)
-            contentView.setTextColor(colors.textSecondary)
+            val colors = MessageGlassMaterial.textColors(isDark)
+            titleView.setTextColor(colors.primary)
+            senderView.setTextColor(colors.muted)
+            contentView.setTextColor(colors.secondary)
         } else {
             titleView.setTextColor(Color.parseColor("#2B2B2B"))
             senderView.setTextColor(Color.parseColor("#9AA0A6"))
