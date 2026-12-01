@@ -599,6 +599,21 @@ fun GestureActionPickerScreen(
             selectedMacroId = (current as? GestureAction.RunMacro)?.macroId,
         )
 
+        // 「晃动菜单」：先选一个已建好的菜单，再回填成带 menuId 的动作。
+        // 常驻组合，只由 show 驱动；点「晃动菜单」本身不直接选中，必须经过这里，
+        // 否则菜单 id 一直是空的，晃动时 ShakeMenuRuntime 会以「没有菜单」直接退出。
+        ShakeMenuPickDialog(
+            show = shakeMenuPickVisible,
+            menus = appSettings.shakeGestureSettings.menus,
+            selectedMenuId = (current as? GestureAction.OpenShakeMenu)?.menuId,
+            onDismissRequest = { shakeMenuPickVisible = false },
+            onPick = { menu ->
+                shakeMenuPickVisible = false
+                // 回填的是带 id 的动作，safeSelect 会走 else 分支落盘，不会再把弹窗弹回来。
+                safeSelect(GestureAction.OpenShakeMenu(menu.id))
+            },
+        )
+
         // 对话框常驻组合，只由 show 驱动，关闭时才有退出动画。
         XiaomiMiniWindowConfigDialog(
             show = xiaomiMiniWindowConfigVisible,
