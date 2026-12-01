@@ -2,7 +2,6 @@ package com.slideindex.app.longshot
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -32,19 +31,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
-import com.slideindex.app.overlay.canBlurInOverlay
-import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 长截图悬浮工具条。
+ * 长截图悬浮工具条：上层状态，下层操作。
  *
- * 左侧只保留“长截图 / N 帧”两级状态，右侧按组排列手动翻页、暂停、完成和关闭。
+ * 始终绘制磨砂层，让 [LocalFrostedGlassBackdrop] 自己决定真模糊还是实色兜底；
+ * 不支持跨窗模糊时仍保留玻璃高光与内描边。
  */
 @Composable
 fun LongScreenshotToolbar(
@@ -60,9 +59,6 @@ fun LongScreenshotToolbar(
 ) {
     val scheme = MiuixTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
-    val canBlur = canBlurInOverlay()
-    val spec = rememberOverlayMaterialSpec()
-    val isDark = isSystemInDarkTheme()
     val density = LocalDensity.current
     val cornerPx = with(density) { 28.dp.toPx() }
     val controlsEnabled = isStarted && !isPaused
@@ -71,99 +67,150 @@ fun LongScreenshotToolbar(
         modifier = Modifier
             .padding(start = 12.dp, end = 12.dp, bottom = 32.dp)
             .shadow(14.dp, shape, clip = false)
-            .clip(shape)
-            .then(
-                if (canBlur) Modifier
-                else Modifier.background(Color(spec.solidFallbackColor(isDark))),
-            )
-            .border(1.dp, scheme.onSurface.copy(alpha = 0.10f), shape),
+            .clip(shape),
     ) {
-        if (canBlur) {
-            LocalFrostedGlassBackdrop(
-                modifier = Modifier.matchParentSize(),
-                spec = spec,
-                cornerRadiusPx = cornerPx,
-                drawBorder = false,
-            )
-        }
-        Row(
-            modifier = Modifier
-                .height(58.dp)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        LocalFrostedGlassBackdrop(
+            modifier = Modifier.matchParentSize(),
+            enabled = true,
+            cornerRadiusPx = cornerPx,
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "长截图",
                     color = scheme.onSurface,
                     fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
                 )
                 if (isStarted) {
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = "$frameCount 帧",
                         color = scheme.onSurfaceSecondary,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.widthIn(min = 44.dp),
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                ToolbarIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = "取消",
+                    enabled = true,
+                    onClick = onCancel,
+                    size = 36,
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            if (isStarted) {
-                ToolbarIconButton(
-                    icon = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = "向上滚动一屏",
-                    enabled = controlsEnabled,
-                    onClick = onScrollUp,
-                )
-                Spacer(Modifier.width(4.dp))
-                ToolbarIconButton(
-                    icon = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = "向下滚动一屏",
-                    enabled = controlsEnabled,
-                    onClick = onScrollDown,
-                )
-                Spacer(Modifier.width(8.dp))
-                ToolbarIconButton(
-                    icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                    contentDescription = if (isPaused) "继续" else "暂停",
-                    enabled = isStarted,
-                    onClick = onPauseToggle,
-                )
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = onFinish,
-                    modifier = Modifier.height(40.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = scheme.primary,
-                        contentColor = scheme.onPrimary,
-                    ),
-                ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("完成", fontWeight = FontWeight.Medium)
-                }
-            } else {
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier.height(40.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    contentPadding = PaddingValues(horizontal = 18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = scheme.primary,
-                        contentColor = scheme.onPrimary,
-                    ),
-                ) {
-                    Text("开始", fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isStarted) {
+                    ArrowSegment(
+                        enabled = controlsEnabled,
+                        onUp = onScrollUp,
+                        onDown = onScrollDown,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ToolbarIconButton(
+                        icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                        contentDescription = if (isPaused) "继续" else "暂停",
+                        enabled = true,
+                        onClick = onPauseToggle,
+                        size = 40,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = onFinish,
+                        modifier = Modifier.height(38.dp),
+                        shape = RoundedCornerShape(19.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                        ),
+                    ) {
+                        Text("完成", fontWeight = FontWeight.Medium)
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier.height(38.dp),
+                        shape = RoundedCornerShape(19.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                        ),
+                    ) {
+                        Text("开始", fontWeight = FontWeight.Medium)
+                    }
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            ToolbarIconButton(
-                icon = Icons.Filled.Close,
-                contentDescription = "取消",
-                enabled = true,
-                onClick = onCancel,
-            )
         }
+    }
+}
+
+@Composable
+private fun ArrowSegment(
+    enabled: Boolean,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(scheme.surfaceContainerHigh.copy(alpha = 0.55f))
+            .border(
+                1.dp,
+                scheme.onSurface.copy(alpha = 0.08f),
+                RoundedCornerShape(20.dp),
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArrowButton(
+            icon = Icons.Filled.KeyboardArrowUp,
+            contentDescription = "向上滚动一屏",
+            enabled = enabled,
+            onClick = onUp,
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(18.dp)
+                .background(scheme.onSurface.copy(alpha = 0.12f)),
+        )
+        ArrowButton(
+            icon = Icons.Filled.KeyboardArrowDown,
+            contentDescription = "向下滚动一屏",
+            enabled = enabled,
+            onClick = onDown,
+        )
+    }
+}
+
+@Composable
+private fun ArrowButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.width(44.dp).height(40.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) MiuixTheme.colorScheme.onSurface
+            else MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.45f),
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -173,11 +220,12 @@ private fun ToolbarIconButton(
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    size: Int,
 ) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(44.dp).clip(CircleShape),
+        modifier = Modifier.size(size.dp).clip(CircleShape),
     ) {
         Icon(
             imageVector = icon,
