@@ -770,8 +770,8 @@ internal object SettingsPreferenceKeys {
     val CLIPBOARD_OVERLAY_ENABLED = booleanPreferencesKey("clipboard_overlay_enabled")
     val CLIPBOARD_OVERLAY_SCALE_PERCENT = intPreferencesKey("clipboard_overlay_scale_percent")
     /**
-     * 「已复制」浮窗的位置：可移动范围内的归一化比例（0..1，-1 表示没拖过、用默认左下角）。
-     * 横竖屏各存一套，避免转屏后落在屏幕外。
+     * 「已复制」浮窗的位置锚点：x ∈ [-1,1]（负数 = 右边缘锚定）、y ∈ [0,1]（顶边占屏高比例），
+     * 未拖动时是 [CLIPBOARD_OVERLAY_POS_UNSET]。横竖屏各存一套，避免转屏后落在屏幕外。
      */
     val CLIPBOARD_OVERLAY_POS_X_FRAC = floatPreferencesKey("clipboard_overlay_pos_x_frac")
     val CLIPBOARD_OVERLAY_POS_Y_FRAC = floatPreferencesKey("clipboard_overlay_pos_y_frac")

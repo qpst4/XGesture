@@ -58,6 +58,18 @@ object ClipboardOverlayWindow {
     private var currentSettings: AppSettings? = null
     /** 当前是否镜像（右半边从右往左排）；用迟滞判定，见 [ClipboardOverlayPlacement.shouldMirror]。 */
     private var mirrored = false
+    /**
+     * 本次会话最近一次拖动值（x/y 与是否右锚定）。
+     *
+     * 拖动结束是异步写 DataStore，紧接着重新触发时 `readSnapshot()` 可能还没看到新值；
+     * 这里留一份内存快照，下一次显示优先用它，落盘只负责跨进程/重启后的持久化。
+     */
+    private var sessionPosition: FloatArray? = null
+    /** 上面这份内存快照属于哪个朝向；转屏后就不该再用它。 */
+    private var sessionPositionLandscape = false
+    /** 用户已经手动拖过：之后不再自动校正位置（否则内容变化会把刚拖好的位置顶走）。 */
+    private var positionPinned = false
+    private var draggingWindow = false
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val isShowing: Boolean
@@ -143,6 +155,8 @@ object ClipboardOverlayWindow {
             view = view,
             onRemoved = { removeImmediate() },
             onWindowDragStart = {
+                draggingWindow = true
+                positionPinned = false
                 controller?.onInteraction()
             },
             onWindowDrag = ::handleWindowDrag,
@@ -160,8 +174,15 @@ object ClipboardOverlayWindow {
         settingsRepository = repository
         currentSettings = settings
         mirrored = false
-        // 窗口是 WRAP_CONTENT：必须等实测宽高出来才能把比例换算成坐标。
+        draggingWindow = false
+        positionPinned = false
+        // 窗口是 WRAP_CONTENT：必须等实测宽高出来才能把锚点换算成坐标。
         view.doOnLayout { applySavedPosition() }
+        // 首帧之后 insets padding / 内容高度还会变（图片预览、指示条、操作条），
+        // 继续按锚点校正顶边，直到用户真正拖动过一次。
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!positionPinned) applySavedPosition()
+        }
         view.post { ctrl.setClipData(payload) }
         registerConfigCallbacks(host, view, ctrl)
         registerScreenOff(host)
@@ -192,8 +213,15 @@ object ClipboardOverlayWindow {
         }
     }
 
-    /** 把存下来的归一化比例换算成窗口坐标；没拖过就用默认左下角。 */
+    /**
+     * 把存下来的**锚点**换算成窗口坐标（顶边 + 靠近的那条竖边），没拖过就用默认左下角。
+     *
+     * 关键点：y 只用屏幕高度换算，**不再乘窗口高度**——窗口高随内容变化时，顶边不会漂。
+     * 内容/insets 定稿前 `view.height` 可能还没变，所以挂一次 layout 监听持续校正，
+     * 直到用户真正拖动过（[positionPinned]）。
+     */
     private fun applySavedPosition() {
+        if (draggingWindow) return
         val view = overlayView ?: return
         val params = layoutParams ?: return
         val wm = windowManager ?: return
@@ -201,31 +229,35 @@ object ClipboardOverlayWindow {
         val dm = view.resources.displayMetrics
         val margin = edgeMarginPx(dm)
         val landscape = isLandscape(view)
-        val settings = currentSettings ?: AppSettings()
-        val xFraction = if (landscape) {
-            settings.clipboardOverlayLandscapePosXFraction
+        val session = sessionPosition?.takeIf { sessionPositionLandscape == landscape }
+        val storedX: Float
+        val storedY: Float
+        if (session != null) {
+            storedX = session[0]
+            storedY = session[1]
         } else {
-            settings.clipboardOverlayPosXFraction
+            val settings = currentSettings ?: AppSettings()
+            val rawX = if (landscape) {
+                settings.clipboardOverlayLandscapePosXFraction
+            } else {
+                settings.clipboardOverlayPosXFraction
+            }
+            val rawY = if (landscape) {
+                settings.clipboardOverlayLandscapePosYFraction
+            } else {
+                settings.clipboardOverlayPosYFraction
+            }
+            storedX = if (rawX == CLIPBOARD_OVERLAY_POS_UNSET) 0f else rawX
+            storedY = if (rawY == CLIPBOARD_OVERLAY_POS_UNSET) 1f else rawY
         }
-        val yFraction = if (landscape) {
-            settings.clipboardOverlayLandscapePosYFraction
-        } else {
-            settings.clipboardOverlayPosYFraction
-        }
-        params.x = ClipboardOverlayPlacement.denormalize(
-            fraction = if (xFraction == CLIPBOARD_OVERLAY_POS_UNSET) 0f else xFraction,
-            screenPx = dm.widthPixels,
-            windowPx = view.width,
-            marginPx = margin,
-        )
-        params.y = ClipboardOverlayPlacement.denormalize(
-            fraction = if (yFraction == CLIPBOARD_OVERLAY_POS_UNSET) 1f else yFraction,
-            screenPx = dm.heightPixels,
-            windowPx = view.height,
-            marginPx = margin,
-        )
+        val nextX = ClipboardOverlayPlacement.decodeX(storedX, dm.widthPixels, view.width, margin)
+        val nextY = ClipboardOverlayPlacement.decodeY(storedY, dm.heightPixels, view.height, margin)
+        if (nextX == params.x && nextY == params.y) return
+        params.x = nextX
+        params.y = nextY
         runCatching { wm.updateViewLayout(view, params) }
-        updateMirror(params.x, view.width, dm.widthPixels, margin, dm.density)
+        // 位置里已经带了"锚在哪一边"：负值 = 右锚定 = 内容镜像，不必再猜。
+        applyMirrorState(storedX < 0f)
     }
 
     private fun handleWindowDrag(dx: Float, dy: Float) {
@@ -241,55 +273,50 @@ object ClipboardOverlayWindow {
     }
 
     private fun handleWindowDragEnd() {
+        draggingWindow = false
         val view = overlayView ?: return
         val params = layoutParams ?: return
         val wm = windowManager ?: return
         if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return
         val dm = view.resources.displayMetrics
         val margin = edgeMarginPx(dm)
-        params.x = ClipboardOverlayPlacement.clamp(params.x, dm.widthPixels, view.width, margin)
-        params.y = ClipboardOverlayPlacement.clamp(params.y, dm.heightPixels, view.height, margin)
-        runCatching { wm.updateViewLayout(view, params) }
         val landscape = isLandscape(view)
-        updateMirror(params.x, view.width, dm.widthPixels, margin, dm.density)
-        persistPosition(params.x, params.y, dm, view.width, view.height, margin, landscape)
+        params.x = ClipboardOverlayPlacement.clampX(params.x, dm.widthPixels, view.width, margin)
+        params.y = ClipboardOverlayPlacement.clampY(params.y, dm.heightPixels, view.height, margin)
+        runCatching { wm.updateViewLayout(view, params) }
+        positionPinned = true
+        val mirroredNow = ClipboardOverlayPlacement.shouldMirror(
+            windowLeftPx = params.x,
+            windowWidthPx = view.width,
+            screenWidthPx = dm.widthPixels,
+            hysteresisPx = (ClipboardOverlayPlacement.MIRROR_HYSTERESIS_DP * dm.density).roundToInt(),
+            current = mirrored,
+        )
+        applyMirrorState(mirroredNow)
+        // 先更新内存快照（下一次显示立刻生效），再异步落盘。
+        val xStored = ClipboardOverlayPlacement.encodeX(
+            leftPx = params.x,
+            screenPx = dm.widthPixels,
+            windowPx = view.width,
+            rightAnchored = mirroredNow,
+        )
+        val yStored = ClipboardOverlayPlacement.encodeY(params.y, dm.heightPixels)
+        sessionPosition = floatArrayOf(xStored, yStored)
+        sessionPositionLandscape = landscape
+        persistPosition(xStored, yStored, landscape)
     }
 
-    private fun persistPosition(
-        x: Int,
-        y: Int,
-        dm: DisplayMetrics,
-        windowWidthPx: Int,
-        windowHeightPx: Int,
-        marginPx: Int,
-        landscape: Boolean,
-    ) {
+    private fun persistPosition(xStored: Float, yStored: Float, landscape: Boolean) {
         val repository = settingsRepository ?: return
-        val xFraction = ClipboardOverlayPlacement.normalize(x, dm.widthPixels, windowWidthPx, marginPx)
-        val yFraction = ClipboardOverlayPlacement.normalize(y, dm.heightPixels, windowHeightPx, marginPx)
         persistScope.launch {
             runCatching {
-                repository.setClipboardOverlayPosition(xFraction, yFraction, landscape)
+                repository.setClipboardOverlayPosition(xStored, yStored, landscape)
             }
         }
     }
 
-    /** 松手才翻面：拖过中线时用 ±迟滞 判定，避免来回抖。 */
-    private fun updateMirror(
-        leftPx: Int,
-        windowWidthPx: Int,
-        screenWidthPx: Int,
-        marginPx: Int,
-        density: Float,
-    ) {
-        val hysteresisPx = (ClipboardOverlayPlacement.MIRROR_HYSTERESIS_DP * density).roundToInt()
-        val target = ClipboardOverlayPlacement.shouldMirror(
-            windowLeftPx = leftPx,
-            windowWidthPx = windowWidthPx,
-            screenWidthPx = screenWidthPx,
-            hysteresisPx = hysteresisPx,
-            current = mirrored,
-        )
+    /** 应用镜像状态（内容从右往左排）；侧别没变就不动，避免多余 relayout。 */
+    private fun applyMirrorState(target: Boolean) {
         if (target == mirrored) return
         mirrored = target
         overlayView?.setMirrored(target)
@@ -338,5 +365,7 @@ object ClipboardOverlayWindow {
         settingsRepository = null
         currentSettings = null
         mirrored = false
+        draggingWindow = false
+        positionPinned = false
     }
 }

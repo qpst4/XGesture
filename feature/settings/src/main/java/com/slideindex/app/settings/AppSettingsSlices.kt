@@ -497,8 +497,12 @@ data class FloatBallSettings(
     }
 }
 
-/** 「已复制」浮窗位置未设置（没拖动过）的哨兵值。 */
-const val CLIPBOARD_OVERLAY_POS_UNSET = -1f
+/**
+ * 「已复制」浮窗位置未设置（没拖动过）的哨兵值。
+ *
+ * 正常取值域是 x ∈ [-1, 1]（负数 = 右边缘锚定）、y ∈ [0, 1]，所以哨兵放在取值域之外。
+ */
+const val CLIPBOARD_OVERLAY_POS_UNSET = -9f
 
 /** 剪贴板监听、历史浮标、输入浮窗与暂存面板。 */
 data class ClipboardSettings(

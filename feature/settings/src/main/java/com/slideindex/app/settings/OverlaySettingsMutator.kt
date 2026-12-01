@@ -1435,9 +1435,10 @@ class OverlaySettingsMutator @Inject constructor(
     }
 
     /**
-     * 记住「已复制」浮窗的拖动位置（可移动范围内的归一化比例，横竖屏各一套）。
+     * 记住「已复制」浮窗的拖动锚点（**顶边 + 靠近的那条竖边**，横竖屏各一套）。
      *
-     * 越界值直接夹回 0..1：窗口是每次复制重建的，脏值会让它出现在屏幕外。
+     * x：0..1 = 左边缘锚定，-1..0 = 右边缘锚定；y：0..1 = 顶边占屏幕高度的比例。
+     * 越界值直接夹回取值域：窗口是每次复制重建的，脏值会让它出现在屏幕外。
      */
     suspend fun setClipboardOverlayPosition(
         xFraction: Float,
@@ -1454,7 +1455,7 @@ class OverlaySettingsMutator @Inject constructor(
         } else {
             SettingsPreferenceKeys.CLIPBOARD_OVERLAY_POS_Y_FRAC
         }
-        it[xKey] = if (xFraction.isNaN()) 0f else xFraction.coerceIn(0f, 1f)
+        it[xKey] = if (xFraction.isNaN()) 0f else xFraction.coerceIn(-1f, 1f)
         it[yKey] = if (yFraction.isNaN()) 1f else yFraction.coerceIn(0f, 1f)
     }
 
