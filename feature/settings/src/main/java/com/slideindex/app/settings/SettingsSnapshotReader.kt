@@ -736,6 +736,20 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_SCALE_PERCENT]
                     ?: ClipboardOverlayScale.DEFAULT_PERCENT,
             ),
+            clipboardOverlayPosXFraction =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_POS_X_FRAC]
+                    ?: CLIPBOARD_OVERLAY_POS_UNSET,
+            clipboardOverlayPosYFraction =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_POS_Y_FRAC]
+                    ?: CLIPBOARD_OVERLAY_POS_UNSET,
+            clipboardOverlayLandscapePosXFraction =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_LANDSCAPE_POS_X_FRAC]
+                    ?: CLIPBOARD_OVERLAY_POS_UNSET,
+            clipboardOverlayLandscapePosYFraction =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_LANDSCAPE_POS_Y_FRAC]
+                    ?: CLIPBOARD_OVERLAY_POS_UNSET,
+            clipboardOverlayGlassEnabled =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_GLASS_ENABLED] ?: false,
             clipboardScreenshotMonitoring = prefs[SettingsPreferenceKeys.CLIPBOARD_SCREENSHOT_MONITORING] ?: false,
             clipboardHistoryMaxEntries = ClipboardHistoryCapacity.coerce(
                 prefs[SettingsPreferenceKeys.CLIPBOARD_HISTORY_MAX_ENTRIES] ?: 100,

@@ -74,6 +74,14 @@ class StashClipboardSettingsViewModel @Inject constructor(
         settingsRepository.setClipboardOverlayScalePercent(percent)
     }
 
+    fun setClipboardOverlayGlassEnabled(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(clipboardOverlayGlassEnabled = enabled))
+        },
+    ) {
+        settingsRepository.setClipboardOverlayGlassEnabled(enabled)
+    }
+
     fun setClipboardScreenshotMonitoring(enabled: Boolean) = launchOptimisticSettingsWrite(
         optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardScreenshotMonitoring = enabled)) },
     ) {

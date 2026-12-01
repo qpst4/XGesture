@@ -769,6 +769,18 @@ internal object SettingsPreferenceKeys {
     val CLIPBOARD_BACKGROUND_MONITORING_PATH = stringPreferencesKey("clipboard_background_monitoring_path")
     val CLIPBOARD_OVERLAY_ENABLED = booleanPreferencesKey("clipboard_overlay_enabled")
     val CLIPBOARD_OVERLAY_SCALE_PERCENT = intPreferencesKey("clipboard_overlay_scale_percent")
+    /**
+     * 「已复制」浮窗的位置：可移动范围内的归一化比例（0..1，-1 表示没拖过、用默认左下角）。
+     * 横竖屏各存一套，避免转屏后落在屏幕外。
+     */
+    val CLIPBOARD_OVERLAY_POS_X_FRAC = floatPreferencesKey("clipboard_overlay_pos_x_frac")
+    val CLIPBOARD_OVERLAY_POS_Y_FRAC = floatPreferencesKey("clipboard_overlay_pos_y_frac")
+    val CLIPBOARD_OVERLAY_LANDSCAPE_POS_X_FRAC =
+        floatPreferencesKey("clipboard_overlay_landscape_pos_x_frac")
+    val CLIPBOARD_OVERLAY_LANDSCAPE_POS_Y_FRAC =
+        floatPreferencesKey("clipboard_overlay_landscape_pos_y_frac")
+    /** 「已复制」浮窗接入悬浮窗面板毛玻璃材质（仍受「面板毛玻璃」总开关约束）。 */
+    val CLIPBOARD_OVERLAY_GLASS_ENABLED = booleanPreferencesKey("clipboard_overlay_glass_enabled")
     val CLIPBOARD_SCREENSHOT_MONITORING = booleanPreferencesKey("clipboard_screenshot_monitoring")
     val CLIPBOARD_LSPOSED_EXTRA_WHITELIST = stringSetPreferencesKey("clipboard_lsposed_extra_whitelist")
     val CLIPBOARD_MONITORING_CHANNEL = stringPreferencesKey("clipboard_monitoring_channel")

@@ -4372,8 +4372,10 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="clipboard_background_monitoring_title">Clipboard background monitoring</string>
     <string name="clipboard_background_monitoring_desc">Automatically record copies from other apps (via Shizuku/Root privileged listener)</string>
     <string name="clipboard_overlay_enabled_title">Copy preview float</string>
-    <string name="clipboard_overlay_enabled_desc">Show a system-style preview when text or images are copied. Some devices already show this; enabling both stacks two overlays.</string>
+    <string name="clipboard_overlay_enabled_desc">Show a system-style preview when text or images are copied. Some devices already show this; enabling both stacks two overlays. Long-press the float to drag it; the position is remembered.</string>
     <string name="clipboard_overlay_preview_size_title">Preview float size</string>
+    <string name="clipboard_overlay_glass_title">Frosted glass</string>
+    <string name="clipboard_overlay_glass_desc">Use the overlay panel material for this float (follows the global panel blur toggle; falls back to a solid surface when unsupported).</string>
     <string name="clipboard_overlay_open_pick">Word tap</string>
     <string name="clipboard_overlay_window_name">Clipboard preview</string>
     <string name="clipboard_overlay_text_copied">Text copied</string>

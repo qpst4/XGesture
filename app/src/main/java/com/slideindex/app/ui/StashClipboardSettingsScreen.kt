@@ -165,6 +165,7 @@ fun ClipboardHistorySettingsScreen(
     onClipboardMonitoringChange: (Boolean) -> Unit,
     onClipboardOverlayEnabledChange: (Boolean) -> Unit,
     onClipboardOverlayScalePercentChange: (Int) -> Unit,
+    onClipboardOverlayGlassEnabledChange: (Boolean) -> Unit = {},
     onClipboardPasteFvStyleEnabledChange: (Boolean) -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onOpenClipboardMonitoringSettings: () -> Unit,
@@ -279,6 +280,13 @@ fun ClipboardHistorySettingsScreen(
                                 label = "${settings.clipboardOverlayScalePercent}%",
                                 formatLabel = { "${it.roundToInt()}%" },
                                 onValueChange = { onClipboardOverlayScalePercentChange(it.roundToInt()) },
+                            )
+                            SettingSwitchRow(
+                                title = stringResource(R.string.clipboard_overlay_glass_title),
+                                subtitle = stringResource(R.string.clipboard_overlay_glass_desc),
+                                checked = settings.clipboardOverlayGlassEnabled,
+                                enabled = true,
+                                onCheckedChange = onClipboardOverlayGlassEnabledChange,
                             )
                         }
                     },

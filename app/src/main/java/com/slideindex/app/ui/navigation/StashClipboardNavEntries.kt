@@ -64,6 +64,7 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
             onClipboardMonitoringChange = viewModel::setClipboardBackgroundMonitoring,
             onClipboardOverlayEnabledChange = viewModel::setClipboardOverlayEnabled,
             onClipboardOverlayScalePercentChange = viewModel::setClipboardOverlayScalePercent,
+            onClipboardOverlayGlassEnabledChange = viewModel::setClipboardOverlayGlassEnabled,
             onClipboardPasteFvStyleEnabledChange = viewModel::setClipboardPasteFvStyleEnabled,
             onOpenOverlayPermission = {
                 context.startActivity(PermissionHelper.overlaySettingsIntent(context))

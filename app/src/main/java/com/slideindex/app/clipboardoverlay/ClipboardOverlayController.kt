@@ -25,6 +25,9 @@ internal class ClipboardOverlayController(
     private val context: Context,
     private val view: ClipboardOverlayView,
     private val onRemoved: () -> Unit,
+    private val onWindowDragStart: () -> Unit = {},
+    private val onWindowDrag: (Float, Float) -> Unit = { _, _ -> },
+    private val onWindowDragEnd: () -> Unit = {},
 ) : ClipboardOverlayView.ClipboardOverlayCallbacks {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -338,6 +341,18 @@ internal class ClipboardOverlayController(
 
     override fun onTapOutside() {
         animateOut()
+    }
+
+    override fun onWindowDragStart() {
+        onWindowDragStart.invoke()
+    }
+
+    override fun onWindowDrag(dx: Float, dy: Float) {
+        onWindowDrag.invoke(dx, dy)
+    }
+
+    override fun onWindowDragEnd() {
+        onWindowDragEnd.invoke()
     }
 
     override fun onInteraction() {

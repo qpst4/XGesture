@@ -8,6 +8,19 @@
     android:contentDescription="@string/clipboard_overlay_window_name"
     android:theme="@style/Theme.SlideIndex.ClipboardOverlay">
 
+    <!-- 毛玻璃样式：垫在预览块与操作条之后的整块圆角底板；默认隐藏，开关打开才显示。
+         模糊由 ClipboardOverlayView.applyGlassStyle() 在挂窗后用系统 BackgroundBlurDrawable 铺上，
+         不支持时保留这里的实色兜底。 -->
+    <FrameLayout
+        android:id="@+id/glass_backdrop"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/preview_border"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/min_edge_guideline"
+        app:layout_constraintTop_toTopOf="@id/preview_border" />
+
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/min_edge_guideline"
         android:layout_width="wrap_content"
@@ -37,6 +50,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:layoutDirection="ltr"
             android:maxLines="2"
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
@@ -133,6 +147,7 @@
             android:background="?attr/colorSecondaryContainer"
             android:ellipsize="end"
             android:gravity="center|start"
+            android:layoutDirection="ltr"
             android:padding="8dp"
             android:textColor="?attr/colorOnSecondaryContainer"
             android:textColorLink="?attr/colorOnSecondaryContainer"

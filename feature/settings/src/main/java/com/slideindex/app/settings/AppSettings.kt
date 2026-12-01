@@ -439,6 +439,11 @@ data class AppSettings(
     val clipboardLsposedWhitelist get() = clipboard.clipboardLsposedWhitelist
     val clipboardOverlayEnabled get() = clipboard.clipboardOverlayEnabled
     val clipboardOverlayScalePercent get() = clipboard.clipboardOverlayScalePercent
+    val clipboardOverlayPosXFraction get() = clipboard.clipboardOverlayPosXFraction
+    val clipboardOverlayPosYFraction get() = clipboard.clipboardOverlayPosYFraction
+    val clipboardOverlayLandscapePosXFraction get() = clipboard.clipboardOverlayLandscapePosXFraction
+    val clipboardOverlayLandscapePosYFraction get() = clipboard.clipboardOverlayLandscapePosYFraction
+    val clipboardOverlayGlassEnabled get() = clipboard.clipboardOverlayGlassEnabled
     val clipboardScreenshotMonitoring get() = clipboard.clipboardScreenshotMonitoring
     val clipboardHistoryMaxEntries get() = clipboard.clipboardHistoryMaxEntries
     val clipboardHistoryFloatEnabled get() = clipboard.clipboardHistoryFloatEnabled

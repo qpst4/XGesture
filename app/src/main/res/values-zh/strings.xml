@@ -4403,8 +4403,10 @@
     <string name="clipboard_background_monitoring_title">剪贴板后台监听</string>
     <string name="clipboard_background_monitoring_desc">在其他应用复制后自动记录到剪贴板历史（通过 Shizuku/Root 特权监听）</string>
     <string name="clipboard_overlay_enabled_title">复制预览浮窗</string>
-    <string name="clipboard_overlay_enabled_desc">复制文本或图片后弹出系统风格预览浮窗。部分系统已自带相同提示，同时开启会叠两层。</string>
+    <string name="clipboard_overlay_enabled_desc">复制文本或图片后弹出系统风格预览浮窗。部分系统已自带相同提示，同时开启会叠两层。长按浮窗可拖动位置，位置会被记住。</string>
     <string name="clipboard_overlay_preview_size_title">预览浮窗大小</string>
+    <string name="clipboard_overlay_glass_title">毛玻璃样式</string>
+    <string name="clipboard_overlay_glass_desc">浮窗改用悬浮窗面板材质（跟随「面板毛玻璃」总开关；系统不支持时退实色底）。</string>
     <string name="clipboard_overlay_open_pick">取词</string>
     <string name="clipboard_overlay_window_name">剪贴板预览</string>
     <string name="clipboard_overlay_text_copied">已复制文本</string>

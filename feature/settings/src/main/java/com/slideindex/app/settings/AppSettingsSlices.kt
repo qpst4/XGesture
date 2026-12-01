@@ -497,6 +497,9 @@ data class FloatBallSettings(
     }
 }
 
+/** 「已复制」浮窗位置未设置（没拖动过）的哨兵值。 */
+const val CLIPBOARD_OVERLAY_POS_UNSET = -1f
+
 /** 剪贴板监听、历史浮标、输入浮窗与暂存面板。 */
 data class ClipboardSettings(
     /** Background clipboard monitoring via Shizuku/Root privileged listener. */
@@ -515,6 +518,16 @@ data class ClipboardSettings(
     val clipboardOverlayEnabled: Boolean = false,
     /** Uniform overlay scale, in percent (50–100). */
     val clipboardOverlayScalePercent: Int = ClipboardOverlayScale.DEFAULT_PERCENT,
+    /**
+     * 「已复制」浮窗位置：可移动范围内的归一化比例（0..1）；[CLIPBOARD_OVERLAY_POS_UNSET] = 没拖过，用默认左下角。
+     * 横竖屏各一套，转屏不会跑到屏幕外。
+     */
+    val clipboardOverlayPosXFraction: Float = CLIPBOARD_OVERLAY_POS_UNSET,
+    val clipboardOverlayPosYFraction: Float = CLIPBOARD_OVERLAY_POS_UNSET,
+    val clipboardOverlayLandscapePosXFraction: Float = CLIPBOARD_OVERLAY_POS_UNSET,
+    val clipboardOverlayLandscapePosYFraction: Float = CLIPBOARD_OVERLAY_POS_UNSET,
+    /** 「已复制」浮窗改用悬浮窗面板毛玻璃材质（跟随全局「面板毛玻璃」总开关）。 */
+    val clipboardOverlayGlassEnabled: Boolean = false,
     /** Monitor MediaStore for system/third-party screenshots and add to clipboard history. */
     val clipboardScreenshotMonitoring: Boolean = false,
     /** Max clipboard history entries; [ClipboardHistoryCapacity.UNLIMITED] means no limit. */

@@ -856,6 +856,15 @@ class SettingsRepository @Inject constructor(
     suspend fun setClipboardOverlayScalePercent(percent: Int) =
         overlay.setClipboardOverlayScalePercent(percent)
 
+    suspend fun setClipboardOverlayPosition(
+        xFraction: Float,
+        yFraction: Float,
+        landscape: Boolean,
+    ) = overlay.setClipboardOverlayPosition(xFraction, yFraction, landscape)
+
+    suspend fun setClipboardOverlayGlassEnabled(enabled: Boolean) =
+        overlay.setClipboardOverlayGlassEnabled(enabled)
+
     suspend fun setClipboardScreenshotMonitoring(enabled: Boolean) =
         overlay.setClipboardScreenshotMonitoring(enabled)
 
