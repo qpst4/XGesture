@@ -82,6 +82,8 @@ internal fun QuickLauncherPageGrid(
     cellHeightDp: Dp = 80.dp,
     shellCommands: List<ShellCommand> = emptyList(),
     onEnterFolder: ((Int) -> Unit)? = null,
+    /** RTL：版面仍按物理 LTR 排，但数据列 0 画在最右（原生 RTL 阅读顺序）。 */
+    mirrorColumns: Boolean = false,
 ) {
     val displayMapping = remember(items.size, dragFromGlobal, dragSlotGlobal, mergeTargetGlobal, pageStart, pageSize) {
         QuickLauncherGridLogic.displayMappingForPage(
@@ -107,10 +109,10 @@ internal fun QuickLauncherPageGrid(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     for (col in 0 until columns) {
-                        val cellIndex = row * columns + col
-                        if (cellIndex >= pageSize) continue
+                        val slot = row * columns + if (mirrorColumns) columns - 1 - col else col
+                        if (slot >= pageSize) continue
                         Box(modifier = Modifier.weight(1f).height(cellHeightDp)) {
-                            val originalIndex = displayMapping.getOrNull(cellIndex)
+                            val originalIndex = displayMapping.getOrNull(slot)
                             val item = originalIndex?.let { items.getOrNull(it) }
                             if (originalIndex == null || item == null) {
                                 QuickLauncherEmptyGridCell()

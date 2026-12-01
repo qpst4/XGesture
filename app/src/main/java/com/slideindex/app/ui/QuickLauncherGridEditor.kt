@@ -97,6 +97,11 @@ fun QuickLauncherGridEditor(
     showPageSwitcher: Boolean = true,
     gridColumnsOverride: Int? = null,
     gridRowsOverride: Int? = null,
+    /**
+     * 原生 RTL 布局：格子从右往左排、下一页在左边、拖右翻下一页。
+     * 版面仍按物理坐标算（外层固定 LTR），只有"数据列号 / 页方向"跟着镜像。
+     */
+    rtl: Boolean = false,
 ) {
     var editMode by remember { mutableStateOf(false) }
     /** 正在编辑的文件夹在根列表中的索引；-1 表示面板根层级。 */
@@ -283,6 +288,7 @@ fun QuickLauncherGridEditor(
                 QuickLauncherPageSwitcher(
                     currentPage = currentPage,
                     pageCount = pageCount,
+                    rtl = rtl,
                     onPrevious = {
                         if (currentPage > 0) {
                             currentPage -= 1
@@ -332,10 +338,19 @@ fun QuickLauncherGridEditor(
                         fun finishPageSwipe() {
                             val threshold = pageWidthPx * PAGE_COMMIT_FRACTION
                             val offset = pageSwipeOffsetPx
-                            val delta = when {
-                                offset <= -threshold && currentPage < pageCount - 1 -> 1
-                                offset >= threshold && currentPage > 0 -> -1
-                                else -> 0
+                            // RTL：拖右（正位移）翻下一页，下一屏在左侧滑入。
+                            val delta = if (rtl) {
+                                when {
+                                    offset >= threshold && currentPage < pageCount - 1 -> 1
+                                    offset <= -threshold && currentPage > 0 -> -1
+                                    else -> 0
+                                }
+                            } else {
+                                when {
+                                    offset <= -threshold && currentPage < pageCount - 1 -> 1
+                                    offset >= threshold && currentPage > 0 -> -1
+                                    else -> 0
+                                }
                             }
                             if (delta != 0) {
                                 currentPage += delta
@@ -348,8 +363,9 @@ fun QuickLauncherGridEditor(
                             val lastColStart = (columns - 1).coerceAtLeast(0) * stepX
                             val rightEdgeStart = lastColStart + cellWidthPx - edgeInset
                             return when {
-                                pointerX <= edgeInset -> -1
-                                pointerX >= rightEdgeStart -> 1
+                                // RTL：左边缘是"下一页"，右边缘是"上一页"。
+                                pointerX <= edgeInset -> if (rtl) 1 else -1
+                                pointerX >= rightEdgeStart -> if (rtl) -1 else 1
                                 else -> 0
                             }
                         }
@@ -437,15 +453,23 @@ fun QuickLauncherGridEditor(
                                     } else {
                                         null
                                     },
+                                    mirrorColumns = rtl,
                                 )
                             }
 
-                            if (pageSwipeOffsetPx < 0f && currentPage < pageCount - 1) {
+                            // RTL：下一页从左侧滑入；LTR：从右侧滑入。
+                            val nextNeighborVisible =
+                                if (rtl) pageSwipeOffsetPx > 0f else pageSwipeOffsetPx < 0f
+                            if (nextNeighborVisible && currentPage < pageCount - 1) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .graphicsLayer {
-                                            translationX = pageWidthPx + pageSwipeOffsetPx
+                                            translationX = if (rtl) {
+                                                pageSwipeOffsetPx - pageWidthPx
+                                            } else {
+                                                pageWidthPx + pageSwipeOffsetPx
+                                            }
                                         },
                                 ) {
                                     QuickLauncherPageGrid(
@@ -466,16 +490,23 @@ fun QuickLauncherGridEditor(
                                         showLabels = showLabels,
                                         cellHeightDp = cellHeightDp,
                                         shellCommands = settings.shellCommands,
+                                        mirrorColumns = rtl,
                                     )
                                 }
                             }
 
-                            if (pageSwipeOffsetPx > 0f && currentPage > 0) {
+                            val prevNeighborVisible =
+                                if (rtl) pageSwipeOffsetPx < 0f else pageSwipeOffsetPx > 0f
+                            if (prevNeighborVisible && currentPage > 0) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .graphicsLayer {
-                                            translationX = pageSwipeOffsetPx - pageWidthPx
+                                            translationX = if (rtl) {
+                                                pageWidthPx + pageSwipeOffsetPx
+                                            } else {
+                                                pageSwipeOffsetPx - pageWidthPx
+                                            }
                                         },
                                 ) {
                                     QuickLauncherPageGrid(
@@ -496,6 +527,7 @@ fun QuickLauncherGridEditor(
                                         showLabels = showLabels,
                                         cellHeightDp = cellHeightDp,
                                         shellCommands = settings.shellCommands,
+                                        mirrorColumns = rtl,
                                     )
                                 }
                             }
@@ -530,6 +562,7 @@ fun QuickLauncherGridEditor(
                                                         cellWidthPx = cellWidthPx,
                                                         cellHeightPx = cellHeightPx,
                                                         gapPx = gridGapPx,
+                                                        mirrorColumns = rtl,
                                                     )
                                                     val globalIndex = pageStart + localIndex
                                                     if (globalIndex in itemsState.value.indices) {
@@ -568,6 +601,7 @@ fun QuickLauncherGridEditor(
                                                         cellWidthPx = cellWidthPx,
                                                         cellHeightPx = cellHeightPx,
                                                         gapPx = gridGapPx,
+                                                        mirrorColumns = rtl,
                                                     )
                                                     val slotGlobal = QuickLauncherGridLogic.dragSlotGlobal(
                                                         pageStart = activePageStart,
@@ -649,6 +683,7 @@ fun QuickLauncherGridEditor(
                                     cellWidthPx = cellWidthPx,
                                     density = density,
                                     zIndex = if (dragFromGlobal >= 0) 0.5f else 3f,
+                                    mirrorColumns = rtl,
                                     onRemoveAt = { globalIndex ->
                                         writeLevelItems(
                                             itemsState.value.filterIndexed { i, _ -> i != globalIndex },
@@ -666,7 +701,9 @@ fun QuickLauncherGridEditor(
                                     val floaterX = if (onCurrentPage) {
                                         val localFrom = dragFromGlobal - pageStartIndex
                                         val col = localFrom % columns
-                                        col * stepX + dragOffsetX
+                                        // RTL 下数据列 0 画在最右，浮动格要按视觉列摆。
+                                        val visualCol = if (rtl) columns - 1 - col else col
+                                        visualCol * stepX + dragOffsetX
                                     } else {
                                         pointerX - cellWidthPx / 2f
                                     }

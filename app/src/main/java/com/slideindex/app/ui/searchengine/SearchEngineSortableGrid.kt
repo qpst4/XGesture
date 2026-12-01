@@ -95,6 +95,8 @@ fun SearchEngineSortableGrid(
 
     val columnCount = columns.coerceIn(3, 8)
     val rowCount = rows.coerceIn(1, 4)
+    // 版面固定 LTR（见下方 CompositionLocalProvider），RTL 只镜像阅读顺序与翻页方向。
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val pageSize = QuickLauncherGridLogic.pageSize(columnCount, rowCount)
     val pageCount = QuickLauncherGridLogic.pageCount(engines.size, pageSize)
     val gridHeight = searchGridContentHeight(rowCount, showLabels, columnCount)
@@ -189,10 +191,18 @@ fun SearchEngineSortableGrid(
                 fun finishPageSwipe() {
                     val threshold = pageWidthPx * PAGE_COMMIT_FRACTION
                     val offset = pageSwipeOffsetPx
-                    val delta = when {
-                        offset <= -threshold && currentPage < pageCount - 1 -> 1
-                        offset >= threshold && currentPage > 0 -> -1
-                        else -> 0
+                    val delta = if (isRtl) {
+                        when {
+                            offset >= threshold && currentPage < pageCount - 1 -> 1
+                            offset <= -threshold && currentPage > 0 -> -1
+                            else -> 0
+                        }
+                    } else {
+                        when {
+                            offset <= -threshold && currentPage < pageCount - 1 -> 1
+                            offset >= threshold && currentPage > 0 -> -1
+                            else -> 0
+                        }
                     }
                     if (delta != 0) {
                         currentPage += delta
@@ -205,8 +215,8 @@ fun SearchEngineSortableGrid(
                     val lastColStart = (columnCount - 1).coerceAtLeast(0) * stepX
                     val rightEdgeStart = lastColStart + cellWidthPx - edgeInset
                     return when {
-                        pointerX <= edgeInset -> -1
-                        pointerX >= rightEdgeStart -> 1
+                        pointerX <= edgeInset -> if (isRtl) 1 else -1
+                        pointerX >= rightEdgeStart -> if (isRtl) -1 else 1
                         else -> 0
                     }
                 }
@@ -268,8 +278,7 @@ fun SearchEngineSortableGrid(
                             .fillMaxSize()
                             .graphicsLayer { translationX = pageSwipeOffsetPx },
                     ) {
-                        // 与 QuickLauncherPageGrid 同因：命中按物理 x 从左往右算列号，
-                        // 网格若随 RTL 从右往左排，就会抓到镜像位置的条目。这里固定 LTR。
+                        // 版面固定 LTR 以保证命中可算；RTL 的阅读顺序由 mirrorColumns 镜像。
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             SearchEngineSortableGridPage(
                                 engines = engines,
@@ -283,6 +292,7 @@ fun SearchEngineSortableGrid(
                                 globalIconShape = globalIconShape,
                                 dragFromGlobal = dragFromGlobal,
                                 dragSlotGlobal = dragSlotGlobal,
+                                mirrorColumns = isRtl,
                             )
                         }
                     }
@@ -316,6 +326,7 @@ fun SearchEngineSortableGrid(
                                         cellWidthPx = cellWidthPx,
                                         cellHeightPx = cellHeightPx,
                                         gapPx = gridGapPx,
+                                        mirrorColumns = isRtl,
                                     )
                                     val globalIndex = pageStart + localIndex
                                     if (globalIndex in enginesState.value.indices) {
@@ -346,6 +357,7 @@ fun SearchEngineSortableGrid(
                                         cellWidthPx = cellWidthPx,
                                         cellHeightPx = cellHeightPx,
                                         gapPx = gridGapPx,
+                                        mirrorColumns = isRtl,
                                     )
                                     dragSlotGlobal = QuickLauncherGridLogic.dragSlotGlobal(
                                         pageStart = activePageStart,
@@ -400,7 +412,8 @@ fun SearchEngineSortableGrid(
                         val floaterX = if (onCurrentPage) {
                             val localFrom = dragFromGlobal - pageStartIndex
                             val col = localFrom % columnCount
-                            col * stepX + dragOffsetX
+                            val visualCol = if (isRtl) columnCount - 1 - col else col
+                            visualCol * stepX + dragOffsetX
                         } else {
                             pointerX - cellWidthPx / 2f
                         }
@@ -453,6 +466,7 @@ private fun SearchEngineSortableGridPage(
     globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
     dragFromGlobal: Int,
     dragSlotGlobal: Int,
+    mirrorColumns: Boolean = false,
 ) {
     val displayMapping = remember(engines.size, dragFromGlobal, dragSlotGlobal, pageStart, pageSize) {
         QuickLauncherGridLogic.displayMappingForPage(
@@ -475,10 +489,10 @@ private fun SearchEngineSortableGridPage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (col in 0 until columns) {
-                    val cellIndex = row * columns + col
-                    if (cellIndex >= pageSize) continue
+                    val slot = row * columns + if (mirrorColumns) columns - 1 - col else col
+                    if (slot >= pageSize) continue
                     Box(modifier = Modifier.weight(1f)) {
-                        val originalIndex = displayMapping.getOrNull(cellIndex)
+                        val originalIndex = displayMapping.getOrNull(slot)
                         val engine = originalIndex?.let { engines.getOrNull(it) }
                         if (engine != null) {
                             SearchEngineSortableGridCell(

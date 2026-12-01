@@ -49,7 +49,14 @@ internal fun QuickLauncherPageSwitcher(
     pageCount: Int,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    rtl: Boolean = false,
 ) {
+    // RTL 下"下一页"在左侧：左边的按钮改成 next，可用状态也跟着换，否则会出现
+    // 第 1 页时左箭头亮着却点不动（或反过来）。
+    val startAction = if (rtl) onNext else onPrevious
+    val startEnabled = if (rtl) currentPage < pageCount - 1 else currentPage > 0
+    val endAction = if (rtl) onPrevious else onNext
+    val endEnabled = if (rtl) currentPage > 0 else currentPage < pageCount - 1
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -58,8 +65,8 @@ internal fun QuickLauncherPageSwitcher(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
-            onClick = onPrevious,
-            enabled = currentPage > 0,
+            onClick = startAction,
+            enabled = startEnabled,
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -76,8 +83,8 @@ internal fun QuickLauncherPageSwitcher(
             color = MaterialTheme.colorScheme.onSurface,
         )
         IconButton(
-            onClick = onNext,
-            enabled = currentPage < pageCount - 1,
+            onClick = endAction,
+            enabled = endEnabled,
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -201,6 +208,7 @@ internal fun QuickLauncherDeleteButtonLayer(
     cellWidthPx: Float,
     density: Density,
     zIndex: Float = 3f,
+    mirrorColumns: Boolean = false,
     onRemoveAt: (Int) -> Unit,
 ) {
     val displayMapping = remember(items.size, dragFromGlobal, dragSlotGlobal, pageStartIndex, pageSize) {
@@ -221,11 +229,13 @@ internal fun QuickLauncherDeleteButtonLayer(
             val originalIndex = displayMapping.getOrNull(localIndex) ?: continue
             val col = localIndex % columns
             val row = localIndex / columns
+            // 版面固定 LTR，RTL 时把数据列镜像到物理列上。
+            val visualCol = if (mirrorColumns) columns - 1 - col else col
             Box(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            (col * stepX).roundToInt(),
+                            (visualCol * stepX).roundToInt(),
                             (row * stepY).roundToInt(),
                         )
                     }

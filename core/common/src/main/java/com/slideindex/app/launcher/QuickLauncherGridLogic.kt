@@ -35,6 +35,12 @@ object QuickLauncherGridLogic {
         return dragSlotGlobal.coerceIn(0, itemCount)
     }
 
+    /**
+     * Visual grid slot under the pointer (may exceed [itemCount] - 1 on partial pages).
+     *
+     * @param mirrorColumns RTL 下每行的第 0 列画在最右：物理列号要镜像成数据列号，
+     *        否则按在左侧图标上会命中右边那个（#109）。
+     */
     fun localSlotAt(
         x: Float,
         y: Float,
@@ -44,6 +50,7 @@ object QuickLauncherGridLogic {
         cellWidthPx: Float,
         cellHeightPx: Float,
         gapPx: Float,
+        mirrorColumns: Boolean = false,
     ): Int {
         if (cellWidthPx <= 0f || cellHeightPx <= 0f || columns <= 0 || rows <= 0) return 0
         val stepX = cellWidthPx + gapPx
@@ -64,7 +71,8 @@ object QuickLauncherGridLogic {
                 break
             }
         }
-        return (row * columns + col).coerceIn(0, pageSize - 1)
+        val dataCol = if (mirrorColumns) columns - 1 - col else col
+        return (row * columns + dataCol).coerceIn(0, pageSize - 1)
     }
 
     /**

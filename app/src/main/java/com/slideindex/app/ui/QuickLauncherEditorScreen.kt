@@ -218,9 +218,10 @@ fun QuickLauncherEditorContent(
                             .fillMaxWidth()
                             .widthIn(max = 520.dp),
                     ) {
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                         // 编辑器内部（网格 / 删除角标 / 拖拽浮动格）全部按物理坐标算，
-                        // 与 overlay 面板（Canvas）保持一致；RTL 语言下若让 Compose 镜像排布，
-                        // 命中、角标和浮动格会各跑一套坐标系，出现"抓错图标 / 反向拖动 / 角标错位"。
+                        // 与 overlay 面板（Canvas）保持一致；RTL 的"阅读顺序"通过 mirrorColumns
+                        // 与翻页方向显式镜像，而不是让 Compose 去翻版面。
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             key(uiState.currentPanel.id) {
                                 val dummySettings = AppSettings(
@@ -242,6 +243,7 @@ fun QuickLauncherEditorContent(
                                     onInteractionActiveChange = onInteractionActiveChange,
                                     gridColumnsOverride = uiState.currentPanel.columnsPerPage,
                                     gridRowsOverride = uiState.currentPanel.rowsPerPage,
+                                    rtl = isRtl,
                                 )
                             }
                         }
