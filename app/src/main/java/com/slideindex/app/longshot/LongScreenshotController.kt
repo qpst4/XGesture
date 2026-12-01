@@ -140,17 +140,34 @@ object LongScreenshotController {
             }
             if (LongScreenshotOverlay.isCancelRequested || LongScreenshotOverlay.isFinishRequested) break
 
+            // 手动翻页：在自动流程下一次滑动前插入一屏，截完这一帧再恢复自动。
+            if (command is Command.Swipe) {
+                val manual = LongScreenshotOverlay.consumeManualScroll()
+                if (manual != 0) {
+                    scrolledSinceSwipe = false
+                    val moved = scrollContent(service, up = manual > 0)
+                    delay(FRAME_SETTLE_MS)
+                    if (moved) {
+                        val afterManual = session.onSwipeFinished(scrolled = true)
+                        command = if (afterManual is Command.TakeScreenshot) {
+                            takePage(service, files, session)
+                        } else {
+                            afterManual
+                        }
+                    }
+                    continue
+                }
+            }
+
             when (val cmd = command) {
                 is Command.Finish -> break
                 Command.Swipe -> {
-                    val manual = LongScreenshotOverlay.consumeManualScroll()
                     scrolledSinceSwipe = false
-                    val moved = when (manual) {
-                        -1 -> scrollContent(service, up = false)
-                        else -> scrollContent(service, up = true)
-                    }
+                    val moved = scrollContent(service, up = true)
                     delay(FRAME_SETTLE_MS)
-                    val afterSwipe = session.onSwipeFinished(scrolled = scrolledSinceSwipe)
+                    val afterSwipe = session.onSwipeFinished(
+                        scrolled = moved || scrolledSinceSwipe,
+                    )
                     command = if (afterSwipe is Command.TakeScreenshot) {
                         takePage(service, files, session)
                     } else {

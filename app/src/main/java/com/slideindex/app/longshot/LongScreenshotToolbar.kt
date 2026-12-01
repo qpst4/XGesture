@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -34,17 +36,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
 import com.slideindex.app.overlay.canBlurInOverlay
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
-import com.slideindex.app.ui.gestureActionIcon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 长截图悬浮工具条。
  *
- * 模糊优先，不能跨窗模糊时回落到实色；所有控件保持 44dp 触控区。
+ * 左侧只保留“长截图 / N 帧”两级状态，右侧按组排列手动翻页、暂停、完成和关闭。
  */
 @Composable
 fun LongScreenshotToolbar(
@@ -65,6 +65,7 @@ fun LongScreenshotToolbar(
     val isDark = isSystemInDarkTheme()
     val density = LocalDensity.current
     val cornerPx = with(density) { 28.dp.toPx() }
+    val controlsEnabled = isStarted && !isPaused
 
     Box(
         modifier = Modifier
@@ -87,35 +88,51 @@ fun LongScreenshotToolbar(
         }
         Row(
             modifier = Modifier
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
+                .height(58.dp)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ToolbarStatus(frameCount = frameCount, started = isStarted)
-            Spacer(Modifier.width(4.dp))
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = "长截图",
+                    color = scheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                )
+                if (isStarted) {
+                    Text(
+                        text = "$frameCount 帧",
+                        color = scheme.onSurfaceSecondary,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
             if (isStarted) {
+                ToolbarIconButton(
+                    icon = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = "向上滚动一屏",
+                    enabled = controlsEnabled,
+                    onClick = onScrollUp,
+                )
+                Spacer(Modifier.width(4.dp))
+                ToolbarIconButton(
+                    icon = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = "向下滚动一屏",
+                    enabled = controlsEnabled,
+                    onClick = onScrollDown,
+                )
+                Spacer(Modifier.width(8.dp))
                 ToolbarIconButton(
                     icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                     contentDescription = if (isPaused) "继续" else "暂停",
+                    enabled = isStarted,
                     onClick = onPauseToggle,
                 )
-                ToolbarIconButton(
-                    icon = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = "向上滚动",
-                    onClick = onScrollUp,
-                )
-                ToolbarIconButton(
-                    icon = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = "向下滚动",
-                    onClick = onScrollDown,
-                )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = onFinish,
                     modifier = Modifier.height(40.dp),
                     shape = RoundedCornerShape(20.dp),
-                    contentPadding = ButtonDefaults.ContentPadding,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = scheme.primary,
                         contentColor = scheme.onPrimary,
@@ -130,7 +147,7 @@ fun LongScreenshotToolbar(
                     onClick = onStart,
                     modifier = Modifier.height(40.dp),
                     shape = RoundedCornerShape(20.dp),
-                    contentPadding = ButtonDefaults.ContentPadding,
+                    contentPadding = PaddingValues(horizontal = 18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = scheme.primary,
                         contentColor = scheme.onPrimary,
@@ -139,35 +156,12 @@ fun LongScreenshotToolbar(
                     Text("开始", fontWeight = FontWeight.Medium)
                 }
             }
+            Spacer(Modifier.width(4.dp))
             ToolbarIconButton(
                 icon = Icons.Filled.Close,
                 contentDescription = "取消",
+                enabled = true,
                 onClick = onCancel,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ToolbarStatus(frameCount: Int, started: Boolean) {
-    val scheme = MiuixTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = gestureActionIcon(GestureAction.LongScreenshot),
-            contentDescription = null,
-            tint = scheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        if (started) {
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = frameCount.toString(),
-                color = scheme.onSurface,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(scheme.primary.copy(alpha = 0.12f))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
     }
@@ -177,17 +171,20 @@ private fun ToolbarStatus(frameCount: Int, started: Boolean) {
 private fun ToolbarIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     IconButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.size(44.dp).clip(CircleShape),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp),
+            tint = if (enabled) MiuixTheme.colorScheme.onSurface
+            else MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.45f),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
