@@ -8,12 +8,16 @@ import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.message.SideBubbleFontSize
-import com.slideindex.app.ui.SettingRadioRow
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
-import com.slideindex.app.ui.settings.components.settingsLazyHint
-import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 
+/**
+ * 侧边气泡字号：三档用自定义 [com.slideindex.app.ui.SegmentedControl] 一行呈现。
+ *
+ * 与「取词面板 / 布局与行为」等页同一套分段控件；卡片行自己带标题与说明，
+ * 所以不再额外加小标题 + hint 两行（原来 3 个 radio 行也一并去掉）。
+ */
 fun LazyListScope.sideBubbleFontSizeSection(
     settings: MessageSettings,
     enabled: Boolean,
@@ -21,37 +25,28 @@ fun LazyListScope.sideBubbleFontSizeSection(
     fontSizeHint: String,
     onFontSizeLevelChange: (Int) -> Unit,
 ) {
-    settingsLazySmallTitle(key = "message-side-font-size", title = sectionTitle)
-    settingsLazyHint(
-        key = "message-side-font-size-hint",
-        text = fontSizeHint,
-    )
     groupedCardItems(
         keyPrefix = "message-side-font-size",
-        selectableGroup = true,
         items = listOf(
-            settingsCardScopeItem("font-small") {
-                SettingRadioRow(
-                    title = stringResource(R.string.message_style_side_font_size_small),
-                    selected = settings.sideBubbleFontSizeLevel == SideBubbleFontSize.SMALL,
+            settingsCardScopeItem("font-size") {
+                SettingSegmentedRow(
+                    title = sectionTitle,
+                    subtitle = fontSizeHint,
+                    items = listOf(
+                        SideBubbleFontSize.SMALL,
+                        SideBubbleFontSize.NORMAL,
+                        SideBubbleFontSize.LARGE,
+                    ),
+                    selected = SideBubbleFontSize.coerce(settings.sideBubbleFontSizeLevel),
+                    labelRes = { level ->
+                        when (level) {
+                            SideBubbleFontSize.SMALL -> R.string.message_style_side_font_size_small
+                            SideBubbleFontSize.LARGE -> R.string.message_style_side_font_size_large
+                            else -> R.string.message_style_side_font_size_normal
+                        }
+                    },
+                    onSelect = onFontSizeLevelChange,
                     enabled = enabled,
-                    onClick = { onFontSizeLevelChange(SideBubbleFontSize.SMALL) },
-                )
-            },
-            settingsCardScopeItem("font-normal") {
-                SettingRadioRow(
-                    title = stringResource(R.string.message_style_side_font_size_normal),
-                    selected = settings.sideBubbleFontSizeLevel == SideBubbleFontSize.NORMAL,
-                    enabled = enabled,
-                    onClick = { onFontSizeLevelChange(SideBubbleFontSize.NORMAL) },
-                )
-            },
-            settingsCardScopeItem("font-large") {
-                SettingRadioRow(
-                    title = stringResource(R.string.message_style_side_font_size_large),
-                    selected = settings.sideBubbleFontSizeLevel == SideBubbleFontSize.LARGE,
-                    enabled = enabled,
-                    onClick = { onFontSizeLevelChange(SideBubbleFontSize.LARGE) },
                 )
             },
         ),

@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,8 @@ internal fun <T> SegmentedControl(
     containerColor: Color? = null,
     /** 选中 pill 底色；null 用默认的 surface。 */
     indicatorColor: Color? = null,
+    /** 整组禁用（如消息提醒总开关关闭时）；只挡点击并轻微降透明，不改布局。 */
+    enabled: Boolean = true,
 ) {
     SegmentedControl(
         items = items,
@@ -70,6 +73,7 @@ internal fun <T> SegmentedControl(
         onSelect = onSelect,
         containerColor = containerColor,
         indicatorColor = indicatorColor,
+        enabled = enabled,
     )
 }
 
@@ -86,6 +90,7 @@ internal fun <T> SegmentedControl(
     onSelect: (T) -> Unit,
     containerColor: Color? = null,
     indicatorColor: Color? = null,
+    enabled: Boolean = true,
 ) {
     if (items.isEmpty()) return
 
@@ -100,6 +105,7 @@ internal fun <T> SegmentedControl(
         modifier = Modifier
             .fillMaxWidth()
             .height(42.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .border(
                 width = 0.8.dp,
                 color = containerBorderColor,
@@ -211,6 +217,7 @@ internal fun <T> SegmentedControl(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.5.dp))
                         .clickable(
+                            enabled = enabled,
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
                         ) {

@@ -681,6 +681,7 @@ fun <T> SettingsCardScope.SettingSegmentedRow(
     selected: T,
     labelRes: (T) -> Int,
     onSelect: (T) -> Unit,
+    enabled: Boolean = true,
 ) {
     SettingsCardRow(key = "$title-segmented") { position ->
         Column(
@@ -709,6 +710,7 @@ fun <T> SettingsCardScope.SettingSegmentedRow(
                 onSelect = onSelect,
                 containerColor = MiuixTheme.colorScheme.surface,
                 indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
+                enabled = enabled,
             )
         }
     }
@@ -726,6 +728,7 @@ fun <T> SettingsCardScope.SettingSegmentedRow(
     selected: T,
     labels: List<String>,
     onSelect: (T) -> Unit,
+    enabled: Boolean = true,
 ) {
     SettingsCardRow(key = "$title-segmented") { position ->
         Column(
@@ -754,6 +757,7 @@ fun <T> SettingsCardScope.SettingSegmentedRow(
                 onSelect = onSelect,
                 containerColor = MiuixTheme.colorScheme.surface,
                 indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
+                enabled = enabled,
             )
         }
     }
