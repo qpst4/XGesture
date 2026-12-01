@@ -46,32 +46,6 @@ val SearchPanelEngineDockTopPadding = 10.dp
 val SearchPanelEngineDockBottomPadding = 2.dp
 val SearchPanelPageIndicatorTopPadding = 3.dp
 val SearchPanelPageIndicatorBottomPadding = 3.dp
-private val SearchPanelPageIndicatorBodyHeight = 4.dp
-
-/** 搜索引擎 Dock 内容高度（网格 + 内边距；多页时才含分页指示行）。 */
-fun SearchPanelEngineDockHeight(
-    rows: Int,
-    showLabels: Boolean,
-    columns: Int,
-    engineCount: Int,
-    showPageIndicator: Boolean,
-): Dp {
-    val gridHeight = com.slideindex.app.overlay.pickresult.searchGridContentHeight(
-        rows = rows,
-        showLabels = showLabels,
-        columns = columns,
-    )
-    val pageSize = columns.coerceIn(3, 8) * rows.coerceIn(1, 4)
-    val pageCount = if (engineCount <= 0) 0 else (engineCount + pageSize - 1) / pageSize
-    val indicatorHeight = if (showPageIndicator && pageCount > 1) {
-        SearchPanelPageIndicatorTopPadding +
-            SearchPanelPageIndicatorBodyHeight +
-            SearchPanelPageIndicatorBottomPadding
-    } else {
-        0.dp
-    }
-    return gridHeight + SearchPanelEngineDockTopPadding + SearchPanelEngineDockBottomPadding + indicatorHeight
-}
 
 @Composable
 fun SearchPanelEngineDockCard(

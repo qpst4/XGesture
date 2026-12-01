@@ -74,6 +74,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1559,26 +1560,38 @@ fun SearchPanelScreen(
 
                                     val chromeReserve =
                                         if (barAtBottom) bottomChromeHeight else actionPillsHeight
+                                    // 软边渐隐：只在该侧还有内容没露出时才开，
+                                    // 否则只有 1~2 张卡的短列表会把最后一张淡掉一半。
+                                    val canScrollForward by remember {
+                                        derivedStateOf { candidateListState.canScrollForward }
+                                    }
+                                    val canScrollBackward by remember {
+                                        derivedStateOf { candidateListState.canScrollBackward }
+                                    }
+                                    val edgeFadeDensity = LocalDensity.current
+                                    val topFadePx = with(edgeFadeDensity) {
+                                        if (canScrollBackward) SearchPanelEdgeFadeTop.toPx() else 0f
+                                    }
+                                    val bottomFadePx = with(edgeFadeDensity) {
+                                        if (canScrollForward) SearchPanelEdgeFadeBottom.toPx() else 0f
+                                    }
                                     LazyColumn(
                                         state = candidateListState,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .then(
                                                 if (bottomUpListOrder) {
-                                                    Modifier
-                                                        .wrapContentHeight(Alignment.Bottom)
-                                                        .padding(bottom = chromeReserve)
+                                                    // 只保留"内容整体贴底"，不再用 padding 把可视区抬到
+                                                    // 引擎坞之上：那样切口正好落在坞顶边，是一条硬直线。
+                                                    Modifier.wrapContentHeight(Alignment.Bottom)
                                                 } else {
                                                     Modifier.fillMaxSize()
                                                 },
-                                            ),
+                                            )
+                                            .verticalEdgeFade(topPx = topFadePx, bottomPx = bottomFadePx),
                                         contentPadding = PaddingValues(
-                                            bottom = if (bottomUpListOrder) {
-                                                // 贴底模式下 chrome 已由布局留白让出，这里只留条目间距，避免重复预留。
-                                                SearchPanelCardVerticalSpacing
-                                            } else {
-                                                SearchPanelCardVerticalSpacing + chromeReserve
-                                            },
+                                            // chrome 已改成浮在列表之上，这里只负责让最后一张卡能完整滚出来。
+                                            bottom = SearchPanelCardVerticalSpacing + chromeReserve,
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(SearchPanelCardVerticalSpacing),
                                     ) {
