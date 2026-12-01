@@ -58,6 +58,7 @@ fun ShakeActionSetSettingsScreen(
                             ShakeGestureActionRow(
                                 type = type,
                                 action = actions[type] ?: GestureAction.None,
+                                appSettings = appSettings,
                                 activityShortcuts = appSettings?.activityShortcuts.orEmpty(),
                                 shellCommands = appSettings?.shellCommands.orEmpty(),
                                 onClick = { onOpenActionPick(type) },
@@ -124,6 +125,7 @@ fun ShakeIndependentSensitivityScreen(
 internal fun SettingsCardScope.ShakeGestureActionRow(
     type: ShakeGestureType,
     action: GestureAction,
+    appSettings: AppSettings? = null,
     enabled: Boolean = true,
     activityShortcuts: List<com.slideindex.app.activity.ActivityShortcut> = emptyList(),
     shellCommands: List<com.slideindex.app.shell.ShellCommand> = emptyList(),
@@ -138,7 +140,7 @@ internal fun SettingsCardScope.ShakeGestureActionRow(
             )
         },
         title = shakeGestureLabel(type),
-        subtitle = gestureActionSettingSubtitle(action),
+        subtitle = gestureActionSettingSubtitle(action, appSettings),
         enabled = enabled,
         onClick = onClick,
         trailingContent = {

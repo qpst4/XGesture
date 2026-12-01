@@ -254,7 +254,7 @@ private fun SettingsCardScope.FloatBallGestureActionRow(
 
         title = title,
 
-        subtitle = gestureActionSettingSubtitle(action),
+        subtitle = gestureActionSettingSubtitle(action, settings),
 
         enabled = enabled,
 

@@ -289,6 +289,7 @@ fun ShakeMenuEditScreen(
                     ShakeGestureActionRow(
                         type = type,
                         action = menu.actionFor(type),
+                        appSettings = appSettings,
                         activityShortcuts = appSettings?.activityShortcuts.orEmpty(),
                         shellCommands = appSettings?.shellCommands.orEmpty(),
                         onClick = { onOpenActionPick(type) },

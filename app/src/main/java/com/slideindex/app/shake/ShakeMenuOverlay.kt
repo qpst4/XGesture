@@ -41,6 +41,7 @@ import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.ui.GestureActionTargetIcon
 import com.slideindex.app.ui.compose.LocalAppDependencies
@@ -90,6 +91,7 @@ object ShakeMenuOverlay {
                         }
                         ShakeMenuPanel(
                             menu = menu,
+                            appSettings = appSettings,
                             activityShortcuts = appSettings.activityShortcuts,
                             shellCommands = appSettings.shellCommands,
                         )
@@ -175,6 +177,7 @@ object ShakeMenuOverlay {
     @Composable
     private fun ShakeMenuPanel(
         menu: ShakeMenu,
+        appSettings: AppSettings,
         activityShortcuts: List<ActivityShortcut>,
         shellCommands: List<ShellCommand>,
     ) {
@@ -216,6 +219,7 @@ object ShakeMenuOverlay {
                         MenuDirectionRow(
                             type = type,
                             action = menu.actionFor(type),
+                            appSettings = appSettings,
                             activityShortcuts = activityShortcuts,
                             shellCommands = shellCommands,
                         )
@@ -229,6 +233,7 @@ object ShakeMenuOverlay {
     private fun MenuDirectionRow(
         type: ShakeGestureType,
         action: GestureAction,
+        appSettings: AppSettings,
         activityShortcuts: List<ActivityShortcut>,
         shellCommands: List<ShellCommand>,
     ) {
@@ -264,7 +269,7 @@ object ShakeMenuOverlay {
             )
             Box(modifier = Modifier.weight(1f))
             Text(
-                text = gestureActionSettingSubtitle(action),
+                text = gestureActionSettingSubtitle(action, appSettings),
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 13.sp,
                 color = Color.White.copy(alpha = if (bound) 0.92f else 0.42f),

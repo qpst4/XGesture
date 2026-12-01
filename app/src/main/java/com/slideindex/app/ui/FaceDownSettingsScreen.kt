@@ -92,6 +92,7 @@ fun FaceDownSettingsScreen(
                     settingsCardScopeItem("face-down-action") {
                         FaceDownActionRow(
                             action = faceDownSettings.action,
+                            appSettings = appSettings,
                             enabled = faceDownSettings.enabled,
                             activityShortcuts = appSettings?.activityShortcuts.orEmpty(),
                             shellCommands = appSettings?.shellCommands.orEmpty(),
@@ -197,6 +198,7 @@ fun FaceDownSettingsScreen(
 @Composable
 private fun SettingsCardScope.FaceDownActionRow(
     action: GestureAction,
+    appSettings: com.slideindex.app.settings.AppSettings? = null,
     enabled: Boolean,
     activityShortcuts: List<com.slideindex.app.activity.ActivityShortcut> = emptyList(),
     shellCommands: List<com.slideindex.app.shell.ShellCommand> = emptyList(),
@@ -211,7 +213,7 @@ private fun SettingsCardScope.FaceDownActionRow(
             )
         },
         title = stringResource(R.string.face_down_gestures_action),
-        subtitle = gestureActionSettingSubtitle(action),
+        subtitle = gestureActionSettingSubtitle(action, appSettings),
         enabled = enabled,
         onClick = onClick,
         trailingContent = {

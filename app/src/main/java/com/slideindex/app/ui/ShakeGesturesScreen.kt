@@ -155,6 +155,7 @@ fun ShakeGesturesScreen(
                                 iconTint = shakeGestureIconTint(type),
                                 title = shakeGestureLabel(type),
                                 action = settings.actionFor(type),
+                                appSettings = appSettings,
                                 enabled = true,
                                 activityShortcuts = appSettings?.activityShortcuts.orEmpty(),
                                 shellCommands = appSettings?.shellCommands.orEmpty(),
@@ -442,6 +443,7 @@ private fun SettingsCardScope.ShakeActionRow(
     iconTint: Color,
     title: String,
     action: GestureAction,
+    appSettings: AppSettings? = null,
     enabled: Boolean,
     activityShortcuts: List<com.slideindex.app.activity.ActivityShortcut> = emptyList(),
     shellCommands: List<com.slideindex.app.shell.ShellCommand> = emptyList(),
@@ -452,7 +454,7 @@ private fun SettingsCardScope.ShakeActionRow(
             ColoredSettingIcon(icon = icon, background = iconTint, contentDescription = label)
         },
         title = title,
-        subtitle = gestureActionSettingSubtitle(action),
+        subtitle = gestureActionSettingSubtitle(action, appSettings),
         enabled = enabled,
         onClick = onClick,
         trailingContent = {

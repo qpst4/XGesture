@@ -846,7 +846,10 @@ fun gestureActionLabel(action: GestureAction, settings: AppSettings? = null): St
 }
 
 @Composable
-fun gestureActionSettingSubtitle(action: GestureAction): String {
+fun gestureActionSettingSubtitle(
+    action: GestureAction,
+    settings: AppSettings? = null,
+): String {
     val context = LocalContext.current
     return when (action) {
         is GestureAction.ExecuteShellCommand -> {
@@ -864,13 +867,17 @@ fun gestureActionSettingSubtitle(action: GestureAction): String {
             stringResource(R.string.gesture_action_simulate_key_event_named, name)
         }
         // 快捷轮盘不再暴露"哪个轮盘 / 形态方案"：摘要里只要知道"这个动作是调用轮盘"。
-        // 快速启动器只额外标一句"钉住"（含"仅本应用"），因为那会明显改变呼出后的行为。
+        // 快速启动器要把**面板自定义名**带出来：动作里只存 panelId，名字只能靠 settings 现查，
+        // 所以必须把 settings 透给 gestureActionLabel。钉住只是"额外标一句"，不能像以前那样
+        // 把整句动作名顶掉——否则用户既看不出这是快速启动器，也看不出打开的是哪个面板。
         is GestureAction.QuickLauncher -> {
-            when {
-                !action.pinned -> gestureActionLabel(action)
+            val base = gestureActionLabel(action, settings)
+            val pinLabel = when {
+                !action.pinned -> null
                 action.pinCurrentApp -> stringResource(R.string.quick_launcher_action_pin_subtitle_current_app)
                 else -> stringResource(R.string.quick_launcher_action_pin_subtitle)
             }
+            if (pinLabel == null) base else stringResource(R.string.toggle_mode_label, base, pinLabel)
         }
         else -> gestureActionLabel(action)
     }

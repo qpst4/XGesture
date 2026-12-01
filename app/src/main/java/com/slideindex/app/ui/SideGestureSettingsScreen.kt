@@ -537,7 +537,7 @@ private fun compoundTierSummary(
     trigger: GestureTriggerType,
     handleId: String,
 ): String {
-    val actionText = gestureActionSettingSubtitle(settings.slotAction(slotSide, trigger, handleId))
+    val actionText = gestureActionSettingSubtitle(settings.slotAction(slotSide, trigger, handleId), settings)
     val mode = settings.slotTriggerMode(slotSide, trigger, handleId)
     return if (mode == com.slideindex.app.gesture.GestureTriggerMode.DEFAULT) {
         actionText
@@ -568,6 +568,7 @@ private fun sideGestureSlotCardItems(
                     trigger = trigger,
                     label = label,
                     action = settings.slotAction(slotSide, trigger, handleId),
+                    appSettings = settings,
                     // 单击/双击固定松手触发、不可选，行里就不再挂触发模式标签，避免显示"默认"误导。
                     modeLabel = if (trigger.isTapFixedOnRelease) {
                         null
@@ -637,15 +638,17 @@ private fun SettingsCardScope.GestureSlotRow(
     trigger: GestureTriggerType,
     label: String,
     action: GestureAction,
+    appSettings: AppSettings? = null,
     modeLabel: String?,
     onClick: () -> Unit,
     insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     subtitleOverride: String? = null,
 ) {
+    val baseSubtitle = gestureActionSettingSubtitle(action, appSettings)
     val subtitle = subtitleOverride ?: if (modeLabel == null) {
-        gestureActionSettingSubtitle(action)
+        baseSubtitle
     } else {
-        listOf(gestureActionSettingSubtitle(action), modeLabel).joinToString(" · ")
+        listOf(baseSubtitle, modeLabel).joinToString(" · ")
     }
     SettingNavigationRow(
         icon = { contentDescription ->

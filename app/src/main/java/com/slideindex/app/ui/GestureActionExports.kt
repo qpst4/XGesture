@@ -11,8 +11,8 @@ fun gestureActionLabel(action: GestureAction, settings: AppSettings? = null): St
     com.slideindex.app.ui.gesturepicker.gestureActionLabel(action, settings)
 
 @Composable
-fun gestureActionSettingSubtitle(action: GestureAction): String =
-    com.slideindex.app.ui.gesturepicker.gestureActionSettingSubtitle(action)
+fun gestureActionSettingSubtitle(action: GestureAction, settings: AppSettings? = null): String =
+    com.slideindex.app.ui.gesturepicker.gestureActionSettingSubtitle(action, settings)
 
 @Composable
 fun gestureActionDescription(action: GestureAction): String? =
