@@ -134,6 +134,9 @@ fun ActionDetailScreen(
     var brightnessGamma by remember(context) {
         mutableStateOf(com.slideindex.app.util.BrightnessCurveStore.isGamma(context))
     }
+    var brightnessPanelVisible by remember(context) {
+        mutableStateOf(com.slideindex.app.util.BrightnessAdjustPanelStore.isPanelVisible(context))
+    }
     var remindMinutes by rememberSaveable(action.type) { mutableIntStateOf(5) }
     var pageScroll by remember(context) { mutableStateOf(PageScrollPrefs.read(context)) }
     var screenDrawDefaultTool by remember(context) {
@@ -499,6 +502,23 @@ fun ActionDetailScreen(
                                         com.slideindex.app.util.BrightnessCurveStore.setGamma(
                                             context,
                                             brightnessGamma,
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("brightness-panel-visible") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.brightness_panel_visible_title),
+                                    subtitle = stringResource(R.string.brightness_panel_visible_desc),
+                                    checked = brightnessPanelVisible,
+                                    enabled = true,
+                                    onCheckedChange = {
+                                        brightnessPanelVisible = it
+                                        com.slideindex.app.util.BrightnessAdjustPanelStore.setPanelVisible(
+                                            context,
+                                            it,
                                         )
                                     },
                                 )

@@ -1066,6 +1066,8 @@
     <string name="brightness_curve_linear">خطي (قديم)</string>
     <string name="brightness_curve_gamma">منحنى جاما (إدراكي)</string>
     <string name="brightness_curve_title">استجابة السطوع</string>
+    <string name="brightness_panel_visible_title">إظهار لوحة الضبط</string>
+    <string name="brightness_panel_visible_desc">عند الإيقاف: يستمر السحب في تعديل السطوع دون ظهور اللوحة على الشاشة</string>
     <string name="gesture_action_adjust_brightness_desc">عرض شريط مؤشر السطوع وضبط السطوع عند السحب</string>
     <string name="gesture_action_adjust_brightness_permission">يتطلب إذن الكتابة</string>
     <string name="gesture_action_toggle_auto_brightness">السطوع التلقائي</string>

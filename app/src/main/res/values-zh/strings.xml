@@ -1119,6 +1119,8 @@
     <string name="brightness_curve_linear">线性（旧手感）</string>
     <string name="brightness_curve_gamma">伽马曲线（更符合感知）</string>
     <string name="brightness_curve_title">亮度响应曲线</string>
+    <string name="brightness_panel_visible_title">显示调节面板</string>
+    <string name="brightness_panel_visible_desc">关闭后滑动仍会调节亮度，只是不显示屏幕上的调节面板</string>
     <string name="gesture_action_adjust_brightness_desc">滑动时显示亮度指示条并调节亮度</string>
     <string name="gesture_action_adjust_brightness_permission">需要写入权限</string>
     <string name="gesture_action_toggle_auto_brightness">自动亮度</string>

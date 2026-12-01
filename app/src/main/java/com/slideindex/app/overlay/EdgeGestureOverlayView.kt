@@ -715,6 +715,12 @@ class EdgeGestureOverlayView(
         anchorRawY: Float,
         @Suppress("UNUSED_PARAMETER") deferWindowLayout: Boolean = false
     ) {
+        // 亮度面板可以被用户关掉：滑动手势照常写亮度，只是不建面板、不抬触摸要求。
+        if (mode == ContinuousAdjustController.Mode.BRIGHTNESS &&
+            !com.slideindex.app.util.BrightnessAdjustPanelStore.isPanelVisible(context)
+        ) {
+            return
+        }
         onAdjustPanelLayoutCallback(anchorRawY)
         adjustPanelController.showAdjustPanel(mode.toPanelMode(), fraction, anchorRawY)
     }

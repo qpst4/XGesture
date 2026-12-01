@@ -393,6 +393,12 @@ internal class EdgeGestureSessionCoordinator(
         anchorRawY: Float,
         deferWindowLayout: Boolean
     ) {
+        // 与 EdgeGestureOverlayView.showAdjustPanel 同一口径：亮度面板可关，亮度照写。
+        if (mode == ContinuousAdjustController.Mode.BRIGHTNESS &&
+            !com.slideindex.app.util.BrightnessAdjustPanelStore.isPanelVisible(view.context)
+        ) {
+            return
+        }
         onAdjustPanelLayoutCallback(anchorRawY)
         adjustPanelController.showAdjustPanel(mode.toPanelMode(), fraction, anchorRawY)
     }

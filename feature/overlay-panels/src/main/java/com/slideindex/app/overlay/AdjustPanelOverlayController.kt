@@ -50,6 +50,9 @@ class AdjustPanelOverlayController(
         fun notifyOverlayLayoutIfNeeded()
         fun notifyPresentationTouchRequirementChanged()
         fun overlayView(): android.view.View? = null
+
+        /** 亮度调节是否允许出面板/指示条。音量恒为 true，不受影响。 */
+        fun isBrightnessPanelVisible(): Boolean = true
     }
 
     data class AdjustIndicatorVisual(
@@ -153,14 +156,38 @@ class AdjustPanelOverlayController(
         anchorRawY: Float,
         forceFullScreenAnchor: Boolean = false,
         mode: com.slideindex.app.overlay.panels.PanelAdjustMode? = null
-    ): AdjustLevelIndicator.Layout? =
-        renderer.updateAdjustIndicatorLayout(anchorRawY, forceFullScreenAnchor, mode)
+    ): AdjustLevelIndicator.Layout? {
+        if (isBrightnessIndicatorHidden(mode)) return null
+        return renderer.updateAdjustIndicatorLayout(anchorRawY, forceFullScreenAnchor, mode)
+    }
+
+    /**
+     * 亮度「持续手势」路径不经过 [showAdjustPanel]，而是由
+     * `syncAdjustIndicatorAnimation()` 依据 [Host.isAdjustMode] 起指示条，
+     * 所以开关必须在绘制/动画这一层判断，而不是只拦面板入口。
+     */
+    private fun isBrightnessIndicatorHidden(
+        mode: com.slideindex.app.overlay.panels.PanelAdjustMode? = null
+    ): Boolean {
+        val effective = mode
+            ?: adjustPanelState?.mode
+            ?: host.currentAdjustMode()
+            ?: return false
+        return effective == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS &&
+            !host.isBrightnessPanelVisible()
+    }
 
     fun showAdjustPanel(
         mode: com.slideindex.app.overlay.panels.PanelAdjustMode,
         fraction: Float,
         anchorRawY: Float
     ) {
+        if (mode == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS &&
+            !host.isBrightnessPanelVisible()
+        ) {
+            // 用户关掉了亮度面板：手势照常写亮度，但不建面板、不出指示条。
+            return
+        }
         if (mode == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS) {
             host.actionHost().clearBrightnessPreview()
             suppressBrightnessLevelSync(BRIGHTNESS_LEVEL_SYNC_SUPPRESS_MS)
@@ -244,9 +271,29 @@ class AdjustPanelOverlayController(
         }
     }
 
-    fun drawVisibleIndicator(canvas: Canvas) = renderer.drawVisibleIndicator(canvas)
+    fun drawVisibleIndicator(canvas: Canvas) {
+        if (isBrightnessIndicatorHidden()) return
+        renderer.drawVisibleIndicator(canvas)
+    }
 
     fun syncAdjustIndicatorAnimation() {
+        if (isBrightnessIndicatorHidden()) {
+            // 持续手势会经由 isAdjustMode() 起指示条动画，这条路径与面板无关，必须单独掐掉。
+            if (adjustIndicatorAnimator != null ||
+                adjustIndicatorProgress > 0f ||
+                adjustIndicatorHoldVisual != null
+            ) {
+                adjustIndicatorAnimator?.cancel()
+                adjustIndicatorAnimator = null
+                adjustIndicatorProgress = 0f
+                adjustIndicatorHoldVisual = null
+                adjustIndicatorLayout = null
+                renderer.clearAdjustIndicatorExitState()
+                host.invalidate()
+            }
+            wasAdjustMode = host.isAdjustMode()
+            return
+        }
         val active = host.isAdjustMode() || adjustPanelState != null
         if (active == wasAdjustMode) return
         wasAdjustMode = active

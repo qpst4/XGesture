@@ -2560,6 +2560,8 @@
     <string name="brightness_curve_linear">Lineal (heredada)</string>
     <string name="brightness_curve_gamma">Curva gamma (perceptiva)</string>
     <string name="brightness_curve_title">Respuesta de brillo</string>
+    <string name="brightness_panel_visible_title">Mostrar panel de ajuste</string>
+    <string name="brightness_panel_visible_desc">Desactivado: el gesto sigue ajustando el brillo, sin mostrar el panel en pantalla</string>
     <string name="gesture_action_adjust_brightness_desc">Mostrar una barra de brillo y ajustar mientras gira</string>
     <string name="gesture_action_adjust_brightness_permission">Necesidades de escribir permiso de configuración</string>
     <string name="gesture_action_toggle_auto_brightness">Luminosidad automática</string>

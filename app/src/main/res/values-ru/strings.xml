@@ -2634,6 +2634,8 @@
     <string name="brightness_curve_linear">Линейная (как раньше)</string>
     <string name="brightness_curve_gamma">Гамма-кривая (по восприятию)</string>
     <string name="brightness_curve_title">Отклик яркости</string>
+    <string name="brightness_panel_visible_title">Показывать панель регулировки</string>
+    <string name="brightness_panel_visible_desc">Выкл.: свайп по-прежнему меняет яркость, но без панели на экране</string>
     <string name="gesture_action_adjust_brightness_desc">Показать ползунок яркости и регулировать свайпом</string>
     <string name="gesture_action_adjust_brightness_permission">Нужно разрешение на изменение настроек</string>
     <string name="gesture_action_toggle_auto_brightness">Автоматическая яркость</string>

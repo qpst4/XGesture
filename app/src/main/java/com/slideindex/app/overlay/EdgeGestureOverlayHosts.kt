@@ -76,6 +76,8 @@ internal class EdgeGestureOverlayHosts(
     override fun actionHost(): com.slideindex.app.overlay.panels.PanelActionHost =
         com.slideindex.app.overlay.AdjustActionHostAdapter(actionExecutor)
     override fun isAdjustMode(): Boolean = gestureSession.isAdjustMode()
+    override fun isBrightnessPanelVisible(): Boolean =
+        com.slideindex.app.util.BrightnessAdjustPanelStore.isPanelVisible(context)
     override fun currentAdjustMode(): com.slideindex.app.overlay.panels.PanelAdjustMode? =
         gestureSession.adjustModeOrNull()?.toPanelMode()
     override fun adjustAnchorRawY(): Float? = gestureSession.adjustAnchorRawY()

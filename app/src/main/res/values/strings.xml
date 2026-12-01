@@ -2703,6 +2703,8 @@
     <string name="brightness_curve_linear">Linear (legacy)</string>
     <string name="brightness_curve_gamma">Gamma curve (perceptual)</string>
     <string name="brightness_curve_title">Brightness response</string>
+    <string name="brightness_panel_visible_title">Show adjust panel</string>
+    <string name="brightness_panel_visible_desc">Off: swiping still adjusts brightness, without the on-screen panel</string>
     <string name="gesture_action_adjust_brightness_desc">Show a brightness bar and adjust while swiping</string>
     <string name="gesture_action_adjust_brightness_permission">Needs write settings permission</string>
     <string name="gesture_action_toggle_auto_brightness">Auto brightness</string>
