@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.slideindex.app.R
-import com.slideindex.app.overlay.MessageGlassMaterial
 import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import kotlin.math.abs
@@ -88,7 +87,6 @@ class ClipboardOverlayView @JvmOverloads constructor(
     private lateinit var glassPreviewBackdrop: ClipboardGlassLayer
     private lateinit var glassActionsBackdrop: ClipboardGlassLayer
     private var glassEnabled = false
-    private var glassIsDark = false
     private var appliedScheme: ColorScheme? = null
     private var minimized = false
     private var clipboardCallbacks: ClipboardOverlayCallbacks? = null
@@ -281,7 +279,6 @@ class ClipboardOverlayView @JvmOverloads constructor(
      */
     fun applyGlassStyle(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         glassEnabled = enabled
-        glassIsDark = isDark
         setGlassBackdropsVisible(enabled && !minimized)
         applySurfaceStyles(enabled)
         if (!enabled) return
@@ -317,8 +314,9 @@ class ClipboardOverlayView @JvmOverloads constructor(
     /**
      * 玻璃 / 实色两套子元素表面。
      *
-     * 玻璃模式下预览块只留一层很淡的贴片（保住"缩略图"的可辨识度），操作条与描边全部让位给玻璃；
-     * 文字换成不透明的 onSurface，避免 theme 那套 onSecondaryContainer 在模糊底上发灰。
+     * **被复制的内容永远不透明置顶**：预览块与它的描边保持原样，玻璃只当背板；
+     * 只把操作条那层实色底让出来（否则会盖住玻璃胶囊）。
+     * 早期把预览块做成 26% 半透明，玻璃胶囊从下面透出来，看起来就是"复制的内容被压在玻璃下面"。
      */
     private fun applySurfaceStyles(glass: Boolean) {
         val scheme = appliedScheme
@@ -333,17 +331,15 @@ class ClipboardOverlayView @JvmOverloads constructor(
             }
             return
         }
-        textPreview.background?.mutate()?.alpha = GLASS_TILE_ALPHA
-        hiddenPreview.background?.mutate()?.alpha = GLASS_TILE_ALPHA
-        previewBorder.background?.mutate()?.alpha = 0
+        // 内容块保持不透明：它是"被复制的内容"，必须浮在玻璃之上。
+        textPreview.background?.mutate()?.alpha = 255
+        hiddenPreview.background?.mutate()?.alpha = 255
+        previewBorder.background?.mutate()?.alpha = 255
+        // 操作条的实色底让位给玻璃胶囊。
         actionContainerBackground.background?.mutate()?.alpha = 0
-        // 玻璃态文字用不透明色：material 那套是按不透明面板调的，在模糊底上会发灰。
-        val glassColors = MessageGlassMaterial.textColors(glassIsDark)
-        val primary = glassColors.primary
-        textPreview.setTextColor(primary)
-        hiddenPreview.setTextColor(primary)
-        appliedScheme?.let {
-            indicationText.setTextColor(it.inverseOnSurface.toArgb())
+        scheme?.let {
+            textPreview.setTextColor(it.onSecondaryContainer.toArgb())
+            hiddenPreview.setTextColor(it.onSecondaryContainer.toArgb())
         }
     }
 
@@ -672,9 +668,6 @@ class ClipboardOverlayView @JvmOverloads constructor(
 
     companion object {
         private const val FONT_SEARCH_STEP_PX = 4
-
-        /** 毛玻璃样式下预览块那层"贴片"的不透明度：既要保住缩略图可辨识度，又要让模糊透出来。 */
-        private const val GLASS_TILE_ALPHA = 0x4D
 
         private fun updateTextSize(text: CharSequence, textView: TextView) {
             val paint = Paint(textView.paint)

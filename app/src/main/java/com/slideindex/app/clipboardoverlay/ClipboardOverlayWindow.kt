@@ -167,6 +167,8 @@ object ClipboardOverlayWindow {
         // 看起来就是"从左上角移出到位"。离线 measure + layout 之后子 View 坐标也可用，
         // 贴边补偿（visualContentInsets）同样能算准。
         currentSettings = settings
+        mirrored = anchorIsRightAnchored(view)
+        if (mirrored) view.setMirrored(true)
         runCatching {
             val measureSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             view.measure(measureSpec, measureSpec)
@@ -194,7 +196,6 @@ object ClipboardOverlayWindow {
         layoutParams = params
         settingsRepository = repository
         currentSettings = settings
-        mirrored = false
         draggingWindow = false
         positionPinned = false
         // 入场动画（以及内容渲染）必须等定位落地之后再开始，否则会先在左上角淡入再被挪走。
@@ -250,12 +251,13 @@ object ClipboardOverlayWindow {
         val wm = windowManager ?: return
         if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return
         val position = computeAnchorPosition(view.width, view.height, view) ?: return
+        // 镜像必须独立于"位置是否变化"：定位在 addView 前就完成了，这里坐标通常已经相等，
+        // 若把镜像挂在位置更新后面，就永远不会执行（表现为"记住了右边、组件却还是从左往右"）。
+        applyMirrorState(anchorIsRightAnchored(view))
         if (position[0] == params.x && position[1] == params.y) return
         params.x = position[0]
         params.y = position[1]
         runCatching { wm.updateViewLayout(view, params) }
-        // 位置里已经带了"锚在哪一边"：负值 = 右锚定 = 内容镜像，不必再猜。
-        applyMirrorState(anchorIsRightAnchored(view))
     }
 
     /**

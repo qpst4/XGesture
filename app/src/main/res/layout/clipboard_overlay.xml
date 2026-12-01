@@ -27,10 +27,10 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/actions_container_background"
-        app:layout_constraintEnd_toEndOf="@id/actions_container_background"
-        app:layout_constraintStart_toStartOf="@id/actions_container_background"
-        app:layout_constraintTop_toTopOf="@id/actions_container_background" />
+        app:layout_constraintBottom_toBottomOf="@id/actions_container"
+        app:layout_constraintEnd_toEndOf="@id/actions_container"
+        app:layout_constraintStart_toStartOf="@id/actions_container"
+        app:layout_constraintTop_toTopOf="@id/actions_container" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/min_edge_guideline"
