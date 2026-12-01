@@ -25,9 +25,8 @@ internal class GestureSessionCallbackBridge : GestureSession.Callbacks {
     override fun onShowHoneycombLauncher(
         continuousPick: Boolean,
         rawX: Float,
-        rawY: Float,
-        forceBrowseMode: Boolean
-    ): Boolean = delegate.onShowHoneycombLauncher(continuousPick, rawX, rawY, forceBrowseMode)
+        rawY: Float
+    ): Boolean = delegate.onShowHoneycombLauncher(continuousPick, rawX, rawY)
     override fun onHoneycombLauncherPointerMove(rawX: Float, rawY: Float) =
         delegate.onHoneycombLauncherPointerMove(rawX, rawY)
     override fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float) =
@@ -233,8 +232,7 @@ internal class EdgeGestureSessionCoordinator(
     override fun onShowHoneycombLauncher(
         continuousPick: Boolean,
         rawX: Float,
-        rawY: Float,
-        forceBrowseMode: Boolean
+        rawY: Float
     ): Boolean {
         val settings = settingsProvider()
         return HoneycombAppPickerOverlayWindow.show(
@@ -243,7 +241,6 @@ internal class EdgeGestureSessionCoordinator(
             anchorRawX = rawX,
             anchorRawY = rawY,
             externalTracking = continuousPick,
-            forceBrowseMode = forceBrowseMode,
             onLaunch = { item, longPressArmed ->
                 actionExecutor.launchQuickItem(
                     item,
@@ -260,12 +257,7 @@ internal class EdgeGestureSessionCoordinator(
     }
 
     override fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float) {
-        HoneycombAppPickerOverlayWindow.confirmSelection(
-            rawX = rawX,
-            rawY = rawY,
-            actionExecutor = actionExecutor,
-            settings = settingsProvider()
-        )
+        HoneycombAppPickerOverlayWindow.confirmSelection(rawX = rawX, rawY = rawY)
         gestureSession.clearHoneycombContinuousPick()
     }
 

@@ -3004,16 +3004,11 @@
     <string name="fv_ring_launcher_accessibility_required">Servicio de accesibilidades necesario para lanzar la superposición del anillo</string>
     <string name="honeycomb_display_settings_title">Pantalla Honeycomb &amp;amp; movimiento</string>
     <string name="honeycomb_display_settings_entry">Mostrar movimiento</string>
-    <string name="honeycomb_display_settings_entry_desc">Modo, posición, diseño, fondo y animación</string>
-    <string name="honeycomb_display_section_mode">Interacción</string>
+    <string name="honeycomb_display_settings_entry_desc">Posición, diseño, fondo y animación</string>
     <string name="honeycomb_display_section_position">Posición</string>
     <string name="honeycomb_display_section_layout">A ti</string>
     <string name="honeycomb_display_section_background">Antecedentes</string>
     <string name="honeycomb_display_section_animation">Animación</string>
-    <string name="honeycomb_mode_hold">Sostener para seleccionar</string>
-    <string name="honeycomb_mode_hold_desc">Desliza para resaltar y suelta para abrir</string>
-    <string name="honeycomb_mode_browse">Modo de navegación</string>
-    <string name="honeycomb_mode_browse_desc">Pan y zoom el disco, toque un icono para lanzar</string>
     <string name="honeycomb_empty_tap_close">Cerrar en el grifo vacío</string>
     <string name="honeycomb_empty_tap_close_desc">Examinar el modo sólo</string>
     <string name="honeycomb_show_selected_name">Mostrar nombre seleccionado</string>

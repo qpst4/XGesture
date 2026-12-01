@@ -777,8 +777,6 @@ internal object SettingsSearchIndex {
             row(R.string.honeycomb_show_selected_name)
             row(R.string.honeycomb_follow_finger)
             row(R.string.quick_launcher_icon_shape_section)
-            row(R.string.honeycomb_mode_hold)
-            row(R.string.honeycomb_mode_browse)
             row(R.string.honeycomb_selected_hint_icon_size)
             row(R.string.honeycomb_fixed_x)
             row(R.string.honeycomb_fixed_y)

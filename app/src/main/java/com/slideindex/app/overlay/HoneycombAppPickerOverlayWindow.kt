@@ -14,10 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.slideindex.app.di.OverlayDependencyAccess
-import com.slideindex.app.gesture.ActionExecutor
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.settings.HoneycombDisplaySettings
 import com.slideindex.app.settings.resolveHoneycombLongPressArmed
 import com.slideindex.app.util.PermissionHelper
 
@@ -29,10 +27,8 @@ object HoneycombAppPickerOverlayWindow {
     private var controller: HoneycombOverlayController? = null
     private var appContext: Context? = null
     private val screenOffDismissReceiver = ScreenOffDismissReceiver { dismiss() }
-    private var externalTracking = false
     /** Browse mode stays open after the edge gesture session ends. */
     private var persistAfterSessionEnd = false
-    private var forceBrowseMode = false
 
     val isShowing: Boolean get() = controller?.isVisible == true
 
@@ -42,7 +38,6 @@ object HoneycombAppPickerOverlayWindow {
         anchorRawX: Float,
         anchorRawY: Float,
         externalTracking: Boolean,
-        forceBrowseMode: Boolean = false,
         onLaunch: (QuickLauncherItem, Boolean) -> Unit
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -55,7 +50,6 @@ object HoneycombAppPickerOverlayWindow {
                     anchorRawX,
                     anchorRawY,
                     externalTracking,
-                    forceBrowseMode,
                     onLaunch
                 )
                 latch.countDown()
@@ -97,9 +91,13 @@ object HoneycombAppPickerOverlayWindow {
         }
 
         val displayConfig = HoneycombDisplayConfig.from(settings)
-        val browseMode = forceBrowseMode ||
-            displayConfig.honeycombMode == HoneycombDisplayConfig.MODE_BROWSE
-        val effectiveConfig = if (forceBrowseMode) {
+        // 按住滑选的前提是「调用方之后会持续喂手指坐标」：目前只有触钮持续触发（槽位直接绑
+        // 蜂窝）和悬浮球长按会这么做。没有人喂坐标的入口——快速启动器条目、圆环/轮盘槽位、
+        // 悬浮球单击、宏等——若仍按按住滑选打开，overlay 会等一个永远不会到来的 MOVE：
+        // 表现为冻住不跟手，或被边缘自走逻辑带着乱飘；桥接会话结束还会把它顺手收掉。
+        // 因此模式在这里按「有没有流」派生，不再读用户设置（设置页的两种模式已删除）。
+        val browseMode = !externalTracking
+        val effectiveConfig = if (browseMode) {
             displayConfig.copy(honeycombMode = HoneycombDisplayConfig.MODE_BROWSE)
         } else {
             displayConfig
@@ -114,8 +112,6 @@ object HoneycombAppPickerOverlayWindow {
         val overlayController = controller ?: HoneycombOverlayController(hostContext, mainHandler).also {
             controller = it
         }
-        this.externalTracking = externalTracking
-        this.forceBrowseMode = forceBrowseMode
         persistAfterSessionEnd = browseMode || externalTracking
 
         val launchCallback = onLaunch
@@ -132,7 +128,6 @@ object HoneycombAppPickerOverlayWindow {
             anchorRawX,
             anchorRawY,
             effectiveConfig,
-            externalTracking,
             object : HoneycombOverlayController.Listener {
                 override fun onLaunch(target: HoneycombRuntimeTarget, selectionPressDurationMs: Long) {
                     val longPressArmed = resolveLaunchLongPressArmed(
@@ -183,25 +178,14 @@ object HoneycombAppPickerOverlayWindow {
         controller?.externalMove(rawX, rawY)
     }
 
-    fun confirmSelection(
-        rawX: Float,
-        rawY: Float,
-        actionExecutor: ActionExecutor,
-        settings: AppSettings
-    ) {
+    /** 持续触发 / 悬浮球长按松手：把最后坐标交给 overlay，由它决定启动还是收起。 */
+    fun confirmSelection(rawX: Float, rawY: Float) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { confirmSelection(rawX, rawY, actionExecutor, settings) }
+            mainHandler.post { confirmSelection(rawX, rawY) }
             return
         }
-        val browseMode = forceBrowseMode ||
-            settings.honeycombDisplay.mode == HoneycombDisplaySettings.MODE_BROWSE
         updatePointer(rawX, rawY)
         controller?.externalUp(rawX, rawY, false)
-        if (browseMode && externalTracking) {
-            externalTracking = false
-            persistAfterSessionEnd = true
-            controller?.enableDirectTouch()
-        }
     }
 
     /** Called when the edge gesture session ends; browse-mode overlays may stay open. */
@@ -227,9 +211,7 @@ object HoneycombAppPickerOverlayWindow {
     private fun releaseOverlayState() {
         controller = null
         appContext = null
-        externalTracking = false
         persistAfterSessionEnd = false
-        forceBrowseMode = false
         BlurredWallpaperCache.clear()
     }
 

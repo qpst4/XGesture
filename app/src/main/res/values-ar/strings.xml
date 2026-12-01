@@ -1821,16 +1821,11 @@
     <string name="fv_ring_launcher_accessibility_required">يلزم تفعيل خدمة إمكانية الوصول لتشغيل الحلقة</string>
     <string name="honeycomb_display_settings_title">عرض وحركة خلية النحل</string>
     <string name="honeycomb_display_settings_entry">العرض والحركة</string>
-    <string name="honeycomb_display_settings_entry_desc">طريقة التشغيل، الموضع، التخطيط، الخلفية، والرسوم المتحركة</string>
-    <string name="honeycomb_display_section_mode">طريقة التشغيل</string>
+    <string name="honeycomb_display_settings_entry_desc">الموضع، التخطيط، الخلفية، والرسوم المتحركة</string>
     <string name="honeycomb_display_section_position">الموضع</string>
     <string name="honeycomb_display_section_layout">التخطيط</string>
     <string name="honeycomb_display_section_background">الخلفية</string>
     <string name="honeycomb_display_section_animation">الحركة</string>
-    <string name="honeycomb_mode_hold">الضغط والسحب للاختيار</string>
-    <string name="honeycomb_mode_hold_desc">اسحب لاختيار الأيقونة، شغل فوراً عند الإفلات</string>
-    <string name="honeycomb_mode_browse">وضع التصفح</string>
-    <string name="honeycomb_mode_browse_desc">اسحب، كبر/صغر القرص، انقر على الأيقونة للتشغيل</string>
     <string name="honeycomb_empty_tap_close">النقر على مساحة فارغة للإغلاق</string>
     <string name="honeycomb_empty_tap_close_desc">فعال فقط في وضع التصفح</string>
     <string name="honeycomb_show_selected_name">عرض اسم المحدد</string>

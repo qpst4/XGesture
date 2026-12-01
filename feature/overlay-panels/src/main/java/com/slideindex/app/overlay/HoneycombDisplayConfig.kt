@@ -18,7 +18,7 @@ data class HoneycombDisplayConfig(
     val hapticEnabled: Boolean = true,
     val forceCircularIcons: Boolean = true,
     val iconShape: com.slideindex.app.overlay.layout.FvIconShape = com.slideindex.app.overlay.layout.FvIconShape.SQUIRCLE,
-    val honeycombMode: Int = HoneycombDisplaySettings.MODE_HOLD,
+    val honeycombMode: Int = MODE_HOLD,
     val honeycombIconSizeDp: Int = HoneycombDisplaySettings.DEFAULT_ICON_SIZE_DP,
     val honeycombSpacingDp: Int = HoneycombDisplaySettings.DEFAULT_SPACING_DP,
     val honeycombAnimationSpeed: Int = HoneycombDisplaySettings.DEFAULT_ANIMATION_SPEED,
@@ -40,8 +40,12 @@ data class HoneycombDisplayConfig(
     val launchLongPressTrackingEnabled: Boolean = false
 ) {
     companion object {
-        const val MODE_BROWSE = HoneycombDisplaySettings.MODE_BROWSE
-        const val MODE_HOLD = HoneycombDisplaySettings.MODE_HOLD
+        /**
+         * 运行时交互模式：不再来自用户设置，由 `HoneycombAppPickerOverlayWindow.show()`
+         * 按「调用方会不会持续喂手指坐标」派生（有流=按住滑选，没流=浏览模式）。
+         */
+        const val MODE_BROWSE = 0
+        const val MODE_HOLD = 1
         const val BACKGROUND_BLUR = HoneycombDisplaySettings.BACKGROUND_BLUR
         const val BACKGROUND_BLACK = HoneycombDisplaySettings.BACKGROUND_BLACK
         const val BACKGROUND_WALLPAPER_BLUR = HoneycombDisplaySettings.BACKGROUND_WALLPAPER_BLUR
@@ -57,7 +61,6 @@ data class HoneycombDisplayConfig(
                 hapticEnabled = settings.hapticEnabled,
                 forceCircularIcons = resolvedShape == com.slideindex.app.overlay.layout.FvIconShape.CIRCLE,
                 iconShape = resolvedShape,
-                honeycombMode = display.mode,
                 honeycombIconSizeDp = display.iconSizeDp,
                 honeycombSpacingDp = display.spacingDp,
                 honeycombAnimationSpeed = display.animationSpeed,

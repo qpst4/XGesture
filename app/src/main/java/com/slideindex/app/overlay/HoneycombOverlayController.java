@@ -28,7 +28,6 @@ public final class HoneycombOverlayController {
     private final WindowManager windowManager;
     private final Object moveLock = new Object();
     private HoneycombOverlayView view;
-    private WindowManager.LayoutParams layoutParams;
     private boolean attached;
     private int windowTop;
     private HoneycombOverlayView pendingMoveView;
@@ -61,7 +60,7 @@ public final class HoneycombOverlayController {
 
     public boolean show(List<HoneycombRuntimeTarget> targets, HoneycombCorner corner,
                  float anchorX, float anchorY, HoneycombDisplayConfig config,
-                 boolean externalTracking, Listener listener) {
+                 Listener listener) {
         removeNow();
         if (windowManager == null || targets.isEmpty()) return false;
 
@@ -117,7 +116,6 @@ public final class HoneycombOverlayController {
         try {
             windowManager.addView(next, params);
             view = next;
-            layoutParams = params;
             attached = true;
             next.post(() -> {
                 try {
@@ -190,24 +188,6 @@ public final class HoneycombOverlayController {
         runOnViewThread(current, () -> current.setInteractionPaused(paused));
     }
 
-    /** Switch from edge-handoff (NOT_TOUCHABLE) to direct tap/pan on the overlay. */
-    public void enableDirectTouch() {
-        HoneycombOverlayView current = view;
-        WindowManager.LayoutParams params = layoutParams;
-        if (!attached || current == null || params == null || windowManager == null) return;
-        params.flags = params.flags & ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        params.flags = params.flags & ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-        params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-        runOnViewThread(current, () -> {
-            try {
-                windowManager.updateViewLayout(current, params);
-                current.requestFocus();
-            } catch (Throwable error) {
-                android.util.Log.e(TAG, "Cannot enable honeycomb direct touch", error);
-            }
-        });
-    }
-
     public void dismiss() {
         HoneycombOverlayView current = view;
         runOnViewThread(current, current::playDismissal);
@@ -222,7 +202,6 @@ public final class HoneycombOverlayController {
             return;
         }
         attached = false;
-        layoutParams = null;
         windowTop = 0;
         mainHandler.removeCallbacksAndMessages(current);
         Runnable removal = () -> {

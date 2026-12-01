@@ -1901,16 +1901,11 @@
     <string name="fv_ring_launcher_accessibility_required">需要开启无障碍服务才能调起圆环悬浮窗</string>
     <string name="honeycomb_display_settings_title">蜂窝显示与动效</string>
     <string name="honeycomb_display_settings_entry">显示与动效</string>
-    <string name="honeycomb_display_settings_entry_desc">操作方式、位置、布局、背景与动画</string>
-    <string name="honeycomb_display_section_mode">操作方式</string>
+    <string name="honeycomb_display_settings_entry_desc">位置、布局、背景与动画</string>
     <string name="honeycomb_display_section_position">位置</string>
     <string name="honeycomb_display_section_layout">布局</string>
     <string name="honeycomb_display_section_background">背景</string>
     <string name="honeycomb_display_section_animation">动效</string>
-    <string name="honeycomb_mode_hold">按住滑选</string>
-    <string name="honeycomb_mode_hold_desc">滑动选择图标，松手立即启动</string>
-    <string name="honeycomb_mode_browse">浏览模式</string>
-    <string name="honeycomb_mode_browse_desc">拖动、缩放圆盘，点击图标启动</string>
     <string name="honeycomb_empty_tap_close">点击空白关闭</string>
     <string name="honeycomb_empty_tap_close_desc">仅浏览模式生效</string>
     <string name="honeycomb_show_selected_name">显示选中名称</string>

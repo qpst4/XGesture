@@ -31,8 +31,7 @@ class GestureSession(
         fun onShowHoneycombLauncher(
             continuousPick: Boolean,
             rawX: Float,
-            rawY: Float,
-            forceBrowseMode: Boolean = false
+            rawY: Float
         ): Boolean
         fun onHoneycombLauncherPointerMove(rawX: Float, rawY: Float)
         fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float)

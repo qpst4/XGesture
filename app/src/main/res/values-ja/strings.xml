@@ -1832,16 +1832,11 @@
     <string name="fv_ring_launcher_accessibility_required">リングランチャーを起動するにはアクセシビリティサービスが必要です</string>
     <string name="honeycomb_display_settings_title">ハニカム表示とモーション</string>
     <string name="honeycomb_display_settings_entry">表示とモーション</string>
-    <string name="honeycomb_display_settings_entry_desc">モード、位置、レイアウト、背景、アニメーション</string>
-    <string name="honeycomb_display_section_mode">操作</string>
+    <string name="honeycomb_display_settings_entry_desc">位置、レイアウト、背景、アニメーション</string>
     <string name="honeycomb_display_section_position">位置</string>
     <string name="honeycomb_display_section_layout">レイアウト</string>
     <string name="honeycomb_display_section_background">背景</string>
     <string name="honeycomb_display_section_animation">アニメーション</string>
-    <string name="honeycomb_mode_hold">長押しで選択</string>
-    <string name="honeycomb_mode_hold_desc">スライドでハイライト、離して起動</string>
-    <string name="honeycomb_mode_browse">ブラウズモード</string>
-    <string name="honeycomb_mode_browse_desc">ディスクをパン/ズームし、アイコンをタップして起動</string>
     <string name="honeycomb_empty_tap_close">空白タップで閉じる</string>
     <string name="honeycomb_empty_tap_close_desc">ブラウズモードのみ</string>
     <string name="honeycomb_show_selected_name">選択名を表示</string>

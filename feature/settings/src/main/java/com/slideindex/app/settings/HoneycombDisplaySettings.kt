@@ -10,7 +10,6 @@ import com.slideindex.app.gesture.SelectedHintMetrics
 import com.slideindex.app.overlay.layout.PanelIconShape
 
 data class HoneycombDisplaySettings(
-    val mode: Int = MODE_HOLD,
     val iconSizeDp: Int = DEFAULT_ICON_SIZE_DP,
     val iconShape: PanelIconShape = PanelIconShape.FOLLOW_GLOBAL,
     val spacingDp: Int = DEFAULT_SPACING_DP,
@@ -31,8 +30,6 @@ data class HoneycombDisplaySettings(
     val discSizePercent: Int = DEFAULT_DISC_SIZE_PERCENT,
 ) {
     companion object {
-        const val MODE_BROWSE = 0
-        const val MODE_HOLD = 1
         const val BACKGROUND_BLUR = 0
         const val BACKGROUND_BLACK = 1
         /** System wallpaper decoded + Gaussian blur (not live behind-window blur). */
@@ -83,7 +80,6 @@ data class HoneycombDisplaySettings(
 
         fun fromPreferences(prefs: Preferences): HoneycombDisplaySettings =
             HoneycombDisplaySettings(
-                mode = prefs[SettingsPreferenceKeys.HONEYCOMB_MODE] ?: MODE_HOLD,
                 iconSizeDp = prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SIZE_DP] ?: DEFAULT_ICON_SIZE_DP,
                 iconShape = PanelIconShape.fromName(prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SHAPE]),
                 spacingDp = prefs[SettingsPreferenceKeys.HONEYCOMB_SPACING_DP] ?: DEFAULT_SPACING_DP,

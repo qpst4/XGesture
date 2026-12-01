@@ -1822,12 +1822,7 @@ object FloatBallOverlay : PickGuardSession {
                 )
             }
             HoneycombAppPickerOverlayWindow.isShowing -> {
-                HoneycombAppPickerOverlayWindow.confirmSelection(
-                    rawX = rawX,
-                    rawY = rawY,
-                    actionExecutor = actionExecutor,
-                    settings = settings
-                )
+                HoneycombAppPickerOverlayWindow.confirmSelection(rawX = rawX, rawY = rawY)
             }
         }
         releaseFloatBallLauncherCapture(fromLineStrip)

@@ -3175,16 +3175,11 @@
     <string name="fv_ring_launcher_accessibility_required">Accessibility service is required to launch the ring overlay</string>
     <string name="honeycomb_display_settings_title">Honeycomb display &amp; motion</string>
     <string name="honeycomb_display_settings_entry">Display &amp; motion</string>
-    <string name="honeycomb_display_settings_entry_desc">Mode, position, layout, background and animation</string>
-    <string name="honeycomb_display_section_mode">Interaction</string>
+    <string name="honeycomb_display_settings_entry_desc">Position, layout, background and animation</string>
     <string name="honeycomb_display_section_position">Position</string>
     <string name="honeycomb_display_section_layout">Layout</string>
     <string name="honeycomb_display_section_background">Background</string>
     <string name="honeycomb_display_section_animation">Animation</string>
-    <string name="honeycomb_mode_hold">Hold to select</string>
-    <string name="honeycomb_mode_hold_desc">Slide to highlight, release to launch</string>
-    <string name="honeycomb_mode_browse">Browse mode</string>
-    <string name="honeycomb_mode_browse_desc">Pan and zoom the disc, tap an icon to launch</string>
     <string name="honeycomb_empty_tap_close">Close on empty tap</string>
     <string name="honeycomb_empty_tap_close_desc">Browse mode only</string>
     <string name="honeycomb_show_selected_name">Show selected name</string>

@@ -29,7 +29,6 @@ class GestureSessionThresholdTrackerTest {
             continuousPick: Boolean,
             rawX: Float,
             rawY: Float,
-            forceBrowseMode: Boolean,
         ): Boolean = true
         override fun onHoneycombLauncherPointerMove(rawX: Float, rawY: Float) = Unit
         override fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float) = Unit
@@ -228,7 +227,6 @@ class GestureSessionThresholdTrackerTest {
                     continuousPick: Boolean,
                     rawX: Float,
                     rawY: Float,
-                    forceBrowseMode: Boolean,
                 ): Boolean = true
                 override fun onHoneycombLauncherPointerMove(rawX: Float, rawY: Float) = Unit
                 override fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float) = Unit
@@ -283,7 +281,6 @@ class GestureSessionThresholdTrackerTest {
                     continuousPick: Boolean,
                     rawX: Float,
                     rawY: Float,
-                    forceBrowseMode: Boolean,
                 ): Boolean = true
                 override fun onHoneycombLauncherPointerMove(rawX: Float, rawY: Float) = Unit
                 override fun onHoneycombLauncherContinuousRelease(rawX: Float, rawY: Float) = Unit

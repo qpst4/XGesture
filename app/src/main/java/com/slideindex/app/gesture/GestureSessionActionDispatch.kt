@@ -366,13 +366,12 @@ internal fun GestureSession.handleClassifiedGesture(
                 classification.trigger,
                 sessionActiveHandleId
             )
-            val forceBrowse = triggerMode == GestureTriggerMode.ON_RELEASE ||
-                triggerMode == GestureTriggerMode.IMMEDIATE
+            // 松手/即时触发没有连续指针流，窗口内部会按「没有流 → 浏览模式」自行降级；
+            // 这里不再需要单独指定模式。
             sessionCallbacks.onShowHoneycombLauncher(
                 continuousPick = false,
                 rawX = rawX,
-                rawY = rawY,
-                forceBrowseMode = forceBrowse
+                rawY = rawY
             )
             if (triggerMode != GestureTriggerMode.IMMEDIATE) {
                 endSession()

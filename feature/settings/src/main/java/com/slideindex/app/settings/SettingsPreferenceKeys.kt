@@ -172,7 +172,6 @@ internal object SettingsPreferenceKeys {
     val QUICK_WHEEL_ENTRIES = stringSetPreferencesKey("quick_wheel_entries")
     /** 快速启动轮盘：各容器（槽位）配置与单击 / 长按动作。 */
     val QUICK_WHEEL_SLOTS = stringSetPreferencesKey("quick_wheel_slots")
-    val HONEYCOMB_MODE = intPreferencesKey("honeycomb_mode")
     val HONEYCOMB_ICON_SIZE_DP = intPreferencesKey("honeycomb_icon_size_dp")
     val HONEYCOMB_SPACING_DP = intPreferencesKey("honeycomb_spacing_dp")
     val HONEYCOMB_ANIMATION_SPEED = intPreferencesKey("honeycomb_animation_speed")

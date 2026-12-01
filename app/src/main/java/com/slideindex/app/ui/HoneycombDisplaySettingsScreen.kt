@@ -39,7 +39,6 @@ fun HoneycombDisplaySettingsScreen(
         onDisplayChange(next)
     }
 
-    val modeSectionTitle = stringResource(R.string.honeycomb_display_section_mode)
     val positionSectionTitle = stringResource(R.string.honeycomb_display_section_position)
     val layoutSectionTitle = stringResource(R.string.honeycomb_display_section_layout)
     val animationSectionTitle = stringResource(R.string.honeycomb_display_section_animation)
@@ -61,40 +60,6 @@ fun HoneycombDisplaySettingsScreen(
         pageHint = stringResource(R.string.honeycomb_display_settings_entry_desc),
         onBack = onBack
     ) {
-        settingsLazySmallTitle(
-            key = "section-mode",
-            title = modeSectionTitle
-        )
-        groupedCardItems(
-            keyPrefix = "honeycomb-mode-radio",
-            selectableGroup = true,
-            items = buildList {
-                add(
-                    settingsCardScopeItem("mode-hold") {
-                        SettingRadioRow(
-                            title = stringResource(R.string.honeycomb_mode_hold),
-                            subtitle = stringResource(R.string.honeycomb_mode_hold_desc),
-                            selected = localDisplay.mode == HoneycombDisplaySettings.MODE_HOLD,
-                            onClick = {
-                                updateDisplay(localDisplay.copy(mode = HoneycombDisplaySettings.MODE_HOLD))
-                            }
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("mode-browse") {
-                        SettingRadioRow(
-                            title = stringResource(R.string.honeycomb_mode_browse),
-                            subtitle = stringResource(R.string.honeycomb_mode_browse_desc),
-                            selected = localDisplay.mode == HoneycombDisplaySettings.MODE_BROWSE,
-                            onClick = {
-                                updateDisplay(localDisplay.copy(mode = HoneycombDisplaySettings.MODE_BROWSE))
-                            }
-                        )
-                    }
-                )
-            }
-        )
         groupedCardItems(
             keyPrefix = "honeycomb-mode",
             items = buildList {

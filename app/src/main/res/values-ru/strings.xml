@@ -3101,16 +3101,11 @@
     <string name="fv_ring_launcher_accessibility_required">Для запуска кольцевого оверлея требуется служба специальных возможностей</string>
     <string name="honeycomb_display_settings_title">Отображение и движение сот</string>
     <string name="honeycomb_display_settings_entry">Отображение и движение</string>
-    <string name="honeycomb_display_settings_entry_desc">Режим, положение, расположение, фон и анимация</string>
-    <string name="honeycomb_display_section_mode">Взаимодействие</string>
+    <string name="honeycomb_display_settings_entry_desc">Положение, расположение, фон и анимация</string>
     <string name="honeycomb_display_section_position">Положение</string>
     <string name="honeycomb_display_section_layout">Расположение</string>
     <string name="honeycomb_display_section_background">Фон</string>
     <string name="honeycomb_display_section_animation">Анимация</string>
-    <string name="honeycomb_mode_hold">Удержание для выбора</string>
-    <string name="honeycomb_mode_hold_desc">Ведите для подсветки, отпустите для запуска</string>
-    <string name="honeycomb_mode_browse">Режим просмотра</string>
-    <string name="honeycomb_mode_browse_desc">Перемещайте и масштабируйте диск, нажмите на значок для запуска</string>
     <string name="honeycomb_empty_tap_close">Закрытие по нажатию на пустое место</string>
     <string name="honeycomb_empty_tap_close_desc">Только в режиме просмотра</string>
     <string name="honeycomb_show_selected_name">Показывать имя выбранного</string>

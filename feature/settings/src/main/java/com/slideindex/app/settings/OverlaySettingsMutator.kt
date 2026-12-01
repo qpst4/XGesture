@@ -882,8 +882,6 @@ class OverlaySettingsMutator @Inject constructor(
     }
 
     suspend fun setHoneycombDisplaySettings(settings: HoneycombDisplaySettings) = editor.edit { prefs ->
-        prefs[SettingsPreferenceKeys.HONEYCOMB_MODE] =
-            settings.mode.coerceIn(HoneycombDisplaySettings.MODE_BROWSE, HoneycombDisplaySettings.MODE_HOLD)
         prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SIZE_DP] =
             settings.iconSizeDp.coerceIn(HoneycombDisplaySettings.MIN_ICON_SIZE_DP, HoneycombDisplaySettings.MAX_ICON_SIZE_DP)
         prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SHAPE] = settings.iconShape.name
