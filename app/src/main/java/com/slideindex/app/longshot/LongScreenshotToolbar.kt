@@ -78,14 +78,44 @@ fun LongScreenshotToolbar(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "长截图",
-                    color = scheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp,
-                )
-                if (isStarted) {
+            if (!isStarted) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "长截图",
+                        color = scheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier.height(38.dp),
+                        shape = RoundedCornerShape(19.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                        ),
+                    ) {
+                        Text("开始", fontWeight = FontWeight.Medium)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    ToolbarIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = "取消",
+                        enabled = true,
+                        onClick = onCancel,
+                        size = 36,
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "长截图",
+                        color = scheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "$frameCount 帧",
@@ -95,17 +125,7 @@ fun LongScreenshotToolbar(
                         modifier = Modifier.widthIn(min = 44.dp),
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                ToolbarIconButton(
-                    icon = Icons.Filled.Close,
-                    contentDescription = "取消",
-                    enabled = true,
-                    onClick = onCancel,
-                    size = 36,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isStarted) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     ArrowSegment(
                         enabled = controlsEnabled,
                         onUp = onScrollUp,
@@ -119,7 +139,7 @@ fun LongScreenshotToolbar(
                         onClick = onPauseToggle,
                         size = 40,
                     )
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = onFinish,
                         modifier = Modifier.height(38.dp),
@@ -132,20 +152,14 @@ fun LongScreenshotToolbar(
                     ) {
                         Text("完成", fontWeight = FontWeight.Medium)
                     }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = onStart,
-                        modifier = Modifier.height(38.dp),
-                        shape = RoundedCornerShape(19.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = scheme.primary,
-                            contentColor = scheme.onPrimary,
-                        ),
-                    ) {
-                        Text("开始", fontWeight = FontWeight.Medium)
-                    }
+                    Spacer(Modifier.width(4.dp))
+                    ToolbarIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = "取消",
+                        enabled = true,
+                        onClick = onCancel,
+                        size = 36,
+                    )
                 }
             }
         }
