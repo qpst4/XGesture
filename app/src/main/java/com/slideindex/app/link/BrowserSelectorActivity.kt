@@ -41,9 +41,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -476,7 +476,11 @@ private fun BrowserSelectorSheet(
                     contentColor = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { isTimerActive = false },
+                        .clickable {
+                            // 整行点击 = 复制链接（复制图标已让位给分享）。
+                            isTimerActive = false
+                            copyLink(context, url)
+                        },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -501,16 +505,16 @@ private fun BrowserSelectorSheet(
 
                         IconButton(
                             onClick = {
+                                // 分享前先掐掉倒计时：系统分享面板会盖住本页，
+                                // 回来时按墙钟算倒计时会立刻到期，把浏览器自己拉起来。
                                 isTimerActive = false
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("url", url))
-                                Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show()
+                                shareLink(context, url)
                             },
                             modifier = Modifier.size(24.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "复制链接",
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "分享链接",
                                 modifier = Modifier.size(16.dp),
                                 tint = MiuixTheme.colorScheme.primary,
                             )
@@ -764,5 +768,27 @@ private fun BrowserSelectorSheet(
                 }
             }
         }
+    }
+}
+
+/** 复制链接到剪贴板：由链接行的整行点击触发。 */
+private fun copyLink(context: Context, url: String) {
+    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboardManager.setPrimaryClip(ClipData.newPlainText("url", url))
+    Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show()
+}
+
+/** 把链接交给系统分享面板：由链接行右侧的分享按钮触发。 */
+private fun shareLink(context: Context, url: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, url)
+    }
+    runCatching {
+        context.startActivity(
+            Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.onFailure {
+        Toast.makeText(context, "没有可用的分享应用", Toast.LENGTH_SHORT).show()
     }
 }
