@@ -6,20 +6,25 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import com.slideindex.app.R
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
 import com.slideindex.app.overlay.MessageGlassMaterial
+import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayMaterialSpec
 
 /**
- * 「已复制」浮窗的玻璃层：按原浮窗形状分两块（预览块圆角、操作条胶囊）。
+ * 操作条那块胶囊板的"材质绘制层"。
  *
- * 走 [LocalFrostedGlassDrawable] 而不是 `View.background = blurDrawable`：
- * 后者只有"模糊 + 底色"，画不出面板材质的内描边与左上高光，和其它悬浮面板放在一起不像一套。
- * 圆角 / 底色下限 / 文字色统一走 [MessageGlassMaterial]，与贴边卡、侧边气泡同一口径。
+ * **结构一格都不动**：它替换的就是原来的 `actions_container_background`（同样的约束、负边距、
+ * elevation、z 序），形状照抄原 drawable——左右各内缩 `overlay_action_container_minimum_edge_spacing`、
+ * 圆角取半高（胶囊）。玻璃关掉时它什么都不画，背景仍由 XML 的
+ * `shelf_action_chip_container_background` 负责，和改动前逐像素一致。
  *
- * 模糊不可用（全局关 / 系统不支持跨窗模糊 / 软件渲染）时退材质实色底，不会塌成透明。
+ * 玻璃打开时只换"表面材质"：模糊 + 材质底色 + 0.75dp 内描边 + 左上高光/顶部微光
+ * （[LocalFrostedGlassDrawable.draw]，与贴边卡 `EdgeCardGlassLayer` 同一套）；
+ * 模糊不可用时退材质实色底。
  */
-internal class ClipboardGlassLayer @JvmOverloads constructor(
+internal class ClipboardGlassPlate @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
@@ -31,43 +36,36 @@ internal class ClipboardGlassLayer @JvmOverloads constructor(
 
     private var spec: OverlayMaterialSpec = OverlayMaterialSpec.DEFAULT
     private var isDark = false
+    private var glassEnabled = false
     private var blurAllowed = false
 
-    /** true = 胶囊（圆角取半高），false = 圆角块（取材质圆角并夹半高）。 */
-    var pill: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            invalidate()
-            postInvalidateOnAnimation()
-        }
-
-    fun bind(spec: OverlayMaterialSpec, isDark: Boolean, pill: Boolean, blurAllowed: Boolean) {
+    fun bind(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         this.spec = spec
         this.isDark = isDark
-        this.pill = pill
-        this.blurAllowed = blurAllowed
+        this.glassEnabled = enabled
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
+        // 总开关 × 系统跨窗模糊能力；硬件加速这条由 drawable 自己兜（失败返回 false）。
+        blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
         invalidate()
         // 模糊区域要靠一次 surface 事务才被合成器采纳，静止卡片可能再没有下一帧。
         postInvalidateOnAnimation()
     }
 
     override fun onDraw(canvas: Canvas) {
-        val widthPx = width.toFloat()
+        if (!glassEnabled) return
+        val insetPx = resources.getDimensionPixelSize(R.dimen.overlay_action_container_minimum_edge_spacing)
+            .toFloat()
+        val left = insetPx
+        val right = width - insetPx
         val heightPx = height.toFloat()
-        if (widthPx <= 0f || heightPx <= 0f) return
-        bounds.set(0f, 0f, widthPx, heightPx)
-        val density = resources.displayMetrics.density
-        val radius = if (pill) {
-            heightPx / 2f
-        } else {
-            MessageGlassMaterial.cornerRadiusPx(spec, height, density)
-        }
+        if (right <= left || heightPx <= 0f) return
+        bounds.set(left, 0f, right, heightPx)
+        val radius = heightPx / 2f
         val drawn = frostedGlass.draw(
             canvas = canvas,
             bounds = bounds,
             spec = spec,
-            density = density,
+            density = resources.displayMetrics.density,
             isDark = isDark,
             cornerRadiusPx = radius,
             tintColor = MessageGlassMaterial.tintColor(spec, isDark),
@@ -81,7 +79,6 @@ internal class ClipboardGlassLayer @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        // 尺寸变化后圆角与模糊区域都要重算，并保证新一帧能把模糊交给合成器。
         postInvalidateOnAnimation()
     }
 }

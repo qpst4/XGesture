@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Region
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.util.DisplayMetrics
 import android.util.TypedValue
@@ -33,7 +34,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.slideindex.app.R
-import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import kotlin.math.abs
 import kotlin.math.max
@@ -79,16 +79,14 @@ class ClipboardOverlayView @JvmOverloads constructor(
     private lateinit var previewBorder: View
     private lateinit var shareChip: View
     private lateinit var remoteCopyChip: View
-    private lateinit var actionContainerBackground: View
     private lateinit var indicationContainer: View
     private lateinit var indicationText: TextView
     private lateinit var dismissButton: View
     private lateinit var actionContainer: LinearLayout
-    private lateinit var glassPreviewBackdrop: ClipboardGlassLayer
-    private lateinit var glassActionsBackdrop: ClipboardGlassLayer
+    private lateinit var actionContainerBackground: ClipboardGlassPlate
     private var glassEnabled = false
+    private var shelfBackground: Drawable? = null
     private var appliedScheme: ColorScheme? = null
-    private var minimized = false
     private var clipboardCallbacks: ClipboardOverlayCallbacks? = null
     private var chipBackgroundColor: Int? = null
     private var chipForegroundColor: Int? = null
@@ -189,9 +187,8 @@ class ClipboardOverlayView @JvmOverloads constructor(
     }
 
     override fun onFinishInflate() {
-        glassPreviewBackdrop = requireViewById(R.id.glass_preview_backdrop)
-        glassActionsBackdrop = requireViewById(R.id.glass_actions_backdrop)
         actionContainerBackground = requireViewById(R.id.actions_container_background)
+        shelfBackground = actionContainerBackground.background
         actionContainer = requireViewById(R.id.actions)
         clipboardPreview = requireViewById(R.id.clipboard_preview)
         previewBorder = requireViewById(R.id.preview_border)
@@ -266,32 +263,31 @@ class ClipboardOverlayView @JvmOverloads constructor(
         }
         tintChip(shareChip)
         tintChip(remoteCopyChip)
-        applySurfaceStyles(glass = glassEnabled)
     }
 
     /**
-     * 毛玻璃样式：**按原浮窗形状分两块**给玻璃——预览块一块圆角、操作条一块胶囊。
+     * 毛玻璃样式：**只换操作条那块胶囊板的表面材质，结构一格不动**。
      *
-     * 不能用一个矩形底板盖住两块：操作条比预览块矮且贴底，大矩形会在右上方漏出空白，
-     * 用户看到的就是"矩形玻璃 + 漏白"。
-     *
-     * 决策点统一走 [OverlayBlurGate]（面板毛玻璃总开关 × 系统跨窗模糊）；不支持时保留实色兜底。
+     * 换的是原来 `actions_container_background` 这个 View 的绘制（同约束、同负边距、同 z 序），
+     * 形状照抄原 drawable（左右 inset + 半高胶囊）。预览块是"被复制的内容"，保持不透明置顶。
+     * 决策点走 [OverlayBlurGate]（面板毛玻璃总开关 × 系统跨窗模糊），不可用时退材质实色底。
      */
     fun applyGlassStyle(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         glassEnabled = enabled
-        setGlassBackdropsVisible(enabled && !minimized)
-        applySurfaceStyles(enabled)
-        if (!enabled) return
-        val windowManager = context.getSystemService(WindowManager::class.java)
-        val blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
-        glassPreviewBackdrop.bind(spec, isDark, pill = false, blurAllowed = blurAllowed)
-        glassActionsBackdrop.bind(spec, isDark, pill = true, blurAllowed = blurAllowed)
-    }
-
-    private fun setGlassBackdropsVisible(visible: Boolean) {
-        val visibility = if (visible) View.VISIBLE else View.GONE
-        if (::glassPreviewBackdrop.isInitialized) glassPreviewBackdrop.visibility = visibility
-        if (::glassActionsBackdrop.isInitialized) glassActionsBackdrop.visibility = visibility
+        actionContainerBackground.bind(enabled, spec, isDark)
+        if (enabled) {
+            // 玻璃自己画底色，原来的实色板让开；先记住它，关掉时要原样还回去。
+            if (actionContainerBackground.background != null) {
+                shelfBackground = actionContainerBackground.background
+                actionContainerBackground.background = null
+            }
+        } else {
+            actionContainerBackground.background = shelfBackground
+            appliedScheme?.let { scheme ->
+                actionContainerBackground.backgroundTintList =
+                    ColorStateList.valueOf(scheme.surfaceBright.toArgb())
+            }
+        }
     }
 
     /**
@@ -309,38 +305,6 @@ class ClipboardOverlayView @JvmOverloads constructor(
             (width - actionContainer.right).coerceAtLeast(0),
             (height - previewBorder.bottom).coerceAtLeast(0),
         )
-    }
-
-    /**
-     * 玻璃 / 实色两套子元素表面。
-     *
-     * **被复制的内容永远不透明置顶**：预览块与它的描边保持原样，玻璃只当背板；
-     * 只把操作条那层实色底让出来（否则会盖住玻璃胶囊）。
-     * 早期把预览块做成 26% 半透明，玻璃胶囊从下面透出来，看起来就是"复制的内容被压在玻璃下面"。
-     */
-    private fun applySurfaceStyles(glass: Boolean) {
-        val scheme = appliedScheme
-        if (!glass) {
-            textPreview.background?.mutate()?.alpha = 255
-            hiddenPreview.background?.mutate()?.alpha = 255
-            previewBorder.background?.mutate()?.alpha = 255
-            actionContainerBackground.background?.mutate()?.alpha = 255
-            scheme?.let {
-                textPreview.setTextColor(it.onSecondaryContainer.toArgb())
-                hiddenPreview.setTextColor(it.onSecondaryContainer.toArgb())
-            }
-            return
-        }
-        // 内容块保持不透明：它是"被复制的内容"，必须浮在玻璃之上。
-        textPreview.background?.mutate()?.alpha = 255
-        hiddenPreview.background?.mutate()?.alpha = 255
-        previewBorder.background?.mutate()?.alpha = 255
-        // 操作条的实色底让位给玻璃胶囊。
-        actionContainerBackground.background?.mutate()?.alpha = 0
-        scheme?.let {
-            textPreview.setTextColor(it.onSecondaryContainer.toArgb())
-            hiddenPreview.setTextColor(it.onSecondaryContainer.toArgb())
-        }
     }
 
     private fun tintChip(chip: View) {
@@ -376,10 +340,6 @@ class ClipboardOverlayView @JvmOverloads constructor(
     }
 
     fun setMinimized(minimized: Boolean) {
-        this.minimized = minimized
-        if (glassEnabled) {
-            setGlassBackdropsVisible(!minimized)
-        }
         if (minimized) {
             minimizedPreview.visibility = View.VISIBLE
             clipboardPreview.visibility = View.GONE
