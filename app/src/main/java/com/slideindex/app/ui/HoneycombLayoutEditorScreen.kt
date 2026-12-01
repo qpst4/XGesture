@@ -7,6 +7,8 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
  */
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,12 +94,10 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlin.coroutines.coroutineContext
 
-private const val HoneycombLayoutLongPressDelayMs = 360L
+
+/** 预览卡最多放大到真机尺寸的多少倍（编辑预览比真机略大更好按、更容易看清）。 */
+private const val PreviewMaxZoom = 1.4f
 
 private val PreviewBackground = Color(0xFF15161B)
 private val IconPlateColor = Color(0xFF272930)
@@ -114,6 +115,8 @@ private data class HoneycombPreviewLayout(
     /** 1 个 pitch（图标大小 + 间距）对应多少屏幕像素；世界坐标单位就是 pitch。 */
     val pixelsPerPitch: Float,
     val iconRadius: Float,
+    /** 当前视野半径（单位 pitch）：拖动落位不能超过它，否则就得改缩放。 */
+    val worldRadius: Float,
 ) {
     fun toScreen(x: Float, y: Float): Offset =
         Offset(center.x + x * pixelsPerPitch, center.y + y * pixelsPerPitch)
@@ -145,6 +148,8 @@ fun HoneycombLauncherItemsSection(
     var dragFinger by remember { mutableStateOf(Offset.Zero) }
     var dragTargets by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var deleteZoneActive by remember { mutableStateOf(false) }
+    /** 每次「整理」+1：让预览视野重新按内容适配一次。 */
+    var refitTick by remember { mutableIntStateOf(0) }
     val previewHeight = 360.dp
     val touchSlop = remember(context) {
         android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -169,7 +174,7 @@ fun HoneycombLauncherItemsSection(
                 QuickLauncherIconResolver.iconBitmap(
                     itemsByKey.getValue(key),
                     appsByPackage,
-                    128,
+                    192,
                     context,
                     activityShortcuts = activityShortcuts,
                     shellCommands = shellCommands,
@@ -237,25 +242,31 @@ fun HoneycombLauncherItemsSection(
                             .maxOfOrNull { hypot(it.posX.toDouble(), it.posY.toDouble()) }
                             ?.toFloat() ?: 0f
                     }
-                    // 视野按当前内容自适应；量化到 0.5 pitch 一步，避免拖动时轻微缩放抖动。
-                    val fittedWorldRadius = remember(contentRadius) {
-                        val padded = contentRadius + 0.45f
-                        val quantized = ceil(padded / 0.5f) * 0.5f
-                        quantized.coerceIn(1.8f, HoneycombLauncherCodec.MAX_RADIUS + 0.6f)
+                    val fittedWorldRadius = remember(contentRadius) { fitWorldRadius(contentRadius) }
+                    // 视野只在「进页面 / 增删图标 / 点整理」时重新适配，普通拖动不再改缩放：
+                    // 否则拖一个图标到外侧，整块都会缩小，看起来像 bug。
+                    var worldRadius by remember { mutableFloatStateOf(fittedWorldRadius) }
+                    var appliedFitKey by remember { mutableStateOf(-1 to -1) }
+                    LaunchedEffect(localItems.size, refitTick, fittedWorldRadius) {
+                        val key = localItems.size to refitTick
+                        if (key != appliedFitKey || worldRadius <= 0f) {
+                            worldRadius = fittedWorldRadius
+                            appliedFitKey = key
+                        }
                     }
-                    // 拖动中冻结视野：否则图标越拖越靠外，整块会被越缩越小。
-                    var frozenWorldRadius by remember { mutableStateOf<Float?>(null) }
-                    LaunchedEffect(dragIndex) {
-                        frozenWorldRadius = if (dragIndex >= 0) fittedWorldRadius else null
-                    }
-                    val worldRadius = frozenWorldRadius ?: fittedWorldRadius
+                    // 拖动里把视野撑大时走动画，避免整块瞬间跳一下。
+                    val animatedWorldRadius by animateFloatAsState(
+                        targetValue = worldRadius,
+                        animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f),
+                        label = "honeycombWorldRadius",
+                    )
                     val layout = remember(
                         maxWidth,
                         maxHeight,
                         display.iconSizeDp,
                         display.spacingDp,
                         density.density,
-                        worldRadius,
+                        animatedWorldRadius,
                     ) {
                         computePreviewLayout(
                             width = with(density) { maxWidth.toPx() },
@@ -263,7 +274,7 @@ fun HoneycombLauncherItemsSection(
                             iconSizeDp = display.iconSizeDp,
                             spacingDp = display.spacingDp,
                             density = density.density,
-                            worldRadius = worldRadius,
+                            worldRadius = animatedWorldRadius,
                         )
                     }
                     HoneycombLayoutPreview(
@@ -327,10 +338,11 @@ fun HoneycombLauncherItemsSection(
                     editMode = editing,
                     onAdd = onAdd,
                     onTidy = {
-                        // 一键把当前视觉顺序压成环形紧凑布局，补掉删除留下的缺口。
+                        // 一键把当前视觉顺序压成环形紧凑布局，补掉删除留下的缺口；顺带重新适配视野。
                         val next = tidyHoneycomb(localItems)
                         localItems = next
                         onItemsChange(next)
+                        refitTick++
                     },
                     onToggleEdit = {
                         val leavingEdit = editing
@@ -548,15 +560,19 @@ private fun HoneycombLayoutPreview(
             .fillMaxSize()
             .pointerInput(editing, previewLayout, touchSlop) {
                 if (!editing || itemsState.value.isEmpty()) return@pointerInput
-                val gestureJobScope = CoroutineScope(coroutineContext)
                 detectHoneycombLayoutDrag(
                     layout = previewLayout,
                     touchSlop = touchSlop,
                     density = densityValue,
-                    gestureJobScope = gestureJobScope,
                     itemAt = { position -> hitTestItem(itemsState.value, position, previewLayout) },
                     liveTargets = { itemIndex, world ->
-                        liveArrangement(itemsState.value, itemIndex, world.x, world.y)
+                        liveArrangement(
+                            items = itemsState.value,
+                            dragIndex = itemIndex,
+                            dragX = world.x,
+                            dragY = world.y,
+                            maxRadius = dragPlacementRadius(previewLayout),
+                        )
                     },
                     onDragStateChange = onDragStateChange,
                     onDrop = onDrop,
@@ -684,6 +700,13 @@ private fun honeycombItemKeys(items: List<QuickLauncherItem>): List<String> {
 }
 
 
+/** 由内容最远半径推视野半径：+0.25 pitch 留边、量化到 0.5 一档、夹在 1.8~4.6。 */
+private fun fitWorldRadius(contentRadius: Float): Float {
+    val padded = contentRadius + 0.25f
+    val quantized = ceil(padded / 0.5f) * 0.5f
+    return quantized.coerceIn(1.8f, HoneycombLauncherCodec.MAX_RADIUS + 0.6f)
+}
+
 private fun computePreviewLayout(
     width: Float,
     height: Float,
@@ -695,10 +718,10 @@ private fun computePreviewLayout(
     val pitchPx = HoneycombGeometry.pitchPx(iconSizeDp.toFloat(), spacingDp.toFloat(), density)
     // 视野按当前内容自适应（worldRadius 由调用方算好），所以小簇不会被压小、大簇也不会溢出。
     val fitPerPitch = min(
-        (width - 24f * density) / (worldRadius * 2f),
-        (height - 24f * density) / (worldRadius * 2f),
+        (width - 16f * density) / (worldRadius * 2f),
+        (height - 16f * density) / (worldRadius * 2f),
     )
-    val pixelsPerPitch = min(pitchPx, max(1f, fitPerPitch))
+    val pixelsPerPitch = min(pitchPx * PreviewMaxZoom, max(1f, fitPerPitch))
     val scale = if (pitchPx > 0f) pixelsPerPitch / pitchPx else 1f
     return HoneycombPreviewLayout(
         width = width,
@@ -706,7 +729,18 @@ private fun computePreviewLayout(
         center = Offset(width * 0.5f, height * 0.5f),
         pixelsPerPitch = pixelsPerPitch,
         iconRadius = iconSizeDp * density * 0.5f * scale,
+        worldRadius = worldRadius,
     )
+}
+
+/** 拖动落位的最大半径：视野内再留出一个图标半径，保证拖不到卡片外。 */
+private fun dragPlacementRadius(layout: HoneycombPreviewLayout): Float {
+    val iconRadiusPitch = if (layout.pixelsPerPitch > 0f) {
+        layout.iconRadius / layout.pixelsPerPitch
+    } else {
+        0.4f
+    }
+    return (layout.worldRadius - iconRadiusPitch - 0.05f).coerceAtLeast(1.0f)
 }
 
 private fun deleteZoneBounds(width: Float, height: Float, density: Float): Rect {
@@ -727,7 +761,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
     layout: HoneycombPreviewLayout,
     touchSlop: Float,
     density: Float,
-    gestureJobScope: CoroutineScope,
     itemAt: (Offset) -> Int,
     liveTargets: (itemIndex: Int, world: Offset) -> List<Offset>,
     onDragStateChange: (dragIndex: Int, finger: Offset, targets: List<Offset>, deleteZoneActive: Boolean) -> Unit,
@@ -745,13 +778,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
         val downPosition = down.position
         var dragIndex = -1
         var dragFinger = downPosition
-        var dragTargets = liveTargets(downIndex, layout.toWorld(downPosition))
+        var dragTargets = emptyList<Offset>()
         var deleteZoneActive = false
-
-        val longPressReady = gestureJobScope.async {
-            delay(HoneycombLayoutLongPressDelayMs)
-            true
-        }
 
         try {
             while (true) {
@@ -772,11 +800,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
                 dragFinger = change.position
 
                 if (dragIndex < 0) {
+                    // 编辑模式已禁用页面/卡片滚动，不存在抢手势：移动超过 touchSlop 直接开拖，不再长按等待。
                     if ((change.position - downPosition).getDistance() > touchSlop) {
-                        longPressReady.cancel()
-                        break
-                    }
-                    if (longPressReady.isCompleted) {
                         dragIndex = downIndex
                         dragTargets = liveTargets(downIndex, layout.toWorld(dragFinger))
                         onLongPressHaptic()
@@ -802,7 +827,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectHo
                 }
             }
         } finally {
-            longPressReady.cancel()
             onDragStateChange(-1, Offset.Zero, emptyList(), false)
         }
     }

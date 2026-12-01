@@ -20,19 +20,21 @@ private const val LIVE_MIN_DISTANCE = HoneycombLauncherCodec.MIN_DISTANCE + 0.12
  * 一轮轮迭代到互不重叠。返回的坐标与 [items] 等长，可直接用于动画和落盘。
  *
  * @param dragX 指针位置（世界坐标，单位 pitch）
+ * @param maxRadius 允许落位的半径（通常 = 当前视野半径，保证拖不到卡片外）
  */
 internal fun liveArrangement(
     items: List<QuickLauncherItem>,
     dragIndex: Int,
     dragX: Float,
     dragY: Float,
+    maxRadius: Float = HoneycombLauncherCodec.MAX_RADIUS,
 ): List<Offset> {
     if (items.isEmpty()) return emptyList()
     val positions = items.map { item ->
         if (item.hasPosition) Offset(item.posX, item.posY) else Offset.Zero
     }.toMutableList()
     val index = dragIndex.coerceIn(0, items.lastIndex)
-    positions[index] = clampPoint(Offset(dragX, dragY))
+    positions[index] = clampPoint(Offset(dragX, dragY), maxRadius)
 
     val minDistance = LIVE_MIN_DISTANCE - 0.002f
     repeat(RELAX_ITERATIONS) {
@@ -46,11 +48,19 @@ internal fun liveArrangement(
                 val direction = if (distance > 0.0001f) delta / distance else Offset(1f, 0f)
                 val push = (LIVE_MIN_DISTANCE - distance) * 0.55f
                 when {
-                    first == index -> positions[second] = clampPoint(positions[second] + direction * push)
-                    second == index -> positions[first] = clampPoint(positions[first] - direction * push)
+                    first == index -> positions[second] =
+                        clampPoint(positions[second] + direction * push, HoneycombLauncherCodec.MAX_RADIUS)
+                    second == index -> positions[first] =
+                        clampPoint(positions[first] - direction * push, HoneycombLauncherCodec.MAX_RADIUS)
                     else -> {
-                        positions[first] = clampPoint(positions[first] - direction * push * 0.5f)
-                        positions[second] = clampPoint(positions[second] + direction * push * 0.5f)
+                        positions[first] = clampPoint(
+                            positions[first] - direction * push * 0.5f,
+                            HoneycombLauncherCodec.MAX_RADIUS,
+                        )
+                        positions[second] = clampPoint(
+                            positions[second] + direction * push * 0.5f,
+                            HoneycombLauncherCodec.MAX_RADIUS,
+                        )
                     }
                 }
             }
@@ -81,7 +91,9 @@ internal fun tidyHoneycomb(items: List<QuickLauncherItem>): List<QuickLauncherIt
     }
 }
 
-private fun clampPoint(point: Offset): Offset {
-    val clamped = HoneycombLauncherCodec.clampToBounds(point.x, point.y)
-    return Offset(clamped.first, clamped.second)
+private fun clampPoint(point: Offset, maxRadius: Float): Offset {
+    val distance = hypot(point.x.toDouble(), point.y.toDouble())
+    if (!distance.isFinite() || distance <= maxRadius) return point
+    val scale = (maxRadius / distance).toFloat()
+    return Offset(point.x * scale, point.y * scale)
 }
