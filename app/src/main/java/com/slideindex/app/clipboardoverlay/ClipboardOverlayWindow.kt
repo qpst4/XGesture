@@ -162,10 +162,31 @@ object ClipboardOverlayWindow {
             onWindowDrag = ::handleWindowDrag,
             onWindowDragEnd = ::handleWindowDragEnd,
         )
+        // 先把窗口量出来、把坐标算好，再 addView。
+        // 否则窗口第一帧会落在 (0,0)（屏幕左上角），入场动画先开始、定位后到，
+        // 看起来就是"从左上角移出到位"。离线 measure + layout 之后子 View 坐标也可用，
+        // 贴边补偿（visualContentInsets）同样能算准。
+        currentSettings = settings
+        runCatching {
+            val measureSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            view.measure(measureSpec, measureSpec)
+            val initialWidth = view.measuredWidth
+            val initialHeight = view.measuredHeight
+            if (initialWidth > 0 && initialHeight > 0) {
+                view.layout(0, 0, initialWidth, initialHeight)
+                computeAnchorPosition(initialWidth, initialHeight, view)?.let { position ->
+                    params.x = position[0]
+                    params.y = position[1]
+                }
+            }
+        }
         val added = runCatching { wm.addView(view, params) }
             .onFailure { Log.e(TAG, "addView failed", it) }
             .isSuccess
-        if (!added) return
+        if (!added) {
+            currentSettings = null
+            return
+        }
         windowManager = wm
         overlayView = view
         controller = ctrl
@@ -176,14 +197,16 @@ object ClipboardOverlayWindow {
         mirrored = false
         draggingWindow = false
         positionPinned = false
-        // 窗口是 WRAP_CONTENT：必须等实测宽高出来才能把锚点换算成坐标。
-        view.doOnLayout { applySavedPosition() }
+        // 入场动画（以及内容渲染）必须等定位落地之后再开始，否则会先在左上角淡入再被挪走。
+        view.doOnLayout {
+            applySavedPosition()
+            ctrl.setClipData(payload)
+        }
         // 首帧之后 insets padding / 内容高度还会变（图片预览、指示条、操作条），
         // 继续按锚点校正顶边，直到用户真正拖动过一次。
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (!positionPinned) applySavedPosition()
         }
-        view.post { ctrl.setClipData(payload) }
         registerConfigCallbacks(host, view, ctrl)
         registerScreenOff(host)
     }
@@ -226,7 +249,27 @@ object ClipboardOverlayWindow {
         val params = layoutParams ?: return
         val wm = windowManager ?: return
         if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return
+        val position = computeAnchorPosition(view.width, view.height, view) ?: return
+        if (position[0] == params.x && position[1] == params.y) return
+        params.x = position[0]
+        params.y = position[1]
+        runCatching { wm.updateViewLayout(view, params) }
+        // 位置里已经带了"锚在哪一边"：负值 = 右锚定 = 内容镜像，不必再猜。
+        applyMirrorState(anchorIsRightAnchored(view))
+    }
+
+    /**
+     * 依据"顶边 + 近边锚点"算出窗口坐标；窗口尺寸由调用方给（未挂窗时用离线测量值）。
+     *
+     * 返回 null 表示当前拿不到设备信息（屏幕宽高为 0），调用方保持原坐标即可。
+     */
+    private fun computeAnchorPosition(
+        windowWidthPx: Int,
+        windowHeightPx: Int,
+        view: ClipboardOverlayView,
+    ): IntArray? {
         val dm = view.resources.displayMetrics
+        if (dm.widthPixels <= 0 || dm.heightPixels <= 0) return null
         val margin = edgeMarginPx(dm)
         val landscape = isLandscape(view)
         val session = sessionPosition?.takeIf { sessionPositionLandscape == landscape }
@@ -250,19 +293,27 @@ object ClipboardOverlayWindow {
             storedX = if (rawX == CLIPBOARD_OVERLAY_POS_UNSET) 0f else rawX
             storedY = if (rawY == CLIPBOARD_OVERLAY_POS_UNSET) 1f else rawY
         }
-        val nextX = ClipboardOverlayPlacement
-            .decodeX(storedX, dm.widthPixels, view.width, margin)
-        val nextY = ClipboardOverlayPlacement
-            .decodeY(storedY, dm.heightPixels, view.height, margin)
+        val nextX = ClipboardOverlayPlacement.decodeX(storedX, dm.widthPixels, windowWidthPx, margin)
+        val nextY = ClipboardOverlayPlacement.decodeY(storedY, dm.heightPixels, windowHeightPx, margin)
         val bounds = visibleClampBounds(view, dm, margin)
-        val clampedX = nextX.coerceIn(bounds[0], bounds[1])
-        val clampedY = nextY.coerceIn(bounds[2], bounds[3])
-        if (clampedX == params.x && clampedY == params.y) return
-        params.x = clampedX
-        params.y = clampedY
-        runCatching { wm.updateViewLayout(view, params) }
-        // 位置里已经带了"锚在哪一边"：负值 = 右锚定 = 内容镜像，不必再猜。
-        applyMirrorState(storedX < 0f)
+        return intArrayOf(
+            nextX.coerceIn(bounds[0], bounds[1]),
+            nextY.coerceIn(bounds[2], bounds[3]),
+        )
+    }
+
+    /** 当前锚定的是不是右侧（x 存成负数 = 右锚定）。 */
+    private fun anchorIsRightAnchored(view: ClipboardOverlayView): Boolean {
+        val landscape = isLandscape(view)
+        val session = sessionPosition?.takeIf { sessionPositionLandscape == landscape }
+        if (session != null) return session[0] < 0f
+        val settings = currentSettings ?: return false
+        val rawX = if (landscape) {
+            settings.clipboardOverlayLandscapePosXFraction
+        } else {
+            settings.clipboardOverlayPosXFraction
+        }
+        return rawX < 0f
     }
 
     private fun handleWindowDrag(dx: Float, dy: Float) {
