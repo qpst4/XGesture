@@ -39,7 +39,8 @@ enum class GestureActionPlateShape(val cornerRadiusRatio: Float) {
 }
 
 object GestureActionIconBitmap {
-    private const val CACHE_VERSION = 40
+    /** 41：底板去掉那圈内描边（会被面板的二次形状裁剪切出白边），缓存必须整体失效。 */
+    private const val CACHE_VERSION = 41
 
     /** 保持与 Filled 面板内边距一致的比例（无底板时） */
     private const val CONTENT_SCALE_BARE = 0.75f
@@ -201,7 +202,16 @@ object GestureActionIconBitmap {
         return bitmap
     }
 
-    /** 自适应底板：竖向渐变 + 22% 圆角 + 一圈半透明内描边（与 App 图标观感一致）。 */
+    /**
+     * 自适应底板：竖向渐变 + 按 [plateShape] 的轮廓。
+     *
+     * ⚠️ 这里**不画描边**。早先底板最外沿有一圈 20% 白（浅色 10% 黑）的内描边，
+     * 但底板是铺满整张位图的，描边外沿就是位图外沿；面板拿到成品图后还会按
+     * 自己的图标形状再裁一刀（圆 / 方圆 / 圆角矩形），这把刀会把描边切掉一部分——
+     * 圆和圆角矩形只在四个边中点相切，于是深色模式下四条边各剩一小段白线，
+     * 看起来像图标被裁坏了。描边要保留就得让烤图知道面板形状（两次形状一致），
+     * 这里选择直接不画，边缘只留底板自身的抗锯齿。
+     */
     private fun drawPlate(
         canvas: Canvas,
         sizePx: Int,
@@ -231,24 +241,7 @@ object GestureActionIconBitmap {
         } else {
             canvas.drawRoundRect(plateRect, cornerRadius, cornerRadius, bgPaint)
         }
-
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (sizePx / 64f).coerceIn(1f, 2.5f)
-            color = if (isDark) 0x33FFFFFF.toInt() else 0x1A000000.toInt()
-        }
-        val inset = strokePaint.strokeWidth / 2f
-        if (plateShape == GestureActionPlateShape.CIRCLE) {
-            canvas.drawCircle(center, center, plateRadius - inset, strokePaint)
-        } else {
-            plateRect.inset(inset, inset)
-            canvas.drawRoundRect(
-                plateRect,
-                (cornerRadius - inset).coerceAtLeast(0f),
-                (cornerRadius - inset).coerceAtLeast(0f),
-                strokePaint,
-            )
-        }
+        // 仅底板，不画内描边：见上方说明（会被面板的二次形状裁剪切成四段浅线）。
     }
 
     /** 只画字形（不动底板），底板内边距按 0.54 / 0.66 / 0.75 三档。 */

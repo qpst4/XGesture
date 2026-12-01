@@ -722,9 +722,9 @@ public final class HoneycombOverlayView extends View {
         int save = canvas.save();
         Path path = IconShapeNormalizer.createClipPath(iconShape, new RectF(x - radius, y - radius, x + radius, y + radius), clipPath);
         if (path != null) {
-            iconPlatePaint.setColor(Color.WHITE);
-            iconPlatePaint.setAlpha(Math.round(255 * alpha));
-            canvas.drawPath(path, iconPlatePaint);
+            // 不再给图标垫任何底色：蜂窝是透明悬浮风格，垫白会从图标边缘那圈抗锯齿
+            // 半透明像素里透出来，深色模式下就是一圈 1px 白边（动作图标尤其明显）。
+            // 需要浅色底的透明图标（线稿 / 抠底图）改为直接透出背后的模糊壁纸。
             canvas.clipPath(path);
         }
         icon.copyBounds(iconOldBounds);
@@ -736,8 +736,18 @@ public final class HoneycombOverlayView extends View {
                 : Math.min(targetSize / intrinsicWidth, targetSize / intrinsicHeight);
         int drawWidth = Math.round(intrinsicWidth * scale);
         int drawHeight = Math.round(intrinsicHeight * scale);
-        icon.setBounds(Math.round(x - drawWidth / 2f), Math.round(y - drawHeight / 2f),
-                Math.round(x + drawWidth / 2f), Math.round(y + drawHeight / 2f));
+        if (iconShape != FvIconShape.ORIGINAL) {
+            // 形状裁剪时图标方形必须严格盖住裁剪路径：向外取整，否则取整误差会在
+            // 圆与方块相切的四个边中点留下一条缝，壁纸从缝里透出来。
+            icon.setBounds(
+                    (int) Math.floor(x - drawWidth / 2f),
+                    (int) Math.floor(y - drawHeight / 2f),
+                    (int) Math.ceil(x + drawWidth / 2f),
+                    (int) Math.ceil(y + drawHeight / 2f));
+        } else {
+            icon.setBounds(Math.round(x - drawWidth / 2f), Math.round(y - drawHeight / 2f),
+                    Math.round(x + drawWidth / 2f), Math.round(y + drawHeight / 2f));
+        }
         icon.setAlpha(Math.round(255 * alpha));
         icon.draw(canvas);
         icon.setAlpha(255);
