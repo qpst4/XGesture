@@ -79,6 +79,16 @@ object PresetSearchEngineCatalog {
             descriptionRes = R.string.preset_se_bing_desc,
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "https://www.bing.com/search?q=%s",
+            iconAssetFileName = "bing.png",
+        ),
+        PresetSearchEngine(
+            presetId = "preset-duckduckgo",
+            nameRes = R.string.preset_se_duckduckgo_name,
+            category = PresetSearchCategory.General,
+            descriptionRes = R.string.preset_se_duckduckgo_desc,
+            engineType = SearchEngineType.DIRECT_LINK,
+            searchLink = "https://duckduckgo.com/?q=%s",
+            iconAssetFileName = "duckduckgo.png",
         ),
         PresetSearchEngine(
             presetId = "preset-quark",

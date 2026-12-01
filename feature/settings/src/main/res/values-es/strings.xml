@@ -14,6 +14,8 @@
     <string name="preset_se_baidu_desc">Baidu web and trending search</string>
     <string name="preset_se_bing_name">Bing</string>
     <string name="preset_se_bing_desc">Búsqueda de Microsoft Bing</string>
+    <string name="preset_se_duckduckgo_name">DuckDuckGo</string>
+    <string name="preset_se_duckduckgo_desc">Buscador centrado en la privacidad</string>
     <string name="preset_se_quark_name">Quark Search</string>
     <string name="preset_se_quark_desc">Búsqueda inteligente a través de la aplicación Quark</string>
     <string name="preset_se_wechat_name">WeChat Search</string>

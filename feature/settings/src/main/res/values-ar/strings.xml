@@ -14,6 +14,8 @@
     <string name="preset_se_baidu_desc">بحث صفحات ويب ومواضيع ساخنة عبر Baidu</string>
     <string name="preset_se_bing_name">Bing</string>
     <string name="preset_se_bing_desc">بحث Microsoft Bing</string>
+    <string name="preset_se_duckduckgo_name">DuckDuckGo</string>
+    <string name="preset_se_duckduckgo_desc">محرك بحث يركّز على الخصوصية</string>
     <string name="preset_se_quark_name">Quark</string>
     <string name="preset_se_quark_desc">استدعاء تطبيق Quark للبحث الذكي</string>
     <string name="preset_se_wechat_name">بحث WeChat</string>

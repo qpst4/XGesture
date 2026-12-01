@@ -7,6 +7,11 @@ object SearchEngineCatalog {
     private fun safeString(context: Context, resId: Int, fallback: String): String =
         runCatching { context.getString(resId) }.getOrDefault(fallback)
 
+    /**
+     * 新装默认集：只放"通用搜索 + 高频内容站"，且保证没装对应 App 时也能用。
+     * 刻意不放 QQ / 微信 / 淘宝 / 美团：它们是 App 内搜索或深链，没装就是点了没反应，
+     * 首启面板里出现容易让人以为坏了；需要的用户在"添加搜索引擎"里能自己加。
+     */
     fun defaultEngines(context: Context): List<SearchEngineConfig> = listOf(
         SearchEngineConfig(
             id = "default-google",
@@ -16,19 +21,18 @@ object SearchEngineCatalog {
             sortOrder = 0,
         ),
         SearchEngineConfig(
+            id = "default-duckduckgo",
+            name = "DuckDuckGo",
+            engineType = SearchEngineType.DIRECT_LINK,
+            searchLink = "https://duckduckgo.com/?q=%s",
+            sortOrder = 1,
+        ),
+        SearchEngineConfig(
             id = "default-bilibili",
             name = safeString(context, R.string.default_engine_bilibili, "Bilibili"),
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "bilibili://search?keyword=%q",
             targetPackage = "com.example.piliplus",
-            sortOrder = 1,
-        ),
-        SearchEngineConfig(
-            id = "default-taobao",
-            name = safeString(context, R.string.default_engine_taobao, "淘宝"),
-            engineType = SearchEngineType.DIRECT_LINK,
-            searchLink = "tbopen://m.taobao.com/tbopen/index.html?h5Url=https://s.taobao.com/search?q=%s",
-            targetPackage = "com.taobao.taobao",
             sortOrder = 2,
         ),
         SearchEngineConfig(
@@ -57,36 +61,12 @@ object SearchEngineCatalog {
             sortOrder = 5,
         ),
         SearchEngineConfig(
-            id = "default-qq",
-            name = "QQ",
-            engineType = SearchEngineType.JUMP_TO_ACTIVITY,
-            targetPackage = "com.tencent.mobileqq",
-            targetActivity = "com.tencent.mobileqq.search.activity.UniteSearchActivity",
-            sortOrder = 6,
-        ),
-        SearchEngineConfig(
-            id = "default-wechat",
-            name = safeString(context, R.string.default_engine_wechat, "微信"),
-            engineType = SearchEngineType.JUMP_TO_ACTIVITY,
-            targetPackage = "com.tencent.mm",
-            targetActivity = "com.tencent.mm.plugin.fts.ui.FTSMainUI",
-            sortOrder = 7,
-        ),
-        SearchEngineConfig(
-            id = "default-meituan",
-            name = safeString(context, R.string.default_engine_meituan, "美团"),
-            engineType = SearchEngineType.DIRECT_LINK,
-            searchLink = "imeituan://www.meituan.com/search?q=%s",
-            targetPackage = "com.sankuai.meituan",
-            sortOrder = 8,
-        ),
-        SearchEngineConfig(
             id = "default-xhs",
             name = safeString(context, R.string.default_engine_xhs, "小红书"),
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "xhsdiscover://search/result?keyword=%s",
             targetPackage = "com.xingin.xhs",
-            sortOrder = 9,
+            sortOrder = 6,
         ),
     )
 }

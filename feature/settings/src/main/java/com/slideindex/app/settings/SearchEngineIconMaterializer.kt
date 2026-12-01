@@ -14,6 +14,7 @@ import java.util.UUID
 internal object SearchEngineIconMaterializer {
     private val defaultEngineAssetById = mapOf(
         "default-google" to "preset_search_icons/google.png",
+        "default-duckduckgo" to "preset_search_icons/duckduckgo.png",
         "default-bilibili" to "preset_search_icons/piliplus.png",
         "default-taobao" to "preset_search_icons/taobao.png",
         "default-weibo" to "preset_search_icons/weibo.png",

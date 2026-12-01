@@ -27,6 +27,8 @@
 <string name="preset_se_bilibili_desc">Поиск видео и аниме на Bilibili</string>
 <string name="preset_se_bing_name">Bing</string>
 <string name="preset_se_bing_desc">Поиск Microsoft Bing</string>
+<string name="preset_se_duckduckgo_name">DuckDuckGo</string>
+<string name="preset_se_duckduckgo_desc">Поиск с упором на приватность</string>
 <string name="preset_se_coolapk_name">CoolApk</string>
 <string name="preset_se_coolapk_desc">Поиск приложений и новостей в сообществе CoolApk</string>
 <string name="preset_se_coolapk_third_name">CoolApk (FanCool)</string>
