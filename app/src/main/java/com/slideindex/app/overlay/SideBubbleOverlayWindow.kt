@@ -16,6 +16,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -722,6 +723,10 @@ private fun SideBubbleItem(
     }
 
     var bubbleWidthPx by remember { mutableFloatStateOf(0f) }
+    var bubbleHeightPx by remember { mutableFloatStateOf(0f) }
+    val glassEnabled = settings.sideBubbleGlassEnabled
+    val materialSpec = rememberOverlayMaterialSpec()
+    val glassIsDark = isSystemInDarkTheme()
     val maxWidth = settings.sideMaxWidthDp.coerceIn(100f, 280f).dp
     val slideDistancePx = bubbleWidthPx.takeIf { it > 0f }
         ?: with(density) { 100.dp.toPx() }
@@ -734,7 +739,10 @@ private fun SideBubbleItem(
     val useTopExit = !visible && entry.exitDirection == SideBubbleExitDirection.Top
 
     var bubbleModifier = modifier
-        .onSizeChanged { bubbleWidthPx = it.width.toFloat() }
+        .onSizeChanged {
+            bubbleWidthPx = it.width.toFloat()
+            bubbleHeightPx = it.height.toFloat()
+        }
         .graphicsLayer {
             alpha = presence
             scaleX = presence
@@ -748,19 +756,54 @@ private fun SideBubbleItem(
             }
         }
         .widthIn(max = maxWidth)
-    if (theme.cornerRadiusDp > 0f) {
+    // 玻璃态用材质圆角（按气泡实际高度夹取上限），经典样式继续用主题自带形状/圆角。
+    val glassCornerPx = if (!glassEnabled) {
+        0f
+    } else if (bubbleHeightPx > 0f) {
+        MessageGlassMaterial.cornerRadiusPx(materialSpec, bubbleHeightPx.toInt(), density.density)
+    } else {
+        materialSpec.cornerRadiusPx(density.density)
+    }
+    if (glassEnabled) {
+        bubbleModifier = bubbleModifier.clip(
+            RoundedCornerShape(with(density) { glassCornerPx.toDp() }),
+        )
+    } else if (theme.cornerRadiusDp > 0f) {
         bubbleModifier = bubbleModifier.clip(RoundedCornerShape(theme.cornerRadiusDp.dp))
     }
 
     val avatarOnRight = settings.sideBubbleHorizontalEdge == SideBubbleHorizontalEdge.Right
     val fontMetrics = sideBubbleFontMetrics(settings.sideBubbleFontSizeLevel)
+    // 玻璃态底色不再由主题决定，文字色也必须跟着材质明暗走，否则深色玻璃上白字/深灰字会读不出来。
+    val glassColors = if (glassEnabled) OverlayPanelTheme.colors(glassIsDark) else null
+    val titleColor = glassColors?.let { Color(it.textPrimary) } ?: Color(theme.contentColorArgb)
+    val subTitleColor = glassColors?.let { Color(it.textMuted) } ?: Color(theme.titleColorArgb)
+    val contentColor = glassColors?.let { Color(it.textSecondary) } ?: Color(theme.contentColorArgb)
 
-    Box(modifier = Modifier.wrapContentSize()) {
-        var rowModifier = bubbleModifier
-            .messageThemeBackground(
+    Box(modifier = bubbleModifier) {
+        // 毛玻璃样式：材质铺在内容之下（含高光与描边），系统不支持时由 backdrop 自己退实色。
+        if (glassEnabled) {
+            LocalFrostedGlassBackdrop(
+                modifier = Modifier.matchParentSize(),
+                spec = materialSpec,
+                isDark = glassIsDark,
+                cornerRadiusPx = glassCornerPx,
+                tintColor = MessageGlassMaterial.tintColor(
+                    spec = materialSpec,
+                    isDark = glassIsDark,
+                    opacityScale = settings.sideBubbleOpacity,
+                ),
+                enabled = true,
+            )
+        }
+        var rowModifier: Modifier = if (glassEnabled) {
+            Modifier
+        } else {
+            Modifier.messageThemeBackground(
                 theme = theme.copy(backgroundResId = theme.effectiveSideBackgroundResId()),
                 opacity = settings.sideBubbleOpacity
             )
+        }
         if (!isPreview) {
             rowModifier = rowModifier.messageGestureActions(
                 gestureKey = entry.id,
@@ -813,7 +856,7 @@ private fun SideBubbleItem(
             ) {
                 SideBubbleTitleText(
                     text = data.title.ifBlank { data.packageName },
-                    color = Color(theme.contentColorArgb),
+                    color = titleColor,
                     fontSize = fontMetrics.titleSize,
                     lineHeight = fontMetrics.titleLineHeight
                 )
@@ -821,8 +864,8 @@ private fun SideBubbleItem(
                     SideBubbleContentText(
                         title = data.title.ifBlank { data.packageName },
                         text = data.content,
-                        titleColor = Color(theme.titleColorArgb),
-                        contentColor = Color(theme.contentColorArgb),
+                        titleColor = subTitleColor,
+                        contentColor = contentColor,
                         maxLines = if (expanded) 8 else settings.sideMaxLines.coerceIn(1, 3),
                         fontSize = fontMetrics.contentSize,
                         lineHeight = fontMetrics.contentLineHeight,

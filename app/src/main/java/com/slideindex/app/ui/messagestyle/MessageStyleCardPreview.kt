@@ -84,6 +84,9 @@ fun primaryDisplayCardItems(
     /** 侧边气泡：单行走马灯。非 null 时显示开关。 */
     marquee: Boolean? = null,
     onMarqueeChange: ((Boolean) -> Unit)? = null,
+    /** 侧边气泡：毛玻璃样式。非 null 时显示开关。 */
+    glassStyle: Boolean? = null,
+    onGlassStyleChange: ((Boolean) -> Unit)? = null,
     anchorFromSource: Boolean? = null,
     onAnchorFromSourceChange: ((Boolean) -> Unit)? = null,
     autoDismissSeconds: Int,
@@ -155,6 +158,19 @@ fun primaryDisplayCardItems(
                         checked = marquee,
                         enabled = enabled,
                         onCheckedChange = onMarqueeChange,
+                    )
+                },
+            )
+        }
+        if (glassStyle != null && onGlassStyleChange != null) {
+            add(
+                settingsCardScopeItem("glass-style") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.message_style_glass),
+                        subtitle = stringResource(R.string.message_style_glass_desc),
+                        checked = glassStyle,
+                        enabled = enabled,
+                        onCheckedChange = onGlassStyleChange,
                     )
                 },
             )

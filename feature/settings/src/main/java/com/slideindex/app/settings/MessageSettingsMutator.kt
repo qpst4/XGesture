@@ -172,6 +172,12 @@ class MessageSettingsMutator @Inject constructor(
             it[SettingsPreferenceKeys.MESSAGE_EDGE_CARD_COLLAPSE_WHEN_SCROLL_DONE] = collapse
         }
 
+    /** 贴边卡改用悬浮窗面板毛玻璃材质（虚线：仍受「面板毛玻璃」总开关约束）。 */
+    suspend fun setMessageEdgeCardGlass(enabled: Boolean) =
+        editor.edit {
+            it[SettingsPreferenceKeys.MESSAGE_EDGE_CARD_GLASS] = enabled
+        }
+
     suspend fun setMessageEdgeCardYFraction(fraction: Float) =
         editor.edit {
             it[SettingsPreferenceKeys.MESSAGE_EDGE_CARD_Y_FRACTION] =
@@ -218,6 +224,10 @@ class MessageSettingsMutator @Inject constructor(
 
     suspend fun setMessageSideMarquee(enabled: Boolean) =
         editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MARQUEE] = enabled }
+
+    /** 侧边气泡改用悬浮窗面板毛玻璃材质（仍受「面板毛玻璃」总开关约束）。 */
+    suspend fun setMessageSideBubbleGlass(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_BUBBLE_GLASS] = enabled }
 
     suspend fun setMessageSmallWindowAnchorFromSource(enabled: Boolean) =
         editor.edit {

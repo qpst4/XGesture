@@ -1367,6 +1367,8 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.MESSAGE_SIDE_TAP_TO_EXPAND] ?: base.sideBubbleTapToExpand,
             sideBubbleMarquee =
                 prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MARQUEE] ?: base.sideBubbleMarquee,
+            sideBubbleGlassEnabled =
+                prefs[SettingsPreferenceKeys.MESSAGE_SIDE_BUBBLE_GLASS] ?: base.sideBubbleGlassEnabled,
             smallWindowAnchorFromSource =
                 prefs[SettingsPreferenceKeys.MESSAGE_SMALL_WINDOW_ANCHOR_FROM_SOURCE]
                     ?: base.smallWindowAnchorFromSource,
@@ -1442,6 +1444,8 @@ internal object SettingsSnapshotReader {
                 ?: base.edgeCardMaxCount,
             edgeCardMaxLines = prefs[SettingsPreferenceKeys.MESSAGE_EDGE_CARD_MAX_LINES]
                 ?: base.edgeCardMaxLines,
+            edgeCardGlassEnabled = prefs[SettingsPreferenceKeys.MESSAGE_EDGE_CARD_GLASS]
+                ?: base.edgeCardGlassEnabled,
             floatIconCorner = MessageOverlayCorner.fromId(
                 prefs[SettingsPreferenceKeys.MESSAGE_FLOAT_ICON_CORNER],
             ),

@@ -27,6 +27,11 @@ data class MessageSettings(
     val sideBubbleTapToExpand: Boolean = false,
     /** 气泡内容单行走马灯；默认关。 */
     val sideBubbleMarquee: Boolean = false,
+    /**
+     * 侧边气泡采用「毛玻璃样式」：接入悬浮窗面板材质（模糊/底色/描边/圆角），
+     * 不再使用主题 drawable 背景；跟随「面板毛玻璃」总开关，关闭时退回实色底。
+     */
+    val sideBubbleGlassEnabled: Boolean = false,
     /** 小窗打开时用通知来源位置作为锚点；默认关。 */
     val smallWindowAnchorFromSource: Boolean = false,
     val sideMaxLines: Int = 2,
@@ -106,6 +111,11 @@ data class MessageSettings(
     val edgeCardMaxCount: Int = 3,
     /** 正文显示行数（1..3）；每多一行卡片高度 +16dp。 */
     val edgeCardMaxLines: Int = 2,
+    /**
+     * 贴边卡采用「毛玻璃样式」：接入悬浮窗面板材质（模糊/底色/描边/圆角），
+     * 四角改为统一圆角；跟随「面板毛玻璃」总开关，关闭时退回实色底。
+     */
+    val edgeCardGlassEnabled: Boolean = false,
     /** 锁屏/灭屏后保留卡片，解锁后补显。 */
     val edgeCardKeepAcrossLock: Boolean = true,
     /** 长消息滚动到底后自动收起（不受自动收起时长限制）。 */

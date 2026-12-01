@@ -280,6 +280,8 @@
     <string name="message_style_edge_card_position">カードの位置</string>
     <string name="message_style_edge_card_position_hint">左右の端を選び、スライダーで縦位置を調整</string>
     <string name="message_style_section_edge_card_settings">エッジカード設定</string>
+    <string name="message_style_glass">すりガラス風スタイル</string>
+    <string name="message_style_glass_desc">オーバーレイ素材のぼかし・下地色・枠線・角丸を使用します。「パネルのすりガラス」をオフにすると不透明な下地に戻ります。</string>
     <string name="message_style_danmaku">弾幕</string>
     <string name="message_style_float_icon_size">サイズ</string>
     <string name="message_style_float_icon_opacity">フロートアイコンの不透明度</string>

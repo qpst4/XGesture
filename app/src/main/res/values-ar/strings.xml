@@ -280,6 +280,8 @@
     <string name="message_style_edge_card_position">موضع البطاقة</string>
     <string name="message_style_edge_card_position_hint">اختر اللصق باليسار أو اليمين، واضبط الموضع العمودي</string>
     <string name="message_style_section_edge_card_settings">إعدادات بطاقة الحافة</string>
+    <string name="message_style_glass">نمط الزجاج المصنفر</string>
+    <string name="message_style_glass_desc">يستخدم ضبابية مادة الطبقات العلوية ولونها وحدها وزواياها. عند إيقاف زجاج اللوحات يعود إلى خلفية صلبة.</string>
     <string name="message_style_danmaku">رسائل التعليقات المتحركة</string>
     <string name="message_style_float_icon_size">الحجم</string>
     <string name="message_style_float_icon_opacity">شفافية الكرة العائمة</string>

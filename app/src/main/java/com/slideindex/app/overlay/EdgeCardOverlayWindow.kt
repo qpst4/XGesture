@@ -5,10 +5,13 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.hardware.display.DisplayManager
@@ -387,6 +390,23 @@ object EdgeCardOverlayWindow {
     }
 
     /**
+     * 全局「悬浮窗材质」或系统明暗变化后刷新在屏卡片。
+     *
+     * 贴边卡是纯 View，读不到 Compose 的材质流；由 `AppMessageOverlayPort` 在设置回流时转发。
+     * 消息设置变化（含毛玻璃开关）走 [updateWindowPlacement] → [applyEntry] → `bind()` 重绘。
+     */
+    fun refreshMaterial(context: Context) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { refreshMaterial(context) }
+            return
+        }
+        val host = appContext ?: context.applicationContext
+        val spec = OverlayMaterialSpec.fromContext(host)
+        val dark = OverlayPanelTheme.isDarkTheme(host)
+        entries.forEach { it.view?.applyMaterial(spec, dark) }
+    }
+
+    /**
      * 把窗口缓存对齐到当前宿主。
      *
      * 贴边卡长期复用 [windowManager] 建窗，而窗口类型每次按传入的 [hostContext] 现算。
@@ -664,6 +684,10 @@ object EdgeCardOverlayWindow {
             }
         }
         // 先绑内容再测量：宽高都由内容决定（正文行数多则卡片更高）。
+        view.applyMaterial(
+            spec = OverlayMaterialSpec.fromContext(hostContext),
+            dark = OverlayPanelTheme.isDarkTheme(hostContext),
+        )
         view.bind(entry.plan, entry.state)
         view.measure(
             View.MeasureSpec.makeMeasureSpec(
@@ -1273,6 +1297,18 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
     private val textLayer = LinearLayout(context)
     private val cardLayer = FrameLayout(context)
 
+    /** 毛玻璃材质层：铺在头像/文字之下，负责模糊、底色、高光与描边。 */
+    private val glassLayer = EdgeCardGlassLayer(context)
+
+    /** 当前设置是否要求毛玻璃样式。 */
+    private var glassEnabled = false
+
+    /** 悬浮窗面板材质快照（跟随全局「悬浮窗材质」）。 */
+    private var materialSpec = OverlayMaterialSpec.DEFAULT
+
+    /** 材质明暗基准；与 [OverlayPanelTheme]、Compose 侧 `isSystemInDarkTheme()` 同口径。 */
+    private var isDark = false
+
 
     init {
         clipChildren = false
@@ -1361,6 +1397,8 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
                 topMargin = dp(4)
             },
         )
+        cardLayer.addView(glassLayer, FrameLayout.LayoutParams(-1, -1))
+        glassLayer.visibility = View.GONE
         cardLayer.addView(
             avatarContainer,
             FrameLayout.LayoutParams(dp(38), dp(38), Gravity.START or Gravity.CENTER_VERTICAL).apply {
@@ -1378,11 +1416,29 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
     }
 
     /**
-     * 卡片皮肤：复用侧边气泡主题的左右背景 drawable（形状与贴边方向一致），
-     * 文字色也取自主题；主题没有侧边资源时退回白底 + 1px 描边。
+     * 卡片皮肤。
+     *
+     * - 经典样式：白底 + 1 物理像素描边，贴边侧直角、外侧半圆（圆角按实际高度算，多行时仍是半圆）。
+     * - 毛玻璃样式：交给 [glassLayer] 画悬浮窗面板材质（模糊 + 底色 + 高光 + 描边）。
+     *   系统模糊层只接受**一个**圆角半径，所以玻璃态四角统一圆角，不再保留贴边侧直角。
      */
-    /** 固定外观：半圆 + 矩形，白底 + 1 物理像素描边。圆角按实际高度算，多行时仍是半圆。 */
     private fun applyCardBackground(right: Boolean, heightPx: Int) {
+        if (glassEnabled) {
+            cardLayer.background = null
+            glassLayer.visibility = View.VISIBLE
+            glassLayer.bind(
+                spec = materialSpec,
+                isDark = isDark,
+                cornerRadiusPx = MessageGlassMaterial.cornerRadiusPx(
+                    spec = materialSpec,
+                    heightPx = heightPx,
+                    density = resources.displayMetrics.density,
+                ),
+            )
+            applyTextColors()
+            return
+        }
+        glassLayer.visibility = View.GONE
         val corner = (heightPx.coerceAtLeast(dp(40)) / 2).toFloat()
         cardLayer.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -1394,6 +1450,32 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
                 floatArrayOf(0f, 0f, corner, corner, corner, corner, 0f, 0f)
             }
         }
+        applyTextColors()
+    }
+
+    /**
+     * 文字配色：
+     * - 经典样式保持原来的写死灰阶（白底专用）；
+     * - 毛玻璃样式跟随材质明暗取悬浮面板的文字色，否则深色玻璃上写死的深灰字会读不出来。
+     */
+    private fun applyTextColors() {
+        if (glassEnabled) {
+            val colors = OverlayPanelTheme.colors(isDark)
+            titleView.setTextColor(colors.textPrimary)
+            senderView.setTextColor(colors.textMuted)
+            contentView.setTextColor(colors.textSecondary)
+        } else {
+            titleView.setTextColor(Color.parseColor("#2B2B2B"))
+            senderView.setTextColor(Color.parseColor("#9AA0A6"))
+            contentView.setTextColor(Color.parseColor("#6B6B6B"))
+        }
+    }
+
+    /** 套用全局悬浮窗材质：窗口创建、以及全局「悬浮窗材质」变化时由窗口侧调用。 */
+    fun applyMaterial(spec: OverlayMaterialSpec, dark: Boolean) {
+        materialSpec = spec
+        isDark = dark
+        applyCardBackground(alignedRight, if (height > 0) height else dp(42))
     }
 
     fun bind(plan: MessageDisplayPlan, state: EdgeCardUiState) {
@@ -1427,6 +1509,7 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
 
         val right = settings.edgeCardHorizontalEdge == SideBubbleHorizontalEdge.Right
         alignedRight = right
+        glassEnabled = settings.edgeCardGlassEnabled
         applyCardBackground(right, if (height > 0) height else dp(42))
 
         // 行数上限：完全照悬浮菜单侧边样式——
@@ -1569,4 +1652,62 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun dp(value: Float): Int = (value * resources.displayMetrics.density).roundToInt()
+}
+
+/**
+ * 毛玻璃材质层：画在头像/文字之下。
+ *
+ * 走 [LocalFrostedGlassDrawable] 而不是 `View.foreground`：`foreground` 在**子 View 之后**绘制，
+ * 会把材质高光（浅色下约 0.33 白）盖在 12sp 正文上。模糊不可用时（总开关关闭 / 系统不支持 /
+ * 软件渲染）退回材质实色底，与悬浮面板同一口径。
+ */
+private class EdgeCardGlassLayer(context: Context) : View(context) {
+
+    private val frostedGlass = LocalFrostedGlassDrawable { this }
+    private val solidPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bounds = RectF()
+
+    private var spec: OverlayMaterialSpec = OverlayMaterialSpec.DEFAULT
+    private var isDark = false
+    private var cornerPx = 0f
+    private var blurAllowed = false
+
+    fun bind(spec: OverlayMaterialSpec, isDark: Boolean, cornerRadiusPx: Float) {
+        this.spec = spec
+        this.isDark = isDark
+        this.cornerPx = cornerRadiusPx
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        // 总开关 × 系统跨窗模糊能力；硬件加速这条由 drawable 自己兜（失败返回 false）。
+        blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
+        invalidate()
+        // 模糊区域要靠一次 surface 事务才被合成器采纳，静止卡片可能再没有下一帧。
+        postInvalidateOnAnimation()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        bounds.set(0f, 0f, w, h)
+        val radius = minOf(cornerPx, h / 2f)
+        val drawn = frostedGlass.draw(
+            canvas = canvas,
+            bounds = bounds,
+            spec = spec,
+            density = resources.displayMetrics.density,
+            isDark = isDark,
+            cornerRadiusPx = radius,
+            enabled = blurAllowed,
+        )
+        if (!drawn) {
+            solidPaint.color = spec.solidFallbackColor(isDark)
+            canvas.drawRoundRect(bounds, radius, radius, solidPaint)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        // 尺寸变化后圆角与模糊区域都要重算，并保证新一帧能把模糊交给合成器。
+        postInvalidateOnAnimation()
+    }
 }

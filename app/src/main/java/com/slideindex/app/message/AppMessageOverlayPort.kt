@@ -50,6 +50,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Singleton
@@ -87,6 +89,27 @@ class AppMessageOverlayPort @Inject constructor(
                     EdgeCardOverlayWindow.updateWindowPlacement(appContext, settings)
                 }
             }
+        }
+        // 全局「悬浮窗材质」（模糊/底色/圆角/高光）变化时，在屏的贴边卡要跟着换材质；
+        // 它不订阅 Compose 材质流，只能由这里转发（侧边气泡在 Compose 里自动重组）。
+        settingsWriteScope.launch {
+            settingsRepository.settings
+                .map { settings ->
+                    listOf(
+                        settings.overlayBlurEnabled,
+                        settings.overlayBlurRadiusDp,
+                        settings.overlayOpacityPercent,
+                        settings.overlayCornerRadiusDp,
+                        settings.overlayBorderHighlightPercent,
+                        settings.overlayAdvancedShimmerEnabled,
+                        settings.overlayRadialGlossPercent,
+                        settings.overlayVerticalGlossPercent,
+                    )
+                }
+                .distinctUntilChanged()
+                .collect {
+                    mainHandler.post { EdgeCardOverlayWindow.refreshMaterial(appContext) }
+                }
         }
     }
     private var unlockConfirmationHost: OverlayComposeDialogHost? = null

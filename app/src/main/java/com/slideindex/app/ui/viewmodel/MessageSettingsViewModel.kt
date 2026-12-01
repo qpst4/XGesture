@@ -211,6 +211,10 @@ class MessageSettingsViewModel @Inject constructor(
         settingsRepository.setMessageEdgeCardCollapseWhenScrollDone(collapse)
     }
 
+    fun setMessageEdgeCardGlass(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setMessageEdgeCardGlass(enabled)
+    }
+
     fun setMessageDanmakuThemeId(themeId: String) = launchSettingsWrite {
         settingsRepository.setMessageDanmakuThemeId(themeId)
     }
@@ -249,6 +253,10 @@ class MessageSettingsViewModel @Inject constructor(
 
     fun setMessageSideMarquee(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setMessageSideMarquee(enabled)
+    }
+
+    fun setMessageSideBubbleGlass(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setMessageSideBubbleGlass(enabled)
     }
 
     fun setMessageSmallWindowAnchorFromSource(enabled: Boolean) = launchSettingsWrite {

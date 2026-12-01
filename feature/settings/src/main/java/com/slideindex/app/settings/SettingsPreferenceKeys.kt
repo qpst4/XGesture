@@ -566,6 +566,7 @@ internal object SettingsPreferenceKeys {
     val MESSAGE_SIDE_MAX_LINES = intPreferencesKey("message_side_max_lines")
     val MESSAGE_SIDE_TAP_TO_EXPAND = booleanPreferencesKey("message_side_tap_to_expand")
     val MESSAGE_SIDE_MARQUEE = booleanPreferencesKey("message_side_marquee")
+    val MESSAGE_SIDE_BUBBLE_GLASS = booleanPreferencesKey("message_side_bubble_glass")
     val MESSAGE_SMALL_WINDOW_ANCHOR_FROM_SOURCE =
         booleanPreferencesKey("message_small_window_anchor_from_source")
     val MESSAGE_FLOAT_ICON_SIZE_DP = floatPreferencesKey("message_float_icon_size_dp")
@@ -605,6 +606,7 @@ internal object SettingsPreferenceKeys {
         booleanPreferencesKey("message_edge_card_keep_across_lock")
     val MESSAGE_EDGE_CARD_COLLAPSE_WHEN_SCROLL_DONE =
         booleanPreferencesKey("message_edge_card_collapse_when_scroll_done")
+    val MESSAGE_EDGE_CARD_GLASS = booleanPreferencesKey("message_edge_card_glass")
     val MESSAGE_HIDE_IN_LANDSCAPE = booleanPreferencesKey("message_hide_in_landscape")
     val MESSAGE_PORTRAIT_DANMAKU = booleanPreferencesKey("message_portrait_danmaku")
     val MESSAGE_LANDSCAPE_DANMAKU = booleanPreferencesKey("message_landscape_danmaku")

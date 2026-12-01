@@ -233,6 +233,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             messageSettings.sideBubbleYFraction,
             messageSettings.sideThemeId,
             messageSettings.sideBubbleOpacity,
+            messageSettings.sideBubbleGlassEnabled,
             messageSettings.sideBubbleFontSizeLevel,
             messageSettings.cNoticeHorizontalEdge,
             messageSettings.cNoticeYFraction,
@@ -244,6 +245,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             messageSettings.edgeCardHorizontalEdge,
             messageSettings.edgeCardYFraction,
             messageSettings.edgeCardOpacity,
+            messageSettings.edgeCardGlassEnabled,
         ) {
             if (!MessageReminderPreviewController.isPreviewActive(style)) return@LaunchedEffect
             MessageReminderPreviewController.updatePreview(context, messageSettings)
@@ -266,6 +268,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             onSideMaxLinesChange = viewModel::setMessageSideMaxLines,
             onSideTapToExpandChange = viewModel::setMessageSideTapToExpand,
             onSideMarqueeChange = viewModel::setMessageSideMarquee,
+            onSideBubbleGlassChange = viewModel::setMessageSideBubbleGlass,
             onSmallWindowAnchorFromSourceChange = viewModel::setMessageSmallWindowAnchorFromSource,
             onFloatIconSizeDpChange = viewModel::setMessageFloatIconSizeDp,
             onFloatIconAutoDismissSecondsChange = viewModel::setMessageFloatIconAutoDismissSeconds,
@@ -350,6 +353,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
                 MessageReminderPreviewController.clearPlacementBaseline()
             },
             onEdgeCardYFractionChange = viewModel::setMessageEdgeCardYFraction,
+            onEdgeCardGlassChange = viewModel::setMessageEdgeCardGlass,
             onMessagePreviewChange = { previewSettings ->
                 MessageReminderPreviewController.previewSettings(context, previewSettings)
             },

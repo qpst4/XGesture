@@ -1414,6 +1414,7 @@ class SettingsRepository @Inject constructor(
         message.setMessageEdgeCardKeepAcrossLock(keep)
     suspend fun setMessageEdgeCardCollapseWhenScrollDone(collapse: Boolean) =
         message.setMessageEdgeCardCollapseWhenScrollDone(collapse)
+    suspend fun setMessageEdgeCardGlass(enabled: Boolean) = message.setMessageEdgeCardGlass(enabled)
     suspend fun setMessageEdgeCardYFraction(fraction: Float) =
         message.setMessageEdgeCardYFraction(fraction)
     suspend fun setMessageEdgeCardMaxCount(count: Int) = message.setMessageEdgeCardMaxCount(count)
@@ -1433,6 +1434,7 @@ class SettingsRepository @Inject constructor(
         message.setMessageSideTapToExpand(enabled)
     suspend fun setMessageSideMarquee(enabled: Boolean) =
         message.setMessageSideMarquee(enabled)
+    suspend fun setMessageSideBubbleGlass(enabled: Boolean) = message.setMessageSideBubbleGlass(enabled)
 
     suspend fun setMessageSmallWindowAnchorFromSource(enabled: Boolean) =
         message.setMessageSmallWindowAnchorFromSource(enabled)

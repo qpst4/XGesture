@@ -30,9 +30,21 @@ fun edgeCardSettingsCardItems(
     onMaxLinesChange: (Int) -> Unit = {},
     onKeepAcrossLockChange: (Boolean) -> Unit = {},
     onCollapseWhenScrollDoneChange: (Boolean) -> Unit = {},
+    onGlassEnabledChange: (Boolean) -> Unit = {},
     onPreviewChange: (MessageSettings) -> Unit = {},
     onPreviewCommit: () -> Unit = {},
 ): List<CardItem> = buildList {
+    add(
+        settingsCardScopeItem("edge-card-glass") {
+            SettingSwitchRow(
+                title = stringResource(R.string.message_style_glass),
+                subtitle = stringResource(R.string.message_style_glass_desc),
+                checked = settings.edgeCardGlassEnabled,
+                enabled = enabled,
+                onCheckedChange = onGlassEnabledChange,
+            )
+        },
+    )
     add(
         settingsCardScopeItem("edge-card-max-count") {
             SettingsSliderRow(

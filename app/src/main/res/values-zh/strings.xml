@@ -273,6 +273,8 @@
     <string name="message_style_edge_card_position">卡片位置</string>
     <string name="message_style_edge_card_position_hint">选择贴左或贴右，并调整垂直位置</string>
     <string name="message_style_section_edge_card_settings">贴边通知卡设置</string>
+    <string name="message_style_glass">毛玻璃样式</string>
+    <string name="message_style_glass_desc">接入「悬浮窗材质」的模糊、底色、描边与圆角；关闭「面板毛玻璃」后自动退回实色底。</string>
     <string name="message_c_notice_mark_read">标记已读</string>
     <string name="message_c_notice_open_app">打开应用</string>
     <string name="message_c_notice_preview_title">预览会话 %1$d</string>

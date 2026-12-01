@@ -286,6 +286,8 @@
     <string name="message_style_edge_card_position">Положение карточки</string>
     <string name="message_style_edge_card_position_hint">Выберите левый или правый край, затем настройте вертикальное положение</string>
     <string name="message_style_section_edge_card_settings">Настройки краевой карточки</string>
+    <string name="message_style_glass">Стиль матового стекла</string>
+    <string name="message_style_glass_desc">Использует размытие, цвет подложки, обводку и скругление материала оверлеев. Если «матовое стекло панелей» выключено, фон становится непрозрачным.</string>
     <string name="message_c_notice_mark_read">Отметить как прочитанное</string>
     <string name="message_c_notice_open_app">Открыть приложение</string>
     <string name="message_c_notice_preview_title">Предпросмотр чата %1$d</string>

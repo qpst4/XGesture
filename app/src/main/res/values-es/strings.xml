@@ -300,6 +300,8 @@
     <string name="message_style_edge_card_position">Posición de tarjeta</string>
     <string name="message_style_edge_card_position_hint">Elija el borde izquierdo o derecho, luego ajuste la posición vertical</string>
     <string name="message_style_section_edge_card_settings">Configuración de la tarjeta Edge</string>
+    <string name="message_style_glass">Estilo de cristal esmerilado</string>
+    <string name="message_style_glass_desc">Usa el desenfoque, el color, el borde y el radio del material de las superposiciones. Si el cristal de los paneles está desactivado, vuelve a un fondo sólido.</string>
     <string name="message_c_notice_mark_read">Marcar como leído</string>
     <string name="message_c_notice_open_app">Aplicación abierta</string>
     <string name="message_c_notice_preview_title">Previsualizar el chat %1$d</string>

@@ -304,6 +304,8 @@
     <string name="message_style_edge_card_position">Card position</string>
     <string name="message_style_edge_card_position_hint">Choose left or right edge, then adjust vertical position</string>
     <string name="message_style_section_edge_card_settings">Edge card settings</string>
+    <string name="message_style_glass">Frosted glass style</string>
+    <string name="message_style_glass_desc">Uses the overlay material\'s blur, tint, border and corner radius. When panel glass is off, it falls back to a solid background.</string>
     <string name="message_c_notice_mark_read">Mark as read</string>
     <string name="message_c_notice_open_app">Open app</string>
     <string name="message_c_notice_preview_title">Preview chat %1$d</string>
