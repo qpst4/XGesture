@@ -290,7 +290,7 @@
     <string name="message_style_corner_top_end">右上</string>
     <string name="message_style_corner_bottom_start">左下</string>
     <string name="message_style_corner_bottom_end">右下</string>
-    <string name="message_preview_content">拖动滑块可实时预览位置</string>
+    <string name="message_preview_content">这是通知内容预览：拖动滑条可以实时调整气泡宽度与位置</string>
     <string name="message_danmaku_speed">弹幕速度</string>
     <string name="message_danmaku_speed_slow">慢</string>
     <string name="message_danmaku_speed_normal">标准</string>

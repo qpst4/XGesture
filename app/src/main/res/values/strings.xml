@@ -321,7 +321,7 @@
     <string name="message_style_corner_top_end">Top right</string>
     <string name="message_style_corner_bottom_start">Bottom left</string>
     <string name="message_style_corner_bottom_end">Bottom right</string>
-    <string name="message_preview_content">Drag the slider to preview position in real time</string>
+    <string name="message_preview_content">Notification preview: drag the slider to resize the bubble and move it</string>
     <string name="message_danmaku_speed">Danmaku speed</string>
     <string name="message_danmaku_speed_slow">Slow</string>
     <string name="message_danmaku_speed_normal">Normal</string>
