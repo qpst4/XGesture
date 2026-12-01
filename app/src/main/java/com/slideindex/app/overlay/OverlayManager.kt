@@ -710,13 +710,29 @@ class OverlayManager(
 
     private fun resolvePanelHostController(panelSide: PanelSide?): SideOverlayController? {
         if (panelSide == null) {
-            return PANEL_HOST_FALLBACK_ORDER.asSequence()
+            val existing = PANEL_HOST_FALLBACK_ORDER.asSequence()
                 .mapNotNull { controllerFor(it) }
                 .firstOrNull { it.overlayPresentation != null }
-                ?: run {
-                    EdgeDiag.log("panel", "外部触发面板失败：四侧都没有浮层画布（无触发侧）")
-                    null
+            if (existing != null) return existing
+            // 四侧都没有画布（后台待机 / 该侧没触钮被 hideEdge 收掉）时，按 fallback
+            // 顺序给其中一侧挂「面板专用宿主」。原先这里直接返回 null，物理键 / 宏
+            // 这类没有触发侧的入口就会静默失败：不建窗、不报错。
+            val metrics = OverlayScreenMetrics.snapshot(context)
+            for (side in PANEL_HOST_FALLBACK_ORDER) {
+                val controller = controllerFor(side) ?: continue
+                controller.refreshSettingsCache(currentSettings, metrics)
+                if (controller.ensurePanelHostForExternalPanel(metrics) &&
+                    controller.overlayPresentation != null
+                ) {
+                    EdgeDiag.log(
+                        "panel",
+                        "外部触发面板：无触发侧且四侧无画布，已按需挂 $side 侧面板专用宿主",
+                    )
+                    return controller
                 }
+            }
+            EdgeDiag.log("panel", "外部触发面板失败：四侧都没有浮层画布且面板专用宿主挂不上")
+            return null
         }
         val controller = controllerFor(panelSide)
         if (controller == null) {

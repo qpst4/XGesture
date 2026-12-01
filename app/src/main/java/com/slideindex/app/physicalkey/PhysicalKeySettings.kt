@@ -258,27 +258,14 @@ class PhysicalKeySettingsStore @Inject constructor(
         if (raw.isNullOrBlank()) return null
         val separator = raw.indexOf(':')
         if (separator < 0) {
-            return gestureActionFromTypeId(raw.toIntOrNull() ?: 0)
+            // 空 payload 的动作只写类型 id（如 TaskSwitcher → "3"）。
+            // 必须走 GestureAction.from：旧的手写映射只覆盖 12 种历史动作，其余类型
+            // 会被静默解成 None —— 等于把用户配置丢了（重启后条目变"无动作"）。
+            return GestureAction.from(GestureActionType.fromId(raw.toIntOrNull() ?: 0), "")
         }
         val type = GestureActionType.fromId(raw.substring(0, separator).toIntOrNull() ?: 0)
         return QuickLauncherItemCodec.decodeActionBody(type, raw.substring(separator + 1))
             ?: GestureAction.None
-    }
-
-    private fun gestureActionFromTypeId(id: Int): GestureAction = when (GestureActionType.fromId(id)) {
-        GestureActionType.BACK -> GestureAction.Back
-        GestureActionType.HOME -> GestureAction.Home
-        GestureActionType.RECENTS -> GestureAction.Recents
-        GestureActionType.PREVIOUS_APP -> GestureAction.PreviousApp
-        GestureActionType.SCREENSHOT -> GestureAction.Screenshot
-        GestureActionType.LOCK_SCREEN -> GestureAction.LockScreen
-        GestureActionType.FLASHLIGHT -> GestureAction.Flashlight()
-        GestureActionType.SEARCH_PANEL -> GestureAction.SearchPanel
-        GestureActionType.MEDIA_PREVIOUS -> GestureAction.MediaPrevious
-        GestureActionType.MEDIA_NEXT -> GestureAction.MediaNext
-        GestureActionType.MEDIA_PLAY_PAUSE -> GestureAction.MediaPlayPause
-        GestureActionType.VOLUME_PANEL -> GestureAction.VolumePanel
-        else -> GestureAction.None
     }
 
     companion object {

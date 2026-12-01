@@ -660,7 +660,7 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
             wakeScreenUp()
         }
 
-        runCatching {
+        val executed = runCatching {
             val executor = ActionExecutor(
                 context = SlideIndexAccessibilityService.overlayHostContext() ?: context,
                 appRepository = appRepository,
@@ -671,6 +671,13 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
             )
         }.onFailure {
             Log.w(TAG, "perform physical key action failed: ${it.message}")
+        }.getOrDefault(false)
+
+        if (!executed) {
+            // 「任务切换器」这类面板动作在挂不上画布 / 被拦截时会返回 false。
+            // release 包里浮层侧的 EdgeDiag 默认关闭，这里不留痕就表现成
+            // "只有 dispatch 日志、没弹窗也没有报错"。
+            Log.w(TAG, "physical key action not handled by executor: $action")
         }
     }
 

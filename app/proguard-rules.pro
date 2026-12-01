@@ -171,3 +171,21 @@
 -keep class android.net.TetheringInterface { *; }
 -keep class android.net.TetheredClient { *; }
 -keep class android.net.TetheringConfigurationParcel { *; }
+
+# ---------------------------------------------------------------------------
+# KeyMapper 原生 evdev_manager JNI 桥（libevdev_manager.so）
+#
+# 这套类只被 native 侧按名字调用（GetMethodID / GetFieldID / NewObject），
+# Java/Kotlin 侧没有调用点，R8 会把它们当 unused 裁掉：
+#   - SystemBridge.onLogMessage / onEvdevEvent / onGrabbedDevicesChanged /
+#     onEvdevDevicesChanged / onEmergencyKillSystemBridge
+#   - EvdevDeviceInfo / GrabbedDeviceHandle / GrabTargetKeyCode 的构造器与字段
+# AGP 默认规则 -keepclasseswithmembernames,includedescriptorclasses 只保
+# 「类名 + native 方法名 + 描述符里的类名」，保不住这些成员。
+#
+# 症状（1.85/1.86 复现）：release 包 initEvdevManager 抛 NoSuchMethodError，
+# 随后二次 init 触发 Rust panic（"Log callback holder already initialized"），
+# root 守护进程 SIGABRT。debug 包不裁剪，不复现。
+# ---------------------------------------------------------------------------
+-keep class io.github.sds100.keymapper.sysbridge.service.SystemBridge { *; }
+-keep class io.github.sds100.keymapper.common.models.** { *; }

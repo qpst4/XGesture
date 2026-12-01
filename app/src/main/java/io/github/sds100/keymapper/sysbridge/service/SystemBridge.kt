@@ -89,11 +89,23 @@ class SystemBridge {
         @Volatile
         private var sharedBridge: SystemBridge? = null
 
+        /**
+         * init 失败后不再重试。
+         *
+         * Rust 侧的日志回调 / 事件循环都是进程级 OnceCell：第一次 init 即使抛异常，
+         * logger 也可能已经注册；再调一次 initEvdevManager 会 panic
+         * （"Log callback holder already initialized"）→ std::process::abort。
+         * 所以失败即视为"本进程不可用"，等进程重启。
+         */
+        @Volatile
+        private var initFailed = false
+
         fun getOrCreate(): SystemBridge? {
             if (!loadLibrary()) return null
             synchronized(instanceLock) {
                 var bridge = sharedBridge
                 if (bridge == null) {
+                    if (initFailed) return null
                     val newBridge = SystemBridge()
                     val initOk = runCatching {
                         newBridge.initEvdevManager()
@@ -108,6 +120,9 @@ class SystemBridge {
                         Log.i(TAG, "evdev_manager initialized successfully for process")
                         sharedBridge = newBridge
                         bridge = newBridge
+                    } else {
+                        initFailed = true
+                        Log.w(TAG, "evdev_manager init failed; disabled for this process (no retry)")
                     }
                 }
                 return bridge
