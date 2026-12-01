@@ -11,7 +11,6 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Region
-import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.util.DisplayMetrics
 import android.util.TypedValue
@@ -34,9 +33,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.slideindex.app.R
+import com.slideindex.app.overlay.MessageGlassMaterial
 import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayMaterialSpec
-import com.slideindex.app.overlay.setupBackgroundBlur
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -86,9 +85,10 @@ class ClipboardOverlayView @JvmOverloads constructor(
     private lateinit var indicationText: TextView
     private lateinit var dismissButton: View
     private lateinit var actionContainer: LinearLayout
-    private lateinit var glassPreviewBackdrop: View
-    private lateinit var glassActionsBackdrop: View
+    private lateinit var glassPreviewBackdrop: ClipboardGlassLayer
+    private lateinit var glassActionsBackdrop: ClipboardGlassLayer
     private var glassEnabled = false
+    private var glassIsDark = false
     private var appliedScheme: ColorScheme? = null
     private var minimized = false
     private var clipboardCallbacks: ClipboardOverlayCallbacks? = null
@@ -281,62 +281,20 @@ class ClipboardOverlayView @JvmOverloads constructor(
      */
     fun applyGlassStyle(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         glassEnabled = enabled
+        glassIsDark = isDark
         setGlassBackdropsVisible(enabled && !minimized)
         applySurfaceStyles(enabled)
-        if (!enabled) {
-            glassPreviewBackdrop.background = null
-            glassActionsBackdrop.background = null
-            return
-        }
-        val density = resources.displayMetrics.density
-        val cornerPx = spec.cornerRadiusPx(density)
-        applyGlassBackdrop(glassPreviewBackdrop, spec, isDark, pill = false, cornerPx = cornerPx)
-        applyGlassBackdrop(glassActionsBackdrop, spec, isDark, pill = true, cornerPx = cornerPx)
+        if (!enabled) return
+        val windowManager = context.getSystemService(WindowManager::class.java)
+        val blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
+        glassPreviewBackdrop.bind(spec, isDark, pill = false, blurAllowed = blurAllowed)
+        glassActionsBackdrop.bind(spec, isDark, pill = true, blurAllowed = blurAllowed)
     }
 
     private fun setGlassBackdropsVisible(visible: Boolean) {
         val visibility = if (visible) View.VISIBLE else View.GONE
         if (::glassPreviewBackdrop.isInitialized) glassPreviewBackdrop.visibility = visibility
         if (::glassActionsBackdrop.isInitialized) glassActionsBackdrop.visibility = visibility
-    }
-
-    /**
-     * 单块玻璃：预览块用材质圆角，操作条用胶囊半径（高度一半）。
-     *
-     * 胶囊半径要等实测高度，所以先在 post 里配一次；操作条高度会随 chip 显隐变化，
-     * 再挂 layout 回调按新高度重配。
-     */
-    private fun applyGlassBackdrop(
-        backdrop: View,
-        spec: OverlayMaterialSpec,
-        isDark: Boolean,
-        pill: Boolean,
-        cornerPx: Float,
-    ) {
-        val density = resources.displayMetrics.density
-        val windowManager = context.getSystemService(WindowManager::class.java)
-        val blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
-
-        fun configure() {
-            if (!glassEnabled || !backdrop.isAttachedToWindow || backdrop.height <= 0) return
-            val radius = if (pill) backdrop.height / 2f else cornerPx
-            // 先铺实色兜底：模糊不可用时这就是最终卡片（有圆角、有底色，只是不糊）。
-            backdrop.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = radius
-                setColor(spec.solidFallbackColor(isDark))
-            }
-            if (!blurAllowed) return
-            setupBackgroundBlur(
-                view = backdrop,
-                cornerRadiusPx = radius,
-                blurRadiusPx = spec.blurRadiusPx(density),
-                tintColor = spec.tintColor(isDark),
-            )
-        }
-
-        backdrop.post { configure() }
-        backdrop.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> configure() }
     }
 
     /**
@@ -379,9 +337,13 @@ class ClipboardOverlayView @JvmOverloads constructor(
         hiddenPreview.background?.mutate()?.alpha = GLASS_TILE_ALPHA
         previewBorder.background?.mutate()?.alpha = 0
         actionContainerBackground.background?.mutate()?.alpha = 0
-        scheme?.let {
-            textPreview.setTextColor(it.onSurface.toArgb())
-            hiddenPreview.setTextColor(it.onSurface.toArgb())
+        // 玻璃态文字用不透明色：material 那套是按不透明面板调的，在模糊底上会发灰。
+        val glassColors = MessageGlassMaterial.textColors(glassIsDark)
+        val primary = glassColors.primary
+        textPreview.setTextColor(primary)
+        hiddenPreview.setTextColor(primary)
+        appliedScheme?.let {
+            indicationText.setTextColor(it.inverseOnSurface.toArgb())
         }
     }
 

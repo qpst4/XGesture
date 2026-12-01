@@ -11,9 +11,13 @@ import kotlin.math.roundToInt
  *
  * 现在：
  * - x ∈ [0, 1]：左边缘紧贴屏幕左侧的比例（`left / 屏宽`）；
- * - x ∈ [-1, 0)：右边缘紧贴屏幕右侧的比例（`(屏宽 − right) / 屏宽`，取负号），
+ * - x ∈ [-1, -0.5]：右边缘紧贴屏幕右侧的比例（`[-0.5, -1]` 线性映射 `distance / 屏宽`），
  *   镜像侧换宽度时**近边不动**，卡片只会往左长；
  * - y ∈ [0, 1]：顶边相对屏幕高度的比例（`top / 屏高`），窗口变高只影响底边。
+ *
+ * 右锚定**不用 `-fraction`** 而是映射到 `[-0.5, -1]`：贴右边缘时距离会被夹成 0，
+ * 那样编码出来是 `-0.0f`，而 `-0.0f < 0f == false` —— 解码会当成左锚定，于是"下次又出现在左边"。
+ * 映射之后右锚定永远 ≤ -0.5，与"0 = 左锚定"彻底分开。
  *
  * 越界只在落地时夹回屏内，**不做任何按窗口尺寸的反算**。
  */
@@ -36,11 +40,17 @@ object ClipboardOverlayPlacement {
     fun movableRangeYPx(screenPx: Int, windowPx: Int, marginPx: Int): Int =
         (screenPx - windowPx - 2 * marginPx).coerceAtLeast(0)
 
+    /** 右锚定的编码下界：`x <= RIGHT_ANCHOR_MAX` 一律按"贴右边缘"解释。 */
+    private const val RIGHT_ANCHOR_MAX = -0.5f
+
     /** 水平落地：左锚定取 `frac × 屏宽`；右锚定取 `屏宽 − 窗口宽 − |frac| × 屏宽`，再夹回屏内。 */
     fun decodeX(stored: Float, screenPx: Int, windowPx: Int, marginPx: Int): Int {
-        val safe = if (stored.isNaN()) 0f else stored.coerceIn(-1f, 1f)
-        val raw = if (safe < 0f) {
-            (screenPx - windowPx - (-safe) * screenPx).roundToInt()
+        var safe = if (stored.isNaN()) 0f else stored.coerceIn(-1f, 1f)
+        // 旧格式（-1..0 且不在右锚定区间）当左边距处理，避免历史值把人甩到奇怪位置。
+        if (safe < 0f && safe > RIGHT_ANCHOR_MAX) safe = 0f
+        val raw = if (safe <= RIGHT_ANCHOR_MAX) {
+            val distanceFraction = ((-safe - 0.5f) * 2f).coerceIn(0f, 1f)
+            (screenPx - windowPx - distanceFraction * screenPx).roundToInt()
         } else {
             (safe * screenPx).roundToInt()
         }
@@ -54,16 +64,22 @@ object ClipboardOverlayPlacement {
         return raw.coerceIn(marginPx, marginPx + movableRangeYPx(screenPx, windowPx, marginPx))
     }
 
-    /** 水平入栈：靠近右侧时返回负值（距右边缘的比例），否则返回左边缘比例。 */
+    /**
+     * 水平入栈：靠近右侧时映射到 `[-0.5, -1]`（永远是负、且不会出现 -0.0），否则返回左边缘比例。
+     */
     fun encodeX(leftPx: Int, screenPx: Int, windowPx: Int, rightAnchored: Boolean): Float {
         if (screenPx <= 0) return 0f
         return if (rightAnchored) {
             val rightDistance = (screenPx - (leftPx + windowPx)).coerceAtLeast(0)
-            -(rightDistance.toFloat() / screenPx).coerceIn(0f, 1f)
+            val fraction = (rightDistance.toFloat() / screenPx).coerceIn(0f, 1f)
+            -(0.5f + fraction * 0.5f)
         } else {
             (leftPx.toFloat() / screenPx).coerceIn(0f, 1f)
         }
     }
+
+    /** 存的 x 是不是右锚定（`<= -0.5`）。 */
+    fun isRightAnchored(storedX: Float): Boolean = !storedX.isNaN() && storedX <= RIGHT_ANCHOR_MAX
 
     /** 竖直入栈：顶边占屏幕高度的比例。 */
     fun encodeY(topPx: Int, screenPx: Int): Float {

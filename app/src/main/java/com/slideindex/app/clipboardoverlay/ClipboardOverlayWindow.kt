@@ -302,18 +302,18 @@ object ClipboardOverlayWindow {
         )
     }
 
-    /** 当前锚定的是不是右侧（x 存成负数 = 右锚定）。 */
+    /** 当前锚定的是不是右侧（x 存进 `[-0.5, -1]` = 右锚定）。 */
     private fun anchorIsRightAnchored(view: ClipboardOverlayView): Boolean {
         val landscape = isLandscape(view)
         val session = sessionPosition?.takeIf { sessionPositionLandscape == landscape }
-        if (session != null) return session[0] < 0f
+        if (session != null) return ClipboardOverlayPlacement.isRightAnchored(session[0])
         val settings = currentSettings ?: return false
         val rawX = if (landscape) {
             settings.clipboardOverlayLandscapePosXFraction
         } else {
             settings.clipboardOverlayPosXFraction
         }
-        return rawX < 0f
+        return ClipboardOverlayPlacement.isRightAnchored(rawX)
     }
 
     private fun handleWindowDrag(dx: Float, dy: Float) {
