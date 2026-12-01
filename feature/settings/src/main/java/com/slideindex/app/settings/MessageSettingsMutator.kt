@@ -10,6 +10,7 @@ import com.slideindex.app.message.MessageSettingsCodec
 import com.slideindex.app.message.SideBubbleHorizontalEdge
 import com.slideindex.app.message.SideBubbleVerticalAnchor
 import com.slideindex.app.message.SideBubbleFontSize
+import com.slideindex.app.message.SideBubbleWidth
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -214,7 +215,9 @@ class MessageSettingsMutator @Inject constructor(
         editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_COUNT] = count.coerceIn(1, 9) }
 
     suspend fun setMessageSideMaxWidthDp(widthDp: Float) =
-        editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_WIDTH_DP] = widthDp.coerceIn(120f, 320f) }
+        editor.edit {
+            it[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_WIDTH_DP] = SideBubbleWidth.coerce(widthDp)
+        }
 
     suspend fun setMessageSideMaxLines(lines: Int) =
         editor.edit { it[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_LINES] = lines.coerceIn(1, 3) }

@@ -29,6 +29,7 @@ import com.slideindex.app.R
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.message.MessageThemeCatalog
 import com.slideindex.app.message.MessageThemeSpec
+import com.slideindex.app.message.SideBubbleWidth
 import com.slideindex.app.message.messageThemeBackground
 import com.slideindex.app.ui.SettingLinkRow
 import com.slideindex.app.ui.SettingSwitchRow
@@ -78,6 +79,11 @@ fun primaryDisplayCardItems(
     opacityTitleRes: Int,
     onOpacityChange: (Float) -> Unit,
     onMaxLinesChange: (Int) -> Unit,
+    /** 侧边气泡：最大宽度（dp，按内容自适应到这个值封顶）。非 null 时显示滑块。 */
+    maxWidthDp: Float? = null,
+    onMaxWidthChange: ((Float) -> Unit)? = null,
+    /** 拖动滑块时的实时预览（不落库）。 */
+    onMaxWidthPreview: ((Float) -> Unit)? = null,
     /** 侧边气泡：点击先展开全文。非 null 时显示开关。 */
     tapToExpand: Boolean? = null,
     onTapToExpandChange: ((Boolean) -> Unit)? = null,
@@ -136,15 +142,29 @@ fun primaryDisplayCardItems(
                 )
             },
         )
-        if (tapToExpand != null && onTapToExpandChange != null) {
+        if (maxWidthDp != null && onMaxWidthChange != null) {
             add(
-                settingsCardScopeItem("tap-to-expand") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.message_side_tap_to_expand),
-                        subtitle = stringResource(R.string.message_side_tap_to_expand_desc),
-                        checked = tapToExpand,
+                settingsCardScopeItem("max-width") {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.message_style_side_width),
+                        summary = stringResource(R.string.message_style_side_width_desc),
+                        value = SideBubbleWidth.coerce(maxWidthDp),
+                        valueRange = SideBubbleWidth.MIN_DP..SideBubbleWidth.MAX_DP,
+                        steps = (
+                            (SideBubbleWidth.MAX_DP - SideBubbleWidth.MIN_DP) /
+                                SideBubbleWidth.STEP_DP
+                            ).toInt() - 1,
                         enabled = enabled,
-                        onCheckedChange = onTapToExpandChange,
+                        label = "${SideBubbleWidth.coerce(maxWidthDp).toInt()} dp",
+                        formatLabel = { "${it.toInt()} dp" },
+                        triggersLayoutPreview = true,
+                        onLayoutPreviewValueChange = { widthDp ->
+                            onMaxWidthPreview?.invoke(widthDp)
+                        },
+                        onValueChange = { widthDp ->
+                            onPreviewCommit()
+                            onMaxWidthChange(widthDp)
+                        },
                     )
                 },
             )
@@ -158,6 +178,19 @@ fun primaryDisplayCardItems(
                         checked = marquee,
                         enabled = enabled,
                         onCheckedChange = onMarqueeChange,
+                    )
+                },
+            )
+        }
+        if (tapToExpand != null && onTapToExpandChange != null) {
+            add(
+                settingsCardScopeItem("tap-to-expand") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.message_side_tap_to_expand),
+                        subtitle = stringResource(R.string.message_side_tap_to_expand_desc),
+                        checked = tapToExpand,
+                        enabled = enabled,
+                        onCheckedChange = onTapToExpandChange,
                     )
                 },
             )

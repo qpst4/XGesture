@@ -307,10 +307,12 @@
     <string name="message_style_section_side_theme">侧边主题</string>
     <string name="message_style_section_display">显示</string>
     <string name="message_style_max_lines">最大行数</string>
+    <string name="message_style_side_width">气泡宽度</string>
+    <string name="message_style_side_width_desc">按内容自适应，最长到这个宽度</string>
     <string name="message_side_tap_to_expand">点击展开全文</string>
     <string name="message_side_tap_to_expand_desc">内容被截断时，第一次点击展开；再次点击执行原本的单击动作。</string>
-    <string name="message_side_marquee">内容走马灯</string>
-    <string name="message_side_marquee_desc">长内容单行滚动显示，而不是省略号截断。</string>
+    <string name="message_side_marquee">内容滚动</string>
+    <string name="message_side_marquee_desc">开启后长内容滚动显示：单行时横向滚动，多行时逐行慢滚。</string>
     <string name="message_small_window_anchor_from_source">小窗锚点跟随通知来源</string>
     <string name="message_small_window_anchor_from_source_desc">用小窗阅读消息时，以气泡/卡片的位置作为小窗锚点；默认关闭。</string>
     <string name="message_style_side_count">气泡数量</string>

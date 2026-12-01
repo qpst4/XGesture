@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -60,6 +61,7 @@ import com.slideindex.app.message.MessageReminderPreviewController
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.message.SideBubbleHorizontalEdge
 import com.slideindex.app.message.SideBubbleVerticalAnchor
+import com.slideindex.app.message.SideBubbleWidth
 import com.slideindex.app.message.effectiveSideBackgroundResId
 import com.slideindex.app.message.MessageGestureHaptics
 import com.slideindex.app.message.messageGestureActions
@@ -708,6 +710,7 @@ private fun SideBubbleItem(
     val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
     var menuExpanded by remember { mutableStateOf(false) }
     var expanded by remember(entry.id) { mutableStateOf(false) }
     var contentTruncated by remember(entry.id) { mutableStateOf(false) }
@@ -727,7 +730,9 @@ private fun SideBubbleItem(
     val glassEnabled = settings.sideBubbleGlassEnabled
     val materialSpec = rememberOverlayMaterialSpec()
     val glassIsDark = isSystemInDarkTheme()
-    val maxWidth = settings.sideMaxWidthDp.coerceIn(100f, 280f).dp
+    val maxWidth = remember(settings.sideMaxWidthDp, screenWidthDp) {
+        SideBubbleWidth.renderMaxDp(settings.sideMaxWidthDp, screenWidthDp).dp
+    }
     val slideDistancePx = bubbleWidthPx.takeIf { it > 0f }
         ?: with(density) { 100.dp.toPx() }
     val exitDistancePx = with(density) { 100.dp.toPx() }

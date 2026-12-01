@@ -43,6 +43,7 @@ fun MessageStyleDetailSettingsScreen(
     onDanmakuMaxLinesChange: (Int) -> Unit,
     onSideMaxCountChange: (Int) -> Unit,
     onSideMaxLinesChange: (Int) -> Unit,
+    onSideMaxWidthChange: (Float) -> Unit = {},
     onSideTapToExpandChange: (Boolean) -> Unit = {},
     onSideMarqueeChange: (Boolean) -> Unit = {},
     onSideBubbleGlassChange: (Boolean) -> Unit = {},
@@ -135,6 +136,11 @@ fun MessageStyleDetailSettingsScreen(
         opacityTitleRes = R.string.message_reminder_side_opacity,
         onOpacityChange = onSideBubbleOpacityChange,
         onMaxLinesChange = onSideMaxLinesChange,
+        maxWidthDp = settings.sideMaxWidthDp,
+        onMaxWidthChange = onSideMaxWidthChange,
+        onMaxWidthPreview = { widthDp ->
+            onMessagePreviewChange(settings.copy(sideMaxWidthDp = widthDp))
+        },
         tapToExpand = settings.sideBubbleTapToExpand,
         onTapToExpandChange = onSideTapToExpandChange,
         marquee = settings.sideBubbleMarquee,

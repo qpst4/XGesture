@@ -29,6 +29,7 @@ import com.slideindex.app.message.MessagePlacementFractions
 import com.slideindex.app.message.SideBubbleHorizontalEdge
 import com.slideindex.app.message.SideBubbleVerticalAnchor
 import com.slideindex.app.message.SideBubbleFontSize
+import com.slideindex.app.message.SideBubbleWidth
 import com.slideindex.app.message.DanmakuSpeed
 import com.slideindex.app.message.MessageAppFilterCodec
 import com.slideindex.app.message.MessageThemeIds
@@ -1361,7 +1362,9 @@ internal object SettingsSnapshotReader {
                 ?: base.cNoticeGhostOpacity,
             danmakuMaxLines = prefs[SettingsPreferenceKeys.MESSAGE_DANMAKU_MAX_LINES] ?: base.danmakuMaxLines,
             sideMaxCount = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_COUNT] ?: base.sideMaxCount,
-            sideMaxWidthDp = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_WIDTH_DP] ?: base.sideMaxWidthDp,
+            sideMaxWidthDp = SideBubbleWidth.coerce(
+                prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_WIDTH_DP] ?: base.sideMaxWidthDp,
+            ),
             sideMaxLines = prefs[SettingsPreferenceKeys.MESSAGE_SIDE_MAX_LINES] ?: base.sideMaxLines,
             sideBubbleTapToExpand =
                 prefs[SettingsPreferenceKeys.MESSAGE_SIDE_TAP_TO_EXPAND] ?: base.sideBubbleTapToExpand,
