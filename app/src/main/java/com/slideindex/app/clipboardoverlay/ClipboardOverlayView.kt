@@ -86,7 +86,8 @@ class ClipboardOverlayView @JvmOverloads constructor(
     private lateinit var indicationText: TextView
     private lateinit var dismissButton: View
     private lateinit var actionContainer: LinearLayout
-    private lateinit var glassBackdrop: View
+    private lateinit var glassPreviewBackdrop: View
+    private lateinit var glassActionsBackdrop: View
     private var glassEnabled = false
     private var appliedScheme: ColorScheme? = null
     private var minimized = false
@@ -190,7 +191,8 @@ class ClipboardOverlayView @JvmOverloads constructor(
     }
 
     override fun onFinishInflate() {
-        glassBackdrop = requireViewById(R.id.glass_backdrop)
+        glassPreviewBackdrop = requireViewById(R.id.glass_preview_backdrop)
+        glassActionsBackdrop = requireViewById(R.id.glass_actions_backdrop)
         actionContainerBackground = requireViewById(R.id.actions_container_background)
         actionContainer = requireViewById(R.id.actions)
         clipboardPreview = requireViewById(R.id.clipboard_preview)
@@ -270,38 +272,88 @@ class ClipboardOverlayView @JvmOverloads constructor(
     }
 
     /**
-     * 毛玻璃样式：把整个浮窗当成**一张卡**——圆角底板贴合"预览块 + 操作条"的并集，
-     * 模糊铺在这张底板自身上；子元素同时降成很淡的贴片（不是实色），玻璃才透得出来。
+     * 毛玻璃样式：**按原浮窗形状分两块**给玻璃——预览块一块圆角、操作条一块胶囊。
      *
-     * 决策点统一走 [OverlayBlurGate]（面板毛玻璃总开关 × 系统跨窗模糊）；不支持时保留实色兜底，
-     * 不允许塌成一层半透明 tint。
+     * 不能用一个矩形底板盖住两块：操作条比预览块矮且贴底，大矩形会在右上方漏出空白，
+     * 用户看到的就是"矩形玻璃 + 漏白"。
+     *
+     * 决策点统一走 [OverlayBlurGate]（面板毛玻璃总开关 × 系统跨窗模糊）；不支持时保留实色兜底。
      */
     fun applyGlassStyle(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         glassEnabled = enabled
-        glassBackdrop.visibility = if (enabled && !minimized) View.VISIBLE else View.GONE
+        setGlassBackdropsVisible(enabled && !minimized)
         applySurfaceStyles(enabled)
         if (!enabled) {
-            glassBackdrop.background = null
+            glassPreviewBackdrop.background = null
+            glassActionsBackdrop.background = null
             return
         }
         val density = resources.displayMetrics.density
         val cornerPx = spec.cornerRadiusPx(density)
-        // 先铺实色兜底：模糊不可用时这就是最终卡片（有圆角、有底色，只是不糊）。
-        glassBackdrop.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = cornerPx
-            setColor(spec.solidFallbackColor(isDark))
-        }
+        applyGlassBackdrop(glassPreviewBackdrop, spec, isDark, pill = false, cornerPx = cornerPx)
+        applyGlassBackdrop(glassActionsBackdrop, spec, isDark, pill = true, cornerPx = cornerPx)
+    }
+
+    private fun setGlassBackdropsVisible(visible: Boolean) {
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        if (::glassPreviewBackdrop.isInitialized) glassPreviewBackdrop.visibility = visibility
+        if (::glassActionsBackdrop.isInitialized) glassActionsBackdrop.visibility = visibility
+    }
+
+    /**
+     * 单块玻璃：预览块用材质圆角，操作条用胶囊半径（高度一半）。
+     *
+     * 胶囊半径要等实测高度，所以先在 post 里配一次；操作条高度会随 chip 显隐变化，
+     * 再挂 layout 回调按新高度重配。
+     */
+    private fun applyGlassBackdrop(
+        backdrop: View,
+        spec: OverlayMaterialSpec,
+        isDark: Boolean,
+        pill: Boolean,
+        cornerPx: Float,
+    ) {
+        val density = resources.displayMetrics.density
         val windowManager = context.getSystemService(WindowManager::class.java)
-        if (!OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)) return
-        glassBackdrop.post {
+        val blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
+
+        fun configure() {
+            if (!glassEnabled || !backdrop.isAttachedToWindow || backdrop.height <= 0) return
+            val radius = if (pill) backdrop.height / 2f else cornerPx
+            // 先铺实色兜底：模糊不可用时这就是最终卡片（有圆角、有底色，只是不糊）。
+            backdrop.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(spec.solidFallbackColor(isDark))
+            }
+            if (!blurAllowed) return
             setupBackgroundBlur(
-                view = glassBackdrop,
-                cornerRadiusPx = cornerPx,
+                view = backdrop,
+                cornerRadiusPx = radius,
                 blurRadiusPx = spec.blurRadiusPx(density),
                 tintColor = spec.tintColor(isDark),
             )
         }
+
+        backdrop.post { configure() }
+        backdrop.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> configure() }
+    }
+
+    /**
+     * 窗口边界 → **可见卡片**的内缩（px）。
+     *
+     * 浮窗本体在窗口里是内缩的（预览块外框 12dp、操作条右侧 20dp、以及系统栏 padding），
+     * 拖动贴边时要按这份内缩补偿，否则"窗口贴边了、卡还离边一大截"。
+     */
+    fun visualContentInsets(): Rect {
+        if (!::previewBorder.isInitialized || !::actionContainer.isInitialized) return Rect()
+        if (width <= 0 || height <= 0) return Rect()
+        return Rect(
+            previewBorder.left,
+            previewBorder.top,
+            (width - actionContainer.right).coerceAtLeast(0),
+            (height - previewBorder.bottom).coerceAtLeast(0),
+        )
     }
 
     /**
@@ -368,7 +420,7 @@ class ClipboardOverlayView @JvmOverloads constructor(
     fun setMinimized(minimized: Boolean) {
         this.minimized = minimized
         if (glassEnabled) {
-            glassBackdrop.visibility = if (minimized) View.GONE else View.VISIBLE
+            setGlassBackdropsVisible(!minimized)
         }
         if (minimized) {
             minimizedPreview.visibility = View.VISIBLE
@@ -704,31 +756,13 @@ class ClipboardOverlayView @JvmOverloads constructor(
             text.toString().split("\\s+".toRegex(), limit = 2).size == 1
 
         private fun computeMargins(insets: WindowInsets, orientation: Int): Rect {
+            // 这是个可拖动的浮窗：顶部/左右不再垫系统栏，否则"卡片永远贴不到屏幕上边"。
+            // 只保留底部（导航栏 / 输入法），保证默认位置不会压在手势条上。
             val cutout = insets.displayCutout
             val navBarInsets = insets.getInsets(WindowInsets.Type.navigationBars())
             val imeInsets = insets.getInsets(WindowInsets.Type.ime())
-            if (cutout == null) {
-                return Rect(0, 0, 0, max(imeInsets.bottom, navBarInsets.bottom))
-            }
-            val waterfall = cutout.waterfallInsets
-            return if (orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
-                Rect(
-                    waterfall.left,
-                    max(cutout.safeInsetTop, waterfall.top),
-                    waterfall.right,
-                    max(
-                        imeInsets.bottom,
-                        max(cutout.safeInsetBottom, max(navBarInsets.bottom, waterfall.bottom)),
-                    ),
-                )
-            } else {
-                Rect(
-                    waterfall.left,
-                    waterfall.top,
-                    waterfall.right,
-                    max(imeInsets.bottom, max(navBarInsets.bottom, waterfall.bottom)),
-                )
-            }
+            val safeBottom = cutout?.safeInsetBottom ?: 0
+            return Rect(0, 0, 0, max(imeInsets.bottom, max(navBarInsets.bottom, safeBottom)))
         }
 
         private fun lerp(start: Float, stop: Float, amount: Float): Float =

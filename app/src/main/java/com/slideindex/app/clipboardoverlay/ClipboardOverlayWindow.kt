@@ -250,11 +250,16 @@ object ClipboardOverlayWindow {
             storedX = if (rawX == CLIPBOARD_OVERLAY_POS_UNSET) 0f else rawX
             storedY = if (rawY == CLIPBOARD_OVERLAY_POS_UNSET) 1f else rawY
         }
-        val nextX = ClipboardOverlayPlacement.decodeX(storedX, dm.widthPixels, view.width, margin)
-        val nextY = ClipboardOverlayPlacement.decodeY(storedY, dm.heightPixels, view.height, margin)
-        if (nextX == params.x && nextY == params.y) return
-        params.x = nextX
-        params.y = nextY
+        val nextX = ClipboardOverlayPlacement
+            .decodeX(storedX, dm.widthPixels, view.width, margin)
+        val nextY = ClipboardOverlayPlacement
+            .decodeY(storedY, dm.heightPixels, view.height, margin)
+        val bounds = visibleClampBounds(view, dm, margin)
+        val clampedX = nextX.coerceIn(bounds[0], bounds[1])
+        val clampedY = nextY.coerceIn(bounds[2], bounds[3])
+        if (clampedX == params.x && clampedY == params.y) return
+        params.x = clampedX
+        params.y = clampedY
         runCatching { wm.updateViewLayout(view, params) }
         // 位置里已经带了"锚在哪一边"：负值 = 右锚定 = 内容镜像，不必再猜。
         applyMirrorState(storedX < 0f)
@@ -267,8 +272,10 @@ object ClipboardOverlayWindow {
         val wm = windowManager ?: return
         // 拖动中续命，避免自动关闭计时在拖到一半时把浮窗收掉。
         controller?.onInteraction()
-        params.x += dx.roundToInt()
-        params.y += dy.roundToInt()
+        val dm = view.resources.displayMetrics
+        val bounds = visibleClampBounds(view, dm, edgeMarginPx(dm))
+        params.x = (params.x + dx.roundToInt()).coerceIn(bounds[0], bounds[1])
+        params.y = (params.y + dy.roundToInt()).coerceIn(bounds[2], bounds[3])
         runCatching { wm.updateViewLayout(view, params) }
     }
 
@@ -281,8 +288,9 @@ object ClipboardOverlayWindow {
         val dm = view.resources.displayMetrics
         val margin = edgeMarginPx(dm)
         val landscape = isLandscape(view)
-        params.x = ClipboardOverlayPlacement.clampX(params.x, dm.widthPixels, view.width, margin)
-        params.y = ClipboardOverlayPlacement.clampY(params.y, dm.heightPixels, view.height, margin)
+        val bounds = visibleClampBounds(view, dm, margin)
+        params.x = params.x.coerceIn(bounds[0], bounds[1])
+        params.y = params.y.coerceIn(bounds[2], bounds[3])
         runCatching { wm.updateViewLayout(view, params) }
         positionPinned = true
         val mirroredNow = ClipboardOverlayPlacement.shouldMirror(
@@ -324,6 +332,26 @@ object ClipboardOverlayWindow {
 
     private fun edgeMarginPx(dm: DisplayMetrics): Int =
         (ClipboardOverlayPlacement.EDGE_MARGIN_DP * dm.density).roundToInt()
+
+    /**
+     * 窗口坐标允许范围：按**可见卡片**算，不是按窗口矩形算。
+     *
+     * 浮窗本体在窗口里有内缩（预览块外框 12dp、操作条右侧 20dp、底部系统栏 padding），
+     * 只夹窗口的话会"窗口贴边、卡还离边一大截"。这里把内缩补偿掉，
+     * 允许窗口少量越出屏幕（越出的部分本来也是透明的）。
+     */
+    private fun visibleClampBounds(
+        view: ClipboardOverlayView,
+        dm: DisplayMetrics,
+        margin: Int,
+    ): IntArray {
+        val insets = view.visualContentInsets()
+        val minX = margin - insets.left
+        val minY = margin - insets.top
+        val maxX = (dm.widthPixels - view.width - margin + insets.right).coerceAtLeast(minX)
+        val maxY = (dm.heightPixels - view.height - margin + insets.bottom).coerceAtLeast(minY)
+        return intArrayOf(minX, maxX, minY, maxY)
+    }
 
     private fun isLandscape(view: View): Boolean =
         view.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE

@@ -343,7 +343,7 @@
     <string name="message_style_section_side_theme">Side theme</string>
     <string name="message_style_section_display">Display</string>
     <string name="message_style_max_lines">Max lines</string>
-    <string name="message_style_side_width">Bubble width</string>
+    <string name="message_style_side_width">Max bubble width</string>
     <string name="message_style_side_width_desc">Content-sized, capped at this width</string>
     <string name="message_side_tap_to_expand">Tap to expand full text</string>
     <string name="message_side_tap_to_expand_desc">When content is clipped, the first tap expands it; the next tap runs the normal tap action.</string>

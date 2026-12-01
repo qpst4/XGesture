@@ -307,7 +307,7 @@
     <string name="message_style_section_side_theme">侧边主题</string>
     <string name="message_style_section_display">显示</string>
     <string name="message_style_max_lines">最大行数</string>
-    <string name="message_style_side_width">气泡宽度</string>
+    <string name="message_style_side_width">最大气泡宽度</string>
     <string name="message_style_side_width_desc">按内容自适应，最长到这个宽度</string>
     <string name="message_side_tap_to_expand">点击展开全文</string>
     <string name="message_side_tap_to_expand_desc">内容被截断时，第一次点击展开；再次点击执行原本的单击动作。</string>

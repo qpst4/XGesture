@@ -19,8 +19,8 @@ import kotlin.math.roundToInt
  */
 object ClipboardOverlayPlacement {
 
-    /** 离屏幕边缘至少留这么多（dp），避免卡片贴边被圆角/导航栏切到。 */
-    const val EDGE_MARGIN_DP = 8f
+    /** 可见卡片离屏幕边缘至少留这么多（dp）；窗口内缩会由调用点另行补偿。 */
+    const val EDGE_MARGIN_DP = 2f
 
     /**
      * 判"内容要不要左右镜像"的迟滞（dp）：窗口中心越过屏幕中线 ± 这个值才换边，
