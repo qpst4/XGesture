@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -215,27 +218,32 @@ fun QuickLauncherEditorContent(
                             .fillMaxWidth()
                             .widthIn(max = 520.dp),
                     ) {
-                        key(uiState.currentPanel.id) {
-                            val dummySettings = AppSettings(
-                                launcher = com.slideindex.app.settings.LauncherSettings(
-                                    quickLauncherDisplay = uiState.displaySettings,
-                                    // 预览网格要按真实配置解析 Shell 命令 / 应用内直达的图标。
-                                    shellCommands = uiState.shellCommands,
-                                    activityShortcuts = uiState.activityShortcuts,
-                                ),
-                                quickLauncherColumnsPerPage = uiState.defaultColumns,
-                                quickLauncherRowsPerPage = uiState.defaultRows,
-                            )
-                            QuickLauncherGridEditor(
-                                settings = dummySettings,
-                                items = uiState.currentPanelItems,
-                                appsByPackage = uiState.appsByPackage,
-                                onItemsChange = onItemsChange,
-                                onAdd = onAdd,
-                                onInteractionActiveChange = onInteractionActiveChange,
-                                gridColumnsOverride = uiState.currentPanel.columnsPerPage,
-                                gridRowsOverride = uiState.currentPanel.rowsPerPage,
-                            )
+                        // 编辑器内部（网格 / 删除角标 / 拖拽浮动格）全部按物理坐标算，
+                        // 与 overlay 面板（Canvas）保持一致；RTL 语言下若让 Compose 镜像排布，
+                        // 命中、角标和浮动格会各跑一套坐标系，出现"抓错图标 / 反向拖动 / 角标错位"。
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            key(uiState.currentPanel.id) {
+                                val dummySettings = AppSettings(
+                                    launcher = com.slideindex.app.settings.LauncherSettings(
+                                        quickLauncherDisplay = uiState.displaySettings,
+                                        // 预览网格要按真实配置解析 Shell 命令 / 应用内直达的图标。
+                                        shellCommands = uiState.shellCommands,
+                                        activityShortcuts = uiState.activityShortcuts,
+                                    ),
+                                    quickLauncherColumnsPerPage = uiState.defaultColumns,
+                                    quickLauncherRowsPerPage = uiState.defaultRows,
+                                )
+                                QuickLauncherGridEditor(
+                                    settings = dummySettings,
+                                    items = uiState.currentPanelItems,
+                                    appsByPackage = uiState.appsByPackage,
+                                    onItemsChange = onItemsChange,
+                                    onAdd = onAdd,
+                                    onInteractionActiveChange = onInteractionActiveChange,
+                                    gridColumnsOverride = uiState.currentPanel.columnsPerPage,
+                                    gridRowsOverride = uiState.currentPanel.rowsPerPage,
+                                )
+                            }
                         }
                     }
                 }

@@ -700,7 +700,6 @@ fun QuickLauncherGridEditor(
                                         appsByPackage = appsByPackage,
                                         iconBitmap = iconBitmapCache[dragFromGlobal],
                                         actionIconTintArgb = actionIconTintArgb,
-                                        showEditBadge = false,
                                         iconSizeDp = iconSizeDp,
                                         iconShape = iconShape,
                                         showLabels = showLabels,

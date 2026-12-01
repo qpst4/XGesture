@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,9 +33,11 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.launcher.QuickLauncherGridLogic
@@ -90,44 +93,48 @@ internal fun QuickLauncherPageGrid(
             mergeTargetGlobal = mergeTargetGlobal,
         )
     }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (row in 0 until rows) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (col in 0 until columns) {
-                    val cellIndex = row * columns + col
-                    if (cellIndex >= pageSize) continue
-                    Box(modifier = Modifier.weight(1f).height(cellHeightDp)) {
-                        val originalIndex = displayMapping.getOrNull(cellIndex)
-                        val item = originalIndex?.let { items.getOrNull(it) }
-                        if (originalIndex == null || item == null) {
-                            QuickLauncherEmptyGridCell()
-                        } else {
-                            val isMergeTarget = mergeTargetGlobal >= 0 && originalIndex == mergeTargetGlobal
-                            val enterable = onEnterFolder != null && item.isFolder && !isMergeTarget
-                            QuickLauncherGridCell(
-                                item = item,
-                                appsByPackage = appsByPackage,
-                                iconBitmap = iconBitmapCache[originalIndex],
-                                actionIconTintArgb = actionIconTintArgb,
-                                showEditBadge = editMode && dragFromGlobal != originalIndex && !isMergeTarget,
-                                isMergeTarget = isMergeTarget,
-                                iconSizeDp = iconSizeDp,
-                                iconShape = iconShape,
-                                showLabels = showLabels,
-                                shellCommands = shellCommands,
-                                onClick = if (enterable) {
-                                    { onEnterFolder(originalIndex) }
-                                } else {
-                                    null
-                                },
-                                showEnterAffordance = enterable,
-                            )
+    // 网格的视觉顺序必须与拖拽命中一致：命中按物理 x 从左往右算列号，
+    // 而 Row 在 RTL 语言下会从右往左排，会出现"按在 A 上却抓到镜像位置的 B"。
+    // 这里固定 LTR，与 overlay 面板（Canvas 物理坐标）保持同一套坐标。
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (row in 0 until rows) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (col in 0 until columns) {
+                        val cellIndex = row * columns + col
+                        if (cellIndex >= pageSize) continue
+                        Box(modifier = Modifier.weight(1f).height(cellHeightDp)) {
+                            val originalIndex = displayMapping.getOrNull(cellIndex)
+                            val item = originalIndex?.let { items.getOrNull(it) }
+                            if (originalIndex == null || item == null) {
+                                QuickLauncherEmptyGridCell()
+                            } else {
+                                val isMergeTarget = mergeTargetGlobal >= 0 && originalIndex == mergeTargetGlobal
+                                val enterable = onEnterFolder != null && item.isFolder && !isMergeTarget
+                                QuickLauncherGridCell(
+                                    item = item,
+                                    appsByPackage = appsByPackage,
+                                    iconBitmap = iconBitmapCache[originalIndex],
+                                    actionIconTintArgb = actionIconTintArgb,
+                                    isMergeTarget = isMergeTarget,
+                                    iconSizeDp = iconSizeDp,
+                                    iconShape = iconShape,
+                                    showLabels = showLabels,
+                                    shellCommands = shellCommands,
+                                    onClick = if (enterable) {
+                                        { onEnterFolder(originalIndex) }
+                                    } else {
+                                        null
+                                    },
+                                    showEnterAffordance = enterable,
+                                )
+                            }
                         }
                     }
                 }
@@ -153,7 +160,6 @@ internal fun QuickLauncherGridCell(
     appsByPackage: Map<String, AppInfo>,
     iconBitmap: android.graphics.Bitmap? = null,
     actionIconTintArgb: Int = android.graphics.Color.WHITE,
-    showEditBadge: Boolean = false,
     isMergeTarget: Boolean = false,
     iconSizeDp: Int = QuickLauncherDisplaySettings.DEFAULT_ICON_SIZE_DP,
     iconShape: Int = QuickLauncherDisplaySettings.ICON_SHAPE_DEFAULT,
@@ -273,23 +279,6 @@ internal fun QuickLauncherGridCell(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        if (showEditBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(2.dp)
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFE53935)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "−",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }

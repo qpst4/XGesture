@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,10 +43,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -265,19 +268,23 @@ fun SearchEngineSortableGrid(
                             .fillMaxSize()
                             .graphicsLayer { translationX = pageSwipeOffsetPx },
                     ) {
-                        SearchEngineSortableGridPage(
-                            engines = engines,
-                            pageStart = pageStartIndex,
-                            columns = columnCount,
-                            rows = rowCount,
-                            pageSize = pageSize,
-                            showLabels = showLabels,
-                            iconSize = iconSize,
-                            iconShape = iconShape,
-                            globalIconShape = globalIconShape,
-                            dragFromGlobal = dragFromGlobal,
-                            dragSlotGlobal = dragSlotGlobal,
-                        )
+                        // 与 QuickLauncherPageGrid 同因：命中按物理 x 从左往右算列号，
+                        // 网格若随 RTL 从右往左排，就会抓到镜像位置的条目。这里固定 LTR。
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            SearchEngineSortableGridPage(
+                                engines = engines,
+                                pageStart = pageStartIndex,
+                                columns = columnCount,
+                                rows = rowCount,
+                                pageSize = pageSize,
+                                showLabels = showLabels,
+                                iconSize = iconSize,
+                                iconShape = iconShape,
+                                globalIconShape = globalIconShape,
+                                dragFromGlobal = dragFromGlobal,
+                                dragSlotGlobal = dragSlotGlobal,
+                            )
+                        }
                     }
                 }
 
@@ -380,6 +387,13 @@ fun SearchEngineSortableGrid(
                 if (dragFromGlobal >= 0) {
                     val draggedEngine = engines.getOrNull(dragFromGlobal)
                     if (draggedEngine != null) {
+                        // 网格内容固定 LTR，但浮动格仍由父 Box 的 TopStart 摆位：RTL 下会从右边缘起跳，
+                        // 表现为"跟手方向相反"。这里把锚点差补回去。
+                        val rtlAnchorShiftX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+                            -(pageWidthPx - cellWidthPx)
+                        } else {
+                            0f
+                        }
                         val pointerX = dragStartInGrid.x + dragOffsetX
                         val pointerY = dragStartInGrid.y + dragOffsetY
                         val onCurrentPage = dragFromGlobal in pageStartIndex until (pageStartIndex + pageSize)
@@ -407,7 +421,7 @@ fun SearchEngineSortableGrid(
                                 .zIndex(2f)
                                 .offset {
                                     IntOffset(
-                                        floaterX.roundToInt(),
+                                        (floaterX + rtlAnchorShiftX).roundToInt(),
                                         floaterY.roundToInt(),
                                     )
                                 }
