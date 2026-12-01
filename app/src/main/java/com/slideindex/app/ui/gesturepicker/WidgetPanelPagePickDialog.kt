@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.R
+import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.widget.WidgetPanelDefaults
 import com.slideindex.app.widget.WidgetPanelPage
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -71,6 +73,40 @@ fun WidgetPanelPagePickDialog(
                 secondaryText = stringResource(R.string.cancel),
                 onSecondary = onDismissRequest,
             )
+        }
+    }
+}
+
+/**
+ * 宿主一行接入的「小组件面板选页」请求器：把它当 `onRequestWidgetPanel` 传给动作列表即可。
+ *
+ * 只有一页（或还没有页）时直接给出默认页，不打扰用户；多页才弹窗。
+ */
+@Composable
+fun rememberWidgetPanelPickRequester(
+    pages: List<WidgetPanelPage>,
+): ((GestureAction) -> Unit) -> Unit {
+    val effectivePages = remember(pages) { WidgetPanelDefaults.effectivePages(pages) }
+    var pending by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+    WidgetPanelPagePickDialog(
+        show = pending != null,
+        pages = effectivePages,
+        selectedPageId = null,
+        onDismissRequest = { pending = null },
+        onPick = { page ->
+            val callback = pending
+            pending = null
+            callback?.invoke(GestureAction.WidgetPopupOverlay(page.id.toString()))
+        },
+    )
+    return remember(effectivePages) {
+        { onPicked ->
+            val single = effectivePages.singleOrNull()
+            if (effectivePages.size <= 1) {
+                onPicked(GestureAction.WidgetPopupOverlay(single?.id?.toString().orEmpty()))
+            } else {
+                pending = onPicked
+            }
         }
     }
 }

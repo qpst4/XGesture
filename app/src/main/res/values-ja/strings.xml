@@ -1773,7 +1773,7 @@
     <string name="quick_launcher_editor_title">クイックランチャー</string>
     <string name="quick_launcher_editor_slow_hint">パネルがまだ読み込まれていません。戻ってからもう一度開いてください。</string>
     <string name="honeycomb_launcher_editor_title">ハニカムランチャー</string>
-    <string name="honeycomb_launcher_add">アプリを追加</string>
+    <string name="honeycomb_launcher_add">ハニカムランチャー · ショートカットを追加</string>
     <string name="honeycomb_launcher_editor_desc">ハニカムランチャー用のアプリとショートカットを選択します。連続トリガーモード：長押ししてスライドで選択、離して起動。</string>
     <string name="honeycomb_launcher_entry_desc">ハニカムランチャー用のアプリを設定</string>
     <string name="fv_ring_launcher_entry_title">リングランチャー</string>

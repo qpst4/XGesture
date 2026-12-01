@@ -92,6 +92,8 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
     onRequestRunMacro: ((GestureAction) -> Unit) -> Unit = {},
     /** 「组合动作」：挑一条已保存的组合，再落 CompositeRef。 */
     onRequestComposite: ((GestureAction) -> Unit) -> Unit = {},
+    /** 「小组件面板」：挑打开哪一页（null = 旧行为，直接加默认页）。 */
+    onRequestWidgetPanel: (((GestureAction) -> Unit) -> Unit)? = null,
     singleSelect: Boolean = false,
     noneSelected: Boolean = false,
     onSelectNone: () -> Unit = {},
@@ -326,6 +328,23 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                                                 ),
                                                 false,
                                             )
+                                        }
+                                        GestureActionType.WIDGET_POPUP_OVERLAY -> {
+                                            val request = onRequestWidgetPanel
+                                            if (request != null) {
+                                                request { picked ->
+                                                    if (!added) requestPermissionForAdjustAction(context, picked)
+                                                    onToggleItem(
+                                                        QuickLauncherItem.action(
+                                                            picked,
+                                                            gestureActionLabelText(context, picked),
+                                                        ),
+                                                        if (singleSelect) false else added,
+                                                    )
+                                                }
+                                            } else {
+                                                addDefaultAction()
+                                            }
                                         }
                                         GestureActionType.RUN_MACRO -> onRequestRunMacro { picked ->
                                             if (!added) requestPermissionForAdjustAction(context, picked)

@@ -67,6 +67,11 @@ fun HoneycombLauncherAddPickerScreen(
             false,
         )
     }
+    // 与快启/圆环/小组件入口共用同一批二次配置弹窗：组合动作、打开链接、小组件选页。
+    val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
+    val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val requestWidgetPanel =
+        com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
     // 「声音模式 · 切换」的图标要跟着手机实际铃声状态走。
     val liveRingerMode = rememberSystemRingerMode()
     val appRepository = rememberAppRepository()
@@ -193,10 +198,13 @@ fun HoneycombLauncherAddPickerScreen(
                     },
                     onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
                     onOpenOpenLink = onOpenOpenLink,
+                    onRequestOpenLink = requestOpenLink,
                     onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
                     onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
                     onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                    onRequestComposite = requestComposite,
+                    onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
                 )
             }

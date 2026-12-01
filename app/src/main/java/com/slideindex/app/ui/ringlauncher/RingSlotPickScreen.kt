@@ -114,6 +114,8 @@ fun RingSlotPickScreen(
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val requestWidgetPanel =
+        com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
     var pendingPanelPick by remember { mutableStateOf<QuickLauncherItem?>(null) }
     var pendingCreateHost by remember {
         mutableStateOf<AppShortcutLoader.CreateShortcutHost?>(null)
@@ -334,6 +336,7 @@ fun RingSlotPickScreen(
                             onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                             onRequestComposite = requestComposite,
                             onRequestOpenLink = requestOpenLink,
+                            onRequestWidgetPanel = requestWidgetPanel,
                             singleSelect = true,
                             noneSelected = currentItem == null || currentItem.payload.isBlank(),
                             onSelectNone = { onSelectItem(null) },

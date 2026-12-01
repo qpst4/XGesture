@@ -2942,7 +2942,7 @@
     <string name="quick_launcher_editor_title">Lanzador rápido</string>
     <string name="quick_launcher_editor_slow_hint">El panel aún no se ha cargado. Vuelve atrás y ábrelo de nuevo.</string>
     <string name="honeycomb_launcher_editor_title">Lanzador hexagonal</string>
-    <string name="honeycomb_launcher_add">Añadir app</string>
+    <string name="honeycomb_launcher_add">Lanzador de panal · Añadir acceso directo</string>
     <string name="honeycomb_launcher_editor_desc">Elija aplicaciones y atajos para el lanzador de panal. Utilice el modo de activación continuo: mantener y deslizarse para seleccionar, soltar al lanzamiento.</string>
     <string name="honeycomb_launcher_entry_desc">Configurar aplicaciones para el lanzador de panal</string>
     <string name="fv_ring_launcher_entry_title">Lanzador circular</string>

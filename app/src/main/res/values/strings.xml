@@ -3131,7 +3131,7 @@
     <string name="quick_launcher_editor_title">Quick launcher</string>
     <string name="quick_launcher_editor_slow_hint">The panel hasn\'t loaded yet. Go back and open it again.</string>
     <string name="honeycomb_launcher_editor_title">Honeycomb launcher</string>
-    <string name="honeycomb_launcher_add">Add app</string>
+    <string name="honeycomb_launcher_add">Honeycomb launcher · Add shortcut</string>
     <string name="honeycomb_launcher_editor_desc">Choose apps and shortcuts for the honeycomb launcher. Use Continuous trigger mode: hold and slide to select, release to launch.</string>
     <string name="honeycomb_launcher_entry_desc">Configure apps for the honeycomb launcher</string>
     <string name="fv_ring_launcher_entry_title">Ring launcher</string>

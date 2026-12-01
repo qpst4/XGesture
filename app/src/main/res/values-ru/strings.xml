@@ -3039,7 +3039,7 @@
     <string name="quick_launcher_editor_title">Быстрый лаунчер</string>
     <string name="quick_launcher_editor_slow_hint">Панель ещё не загрузилась. Вернитесь назад и откройте её снова.</string>
     <string name="honeycomb_launcher_editor_title">Сотовый лаунчер</string>
-    <string name="honeycomb_launcher_add">Добавить приложение</string>
+    <string name="honeycomb_launcher_add">Сотовый лаунчер · Добавить ярлык</string>
     <string name="honeycomb_launcher_editor_desc">Выберите приложения и ярлыки для сотового лаунчера. Используйте непрерывный режим срабатывания: удерживайте и ведите для выбора, отпустите для запуска.</string>
     <string name="honeycomb_launcher_entry_desc">Настройте приложения для сотового лаунчера</string>
     <string name="fv_ring_launcher_entry_title">Кольцевой лаунчер</string>

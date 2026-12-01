@@ -1857,7 +1857,7 @@
     <string name="quick_launcher_editor_title">快速启动器</string>
     <string name="quick_launcher_editor_slow_hint">面板还没加载出来，返回后再进来一次试试。</string>
     <string name="honeycomb_launcher_editor_title">蜂窝启动器</string>
-    <string name="honeycomb_launcher_add">添加应用</string>
+    <string name="honeycomb_launcher_add">蜂窝启动器 · 添加快捷项</string>
     <string name="honeycomb_launcher_editor_desc">配置蜂窝启动器显示的应用与快捷方式。建议将手势触发模式设为「持续触发」，按住滑动选择，松手启动。</string>
     <string name="honeycomb_launcher_entry_desc">为蜂窝启动器配置应用列表</string>
     <string name="fv_ring_launcher_entry_title">圆环启动器</string>

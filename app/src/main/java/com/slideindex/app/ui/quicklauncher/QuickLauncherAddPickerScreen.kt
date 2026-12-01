@@ -89,6 +89,8 @@ fun QuickLauncherAddPickerScreen(
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val requestWidgetPanel =
+        com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
     val openActionConfig = rememberActionConfigController { action ->
         onToggleItem(
             QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
@@ -241,6 +243,7 @@ fun QuickLauncherAddPickerScreen(
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
                     onRequestOpenLink = requestOpenLink,
+                    onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
                     columns = gridColumns,
                 )
@@ -325,6 +328,8 @@ fun QuickLauncherCreateFolderScreen(
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+    val requestWidgetPanel =
+        com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
     val openActionConfig = rememberActionConfigController { action ->
         onToggleItem(
             QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
@@ -496,6 +501,7 @@ fun QuickLauncherCreateFolderScreen(
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
                     onRequestOpenLink = requestOpenLink,
+                    onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
                     columns = gridColumns,
                 )
