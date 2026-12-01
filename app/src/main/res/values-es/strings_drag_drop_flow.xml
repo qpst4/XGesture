@@ -11,6 +11,17 @@
     <string name="drag_drop_flow_position_left">Borde izquierdo, vertical</string>
     <string name="drag_drop_flow_position_right">Borde derecho, vertical</string>
     <string name="drag_drop_flow_position_ring">Anillo brújula (centrado)</string>
+    <string name="drag_drop_flow_ring_plate_style">Base del anillo</string>
+    <string name="drag_drop_flow_ring_count">Anillos</string>
+    <string name="drag_drop_flow_ring_count_value">%1$d anillo(s)</string>
+    <string name="drag_drop_flow_show_labels">Mostrar etiquetas de texto</string>
+    <string name="drag_drop_flow_show_labels_desc">Desactívalo para mostrar solo los iconos.</string>
+    <string name="drag_drop_flow_ring_plate_separate">Placas por icono</string>
+    <string name="drag_drop_flow_ring_plate_unified">Un disco circular</string>
+    <string name="drag_drop_flow_ring_anchor_mode">Centro del anillo</string>
+    <string name="drag_drop_flow_ring_anchor_center">Centro de la pantalla</string>
+    <string name="drag_drop_flow_ring_anchor_follow">Seguir el dedo</string>
+    <string name="drag_drop_flow_ring_offset_y">Desplazamiento vertical</string>
     <string name="drag_drop_flow_haptic_title">Retroalimentación háptica</string>
     <string name="drag_drop_flow_haptic_summary">Una vibración sutil cuando mueves un objetivo, Cancelar o Restaurar.</string>
     <string name="drag_drop_flow_inline_actions_title">Mostrar acciones integradas en línea</string>

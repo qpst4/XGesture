@@ -54,6 +54,13 @@
     <string name="gesture_action_recents_desc">Open recent tasks.</string>
     <string name="gesture_action_close_current_app_desc">Close the current foreground app.</string>
     <string name="gesture_action_free_window_current_app_desc">Put the current app into a free window.</string>
+    <string name="gesture_action_free_window_swap">Сначала вернуть открытое свободное окно на весь экран</string>
+    <string name="action_center_free_window_swap_title">Обмен с открытым свободным окном</string>
+    <string name="xiaomi_mini_window_right_top">Сверху справа</string>
+    <string name="xiaomi_mini_window_left_top">Сверху слева</string>
+    <string name="xiaomi_mini_window_auto">Авто (по стороне срабатывания)</string>
+    <string name="gesture_action_xiaomi_mini_window">Мини-окно Xiaomi</string>
+    <string name="gesture_action_xiaomi_mini_window_desc">Закрепить текущее приложение в мини-окне MIUI (нужен Shizuku, только Xiaomi)</string>
     <string name="gesture_action_long_screenshot">Длинный снимок</string>
     <string name="gesture_action_long_screenshot_desc">Прокручивает и соединяет текущий экран в одно длинное изображение</string>
     <string name="long_screenshot_failed">Не удалось сделать длинный снимок. Убедитесь, что страница прокручивается.</string>
@@ -66,6 +73,8 @@
     <string name="long_screenshot_frame_count">%1$d кадров</string>
     <string name="long_screenshot_preview">Предпросмотр длинного снимка</string>
     <string name="long_screenshot_preview_hint">Перетаскивайте для панорамирования · сведите пальцы для масштаба · сохраните или поделитесь</string>
+    <string name="gesture_action_delay">Ожидание</string>
+    <string name="gesture_action_delay_desc">Пауза перед следующим шагом комбинации</string>
     <string name="gesture_action_click_passthrough_desc">Let this tap pass through to the layer below.</string>
     <string name="gesture_action_flashlight_desc">Toggle the flashlight.</string>
     <string name="gesture_action_launch_assistant_desc">Wake the system voice assistant.</string>

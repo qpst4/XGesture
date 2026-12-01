@@ -54,6 +54,13 @@
     <string name="gesture_action_recents_desc">Open recent tasks.</string>
     <string name="gesture_action_close_current_app_desc">Close the current foreground app.</string>
     <string name="gesture_action_free_window_current_app_desc">Put the current app into a free window.</string>
+    <string name="gesture_action_free_window_swap">إعادة النافذة الحرة الموجودة إلى ملء الشاشة أولًا</string>
+    <string name="action_center_free_window_swap_title">التبديل مع نافذة حرة موجودة</string>
+    <string name="xiaomi_mini_window_right_top">أعلى اليمين</string>
+    <string name="xiaomi_mini_window_left_top">أعلى اليسار</string>
+    <string name="xiaomi_mini_window_auto">تلقائي (حسب جهة التشغيل)</string>
+    <string name="gesture_action_xiaomi_mini_window">نافذة Xiaomi المصغرة</string>
+    <string name="gesture_action_xiaomi_mini_window_desc">تثبيت التطبيق الحالي في نافذة MIUI المصغرة (يتطلب Shizuku، لأجهزة Xiaomi فقط)</string>
     <string name="gesture_action_long_screenshot">لقطة طويلة</string>
     <string name="gesture_action_long_screenshot_desc">يمرّر الشاشة الحالية ويضمّها في صورة طويلة واحدة</string>
     <string name="long_screenshot_failed">تعذّر التقاط اللقطة الطويلة. تأكد من إمكانية تمرير الصفحة.</string>
@@ -66,6 +73,8 @@
     <string name="long_screenshot_frame_count">%1$d إطارًا</string>
     <string name="long_screenshot_preview">معاينة اللقطة الطويلة</string>
     <string name="long_screenshot_preview_hint">اسحب للتحريك · اضغط بإصبعين للتكبير · احفظ أو شارك</string>
+    <string name="gesture_action_delay">انتظار</string>
+    <string name="gesture_action_delay_desc">إيقاف مؤقت قبل الخطوة التالية في التركيبة</string>
     <string name="gesture_action_click_passthrough_desc">Let this tap pass through to the layer below.</string>
     <string name="gesture_action_flashlight_desc">Toggle the flashlight.</string>
     <string name="gesture_action_launch_assistant_desc">Wake the system voice assistant.</string>

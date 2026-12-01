@@ -54,6 +54,13 @@
     <string name="gesture_action_recents_desc">Open recent tasks.</string>
     <string name="gesture_action_close_current_app_desc">Close the current foreground app.</string>
     <string name="gesture_action_free_window_current_app_desc">Put the current app into a free window.</string>
+    <string name="gesture_action_free_window_swap">既存のフリーウィンドウを先に全画面へ戻す</string>
+    <string name="action_center_free_window_swap_title">既存のフリーウィンドウと入れ替え</string>
+    <string name="xiaomi_mini_window_right_top">右上</string>
+    <string name="xiaomi_mini_window_left_top">左上</string>
+    <string name="xiaomi_mini_window_auto">自動（トリガー側に合わせる）</string>
+    <string name="gesture_action_xiaomi_mini_window">Xiaomi ミニウィンドウ</string>
+    <string name="gesture_action_xiaomi_mini_window_desc">現在のアプリを MIUI のミニウィンドウに固定します（Shizuku が必要、Xiaomi のみ）</string>
     <string name="gesture_action_long_screenshot">長いスクリーンショット</string>
     <string name="gesture_action_long_screenshot_desc">現在の画面をスクロールして1枚の長い画像に結合します</string>
     <string name="long_screenshot_failed">長いスクリーンショットを撮影できませんでした。ページがスクロールできるか確認してください。</string>
@@ -66,6 +73,8 @@
     <string name="long_screenshot_frame_count">%1$d フレーム</string>
     <string name="long_screenshot_preview">長いスクリーンショットのプレビュー</string>
     <string name="long_screenshot_preview_hint">ドラッグで移動 · ピンチでズーム · 保存または共有</string>
+    <string name="gesture_action_delay">待機</string>
+    <string name="gesture_action_delay_desc">組み合わせの次のステップの前に一時停止</string>
     <string name="gesture_action_click_passthrough_desc">Let this tap pass through to the layer below.</string>
     <string name="gesture_action_flashlight_desc">Toggle the flashlight.</string>
     <string name="gesture_action_launch_assistant_desc">Wake the system voice assistant.</string>

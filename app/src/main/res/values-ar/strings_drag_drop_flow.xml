@@ -14,6 +14,17 @@
     <string name="drag_drop_flow_position_left">الحافة اليسرى، عمودي</string>
     <string name="drag_drop_flow_position_right">الحافة اليمنى، عمودي</string>
     <string name="drag_drop_flow_position_ring">بوصلة حلقية (في المنتصف)</string>
+    <string name="drag_drop_flow_ring_plate_style">قاعدة الحلقة</string>
+    <string name="drag_drop_flow_ring_count">عدد الحلقات</string>
+    <string name="drag_drop_flow_ring_count_value">%1$d حلقة</string>
+    <string name="drag_drop_flow_show_labels">إظهار التسميات النصية</string>
+    <string name="drag_drop_flow_show_labels_desc">عند الإيقاف تُعرض الأيقونات فقط.</string>
+    <string name="drag_drop_flow_ring_plate_separate">لوحة لكل أيقونة</string>
+    <string name="drag_drop_flow_ring_plate_unified">قرص دائري واحد</string>
+    <string name="drag_drop_flow_ring_anchor_mode">مركز الحلقة</string>
+    <string name="drag_drop_flow_ring_anchor_center">مركز الشاشة</string>
+    <string name="drag_drop_flow_ring_anchor_follow">اتباع اللمس</string>
+    <string name="drag_drop_flow_ring_offset_y">إزاحة رأسية</string>
     <string name="drag_drop_flow_haptic_title">استجابة الاهتزاز</string>
     <string name="drag_drop_flow_haptic_summary">اهتزاز خفيف عند المرور على هدف أو على «استعادة» أو «إلغاء».</string>
     <string name="drag_drop_flow_inline_actions_title">إظهار الإجراءات المدمجة مباشرة</string>

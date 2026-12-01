@@ -14,6 +14,17 @@
     <string name="drag_drop_flow_position_left">左端・縦並び</string>
     <string name="drag_drop_flow_position_right">右端・縦並び</string>
     <string name="drag_drop_flow_position_ring">リングコンパス（中央）</string>
+    <string name="drag_drop_flow_ring_plate_style">リングのプレート</string>
+    <string name="drag_drop_flow_ring_count">リング数</string>
+    <string name="drag_drop_flow_ring_count_value">%1$d 個のリング</string>
+    <string name="drag_drop_flow_show_labels">テキストラベルを表示</string>
+    <string name="drag_drop_flow_show_labels_desc">オフにするとアイコンのみ表示になります。</string>
+    <string name="drag_drop_flow_ring_plate_separate">アイコンごとのプレート</string>
+    <string name="drag_drop_flow_ring_plate_unified">1 枚の円形プレート</string>
+    <string name="drag_drop_flow_ring_anchor_mode">リングの中心</string>
+    <string name="drag_drop_flow_ring_anchor_center">画面中央</string>
+    <string name="drag_drop_flow_ring_anchor_follow">タッチ位置に追従</string>
+    <string name="drag_drop_flow_ring_offset_y">縦方向のオフセット</string>
     <string name="drag_drop_flow_haptic_title">触覚フィードバック</string>
     <string name="drag_drop_flow_haptic_summary">ターゲットや「キャンセル」「復元」に重ねたときに、細かな振動で知らせます。</string>
     <string name="drag_drop_flow_inline_actions_title">組み込み操作を常時表示</string>

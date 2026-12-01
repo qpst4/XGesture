@@ -14,6 +14,17 @@
     <string name="drag_drop_flow_position_left">Левый край, вертикально</string>
     <string name="drag_drop_flow_position_right">Правый край, вертикально</string>
     <string name="drag_drop_flow_position_ring">Кольцевой компас (в центре)</string>
+    <string name="drag_drop_flow_ring_plate_style">Подложка компаса</string>
+    <string name="drag_drop_flow_ring_count">Количество колец</string>
+    <string name="drag_drop_flow_ring_count_value">Колец: %1$d</string>
+    <string name="drag_drop_flow_show_labels">Показывать текстовые подписи</string>
+    <string name="drag_drop_flow_show_labels_desc">Выключите, чтобы показывать только значки.</string>
+    <string name="drag_drop_flow_ring_plate_separate">Отдельные подложки значков</string>
+    <string name="drag_drop_flow_ring_plate_unified">Один круглый диск</string>
+    <string name="drag_drop_flow_ring_anchor_mode">Центр компаса</string>
+    <string name="drag_drop_flow_ring_anchor_center">Центр экрана</string>
+    <string name="drag_drop_flow_ring_anchor_follow">Следовать за касанием</string>
+    <string name="drag_drop_flow_ring_offset_y">Вертикальное смещение</string>
     <string name="drag_drop_flow_haptic_title">Виброотклик</string>
     <string name="drag_drop_flow_haptic_summary">Лёгкая вибрация при наведении на цель, «Отмена» или «Восстановить».</string>
     <string name="drag_drop_flow_inline_actions_title">Показывать встроенные действия сразу</string>
