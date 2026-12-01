@@ -88,6 +88,7 @@ class ClipboardOverlayView @JvmOverloads constructor(
     private lateinit var actionContainer: LinearLayout
     private lateinit var glassBackdrop: View
     private var glassEnabled = false
+    private var appliedScheme: ColorScheme? = null
     private var minimized = false
     private var clipboardCallbacks: ClipboardOverlayCallbacks? = null
     private var chipBackgroundColor: Int? = null
@@ -240,7 +241,9 @@ class ClipboardOverlayView @JvmOverloads constructor(
         clipboardCallbacks = clipboard
     }
 
-    fun applyAppColorScheme(scheme: ColorScheme) {        val secondaryContainer = scheme.secondaryContainer.toArgb()
+    fun applyAppColorScheme(scheme: ColorScheme) {
+        appliedScheme = scheme
+        val secondaryContainer = scheme.secondaryContainer.toArgb()
         val onSecondaryContainer = scheme.onSecondaryContainer.toArgb()
         val surfaceBright = scheme.surfaceBright.toArgb()
         chipBackgroundColor = scheme.secondary.toArgb()
@@ -263,25 +266,27 @@ class ClipboardOverlayView @JvmOverloads constructor(
         }
         tintChip(shareChip)
         tintChip(remoteCopyChip)
+        applySurfaceStyles(glass = glassEnabled)
     }
 
     /**
-     * 毛玻璃样式：垫一块覆盖预览块 + 操作条的圆角底板，用系统跨窗模糊铺上去。
+     * 毛玻璃样式：把整个浮窗当成**一张卡**——圆角底板贴合"预览块 + 操作条"的并集，
+     * 模糊铺在这张底板自身上；子元素同时降成很淡的贴片（不是实色），玻璃才透得出来。
      *
      * 决策点统一走 [OverlayBlurGate]（面板毛玻璃总开关 × 系统跨窗模糊）；不支持时保留实色兜底，
-     * 不允许塌成一层半透明 tint。同时把预览/操作条的实色底降透明，避免玻璃上又叠三层实色。
+     * 不允许塌成一层半透明 tint。
      */
     fun applyGlassStyle(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         glassEnabled = enabled
         glassBackdrop.visibility = if (enabled && !minimized) View.VISIBLE else View.GONE
-        val surfaceAlpha = if (enabled) GLASS_SURFACE_ALPHA else 255
-        textPreview.background?.mutate()?.alpha = surfaceAlpha
-        hiddenPreview.background?.mutate()?.alpha = surfaceAlpha
-        actionContainerBackground.background?.mutate()?.alpha = surfaceAlpha
-        if (!enabled) return
+        applySurfaceStyles(enabled)
+        if (!enabled) {
+            glassBackdrop.background = null
+            return
+        }
         val density = resources.displayMetrics.density
         val cornerPx = spec.cornerRadiusPx(density)
-        // 先铺实色兜底：模糊不可用时这就是最终背景（卡片仍在，只是不糊）。
+        // 先铺实色兜底：模糊不可用时这就是最终卡片（有圆角、有底色，只是不糊）。
         glassBackdrop.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = cornerPx
@@ -296,6 +301,35 @@ class ClipboardOverlayView @JvmOverloads constructor(
                 blurRadiusPx = spec.blurRadiusPx(density),
                 tintColor = spec.tintColor(isDark),
             )
+        }
+    }
+
+    /**
+     * 玻璃 / 实色两套子元素表面。
+     *
+     * 玻璃模式下预览块只留一层很淡的贴片（保住"缩略图"的可辨识度），操作条与描边全部让位给玻璃；
+     * 文字换成不透明的 onSurface，避免 theme 那套 onSecondaryContainer 在模糊底上发灰。
+     */
+    private fun applySurfaceStyles(glass: Boolean) {
+        val scheme = appliedScheme
+        if (!glass) {
+            textPreview.background?.mutate()?.alpha = 255
+            hiddenPreview.background?.mutate()?.alpha = 255
+            previewBorder.background?.mutate()?.alpha = 255
+            actionContainerBackground.background?.mutate()?.alpha = 255
+            scheme?.let {
+                textPreview.setTextColor(it.onSecondaryContainer.toArgb())
+                hiddenPreview.setTextColor(it.onSecondaryContainer.toArgb())
+            }
+            return
+        }
+        textPreview.background?.mutate()?.alpha = GLASS_TILE_ALPHA
+        hiddenPreview.background?.mutate()?.alpha = GLASS_TILE_ALPHA
+        previewBorder.background?.mutate()?.alpha = 0
+        actionContainerBackground.background?.mutate()?.alpha = 0
+        scheme?.let {
+            textPreview.setTextColor(it.onSurface.toArgb())
+            hiddenPreview.setTextColor(it.onSurface.toArgb())
         }
     }
 
@@ -625,8 +659,8 @@ class ClipboardOverlayView @JvmOverloads constructor(
     companion object {
         private const val FONT_SEARCH_STEP_PX = 4
 
-        /** 毛玻璃样式下预览块/操作条的实色底不透明度：留一点底色压住背后的花背景，又不能盖死模糊。 */
-        private const val GLASS_SURFACE_ALPHA = 0xC8
+        /** 毛玻璃样式下预览块那层"贴片"的不透明度：既要保住缩略图可辨识度，又要让模糊透出来。 */
+        private const val GLASS_TILE_ALPHA = 0x4D
 
         private fun updateTextSize(text: CharSequence, textView: TextView) {
             val paint = Paint(textView.paint)

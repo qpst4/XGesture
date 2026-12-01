@@ -8,17 +8,18 @@
     android:contentDescription="@string/clipboard_overlay_window_name"
     android:theme="@style/Theme.SlideIndex.ClipboardOverlay">
 
-    <!-- 毛玻璃样式：垫在预览块与操作条之后的整块圆角底板；默认隐藏，开关打开才显示。
+    <!-- 毛玻璃样式：这一层就是"卡片"本身，必须**贴合可见内容**（预览块 + 操作条并集），
+         不能接到 parent 去，否则模糊会淌在卡片外圈变成一圈光晕。
          模糊由 ClipboardOverlayView.applyGlassStyle() 在挂窗后用系统 BackgroundBlurDrawable 铺上，
-         不支持时保留这里的实色兜底。 -->
+         不支持时保留实色兜底；子元素在玻璃模式下会降成很淡的贴片，让玻璃透出来。 -->
     <FrameLayout
         android:id="@+id/glass_backdrop"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/preview_border"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/min_edge_guideline"
+        app:layout_constraintEnd_toEndOf="@id/actions_container"
+        app:layout_constraintStart_toStartOf="@id/preview_border"
         app:layout_constraintTop_toTopOf="@id/preview_border" />
 
     <androidx.constraintlayout.widget.Guideline
