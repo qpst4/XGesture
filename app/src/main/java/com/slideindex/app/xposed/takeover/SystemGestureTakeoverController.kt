@@ -117,6 +117,14 @@ internal class SystemGestureTakeoverController(
   }
 
   private fun handleEventInternal(event: MotionEvent, policyFlags: Int): Boolean {
+    // 注入事件一律放行，而且必须排在 canAccept 之前。
+    //
+    // 我们自己注入的「点击穿透」也会经过输入过滤器，如果先问 canAccept，能力缓存里那条
+    // 1 秒内有效的 `true` 会把它吞掉再回传给 app，app 当回声丢弃 —— 真机表现就是
+    // 「点一下没反应」。无障碍手势注入打的是 `FLAG_INJECTED_FROM_ACCESSIBILITY`，
+    // 与 `FLAG_INJECTED` 不是同一个位，两个都要认。
+    if (isInjectedEvent(policyFlags)) return false
+
     val snapshot = configReader.current() ?: return false
     if (snapshot.takeoverGroups == 0) return false
 
@@ -134,9 +142,8 @@ internal class SystemGestureTakeoverController(
       // 触钮：带 TTL 缓存，避免每条触摸都跨进程；扩展目标：带坐标实时复核（命中区随位置/键盘变化）。
       if (!canAccept(hit.sideId, event.rawX, event.rawY)) return false
     }
-    val injected = (policyFlags and POLICY_FLAG_INJECTED) != 0
     val activeSide = policy.activeSideId()
-    val keepRegionalPick = !injected && action == MotionEvent.ACTION_POINTER_DOWN &&
+    val keepRegionalPick = action == MotionEvent.ACTION_POINTER_DOWN &&
       activeSide != TakeoverSessionPolicy.NO_SIDE &&
       bridge.cancelRegionalPickSelection(policy.activeSessionId(), activeSide)
     val decision = policy.onEvent(
@@ -145,7 +152,7 @@ internal class SystemGestureTakeoverController(
       x = event.rawX,
       y = event.rawY,
       eventTimeMs = event.eventTime,
-      injected = injected,
+      injected = false,
       bridgeAvailable = bridgeAvailable,
       rects = rects,
       keepRegionalPick = keepRegionalPick,
@@ -248,11 +255,30 @@ internal class SystemGestureTakeoverController(
     /** 控制器状态串前缀：`ready:<分组掩码>`，此时接管真的会生效。 */
     const val STATUS_READY_PREFIX = "ready"
 
-    /** `WindowManagerPolicyConstants.POLICY_FLAG_INJECTED`，注入事件一律放行。 */
+    /** `WindowManagerPolicyConstants.POLICY_FLAG_INJECTED` 的兜底值（拿不到系统常量时用）。 */
     private const val POLICY_FLAG_INJECTED = 0x01000000
+
+    /**
+     * 「注入事件」的判定掩码：`FLAG_INJECTED` **或** `FLAG_INJECTED_FROM_ACCESSIBILITY`。
+     *
+     * 无障碍的 `MotionEventInjector` 打的是后者（`FLAG_PASS_TO_USER | FLAG_INJECTED_FROM_ACCESSIBILITY`），
+     * 不是 `FLAG_INJECTED`；只认前者会把我们自己的点击穿透当成用户触摸吞掉。
+     * 两个常量都从系统类反射读取，读不到时退回 `POLICY_FLAG_INJECTED`（此时第二层由 app 侧回声兜底）。
+     */
+    private val INJECTED_MASK: Int = runCatching {
+      val cls = Class.forName("android.view.WindowManagerPolicyConstants")
+      val injected = cls.getDeclaredField("FLAG_INJECTED").apply { isAccessible = true }.getInt(null)
+      val fromAccessibility = runCatching {
+        cls.getDeclaredField("FLAG_INJECTED_FROM_ACCESSIBILITY").apply { isAccessible = true }.getInt(null)
+      }.getOrDefault(0)
+      injected or fromAccessibility
+    }.getOrDefault(POLICY_FLAG_INJECTED)
 
     private const val RECTS_TTL_MS = 1_000L
 
     private const val CAPABILITY_TTL_MS = 1_000L
   }
+
+  /** 这条策略标志是不是「注入事件」（系统注入 / 无障碍手势注入）。 */
+  private fun isInjectedEvent(policyFlags: Int): Boolean = (policyFlags and INJECTED_MASK) != 0
 }

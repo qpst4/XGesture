@@ -8,7 +8,7 @@ import android.os.SystemClock
 /**
  * 模块状态串的字段解析 + 「模块代码是不是当前版本」判定。
  *
- * 状态串形如 `ready:hook=ok,proxy=ok,enable=ok,start=ok,receiver=ok,controller=ready:4,...,code=2,clip=ok`，
+ * 状态串形如 `ready:hook=ok,a11y=ok,enable=ok,start=ok,receiver=ok,controller=ready:4,...,code=2,clip=ok`，
  * 其中 `code=` 是模块侧编译时的 [ModuleHookBridgeContract.MODULE_CODE_VERSION]。
  *
  * 新模块还回传其所属 APK 的路径：与已安装 APK 一致时，允许热重载后直接就绪。

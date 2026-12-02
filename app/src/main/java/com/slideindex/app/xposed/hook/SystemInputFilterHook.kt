@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.core.content.ContextCompat
 import com.slideindex.app.xposed.HookParam
@@ -19,7 +20,6 @@ import com.slideindex.app.xposed.takeover.SystemGestureTakeoverController
 import com.slideindex.app.xposed.takeover.TakeoverSessionPolicy
 import io.github.libxposed.api.XposedInterface
 import java.io.File
-import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicLong
@@ -29,6 +29,20 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * 状态通道（广播接收器）与 hook 安装完全解耦、优先建立：任何一步失败都能通过
  * 状态响应回传到 app，避免"看着装上了但没生效、又查不到原因"的黑盒。
+ *
+ * **不变量：绝不调用 `InputManagerService.setInputFilter`。**
+ *
+ * 那个槽位全系统只有一个，无障碍开启时里面躺着的就是 `AccessibilityInputFilter`；
+ * 换掉它会触发 `AccessibilityInputFilter.onUninstalled()` → `disableFeatures()` →
+ * `AccessibilityManagerService.setMotionEventInjectors(null)`，把系统的无障碍手势注入器
+ * 一并销毁。之后所有 `AccessibilityService.dispatchGesture` 都会在 system_server 里
+ * 空等 `WAIT_INPUT_FILTER_INSTALL_TIMEOUT_MS`（1000ms）再失败——真机表现就是
+ * 「点击穿透、悬浮指针、滑动等全部慢 1 秒或直接失效」。
+ *
+ * 因此接管只做三件事：
+ * 1. 在策略层 `filterInputEvent` hook 上吞事件（第一层）；
+ * 2. 在无障碍过滤器 `onInputEvent` hook 上再吞一次（第二层，兜 ROM 差异）；
+ * 3. 过滤开关只「补 true」，任何情况下不主动关（关掉同样会让无障碍注入失效）。
  */
 class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null }) {
   @Volatile
@@ -61,11 +75,26 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
   @Volatile
   private var enableApplier: ((Boolean) -> Unit)? = null
 
+  /**
+   * 第二层拦截：hook 无障碍过滤器自身的入口（`AccessibilityInputFilter.onInputEvent`）。
+   *
+   * 为什么需要：`filterInputEvent` 这层依赖 ROM 把事件交给策略过滤器，个别 ROM 会先被更早的
+   * 手势通道拿走；再挂一层在无障碍过滤器内部，屏蔽就不依赖单一链路。
+   *
+   * 关键：两层都只"拦事件"，谁都不碰输入过滤器的槽位（原因见 [install] 顶部注释）。
+   */
   @Volatile
-  private var forwardingFilterInstalled = false
+  private var accessibilityHookInstalled = false
 
-  /** 代理自身转发事件时的重入标记，避免同一事件被反复转发。 */
-  private val forwardingInProgress = ThreadLocal.withInitial { false }
+  /** 类/方法在 ROM 上不存在时置位，避免每次状态请求都重试并刷日志。 */
+  @Volatile
+  private var accessibilityHookUnavailable = false
+
+  /** 两层 hook 会看到同一条事件：按事件时间戳去重，避免同一条被处理两次。 */
+  private val dedupeLock = Any()
+  private var lastHandledEventTime = -1L
+  private var lastHandledAction = -1
+  private var lastHandledAtMs = 0L
 
   private val moduleErrors: MutableList<String> = Collections.synchronizedList(mutableListOf())
   private val eventsSeen = AtomicLong()
@@ -75,7 +104,6 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
   private val mainHandler = Handler(Looper.getMainLooper())
   private val reservedEdgeHook = SystemReservedEdgeHook { message -> XposedLog.w(TAG, message) }
   private var bridgeReceiver: BroadcastReceiver? = null
-  private var forwardingFilter: Any? = null
   @Volatile private var retired = false
 
   /** 热重载前断开旧代的系统回调，避免旧 receiver 继续回报已经卸载的 Hook。 */
@@ -88,16 +116,8 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
     receiverRegistered = false
     controller?.close()
     controller = null
-    val ims = inputManagerService
-    val filter = forwardingFilter
-    if (ims != null && filter != null) {
-      runCatching {
-        if (LibXposedReflect.getObjectField(ims, "mInputFilter") === filter) {
-          LibXposedReflect.callMethod(ims, "setInputFilter", null)
-        }
-      }.onFailure { XposedLog.w(TAG, "release forwarding filter failed: ${it.message}") }
-    }
-    forwardingFilter = null
+    // 不释放、不替换输入过滤器：槽位自始至终归系统（无障碍）所有，见类注释。
+    // 旧实现这里会 setInputFilter(null)，同样会把无障碍过滤器一起摘掉。
     xposedInterface = null
   }
 
@@ -196,9 +216,17 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
         .onSuccess { startHookInstalled = true }
         .onFailure { recordModuleError(describe("start", it)) }
     }
+    if (!accessibilityHookInstalled && !accessibilityHookUnavailable) {
+      runCatching { hookAccessibilityFilter(xposed, classLoader, takeoverController) }
+        .onSuccess { newHandles ->
+          handles += newHandles
+          accessibilityHookInstalled = newHandles.isNotEmpty()
+        }
+        .onFailure { recordModuleError(describe("accessibilityFilter", it)) }
+    }
     XposedLog.i(
       TAG,
-      "System input filter hook installed: proxy=$forwardingFilterInstalled " +
+      "System input filter hook installed: a11y=${accessibilityHookInstalled} " +
         "enable=$enableHookInstalled start=$startHookInstalled receiver=$receiverRegistered " +
         "hooks=${handles.size}",
     )
@@ -208,6 +236,7 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
   /** 状态请求到达时按需重试未完成的步骤（例如首次安装部分失败）。 */
   private fun retryInstallIfNeeded() {
     if (filterHookInstalled && enableHookInstalled && startHookInstalled && receiverRegistered &&
+      (accessibilityHookInstalled || accessibilityHookUnavailable) &&
       (reservedEdgeHook.isInstalled || controller?.snapshot()?.hasReservedAreas() != true)
     ) return
     val xposed = xposedInterface ?: return
@@ -243,10 +272,13 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
       "native",
     )
 
-    // 关键：必须装一个过滤器，native 才会在"派发给手势监听通道之前"就咨询过滤器，
-    // 否则SystemUI 的左右返回手势会绕过我们的丢弃（实测：不装过滤器时返回手势照样触发）。
-    // 它只负责把未被接管的事件原样转发回输入管线。
-    currentClassLoader?.let { ensureForwardingFilter(it) }
+    // 这里**不再**装「转发过滤器」。
+    //
+    // 旧实现为压过 SystemUI 的手势监听通道，用 `setInputFilter(proxy)` 抢走了全系统唯一的
+    // 输入过滤器槽位；代价是无障碍的 `AccessibilityInputFilter` 被 uninstall，手势注入器
+    // 被销毁，所有 `dispatchGesture` 空等 1000ms 后失败（点穿/指针/滑动全废）。
+    // 现在改由第二层 `AccessibilityInputFilter.onInputEvent` hook 兜住同样的场景，
+    // 槽位始终留给系统自己。
 
     return handles
   }
@@ -270,12 +302,7 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
           override fun beforeHookedMethod(param: HookParam) {
             val event = param.arg(0) as? MotionEvent ?: return
             val policyFlags = (param.arg(1) as? Int) ?: 0
-            eventsSeen.incrementAndGet()
-            if (!takeoverController.handleEvent(event, policyFlags)) {
-              eventsPassed.incrementAndGet()
-              return
-            }
-            eventsSwallowed.incrementAndGet()
+            if (!decideSwallow(event, policyFlags, takeoverController)) return
             param.returnEarly = true
             param.result = false
           }
@@ -283,6 +310,82 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
         id = "xgesture_input_filter_event_${method.parameterTypes.joinToString { it.simpleName }}",
       )
     }
+  }
+
+  /**
+   * 第二层：在无障碍过滤器内部再拦一次（`AccessibilityInputFilter.onInputEvent`）。
+   *
+   * 这层不碰过滤器槽位，只是"事件进来时先问一句要不要吞"，所以不会破坏手势注入。
+   * 找不到类（老 ROM / 被裁剪）时返回空列表，由第一层独立工作。
+   */
+  private fun hookAccessibilityFilter(
+    xposed: XposedInterface,
+    classLoader: ClassLoader,
+    takeoverController: SystemGestureTakeoverController,
+  ): List<XposedInterface.HookHandle> {
+    val filterClass = LibXposedReflect.findClassIfExists(
+      "com.android.server.accessibility.AccessibilityInputFilter",
+      classLoader,
+    ) ?: run {
+      accessibilityHookUnavailable = true
+      XposedLog.w(TAG, "a11yFilter: AccessibilityInputFilter not found, second layer disabled")
+      return emptyList()
+    }
+    val methods = filterClass.declaredMethods.filter {
+      it.name == ACCESSIBILITY_ON_INPUT_EVENT && it.parameterCount == 2
+    }
+    if (methods.isEmpty()) {
+      accessibilityHookUnavailable = true
+      XposedLog.w(TAG, "a11yFilter: onInputEvent not found, second layer disabled")
+      return emptyList()
+    }
+    return methods.map { method ->
+      xposed.hookMethod(
+        method,
+        object : LibXposedMethodHook() {
+          override fun beforeHookedMethod(param: HookParam) {
+            val event = param.arg(0) as? MotionEvent ?: return
+            val policyFlags = (param.arg(1) as? Int) ?: 0
+            if (!decideSwallow(event, policyFlags, takeoverController)) return
+            // void 方法：只跳过原实现，不需要结果值。
+            param.returnEarly = true
+          }
+        },
+        id = "xgesture_a11y_filter_event_${method.parameterTypes.joinToString { it.simpleName }}",
+      )
+    }
+  }
+
+  /**
+   * 两层 hook 共用的吞/放判定。
+   *
+   * 两层看到的可能是**同一条**事件（第一层放行后，事件继续流进无障碍过滤器），因此按
+   * `eventTime + action` 去重：同一条只问一次，第二次直接按"放行"处理，避免重复转发。
+   */
+  private fun decideSwallow(
+    event: MotionEvent,
+    policyFlags: Int,
+    takeoverController: SystemGestureTakeoverController,
+  ): Boolean {
+    val action = event.actionMasked
+    synchronized(dedupeLock) {
+      val now = SystemClock.uptimeMillis()
+      if (event.eventTime == lastHandledEventTime && action == lastHandledAction &&
+        now - lastHandledAtMs < DEDUPE_WINDOW_MS
+      ) {
+        return false
+      }
+      lastHandledEventTime = event.eventTime
+      lastHandledAction = action
+      lastHandledAtMs = now
+    }
+    eventsSeen.incrementAndGet()
+    if (!takeoverController.handleEvent(event, policyFlags)) {
+      eventsPassed.incrementAndGet()
+      return false
+    }
+    eventsSwallowed.incrementAndGet()
+    return true
   }
 
   private fun hookEnableLikeMethod(
@@ -429,7 +532,7 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
   private data class StatusReport(val state: String, val detail: String)
 
   /**
-   * 状态串：`<state>:hook=ok,proxy=ok,enable=ok,start=ok,receiver=ok,controller=<detail>[,errors=...]`。
+   * 状态串：`<state>:hook=ok,a11y=ok,enable=ok,start=ok,receiver=ok,controller=<detail>[,errors=...]`。
    *
    * 三态（同时随 [ModuleHookBridgeContract.EXTRA_STATUS_STATE] 回传）：
    *
@@ -450,7 +553,7 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
     val errors = synchronized(moduleErrors) { moduleErrors.toList() }
     val steps = buildString {
       append("hook=").append(if (filterHookInstalled) "ok" else "fail")
-      append(",proxy=").append(if (forwardingFilterInstalled) "ok" else "fail")
+      append(",a11y=").append(if (accessibilityHookInstalled) "ok" else "fail")
       append(",enable=").append(if (enableHookInstalled) "ok" else "fail")
       append(",start=").append(if (startHookInstalled) "ok" else "fail")
       append(",receiver=").append(if (receiverRegistered) "ok" else "fail")
@@ -473,8 +576,9 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
       enableHookInstalled &&
       startHookInstalled &&
       receiverRegistered
-    // 吞流靠"原样转发过滤器"（proxy）或 Java 侧 filterInputEvent hook，两者至少要有一个可用。
-    val transportReady = filterHookInstalled || forwardingFilterInstalled
+    // 吞流靠两层 Java hook（策略层 + 无障碍过滤器层），任意一层可用就算 transport 就绪。
+    // 注意：不再有"转发过滤器"，槽位始终归系统。
+    val transportReady = filterHookInstalled || accessibilityHookInstalled
     val reservedArmed = reservedRequested && reservedEdgeHook.isInstalled && receiverRegistered
     val takeoverActive = moduleArmed &&
       transportReady &&
@@ -487,18 +591,96 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
     return StatusReport(state = state, detail = "$state:$steps")
   }
 
-  /** 让 native 层的 InputFilter 开关与当前接管开关保持一致。 */
+  /**
+   * 让 native 层的 InputFilter 开关与当前接管开关保持一致。
+   *
+   * **只补 true，绝不主动关**：这个开关是全局的，关掉会连无障碍自己的过滤器一起停掉，
+   * 手势注入同样会失效。关接管时保持原样即可（过滤器在谁手里就谁用）。
+   */
   private fun syncFilterEnabled(takeoverController: SystemGestureTakeoverController) {
     reservedEdgeHook.setSnapshot(takeoverController.snapshot())
-    val enabled = takeoverController.hasEnabledGroups()
     val ims = inputManagerService
     if (ims != null) {
       currentClassLoader?.let { resolveEnableApplier(ims, it) }
     }
-    if (enabled) {
-      currentClassLoader?.let { ensureForwardingFilter(it) }
+    repairInputFilterSlotIfBroken()
+    if (takeoverController.hasEnabledGroups()) applyFilterEnabled(true)
+  }
+
+  /**
+   * 迁移/自愈：把被旧版本破坏的输入过滤器槽位修回来。
+   *
+   * 旧版本（模块代码版本 7 及以前）会把自己的「转发过滤器」装进唯一的槽位，无障碍过滤器因此
+   * 被 uninstall、手势注入器被销毁。升级或热重载之后那个代理可能：
+   * 1. 还留在槽里（`mInputFilter` 是 Java Proxy）；
+   * 2. 被旧代码的 `detach()` 清成 null，但 AMS 仍认为自己装着过滤器（`mHasInputFilter=true`）。
+   * 两种情况下 AMS 都不会自己重装，所以这里主动把它的过滤器对象装回去。
+   *
+   * 只在"槽里是我们那种 Proxy"或"槽空但 AMS 认为装着"时动手，正常状态（槽里就是无障碍过滤器）
+   * 一律不碰。
+   */
+  private fun repairInputFilterSlotIfBroken() {
+    val ims = inputManagerService ?: return
+    val current = runCatching { LibXposedReflect.getObjectField(ims, "mInputFilter") }.getOrNull()
+    val staleProxy = current != null && Proxy.isProxyClass(current.javaClass)
+    if (current != null && !staleProxy) return
+    val ams = resolveAccessibilityManagerService()
+    if (ams == null) {
+      XposedLog.w(TAG, "input filter repair skipped: ams unresolved")
+      return
     }
-    applyFilterEnabled(enabled)
+    val amsFilter = runCatching { LibXposedReflect.getObjectField(ams, "mInputFilter") }.getOrNull()
+    if (amsFilter == null) {
+      XposedLog.w(TAG, "input filter repair skipped: amsFilter=null")
+      return
+    }
+    val amsWantsFilter = runCatching {
+      LibXposedReflect.getObjectField(ams, "mHasInputFilter") as? Boolean
+    }.getOrNull()
+    if (!staleProxy && amsWantsFilter != true) {
+      XposedLog.w(TAG, "input filter repair skipped: current=null wantsFilter=$amsWantsFilter")
+      return
+    }
+    runCatching {
+      LibXposedReflect.callMethod(ims, "setInputFilter", amsFilter)
+      XposedLog.i(TAG, "input filter slot repaired (staleProxy=$staleProxy wants=$amsWantsFilter)")
+    }.onFailure { XposedLog.w(TAG, "repair input filter slot failed: ${it.message}") }
+  }
+
+  /** 取 system_server 里的 `AccessibilityManagerService` 实例。 */
+  private fun resolveAccessibilityManagerService(): Any? {
+    val loader = currentClassLoader ?: return null
+    // 路径 1：AMS 自己就是发布在 ServiceManager 里的 binder（同进程会拿到真实对象）。
+    runCatching {
+      val serviceManager = LibXposedReflect.findClass("android.os.ServiceManager", loader)
+      val service = LibXposedReflect.callStaticMethod(serviceManager, "getService", "accessibility")
+      if (service != null && service.javaClass.name == AMS_CLASS) return service
+      XposedLog.w(TAG, "ams via ServiceManager: unexpected class ${service?.javaClass?.name}")
+    }.onFailure { XposedLog.w(TAG, "ams via ServiceManager failed: ${it.message}") }
+    // 路径 2：LocalServices 里的包装器（AccessibilityManagerInternal -> LocalServiceImpl.mService）。
+    runCatching {
+      val internalClass = LibXposedReflect.findClassIfExists(
+        "com.android.server.accessibility.AccessibilityManagerInternal",
+        loader,
+      ) ?: throw IllegalStateException("AccessibilityManagerInternal not found")
+      val localServices = LibXposedReflect.findClass("android.util.LocalServices", loader)
+      val localService = LibXposedReflect.callStaticMethod(localServices, "getService", internalClass)
+        ?: throw IllegalStateException("LocalServices.getService returned null")
+      runCatching { return LibXposedReflect.getObjectField(localService, "mService") }
+      var clazz: Class<*>? = localService.javaClass
+      while (clazz != null) {
+        for (field in clazz.declaredFields) {
+          runCatching {
+            field.isAccessible = true
+            val value = field.get(localService)
+            if (value != null && value.javaClass.name == AMS_CLASS) return value
+          }
+        }
+        clazz = clazz.superclass
+      }
+      throw IllegalStateException("AMS field not found in ${localService.javaClass.name}")
+    }.onFailure { XposedLog.w(TAG, "ams via LocalServices failed: ${it.message}") }
+    return null
   }
 
   private fun applyFilterEnabled(enabled: Boolean) {
@@ -507,94 +689,6 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
     runCatching { enableApplier?.invoke(enabled) }
       .onFailure { XposedLog.w(TAG, "setInputFilterEnabled($enabled) failed: ${it.message}") }
     applyingEnable = false
-  }
-
-  /**
-   * 安装"原样转发"的 IInputFilter（EdgeX 同款）。
-   *
-   * 注意：它会让每条输入事件都经由 `IInputFilterHost.sendInputEvent` 回到派发队列，
-   * 因此 app 侧在被接管会话期间**不得**再走"注入点击放行"（会形成 app↔模块回环）。
-   */
-  private fun ensureForwardingFilter(classLoader: ClassLoader) {
-    if (forwardingFilterInstalled) return
-    val ims = inputManagerService ?: return
-    val filterClass = LibXposedReflect.findClassIfExists("android.view.IInputFilter", classLoader)
-      ?: run {
-        recordModuleError("forwardingFilter: IInputFilter not found")
-        return
-      }
-    val hostClass = LibXposedReflect.findClassIfExists("android.view.IInputFilterHost", classLoader)
-      ?: run {
-        recordModuleError("forwardingFilter: IInputFilterHost not found")
-        return
-      }
-    val sendInputEvent = runCatching {
-      hostClass.getMethod("sendInputEvent", android.view.InputEvent::class.java, Int::class.javaPrimitiveType)
-    }.getOrNull() ?: run {
-      recordModuleError("forwardingFilter: sendInputEvent not found")
-      return
-    }
-
-    var hostRef: Any? = null
-    val proxy = Proxy.newProxyInstance(classLoader, arrayOf(filterClass), InvocationHandler { _, method, args ->
-      when (method.name) {
-        "install" -> {
-          hostRef = args?.firstOrNull()
-          null
-        }
-        "filterInputEvent" -> {
-          val host = hostRef
-          val event = args?.firstOrNull() as? android.view.InputEvent
-          val policyFlags = (args?.getOrNull(1) as? Int) ?: 0
-          if (host != null && event != null) {
-            handleFilteredEvent(host, event, policyFlags, sendInputEvent)
-          }
-          null
-        }
-        "asBinder" -> android.os.Binder()
-        else -> null
-      }
-    })
-    runCatching {
-      LibXposedReflect.callMethod(ims, "setInputFilter", proxy)
-      forwardingFilter = proxy
-      forwardingFilterInstalled = true
-      XposedLog.i(TAG, "Forwarding input filter installed")
-    }.onFailure { recordModuleError(describe("forwardingFilter", it)) }
-  }
-
-  /**
-   * EdgeX 式丢弃：命中接管区域就**不转发**（事件在输入层消失），其余原样送回管线。
-   *
-   * 不再依赖 `filterInputEvent` 的返回值——A16 上该方法已经不是可靠的可改返回值路径。
-   */
-  private fun handleFilteredEvent(
-    host: Any,
-    event: android.view.InputEvent,
-    policyFlags: Int,
-    sendInputEvent: java.lang.reflect.Method,
-  ) {
-    if (forwardingInProgress.get() == true) {
-      // 正在转发中再次进入：只放行，避免同一事件被反复转发。
-      runCatching { sendInputEvent.invoke(host, event, policyFlags) }
-      return
-    }
-    val motion = event as? MotionEvent
-    if (motion != null) {
-      eventsSeen.incrementAndGet()
-      val takeoverController = controller
-      if (takeoverController != null && takeoverController.handleEvent(motion, policyFlags)) {
-        eventsSwallowed.incrementAndGet()
-        return
-      }
-      eventsPassed.incrementAndGet()
-    }
-    forwardingInProgress.set(true)
-    try {
-      runCatching { sendInputEvent.invoke(host, event, policyFlags) }
-    } finally {
-      forwardingInProgress.set(false)
-    }
   }
 
   /** 解析“启用/停用 InputFilter”的可用策略；只做能力探测，不改变当前状态。 */
@@ -652,7 +746,9 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
 
   private companion object {
     const val TAG = "SlideIndexInputFilter"
+    const val AMS_CLASS = "com.android.server.accessibility.AccessibilityManagerService"
     const val FILTER_INPUT_EVENT = "filterInputEvent"
+    const val ACCESSIBILITY_ON_INPUT_EVENT = "onInputEvent"
     const val SET_INPUT_FILTER_ENABLED = "setInputFilterEnabled"
     const val NATIVE_SET_INPUT_FILTER_ENABLED = "nativeSetInputFilterEnabled"
     const val CONTROLLER_NO_CONTROLLER = "no-controller"
@@ -661,5 +757,8 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
     const val MAX_RECEIVER_REGISTER_ATTEMPTS = 40
     const val BRIDGE_WAIT_ATTEMPTS = 5
     const val BRIDGE_WAIT_INTERVAL_MS = 300L
+
+    /** 两层 hook 的事件去重窗口：同一条事件在两层之间只相隔毫秒级。 */
+    const val DEDUPE_WINDOW_MS = 1_000L
   }
 }
