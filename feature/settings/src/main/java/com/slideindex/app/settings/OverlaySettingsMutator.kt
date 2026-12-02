@@ -2005,6 +2005,14 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.SEARCH_PANEL_SHOW_AGGREGATED_IMAGE_ENTRY] = enabled
     }
 
+    suspend fun setSearchPanelPinnedAppsEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_PINNED_APPS_ENABLED] = enabled
+    }
+
+    suspend fun setSearchPanelPinnedApps(targets: List<String>) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_PINNED_APPS] = SearchPanelPinnedAppsCodec.encode(targets)
+    }
+
     suspend fun setAggregatedImageSearchEngines(configs: List<AggregatedImageSearchEngineConfig>) = editor.edit {
         it[SettingsPreferenceKeys.AGGREGATED_IMAGE_SEARCH_ENGINES_JSON] =
             AggregatedImageSearchEnginePreferencesStore.encode(configs)

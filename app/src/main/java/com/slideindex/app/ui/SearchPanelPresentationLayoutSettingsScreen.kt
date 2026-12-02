@@ -40,6 +40,7 @@ import com.slideindex.app.settings.SearchPanelInputBehavior
 import com.slideindex.app.settings.SearchPanelListOrder
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
@@ -65,6 +66,8 @@ fun SearchPanelPresentationLayoutSettingsScreen(
     onSetSearchPanelDimPercent: (Int) -> Unit = {},
     onSetSearchPanelInputBehavior: (SearchPanelInputBehavior) -> Unit,
     onSetSearchPanelEnterAction: (SearchPanelEnterAction) -> Unit,
+    onSetSearchPanelPinnedAppsEnabled: (Boolean) -> Unit = {},
+    onOpenSearchPanelPinnedApps: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val barPositions = SearchPanelBarPosition.entries
@@ -83,6 +86,7 @@ fun SearchPanelPresentationLayoutSettingsScreen(
     val inputBehaviorEntries = SearchPanelInputBehavior.entries
     val enterActionEntries = SearchPanelEnterAction.entries
     val engineSectionTitle = stringResource(R.string.search_panel_settings_section_engines)
+    val pinnedAppsSectionTitle = stringResource(R.string.search_panel_pinned_apps_section)
     val behaviorSectionTitle = stringResource(R.string.search_panel_settings_section_behavior)
 
     // 默认引擎已挪到「搜索面板 → 搜索引擎」区，这里只在回车键动作会用到引擎时提示当前引擎。
@@ -281,6 +285,43 @@ fun SearchPanelPresentationLayoutSettingsScreen(
                             selectedIndex = enterActionEntries.indexOf(settings.searchPanelEnterAction)
                                 .coerceAtLeast(0),
                             onSelectedIndexChange = { onSetSearchPanelEnterAction(enterActionEntries[it]) },
+                        )
+                    },
+                )
+            },
+        )
+
+        // 放页面最底部：这是可选的呈现方式，不抢「布局」「引擎」「行为」三组的注意力。
+        settingsLazySmallTitle(
+            key = "pinned_apps_section",
+            title = pinnedAppsSectionTitle,
+        )
+        groupedCardItems(
+            keyPrefix = "search_panel_pinned_apps",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("pinned-apps-switch") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.search_panel_pinned_apps_title),
+                            subtitle = stringResource(R.string.search_panel_pinned_apps_switch_desc),
+                            checked = settings.searchPanelPinnedAppsEnabled,
+                            enabled = true,
+                            onCheckedChange = onSetSearchPanelPinnedAppsEnabled,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("pinned-apps-pick") {
+                        val count = settings.searchPanelPinnedApps.size
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Apps", contentDescription = label) },
+                            title = stringResource(R.string.search_panel_pinned_apps_pick_entry),
+                            subtitle = if (count > 0) {
+                                stringResource(R.string.search_panel_pinned_apps_summary_count, count)
+                            } else {
+                                stringResource(R.string.search_panel_pinned_apps_summary_empty)
+                            },
+                            onClick = onOpenSearchPanelPinnedApps,
                         )
                     },
                 )

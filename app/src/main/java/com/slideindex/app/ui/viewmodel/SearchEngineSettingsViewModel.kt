@@ -808,6 +808,16 @@ class SearchEngineSettingsViewModel @Inject constructor(
         settingsRepository.setSearchPanelShowAggregatedImageEntry(enabled)
     }
 
+    fun setSearchPanelPinnedAppsEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setSearchPanelPinnedAppsEnabled(enabled)
+    }
+
+    fun setSearchPanelPinnedApps(targets: List<String>) = launchSettingsWrite {
+        settingsRepository.setSearchPanelPinnedApps(
+            com.slideindex.app.settings.SearchPanelPinnedAppsCodec.normalize(targets),
+        )
+    }
+
     fun setSearchPanelHistoryMaxEntries(maxEntries: Int) = launchSettingsWrite {
         val coerced = SearchPanelHistoryCapacity.coerce(maxEntries)
         val result = settingsRepository.setSearchPanelHistoryMaxEntries(coerced)

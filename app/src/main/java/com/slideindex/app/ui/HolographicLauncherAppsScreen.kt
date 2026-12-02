@@ -1,8 +1,6 @@
 package com.slideindex.app.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.SelectAll
@@ -19,21 +17,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.settings.HolographicAppMode
 import com.slideindex.app.settings.HolographicLauncherSettings
 import com.slideindex.app.launcher.AppTarget
+import com.slideindex.app.ui.compose.appChecklistItems
 import com.slideindex.app.ui.compose.collectPickerAppsAsState
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 
@@ -89,6 +85,9 @@ fun HolographicLauncherAppsScreen(
         selectedSet.size,
         allApps.size,
     )
+    // `LazyListScope` 里的 lambda 不是 composable，文案必须在组合期先取好。
+    val loadingText = stringResource(R.string.loading)
+    val emptyAppsText = stringResource(R.string.no_apps)
     SettingsLazyScreenScaffoldWithExpandableSearch(
         title = stringResource(R.string.holographic_apps_entry_title),
         pageHint = stringResource(R.string.holographic_apps_screen_desc),
@@ -157,57 +156,18 @@ fun HolographicLauncherAppsScreen(
             key = "section-apps",
             title = appsSectionTitle,
         )
-        when {
-            isLoading -> {
-                item(key = "loading") {
-                    LoadingContent(
-                        message = stringResource(R.string.loading),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            visibleApps.isEmpty() -> {
-                item(key = "apps-empty") {
-                    Text(
-                        text = stringResource(R.string.no_apps),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                    )
-                }
-            }
-            else -> {
-                items(visibleApps.size, key = { holoAppKey(visibleApps[it]) }) { index ->
-                    val app = visibleApps[index]
-                    val appKey = holoAppKey(app)
-                    val selected = appKey in selectedSet
-                    val toggle = {
-                        if (selected) onRemoveApp(appKey) else onAddApp(appKey)
-                    }
-                    // 每行**各自一张卡**（segmentIndex=0 / count=1 才会独立成卡）。
-                    // 横向边距由 `miuixGroupedCardItem` 自带的 12dp 负责，**不要再叠一层** ——
-                    // 叠了就是 24dp，比同一页的模式单选（12dp）更窄，看起来"边距不对"。
-                    BasicComponent(
-                        modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .miuixGroupedCardItem(0, 1),
-                        title = app.label,
-                        summary = app.packageName,
-                        onClick = toggle,
-                        startAction = { Md3PickerAppLeading(app) },
-                        endActions = {
-                            Checkbox(
-                                state = if (selected) {
-                                    ToggleableState.On
-                                } else {
-                                    ToggleableState.Off
-                                },
-                                onClick = toggle,
-                            )
-                        },
-                    )
-                }
-            }
-        }
+        // 行实现统一在 `appChecklistItems`（与搜索面板「固定应用」页共用），这里只负责选中语义。
+        appChecklistItems(
+            apps = visibleApps,
+            selectedKeys = selectedSet,
+            isLoading = isLoading,
+            loadingText = loadingText,
+            emptyText = emptyAppsText,
+            keyOf = ::holoAppKey,
+            onToggle = { _, appKey ->
+                if (appKey in selectedSet) onRemoveApp(appKey) else onAddApp(appKey)
+            },
+        )
     }
 }
 

@@ -953,6 +953,12 @@ internal object SettingsPreferenceKeys {
     val SEARCH_PANEL_SECTION_ALIASES_JSON = stringPreferencesKey("search_panel_section_aliases_json")
     val SEARCH_PANEL_SHOW_AGGREGATED_IMAGE_ENTRY =
         booleanPreferencesKey("search_panel_show_aggregated_image_entry")
+
+    /** 搜索框为空时，在引擎区显示「固定应用」。 */
+    val SEARCH_PANEL_PINNED_APPS_ENABLED = booleanPreferencesKey("search_panel_pinned_apps_enabled")
+
+    /** 固定应用目标键，有序编码串，见 [SearchPanelPinnedAppsCodec]。 */
+    val SEARCH_PANEL_PINNED_APPS = stringSetPreferencesKey("search_panel_pinned_apps")
     val AGGREGATED_IMAGE_SEARCH_ENGINES_JSON = stringPreferencesKey("aggregated_image_search_engines_json")
     val AGGREGATED_IMAGE_SEARCH_ENGINES_INITIALIZED =
         booleanPreferencesKey("aggregated_image_search_engines_initialized")

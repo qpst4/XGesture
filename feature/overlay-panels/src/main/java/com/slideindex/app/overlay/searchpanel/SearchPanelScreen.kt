@@ -279,6 +279,18 @@ fun SearchPanelScreen(
         .collectAsState(initial = appRepository?.getCachedAppsForSearch().orEmpty())
     val appsForSearchRevision by (appRepository?.appsForSearchRevision ?: kotlinx.coroutines.flow.flowOf(0L))
         .collectAsState(initial = 0L)
+    // 固定应用：目标键解析成当前可启动的应用（卸载 / 隐藏 / 分身删除的条目在这里就被丢掉）。
+    // 用 revision 当 remember key 而不是列表本身：每次重组都对比上百个 AppInfo 太贵。
+    val pinnedAppTargets = settings.searchPanel.searchPanelPinnedApps
+    val pinnedApps = remember(pinnedAppTargets, appsForSearchRevision) {
+        resolvePinnedApps(appsForSearch, pinnedAppTargets)
+    }
+    val showPinnedAppsDock = shouldShowPinnedAppsDock(
+        mode = mode,
+        query = textQuery,
+        enabled = settings.searchPanelPinnedAppsEnabled,
+        pinnedApps = pinnedApps,
+    )
     var settingsCandidates by remember { mutableStateOf<List<SystemSettingsSearchEntry>>(emptyList()) }
     var contactCandidates by remember { mutableStateOf<List<ContactSearchEntry>>(emptyList()) }
     var fileCandidates by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
@@ -1791,7 +1803,7 @@ fun SearchPanelScreen(
                                 }
                             }
 
-                            val engineGridBlock: @Composable () -> Unit = {
+                            val engineGridBlockContent: @Composable () -> Unit = {
                                 val aggregateName = stringResource(R.string.search_panel_aggregated_image_search)
                                 val aggregateIcon = stringResource(R.string.search_panel_aggregated_image_icon)
                                 val aggregateSearchEngine = remember(aggregateName, aggregateIcon) {
@@ -1835,6 +1847,26 @@ fun SearchPanelScreen(
                                             launchSearchEngine(engine, longPressTriggered)
                                         },
                                     )
+                                }
+                            }
+
+                            // 搜索框为空时把引擎区换成「固定应用」：此时引擎本来就是禁用态
+                            // （`PickResultSearchEngineGridPage` 在 query 为空时不可点），
+                            // 换成常用应用等于白捡一个快速启动坞，不影响任何已有功能。
+                            // 列数跟随引擎，行数按应用数量自适应，高度不再锁引擎网格。
+                            val engineGridBlock: @Composable () -> Unit = {
+                                if (showPinnedAppsDock) {
+                                    SearchPanelEngineDockCard(modifier = Modifier.fillMaxWidth()) {
+                                        SearchPanelPinnedAppsDock(
+                                            apps = pinnedApps,
+                                            settings = settings,
+                                            columns = settings.searchEngineGridColumns,
+                                            onLaunchApp = ::launchAppCandidate,
+                                            onAppQuickAction = ::handleAppQuickAction,
+                                        )
+                                    }
+                                } else {
+                                    engineGridBlockContent()
                                 }
                             }
 

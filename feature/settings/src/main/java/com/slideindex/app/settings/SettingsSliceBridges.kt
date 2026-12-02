@@ -371,6 +371,8 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         searchPanelSectionAliases = searchPanelSectionAliases,
         aggregatedImageSearchEngines = aggregatedImageSearchEngines,
         searchPanelShowAggregatedImageEntry = searchPanelShowAggregatedImageEntry,
+        searchPanelPinnedAppsEnabled = searchPanelPinnedAppsEnabled,
+        searchPanelPinnedApps = searchPanelPinnedApps,
     ),
     cornerGestureSettings = cornerGestureSettings,
 )

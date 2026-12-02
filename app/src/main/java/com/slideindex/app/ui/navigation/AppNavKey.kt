@@ -621,6 +621,7 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object ClipboardLsposedWhitelistPick : AppNavKey
     @Serializable data object SearchPanel : AppNavKey
     @Serializable data object SearchPanelPresentationLayout : AppNavKey
+    @Serializable data object SearchPanelPinnedApps : AppNavKey
     @Serializable data object SearchPanelFileSearch : AppNavKey
     @Serializable data object SearchPanelAppSearch : AppNavKey
     @Serializable data object SearchPanelShortcutSearch : AppNavKey

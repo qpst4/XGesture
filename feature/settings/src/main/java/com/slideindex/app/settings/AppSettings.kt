@@ -525,6 +525,8 @@ data class AppSettings(
     val searchPanelSectionAliases get() = searchPanel.searchPanelSectionAliases
     val aggregatedImageSearchEngines get() = searchPanel.aggregatedImageSearchEngines
     val searchPanelShowAggregatedImageEntry get() = searchPanel.searchPanelShowAggregatedImageEntry
+    val searchPanelPinnedAppsEnabled get() = searchPanel.searchPanelPinnedAppsEnabled
+    val searchPanelPinnedApps get() = searchPanel.searchPanelPinnedApps
 
     val overlayBlurEnabled get() = overlayBlur.overlayBlurEnabled
     val overlayBlurRadiusDp get() = overlayBlur.overlayBlurRadiusDp

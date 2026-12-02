@@ -304,6 +304,8 @@ data class OverlaySettings(
     val searchPanelSectionAliases: SearchPanelSectionAliasSettings get() = searchPanel.searchPanelSectionAliases
     val aggregatedImageSearchEngines: List<AggregatedImageSearchEngineConfig> get() = searchPanel.aggregatedImageSearchEngines
     val searchPanelShowAggregatedImageEntry: Boolean get() = searchPanel.searchPanelShowAggregatedImageEntry
+    val searchPanelPinnedAppsEnabled: Boolean get() = searchPanel.searchPanelPinnedAppsEnabled
+    val searchPanelPinnedApps: List<String> get() = searchPanel.searchPanelPinnedApps
 
     companion object {
         fun from(settings: AppSettings): OverlaySettings = OverlaySettings(

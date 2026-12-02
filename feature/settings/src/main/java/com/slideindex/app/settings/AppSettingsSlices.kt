@@ -662,6 +662,17 @@ data class SearchPanelSettings(
         AppSettings.defaultAggregatedImageSearchEngines(),
     /** 搜图面板的引擎区是否显示合成的「聚合搜图」入口。 */
     val searchPanelShowAggregatedImageEntry: Boolean = true,
+    /**
+     * 搜索框为空时，把引擎区换成一行「固定应用」（快速启动用途）。
+     *
+     * 默认关：这是新增的可选呈现方式，不能改变老用户打开面板的第一眼。
+     */
+    val searchPanelPinnedAppsEnabled: Boolean = false,
+    /**
+     * 固定应用目标键，顺序即显示顺序：`包名` 或 `包名\u0002userId`。
+     * 解析不出来的条目（已卸载 / 被隐藏）在面板侧过滤。
+     */
+    val searchPanelPinnedApps: List<String> = emptyList(),
 )
 
 /** 自由小窗模式与尺寸。 */

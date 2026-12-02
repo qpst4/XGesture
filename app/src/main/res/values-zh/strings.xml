@@ -4106,6 +4106,16 @@
     <string name="search_panel_bar_position_title">搜索栏位置</string>
     <string name="search_panel_follow_trigger_side">跟随触发侧</string>
     <string name="search_panel_follow_trigger_side_desc">面板贴到触发手势的那一侧，而不是始终居中。</string>
+    <string name="search_panel_pinned_apps_section">固定应用</string>
+    <string name="search_panel_pinned_apps_title">显示固定应用</string>
+    <string name="search_panel_pinned_apps_switch_desc">搜索框为空时，在搜索引擎区显示这些应用，而不是引擎图标。</string>
+    <string name="search_panel_pinned_apps_pick_entry">选择应用</string>
+    <string name="search_panel_pinned_apps_summary_count">已选 %1$d 个</string>
+    <string name="search_panel_pinned_apps_summary_empty">未选择</string>
+    <string name="search_panel_pinned_apps_pick_title">固定应用</string>
+    <string name="search_panel_pinned_apps_pick_hint">搜索框为空时显示在搜索引擎区，列表顺序即显示顺序。</string>
+    <string name="search_panel_pinned_apps_section_count">应用列表（已选 %1$d / 共 %2$d）</string>
+    <string name="search_panel_pinned_apps_limit">最多选择 %1$d 个应用</string>
     <string name="search_panel_bar_position_top">顶部</string>
     <string name="search_panel_bar_position_bottom">底部</string>
     <string name="search_panel_list_order_title">候选列表顺序</string>

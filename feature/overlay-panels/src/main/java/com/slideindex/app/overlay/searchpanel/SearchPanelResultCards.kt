@@ -125,7 +125,7 @@ private val AppIconCandidateSize = 48.dp
 private val AppIconCandidateItemWidth = 64.dp
 private val AppIconCandidateCorner = RoundedCornerShape(12.dp)
 
-private fun searchPanelAppIconCorner(size: Dp, shape: FvIconShape): Shape = when (shape) {
+internal fun searchPanelAppIconCorner(size: Dp, shape: FvIconShape): Shape = when (shape) {
     FvIconShape.CIRCLE -> CircleShape
     FvIconShape.SQUIRCLE -> RoundedCornerShape(size * 0.35f)
     FvIconShape.ROUNDED_RECT -> RoundedCornerShape(size * 0.22f)
@@ -536,7 +536,7 @@ private fun SearchPanelAppListCards(
 }
 
 @Composable
-private fun SearchPanelAppIcon(
+internal fun SearchPanelAppIcon(
     packageName: String,
     contentDescription: String,
     size: Dp,

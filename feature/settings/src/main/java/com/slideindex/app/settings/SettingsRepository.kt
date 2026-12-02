@@ -1219,6 +1219,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setSearchPanelShowAggregatedImageEntry(enabled: Boolean) =
         overlay.setSearchPanelShowAggregatedImageEntry(enabled)
 
+    suspend fun setSearchPanelPinnedAppsEnabled(enabled: Boolean) =
+        overlay.setSearchPanelPinnedAppsEnabled(enabled)
+
+    suspend fun setSearchPanelPinnedApps(targets: List<String>) =
+        overlay.setSearchPanelPinnedApps(targets)
+
     suspend fun setOtpCopyToClipboard(enabled: Boolean) = otp.setOtpCopyToClipboard(enabled)
     suspend fun setOtpKeywordsRegex(value: String) = otp.setOtpKeywordsRegex(value)
     suspend fun setOtpUserMatchRules(rules: List<com.slideindex.app.otp.OtpMatchRule>) = otp.setOtpUserMatchRules(rules)

@@ -10,6 +10,7 @@ import com.slideindex.app.ui.SearchPanelClipboardSearchSettingsScreen
 import com.slideindex.app.ui.SearchPanelContactSearchSettingsScreen
 import com.slideindex.app.ui.SearchPanelFileSearchSettingsScreen
 import com.slideindex.app.ui.SearchPanelPresentationLayoutSettingsScreen
+import com.slideindex.app.ui.SearchPanelPinnedAppsScreen
 import com.slideindex.app.ui.SearchPanelSettingsScreen
 import com.slideindex.app.ui.SearchPanelShortcutSearchSettingsScreen
 import com.slideindex.app.ui.SearchPanelSystemSettingsSearchSettingsScreen
@@ -77,6 +78,18 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelDimPercent = viewModel::setSearchPanelDimPercent,
             onSetSearchPanelInputBehavior = viewModel::setSearchPanelInputBehavior,
             onSetSearchPanelEnterAction = viewModel::setSearchPanelEnterAction,
+            onSetSearchPanelPinnedAppsEnabled = viewModel::setSearchPanelPinnedAppsEnabled,
+            onOpenSearchPanelPinnedApps = { ctx.navigate(AppNavKey.SearchPanelPinnedApps) },
+        )
+    }
+
+    hiltEntry<AppNavKey.SearchPanelPinnedApps> {
+        val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
+        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
+        SearchPanelPinnedAppsScreen(
+            selectedTargets = overlaySettings.searchPanelPinnedApps,
+            onBack = { ctx.navigateBackTo(AppNavKey.SearchPanelPresentationLayout) },
+            onSetSelection = viewModel::setSearchPanelPinnedApps,
         )
     }
 

@@ -1019,6 +1019,11 @@ internal object SettingsSnapshotReader {
             aggregatedImageSearchEngines = readAggregatedImageSearchEngines(prefs),
             searchPanelShowAggregatedImageEntry =
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_SHOW_AGGREGATED_IMAGE_ENTRY] ?: true,
+            searchPanelPinnedAppsEnabled =
+                prefs[SettingsPreferenceKeys.SEARCH_PANEL_PINNED_APPS_ENABLED] ?: false,
+            searchPanelPinnedApps = SearchPanelPinnedAppsCodec.decode(
+                prefs[SettingsPreferenceKeys.SEARCH_PANEL_PINNED_APPS],
+            ),
             ),
         ).withResolvedHandleEdgeWidths()
     }

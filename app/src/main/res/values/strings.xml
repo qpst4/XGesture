@@ -4071,6 +4071,16 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_bar_position_title">Search bar position</string>
     <string name="search_panel_follow_trigger_side">Follow trigger side</string>
     <string name="search_panel_follow_trigger_side_desc">Align the panel to the side that triggered the gesture instead of centring it.</string>
+    <string name="search_panel_pinned_apps_section">Fixed apps</string>
+    <string name="search_panel_pinned_apps_title">Show fixed apps</string>
+    <string name="search_panel_pinned_apps_switch_desc">While the search box is empty, show these apps in the engine dock instead of the engine icons.</string>
+    <string name="search_panel_pinned_apps_pick_entry">Choose apps</string>
+    <string name="search_panel_pinned_apps_summary_count">%1$d selected</string>
+    <string name="search_panel_pinned_apps_summary_empty">None selected</string>
+    <string name="search_panel_pinned_apps_pick_title">Fixed apps</string>
+    <string name="search_panel_pinned_apps_pick_hint">These apps appear in the engine dock while the search box is empty. The list order is the display order.</string>
+    <string name="search_panel_pinned_apps_section_count">Apps (selected %1$d / %2$d)</string>
+    <string name="search_panel_pinned_apps_limit">Up to %1$d apps</string>
     <string name="search_panel_bar_position_top">Top</string>
     <string name="search_panel_bar_position_bottom">Bottom</string>
     <string name="search_panel_list_order_title">Candidate list order</string>
