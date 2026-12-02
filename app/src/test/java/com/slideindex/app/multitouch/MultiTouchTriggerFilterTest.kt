@@ -334,6 +334,43 @@ class MultiTouchTriggerFilterTest {
     }
 
     @Test
+    fun `edge avoid rejects starts inside any asymmetric edge band`() {
+        val bands = MultiTouchTriggerFilter.EdgeBands(
+            leftPx = 100,
+            topPx = 60,
+            rightPx = 80,
+            bottomPx = 120,
+        )
+
+        fun allows(u: Float, v: Float): Boolean = MultiTouchTriggerFilter.edgeAllows(
+            u, v, width, height, bands,
+        )
+
+        assertTrue(allows(0.5f, 0.5f))
+        assertTrue(allows(0.11f, 0.5f)) // x = 110 > left 100
+        assertFalse(allows(0.10f, 0.5f)) // x = 100，边界不算
+        assertFalse(allows(0.92f, 0.5f)) // x = 920 = width - right
+        assertFalse(allows(0.5f, 0.03f)) // y = 60 = top
+        assertFalse(allows(0.5f, 0.94f)) // y = 1880 = height - bottom
+    }
+
+    @Test
+    fun `edge avoid fails open when screen size is unknown`() {
+        val bands = MultiTouchTriggerFilter.EdgeBands(100, 100, 100, 100)
+        assertTrue(
+            MultiTouchTriggerFilter.edgeAllows(0f, 0f, 0, 0, bands),
+        )
+    }
+
+    @Test
+    fun `legacy middle area maps to anywhere`() {
+        assertTrue(
+            MultiTouchTriggerFilter.areaId(MultiTouchTriggerArea.MIDDLE) ==
+                MultiTouchTriggerFilter.AREA_ANYWHERE,
+        )
+    }
+
+    @Test
     fun `trigger area enum maps to filter ids`() {
         assertTrue(
             MultiTouchTriggerFilter.areaId(MultiTouchTriggerArea.ANYWHERE) ==
@@ -353,7 +390,7 @@ class MultiTouchTriggerFilterTest {
     fun `trigger area key round trip falls back to anywhere`() {
         assertTrue(MultiTouchTriggerArea.fromKey("top") == MultiTouchTriggerArea.TOP)
         assertTrue(MultiTouchTriggerArea.fromKey("bottom") == MultiTouchTriggerArea.BOTTOM)
-        assertTrue(MultiTouchTriggerArea.fromKey("middle") == MultiTouchTriggerArea.ANYWHERE)
+        assertTrue(MultiTouchTriggerArea.fromKey("middle") == MultiTouchTriggerArea.MIDDLE)
         assertTrue(MultiTouchTriggerArea.fromKey("anywhere") == MultiTouchTriggerArea.ANYWHERE)
         assertTrue(MultiTouchTriggerArea.fromKey("nope") == MultiTouchTriggerArea.ANYWHERE)
         assertTrue(MultiTouchTriggerArea.fromKey(null) == MultiTouchTriggerArea.ANYWHERE)

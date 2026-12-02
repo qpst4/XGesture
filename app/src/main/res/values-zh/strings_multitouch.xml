@@ -105,6 +105,10 @@
     <string name="multitouch_trigger_anywhere">全屏</string>
     <string name="multitouch_trigger_top">上半屏</string>
     <string name="multitouch_trigger_bottom">下半屏</string>
+    <string name="multitouch_avoid_edges_title">避开屏幕边缘</string>
+    <string name="multitouch_avoid_edges_summary">所有手势的起点避开屏幕四边；绘制手势也只按起点判断。该边有触钮时按触钮宽度自动加宽。</string>
+    <string name="multitouch_avoid_edges_width_title">边缘宽度</string>
+    <string name="multitouch_avoid_edges_width_summary">离屏幕四边至少留出的距离；该边有触钮时自动加宽到触钮宽度 + 4dp。</string>
     <string name="multitouch_keyboard_blocked">禁用手势</string>
     <string name="multitouch_keyboard_above">仅在键盘上方活动</string>
     <string name="multitouch_keyboard_everywhere">在所有区域启用</string>

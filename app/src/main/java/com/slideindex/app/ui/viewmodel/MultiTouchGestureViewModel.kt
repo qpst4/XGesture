@@ -43,9 +43,19 @@ class MultiTouchGestureViewModel @Inject constructor(
         settingsStore.setDevicePath(path)
     }
 
-    /** 修改某个手势的生效区域：anywhere / middle / top / bottom。 */
+    /** 修改某个手势的生效区域：anywhere / top / bottom。 */
     fun setEntryArea(entryId: String, areaKey: String) {
         settingsStore.setEntryArea(entryId, MultiTouchTriggerArea.fromKey(areaKey))
+    }
+
+    /** 所有手势的起点是否避开屏幕四边。 */
+    fun setAvoidTriggerEdges(avoid: Boolean) {
+        settingsStore.setAvoidTriggerEdges(avoid)
+    }
+
+    /** 避边留白下限（毫米）。 */
+    fun setEdgeAvoidWidthMm(widthMm: Float) {
+        settingsStore.setEdgeAvoidWidthMm(widthMm)
     }
 
     /** 重命名单个手势（空串 = 恢复「手指数 + 类型」自动名称）。 */

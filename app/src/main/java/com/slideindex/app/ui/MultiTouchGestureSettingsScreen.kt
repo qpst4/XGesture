@@ -75,6 +75,7 @@ import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
+import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.StatusRow
 import com.slideindex.app.ui.settings.components.StatusTone
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
@@ -101,6 +102,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import com.slideindex.app.ui.miuix.MiuixGlassDialog
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private val PreviewColors = listOf(
     Color(0xFF1E88E5),
@@ -137,6 +139,8 @@ fun MultiTouchGestureSettingsScreen(
     onEntryShowHintChange: (entryId: String, showHint: Boolean) -> Unit = { _, _ -> },
     onEntryReorder: (entryId: String, toEntryId: String) -> Unit = { _, _ -> },
     onKeyboardBehaviorChange: (String) -> Unit = {},
+    onAvoidTriggerEdgesChange: (Boolean) -> Unit = {},
+    onEdgeAvoidWidthChange: (Float) -> Unit = {},
     onRetry: () -> Unit,
     onOpenActionPick: (MultiPointerGesture, Int, String, String) -> Unit = { _, _, _, _ -> },
     onOpenRecorder: () -> Unit = {},
@@ -290,6 +294,32 @@ fun MultiTouchGestureSettingsScreen(
                             summary = keyboardBehaviorLabel(settings.keyboardBehavior),
                             enabled = settings.enabled,
                             onClick = { showKeyboardPicker = true },
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("multitouch-avoid-edges") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.multitouch_avoid_edges_title),
+                            subtitle = stringResource(R.string.multitouch_avoid_edges_summary),
+                            checked = settings.avoidTriggerEdges,
+                            enabled = settings.enabled,
+                            onCheckedChange = onAvoidTriggerEdgesChange,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("multitouch-avoid-edges-width") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.multitouch_avoid_edges_width_title),
+                            value = settings.edgeAvoidWidthMm,
+                            valueRange = 0f..MultiTouchGestureSettings.MAX_EDGE_AVOID_WIDTH_MM,
+                            steps = 19,
+                            enabled = settings.enabled && settings.avoidTriggerEdges,
+                            label = "",
+                            summary = stringResource(R.string.multitouch_avoid_edges_width_summary),
+                            formatLabel = { "${it.roundToInt()} mm" },
+                            onValueChange = onEdgeAvoidWidthChange,
                         )
                     }
                 )
@@ -708,7 +738,7 @@ fun MultiTouchGestureSettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 SegmentedControl(
-                    items = MultiTouchTriggerArea.entries.map { it.key },
+                    items = MultiTouchTriggerArea.selectable.map { it.key },
                     selected = dialogEntry.triggerArea.key,
                     labelRes = ::triggerAreaLabelRes,
                     onSelect = { key ->
@@ -963,14 +993,14 @@ private fun multiTouchStatusDetail(status: MultiTouchStatus, enabled: Boolean): 
     return base + stringResource(R.string.multitouch_detail_conflict, name)
 }
 
-/** 触发区域（GMD 四档）的字符串资源。 */
+/** 触发区域的字符串资源。 */
 private fun triggerAreaLabelRes(areaKey: String): Int = when (areaKey) {
     MultiTouchTriggerArea.TOP.key -> R.string.multitouch_trigger_top
     MultiTouchTriggerArea.BOTTOM.key -> R.string.multitouch_trigger_bottom
     else -> R.string.multitouch_trigger_anywhere
 }
 
-/** 触发区域（GMD 四档）的显示名。 */
+/** 触发区域（GMD 三档）的显示名。 */
 @Composable
 internal fun triggerAreaLabel(areaKey: String): String =
     stringResource(triggerAreaLabelRes(areaKey))

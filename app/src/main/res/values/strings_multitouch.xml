@@ -105,6 +105,10 @@
     <string name="multitouch_trigger_anywhere">Full screen</string>
     <string name="multitouch_trigger_top">Top half</string>
     <string name="multitouch_trigger_bottom">Bottom half</string>
+    <string name="multitouch_avoid_edges_title">Avoid screen edges</string>
+    <string name="multitouch_avoid_edges_summary">Gesture starts stay away from the four screen edges; drawn gestures also use only the start point. The margin grows to cover trigger buttons on that edge.</string>
+    <string name="multitouch_avoid_edges_width_title">Edge width</string>
+    <string name="multitouch_avoid_edges_width_summary">Minimum distance from each screen edge. If a trigger button is on that edge, the margin grows to cover its width plus 4dp.</string>
     <string name="multitouch_keyboard_blocked">Disable gestures</string>
     <string name="multitouch_keyboard_above">Only above the keyboard</string>
     <string name="multitouch_keyboard_everywhere">Enable in all areas</string>

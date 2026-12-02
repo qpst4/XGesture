@@ -32,6 +32,10 @@ data class MultiTouchGestureSettings(
     val entries: List<MultiTouchGestureEntry> = defaultEntries(),
     /** 键盘可见时的策略（全局一条，对齐 GMD）。 */
     val keyboardBehavior: String = KEYBOARD_ABOVE,
+    /** 所有手势的起点是否避开屏幕四边（全局一条）。 */
+    val avoidTriggerEdges: Boolean = false,
+    /** 避边留白下限（毫米）；该边有触钮时还会按触钮宽度自动加宽。 */
+    val edgeAvoidWidthMm: Float = DEFAULT_EDGE_AVOID_WIDTH_MM,
 ) {
     companion object {
         const val PROTOCOL_AUTO = "auto"
@@ -41,6 +45,9 @@ data class MultiTouchGestureSettings(
         const val KEYBOARD_BLOCKED = "blocked"
         const val KEYBOARD_ABOVE = "above"
         const val KEYBOARD_EVERYWHERE = "everywhere"
+
+        const val DEFAULT_EDGE_AVOID_WIDTH_MM = 5f
+        const val MAX_EDGE_AVOID_WIDTH_MM = 20f
 
         val keyboardBehaviorOptions: List<String> = listOf(
             KEYBOARD_BLOCKED,
@@ -53,6 +60,9 @@ data class MultiTouchGestureSettings(
             KEYBOARD_EVERYWHERE -> KEYBOARD_EVERYWHERE
             else -> KEYBOARD_ABOVE
         }
+
+        fun normalizeEdgeAvoidWidthMm(raw: Float): Float =
+            raw.coerceIn(0f, MAX_EDGE_AVOID_WIDTH_MM)
 
         fun defaultEntries(): List<MultiTouchGestureEntry> = listOf(
             entry("pinch3", MultiPointerGesture.PINCH, 3, GestureAction.Home),
@@ -140,6 +150,21 @@ class MultiTouchGestureSettingsStore @Inject constructor(
         if (_state.value.keyboardBehavior == normalized) return
         prefs.edit().putString(KEY_KEYBOARD_BEHAVIOR, normalized).apply()
         _state.value = _state.value.copy(keyboardBehavior = normalized)
+    }
+
+    /** 所有手势的起点是否避开屏幕四边。 */
+    fun setAvoidTriggerEdges(avoid: Boolean) {
+        if (_state.value.avoidTriggerEdges == avoid) return
+        prefs.edit().putBoolean(KEY_AVOID_TRIGGER_EDGES, avoid).apply()
+        _state.value = _state.value.copy(avoidTriggerEdges = avoid)
+    }
+
+    /** 避边留白下限（毫米）。 */
+    fun setEdgeAvoidWidthMm(widthMm: Float) {
+        val normalized = MultiTouchGestureSettings.normalizeEdgeAvoidWidthMm(widthMm)
+        if (_state.value.edgeAvoidWidthMm == normalized) return
+        prefs.edit().putFloat(KEY_EDGE_AVOID_WIDTH_MM, normalized).apply()
+        _state.value = _state.value.copy(edgeAvoidWidthMm = normalized)
     }
 
     /**
@@ -313,12 +338,14 @@ class MultiTouchGestureSettingsStore @Inject constructor(
         prefs.edit().putString(KEY_ENTRIES, serialize(entries)).apply()
     }
 
-    /** 备份用：开关 + 键盘策略 + 全部条目（含生效区域与手绘轨迹）。 */
+    /** 备份用：开关 + 键盘策略 + 避边 + 全部条目（含生效区域与手绘轨迹）。 */
     fun exportRawJson(): String {
         val current = _state.value
         return JSONObject()
             .put("enabled", current.enabled)
             .put("keyboardBehavior", current.keyboardBehavior)
+            .put("avoidTriggerEdges", current.avoidTriggerEdges)
+            .put("edgeAvoidWidthMm", current.edgeAvoidWidthMm.toDouble())
             .put("entries", JSONArray(serialize(current.entries)))
             .toString()
     }
@@ -336,13 +363,26 @@ class MultiTouchGestureSettingsStore @Inject constructor(
         val keyboardBehavior = MultiTouchGestureSettings.normalizeKeyboardBehavior(
             obj.optString("keyboardBehavior").takeIf { it.isNotBlank() },
         )
-        val entries = runCatching {
+        val parsed = runCatching {
             parse(obj.optJSONArray("entries")?.toString() ?: "[]")
         }.getOrDefault(emptyList())
-        val sorted = sortEntries(entries).ifEmpty { MultiTouchGestureSettings.defaultEntries() }
+        val migrated = migrateLegacyMiddle(parsed)
+        val avoidTriggerEdges = obj.optBoolean("avoidTriggerEdges", false) ||
+            migrated.second
+        val edgeAvoidWidthMm = MultiTouchGestureSettings.normalizeEdgeAvoidWidthMm(
+            obj.optDouble(
+                "edgeAvoidWidthMm",
+                MultiTouchGestureSettings.DEFAULT_EDGE_AVOID_WIDTH_MM.toDouble(),
+            ).toFloat(),
+        )
+        val sorted = sortEntries(migrated.first).ifEmpty {
+            MultiTouchGestureSettings.defaultEntries()
+        }
         prefs.edit()
             .putBoolean(KEY_ENABLED, enabled)
             .putString(KEY_KEYBOARD_BEHAVIOR, keyboardBehavior)
+            .putBoolean(KEY_AVOID_TRIGGER_EDGES, avoidTriggerEdges)
+            .putFloat(KEY_EDGE_AVOID_WIDTH_MM, edgeAvoidWidthMm)
             .putString(KEY_ENTRIES, serialize(sorted))
             .putBoolean(KEY_DEFAULTS_MERGED, true)
             .apply()
@@ -352,22 +392,29 @@ class MultiTouchGestureSettingsStore @Inject constructor(
             devicePath = _state.value.devicePath,
             entries = sorted,
             keyboardBehavior = keyboardBehavior,
+            avoidTriggerEdges = avoidTriggerEdges,
+            edgeAvoidWidthMm = edgeAvoidWidthMm,
         )
     }
 
     private fun read(): MultiTouchGestureSettings {
         val all = prefs.all
         val raw = all[KEY_ENTRIES] as? String
-        val entries = if (!raw.isNullOrBlank()) parse(raw) else migrateLegacy(all)
+        val parsed = if (!raw.isNullOrBlank()) parse(raw) else migrateLegacy(all)
+        val migrated = migrateLegacyMiddle(parsed)
         // 首次从旧版本升级时补一次默认条目（补过就标记，用户删除后不会复活）。
         val defaultsMerged = all[KEY_DEFAULTS_MERGED] == true
         val merged = if (defaultsMerged) {
-            entries
+            migrated.first
         } else {
-            mergeDefaults(entries).also { value ->
+            mergeDefaults(migrated.first).also { value ->
                 if (raw.isNullOrBlank()) persist(value)
                 prefs.edit().putBoolean(KEY_DEFAULTS_MERGED, true).apply()
             }
+        }
+        if (migrated.second) {
+            persist(sortEntries(merged))
+            prefs.edit().putBoolean(KEY_AVOID_TRIGGER_EDGES, true).apply()
         }
         return MultiTouchGestureSettings(
             enabled = prefs.getBoolean(KEY_ENABLED, false),
@@ -378,7 +425,36 @@ class MultiTouchGestureSettingsStore @Inject constructor(
             keyboardBehavior = MultiTouchGestureSettings.normalizeKeyboardBehavior(
                 prefs.getString(KEY_KEYBOARD_BEHAVIOR, null),
             ),
+            avoidTriggerEdges = prefs.getBoolean(KEY_AVOID_TRIGGER_EDGES, false) ||
+                migrated.second,
+            edgeAvoidWidthMm = MultiTouchGestureSettings.normalizeEdgeAvoidWidthMm(
+                prefs.getFloat(
+                    KEY_EDGE_AVOID_WIDTH_MM,
+                    MultiTouchGestureSettings.DEFAULT_EDGE_AVOID_WIDTH_MM,
+                ),
+            ),
         )
+    }
+
+    /**
+     * 旧版每手势的 `MIDDLE` 档迁移成全局「避开屏幕边缘」。
+     *
+     * 每手势 middle 只在本地实验版出现过；迁移后条目回到「任何地方」，
+     * 并把全局开关打开，保持原来的避边效果。
+     */
+    private fun migrateLegacyMiddle(
+        entries: List<MultiTouchGestureEntry>,
+    ): Pair<List<MultiTouchGestureEntry>, Boolean> {
+        var legacy = false
+        val migrated = entries.map { entry ->
+            if (entry.triggerArea == MultiTouchTriggerArea.MIDDLE) {
+                legacy = true
+                entry.copy(triggerArea = MultiTouchTriggerArea.ANYWHERE)
+            } else {
+                entry
+            }
+        }
+        return migrated to legacy
     }
 
     /** 迁移后把缺失的默认条目补回来（旧版本默认就是这些绑定）。 */
@@ -518,6 +594,8 @@ class MultiTouchGestureSettingsStore @Inject constructor(
         const val KEY_PROTOCOL = "touch_protocol"
         const val KEY_DEVICE_PATH = "touch_device_path"
         const val KEY_KEYBOARD_BEHAVIOR = "keyboard_behavior"
+        const val KEY_AVOID_TRIGGER_EDGES = "avoid_trigger_edges"
+        const val KEY_EDGE_AVOID_WIDTH_MM = "edge_avoid_width_mm"
     }
 }
 

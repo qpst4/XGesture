@@ -105,6 +105,10 @@
     <string name="multitouch_trigger_anywhere">Весь экран</string>
     <string name="multitouch_trigger_top">Верхняя половина</string>
     <string name="multitouch_trigger_bottom">Нижняя половина</string>
+    <string name="multitouch_avoid_edges_title">Избегать краёв экрана</string>
+    <string name="multitouch_avoid_edges_summary">Начало всех жестов не попадает на четыре края экрана; для рисованных жестов тоже учитывается только начальная точка. Отступ автоматически расширяется под ширину кнопки запуска на этом краю.</string>
+    <string name="multitouch_avoid_edges_width_title">Ширина края</string>
+    <string name="multitouch_avoid_edges_width_summary">Минимальное расстояние от каждого края экрана. Если на краю есть кнопка запуска, отступ автоматически расширяется до её ширины + 4dp.</string>
     <string name="multitouch_keyboard_blocked">Отключить жесты</string>
     <string name="multitouch_keyboard_above">Только над клавиатурой</string>
     <string name="multitouch_keyboard_everywhere">Включить во всех областях</string>

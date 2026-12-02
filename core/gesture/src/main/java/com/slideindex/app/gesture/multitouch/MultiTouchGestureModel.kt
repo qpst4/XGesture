@@ -47,14 +47,25 @@ enum class MultiPointerGesture {
     }
 }
 
-/** 手势的生效区域：手势起点（绘制手势为轨迹任意点）落在该区域才触发。 */
+/**
+ * 手势的生效区域：手势起点（绘制手势为轨迹任意点）落在该区域才触发。
+ *
+ * [MIDDLE] 是旧版每手势档位，只用于数据迁移；设置页不再提供它，
+ * 现在用全局「避开屏幕边缘」开关代替。
+ */
 enum class MultiTouchTriggerArea(val key: String) {
     ANYWHERE("anywhere"),
+
+    /** 旧版「中间」档：迁移时转成「任何地方 + 全局避边」。 */
+    MIDDLE("middle"),
     TOP("top"),
     BOTTOM("bottom"),
     ;
 
     companion object {
+        /** 设置页可选的三档；`MIDDLE` 只做旧数据兼容。 */
+        val selectable: List<MultiTouchTriggerArea> = listOf(ANYWHERE, TOP, BOTTOM)
+
         fun fromKey(raw: String?): MultiTouchTriggerArea =
             entries.firstOrNull { it.key == raw } ?: ANYWHERE
     }

@@ -33,6 +33,9 @@ import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.settings.triggerHandleEdgeWidthDp
+import com.slideindex.app.settings.triggerHandles
+import com.slideindex.app.settings.withRuntimeLandscapeSettings
 import com.slideindex.app.shake.ShakeVibrationHelper
 import com.slideindex.app.shizuku.IOnMultiTouchGesture
 import com.slideindex.app.shizuku.ITaskManagerService
@@ -291,18 +294,33 @@ class MultiTouchGestureCoordinator @Inject constructor(
 
     /** 条目区域判定（几何手势）：起点落在条目区域里才允许。 */
     private fun areaAllowsEntry(entry: MultiTouchGestureEntry, start: TouchAnchor?): Boolean {
-        if (entry.triggerArea == MultiTouchTriggerArea.ANYWHERE) return true
+        val avoidEdges = settingsStore.state.value.avoidTriggerEdges
+        if (entry.triggerArea == MultiTouchTriggerArea.ANYWHERE && !avoidEdges) return true
         if (start == null) return true
         val metrics = runCatching { OverlayScreenMetrics.snapshot(context) }.getOrNull()
             ?: return true
         if (metrics.widthPx <= 0 || metrics.heightPx <= 0) return true
         val point = resolveTriggerAnchor(start)
-        return MultiTouchTriggerFilter.areaAllows(
-            area = MultiTouchTriggerFilter.areaId(entry.triggerArea),
-            startU = point.x / metrics.widthPx,
-            startV = point.y / metrics.heightPx,
+        val startU = point.x / metrics.widthPx
+        val startV = point.y / metrics.heightPx
+        val area = MultiTouchTriggerFilter.areaId(entry.triggerArea)
+        if (!MultiTouchTriggerFilter.areaAllows(
+                area,
+                startU,
+                startV,
+                metrics.widthPx,
+                metrics.heightPx,
+            )
+        ) {
+            return false
+        }
+        if (!avoidEdges) return true
+        return MultiTouchTriggerFilter.edgeAllows(
+            startU = startU,
+            startV = startV,
             widthPx = metrics.widthPx,
             heightPx = metrics.heightPx,
+            bands = edgeBands(metrics.isLandscape),
         )
     }
 
@@ -311,13 +329,17 @@ class MultiTouchGestureCoordinator @Inject constructor(
      *
      * 新服务已把轨迹点旋转到屏幕坐标（按屏高归一化），换算成 u/v 后逐点判；
      * 旧服务（未做入口旋转）没有可靠的点坐标，退回按起点判。
+     *
+     * 「避开屏幕边缘」是全局开关，**只按起点判**：从边缘起笔的绘制手势会被拦住，
+     * 从中间起笔、轨迹扫过边缘的仍然放行。
      */
     private fun areaAllowsPath(
         entry: MultiTouchGestureEntry,
         strokes: List<PathStroke>,
         start: TouchAnchor?,
     ): Boolean {
-        if (entry.triggerArea == MultiTouchTriggerArea.ANYWHERE) return true
+        val avoidEdges = settingsStore.state.value.avoidTriggerEdges
+        if (entry.triggerArea == MultiTouchTriggerArea.ANYWHERE && !avoidEdges) return true
         val metrics = runCatching { OverlayScreenMetrics.snapshot(context) }.getOrNull()
         if (!serviceHandlesRotation || metrics == null ||
             metrics.widthPx <= 0 || metrics.heightPx <= 0
@@ -335,11 +357,52 @@ class MultiTouchGestureCoordinator @Inject constructor(
             }
         }
         if (points.isEmpty()) return areaAllowsEntry(entry, start)
-        return MultiTouchTriggerFilter.areaAllowsAny(
-            area = MultiTouchTriggerFilter.areaId(entry.triggerArea),
-            points = points,
+        val area = MultiTouchTriggerFilter.areaId(entry.triggerArea)
+        if (!MultiTouchTriggerFilter.areaAllowsAny(
+                area,
+                points,
+                metrics.widthPx,
+                metrics.heightPx,
+            )
+        ) {
+            return false
+        }
+        if (!avoidEdges || start == null) return true
+        val point = resolveTriggerAnchor(start)
+        return MultiTouchTriggerFilter.edgeAllows(
+            startU = point.x / metrics.widthPx,
+            startV = point.y / metrics.heightPx,
             widthPx = metrics.widthPx,
             heightPx = metrics.heightPx,
+            bands = edgeBands(metrics.isLandscape),
+        )
+    }
+
+    /**
+     * 「避开屏幕边缘」的四边留白：用户滑条值打底，该边最宽的启用触钮 + 4dp 兜底。
+     *
+     * 只看当前屏幕方向的触钮；横屏布局未初始化时沿用竖屏。开关关闭时直接给
+     * [MultiTouchTriggerFilter.EdgeBands.NONE]，避免白读设置。
+     */
+    private fun edgeBands(isLandscape: Boolean): MultiTouchTriggerFilter.EdgeBands {
+        val multiTouch = settingsStore.state.value
+        if (!multiTouch.avoidTriggerEdges) return MultiTouchTriggerFilter.EdgeBands.NONE
+        val settings = runCatching {
+            settingsRepository.readSnapshot().withRuntimeLandscapeSettings(isLandscape)
+        }.getOrNull() ?: return MultiTouchTriggerFilter.EdgeBands.NONE
+        val metrics = context.resources.displayMetrics
+        fun maxWidthDp(side: PanelSide): Float =
+            settings.triggerHandles(side).maxOfOrNull { handle ->
+                settings.triggerHandleEdgeWidthDp(side, handle.id)
+            } ?: 0f
+        return MultiTouchEdgeBands.compute(
+            leftWidthDp = maxWidthDp(PanelSide.LEFT),
+            topWidthDp = maxWidthDp(PanelSide.TOP),
+            rightWidthDp = maxWidthDp(PanelSide.RIGHT),
+            bottomWidthDp = maxWidthDp(PanelSide.BOTTOM),
+            density = metrics.density,
+            densityDpi = metrics.densityDpi,
+            baseMm = multiTouch.edgeAvoidWidthMm,
         )
     }
 
@@ -802,7 +865,7 @@ class MultiTouchGestureCoordinator @Inject constructor(
     private fun currentDisplayRotation(): Int =
         runCatching { OverlayScreenMetrics.displayRotation(context) }.getOrDefault(0)
 
-    /** 候选按顺序匹配条目，命中第一个（且其生效区域包含起点）就执行并返回 true。 */
+    /** 候选按顺序匹配条目，命中第一个（且区域/避边条件都满足）就执行并返回 true。 */
     private fun dispatchGesture(
         gesture: Int,
         fingerCount: Int,
@@ -818,7 +881,8 @@ class MultiTouchGestureCoordinator @Inject constructor(
                 it.enabled &&
                 it.action != GestureAction.None &&
                 areaAllowsEntry(it, start)
-        } ?: run {
+        }
+        if (entry == null) {
             Log.i(
                 TAG,
                 "no entry for ${kind.name} x$fingerCount（panel=${panelKind.name} rot=$rotation" +

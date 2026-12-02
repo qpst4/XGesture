@@ -105,6 +105,10 @@
     <string name="multitouch_trigger_anywhere">الشاشة كاملة</string>
     <string name="multitouch_trigger_top">النصف العلوي</string>
     <string name="multitouch_trigger_bottom">النصف السفلي</string>
+    <string name="multitouch_avoid_edges_title">تجنّب حواف الشاشة</string>
+    <string name="multitouch_avoid_edges_summary">تبتعد بدايات جميع الإيماءات عن حواف الشاشة الأربعة، وإيماءات الرسم تُحسب من نقطة البداية فقط. ويتسع الهامش تلقائيًا حسب عرض زر التشغيل على ذلك الحرف.</string>
+    <string name="multitouch_avoid_edges_width_title">عرض الحافة</string>
+    <string name="multitouch_avoid_edges_width_summary">أقل مسافة من كل حرف من حواف الشاشة. وإذا كان على الحرف زر تشغيل، يتسع الهامش تلقائيًا ليغطي عرضه + 4dp.</string>
     <string name="multitouch_keyboard_blocked">تعطيل الإيماءات</string>
     <string name="multitouch_keyboard_above">فوق لوحة المفاتيح فقط</string>
     <string name="multitouch_keyboard_everywhere">تفعيل في جميع المناطق</string>

@@ -105,6 +105,10 @@
     <string name="multitouch_trigger_anywhere">全画面</string>
     <string name="multitouch_trigger_top">上半分</string>
     <string name="multitouch_trigger_bottom">下半分</string>
+    <string name="multitouch_avoid_edges_title">画面の端を避ける</string>
+    <string name="multitouch_avoid_edges_summary">すべてのジェスチャーの開始点を画面の四辺から離します。描画ジェスチャーも開始点だけで判定します。その辺にトリガーボタンがある場合は幅に合わせて自動で広がります。</string>
+    <string name="multitouch_avoid_edges_width_title">端の幅</string>
+    <string name="multitouch_avoid_edges_width_summary">画面の四辺から最低限あける距離。その辺にトリガーボタンがある場合は、その幅 + 4dp まで自動で広がります。</string>
     <string name="multitouch_keyboard_blocked">ジェスチャーを無効化</string>
     <string name="multitouch_keyboard_above">キーボードの上のみ</string>
     <string name="multitouch_keyboard_everywhere">すべての領域で有効</string>

@@ -88,6 +88,8 @@ fun NavEntryBuilder.multiTouchNavEntries(ctx: MainNavContext, backKey: AppNavKey
             onEntryShowHintChange = viewModel::setEntryShowHint,
             onEntryReorder = viewModel::moveEntry,
             onKeyboardBehaviorChange = viewModel::setKeyboardBehavior,
+            onAvoidTriggerEdgesChange = viewModel::setAvoidTriggerEdges,
+            onEdgeAvoidWidthChange = viewModel::setEdgeAvoidWidthMm,
             onRetry = viewModel::retry,
             onOpenActionPick = { kind, fingers, pending, entryId ->
                 ctx.navigate(

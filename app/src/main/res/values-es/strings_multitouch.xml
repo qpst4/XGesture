@@ -93,6 +93,10 @@
     <string name="multitouch_trigger_anywhere">Pantalla completa</string>
     <string name="multitouch_trigger_top">Mitad superior</string>
     <string name="multitouch_trigger_bottom">Mitad inferior</string>
+    <string name="multitouch_avoid_edges_title">Evitar los bordes de la pantalla</string>
+    <string name="multitouch_avoid_edges_summary">El inicio de todos los gestos se mantiene alejado de los cuatro bordes; en los gestos dibujados también se usa solo el punto de inicio. El margen se amplía para cubrir los botones de activación de ese borde.</string>
+    <string name="multitouch_avoid_edges_width_title">Ancho del borde</string>
+    <string name="multitouch_avoid_edges_width_summary">Distancia mínima desde cada borde de la pantalla. Si hay un botón de activación en ese borde, el margen se amplía automáticamente para cubrir su ancho + 4dp.</string>
     <string name="multitouch_keyboard_blocked">Desactivar gestos</string>
     <string name="multitouch_keyboard_above">Solo encima del teclado</string>
     <string name="multitouch_keyboard_everywhere">Activar en todas las áreas</string>
