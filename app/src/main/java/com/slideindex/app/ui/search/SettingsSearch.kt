@@ -1,5 +1,8 @@
 package com.slideindex.app.ui.search
 
+import android.content.res.Resources
+import com.slideindex.app.R
+import com.slideindex.app.ui.MainBottomNavDestination
 import com.slideindex.app.ui.navigation.AppNavKey
 import com.slideindex.app.util.PinyinHelper
 
@@ -36,6 +39,54 @@ private val SettingsSearchTabRoots = setOf(
     AppNavKey.NotificationHub,
     AppNavKey.ExtensionHub,
 )
+
+/**
+ * 把索引摊平成可搜索项：每页一条「页面」，再加上它登记的每一行。
+ *
+ * 抽成普通函数（而不是留在 composable 的 `remember` 里）是为了让单测能直接校验
+ * "每一行都搜得到"——索引有 600+ 条行，靠人眼 review 一定会漏。
+ */
+internal fun buildSettingsSearchItems(resources: Resources): List<SettingsSearchItem> {
+    val byKey = SettingsSearchIndex.byKey
+    return SettingsSearchIndex.pages.flatMap { page ->
+        val pageTitle = resources.getString(page.title)
+        // 副标题走完整路径：`首页 › 交互与外观 › 悬浮窗材质`，而不是只报一个 tab 名。
+        val ancestors = settingsSearchAncestors(page, byKey).map { resources.getString(it.title) }
+        val pagePath = (listOf(resources.getString(settingsSearchTabLabel(page.tab))) + ancestors)
+            .joinToString(SettingsSearchPathSeparator)
+        val pageHitSummary = pagePath
+        val rowHitSummary = if (pagePath == pageTitle) {
+            pageTitle
+        } else {
+            "$pagePath$SettingsSearchPathSeparator$pageTitle"
+        }
+        buildList {
+            add(SettingsSearchItem(pageTitle, pageTitle, pageHitSummary, page, isPage = true))
+            page.rows.forEach { row ->
+                add(
+                    SettingsSearchItem(
+                        title = resources.getString(row.title),
+                        pageTitle = pageTitle,
+                        path = rowHitSummary,
+                        page = page,
+                        isPage = false,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** tab 名资源 id：拼路径时在非 composable 上下文里用。 */
+private fun settingsSearchTabLabel(tab: MainBottomNavDestination): Int = when (tab) {
+    MainBottomNavDestination.Home -> R.string.main_nav_home
+    MainBottomNavDestination.Shake -> R.string.main_nav_shake
+    MainBottomNavDestination.Notification -> R.string.main_nav_notification
+    MainBottomNavDestination.Extension -> R.string.main_nav_extension
+}
+
+/** 路径分隔符：与系统"面包屑"同款，避免和文案里的顿号混在一起。 */
+private const val SettingsSearchPathSeparator = " › "
 
 /**
  * 从 [page] 往上数祖先页（根在前、父页在后），遇到 tab 根页就停。

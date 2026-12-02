@@ -1,0 +1,62 @@
+package com.slideindex.app.ui.search
+
+import android.app.Application
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * 设置搜索索引的行为校验。
+ *
+ * 索引现在由 `scripts/gen-settings-search-index.py` 从 Compose 源码生成（见
+ * `SettingsSearchRowsGenerated.kt`），生成器能保证"语法上抓到了"，但保证不了"搜得到"：
+ * 重名行会被 `rankSettingsSearch` 的 `distinctBy(title)` 收掉，排序规则也可能把某一行挤到
+ * 结果之外。这两件事只有拿真实文案跑一遍匹配才看得见，所以放在单测里。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class, qualifiers = "zh-rCN")
+class SettingsSearchIndexTest {
+
+    private val resources get() = RuntimeEnvironment.getApplication().resources
+    private val items by lazy { buildSettingsSearchItems(resources) }
+
+    @Test
+    fun `every row title is searchable`() {
+        val rows = items.filterNot { it.isPage }
+        assertTrue("索引里一条设置行都没有，生成器大概率坏了", rows.isNotEmpty())
+        val failures = rows.map { it.title }
+            .distinct()
+            .filter { title ->
+                val hits = rankSettingsSearch(items, title)
+                hits.isEmpty() || hits.first().title != title
+            }
+        assertTrue("以下行标题搜不到（或跳到了别的条目）：$failures", failures.isEmpty())
+    }
+
+    @Test
+    fun `every page title is searchable as a page`() {
+        val failures = items.filter { it.isPage }
+            .map { it.title }
+            .filter { title ->
+                val hits = rankSettingsSearch(items, title)
+                hits.isEmpty() || !hits.first().isPage
+            }
+        assertTrue("以下页面标题搜不到，或结果被同名行抢走：$failures", failures.isEmpty())
+    }
+
+    @Test
+    fun `every parent points at an indexed page`() {
+        val missing = SettingsSearchIndex.pages
+            .mapNotNull { page -> page.parent?.takeIf { it !in SettingsSearchIndex.byKey }?.let { page.key to it } }
+        assertTrue("以下页面的 parent 不在索引里，副标题路径会断：$missing", missing.isEmpty())
+    }
+
+    @Test
+    fun `titles are not blank`() {
+        val blank = items.filter { it.title.isBlank() || it.pageTitle.isBlank() }
+        assertTrue("存在空标题的索引项：$blank", blank.isEmpty())
+    }
+}

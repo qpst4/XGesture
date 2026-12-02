@@ -19,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.ui.MainBottomNavDestination
 import com.slideindex.app.ui.miuix.MiuixHintText
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.horizontalCutoutPadding
@@ -52,32 +51,7 @@ internal fun SettingsSearchOverlay(
     // 资源读取必须走 `LocalResources`：`LocalContext.current.getString()` 在 `remember` 里读的是
     // 与 Configuration 无关的快照，语言/字体缩放变化后不会失效（lint: LocalContextGetResourceValueCall）。
     val resources = LocalResources.current
-    val items = remember(resources) {
-        val byKey = SettingsSearchIndex.byKey
-        SettingsSearchIndex.pages.flatMap { page ->
-            val pageTitle = resources.getString(page.title)
-            // 副标题走完整路径：`首页 › 交互与外观 › 悬浮窗材质`，而不是只报一个 tab 名。
-            val ancestors = settingsSearchAncestors(page, byKey).map { resources.getString(it.title) }
-            val pagePath = (listOf(resources.getString(tabLabelRes(page.tab))) + ancestors)
-                .joinToString(PathSeparator)
-            val pageHitSummary = pagePath
-            val rowHitSummary = if (pagePath == pageTitle) pageTitle else "$pagePath$PathSeparator$pageTitle"
-            buildList {
-                add(SettingsSearchItem(pageTitle, pageTitle, pageHitSummary, page, isPage = true))
-                page.rows.forEach { row ->
-                    add(
-                        SettingsSearchItem(
-                            title = resources.getString(row.title),
-                            pageTitle = pageTitle,
-                            path = rowHitSummary,
-                            page = page,
-                            isPage = false,
-                        ),
-                    )
-                }
-            }
-        }
-    }
+    val items = remember(resources) { buildSettingsSearchItems(resources) }
     val resultListState = rememberLazyListState()
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val insetsPadding = insets.asPaddingValues()
@@ -186,14 +160,3 @@ private fun SearchResultRow(
         onClick = onClick,
     )
 }
-
-/** tab 名资源 id：拼路径时在 `remember` 块里用，不能走 `stringResource`。 */
-private fun tabLabelRes(tab: MainBottomNavDestination): Int = when (tab) {
-    MainBottomNavDestination.Home -> R.string.main_nav_home
-    MainBottomNavDestination.Shake -> R.string.main_nav_shake
-    MainBottomNavDestination.Notification -> R.string.main_nav_notification
-    MainBottomNavDestination.Extension -> R.string.main_nav_extension
-}
-
-/** 路径分隔符：与系统"面包屑"同款，避免和文案里的顿号混在一起。 */
-private const val PathSeparator = " › "

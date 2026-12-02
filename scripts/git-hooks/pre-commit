@@ -1,0 +1,31 @@
+#!/bin/sh
+# ─────────────────────────────────────────────────────────────────────────────
+# 提交前门锁：设置搜索索引的生成文件必须与源码同步。
+#
+# 起因：索引的手写行一旦漏更新，用户只是"搜不到"，不会编译失败；2026-11-30 补过 44 页，
+# 12-02 三个功能提交又各漏一次。行改由生成器接管后，这条 hook 只是把"忘记跑生成器"
+# 挡在提交之前，CI 里还有同样的检查兜底（.github/workflows/ci.yml）。
+#
+# 只检查暂存区里 app/ 与 feature/ 的 .kt 改动：文档、资源、纯 Gradle 提交不受影响。
+# 跳过本 hook（不推荐）：git commit --no-verify
+# ─────────────────────────────────────────────────────────────────────────────
+
+changed=$(git diff --cached --name-only --diff-filter=ACMR -- 'app/*.kt' 'feature/*.kt' | head -n 1)
+[ -z "$changed" ] && exit 0
+
+if command -v python >/dev/null 2>&1; then
+    py=python
+elif command -v python3 >/dev/null 2>&1; then
+    py=python3
+else
+    echo "跳过设置搜索索引检查：找不到 python" >&2
+    exit 0
+fi
+
+if ! "$py" scripts/check-settings-search-index.py; then
+    echo "" >&2
+    echo "设置搜索索引检查未通过：" >&2
+    echo "  · 加 / 删 / 改了设置行 → python scripts/gen-settings-search-index.py，再把生成文件一起 git add" >&2
+    echo "  · 新增了设置页        → 在 SettingsSearchIndex.kt 的页面表里补一行" >&2
+    exit 1
+fi
