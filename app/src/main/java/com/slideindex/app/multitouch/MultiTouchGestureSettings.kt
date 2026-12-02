@@ -338,7 +338,12 @@ class MultiTouchGestureSettingsStore @Inject constructor(
         prefs.edit().putString(KEY_ENTRIES, serialize(entries)).apply()
     }
 
-    /** 备份用：开关 + 键盘策略 + 避边 + 全部条目（含生效区域与手绘轨迹）。 */
+    /**
+     * 备份用：开关 + 键盘策略 + 避边 + 全部条目（含生效区域与手绘轨迹）。
+     *
+     * 触摸协议 [protocol] 与触摸设备 [devicePath] **刻意不导出**：它们跟具体的触摸屏驱动
+     * 绑定，换设备恢复只会把识别打坏。导入时保留当前值（见 [importRawJson]）。
+     */
     fun exportRawJson(): String {
         val current = _state.value
         return JSONObject()

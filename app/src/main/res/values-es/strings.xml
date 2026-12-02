@@ -3528,6 +3528,7 @@
     <string name="settings_backup_restore_selected">Restaurar (%1$d)</string>
     <string name="settings_backup_privacy_badge">Privado</string>
     <string name="settings_backup_has_history">Incluye historia</string>
+    <string name="settings_backup_has_settings">Incluye ajustes</string>
     <string name="settings_backup_has_files">Incluye archivos</string>
     <string name="settings_backup_external_data_count">%1$d conjuntos de datos extra</string>
     <string name="settings_backup_restore_warning">Sobrescribe módulos seleccionados %1$d; el otro %2$d mantiene sus datos actuales. Esto no puede ser deshecho.</string>

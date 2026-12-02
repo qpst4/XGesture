@@ -281,6 +281,7 @@ class SettingsBackupManager @Inject constructor(
             module: SettingsModule,
             settingsCount: Int = 0,
             history: Boolean = false,
+            hasSettings: Boolean = false,
             files: Boolean = false,
             externalStores: Int = 0,
         ) {
@@ -288,6 +289,7 @@ class SettingsBackupManager @Inject constructor(
             summaries[module] = old.copy(
                 settingsCount = old.settingsCount + settingsCount,
                 hasHistory = old.hasHistory || history,
+                hasSettings = old.hasSettings || hasSettings,
                 hasFiles = old.hasFiles || files,
                 externalStoreCount = old.externalStoreCount + externalStores,
             )
@@ -304,9 +306,10 @@ class SettingsBackupManager @Inject constructor(
         document.externalStores.keys
             .mapNotNull { SettingsBackupExternalStore.fromId(it) }
             .forEach { store -> put(store.module, externalStores = 1) }
-        // 多指手势不在主 DataStore，也不在 externalStores，属于 EDGE_GESTURE 的历史数据。
+        // 多指手势不在主 DataStore，也不在 externalStores：它是 EDGE_GESTURE 的“设置分区”
+        // （开关 / 避边 / 手势列表），不是历史，所以标 hasSettings 而不是 hasHistory。
         if (!document.multiTouchGestureJson.isNullOrBlank()) {
-            put(SettingsModule.EDGE_GESTURE, history = true)
+            put(SettingsBackupSection.MULTI_TOUCH.module, hasSettings = true)
         }
         if (!document.otpRecordsJson.isNullOrBlank() || !document.otpAutoFillStatsJson.isNullOrBlank()) {
             put(SettingsModule.OTP, history = true)
@@ -369,7 +372,9 @@ class SettingsBackupManager @Inject constructor(
             otpAutoFillStatsJson = otpAutoFillStatsJson.takeIf { keep(SettingsModule.OTP) },
             shellOutputHistoryJson = shellOutputHistoryJson.takeIf { keep(SettingsModule.SHELL) },
             searchPanelHistoryJson = searchPanelHistoryJson.takeIf { keep(SettingsModule.SEARCH) },
-            multiTouchGestureJson = multiTouchGestureJson.takeIf { keep(SettingsModule.EDGE_GESTURE) },
+            multiTouchGestureJson = multiTouchGestureJson.takeIf {
+                keep(SettingsBackupSection.MULTI_TOUCH.module)
+            },
             externalStores = externalStores.forModules(modules),
         )
     }

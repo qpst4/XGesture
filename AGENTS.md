@@ -218,3 +218,22 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
    - 拖过目标格可用 `SegmentTick`
    - 松手用 `GestureEnd`
    - 一次拖拽只触发一次阈值震动，不能每帧重复
+
+## 八、备份登记（硬规则）
+
+> 起因：2026-12 审计发现「移动屏幕 / 亮度调节面板 / 快捷轮盘上方提示」三个独立
+> `SharedPreferences` 没进备份，恢复后设置直接丢；它们的 KDoc 还写着“不参与设置备份”、
+> “和放大镜/页面滚动保持一致”——而后者早已在备份清单里。注释承担了它不该承担的职责。
+
+1. **新增任何持久化存储必须同一提交登记**：
+   - 可备份的 → `SettingsBackupExternalStore`（`id` / `module` / `storageName`），并在
+     `SettingsBackupExternalStores` 接上 encode/apply；
+   - 不备份的 → `SettingsStorageAudit`，写**可验证**理由（设备相关 / 可重建 / 运行态 /
+     已由分区覆盖），禁止写“和 X 保持一致”；
+   - `filesDir` 目录 → `SettingsBackupPaths` + `SettingsModuleRegistry.DIRECTORY_MODULES`。
+2. **KDoc 不得断言备份范围**。备份与否是登记表的数据，不是注释；注释只解释“为什么用独立
+   存储”这类技术取舍。
+3. **守卫**：`python scripts/check-backup-coverage.py` 扫源码比对两张表，未登记即 CI 红；
+   pre-commit 同样会跑。没有“临时例外名单”。
+4. **季度动作**：扫一遍 `SettingsStorageAudit` 的 `NEVER` 名单，确认理由仍然成立；
+   理由过期的要么转正进备份，要么改成新的可验证理由。

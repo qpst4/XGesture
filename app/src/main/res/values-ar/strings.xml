@@ -3429,6 +3429,7 @@
     <string name="settings_backup_restore_selected">استعادة (%1$d)</string>
     <string name="settings_backup_privacy_badge">خاص</string>
     <string name="settings_backup_has_history">يتضمن سجلاً</string>
+    <string name="settings_backup_has_settings">يتضمن إعدادات</string>
     <string name="settings_backup_has_files">يتضمن ملفات</string>
     <string name="settings_backup_external_data_count">%1$d مجموعة بيانات إضافية</string>
     <string name="settings_backup_restore_warning">سيتم استبدال %1$d وحدة محددة، وتبقى %2$d الأخرى كما هي. لا يمكن التراجع.</string>

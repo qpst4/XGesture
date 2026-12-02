@@ -12,8 +12,9 @@ import android.content.Context
  * 分成两个开关只会让设置页更碎。默认开启，保持历史观感。
  *
  * 用独立 SharedPreferences 而不是进 [com.slideindex.app.settings.AppSettings]：
- * 它只影响绘制，不参与手势执行、不需要按应用分档 / 归档到备份，和放大镜、页面滚动
- * 那几个同级别偏好保持一致。
+ * 它只影响绘制，不参与手势执行、不需要按应用分档。备份由
+ * `SettingsBackupExternalStore.QUICK_WHEEL_HINT`（`quick_wheel_hint`）负责；
+ * “哪些存储不备份”统一登记在 `SettingsStorageAudit`，不要在注释里另写结论。
  */
 object QuickWheelHintPrefs {
     const val PREFS_NAME = "quick_wheel_hint"

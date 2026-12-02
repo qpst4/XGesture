@@ -3633,6 +3633,7 @@
     <string name="settings_backup_restore_selected">Восстановить (%1$d)</string>
     <string name="settings_backup_privacy_badge">Конфиденциально</string>
     <string name="settings_backup_has_history">Включает историю</string>
+    <string name="settings_backup_has_settings">Включает настройки</string>
     <string name="settings_backup_has_files">Включает файлы</string>
     <string name="settings_backup_external_data_count">%1$d доп. наборов данных</string>
     <string name="settings_backup_restore_warning">Перезапишет %1$d выбранных модулей; остальные %2$d сохранят текущие данные. Это действие нельзя отменить.</string>

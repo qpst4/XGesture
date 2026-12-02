@@ -389,13 +389,18 @@ private fun SettingsBackupModuleRow(
                 text = settingsModuleLabel(context, module),
                 style = MiuixTheme.textStyles.body1,
             )
-            val privacy = if (module.sensitive && (summary.hasHistory || summary.hasFiles)) {
+            val privacy = if (module.sensitive && (summary.hasHistory || summary.hasSettings || summary.hasFiles)) {
                 stringResource(R.string.settings_backup_privacy_badge)
             } else {
                 null
             }
             val history = if (summary.hasHistory) {
                 stringResource(R.string.settings_backup_has_history)
+            } else {
+                null
+            }
+            val sectionSettings = if (summary.hasSettings) {
+                stringResource(R.string.settings_backup_has_settings)
             } else {
                 null
             }
@@ -412,7 +417,7 @@ private fun SettingsBackupModuleRow(
             } else {
                 null
             }
-            val badges = listOfNotNull(privacy, history, files, external)
+            val badges = listOfNotNull(privacy, history, sectionSettings, files, external)
             if (badges.isNotEmpty()) {
                 Text(
                     text = badges.joinToString(" · "),

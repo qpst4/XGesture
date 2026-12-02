@@ -114,6 +114,8 @@ class SettingsModuleRegistryTest {
         assertEquals(SettingsModule.MESSAGE, SettingsBackupSection.NOTIFICATION_FILTER_PREFERENCES.module)
         assertEquals(SettingsModule.SHELL, SettingsBackupSection.SHELL_OUTPUT_HISTORY.module)
         assertEquals(SettingsModule.SEARCH, SettingsBackupSection.SEARCH_PANEL_HISTORY.module)
+        // 全局触控（多指手势）是 EDGE_GESTURE 的设置分区，不是历史。
+        assertEquals(SettingsModule.EDGE_GESTURE, SettingsBackupSection.MULTI_TOUCH.module)
     }
 
     @Test

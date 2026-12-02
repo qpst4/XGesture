@@ -22,7 +22,10 @@ data class SettingsBackupDocument(
     val otpAutoFillStatsJson: String? = null,
     val shellOutputHistoryJson: String? = null,
     val searchPanelHistoryJson: String? = null,
-    /** 全局触控（多指手势）的开关 + 条目 + 手绘轨迹；存在独立 SharedPreferences 里。 */
+    /**
+     * 全局触控（多指手势）的开关、键盘策略、避边开关与宽度、手势条目；存在独立
+     * SharedPreferences 里。触摸协议 / 触摸设备跟驱动绑定，刻意不导出，导入时保留当前值。
+     */
     val multiTouchGestureJson: String? = null,
     /**
      * 主 DataStore 之外的独立存储（宏、剪贴板历史、stash_meta、动作自定义名/图标等）。

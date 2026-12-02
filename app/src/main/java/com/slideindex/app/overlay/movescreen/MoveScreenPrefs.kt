@@ -4,7 +4,10 @@ import android.content.Context
 
 /**
  * 「移动屏幕」设置。沿用仓库里 Magnifier / PageScroll 这类动作的 SharedPreferences 方案，
- * 不塞进 AppSettings（不参与设置备份，和这些动作保持一致）。
+ * 不塞进 AppSettings（避免为一个标量改动跨进程设置快照）。
+ *
+ * 备份由 `SettingsBackupExternalStore.MOVE_SCREEN`（`move_screen`）负责；
+ * “哪些存储不备份”统一登记在 `SettingsStorageAudit`，不要在注释里另写一套结论。
  */
 object MoveScreenPrefs {
 

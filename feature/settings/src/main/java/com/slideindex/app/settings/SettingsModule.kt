@@ -114,6 +114,9 @@ enum class SettingsBackupSection {
     OTP_AUTO_FILL_STATS,
     SHELL_OUTPUT_HISTORY,
     SEARCH_PANEL_HISTORY,
+
+    /** 全局触控（多指手势）设置。它是设置分区而不是历史，见 `hasSettings`。 */
+    MULTI_TOUCH,
     ;
 
     val module: SettingsModule
@@ -125,6 +128,7 @@ enum class SettingsBackupSection {
             -> SettingsModule.MESSAGE
             SHELL_OUTPUT_HISTORY -> SettingsModule.SHELL
             SEARCH_PANEL_HISTORY -> SettingsModule.SEARCH
+            MULTI_TOUCH -> SettingsModule.EDGE_GESTURE
         }
 }
 

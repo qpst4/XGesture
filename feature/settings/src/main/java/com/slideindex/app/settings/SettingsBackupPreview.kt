@@ -32,6 +32,14 @@ data class SettingsBackupModuleSummary(
     val settingsCount: Int = 0,
     /** 是否带该模块的历史/记录分区（验证码记录、通知历史、Shell 输出历史等）。 */
     val hasHistory: Boolean = false,
+    /**
+     * 是否带“不是偏好键、但仍是设置”的分区。
+     *
+     * 目前只有多指手势（`multiTouchGestureJson`）：它存独立 SharedPreferences，
+     * 内容是开关/避边/手势列表，属于设置而不是历史。以前这里被当成 `hasHistory`，
+     * 恢复预览会把“全局触控设置”标成“含历史”，用户无从判断。
+     */
+    val hasSettings: Boolean = false,
     /** 是否带该模块的文件目录（图标、剪贴板历史、收纳等）。 */
     val hasFiles: Boolean = false,
     /** 该模块附带了多少项“主 DataStore 之外的独立存储”（宏、图标覆盖、链接分发等）。 */

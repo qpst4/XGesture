@@ -3707,6 +3707,7 @@
     <string name="settings_backup_restore_selected">Restore (%1$d)</string>
     <string name="settings_backup_privacy_badge">Private</string>
     <string name="settings_backup_has_history">Includes history</string>
+    <string name="settings_backup_has_settings">Includes settings</string>
     <string name="settings_backup_has_files">Includes files</string>
     <string name="settings_backup_external_data_count">%1$d extra data sets</string>
     <string name="settings_backup_restore_warning">Overwrites %1$d selected modules; the other %2$d keep their current data. This cannot be undone.</string>

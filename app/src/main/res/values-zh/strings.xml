@@ -3737,6 +3737,7 @@
     <string name="settings_backup_restore_selected">恢复（%1$d）</string>
     <string name="settings_backup_privacy_badge">隐私</string>
     <string name="settings_backup_has_history">含历史</string>
+    <string name="settings_backup_has_settings">含设置项</string>
     <string name="settings_backup_has_files">含文件</string>
     <string name="settings_backup_external_data_count">%1$d 项独立数据</string>
     <string name="settings_backup_restore_warning">将覆盖所选 %1$d 个模块；其余 %2$d 个保持当前数据。此操作不可逆。</string>

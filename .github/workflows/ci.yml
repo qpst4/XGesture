@@ -192,6 +192,11 @@ jobs:
       - name: Check settings search index coverage
         run: python scripts/check-settings-search-index.py
 
+      # 备份登记：源码里新开一个 prefs / DataStore / 目录却没登记，不会编译失败，
+      # 只会让用户恢复备份后少几项设置（2026-12 漏了 3 个）。
+      - name: Check settings backup storage coverage
+        run: python scripts/check-backup-coverage.py
+
   lint:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
     name: Lint Check

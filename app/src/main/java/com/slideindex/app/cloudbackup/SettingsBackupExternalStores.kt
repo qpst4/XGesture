@@ -14,12 +14,14 @@ import com.slideindex.app.macro.MacroStore
 import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
 import com.slideindex.app.overlay.floatnav.FloatNavPrefs
+import com.slideindex.app.overlay.movescreen.MoveScreenPrefs
 import com.slideindex.app.overlay.pickresult.PickResultFlatPrefs
 import com.slideindex.app.overlay.pickresult.PickResultImageSharePrefs
 import com.slideindex.app.overlay.quickmenu.QuickMenuColorPreferences
 import com.slideindex.app.overlay.quickmenu.QuickMenuHistoryStore
 import com.slideindex.app.overlay.quickmenu.QuickMenuPreferences
 import com.slideindex.app.overlay.quickmenu.QuickMenuRecentsStore
+import com.slideindex.app.overlay.quickwheel.QuickWheelHintPrefs
 import com.slideindex.app.overlay.share.ShareSheetDefaults
 import com.slideindex.app.overlay.share.ShareSheetPins
 import com.slideindex.app.pagescroll.PageScrollPrefs
@@ -37,6 +39,7 @@ import com.slideindex.app.ui.GlobalIconStore
 import com.slideindex.app.ui.composite.CompositeActionPresetStore
 import com.slideindex.app.ui.icon.AppIconTheme
 import com.slideindex.app.update.UpdatePreferencesStore
+import com.slideindex.app.util.BrightnessAdjustPanelStore
 import com.slideindex.app.util.BrightnessCurveStore
 import com.slideindex.app.util.InputMethodActionPrefs
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -102,6 +105,9 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.QUICK_MENU_COLOR -> QuickMenuColorPreferences.exportRawJson(context)
         SettingsBackupExternalStore.QUICK_MENU_HISTORY -> QuickMenuHistoryStore.exportRawJson(context)
         SettingsBackupExternalStore.QUICK_MENU_RECENTS -> QuickMenuRecentsStore.exportRawJson(context)
+        SettingsBackupExternalStore.MOVE_SCREEN -> prefs(MoveScreenPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.BRIGHTNESS_ADJUST_PANEL -> prefs(BrightnessAdjustPanelStore.PREFS)
+        SettingsBackupExternalStore.QUICK_WHEEL_HINT -> prefs(QuickWheelHintPrefs.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -196,6 +202,12 @@ class SettingsBackupExternalStores @Inject constructor(
                 QuickMenuHistoryStore.importRawJson(context, raw)
             SettingsBackupExternalStore.QUICK_MENU_RECENTS ->
                 QuickMenuRecentsStore.importRawJson(context, raw)
+            SettingsBackupExternalStore.MOVE_SCREEN ->
+                SharedPreferencesBackupCodec.import(context, MoveScreenPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.BRIGHTNESS_ADJUST_PANEL ->
+                SharedPreferencesBackupCodec.import(context, BrightnessAdjustPanelStore.PREFS, raw)
+            SettingsBackupExternalStore.QUICK_WHEEL_HINT ->
+                SharedPreferencesBackupCodec.import(context, QuickWheelHintPrefs.PREFS_NAME, raw)
 
             SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
                 clipboardHistoryRepository.importRawJson(raw)
