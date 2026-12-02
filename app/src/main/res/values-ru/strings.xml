@@ -833,6 +833,12 @@
     <string name="cloud_translate_active_provider_section">Поставщик перевода</string>
     <string name="cloud_translate_provider_dropdown">Поставщик для перевода</string>
     <string name="cloud_translate_api_section">API и точка доступа</string>
+    <string name="cloud_translate_custom_prompt_section">Промпт</string>
+    <string name="cloud_translate_custom_prompt_title">Свой промпт</string>
+    <string name="cloud_translate_custom_prompt_desc">Замените встроенный промпт перевода своим</string>
+    <string name="cloud_translate_custom_prompt_label">Промпт</string>
+    <string name="cloud_translate_custom_prompt_hint">{lang} заменяется на текущий целевой язык. Если его убрать, язык перевода определяется только вашим промптом.</string>
+    <string name="cloud_translate_load_generic_template">Загрузить общий шаблон</string>
     <string name="cloud_translate_api_nav_title">API-ключ и базовый URL</string>
     <string name="cloud_translate_api_nav_subtitle">Хранится для каждого поставщика; может совпадать с OCR для того же поставщика</string>
     <string name="cloud_translate_api_settings_title">%1$s · API перевода</string>

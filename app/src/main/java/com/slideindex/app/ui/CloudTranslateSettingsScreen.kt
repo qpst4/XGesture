@@ -1,5 +1,10 @@
 package com.slideindex.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -43,6 +48,7 @@ import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.translate.CloudTranslateRemoteModelsUiState
+import com.slideindex.app.translate.TranslatePromptDefaults
 import com.slideindex.app.ui.viewmodel.CloudTranslateConnectionTestState
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -50,6 +56,8 @@ import com.slideindex.app.ui.miuix.CardSegment
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,6 +86,12 @@ fun CloudTranslateSettingsScreen(
     var baseUrl by remember(translateProvider) {
         mutableStateOf(vlmConfigManager.getBaseUrl(translateProvider))
     }
+    var useCustomPrompt by remember(translateProvider) {
+        mutableStateOf(vlmConfigManager.isTranslatePromptEnabled(translateProvider))
+    }
+    var customPrompt by remember(translateProvider) {
+        mutableStateOf(vlmConfigManager.getTranslatePromptDraft(translateProvider))
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, translateProvider) {
@@ -87,6 +101,8 @@ fun CloudTranslateSettingsScreen(
                 translateModel = vlmConfigManager.getTranslateModel(translateProvider)
                 apiKey = vlmConfigManager.getApiKey(translateProvider)
                 baseUrl = vlmConfigManager.getBaseUrl(translateProvider)
+                useCustomPrompt = vlmConfigManager.isTranslatePromptEnabled(translateProvider)
+                customPrompt = vlmConfigManager.getTranslatePromptDraft(translateProvider)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -99,6 +115,8 @@ fun CloudTranslateSettingsScreen(
         translateModel = vlmConfigManager.getTranslateModel(provider)
         apiKey = vlmConfigManager.getApiKey(provider)
         baseUrl = vlmConfigManager.getBaseUrl(provider)
+        useCustomPrompt = vlmConfigManager.isTranslatePromptEnabled(provider)
+        customPrompt = vlmConfigManager.getTranslatePromptDraft(provider)
         onLoadRemoteModels(provider, false)
     }
 
@@ -112,6 +130,14 @@ fun CloudTranslateSettingsScreen(
         vlmConfigManager.setBaseUrl(translateProvider, value.trim())
         onApiCredentialsChanged(translateProvider)
     }
+    val onToggleCustomPrompt: (Boolean) -> Unit = { enabled ->
+        useCustomPrompt = enabled
+        vlmConfigManager.setTranslatePromptEnabled(translateProvider, enabled)
+    }
+    val onSaveCustomPrompt: (String) -> Unit = { value ->
+        customPrompt = value
+        vlmConfigManager.setTranslatePromptDraft(translateProvider, value)
+    }
     // 一键预设：立即落盘并刷新远程模型列表，与手动改 baseUrl 的行为保持一致。
     val onApplyCustomPreset: (VlmCustomPreset) -> Unit = { preset ->
         vlmConfigManager.applyCustomTranslatePreset(preset)
@@ -124,6 +150,8 @@ fun CloudTranslateSettingsScreen(
     val screenSubtitle = stringResource(R.string.cloud_translate_settings_subtitle)
     val providerSectionTitle = stringResource(R.string.cloud_translate_active_provider_section)
     val apiSectionTitle = stringResource(R.string.cloud_translate_api_section)
+    val promptSectionTitle = stringResource(R.string.cloud_translate_custom_prompt_section)
+    val customPromptHint = stringResource(R.string.cloud_translate_custom_prompt_hint)
     val modelSectionTitle = stringResource(R.string.cloud_translate_model_section)
     val testConnectionLabel = stringResource(R.string.vlm_ocr_test_connection)
     val testingConnectionText = stringResource(R.string.vlm_ocr_testing_connection)
@@ -332,6 +360,66 @@ fun CloudTranslateSettingsScreen(
         settingsLazyHint(
             key = "cloud-translate-hint",
             text = hintText,
+        )
+
+        settingsLazySmallTitle(
+            key = "cloud-translate-prompt",
+            title = promptSectionTitle,
+        )
+        item(key = "cloud-translate-prompt-card") {
+            CardSegment(
+                isFirst = true,
+                isLast = true,
+            ) {
+                Column {
+                    SwitchPreference(
+                        title = stringResource(R.string.cloud_translate_custom_prompt_title),
+                        summary = stringResource(R.string.cloud_translate_custom_prompt_desc),
+                        checked = useCustomPrompt,
+                        onCheckedChange = onToggleCustomPrompt,
+                    )
+
+                    AnimatedVisibility(
+                        visible = useCustomPrompt,
+                        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            MiuixLabeledTextField(
+                                value = customPrompt,
+                                onValueChange = onSaveCustomPrompt,
+                                label = stringResource(R.string.cloud_translate_custom_prompt_label),
+                                singleLine = false,
+                                minLines = 5,
+                                maxLines = 12,
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(
+                                    text = stringResource(R.string.cloud_translate_load_generic_template),
+                                    onClick = {
+                                        onSaveCustomPrompt(TranslatePromptDefaults.TEMPLATE)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        settingsLazyHint(
+            key = "cloud-translate-prompt-hint",
+            text = customPromptHint,
         )
     }
 }

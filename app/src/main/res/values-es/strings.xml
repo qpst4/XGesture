@@ -840,6 +840,12 @@
     <string name="cloud_translate_active_provider_section">Proveedor de traducción</string>
     <string name="cloud_translate_provider_dropdown">Proveedor de traducción</string>
     <string name="cloud_translate_api_section">API y endpoint</string>
+    <string name="cloud_translate_custom_prompt_section">Indicación</string>
+    <string name="cloud_translate_custom_prompt_title">Indicación personalizada</string>
+    <string name="cloud_translate_custom_prompt_desc">Sustituye la indicación de traducción integrada por la tuya</string>
+    <string name="cloud_translate_custom_prompt_label">Indicación</string>
+    <string name="cloud_translate_custom_prompt_hint">{lang} se sustituye por el idioma de destino actual. Si lo quitas, el idioma de la traducción depende por completo de tu indicación.</string>
+    <string name="cloud_translate_load_generic_template">Cargar plantilla genérica</string>
     <string name="cloud_translate_api_nav_title">Clave de API y URL base</string>
     <string name="cloud_translate_api_nav_subtitle">Almacenado por proveedor; puede coincidir con OCR para el mismo proveedor</string>
     <string name="cloud_translate_api_settings_title">%1$s· API de traducción</string>

@@ -215,6 +215,8 @@ class VlmOcrConfigManager @Inject constructor(
         private const val PREFIX_PROMPT_ENABLED = "provider_prompt_enabled_"
         private const val PREFIX_TRANSLATE_MODEL = "provider_translate_model_"
         private const val PREFIX_TRANSLATE_CUSTOM_MODELS = "provider_translate_custom_models_"
+        private const val PREFIX_TRANSLATE_PROMPT = "provider_translate_prompt_"
+        private const val PREFIX_TRANSLATE_PROMPT_ENABLED = "provider_translate_prompt_enabled_"
 
         // 遗留旧配置 key（用于平滑迁移）
         private const val LEGACY_KEY_API_KEY = "api_key"
@@ -474,6 +476,35 @@ class VlmOcrConfigManager @Inject constructor(
         }
         return commonPrompt
     }
+
+    // --- 云端翻译：服务商专属提示词（与 OCR 同构，独立存储） ---
+
+    fun isTranslatePromptEnabled(provider: VlmProvider): Boolean =
+        prefs.getBoolean(PREFIX_TRANSLATE_PROMPT_ENABLED + provider.id, false)
+
+    fun setTranslatePromptEnabled(provider: VlmProvider, enabled: Boolean) {
+        writeConfig { putBoolean(PREFIX_TRANSLATE_PROMPT_ENABLED + provider.id, enabled) }
+    }
+
+    fun getTranslatePromptDraft(provider: VlmProvider): String =
+        prefs.getString(PREFIX_TRANSLATE_PROMPT + provider.id, null).orEmpty()
+
+    fun setTranslatePromptDraft(provider: VlmProvider, draft: String) {
+        val trimmed = draft.trim()
+        if (trimmed.isBlank()) {
+            writeConfig { remove(PREFIX_TRANSLATE_PROMPT + provider.id) }
+        } else {
+            writeConfig { putString(PREFIX_TRANSLATE_PROMPT + provider.id, trimmed) }
+        }
+    }
+
+    /** 生效的翻译提示词：启用且非空才覆盖内置；返回 null 表示用默认。 */
+    fun getEffectiveTranslatePrompt(provider: VlmProvider): String? =
+        if (isTranslatePromptEnabled(provider)) {
+            getTranslatePromptDraft(provider).trim().takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
 
     fun isCommonPromptCustomized(): Boolean =
         commonPrompt.trim() != defaultPrompt().trim()

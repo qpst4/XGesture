@@ -2617,6 +2617,12 @@
     <string name="cloud_translate_active_provider_section">翻译服务商</string>
     <string name="cloud_translate_provider_dropdown">用于翻译的服务商</string>
     <string name="cloud_translate_api_section">API 与端点</string>
+    <string name="cloud_translate_custom_prompt_section">提示词</string>
+    <string name="cloud_translate_custom_prompt_title">自定义专属提示词</string>
+    <string name="cloud_translate_custom_prompt_desc">用你自己的提示词替换内置翻译提示词</string>
+    <string name="cloud_translate_custom_prompt_label">提示词</string>
+    <string name="cloud_translate_custom_prompt_hint">{lang} 会替换为当前目标语言；不写则由提示词自己决定翻译语言，程序不再插手。</string>
+    <string name="cloud_translate_load_generic_template">载入通用模板</string>
     <string name="cloud_translate_api_nav_title">API Key 与 Base URL</string>
     <string name="cloud_translate_api_nav_subtitle">按厂商保存，可与 OCR 共用同一套 Key</string>
     <string name="cloud_translate_api_settings_title">%1$s · 翻译 API</string>

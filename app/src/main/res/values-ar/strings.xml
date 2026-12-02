@@ -2372,6 +2372,12 @@
     <string name="cloud_translate_active_provider_section">مزود خدمة الترجمة</string>
     <string name="cloud_translate_provider_dropdown">مزود الخدمة المستخدم للترجمة</string>
     <string name="cloud_translate_api_section">API ونقطة النهاية</string>
+    <string name="cloud_translate_custom_prompt_section">الموجه</string>
+    <string name="cloud_translate_custom_prompt_title">موجه ترجمة مخصص</string>
+    <string name="cloud_translate_custom_prompt_desc">استبدل موجه الترجمة المدمج بموجهك الخاص</string>
+    <string name="cloud_translate_custom_prompt_label">الموجه</string>
+    <string name="cloud_translate_custom_prompt_hint">يُستبدل {lang} بلغة الهدف الحالية. وإذا حذفته فاختيار لغة الترجمة يعود بالكامل إلى موجهك.</string>
+    <string name="cloud_translate_load_generic_template">تحميل القالب العام</string>
     <string name="cloud_translate_api_nav_title">مفتاح API وعنوان Base URL</string>
     <string name="cloud_translate_api_nav_subtitle">يُخزَّن لكل مزوّد؛ قد يطابق إعداد OCR لنفس المزوّد</string>
     <string name="cloud_translate_api_settings_title">%1$s · واجهة الترجمة</string>

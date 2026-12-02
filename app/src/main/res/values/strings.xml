@@ -854,6 +854,12 @@
     <string name="cloud_translate_active_provider_section">Translation provider</string>
     <string name="cloud_translate_provider_dropdown">Provider for translation</string>
     <string name="cloud_translate_api_section">API and endpoint</string>
+    <string name="cloud_translate_custom_prompt_section">Prompt</string>
+    <string name="cloud_translate_custom_prompt_title">Custom prompt</string>
+    <string name="cloud_translate_custom_prompt_desc">Replace the built-in translation prompt with your own</string>
+    <string name="cloud_translate_custom_prompt_label">Prompt</string>
+    <string name="cloud_translate_custom_prompt_hint">{lang} is replaced with the current target language. Leave it out and the translation language is entirely up to your prompt.</string>
+    <string name="cloud_translate_load_generic_template">Load generic template</string>
     <string name="cloud_translate_api_nav_title">API key and base URL</string>
     <string name="cloud_translate_api_nav_subtitle">Stored per vendor; may match OCR for the same vendor</string>
     <string name="cloud_translate_api_settings_title">%1$s · Translation API</string>

@@ -2374,6 +2374,12 @@
     <string name="cloud_translate_active_provider_section">翻訳プロバイダ</string>
     <string name="cloud_translate_provider_dropdown">翻訳に使うプロバイダ</string>
     <string name="cloud_translate_api_section">API とエンドポイント</string>
+    <string name="cloud_translate_custom_prompt_section">プロンプト</string>
+    <string name="cloud_translate_custom_prompt_title">カスタム専用プロンプト</string>
+    <string name="cloud_translate_custom_prompt_desc">内蔵の翻訳プロンプトを自分のものに置き換えます</string>
+    <string name="cloud_translate_custom_prompt_label">プロンプト</string>
+    <string name="cloud_translate_custom_prompt_hint">{lang} は現在の目標言語に置き換わります。削除した場合は翻訳言語をプロンプト側で決めてください。</string>
+    <string name="cloud_translate_load_generic_template">汎用テンプレートを読み込む</string>
     <string name="cloud_translate_api_nav_title">API Key と Base URL</string>
     <string name="cloud_translate_api_nav_subtitle">プロバイダ別に保存（OCR と共有可能）</string>
     <string name="cloud_translate_api_settings_title">%1$s · 翻訳 API</string>

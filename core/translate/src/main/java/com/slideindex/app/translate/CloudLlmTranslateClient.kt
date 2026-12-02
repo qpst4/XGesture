@@ -43,10 +43,23 @@ class CloudLlmTranslateClient @Inject constructor(
         }
 
         val targetLabel = TranslateLanguageCatalog.displayName(targetLang)
-        val systemPrompt =
-            "You are a professional translator. Translate the user message into $targetLabel (BCP-47: $targetLang). " +
+        val targetPhrase = "$targetLabel (BCP-47: $targetLang)"
+        // 自定义提示词整段交给用户：只把 {lang} 换成目标语言，不额外注入任何东西。
+        // 用户没写占位符就代表语言由提示词自己决定。
+        val customPrompt = credentials.customPrompt?.trim().orEmpty()
+        val useCustomPrompt = customPrompt.isNotEmpty()
+        val systemPrompt = if (useCustomPrompt) {
+            customPrompt.replace(
+                TranslatePromptDefaults.LANG_PLACEHOLDER,
+                targetPhrase,
+                ignoreCase = true,
+            )
+        } else {
+            "You are a professional translator. Translate the user message into $targetPhrase. " +
                 "Preserve line breaks where reasonable. Output only the translation " +
                 "with no explanations, notes, or markdown code fences."
+        }
+        val userContent = trimmed
 
         val cleanBaseUrl = credentials.baseUrl.trimEnd('/')
         val endpoint = if (cleanBaseUrl.endsWith("/chat/completions")) {
@@ -65,7 +78,7 @@ class CloudLlmTranslateClient @Inject constructor(
                 })
                 add(buildJsonObject {
                     put("role", "user")
-                    put("content", trimmed)
+                    put("content", userContent)
                 })
             })
         }

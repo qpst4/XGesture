@@ -23,6 +23,9 @@ object CloudTranslateModule {
             apiKey = creds.apiKey,
             baseUrl = creds.baseUrl,
             model = creds.model,
+            customPrompt = vlmOcrConfigManager.getEffectiveTranslatePrompt(
+                vlmOcrConfigManager.translateActiveProvider,
+            ),
         )
     }
 }
