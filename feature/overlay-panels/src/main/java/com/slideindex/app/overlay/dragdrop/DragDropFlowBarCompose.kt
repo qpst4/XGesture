@@ -119,6 +119,18 @@ const val DRAG_DROP_FLOW_HUB_ID = "hub"
 private const val STAGGER_MS = 28L
 
 /**
+ * 罗盘图标圈的固定设计半径：按「360dp 短边手机」的观感取值，132dp = (360 − 96) / 2。
+ *
+ * 以前半径按窗口短边实时计算（`(短边 − 96dp) / 2`），而 RING 窗口是全屏，
+ * 于是折叠屏内屏（短边约 660–760dp）画出来的圆盘比外屏大近一倍，同一个圆盘
+ * 在两块屏幕上成了两种尺寸。固定成这个值后，内外屏、平板画出来的实际大小一致；
+ * 只有窗口比 360dp 更窄（分屏 / 小窗 / 窄屏机）时才由 fit 分支回缩。
+ *
+ * 想改观感只动这一个值：取 (目标短边 − 96) / 2 即可。
+ */
+private val RingFlowDesignRadius = 132.dp
+
+/**
  * 全局拖拽流转 Compose 界面总入口。
  */
 @Composable
@@ -710,8 +722,10 @@ private fun RingFlowContent(
             .onGloballyPositioned { rootBounds = it.boundsInWindow() },
         contentAlignment = Alignment.Center,
     ) {
-        // 图标中心所在圆：比窗口短边再收 96dp，环带和图标标签才不会被窗口边缘裁掉。
-        val radiusPx = with(density) { ((minOf(maxWidth, maxHeight) - 96.dp) / 2).toPx() }
+        // 图标中心所在圆：按固定设计尺寸画，窗口装不下时才回缩。
+        // 这样折叠屏内外屏、平板上的罗盘外径一致，不再随屏幕短边整体放大。
+        val fitRadius = ((minOf(maxWidth, maxHeight) - 96.dp) / 2).coerceAtLeast(0.dp)
+        val radiusPx = with(density) { minOf(RingFlowDesignRadius, fitRadius).toPx() }
         // 只有上一圈真的满了才创建下一圈；容量按该圈周长 / 单格占位估算。
         val maxRings = ringCount.coerceIn(1, 3)
         val spacingPx = with(density) { 72.dp.toPx() }
