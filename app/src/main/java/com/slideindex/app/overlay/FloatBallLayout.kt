@@ -141,7 +141,13 @@ internal object FloatBallLayout {
         val left = when (settings.floatBallPositionMode) {
             FloatBallPositionMode.CUSTOM -> {
                 val centerX = coerceCustomCenterXFraction(settings.floatBallCustomCenterXFraction) * screenWidthPx
+                // 自由位置：按存下来的球心还原，但窗口必须留在屏内（长按挪球允许拖到半只球出屏，
+                // 不夹取的话松手后球可能大半在屏幕外，用户再也摸不到它）。
                 (centerX - ballSize.widthPx / 2f).roundToInt()
+                    .coerceIn(
+                        marginPx,
+                        (screenWidthPx - ballSize.widthPx - marginPx).coerceAtLeast(marginPx),
+                    )
             }
             else -> dockedBallLeftPx(
                 activeSide = activeSide,
@@ -302,6 +308,10 @@ internal object FloatBallLayout {
             FloatBallPositionMode.CUSTOM -> {
                 val centerX = coerceCustomCenterXFraction(settings.floatBallCustomCenterXFraction) * screenWidthPx
                 (centerX - ballSize.widthPx / 2f).roundToInt()
+                    .coerceIn(
+                        marginPx,
+                        (screenWidthPx - ballSize.widthPx - marginPx).coerceAtLeast(marginPx),
+                    )
             }
             else -> dockedBallLeftPx(
                 activeSide = activeSide,

@@ -83,8 +83,11 @@ object FloatBallOverlay : PickGuardSession {
     /** 圆环工具栏「移动」：进入移动模式时球朝屏幕中心内移的距离（纯提示，不落盘）。 */
     private const val MOVE_MODE_HINT_DP = 14f
 
-    /** 移动模式的自动退出时间（用户点了但没拖，几秒后自动复位）。 */
+    /** 圆环「移动」入口的自动退出时间：用户点了但没拖，几秒后自动复位（长按直接拖动不排这个超时）。 */
     private const val MOVE_MODE_TIMEOUT_MS = 6000L
+
+    /** 移动模式松手时手指几乎没动：不改位置模式（避免误长按把停靠球切成自由位置）。 */
+    private const val MOVE_MODE_MIN_TRAVEL_DP = 2f
     /** FV O0: reschedule cache rebuild after finger moves this many dp. */
     private const val CACHE_REFRESH_MOVE_DP = 3f
     /** FV O0 / I0: delay before rebuilding preview bounds cache during drag. */
@@ -359,9 +362,9 @@ object FloatBallOverlay : PickGuardSession {
     internal var committedActiveSideUntilPersist: FloatBallSide? = null
 
     /**
-     * 圆环工具栏「移动」进入的临时移动模式：**只在内存里**，不写任何位置设置（自由位置 CUSTOM 模式存不住，
-     * FloatBallPositionMode.fromStorageKey 会把 CUSTOM 读回 RIGHT）。
-     * 开启时球朝屏幕中心内移一点作为提示；拖动时只跟手、不取词；松手按落点选边 + 存竖直位置并吸附回边缘。
+     * 移动模式（圆环工具栏「移动」/ 长按挪球）：拖动时只跟手、不取词；
+     * 松手把落点写成自由位置（[FloatBallPositionMode.CUSTOM] + 横竖比例），不再吸附回边缘。
+     * 圆环入口会先存成内存态并在未拖动时超时复位；长按入口抬手即结束，不排超时。
      */
     internal var moveModeActive = false
     internal var moveModeExitRunnable: Runnable? = null
@@ -699,12 +702,10 @@ object FloatBallOverlay : PickGuardSession {
      * 圆环启动器工具栏「移动」按钮。
      *
      * 交互（与用户约定）：
-     * 1. 进入**临时移动模式**（只在内存，不写任何位置设置——自由位置 CUSTOM 模式存不住，
-     *    `FloatBallPositionMode.fromStorageKey` 会把 CUSTOM 读回 RIGHT）；
-     * 2. 球朝屏幕中心方向**内移约 14dp** 作为"已进入移动模式"的视觉提示；
-     * 3. 这期间拖动球只跟手，**不取词**（不弹光标/放大镜/取词面板）；
-     * 4. 松手时按落点选边（左半屏→左，右半屏→右）+ 保存竖直位置，球**吸附回边缘**；
-     * 5. 若一直没拖，几秒后自动复位。
+     * 1. 进入移动模式，球朝屏幕中心方向**内移约 14dp** 作为"已进入移动模式"的视觉提示；
+     * 2. 这期间拖动球只跟手，**不取词**（不弹光标/放大镜/取词面板）；
+     * 3. **松手时球停在落点**（自由位置：写 CUSTOM + 横竖比例），不再按边吸附；
+     * 4. 若一直没拖，几秒后自动复位（长按直接拖动不走这条超时）。
      */
     fun enterFreeMoveMode() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -743,7 +744,10 @@ object FloatBallOverlay : PickGuardSession {
     }
 
     /**
-     * 长按手势直接接管为拖动挪球（手指不抬起直接拖动挪球，抬手保存）。
+     * 长按手势直接接管为拖动挪球（手指不抬起直接拖动挪球，抬手停在落点）。
+     *
+     * 不排 [scheduleMoveModeTimeout]：那个超时是给圆环「移动」入口「还没开始拖」用的；
+     * 这里用户已经在拖，若 6 秒后照样复位，球会在手指还按着时被弹回原位置。
      */
     fun enterDirectMoveDrag(downX: Float, downY: Float, currentX: Float, currentY: Float) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -755,8 +759,10 @@ object FloatBallOverlay : PickGuardSession {
         val metrics = view.resources.displayMetrics
 
         moveModeActive = true
+        // 上一次圆环「移动」留下的超时不能带进这次拖动，否则它到点会把球从手指下弹走。
+        moveModeExitRunnable?.let { mainHandler.removeCallbacks(it) }
+        moveModeExitRunnable = null
         touchHost?.beginDirectMove(downX, downY, currentX, currentY)
-        scheduleMoveModeTimeout()
 
         cancelCursorPickPreview()
         armDragSessionAtFinger(
@@ -783,65 +789,43 @@ object FloatBallOverlay : PickGuardSession {
     }
 
     /**
-     * 移动模式下落手：按落点选边 + 存竖直位置，球吸附回边缘。
+     * 移动模式下落手：**球停在落点**，把落点写成自由位置（CUSTOM + 横竖比例）。
      *
-     * 先做**乐观更新**（立刻吸附，不等数据库回程），再异步写设置。
+     * 以前这里按落点选边、只存竖直位置，球会吸附回边缘；用户要的是「挪到哪就停在哪」。
+     * 先做**乐观更新**（立刻停在落点，不等数据库回程），再异步写设置。
      */
     fun finishMoveModeRelease(settings: AppSettings) {
-        val view = displayView ?: return
-        val metrics = view.resources.displayMetrics
-        val density = metrics.density
-        val (screenWidthPx, screenHeightPx) = FloatBallScreenMetrics.sizePx(view.context, windowManager)
-        val ballSize = FloatBallLayout.ballSize(settings, density)
-        val center = dragSession.clampedBallCenter(
-            ballSize = ballSize,
-            marginPx = FloatBallLayout.marginPx(density),
-            screenWidth = screenWidthPx,
-            screenHeight = screenHeightPx
-        )
-        val side = if (center.x < screenWidthPx / 2f) FloatBallSide.LEFT else FloatBallSide.RIGHT
-        val yFraction = FloatBallLayout.coercePositionYFraction(center.y / screenHeightPx)
-
+        val density = displayView?.resources?.displayMetrics?.density ?: 1f
+        // 手指没动过（误长按 / 点「移动」又直接松手）：维持原停靠/自由位置，不把球切成 CUSTOM。
+        val moved = dragSession.fingerTravelPx() > MOVE_MODE_MIN_TRAVEL_DP * density
+        // 必须在退出拖动态之前取：拖动中这里读的是 dragSession 里跟手的真实球心。
+        val fractions = if (moved) FloatBallDragFinish.currentBallCenterFraction() else null
         moveModeActive = false
         touchHost?.setMoveMode(false)
         moveModeExitRunnable?.let { mainHandler.removeCallbacks(it) }
         moveModeExitRunnable = null
         sceneState?.ballCenterPx?.value = null
 
-        val usesEdgeLines = FloatBallLayout.usesEdgeLines(settings)
-        if (usesEdgeLines) {
-            // 双边/双线模式：落点决定"当前活动侧"（仓库里已有机制，applyActiveSide 会立刻吸附并落盘）。
-            applyActiveSide(side)
+        if (fractions == null) {
+            applyBallLayout(settings)
+            return
         }
-        val targetMode = if (side == FloatBallSide.LEFT) {
-            FloatBallPositionMode.LEFT
-        } else {
-            FloatBallPositionMode.RIGHT
-        }
-        val updated = if (!usesEdgeLines && settings.floatBallPositionMode != targetMode) {
-            settings.copy(
-                floatBall = settings.floatBall.copy(
-                    floatBallPositionMode = targetMode,
-                    floatBallPositionYFraction = yFraction
-                )
+        val (xFraction, yFraction) = fractions
+        val updated = settings.copy(
+            floatBall = settings.floatBall.copy(
+                floatBallPositionMode = FloatBallPositionMode.CUSTOM,
+                floatBallCustomCenterXFraction = xFraction,
+                floatBallPositionYFraction = yFraction
             )
-        } else {
-            settings.copy(
-                floatBall = settings.floatBall.copy(floatBallPositionYFraction = yFraction)
-            )
-        }
+        )
         settingsState?.value = updated
         applyBallLayout(updated)
 
         val hostContext = appContext ?: return
         val deps = OverlayDependencyAccess.overlayDependencies(hostContext) ?: return
         overlayScope.launch {
-            deps.settingsRepository.setFloatBallPositionYFraction(yFraction)
-            if (usesEdgeLines) {
-                deps.settingsRepository.setFloatBallActiveSide(side)
-            } else if (settings.floatBallPositionMode != targetMode) {
-                deps.settingsRepository.setFloatBallPositionMode(targetMode)
-            }
+            // 模式 + 位置一次落盘：分两次写会先回流一次旧模式，球闪一下边缘。
+            deps.settingsRepository.setFloatBallFreePosition(xFraction, yFraction)
         }
     }
 
@@ -2555,12 +2539,6 @@ object FloatBallOverlay : PickGuardSession {
 
     internal fun snapBallToEdge(settings: AppSettings) =
         FloatBallDragFinish.snapBallToEdge(settings)
-
-    internal fun currentBallCenterFraction(): Pair<Float, Float>? =
-        FloatBallDragFinish.currentBallCenterFraction()
-
-    internal fun persistBallCenterFraction() =
-        FloatBallDragFinish.persistBallCenterFraction()
 
     internal fun showCursorPickPreview(
         @Suppress("UNUSED_PARAMETER") screenX: Float,

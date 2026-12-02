@@ -642,6 +642,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setFloatBallPosition(customCenterXFraction: Float, yFraction: Float) =
         overlay.setFloatBallPosition(customCenterXFraction, yFraction)
 
+    suspend fun setFloatBallFreePosition(customCenterXFraction: Float, yFraction: Float) =
+        overlay.setFloatBallFreePosition(customCenterXFraction, yFraction)
+
     suspend fun setFloatBallPositionYFraction(yFraction: Float) =
         overlay.setFloatBallPositionYFraction(yFraction)
 

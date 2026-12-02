@@ -783,7 +783,9 @@
     <string name="float_ball_position_right">Справа</string>
     <string name="float_ball_position_both_edges">Оба края</string>
     <string name="float_ball_position_both_lines">Линии на обоих краях</string>
-    <string name="float_ball_free_move_hint">Режим перемещения: перетащите плавающий шарик туда, где вы хотите, и отпустите — он пристыкуется к ближайшему краю, а положение сохранится</string>
+    <string name="float_ball_position_custom">Своя позиция</string>
+    <string name="float_ball_position_custom_hint">Нажмите и удерживайте шарик, затем перетащите его, чтобы изменить положение</string>
+    <string name="float_ball_free_move_hint">Режим перемещения: перетащите плавающий шарик в нужное место и отпустите — он останется там, положение сохранится</string>
     <string name="float_ball_position_y">Вертикальное положение</string>
     <string name="float_ball_visible_fraction">Видимая часть</string>
     <string name="float_ball_position_xy_hint">Процент показывает, какая часть шарика остаётся на экране в пристыкованном состоянии</string>

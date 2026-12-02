@@ -799,7 +799,9 @@
     <string name="float_ball_position_right">Right</string>
     <string name="float_ball_position_both_edges">Both edges</string>
     <string name="float_ball_position_both_lines">Lines on both edges</string>
-    <string name="float_ball_free_move_hint">Move mode: drag the floating ball where you want it, then release - it snaps to the nearest edge and the position is saved</string>
+    <string name="float_ball_position_custom">Custom position</string>
+    <string name="float_ball_position_custom_hint">Long-press and drag the floating ball to adjust its position</string>
+    <string name="float_ball_free_move_hint">Move mode: drag the floating ball where you want it, then release - it stays there and the position is saved</string>
     <string name="float_ball_position_y">Vertical position</string>
     <string name="message_side_bubble_lock_screen_title">Show on lock screen</string>
     <string name="message_side_bubble_lock_screen_desc">Keep bubbles visible while locked; auto-dismiss pauses until you unlock</string>

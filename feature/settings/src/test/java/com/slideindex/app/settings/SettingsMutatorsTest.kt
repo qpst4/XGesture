@@ -462,6 +462,19 @@ class SettingsMutatorsTest {
             SettingsSnapshotReader.readShakeGestureSettings(mutablePreferencesOf()).workModes,
         )
     }
+
+    @Test
+    fun floatBallFreePosition_storesModeAndFractionsTogether() = runBlocking {
+        repository.setFloatBallFreePosition(0.37f, 0.42f)
+
+        val stored = awaitSettings {
+            it.floatBallPositionMode == FloatBallPositionMode.CUSTOM &&
+                it.floatBallCustomCenterXFraction == 0.37f
+        }
+        assertEquals(FloatBallPositionMode.CUSTOM, stored.floatBallPositionMode)
+        assertEquals(0.37f, stored.floatBallCustomCenterXFraction, 0.0001f)
+        assertEquals(0.42f, stored.floatBallPositionYFraction, 0.0001f)
+    }
 }
 
 private val testSettingsLock = Any()

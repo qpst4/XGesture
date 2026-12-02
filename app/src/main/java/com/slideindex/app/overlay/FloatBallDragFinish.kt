@@ -12,7 +12,6 @@ import com.slideindex.app.clipboardfloat.ClipboardPasteCoordinator
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.clipboardfloat.PasteResult
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.settings.FloatBallPositionMode
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.perf.PickPerf
 import kotlin.math.roundToInt
@@ -142,7 +141,7 @@ internal object FloatBallDragFinish {
         FloatBallOverlay.cancelCursorCommitFrame()
         FloatBallOverlay.flushDragChromeLayout(syncAnchorState = true)
         FloatBallOverlay.commitPickAnchor()
-        // 圆环工具栏「移动」进入的移动模式：松手只做"选边 + 存竖直位置 + 吸附"，不取词。
+        // 长按挪球 / 圆环「移动」：松手停在落点（自由位置），不取词。
         if (FloatBallOverlay.moveModeActive) {
             FloatBallOverlay.finishMoveModeRelease(settings)
             FloatBallOverlay.activeSideAtDragStart = null
@@ -165,10 +164,6 @@ internal object FloatBallDragFinish {
         }
         FloatBallOverlay.dragActiveSideOverride = null
         FloatBallOverlay.activeSideAtDragStart = null
-
-        if (settings.floatBallPositionMode == FloatBallPositionMode.CUSTOM) {
-            FloatBallOverlay.persistBallCenterFraction()
-        }
 
         FloatBallOverlay.restoreAfterDragEnd(FloatBallOverlay.settingsState?.value ?: settings)
     }
@@ -323,11 +318,6 @@ internal object FloatBallDragFinish {
         val customCenterXFraction = FloatBallLayout.coerceCustomCenterXFraction(center.first / screenWidthPx)
         val yFraction = FloatBallLayout.coercePositionYFraction(center.second / screenHeightPx)
         return customCenterXFraction to yFraction
-    }
-
-    fun persistBallCenterFraction() {
-        val (xFraction, yFraction) = FloatBallOverlay.currentBallCenterFraction() ?: return
-        FloatBallOverlay.onPositionPersisted?.invoke(xFraction, yFraction)
     }
 
     /**

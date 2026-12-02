@@ -276,4 +276,47 @@ class FloatBallLayoutTest {
     assertEquals(144, FloatBallLayout.ballSize(switchOff, metrics.density).widthPx)
     assertEquals(144, FloatBallLayout.ballSize(otherStyle, metrics.density).widthPx)
   }
+
+  // —— 自由位置（长按挪球落点）：按存下来的比例摆球，并夹在屏内 ——
+
+  @Test
+  fun custom_position_places_ball_center_at_stored_fraction() {
+    val settings = testSettings(
+      FloatBallSettings(
+        floatBallPositionMode = FloatBallPositionMode.CUSTOM,
+        floatBallSizeDp = 48f,
+        floatBallCustomCenterXFraction = 0.5f,
+        floatBallPositionYFraction = 0.5f,
+      ),
+    )
+    val size = FloatBallLayout.ballSize(settings, metrics.density)
+    val (left, top) = FloatBallLayout.ballTopLeft(settings, metrics, FloatBallSide.RIGHT)
+
+    assertEquals((metrics.widthPixels / 2f - size.widthPx / 2f).roundToInt(), left)
+    assertEquals((metrics.heightPixels / 2f - size.heightPx / 2f).roundToInt(), top)
+  }
+
+  @Test
+  fun custom_position_is_clamped_inside_screen_margins() {
+    val leftEdge = testSettings(
+      FloatBallSettings(
+        floatBallPositionMode = FloatBallPositionMode.CUSTOM,
+        floatBallSizeDp = 48f,
+        floatBallCustomCenterXFraction = 0f,
+        floatBallPositionYFraction = 0.5f,
+      ),
+    )
+    val rightEdge = leftEdge.copy(
+      floatBall = leftEdge.floatBall.copy(floatBallCustomCenterXFraction = 1f),
+    )
+    val size = FloatBallLayout.ballSize(leftEdge, metrics.density)
+    val margin = FloatBallLayout.marginPx(metrics.density)
+
+    // 落点允许拖到半只球出屏，但存下来的位置再摆出来时必须整只在屏内。
+    assertEquals(margin, FloatBallLayout.ballTopLeft(leftEdge, metrics, FloatBallSide.LEFT).first)
+    assertEquals(
+      metrics.widthPixels - size.widthPx - margin,
+      FloatBallLayout.ballTopLeft(rightEdge, metrics, FloatBallSide.RIGHT).first,
+    )
+  }
 }

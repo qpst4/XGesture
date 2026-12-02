@@ -96,6 +96,7 @@ fun FloatBallAppearanceSettingsScreen(
     val appearanceSectionTitle = stringResource(R.string.float_ball_section_appearance)
     val positionSectionTitle = stringResource(R.string.float_ball_position)
     val positionXyHint = stringResource(R.string.float_ball_position_xy_hint)
+    val positionCustomHint = stringResource(R.string.float_ball_position_custom_hint)
     val lineSectionTitle = stringResource(R.string.float_ball_section_line)
     val lineWidthPreviewHint = stringResource(R.string.float_ball_line_width_preview_hint)
     val lineWidthValueFormat = stringResource(R.string.float_ball_line_width_value)
@@ -277,7 +278,10 @@ fun FloatBallAppearanceSettingsScreen(
                         )
                     }
                 )
-                if (positionMode != FloatBallPositionMode.BOTH_LINES) {
+                // 「距边缘距离」只对贴边模式生效：自由位置的横向位置由拖动落点决定，滑条改了也不会动。
+                if (positionMode != FloatBallPositionMode.BOTH_LINES &&
+                    positionMode != FloatBallPositionMode.CUSTOM
+                ) {
                     add(
                         settingsCardScopeItem("edge-inset") {
                             // 一个滑条同时管"露出多少"和"离边多远"：
@@ -331,6 +335,10 @@ fun FloatBallAppearanceSettingsScreen(
                 )
             }
         )
+        if (positionMode == FloatBallPositionMode.CUSTOM) {
+            // 自由位置的横坐标没有滑条：告诉用户怎么把球挪走。
+            settingsLazyHint(key = "position_custom_hint", text = positionCustomHint)
+        }
 
         if (showEdgeLineSettings) {
             settingsLazySmallTitle(
@@ -430,5 +438,5 @@ internal fun floatBallPositionModeLabel(mode: FloatBallPositionMode): String =
         FloatBallPositionMode.RIGHT -> stringResource(R.string.float_ball_position_right)
         FloatBallPositionMode.BOTH_EDGES -> stringResource(R.string.float_ball_position_both_edges)
         FloatBallPositionMode.BOTH_LINES -> stringResource(R.string.float_ball_position_both_lines)
-        FloatBallPositionMode.CUSTOM -> stringResource(R.string.float_ball_position_right)
+        FloatBallPositionMode.CUSTOM -> stringResource(R.string.float_ball_position_custom)
     }
