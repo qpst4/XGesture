@@ -137,6 +137,9 @@ fun ActionDetailScreen(
     var brightnessPanelVisible by remember(context) {
         mutableStateOf(com.slideindex.app.util.BrightnessAdjustPanelStore.isPanelVisible(context))
     }
+    var volumePanelVisible by remember(context) {
+        mutableStateOf(com.slideindex.app.util.VolumeAdjustPanelStore.isPanelVisible(context))
+    }
     var remindMinutes by rememberSaveable(action.type) { mutableIntStateOf(5) }
     var pageScroll by remember(context) { mutableStateOf(PageScrollPrefs.read(context)) }
     var screenDrawDefaultTool by remember(context) {
@@ -483,6 +486,25 @@ fun ActionDetailScreen(
                                     checked = freeWindowSwapExisting,
                                     enabled = onFreeWindowSwapExistingChange != null,
                                     onCheckedChange = { onFreeWindowSwapExistingChange?.invoke(it) },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.ADJUST_VOLUME -> {
+                        add(
+                            settingsCardScopeItem("volume-panel-visible") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.volume_panel_visible_title),
+                                    subtitle = stringResource(R.string.volume_panel_visible_desc),
+                                    checked = volumePanelVisible,
+                                    enabled = true,
+                                    onCheckedChange = {
+                                        volumePanelVisible = it
+                                        com.slideindex.app.util.VolumeAdjustPanelStore.setPanelVisible(
+                                            context,
+                                            it,
+                                        )
+                                    },
                                 )
                             },
                         )

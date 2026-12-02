@@ -143,6 +143,9 @@ enum class SettingsBackupExternalStore(
     /** 「滑动调节亮度」是否显示调节面板；`brightness_adjust_panel`。 */
     BRIGHTNESS_ADJUST_PANEL("brightness_adjust_panel", SettingsModule.GENERAL, "brightness_adjust_panel"),
 
+    /** 「滑动调节音量」是否显示调节面板；`volume_adjust_panel`。 */
+    VOLUME_ADJUST_PANEL("volume_adjust_panel", SettingsModule.GENERAL, "volume_adjust_panel"),
+
     /** 快捷轮盘「显示上方提示」开关；`quick_wheel_hint`。 */
     QUICK_WHEEL_HINT("quick_wheel_hint", SettingsModule.QUICK_WHEEL, "quick_wheel_hint"),
     ;

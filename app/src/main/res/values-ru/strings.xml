@@ -2645,6 +2645,8 @@
     <string name="gesture_action_adjust_volume">Свайп для регулировки громкости</string>
     <string name="gesture_action_adjust_volume_desc">Показать ползунок громкости и регулировать свайпом</string>
     <string name="gesture_action_adjust_volume_permission">Нужен доступ к режиму «Не беспокоить»</string>
+    <string name="volume_panel_visible_title">Показывать панель регулировки</string>
+    <string name="volume_panel_visible_desc">Выкл.: свайп по-прежнему меняет громкость, но без панели на экране</string>
     <string name="gesture_action_adjust_brightness">Свайп для регулировки яркости</string>
     <string name="brightness_curve_linear">Линейная (как раньше)</string>
     <string name="brightness_curve_gamma">Гамма-кривая (по восприятию)</string>

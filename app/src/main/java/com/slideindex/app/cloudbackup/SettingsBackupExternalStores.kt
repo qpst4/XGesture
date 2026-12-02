@@ -42,6 +42,7 @@ import com.slideindex.app.update.UpdatePreferencesStore
 import com.slideindex.app.util.BrightnessAdjustPanelStore
 import com.slideindex.app.util.BrightnessCurveStore
 import com.slideindex.app.util.InputMethodActionPrefs
+import com.slideindex.app.util.VolumeAdjustPanelStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -107,6 +108,7 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.QUICK_MENU_RECENTS -> QuickMenuRecentsStore.exportRawJson(context)
         SettingsBackupExternalStore.MOVE_SCREEN -> prefs(MoveScreenPrefs.PREFS_NAME)
         SettingsBackupExternalStore.BRIGHTNESS_ADJUST_PANEL -> prefs(BrightnessAdjustPanelStore.PREFS)
+        SettingsBackupExternalStore.VOLUME_ADJUST_PANEL -> prefs(VolumeAdjustPanelStore.PREFS)
         SettingsBackupExternalStore.QUICK_WHEEL_HINT -> prefs(QuickWheelHintPrefs.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
@@ -206,6 +208,8 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, MoveScreenPrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.BRIGHTNESS_ADJUST_PANEL ->
                 SharedPreferencesBackupCodec.import(context, BrightnessAdjustPanelStore.PREFS, raw)
+            SettingsBackupExternalStore.VOLUME_ADJUST_PANEL ->
+                SharedPreferencesBackupCodec.import(context, VolumeAdjustPanelStore.PREFS, raw)
             SettingsBackupExternalStore.QUICK_WHEEL_HINT ->
                 SharedPreferencesBackupCodec.import(context, QuickWheelHintPrefs.PREFS_NAME, raw)
 

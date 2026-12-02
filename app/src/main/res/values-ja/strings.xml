@@ -1088,6 +1088,8 @@
     <string name="gesture_action_adjust_volume">スワイプで音量調整</string>
     <string name="gesture_action_adjust_volume_desc">音量バーを表示し、スワイプ中に調整します</string>
     <string name="gesture_action_adjust_volume_permission">サイレントモード（DND）へのアクセスが必要です</string>
+    <string name="volume_panel_visible_title">調整パネルを表示</string>
+    <string name="volume_panel_visible_desc">オフでもスワイプで音量は変わりますが、画面にパネルは表示しません</string>
     <string name="gesture_action_adjust_brightness">スワイプで明るさ調整</string>
     <string name="brightness_curve_linear">リニア（従来）</string>
     <string name="brightness_curve_gamma">ガンマカーブ（知覚的）</string>

@@ -2571,6 +2571,8 @@
     <string name="gesture_action_adjust_volume">Cambia para ajustar el volumen</string>
     <string name="gesture_action_adjust_volume_desc">Mostrar una barra de volumen y ajustar mientras gira</string>
     <string name="gesture_action_adjust_volume_permission">Las necesidades no perturban el acceso</string>
+    <string name="volume_panel_visible_title">Mostrar panel de ajuste</string>
+    <string name="volume_panel_visible_desc">Desactivado: el gesto sigue ajustando el volumen, sin mostrar el panel en pantalla</string>
     <string name="gesture_action_adjust_brightness">Cambia para ajustar el brillo</string>
     <string name="brightness_curve_linear">Lineal (heredada)</string>
     <string name="brightness_curve_gamma">Curva gamma (perceptiva)</string>

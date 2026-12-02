@@ -2714,6 +2714,8 @@
     <string name="gesture_action_adjust_volume">Swipe to adjust volume</string>
     <string name="gesture_action_adjust_volume_desc">Show a volume bar and adjust while swiping</string>
     <string name="gesture_action_adjust_volume_permission">Needs Do Not Disturb access</string>
+    <string name="volume_panel_visible_title">Show adjust panel</string>
+    <string name="volume_panel_visible_desc">Off: swiping still adjusts volume, without the on-screen panel</string>
     <string name="gesture_action_adjust_brightness">Swipe to adjust brightness</string>
     <string name="brightness_curve_linear">Linear (legacy)</string>
     <string name="brightness_curve_gamma">Gamma curve (perceptual)</string>

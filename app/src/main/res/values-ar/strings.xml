@@ -1068,6 +1068,8 @@
     <string name="gesture_action_adjust_volume">ضبط السحب للصوت</string>
     <string name="gesture_action_adjust_volume_desc">عرض شريط مؤشر الصوت وضبط الصوت عند السحب</string>
     <string name="gesture_action_adjust_volume_permission">يتطلب الوصول إلى وضع عدم الإزعاج</string>
+    <string name="volume_panel_visible_title">إظهار لوحة الضبط</string>
+    <string name="volume_panel_visible_desc">عند الإيقاف: يستمر السحب في تعديل الصوت دون ظهور اللوحة على الشاشة</string>
     <string name="gesture_action_adjust_brightness">ضبط السحب للسطوع</string>
     <string name="brightness_curve_linear">خطي (قديم)</string>
     <string name="brightness_curve_gamma">منحنى جاما (إدراكي)</string>

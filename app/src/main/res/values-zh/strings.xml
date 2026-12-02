@@ -1121,6 +1121,8 @@
     <string name="gesture_action_adjust_volume">滑动调节音量</string>
     <string name="gesture_action_adjust_volume_desc">滑动时显示音量指示条并调节音量</string>
     <string name="gesture_action_adjust_volume_permission">需要访问勿扰模式</string>
+    <string name="volume_panel_visible_title">显示调节面板</string>
+    <string name="volume_panel_visible_desc">关闭后滑动仍会调节音量，只是不显示屏幕上的调节面板</string>
     <string name="gesture_action_adjust_brightness">滑动调节亮度</string>
     <string name="brightness_curve_linear">线性（旧手感）</string>
     <string name="brightness_curve_gamma">伽马曲线（更符合感知）</string>

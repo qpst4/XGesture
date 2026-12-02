@@ -51,8 +51,11 @@ class AdjustPanelOverlayController(
         fun notifyPresentationTouchRequirementChanged()
         fun overlayView(): android.view.View? = null
 
-        /** 亮度调节是否允许出面板/指示条。音量恒为 true，不受影响。 */
+        /** 亮度调节是否允许出面板/指示条。 */
         fun isBrightnessPanelVisible(): Boolean = true
+
+        /** 音量调节是否允许出面板/指示条。 */
+        fun isVolumePanelVisible(): Boolean = true
     }
 
     data class AdjustIndicatorVisual(
@@ -157,24 +160,31 @@ class AdjustPanelOverlayController(
         forceFullScreenAnchor: Boolean = false,
         mode: com.slideindex.app.overlay.panels.PanelAdjustMode? = null
     ): AdjustLevelIndicator.Layout? {
-        if (isBrightnessIndicatorHidden(mode)) return null
+        if (isAdjustIndicatorHidden(mode)) return null
         return renderer.updateAdjustIndicatorLayout(anchorRawY, forceFullScreenAnchor, mode)
     }
 
     /**
-     * 亮度「持续手势」路径不经过 [showAdjustPanel]，而是由
+     * 亮度 / 音量的「持续手势」路径不经过 [showAdjustPanel]，而是由
      * `syncAdjustIndicatorAnimation()` 依据 [Host.isAdjustMode] 起指示条，
      * 所以开关必须在绘制/动画这一层判断，而不是只拦面板入口。
      */
-    private fun isBrightnessIndicatorHidden(
+    private fun isAdjustIndicatorHidden(
         mode: com.slideindex.app.overlay.panels.PanelAdjustMode? = null
     ): Boolean {
         val effective = mode
             ?: adjustPanelState?.mode
             ?: host.currentAdjustMode()
             ?: return false
-        return effective == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS &&
-            !host.isBrightnessPanelVisible()
+        return !isAdjustPanelVisible(effective)
+    }
+
+    /** 该模式是否允许出面板/指示条；关掉只是不画，调节链路照旧。 */
+    private fun isAdjustPanelVisible(
+        mode: com.slideindex.app.overlay.panels.PanelAdjustMode
+    ): Boolean = when (mode) {
+        com.slideindex.app.overlay.panels.PanelAdjustMode.VOLUME -> host.isVolumePanelVisible()
+        com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS -> host.isBrightnessPanelVisible()
     }
 
     fun showAdjustPanel(
@@ -182,10 +192,8 @@ class AdjustPanelOverlayController(
         fraction: Float,
         anchorRawY: Float
     ) {
-        if (mode == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS &&
-            !host.isBrightnessPanelVisible()
-        ) {
-            // 用户关掉了亮度面板：手势照常写亮度，但不建面板、不出指示条。
+        if (!isAdjustPanelVisible(mode)) {
+            // 用户关掉了该模式的调节面板：手势照常写音量 / 亮度，但不建面板、不出指示条。
             return
         }
         if (mode == com.slideindex.app.overlay.panels.PanelAdjustMode.BRIGHTNESS) {
@@ -272,12 +280,12 @@ class AdjustPanelOverlayController(
     }
 
     fun drawVisibleIndicator(canvas: Canvas) {
-        if (isBrightnessIndicatorHidden()) return
+        if (isAdjustIndicatorHidden()) return
         renderer.drawVisibleIndicator(canvas)
     }
 
     fun syncAdjustIndicatorAnimation() {
-        if (isBrightnessIndicatorHidden()) {
+        if (isAdjustIndicatorHidden()) {
             // 持续手势会经由 isAdjustMode() 起指示条动画，这条路径与面板无关，必须单独掐掉。
             if (adjustIndicatorAnimator != null ||
                 adjustIndicatorProgress > 0f ||
