@@ -59,4 +59,20 @@ class SettingsSearchIndexTest {
         val blank = items.filter { it.title.isBlank() || it.pageTitle.isBlank() }
         assertTrue("存在空标题的索引项：$blank", blank.isEmpty())
     }
+
+    @Test
+    fun `titles do not leak format placeholders`() {
+        // 索引只存资源 id，运行时 `getString(id)` 不带参数：带 `%1$d` 的资源进索引后，
+        // 结果列表会原样显示占位符。抽取器把带参数的 stringResource 当动态标题，
+        // 这里再兜一层，防止手工 override 或将来改抽取规则时漏网。
+        val leaked = items.filter { PlaceholderRegex.containsMatchIn(it.title) }
+        assertTrue(
+            "索引标题里出现未填充的格式串：${leaked.map { it.title }}",
+            leaked.isEmpty(),
+        )
+    }
+
+    private companion object {
+        val PlaceholderRegex = Regex("""%\d+\$""")
+    }
 }

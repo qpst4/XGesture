@@ -5,8 +5,9 @@
 // 12-02 三个功能提交又各漏一次）。改完设置页后重跑脚本；CI 的 --check 会拦住忘记重跑。
 //
 // 抽取规则见 scripts/settings_search_index_source.py：只取行组件的 `title` 实参，
-// 弹窗 / BottomSheet 里的行自动排除。抽不出来的（section 标题、动态标题）手工补在
-// SettingsSearchRowOverrides.kt。
+// 弹窗 / BottomSheet 里的行自动排除；带参数的 `stringResource(id, args)` 视为动态
+// （索引只存 id，`getString(id)` 会把 `%1$d` 原样显示出来）。抽不出来的（section 标题、
+// 动态标题）手工补在 SettingsSearchRowOverrides.kt。
 package com.slideindex.app.ui.search
 
 import com.slideindex.app.R
@@ -26,8 +27,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.multitouch_avoid_edges_title,
         R.string.multitouch_avoid_edges_width_title,
         R.string.multitouch_add_title,
-        R.string.multitouch_device_auto,
-        R.string.multitouch_entry_label,
     ),
     AppNavKey.FloatBall to listOf(
         R.string.float_ball_enabled,
@@ -69,8 +68,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.FloatBallImageSearchEngine to listOf(
         R.string.image_search_engine_add_share_target,
         R.string.image_search_engine_show_aggregated_entry,
-        R.string.search_group_create_new,
-        R.string.search_engine_import_paste_json,
     ),
     AppNavKey.FloatBallPick to listOf(
         R.string.pick_settings_panel_layout_behavior_title,
@@ -107,11 +104,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.pick_settings_panel_animations,
         R.string.float_ball_pick_panel_enter_animation,
         R.string.float_ball_pick_panel_exit_animation,
-    ),
-    AppNavKey.FloatBallSearchEngine to listOf(
-        R.string.search_engine_import_paste_json,
-        R.string.search_engine_add_title,
-        R.string.search_group_entry_title,
     ),
     AppNavKey.FloatBallStyle to listOf(
         R.string.float_ball_style_pick_image,
@@ -276,9 +268,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.corner_gesture_unified_slots,
         R.string.corner_gesture_empty_slot_behavior,
         R.string.corner_gesture_layer_count,
-        R.string.corner_gesture_layer_slot_count,
         R.string.corner_gesture_inner_zone_action,
-        R.string.corner_gesture_slot_title,
     ),
     AppNavKey.HomeExcludedApps to listOf(
         R.string.excluded_apps_section_add,
@@ -407,7 +397,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.physical_key_media_priority_title,
         R.string.physical_key_long_press_duration_title,
         R.string.physical_key_double_tap_duration_title,
-        R.string.physical_key_screen_off_action,
     ),
     AppNavKey.SearchPanel to listOf(
         R.string.search_panel_settings_section_layout,
@@ -532,9 +521,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.MessageReminderUnlockRules to listOf(
         R.string.message_reminder_unlock_open_delay,
         R.string.message_reminder_unlock_auto_dismiss,
-    ),
-    AppNavKey.MessageStyleSideBubbleCount to listOf(
-        R.string.message_style_side_count_option,
     ),
     AppNavKey.OtpAutoFill to listOf(
         R.string.otp_auto_input_enabled_title,
@@ -783,12 +769,5 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.stash_panel_width_mode_title,
         R.string.stash_panel_height_mode_title,
         R.string.stash_panel_custom_height,
-    ),
-    AppNavKey.WidgetPanel to listOf(
-        R.string.widget_panel_columns_title,
-        R.string.widget_panel_visible_rows_title,
-        R.string.widget_panel_cell_width_title,
-        R.string.widget_panel_margin_top_title,
-        R.string.widget_panel_margin_left_title,
     ),
 )

@@ -33,24 +33,21 @@ import argparse
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAV_DIR = ROOT / "app" / "src" / "main" / "java" / "com" / "slideindex" / "app" / "ui" / "navigation"
-INDEX_FILE = (
-    ROOT
-    / "app"
-    / "src"
-    / "main"
-    / "java"
-    / "com"
-    / "slideindex"
-    / "app"
-    / "ui"
-    / "search"
-    / "SettingsSearchIndex.kt"
-)
+SEARCH_DIR = ROOT / "app" / "src" / "main" / "java" / "com" / "slideindex" / "app" / "ui" / "search"
+INDEX_FILE = SEARCH_DIR / "SettingsSearchIndex.kt"
+GENERATED_FILE = SEARCH_DIR / "SettingsSearchRowsGenerated.kt"
+OVERRIDES_FILE = SEARCH_DIR / "SettingsSearchRowOverrides.kt"
+RES_DIR = ROOT / "app" / "src" / "main" / "res"
 GENERATOR = ROOT / "scripts" / "gen-settings-search-index.py"
+
+# 索引只存资源 id，运行时 `resources.getString(id)` 不带格式化参数。带位置参数的资源
+# （`%1$d` / `%1$s`）进索引后会把占位符原样显示给用户，所以一律不许进。
+PLACEHOLDER_RE = re.compile(r"%\d+\$")
 
 # 不进索引的路由：键 → 为什么。
 # 这些都是流程内页面（选谁 / 选哪个动作 / 编辑草稿 / 结果详情），给它们一条搜索结果没有意义：
@@ -123,6 +120,43 @@ def check_generated() -> int:
     return result.returncode
 
 
+def indexed_string_resources() -> set[str]:
+    """索引里出现过的全部字符串资源（页面标题 + 生成行 + 手工行）。"""
+    names: set[str] = set()
+    for path in (INDEX_FILE, GENERATED_FILE, OVERRIDES_FILE):
+        if path.is_file():
+            names |= set(re.findall(r"R\.string\.(\w+)", path.read_text(encoding="utf-8")))
+    return names
+
+
+def localized_values() -> dict[str, list[tuple[str, str]]]:
+    """资源名 → [(限定目录, 文案)]，只扫 strings*.xml。"""
+    values: dict[str, list[tuple[str, str]]] = {}
+    for folder in sorted(RES_DIR.glob("values*")):
+        for path in folder.glob("strings*.xml"):
+            try:
+                root = ET.parse(path).getroot()
+            except ET.ParseError:
+                continue
+            for node in root.iter("string"):
+                name = node.get("name")
+                if name:
+                    values.setdefault(name, []).append((folder.name, (node.text or "").strip()))
+    return values
+
+
+def check_placeholders() -> list[str]:
+    """索引里不允许出现带位置参数的格式串（会原样显示 `%1$d`）。"""
+    values = localized_values()
+    broken: list[str] = []
+    for name in sorted(indexed_string_resources()):
+        for folder, text in values.get(name, []):
+            if PLACEHOLDER_RE.search(text):
+                broken.append(f"{name}（{folder}：{text}）")
+                break
+    return broken
+
+
 def main() -> int:
     # Windows 控制台默认 GBK：不显式改成 UTF-8 会把中文提示打成乱码。
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -172,6 +206,14 @@ def main() -> int:
         for key in sorted(indexed):
             print(f"  - {key}")
 
+    broken_titles = check_placeholders()
+    if broken_titles:
+        print("格式串污染：以下索引项的文案带位置参数，运行时会把 %1$d 原样显示")
+        for item in broken_titles:
+            print(f"  - {item}")
+        print("  处理：带参数的 stringResource 视为动态标题；需要可搜就新增一条无参文案。")
+        print()
+
     generated_ok = check_generated() == 0
     print()
     print(
@@ -181,7 +223,7 @@ def main() -> int:
     page_level_ok = not (missing or dangling or stale or stale_ignores)
     if not page_level_ok:
         print("页级检查未通过：请在 SettingsSearchIndex.kt 的页面表里增删对应行。")
-    return 0 if (page_level_ok and generated_ok) else 1
+    return 0 if (page_level_ok and generated_ok and not broken_titles) else 1
 
 
 if __name__ == "__main__":

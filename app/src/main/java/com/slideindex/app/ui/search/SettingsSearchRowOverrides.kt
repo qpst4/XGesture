@@ -38,16 +38,8 @@ internal object SettingsSearchRowOverrides {
         AppNavKey.ExtensionMissingPermissions to listOf(
             R.string.missing_permissions_entry_title,
         ),
-        AppNavKey.ExtensionMultiTouchGesture to listOf(
-            R.string.multitouch_device_title,
-            R.string.multitouch_diagnostics_title,
-            R.string.multitouch_finger_count_title,
-        ),
         AppNavKey.FloatBall to listOf(
             R.string.float_ball_pick_settings_title,
-        ),
-        AppNavKey.FloatBallImageSearchEngine to listOf(
-            R.string.search_group_pick_existing,
         ),
         AppNavKey.FloatBallPick to listOf(
             R.string.image_editor_delay_delete_title,
@@ -55,9 +47,6 @@ internal object SettingsSearchRowOverrides {
         AppNavKey.FloatBallPickPanelLayoutBehavior to listOf(
             R.string.float_ball_pick_copy_button_position,
             R.string.float_ball_pick_image_toolbar_position,
-        ),
-        AppNavKey.FloatBallSearchEngine to listOf(
-            R.string.search_engine_settings_preset_catalog,
         ),
         AppNavKey.HomeExcludedApps to listOf(
             R.string.excluded_apps_entry_title,
@@ -89,9 +78,6 @@ internal object SettingsSearchRowOverrides {
         ),
         AppNavKey.OcrModels to listOf(
             R.string.ocr_global_system_prompt,
-        ),
-        AppNavKey.PhysicalKeySettings to listOf(
-            R.string.physical_key_screen_on_action,
         ),
         AppNavKey.RingLauncherSettings to listOf(
             R.string.fv_ring_launcher_link_merge_title,

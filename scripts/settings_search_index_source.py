@@ -186,22 +186,65 @@ def call_name_before(masked: str, pos: int, pairs: dict[int, int] | None = None)
 
 
 def enclosing_calls(masked: str, pairs: dict[int, int], pos: int) -> list[str]:
-    """自内向外收集包住 `pos` 的调用名（`(...)` 取调用名，`{...}` 取它所属的调用名）。"""
+    """自内向外收集包住 `pos` 的调用名。
+
+    必须取"所有包围该位置的括号里最内层的那一个"，不能取"最近的一个括号"：
+    光标前面常有一个已经闭合的兄弟 block（`item { ... }` 之后的下一个 `item`），
+    按"最近"取到它就会提前结束，弹窗里的行因此会被误判成页面行。
+    """
+    opens = [
+        start
+        for start, close in pairs.items()
+        if start < pos < close and masked[start] in "({"
+    ]
+    opens.sort(reverse=True)
     names: list[str] = []
-    cursor = pos
-    for _ in range(64):
-        start = None
-        for candidate in (masked.rfind("(", 0, cursor), masked.rfind("{", 0, cursor), masked.rfind("[", 0, cursor)):
-            if candidate >= 0 and pairs.get(candidate, -1) > cursor:
-                start = candidate
-                break
-        if start is None or start < 0:
-            break
+    for start in opens:
         name = call_name_before(masked, start, pairs)
         if name:
             names.append(name)
-        cursor = start
     return names
+
+
+def _matching_paren(text: str, open_paren: int) -> int | None:
+    pairs = bracket_pairs(text)
+    return pairs.get(open_paren)
+
+
+def _string_resource_of(masked_expr: str, text_expr: str) -> str | None:
+    """从 `title = ...` 的表达式里取 `R.string.x`。
+
+    只接受**无额外实参**的 `stringResource(R.string.x)`：带参数的是格式串，
+    索引里只存资源 id，运行时 `getString(id)` 不带参会把 `%1$d` 原样显示出来。
+    """
+    if "pluralStringResource" in masked_expr:
+        return None
+    call = re.search(r"stringResource\s*\(", masked_expr)
+    if call is None:
+        hit = STRING_RES_IN_EXPR_RE.search(text_expr)
+        return hit.group(1) if hit else None
+    open_paren = call.end() - 1
+    close = _matching_paren(masked_expr, open_paren)
+    if close is None:
+        return None
+    pairs = bracket_pairs(masked_expr)
+    args = [masked_expr[start:end].strip() for start, end in top_level_arg_spans(masked_expr, pairs, open_paren)]
+    if len([a for a in args if a]) > 1:
+        return None
+    hit = STRING_RES_IN_EXPR_RE.search(text_expr[open_paren:close])
+    return hit.group(1) if hit else None
+
+
+def resolve_title(text: str, overlay: str, vals: dict[str, str]) -> str | None:
+    m = re.match(r"\s*(?:\w+\s*=\s*)?", overlay)
+    expr_masked = overlay[m.end():].strip() if m else overlay.strip()
+    expr_text = text[m.end():].strip() if m else text.strip()
+    hit = _string_resource_of(expr_masked, expr_text)
+    if hit:
+        return hit
+    if re.fullmatch(r"\w+", expr_masked):
+        return vals.get(expr_masked)
+    return None
 
 
 def top_level_arg_spans(masked: str, pairs: dict[int, int], open_paren: int) -> list[tuple[int, int]]:
@@ -223,17 +266,6 @@ def top_level_arg_spans(masked: str, pairs: dict[int, int], open_paren: int) -> 
         i += 1
     spans.append((start, close))
     return spans
-
-
-def resolve_title(text: str, overlay: str, vals: dict[str, str]) -> str | None:
-    m = re.match(r"\s*(?:\w+\s*=\s*)?", overlay)
-    expr = overlay[m.end():].strip() if m else overlay.strip()
-    hit = STRING_RES_IN_EXPR_RE.search(expr)
-    if hit:
-        return hit.group(1)
-    if re.fullmatch(r"\w+", expr):
-        return vals.get(expr)
-    return None
 
 
 def index_page_keys() -> list[tuple[str, str]]:
@@ -302,11 +334,15 @@ def screen_sources() -> dict[str, ScreenSource]:
             if path_of_name != path or name in sources or name not in file_functions:
                 continue
             body_start, body_end = file_functions[name]
-            vals = {
-                vm.group(1): STRING_RES_IN_EXPR_RE.search(vm.group(2)).group(1)
-                for vm in VAL_RE.finditer(masked[body_start:body_end])
-                if STRING_RES_IN_EXPR_RE.search(vm.group(2))
-            }
+            masked_body = masked[body_start:body_end]
+            text_body = text[body_start:body_end]
+            vals: dict[str, str] = {}
+            for vm in VAL_RE.finditer(masked_body):
+                # 只收"无额外实参"的别名；`val t = stringResource(R.string.x, n)` 是格式串，
+                # 记进 vals 会让行标题带上 `%1$d`。
+                res = _string_resource_of(vm.group(2), text_body[vm.start(2):vm.end(2)])
+                if res:
+                    vals[vm.group(1)] = res
             sources[name] = ScreenSource(
                 name=name,
                 path=path,
@@ -344,6 +380,8 @@ class PageRows:
     path: Path | None
     rows: list[str] = field(default_factory=list)
     dynamic: list[tuple[int, str]] = field(default_factory=list)
+    # 命中但因为在弹窗 / 抽屉里被排除的标题：给"清理旧索引"用，不进生成结果。
+    dialog_excluded: list[str] = field(default_factory=list)
 
 
 def extract_page_rows(key: str, screen: str | None, sources: dict[str, ScreenSource]) -> PageRows:
@@ -384,6 +422,12 @@ def extract_page_rows(key: str, screen: str | None, sources: dict[str, ScreenSou
                     worklist.append((child_start, child_end, depth + 1))
                 continue
             if in_dialog:
+                for start, end in top_level_arg_spans(src.masked, pairs, open_paren):
+                    if re.match(r"\s*title\s*=", src.masked[start:end]):
+                        title = resolve_title(src.text[start:end], src.masked[start:end], src.vals)
+                        if title and title not in result.dialog_excluded:
+                            result.dialog_excluded.append(title)
+                        break
                 continue
             title = None
             for start, end in top_level_arg_spans(src.masked, pairs, open_paren):
@@ -424,8 +468,9 @@ def render_generated(rows_by_key: list[tuple[str, PageRows]]) -> str:
         "// 12-02 三个功能提交又各漏一次）。改完设置页后重跑脚本；CI 的 --check 会拦住忘记重跑。",
         "//",
         "// 抽取规则见 scripts/settings_search_index_source.py：只取行组件的 `title` 实参，",
-        "// 弹窗 / BottomSheet 里的行自动排除。抽不出来的（section 标题、动态标题）手工补在",
-        "// SettingsSearchRowOverrides.kt。",
+        "// 弹窗 / BottomSheet 里的行自动排除；带参数的 `stringResource(id, args)` 视为动态",
+        "// （索引只存 id，`getString(id)` 会把 `%1$d` 原样显示出来）。抽不出来的（section 标题、",
+        "// 动态标题）手工补在 SettingsSearchRowOverrides.kt。",
         "package com.slideindex.app.ui.search",
         "",
         "import com.slideindex.app.R",
