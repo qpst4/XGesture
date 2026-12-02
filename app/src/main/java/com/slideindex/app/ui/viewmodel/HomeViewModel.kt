@@ -14,6 +14,7 @@ import com.slideindex.app.settings.BottomNavMode
 import com.slideindex.app.settings.BottomNavStyle
 import com.slideindex.app.settings.DarkBackgroundStyle
 import com.slideindex.app.settings.KeyboardTriggerBehavior
+import com.slideindex.app.settings.PageTransitionStyle
 import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.settings.ThemePaletteStyle
@@ -271,6 +272,10 @@ class HomeViewModel @AssistedInject constructor(
 
     fun setSwipeDismissEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setSwipeDismissEnabled(enabled)
+    }
+
+    fun setPageTransitionStyle(style: PageTransitionStyle) = launchSettingsWrite {
+        settingsRepository.setPageTransitionStyle(style)
     }
 
     fun setSettingIconPlateEnabled(enabled: Boolean) = launchSettingsWrite {

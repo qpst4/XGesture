@@ -690,6 +690,10 @@
     <string name="settings_predictive_back_summary">启用预测性返回动画效果</string>
     <string name="settings_swipe_dismiss">横移返回手势</string>
     <string name="settings_swipe_dismiss_summary">在页面任意位置横移即可返回上一页</string>
+    <string name="settings_page_transition">页面转场</string>
+    <string name="settings_page_transition_summary">打开、返回应用内页面时的动画</string>
+    <string name="settings_page_transition_miuix">Miuix 滑动</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">交互与外观</string>
     <string name="interaction_appearance_settings_entry_desc">震动、返回手势、主题与导航栏样式</string>
     <string name="settings_section_navigation_back">导航与返回</string>

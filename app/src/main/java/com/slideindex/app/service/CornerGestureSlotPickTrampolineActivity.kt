@@ -71,6 +71,7 @@ class CornerGestureSlotPickTrampolineActivity : ComponentActivity() {
                     com.slideindex.app.ui.miuix.theme.ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
                             com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                                pageTransitionStyleId = appSettings.pageTransitionStyleId,
                                 wheels = appSettings.launcher.quickWheels,
                                 panels = appSettings.quickLauncherPanels,
                                 shellCommands = appSettings.shellCommands,

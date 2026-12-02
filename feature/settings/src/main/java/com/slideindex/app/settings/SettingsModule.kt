@@ -223,6 +223,7 @@ object SettingsModuleRegistry {
         "activity_shortcuts" to SettingsModule.ACTIVITY_SHORTCUTS,
         "quick_launcher" to SettingsModule.QUICK_LAUNCHER,
         "app_ui_language_tag" to SettingsModule.THEME_UI,
+        "page_transition_style" to SettingsModule.THEME_UI,
         "top_app_bar_blur_style_id" to SettingsModule.THEME_UI,
         "overlay_blur_enabled" to SettingsModule.THEME_UI,
         "app_launch_policy_id" to SettingsModule.FREE_WINDOW,

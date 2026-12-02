@@ -161,7 +161,8 @@ class SettingsModuleRegistryTest {
         //        角轮盘 +3、拖放 +5、悬浮球 +1、小窗 +1、通用 +1、消息 +3、搜索 +1、收纳 +2。
         // 774 = 766 + 9 - 1：搜索面板「固定应用」2 个键（SEARCH）、剪贴板浮窗毛玻璃与位置 5 个键
         //        （CLIPBOARD）、消息气泡毛玻璃 2 个键（MESSAGE）；同时删除 `honeycomb_mode`（QUICK_LAUNCHER）。
-        const val EXPECTED_TOTAL_KEYS = 774
+        // 775 = 774 + 1：交互与外观新增「页面转场」`page_transition_style`（THEME_UI，精确规则）。
+        const val EXPECTED_TOTAL_KEYS = 775
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -183,7 +184,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
-            SettingsModule.THEME_UI to 21,
+            SettingsModule.THEME_UI to 22,
             SettingsModule.GENERAL to 51,
         )
     }

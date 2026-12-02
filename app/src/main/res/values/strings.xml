@@ -2373,6 +2373,10 @@
     <string name="settings_predictive_back_summary">Enable predictive back animation</string>
     <string name="settings_swipe_dismiss">Swipe back gesture</string>
     <string name="settings_swipe_dismiss_summary">Swipe sideways anywhere on the page to go back</string>
+    <string name="settings_page_transition">Page transition</string>
+    <string name="settings_page_transition_summary">Animation for opening and closing in-app pages</string>
+    <string name="settings_page_transition_miuix">Miuix slide</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">Interaction &amp; appearance</string>
     <string name="interaction_appearance_settings_entry_desc">Haptics, back gestures, theme, and navigation bar</string>
     <string name="settings_section_navigation_back">Navigation &amp; back</string>

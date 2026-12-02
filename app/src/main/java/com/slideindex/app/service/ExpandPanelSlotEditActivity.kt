@@ -85,6 +85,7 @@ class ExpandPanelSlotEditActivity : ComponentActivity() {
                     ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
                             ActionConfigNavHost(
+                                pageTransitionStyleId = appSettings.pageTransitionStyleId,
                                 wheels = appSettings.launcher.quickWheels,
                                 panels = appSettings.quickLauncherPanels,
                                 shellCommands = appSettings.shellCommands,

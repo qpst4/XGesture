@@ -2256,6 +2256,10 @@
     <string name="settings_predictive_back_summary">Activar la animación predictiva</string>
     <string name="settings_swipe_dismiss">Retrocede el gesto</string>
     <string name="settings_swipe_dismiss_summary">Cambia hacia cualquier lado de la página para volver</string>
+    <string name="settings_page_transition">Transición de página</string>
+    <string name="settings_page_transition_summary">Animación al abrir y volver de páginas de la app</string>
+    <string name="settings_page_transition_miuix">Deslizamiento Miuix</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">Interacción y apariencia</string>
     <string name="interaction_appearance_settings_entry_desc">Haptics, gestos de espalda, tema ybarra de navegación</string>
     <string name="settings_section_navigation_back">Navegación &amp;amp; vuelta</string>

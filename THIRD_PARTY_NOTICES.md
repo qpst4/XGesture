@@ -134,8 +134,8 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 - **Copyright:** compose-miuix-ui contributors (YuKongA et al.)
 - **License:** [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)
 - **Source:** https://github.com/compose-miuix-ui/miuix
-- **Used in:** 设置页与主界面 Miuix UI（`MiuixTheme`、`Scaffold`、`TopAppBar`、Preference 组件、模糊/Shader、`NavigationRail`、`FloatingNavigationBar`、`WindowDialog` 等）以及 `miuix-nav` 应用内导航；Gradle 依赖 `top.yukonga.miuix.kmp:*`（当前 0.9.4）
-- **Note:** 绝大部分为 Maven 运行时依赖，非源码嵌入；`ui/miuix/bottombar/liquid/Lens.kt` 自 miuix 官方示例 vendoring，保留 Apache-2.0 文件头
+- **Used in:** 设置页与主界面 Miuix UI（`MiuixTheme`、`Scaffold`、`TopAppBar`、Preference 组件、模糊/Shader、`NavigationRail`、`FloatingNavigationBar`、`WindowDialog` 等）以及 `miuix-nav` 应用内导航；Gradle 依赖 `top.yukonga.miuix.kmp:*`（当前 0.9.5-rc02）
+- **Note:** 绝大部分为 Maven 运行时依赖，非源码嵌入；`ui/miuix/bottombar/liquid/Lens.kt` 与 `ui/navigation/CrossActivityTransition.kt`（页面「卡片」转场，仅改包名）自 miuix 官方示例 vendoring，保留 Apache-2.0 文件头
 
 ---
 

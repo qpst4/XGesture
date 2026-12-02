@@ -58,6 +58,8 @@ data class HomeMainSettings(
     val predictiveBackEnabled: Boolean = false,
     val appUiLanguageTag: String = "",
     val swipeDismissEnabled: Boolean = true,
+    /** 应用内页面转场样式，见 [PageTransitionStyle]。 */
+    val pageTransitionStyleId: Int = PageTransitionStyle.MIUIX.id,
     val settingIconPlateEnabled: Boolean = false,
     /** 悬浮窗模糊总开关：关闭后所有浮层窗口/面板降级为实色底。 */
     val overlayBlurEnabled: Boolean = true,
@@ -133,6 +135,7 @@ data class HomeMainSettings(
             predictiveBackEnabled = settings.predictiveBackEnabled,
             appUiLanguageTag = settings.appUiLanguageTag,
             swipeDismissEnabled = settings.swipeDismissEnabled,
+            pageTransitionStyleId = settings.pageTransitionStyleId,
             settingIconPlateEnabled = settings.settingIconPlateEnabled,
             overlayBlurEnabled = settings.overlayBlurEnabled,
             overlayBlurRadiusDp = settings.overlayBlurRadiusDp,

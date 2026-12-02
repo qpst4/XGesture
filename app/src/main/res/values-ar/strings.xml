@@ -666,6 +666,10 @@
     <string name="settings_predictive_back_summary">تفعيل تأثير الرجوع المتحرك التنبؤي</string>
     <string name="settings_swipe_dismiss">إيماءة الرجوع بالتمرير</string>
     <string name="settings_swipe_dismiss_summary">التمرير أفقيًا في أي مكان بالصفحة للعودة للصفحة السابقة</string>
+    <string name="settings_page_transition">انتقال الصفحة</string>
+    <string name="settings_page_transition_summary">حركة فتح صفحات التطبيق والعودة منها</string>
+    <string name="settings_page_transition_miuix">انزلاق Miuix</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">التفاعل والمظهر</string>
     <string name="interaction_appearance_settings_entry_desc">الاهتزاز، إيماءة الرجوع، السمة، ونمط شريط التنقل</string>
     <string name="settings_section_navigation_back">التنقل والعودة</string>

@@ -52,10 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
-import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
-import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import com.slideindex.app.MainActivity
@@ -533,6 +531,7 @@ fun MainNavHost(
                                     deps = deps,
                                     permissionStates = permissionStates,
                                     swipeDismissEnabled = homeMainSettings.swipeDismissEnabled,
+                                    pageTransitionStyleId = homeMainSettings.pageTransitionStyleId,
                                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                                     onBottomBarClearanceChange = { pagerBottomBarClearance = it },
                                     snackbarHost = { SnackbarHost(state = snackbarHostState) },
@@ -566,6 +565,7 @@ fun MainNavHost(
                                     deps = deps,
                                     permissionStates = permissionStates,
                                     swipeDismissEnabled = homeMainSettings.swipeDismissEnabled,
+                                    pageTransitionStyleId = homeMainSettings.pageTransitionStyleId,
                                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                                     rootBottomContentPadding = rootBottomContentPadding,
                                     bottomNavReselectCounts = bottomNavReselectCounts,
@@ -724,6 +724,7 @@ private fun MainTabNavStacks(
     deps: AppDependencies,
     permissionStates: NavPermissionStates,
     swipeDismissEnabled: Boolean,
+    pageTransitionStyleId: Int,
     floatingPointerAreaPreviewEnabledState: MutableState<Boolean>,
     rootBottomContentPadding: Dp,
     bottomNavReselectCounts: Map<MainBottomNavDestination, Int>,
@@ -819,6 +820,7 @@ private fun MainTabNavStacks(
                     deps = deps,
                     permissionStates = permissionStates,
                     swipeDismissEnabled = swipeDismissEnabled,
+                    pageTransitionStyleId = pageTransitionStyleId,
                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                     rootBottomContentPadding = rootBottomContentPadding,
                     bottomNavReselectCount = bottomNavReselectCounts[destination] ?: 0,
@@ -842,6 +844,7 @@ internal fun MainTabNavStackSingle(
     deps: AppDependencies,
     permissionStates: NavPermissionStates,
     swipeDismissEnabled: Boolean,
+    pageTransitionStyleId: Int,
     floatingPointerAreaPreviewEnabledState: MutableState<Boolean>,
     rootBottomContentPadding: Dp,
     bottomNavReselectCount: Int,
@@ -876,6 +879,8 @@ internal fun MainTabNavStackSingle(
         else -> NavSwipeDirection.LeftToRight
     }
     val swipeDismiss = if (swipeDismissEnabled) swipeBackDirection else null
+    // 转场样式随设置切换；四种底栏/侧栏形态共用同一个 NavDisplay，所以只在这里解析一次。
+    val pageTransition = rememberPageTransitionSpec(pageTransitionStyleId)
     val registerEntries = remember(destination, tabNavContext, swipeDismiss) {
         mainTabNavEntryProvider(swipeDismiss, destination, tabNavContext)
     }
@@ -908,9 +913,8 @@ internal fun MainTabNavStackSingle(
                     NavDisplay(
                         backStack = backStack,
                         onBack = { backStack.pop() },
-                        effects = NavDisplayEffects(
-                            cornerClipRadius = rememberNavSystemCornerRadius(),
-                        ),
+                        transition = pageTransition.transition,
+                        effects = pageTransition.effects,
                         content = registerEntries,
                     )
                 }

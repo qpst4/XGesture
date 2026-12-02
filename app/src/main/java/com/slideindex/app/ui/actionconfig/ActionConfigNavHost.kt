@@ -16,10 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.QuickLauncherItemCodec
+import com.slideindex.app.settings.PageTransitionStyle
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
+import com.slideindex.app.ui.navigation.rememberPageTransitionSpec
 import com.slideindex.app.shell.ShellCommand
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -43,6 +45,8 @@ private sealed interface ActionConfigNavRoute : NavKey {
 @Composable
 fun ActionConfigNavHost(
     modifier: Modifier = Modifier,
+    /** 与主窗口一致的页面转场样式；独立 Activity 传入自己的设置快照即可。 */
+    pageTransitionStyleId: Int = PageTransitionStyle.MIUIX.id,
     wheels: List<com.slideindex.app.settings.QuickWheel> = emptyList(),
     panels: List<com.slideindex.app.launcher.QuickLauncherPanel> = emptyList(),
     shellCommands: List<ShellCommand> = emptyList(),
@@ -53,6 +57,7 @@ fun ActionConfigNavHost(
     state.panels = panels
     state.shellCommands = shellCommands
     val backStack = rememberNavBackStack<ActionConfigNavRoute>(ActionConfigNavRoute.Host)
+    val pageTransition = rememberPageTransitionSpec(pageTransitionStyleId)
     val request = state.openRequest
     LaunchedEffect(request) {
         if (request != null) {
@@ -71,6 +76,8 @@ fun ActionConfigNavHost(
                 if (backStack.size > 1) backStack.removeLastOrNull()
             },
             modifier = modifier.fillMaxSize(),
+            transition = pageTransition.transition,
+            effects = pageTransition.effects,
         ) {
             entry<ActionConfigNavRoute.Host> {
                 content()

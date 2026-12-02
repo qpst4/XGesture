@@ -103,6 +103,7 @@ class RingLauncherSlotConfigActivity : ComponentActivity() {
                     ModuleTheme(settings = appSettings) {
                         MiuixPageBackdropHost {
                         com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+                            pageTransitionStyleId = appSettings.pageTransitionStyleId,
                             wheels = appSettings.launcher.quickWheels,
                             panels = appSettings.quickLauncherPanels,
                             shellCommands = appSettings.shellCommands,

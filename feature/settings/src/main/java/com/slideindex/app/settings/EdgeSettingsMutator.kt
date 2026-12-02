@@ -486,6 +486,9 @@ class EdgeSettingsMutator @Inject constructor(
     suspend fun setSwipeDismissEnabled(enabled: Boolean) =
         editor.edit { it[SettingsPreferenceKeys.SWIPE_DISMISS_ENABLED] = enabled }
 
+    suspend fun setPageTransitionStyle(style: PageTransitionStyle) =
+        editor.edit { it[SettingsPreferenceKeys.PAGE_TRANSITION_STYLE] = style.id }
+
     suspend fun setAccessibilityKeepAliveEnabled(enabled: Boolean) =
         editor.edit { it[SettingsPreferenceKeys.ACCESSIBILITY_KEEP_ALIVE] = enabled }
 

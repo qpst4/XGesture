@@ -14,7 +14,7 @@ prefs / DataStore / SQLite / `filesDir` 目录，直接失败。
 
 | 层 | 内容 | 谁负责 |
 |---|---|---|
-| 主设置 | `slide_index_settings` DataStore 的全部键（774 个） | `settings.json` 的 `preferences`，键数快照测试兜底 |
+| 主设置 | `slide_index_settings` DataStore 的全部键（775 个） | `settings.json` 的 `preferences`，键数快照测试兜底 |
 | 独立存储 | 宏、图标、快捷方式、物理按键、链接分发、快捷菜单、页面滚动、放大镜、移动屏幕、亮度面板、快捷轮盘提示等 | `SettingsBackupExternalStore` + `SettingsBackupExternalStores` |
 | 专用分区 / 文件 | 多指手势 JSON、通知过滤偏好、OTP/通知/Shell/搜索历史、云端 OCR 配置、`filesDir` 目录 | `SensitiveBackupSections` + `SettingsBackupPaths` |
 

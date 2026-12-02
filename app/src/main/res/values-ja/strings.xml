@@ -666,6 +666,10 @@
     <string name="settings_predictive_back_summary">予測型戻るアニメーションを有効にします</string>
     <string name="settings_swipe_dismiss">スワイプ戻るジェスチャー</string>
     <string name="settings_swipe_dismiss_summary">ページ上の任意の場所を横にスワイプして戻ります</string>
+    <string name="settings_page_transition">画面遷移</string>
+    <string name="settings_page_transition_summary">アプリ内ページを開く／戻るときのアニメーション</string>
+    <string name="settings_page_transition_miuix">Miuix スライド</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">操作と外観</string>
     <string name="interaction_appearance_settings_entry_desc">触覚、戻るジェスチャー、テーマ、ナビゲーションバー</string>
     <string name="settings_section_navigation_back">ナビゲーションと戻る</string>

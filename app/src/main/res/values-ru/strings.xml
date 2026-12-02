@@ -2306,6 +2306,10 @@
     <string name="settings_predictive_back_summary">Включить анимацию предсказуемого возврата</string>
     <string name="settings_swipe_dismiss">Жест свайпа «Назад»</string>
     <string name="settings_swipe_dismiss_summary">Свайп вбок в любом месте страницы для возврата</string>
+    <string name="settings_page_transition">Переход страницы</string>
+    <string name="settings_page_transition_summary">Анимация открытия и возврата страниц приложения</string>
+    <string name="settings_page_transition_miuix">Слайд Miuix</string>
+    <string name="settings_page_transition_aosp">AOSP</string>
     <string name="interaction_appearance_settings_title">Взаимодействие и внешний вид</string>
     <string name="interaction_appearance_settings_entry_desc">Вибрация, жесты «Назад», тема и панель навигации</string>
     <string name="settings_section_navigation_back">Навигация и «Назад»</string>

@@ -308,6 +308,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.haptic_settings_title,
         R.string.settings_swipe_dismiss,
         R.string.settings_predictive_back,
+        R.string.settings_page_transition,
     ),
     AppNavKey.HomeMain to listOf(
         R.string.gesture_switch,

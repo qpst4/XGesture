@@ -272,6 +272,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             iconPlateMode = com.slideindex.app.settings.IconPlateMode.fromId(settings.iconPlateModeId),
             onOpenHapticSettings = { ctx.navigate(AppNavKey.HomeHapticSettings) },
             onSwipeDismissEnabledChange = viewModel::setSwipeDismissEnabled,
+            onPageTransitionStyleChange = viewModel::setPageTransitionStyle,
             settingIconPlateEnabled = settings.settingIconPlateEnabled,
             onSettingIconPlateEnabledChange = viewModel::setSettingIconPlateEnabled,
             onPredictiveBackEnabledChange = { enabled ->

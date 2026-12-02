@@ -29,6 +29,7 @@ import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.HomeMainSettings
 import com.slideindex.app.settings.KeyboardTriggerBehavior
+import com.slideindex.app.settings.PageTransitionStyle
 import com.slideindex.app.settings.TopAppBarBlurStyle
 import com.slideindex.app.ui.HomeLeadingIcons
 import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
@@ -67,6 +68,7 @@ fun InteractionAppearanceSettingsScreen(
     onOpenHapticSettings: () -> Unit,
     onSwipeDismissEnabledChange: (Boolean) -> Unit,
     onPredictiveBackEnabledChange: (Boolean) -> Unit,
+    onPageTransitionStyleChange: (PageTransitionStyle) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onThemeColorChange: (Int) -> Unit,
     onThemePaletteStyleChange: (com.slideindex.app.settings.ThemePaletteStyle) -> Unit,
@@ -115,6 +117,18 @@ fun InteractionAppearanceSettingsScreen(
     val overlayVisualSectionTitle = stringResource(R.string.settings_section_overlay_visual)
     val overlayMaterialSettingsTitle = stringResource(R.string.overlay_material_settings_title)
     val overlayMaterialSettingsDesc = stringResource(R.string.overlay_material_settings_desc)
+
+    // 转场样式：枚举顺序即下拉顺序，文案按枚举逐个取，避免下标与枚举漂移。
+    val pageTransitionStyles = PageTransitionStyle.entries
+    val pageTransitionLabels = pageTransitionStyles.map { style ->
+        when (style) {
+            PageTransitionStyle.MIUIX ->
+                stringResource(R.string.settings_page_transition_miuix)
+
+            PageTransitionStyle.CARD ->
+                stringResource(R.string.settings_page_transition_aosp)
+        }
+    }
 
 
     val themeAppearanceItems = themeAppearanceSettingsCardItems(
@@ -283,6 +297,23 @@ fun InteractionAppearanceSettingsScreen(
                         },
                     )
                 }
+                add(
+                    settingsCardScopeItem("page-transition") {
+                        MiuixGlassDropdownPreference(
+                            title = stringResource(R.string.settings_page_transition),
+                            summary = stringResource(R.string.settings_page_transition_summary),
+                            items = pageTransitionLabels,
+                            selectedIndex = pageTransitionStyles
+                                .indexOf(
+                                    PageTransitionStyle.fromId(settings.pageTransitionStyleId),
+                                )
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                pageTransitionStyles.getOrNull(index)?.let(onPageTransitionStyleChange)
+                            },
+                        )
+                    },
+                )
             },
         )
 

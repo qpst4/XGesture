@@ -41,6 +41,7 @@ fun NavEntryBuilder.honeycombLauncherNavEntries(ctx: MainNavContext) {
         // 用完整设置快照：minimal 桥不携带 quickWheels，会让「快捷轮盘」永远显示"还没有轮盘"。
         val settings by viewModel.settings.collectAsStateWithLifecycle()
         com.slideindex.app.ui.actionconfig.ActionConfigNavHost(
+            pageTransitionStyleId = settings.pageTransitionStyleId,
             wheels = settings.launcher.quickWheels,
             panels = settings.quickLauncherPanels,
             shellCommands = settings.shellCommands,

@@ -71,6 +71,7 @@ internal fun MainTabPagerHost(
     deps: AppDependencies,
     permissionStates: NavPermissionStates,
     swipeDismissEnabled: Boolean,
+    pageTransitionStyleId: Int,
     floatingPointerAreaPreviewEnabledState: MutableState<Boolean>,
     /**
      * 把底栏实测出的「内容需要让开的高度」回传给宿主，宿主用它算 `rootBottomContentPadding`。
@@ -244,6 +245,7 @@ internal fun MainTabPagerHost(
                     deps = deps,
                     permissionStates = permissionStates,
                     swipeDismissEnabled = swipeDismissEnabled,
+                    pageTransitionStyleId = pageTransitionStyleId,
                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                     rootBottomContentPadding = barClearance,
                     bottomNavReselectCount = bottomNavReselectCounts[destination] ?: 0,
