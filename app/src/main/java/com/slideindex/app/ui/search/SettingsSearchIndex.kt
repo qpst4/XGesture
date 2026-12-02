@@ -458,7 +458,10 @@ internal object SettingsSearchIndex {
             row(R.string.search_engine_grid_rows)
             row(R.string.search_engine_grid_columns)
             row(R.string.search_engine_show_labels)
+            row(R.string.search_panel_pinned_apps_title)
+            row(R.string.search_panel_pinned_apps_pick_entry)
         }
+        page(R.string.search_panel_pinned_apps_pick_title, MainBottomNavDestination.Home, AppNavKey.SearchPanelPinnedApps, parent = AppNavKey.SearchPanelPresentationLayout)
         page(R.string.search_panel_section_shortcuts, MainBottomNavDestination.Home, AppNavKey.SearchPanelShortcutSearch, parent = AppNavKey.SearchPanel) {
             row(R.string.search_panel_shortcut_index_refresh)
             row(R.string.search_panel_settings_index_refresh)

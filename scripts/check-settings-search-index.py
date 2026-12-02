@@ -113,6 +113,7 @@ ROW_LESS_PAGES: dict[str, str] = {
     "QuickLauncher": "快速启动器面板列表",
     "QuickWheelList": "快捷轮盘列表",
     "SearchPanelAppSearch": "应用网格（行是应用名）",
+    "SearchPanelPinnedApps": "固定应用勾选列表（行是应用名）",
     "ShareImageOcrHistory": "长图识别历史列表",
     "ShakeGestureBlacklist": "应用列表",
     "ShakeIndependentAppSettings": "应用列表",

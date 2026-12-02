@@ -266,6 +266,8 @@
     <string name="message_overlay_menu_clear_all">すべてクリア</string>
     <string name="message_style_float_icon">フロートアイコン</string>
     <string name="message_style_side_bubble">サイドバブル</string>
+    <string name="message_style_side_width">バブルの最大幅</string>
+    <string name="message_style_side_width_desc">内容に合わせて自動調整し、この幅を上限にします</string>
     <string name="message_style_edge_card">エッジカード</string>
     <string name="message_style_edge_card_max_lines">表示行数</string>
     <string name="message_style_edge_card_keep_across_lock">ロック画面でも保持</string>
@@ -3804,6 +3806,16 @@
     <string name="search_panel_settings_title">検索パネル</string>
     <string name="search_panel_settings_subtitle">検索パネルのレイアウト、外観、候補を設定</string>
     <string name="search_panel_settings_section_layout">レイアウトと動作</string>
+    <string name="search_panel_pinned_apps_section">固定アプリ</string>
+    <string name="search_panel_pinned_apps_title">固定アプリを表示</string>
+    <string name="search_panel_pinned_apps_switch_desc">検索ボックスが空のとき、エンジンアイコンの代わりにこれらのアプリを検索エンジン欄に表示します。</string>
+    <string name="search_panel_pinned_apps_pick_entry">アプリを選択</string>
+    <string name="search_panel_pinned_apps_summary_count">%1$d 件選択中</string>
+    <string name="search_panel_pinned_apps_summary_empty">未選択</string>
+    <string name="search_panel_pinned_apps_pick_title">固定アプリ</string>
+    <string name="search_panel_pinned_apps_pick_hint">検索ボックスが空のとき、これらのアプリが検索エンジン欄に表示されます。リストの順序が表示順になります。</string>
+    <string name="search_panel_pinned_apps_section_count">アプリ（選択 %1$d / 全 %2$d）</string>
+    <string name="search_panel_pinned_apps_limit">最大 %1$d 個のアプリ</string>
     <string name="search_panel_presentation_layout_entry_desc">検索バーの位置、エンジン領域の外観、背景効果、起動時の動作</string>
     <string name="search_panel_engine_layout_shared_hint">検索パネルとテキスト取得パネルのエンジン領域に同時に適用されます</string>
     <string name="search_panel_settings_section_behavior">パネルの動作</string>
@@ -4051,6 +4063,8 @@
     <string name="clipboard_overlay_enabled_title">コピー後プレビュー浮動</string>
     <string name="clipboard_overlay_enabled_desc">テキストや画像をコピーするとシステム風のプレビューを表示します。端末側にも同じ表示がある場合、二重に出ることがあります。</string>
     <string name="clipboard_overlay_preview_size_title">プレビュー浮動のサイズ</string>
+    <string name="clipboard_overlay_glass_title">すりガラス風</string>
+    <string name="clipboard_overlay_glass_desc">このフローティングウィンドウにオーバーレイパネルの素材を使います（「パネルのすりガラス」の全体設定に従い、非対応時は不透明な下地に戻ります）。</string>
     <string name="clipboard_overlay_open_pick">単語タップ</string>
     <string name="clipboard_overlay_window_name">クリップボードプレビュー</string>
     <string name="clipboard_overlay_text_copied">テキストをコピーしました</string>

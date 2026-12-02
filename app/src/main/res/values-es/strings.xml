@@ -332,6 +332,8 @@
     <string name="message_style_side_font_size_large">Grande</string>
     <string name="message_style_float_icon">Icono de flotación</string>
     <string name="message_style_side_bubble">burbuja lateral</string>
+    <string name="message_style_side_width">Ancho máximo de la burbuja</string>
+    <string name="message_style_side_width_desc">Se ajusta al contenido, con este ancho como máximo</string>
     <string name="message_style_danmaku">Danmaku</string>
     <string name="message_style_float_icon_size">Tamaño</string>
     <string name="message_style_float_icon_opacity">Fluat icono opacidad</string>
@@ -3886,6 +3888,16 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="search_panel_settings_title">Panel de búsqueda</string>
     <string name="search_panel_settings_subtitle">Configurar diseño, apariencia y candidatospanel de búsqueda</string>
     <string name="search_panel_settings_section_layout">Comportamiento</string>
+    <string name="search_panel_pinned_apps_section">Apps fijas</string>
+    <string name="search_panel_pinned_apps_title">Mostrar apps fijas</string>
+    <string name="search_panel_pinned_apps_switch_desc">Con el cuadro de búsqueda vacío, muestra estas apps en la zona de motores en lugar de los iconos de motores.</string>
+    <string name="search_panel_pinned_apps_pick_entry">Elegir apps</string>
+    <string name="search_panel_pinned_apps_summary_count">%1$d seleccionadas</string>
+    <string name="search_panel_pinned_apps_summary_empty">Ninguna seleccionada</string>
+    <string name="search_panel_pinned_apps_pick_title">Apps fijas</string>
+    <string name="search_panel_pinned_apps_pick_hint">Estas apps aparecen en la zona de motores cuando el cuadro de búsqueda está vacío. El orden de la lista es el orden de visualización.</string>
+    <string name="search_panel_pinned_apps_section_count">Apps (seleccionadas %1$d / %2$d)</string>
+    <string name="search_panel_pinned_apps_limit">Hasta %1$d apps</string>
     <string name="search_panel_presentation_layout_entry_desc">Posición de la barra, aspecto del área del motor, efectos de fondo y comportamiento de lanzamiento</string>
     <string name="search_panel_engine_layout_shared_hint">Se aplica al área del motor tanto en elpanel de búsquedacomo en el panel de selección</string>
     <string name="search_panel_settings_section_behavior">Comportamiento del panel</string>
@@ -4159,6 +4171,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="clipboard_overlay_enabled_title">Copia de la vista previa flotante</string>
     <string name="clipboard_overlay_enabled_desc">Mostrar una vista previa de estilo de sistema cuando se copian texto o imágenes. Algunos dispositivos ya muestran esto; permitiendo a ambos apilan dos overlays.</string>
     <string name="clipboard_overlay_preview_size_title">Vista previa tamaño de la flota</string>
+    <string name="clipboard_overlay_glass_title">Cristal esmerilado</string>
+    <string name="clipboard_overlay_glass_desc">Usa el material de las superposiciones para esta ventana flotante (sigue el interruptor global de desenfoque de paneles; vuelve a una superficie sólida si no es compatible).</string>
     <string name="clipboard_overlay_open_pick">Grabación de palabras</string>
     <string name="clipboard_overlay_window_name">Previsualización del tablero</string>
     <string name="clipboard_overlay_text_copied">Texto copiado</string>

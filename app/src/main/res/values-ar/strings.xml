@@ -266,6 +266,8 @@
     <string name="message_overlay_menu_clear_all">مسح الشاشة</string>
     <string name="message_style_float_icon">الكرة العائمة</string>
     <string name="message_style_side_bubble">فقاعة جانبية</string>
+    <string name="message_style_side_width">أقصى عرض للفقاعة</string>
+    <string name="message_style_side_width_desc">يتكيّف مع المحتوى، بحد أقصى هذا العرض</string>
     <string name="message_style_edge_card">بطاقة الحافة</string>
     <string name="message_style_edge_card_max_lines">عدد أسطر المحتوى</string>
     <string name="message_style_edge_card_keep_across_lock">الاحتفاظ عند القفل</string>
@@ -3781,6 +3783,16 @@
     <string name="search_panel_settings_title">لوحة البحث</string>
     <string name="search_panel_settings_subtitle">تكوين تخطيط لوحة البحث العالمية، المظهر، ونتائج البحث المقترحة</string>
     <string name="search_panel_settings_section_layout">العرض والتخطيط</string>
+    <string name="search_panel_pinned_apps_section">التطبيقات المثبّتة</string>
+    <string name="search_panel_pinned_apps_title">إظهار التطبيقات المثبّتة</string>
+    <string name="search_panel_pinned_apps_switch_desc">عندما يكون مربع البحث فارغًا، اعرض هذه التطبيقات في منطقة المحركات بدلًا من أيقونات المحركات.</string>
+    <string name="search_panel_pinned_apps_pick_entry">اختيار التطبيقات</string>
+    <string name="search_panel_pinned_apps_summary_count">تم اختيار %1$d</string>
+    <string name="search_panel_pinned_apps_summary_empty">لم يتم اختيار أي شيء</string>
+    <string name="search_panel_pinned_apps_pick_title">التطبيقات المثبّتة</string>
+    <string name="search_panel_pinned_apps_pick_hint">تظهر هذه التطبيقات في منطقة المحركات عندما يكون مربع البحث فارغًا. ترتيب القائمة هو ترتيب العرض.</string>
+    <string name="search_panel_pinned_apps_section_count">التطبيقات (المحدد %1$d / %2$d)</string>
+    <string name="search_panel_pinned_apps_limit">حتى %1$d تطبيقات</string>
     <string name="search_panel_presentation_layout_entry_desc">موضع الشريط، مظهر منطقة المحركات، الخلفية، وسلوك التشغيل</string>
     <string name="search_panel_engine_layout_shared_hint">ينطبق على منطقة المحركات في لوحة البحث ولوحة التقاط النص معاً</string>
     <string name="search_panel_settings_section_behavior">سلوك اللوحة</string>
@@ -4035,6 +4047,8 @@
     <string name="clipboard_overlay_enabled_title">نافذة معاينة النسخ</string>
     <string name="clipboard_overlay_enabled_desc">عرض معاينة بأسلوب النظام بعد نسخ نص أو صورة. قد يظهر تنبيه مماثل من النظام نفسه فيظهر إشعاران معاً.</string>
     <string name="clipboard_overlay_preview_size_title">حجم نافذة المعاينة</string>
+    <string name="clipboard_overlay_glass_title">الزجاج المصنفر</string>
+    <string name="clipboard_overlay_glass_desc">يستخدم مادة لوحات الطبقات العلوية لهذه النافذة العائمة (يتبع مفتاح ضبابية اللوحات العام؛ ويعود إلى خلفية صلبة عند عدم الدعم).</string>
     <string name="clipboard_overlay_open_pick">اختيار كلمة</string>
     <string name="clipboard_overlay_window_name">معاينة الحافظة</string>
     <string name="clipboard_overlay_text_copied">تم نسخ النص</string>

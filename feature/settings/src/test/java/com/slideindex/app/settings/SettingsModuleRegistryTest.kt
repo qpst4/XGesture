@@ -157,7 +157,9 @@ class SettingsModuleRegistryTest {
         // 747 = 746 + 1：边角轮盘「每圈数量」`corner_gesture_layer_slot_counts`（CORNER_WHEEL）。
         // 766 = 749 + 17（本轮之前已存在的键漂移，按实际模块归属补快照）：
         //        角轮盘 +3、拖放 +5、悬浮球 +1、小窗 +1、通用 +1、消息 +3、搜索 +1、收纳 +2。
-        const val EXPECTED_TOTAL_KEYS = 766
+        // 774 = 766 + 9 - 1：搜索面板「固定应用」2 个键（SEARCH）、剪贴板浮窗毛玻璃与位置 5 个键
+        //        （CLIPBOARD）、消息气泡毛玻璃 2 个键（MESSAGE）；同时删除 `honeycomb_mode`（QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 774
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -166,15 +168,15 @@ class SettingsModuleRegistryTest {
             SettingsModule.FLOAT_BALL to 81,
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 98,
+            SettingsModule.QUICK_LAUNCHER to 97,
             SettingsModule.WIDGET_PANEL to 10,
-            SettingsModule.MESSAGE to 79,
+            SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
-            SettingsModule.CLIPBOARD to 63,
+            SettingsModule.CLIPBOARD to 68,
             SettingsModule.DRAG_DROP to 16,
             SettingsModule.STASH to 7,
-            SettingsModule.SEARCH to 44,
+            SettingsModule.SEARCH to 46,
             SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,

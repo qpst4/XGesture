@@ -318,6 +318,8 @@
     <string name="message_style_side_font_size_large">Крупный</string>
     <string name="message_style_float_icon">Плавающий значок</string>
     <string name="message_style_side_bubble">Боковой пузырь</string>
+    <string name="message_style_side_width">Макс. ширина пузыря</string>
+    <string name="message_style_side_width_desc">По размеру содержимого, но не шире этого значения</string>
     <string name="message_style_danmaku">Бегущая строка</string>
     <string name="message_style_float_icon_size">Размер</string>
     <string name="message_style_float_icon_opacity">Прозрачность плавающего значка</string>
@@ -3993,6 +3995,16 @@
     <string name="search_panel_settings_title">Панель поиска</string>
     <string name="search_panel_settings_subtitle">Настройте расположение, внешний вид и кандидатов панели поиска</string>
     <string name="search_panel_settings_section_layout">Расположение и поведение</string>
+    <string name="search_panel_pinned_apps_section">Закреплённые приложения</string>
+    <string name="search_panel_pinned_apps_title">Показывать закреплённые приложения</string>
+    <string name="search_panel_pinned_apps_switch_desc">Когда поле поиска пустое, показывать эти приложения в блоке поисковых систем вместо значков систем.</string>
+    <string name="search_panel_pinned_apps_pick_entry">Выбрать приложения</string>
+    <string name="search_panel_pinned_apps_summary_count">Выбрано: %1$d</string>
+    <string name="search_panel_pinned_apps_summary_empty">Ничего не выбрано</string>
+    <string name="search_panel_pinned_apps_pick_title">Закреплённые приложения</string>
+    <string name="search_panel_pinned_apps_pick_hint">Эти приложения отображаются в блоке поисковых систем, когда поле поиска пустое. Порядок списка — это порядок отображения.</string>
+    <string name="search_panel_pinned_apps_section_count">Приложения (выбрано %1$d / %2$d)</string>
+    <string name="search_panel_pinned_apps_limit">До %1$d приложений</string>
     <string name="search_panel_presentation_layout_entry_desc">Положение панели, вид области движков, эффекты фона и поведение запуска</string>
     <string name="search_panel_engine_layout_shared_hint">Действует для области движков и в панели поиска, и в панели извлечения текста</string>
     <string name="search_panel_settings_section_behavior">Поведение панели</string>
@@ -4274,6 +4286,8 @@
     <string name="clipboard_overlay_enabled_title">Плавающий предпросмотр копирования</string>
     <string name="clipboard_overlay_enabled_desc">Показывать предпросмотр в системном стиле при копировании текста или изображений. Некоторые устройства уже показывают его; включение обоих параметров создаёт два оверлея.</string>
     <string name="clipboard_overlay_preview_size_title">Размер плавающего предпросмотра</string>
+    <string name="clipboard_overlay_glass_title">Матовое стекло</string>
+    <string name="clipboard_overlay_glass_desc">Использует материал панелей оверлеев для этого плавающего окна (следует общему переключателю размытия панелей; при отсутствии поддержки возвращается к непрозрачной подложке).</string>
     <string name="clipboard_overlay_open_pick">Нажатие на слово</string>
     <string name="clipboard_overlay_window_name">Предпросмотр буфера обмена</string>
     <string name="clipboard_overlay_text_copied">Текст скопирован</string>
