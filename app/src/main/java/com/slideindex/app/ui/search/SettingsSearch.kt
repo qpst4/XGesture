@@ -4,6 +4,7 @@ import android.content.res.Resources
 import com.slideindex.app.R
 import com.slideindex.app.ui.MainBottomNavDestination
 import com.slideindex.app.ui.navigation.AppNavKey
+import com.slideindex.app.ui.navigation.isRootDestination
 import com.slideindex.app.util.PinyinHelper
 
 /**
@@ -32,13 +33,30 @@ internal data class SettingsSearchResults(
 /** 结果上限：再多的命中用户也只会看前几屏，截断能省掉一整个长列表的组合开销。 */
 internal const val SettingsSearchResultLimit = 80
 
-/** 四个 tab 的根页：路径从这里往下算，根页自己的标题不重复进路径。 */
-private val SettingsSearchTabRoots = setOf(
-    AppNavKey.HomeMain,
-    AppNavKey.ShakeGestures,
-    AppNavKey.NotificationHub,
-    AppNavKey.ExtensionHub,
-)
+/**
+ * 从搜索结果进页面时要补进返回栈的链（根在前、目标页最后，**不含 tab 根页**——它由 tab 栈自带）。
+ *
+ * 搜索结果直接 `add(key)` 会让返回落到 tab 根；带上 parent 链后，返回落回父页。链上的
+ * `parent` 只影响返回栈，不影响结果副标题（那条走 [settingsSearchAncestors]）。
+ * 带防环上限：parent 填错也不该让导航卡死。
+ */
+internal fun settingsSearchBackStackChain(
+    page: SettingsSearchPage,
+    byKey: Map<AppNavKey, SettingsSearchPage>,
+): List<AppNavKey> {
+    val chain = ArrayDeque<AppNavKey>()
+    val seen = mutableSetOf<AppNavKey>()
+    var cursor: SettingsSearchPage? = page
+    var depth = 0
+    while (cursor != null && depth++ < 8) {
+        if (!seen.add(cursor.key)) break
+        if (chain.isNotEmpty() && cursor.key.isRootDestination()) break
+        chain.addFirst(cursor.key)
+        if (cursor.key.isRootDestination()) break
+        cursor = cursor.parent?.let(byKey::get)
+    }
+    return chain.toList()
+}
 
 /**
  * 把索引摊平成可搜索项：每页一条「页面」，再加上它登记的每一行。
@@ -102,7 +120,7 @@ internal fun settingsSearchAncestors(
     var cursor = page.parent?.let(byKey::get)
     var depth = 0
     while (cursor != null && depth++ < 8) {
-        if (cursor.key in SettingsSearchTabRoots) break
+        if (cursor.key.isRootDestination()) break
         chain.addFirst(cursor)
         cursor = cursor.parent?.let(byKey::get)
     }

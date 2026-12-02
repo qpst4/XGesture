@@ -39,6 +39,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
 import com.slideindex.app.ui.miuix.MiuixPageBackdropBox
 import com.slideindex.app.ui.miuix.rememberMiuixBlurBackdrop
+import com.slideindex.app.ui.search.SettingsSearchIndex
+import com.slideindex.app.ui.search.settingsSearchBackStackChain
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -218,7 +220,22 @@ fun MainNavHost(
             deferredTabSelection = null
             savedBottomNavTab = tab.name
             // 目标页已在栈里时用回退定位，否则会压出一个重复条目；不在栈里才 push。
-            if (key in stack) stack.navigateBackTo(key) else stack.add(key)
+            if (key in stack) {
+                stack.navigateBackTo(key)
+            } else {
+                // 从搜索进来：把 parent 链补进返回栈，返回才会落在父页而不是 tab 根。
+                val page = SettingsSearchIndex.byKey[key]
+                val chain = page
+                    ?.let { settingsSearchBackStackChain(it, SettingsSearchIndex.byKey) }
+                    ?: listOf(key)
+                val anchor = chain.indexOfLast { it in stack }
+                if (anchor >= 0) {
+                    stack.navigateBackTo(chain[anchor])
+                } else if (tab.toRootNavKey() in stack) {
+                    stack.navigateBackTo(tab.toRootNavKey())
+                }
+                chain.drop(anchor + 1).forEach { keyToPush -> stack.add(keyToPush) }
+            }
         }
     }
 
