@@ -27,10 +27,21 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Search
 
 /** 结果列表顶部留白：状态栏 + 搜索胶囊本身（与 `GlassSearchOverlay` 内部 pill 的排版一致）。 */
 private val SearchBarSpace = GlassSearchOverlayDefaults.BarHeight +
     GlassSearchOverlayDefaults.VerticalPadding * 2
+
+/**
+ * 胶囊从实心切到玻璃的滚动阈值，对齐 miuix 示例 `IconsPage`（`VerticalPadding + 4dp`）。
+ *
+ * 不传这个参数时组件会直接套玻璃材质 + 阴影；传了之后刚打开是实心 `surfaceContainerHigh`，
+ * 结果列表滚过阈值才渐变成玻璃，和示例的节奏一致。
+ */
+private val SearchMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + 4.dp
 
 /**
  * 设置搜索层：全屏 `GlassSearchOverlay` + 结果列表。
@@ -61,6 +72,7 @@ internal fun SettingsSearchOverlay(
     GlassSearchOverlay(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
+        scrollMaterialThreshold = SearchMaterialThreshold,
         label = stringResource(R.string.settings_search_hint),
         scrollOffset = {
             when {
@@ -70,6 +82,8 @@ internal fun SettingsSearchOverlay(
             }
         },
         topInsets = insets.only(WindowInsetsSides.Top),
+        searchIcon = MiuixIcons.Glass.Search,
+        closeIcon = MiuixIcons.Glass.Close,
         horizontalInsetsModifier = Modifier.horizontalCutoutPadding(),
     ) { query ->
         // 段标题/空态文案必须在 composable 上下文里解析：settingsLazySmallTitle 是非

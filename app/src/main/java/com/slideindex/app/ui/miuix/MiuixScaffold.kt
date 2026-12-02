@@ -84,12 +84,16 @@ internal fun MiuixGlassTopBar(
     actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit = {},
     contentUnderBar: Boolean? = null,
+    /** 顶栏前景（标题/图标/动作）的附加转场，如首页搜索态的缩放 + 模糊；不动顶栏背景。 */
+    topBarContentModifier: Modifier = Modifier,
 ) {
     val contentStartInset = LocalMainNavContentStartInset.current
     Box(Modifier.fillMaxWidth()) {
         AdaptiveTopAppBar(
             modifier = Modifier.fillMaxWidth(),
-            contentModifier = Modifier.mainNavStartInset(contentStartInset),
+            contentModifier = Modifier
+                .mainNavStartInset(contentStartInset)
+                .then(topBarContentModifier),
             backdrop = backdrop,
             title = title,
             titleAlpha = LocalMainNavTitleAlpha.current,
@@ -154,6 +158,8 @@ fun MiuixListScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
+    /** 顶栏前景的附加转场（如首页搜索态缩放 + 模糊），透传给 [MiuixGlassTopBar]。 */
+    topBarContentModifier: Modifier = Modifier,
     userScrollEnabled: Boolean = true,
     listState: LazyListState? = null,
     /**
@@ -199,6 +205,7 @@ fun MiuixListScaffold(
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = actions,
                     bottomContent = bottomContent,
+                    topBarContentModifier = topBarContentModifier,
                 )
             },
             floatingActionButton = floatingActionButton,
@@ -356,6 +363,15 @@ fun MiuixHubScaffold(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = 0.dp,
+    /**
+     * 作用在页面 Scaffold（不含 [overlay]）上的 modifier。
+     *
+     * 搜索态整页淡出用：示例把 alpha 贴在 Scaffold 上，浮层作为兄弟节点不受影响，
+     * 这样「页面先退场、搜索层再接管」；贴在 [modifier] 上会把浮层一起淡掉。
+     */
+    scaffoldModifier: Modifier = Modifier,
+    /** 顶栏前景的附加转场（搜索态缩放 + 模糊），见 [MiuixGlassTopBar]。 */
+    topBarContentModifier: Modifier = Modifier,
     /** 顶栏右侧动作（首页放全局搜索入口）；其余 Hub 页面不传即保持空槽。 */
     actions: @Composable RowScope.() -> Unit = {},
     /** 盖在整页之上的浮层（首页的设置搜索层）。 */
@@ -367,9 +383,10 @@ fun MiuixHubScaffold(
     Box(modifier = modifier) {
         MiuixListScaffold(
             title = title,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(scaffoldModifier),
             listState = listState,
             actions = actions,
+            topBarContentModifier = topBarContentModifier,
             bottomContentPadding = 8.dp + bottomContentPadding,
             content = content,
         )

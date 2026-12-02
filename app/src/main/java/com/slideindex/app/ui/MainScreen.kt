@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,8 @@ import com.slideindex.app.ui.settings.components.SettingsCardScopeContent
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
+import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -101,6 +104,9 @@ fun MainScreen(
     val listState = rememberLazyListState()
     // 全局设置搜索：入口在顶栏，结果层盖在整页之上（见 MiuixListScaffold 的 overlay 槽）。
     var settingsSearchExpanded by remember { mutableStateOf(false) }
+    // 搜索态整页淡出：示例把 150ms alpha 退场贴在 Scaffold 上，浮层作为兄弟节点不受影响，
+    // 这样是「页面先退场、搜索层接管」，而不是让搜索层的白色 surface 慢慢把首页盖住。
+    val searchBarAlpha = rememberGlassSearchBarAlpha(settingsSearchExpanded)
     BottomNavReselectScrollEffect(
         reselectCount = bottomNavReselectCount,
         listState = listState,
@@ -190,6 +196,8 @@ fun MainScreen(
         modifier = Modifier.fillMaxSize(),
         listState = listState,
         bottomContentPadding = bottomContentPadding,
+        scaffoldModifier = Modifier.graphicsLayer { alpha = searchBarAlpha.value },
+        topBarContentModifier = Modifier.glassSearchBarTransition(settingsSearchExpanded) { 1f },
         actions = {
             MiuixTopBarIconButton(onClick = { settingsSearchExpanded = true }) {
                 Icon(
