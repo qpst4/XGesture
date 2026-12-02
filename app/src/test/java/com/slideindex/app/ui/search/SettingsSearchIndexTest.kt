@@ -1,6 +1,8 @@
 package com.slideindex.app.ui.search
 
 import android.app.Application
+import com.slideindex.app.ui.MainBottomNavDestination
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +71,35 @@ class SettingsSearchIndexTest {
         assertTrue(
             "索引标题里出现未填充的格式串：${leaked.map { it.title }}",
             leaked.isEmpty(),
+        )
+    }
+
+    /**
+     * 行数快照。
+     *
+     * 为什么需要：生成器默默抽不到行时（组件改名、helper 挪到别的文件、标题变成动态值），
+     * 生成文件里只是少几行，review 看不见。这里把「每个 tab 多少行」钉死，任何增删都必须
+     * 显式改数字——把静默丢失变成显式动作。
+     *
+     * 有意增删行时，先跑生成器，再按实际值更新下面的数字。
+     */
+    @Test
+    fun `row counts stay stable`() {
+        val total = SettingsSearchIndex.pages.sumOf { it.rows.size }
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 621, total)
+
+        val byTab = SettingsSearchIndex.pages
+            .groupingBy { it.tab }
+            .fold(0) { acc, page -> acc + page.rows.size }
+        assertEquals(
+            "各 tab 行数变了：有意的增删请更新这个快照",
+            mapOf(
+                MainBottomNavDestination.Home to 351,
+                MainBottomNavDestination.Shake to 38,
+                MainBottomNavDestination.Notification to 50,
+                MainBottomNavDestination.Extension to 182,
+            ),
+            byTab,
         )
     }
 

@@ -33,6 +33,8 @@ NAV_DIR = APP_SRC / "com" / "slideindex" / "app" / "ui" / "navigation"
 INDEX_FILE = APP_SRC / "com" / "slideindex" / "app" / "ui" / "search" / "SettingsSearchIndex.kt"
 GENERATED_FILE = APP_SRC / "com" / "slideindex" / "app" / "ui" / "search" / "SettingsSearchRowsGenerated.kt"
 OVERRIDES_FILE = APP_SRC / "com" / "slideindex" / "app" / "ui" / "search" / "SettingsSearchRowOverrides.kt"
+# 允许"整页零行"的清单：生成器报出的零行页必须登记在这里，登记了却没零行也算过期。
+ROW_LESS_FILE = ROOT / "scripts" / "settings-search-row-less.txt"
 
 # 行组件的命名约定：凡 `*Row` / `*Preference` / BasicComponent 都先按行候选，再由
 # ROW_COMPONENT_DENY 剔掉布局容器（TabRow / FlowRow 这类不是设置行）。

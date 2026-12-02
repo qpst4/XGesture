@@ -1,0 +1,50 @@
+# 允许「整页一条可搜行都没有」的清单。
+#
+# 为什么需要：把「行」改成从源码生成之后，抽取器抽不到行（跨文件组装、动态标题、
+# 数据驱动列表）不会报错，只会让整页静默搜不到。这张表是那类页面的唯一出口。
+#
+# 规则：
+#   1. 行 = `AppNavKey.X  # 理由`；理由必须是可验证的（列表 / 选择器 / 纯输入 / 跨文件）。
+#   2. 生成器 `--check` 双向校验：出现未登记的零行页 → 失败；登记了却已经有行 → 失败。
+#   3. 新增页面先考虑能不能补行；确实没有行才登记，不要用它盖住抽取器缺陷。
+#
+# 名单里的「跨文件」类缺陷可修：把行内组件挪回页面文件，或让生成器跟进跨文件组装。
+
+ActionCenter                    # 内置动作网格，条目来自动作目录
+ActivityShortcuts               # 快捷方式列表，条目是运行期数据
+ClipboardFloatBlacklist         # 应用黑名单列表
+ClipboardLsposedWhitelist       # 应用白名单列表
+ExtensionDiagnosticLogs         # 日志列表
+ExtensionFreezer                # 冰箱应用网格
+ExtensionFreezerApps            # 应用选择列表
+ExtensionLauncherShortcutMenu   # 桌面长按菜单项列表
+ExtensionPrivacy                # 隐私政策正文，没有设置项
+ExtensionThirdPartyNotices      # 第三方开源许可正文
+FloatBallSearchEngine           # 引擎列表是运行期数据，增删改都在弹窗里
+FloatBallSearchEnginePreviewSort # 排序预览页，无可登记的设置行
+FvCustomGesture                 # 自定义手势数据页
+GlobalIconLibrary               # 图标库网格
+HolographicLauncherApps         # 全息球应用列表
+HomeFreeWindowMode              # 启动模式单选页
+HomeHiddenApps                  # 隐藏应用列表
+HomePreviousAppBlacklist        # 上一应用黑名单列表
+IconThemeSettings               # 图标包列表
+LinkDispatchHistory             # 跳转记录流水
+LinkExtractionRules             # 提取规则卡片列表
+MacroList                       # 宏列表
+MessageReminderAllowedApps      # 应用列表
+MessageReminderDndApps          # 应用列表
+MessageStyleSideBubbleCount     # 单值滑条页，文案带 %1$d，不能直接进索引
+NotificationFilterRules         # 过滤规则列表
+NotificationFilterSettings      # 行在 NotificationSettingsLazyItems.kt（跨文件组装）
+NotificationHub                 # 消息总览，入口卡片随状态变化
+OtpBlockedApps                  # 应用列表
+OtpRecords                      # 验证码记录列表
+QuickLauncher                   # 快速启动器面板列表
+QuickWheelList                  # 快捷轮盘列表
+SearchPanelAppSearch            # 行标题是别名等动态值
+SearchPanelPinnedApps           # 固定应用勾选列表
+ShakeGestureBlacklist           # 应用列表
+ShakeIndependentSensitivity     # 灵敏度滑条页（单值）
+ShakeLockScreenSettings         # 锁屏动作选择页
+ShareImageOcrHistory           # 长图识别历史列表
