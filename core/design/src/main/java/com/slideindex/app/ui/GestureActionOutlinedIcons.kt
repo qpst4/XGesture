@@ -116,6 +116,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.TOGGLE_WIFI -> FilledActionIcons.Wifi
     GestureActionType.TOGGLE_SHAKE_GESTURE -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_FLOAT_BALL -> ThinActionIcons.FloatBall
+    GestureActionType.TOGGLE_MULTI_TOUCH -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_MOBILE_DATA -> FilledActionIcons.MobileData
     GestureActionType.TOGGLE_AIRPLANE -> MaterialSymbolThinIcons.Flight
     GestureActionType.TOGGLE_LOCATION -> MaterialSymbolThinIcons.LocationOn
@@ -254,6 +255,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.TOGGLE_WIFI -> FilledActionIcons.Wifi
     GestureActionType.TOGGLE_SHAKE_GESTURE -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_FLOAT_BALL -> ThinActionIcons.FloatBall
+    GestureActionType.TOGGLE_MULTI_TOUCH -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_MOBILE_DATA -> FilledActionIcons.MobileData
     GestureActionType.TOGGLE_AIRPLANE -> MaterialSymbolThinIcons.Flight
     GestureActionType.TOGGLE_LOCATION -> MaterialSymbolThinIcons.LocationOn

@@ -86,6 +86,9 @@ class GestureActionSearchTest {
         // 开关类动作主要靠英文别名检索，不能被这次改动误伤。
         assertTrue(GestureActionType.TOGGLE_WIFI in hits("wifi"))
         assertTrue(GestureActionType.FORCE_STOP_CURRENT_APP in hits("kill app"))
+        // 「全局触控开关」按名称 / 别名都能搜到。
+        assertTrue(GestureActionType.TOGGLE_MULTI_TOUCH in hits("全局触控"))
+        assertTrue(GestureActionType.TOGGLE_MULTI_TOUCH in hits("multitouch"))
     }
 
     @Test

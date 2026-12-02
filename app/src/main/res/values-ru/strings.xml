@@ -2943,6 +2943,10 @@
     <string name="gesture_action_toggle_float_ball_service_off">Плавающий шарик включён, но главный переключатель жестов от края выключен</string>
     <string name="gesture_action_toggle_float_ball_snoozed">Плавающий шарик включён; оверлеи приостановлены, и он появится в ближайшее время</string>
     <string name="gesture_action_toggle_float_ball_suppressed">Плавающий шарик включён, но правило для текущего экрана его скрывает</string>
+    <string name="gesture_action_toggle_multi_touch">Переключить глобальное касание</string>
+    <string name="gesture_action_toggle_multi_touch_desc">Включить или выключить главный переключатель страницы «Глобальное касание» (мультитач-жесты, требуются root или Shizuku)</string>
+    <string name="gesture_action_toggle_multi_touch_on">Глобальное касание: вкл.</string>
+    <string name="gesture_action_toggle_multi_touch_off">Глобальное касание: выкл.</string>
     <string name="gesture_action_toggle_mobile_data">Переключить мобильные данные</string>
     <string name="gesture_action_toggle_nfc">Переключить NFC</string>
     <string name="gesture_action_toggle_bluetooth">Переключить Bluetooth</string>

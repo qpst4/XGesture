@@ -2869,6 +2869,10 @@
     <string name="gesture_action_toggle_float_ball_service_off">Bola flotanteactivado, pero el interruptor maestro de la secuencia del borde está apagado</string>
     <string name="gesture_action_toggle_float_ball_snoozed">Bola flotanteactivado; se detienen las superposiciones y aparecerá en breve</string>
     <string name="gesture_action_toggle_float_ball_suppressed">Bola flotanteactivado, pero la regla para la pantalla actual lo oculta</string>
+    <string name="gesture_action_toggle_multi_touch">Cambiar toque global</string>
+    <string name="gesture_action_toggle_multi_touch_desc">Activa o desactiva el interruptor principal de «Toque global» (gestos multitáctiles; requiere root o Shizuku)</string>
+    <string name="gesture_action_toggle_multi_touch_on">Toque global: activado</string>
+    <string name="gesture_action_toggle_multi_touch_off">Toque global: desactivado</string>
     <string name="gesture_action_toggle_mobile_data">Activar/desactivar datos móviles</string>
     <string name="gesture_action_screen_record_permission">Necesita “Display over other apps” permiso</string>
     <string name="screen_record_channel_name">Grabación de pantalla</string>

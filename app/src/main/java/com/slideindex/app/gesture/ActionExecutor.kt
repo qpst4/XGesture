@@ -563,6 +563,26 @@ class ActionExecutor(
                 }
                 true
             }
+            // 「全局触控开关」：只翻「全局触控」页的多指手势总开关；coordinator 监听 store 自动起停观察器。
+            is GestureAction.ToggleMultiTouch -> {
+                val deps = com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(context)
+                    ?: return false
+                val store = deps.multiTouchGestureSettingsStore
+                val enabled = store.state.value.enabled
+                val target = action.mode.resolve(enabled)
+                if (enabled != target) store.setEnabled(target)
+                com.slideindex.app.overlay.OverlayToastWindow.show(
+                    context,
+                    context.getString(
+                        if (target) {
+                            R.string.gesture_action_toggle_multi_touch_on
+                        } else {
+                            R.string.gesture_action_toggle_multi_touch_off
+                        }
+                    ),
+                )
+                true
+            }
             // 「悬浮球显示」：只翻悬浮球总开关，边缘手势与触钮不受影响；状态落盘、跨重启保持。
             is GestureAction.ToggleFloatBall -> {
                 when (action.mode) {

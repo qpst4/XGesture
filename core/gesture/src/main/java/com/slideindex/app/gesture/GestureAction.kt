@@ -332,6 +332,9 @@ enum class GestureActionType(val id: Int) {
     LONG_SCREENSHOT(143),
     /** 「移动屏幕」：持续触发下抓一帧整屏截图，画面跟手平移，松手在准星落点模拟点击。 */
     MOVE_SCREEN(144),
+
+    /** 「全局触控开关」：把「全局触控」页的多指手势总开关取反。 */
+    TOGGLE_MULTI_TOUCH(145),
     ;
 
     companion object {
@@ -1312,6 +1315,15 @@ sealed class GestureAction {
         override fun withToggleMode(mode: ToggleMode) = copy(mode = mode)
     }
 
+    /** 「全局触控开关」：默认切换；也可指定打开 / 关闭。 */
+    data class ToggleMultiTouch(
+        override val mode: ToggleMode = ToggleMode.TOGGLE,
+    ) : GestureAction(), ToggleCapable {
+        override val type = GestureActionType.TOGGLE_MULTI_TOUCH
+        override val payload = mode.encoded
+        override fun withToggleMode(mode: ToggleMode) = copy(mode = mode)
+    }
+
     /**
      * 「阅读消息」：打开通知栏里**最新一条**可点开的通知。
      *
@@ -1746,6 +1758,7 @@ sealed class GestureAction {
                 GestureActionType.TOGGLE_WIFI -> ToggleWifi(ToggleMode.decode(payload))
                 GestureActionType.TOGGLE_SHAKE_GESTURE -> ToggleShakeGesture(ToggleMode.decode(payload))
                 GestureActionType.TOGGLE_FLOAT_BALL -> ToggleFloatBall(ToggleMode.decode(payload))
+                GestureActionType.TOGGLE_MULTI_TOUCH -> ToggleMultiTouch(ToggleMode.decode(payload))
                 GestureActionType.TOGGLE_MOBILE_DATA -> ToggleMobileData(ToggleMode.decode(payload))
                 GestureActionType.TOGGLE_NFC -> ToggleNfc(ToggleMode.decode(payload))
                 GestureActionType.TOGGLE_BLUETOOTH -> ToggleBluetooth(ToggleMode.decode(payload))

@@ -303,6 +303,9 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
     GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> listOf("auto brightness", "开关", "toggle")
     GestureActionType.FLASHLIGHT -> listOf("flashlight", "torch", "手电", "开关", "toggle")
     GestureActionType.TOGGLE_SHAKE_GESTURE -> listOf("shake", "晃动", "开关", "toggle")
+    GestureActionType.TOGGLE_MULTI_TOUCH -> listOf(
+        "multitouch", "multi touch", "global touch", "多指", "多指手势", "全局触控", "开关", "toggle",
+    )
     GestureActionType.CYCLE_INPUT_METHOD -> listOf("输入法", "循环切换输入法", "切换输入法", "键盘", "切换键盘", "cycle input method", "cycle keyboard", "ime", "switch ime")
     GestureActionType.MICROPHONE_MENU -> listOf("麦克风", "话筒", "静音麦克风", "开麦", "闭麦", "mic", "microphone", "mute mic")
     GestureActionType.MOVE_SCREEN -> listOf(
@@ -373,6 +376,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.TOGGLE_MUTE -> context.getString(R.string.gesture_action_sound_mode_desc)
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake_desc)
         GestureActionType.TOGGLE_FLOAT_BALL -> context.getString(R.string.gesture_action_toggle_float_ball_desc)
+        GestureActionType.TOGGLE_MULTI_TOUCH -> context.getString(R.string.gesture_action_toggle_multi_touch_desc)
         GestureActionType.MOVE_FLOAT_BALL -> context.getString(R.string.gesture_action_move_float_ball_desc)
         GestureActionType.LOCK_SCREEN_AND_SILENCE_RING -> context.getString(R.string.gesture_action_lock_screen_and_silence_ring_desc)
         GestureActionType.LOCK_SCREEN_AND_MUTE_ALL -> context.getString(R.string.gesture_action_lock_screen_and_mute_all_desc)
@@ -581,6 +585,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.TOGGLE_WIFI -> context.getString(R.string.gesture_action_toggle_wifi)
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake)
         GestureActionType.TOGGLE_FLOAT_BALL -> context.getString(R.string.gesture_action_toggle_float_ball)
+        GestureActionType.TOGGLE_MULTI_TOUCH -> context.getString(R.string.gesture_action_toggle_multi_touch)
         GestureActionType.MOVE_FLOAT_BALL -> context.getString(R.string.gesture_action_move_float_ball)
         GestureActionType.TOGGLE_MOBILE_DATA -> context.getString(R.string.gesture_action_toggle_mobile_data)
         GestureActionType.TOGGLE_AIRPLANE -> context.getString(R.string.gesture_action_toggle_airplane)
@@ -821,6 +826,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.TOGGLE_WIFI -> stringResource(R.string.gesture_action_toggle_wifi)
         GestureActionType.TOGGLE_SHAKE_GESTURE -> stringResource(R.string.gesture_action_toggle_shake)
         GestureActionType.TOGGLE_FLOAT_BALL -> stringResource(R.string.gesture_action_toggle_float_ball)
+        GestureActionType.TOGGLE_MULTI_TOUCH -> stringResource(R.string.gesture_action_toggle_multi_touch)
         GestureActionType.MOVE_FLOAT_BALL -> stringResource(R.string.gesture_action_move_float_ball)
         GestureActionType.TOGGLE_MOBILE_DATA -> stringResource(R.string.gesture_action_toggle_mobile_data)
         GestureActionType.TOGGLE_AIRPLANE -> stringResource(R.string.gesture_action_toggle_airplane)
@@ -1038,6 +1044,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.SHAKE_MENU -> stringResource(R.string.gesture_action_shake_menu_desc)
     GestureActionType.TOGGLE_NFC -> stringResource(R.string.gesture_action_toggle_nfc_desc)
     GestureActionType.TOGGLE_BLUETOOTH -> stringResource(R.string.gesture_action_toggle_bluetooth_desc)
+    GestureActionType.TOGGLE_MULTI_TOUCH -> stringResource(R.string.gesture_action_toggle_multi_touch_desc)
     else -> null
 }
 
@@ -1131,6 +1138,7 @@ fun gestureActionPermissionHintText(
         GestureActionType.TOGGLE_LOCATION,
         GestureActionType.TOGGLE_HOTSPOT,
         GestureActionType.TOGGLE_NFC, GestureActionType.TOGGLE_BLUETOOTH,
+        GestureActionType.TOGGLE_MULTI_TOUCH,
         GestureActionType.EXECUTE_SHELL_COMMAND,
         GestureActionType.FORCE_STOP_CURRENT_APP,
         -> {

@@ -104,6 +104,24 @@ class GestureActionNormalizedTest {
     }
 
     @Test
+    fun toggleMultiTouch_roundTripsThroughId() {
+        // 145 = 「全局触控开关」：id 是持久化 ABI，新动作只能往后追加。
+        assertEquals(GestureActionType.TOGGLE_MULTI_TOUCH, GestureActionType.fromId(145))
+        assertEquals(
+            GestureAction.ToggleMultiTouch(),
+            GestureAction.from(GestureActionType.TOGGLE_MULTI_TOUCH, ""),
+        )
+        assertEquals(
+            GestureAction.ToggleMultiTouch(ToggleMode.OFF),
+            GestureAction.from(GestureActionType.TOGGLE_MULTI_TOUCH, "0"),
+        )
+        assertEquals(
+            GestureAction.ToggleMultiTouch(ToggleMode.ON),
+            GestureAction.from(GestureActionType.TOGGLE_MULTI_TOUCH, "1"),
+        )
+    }
+
+    @Test
     fun ringerModeActions_roundTripThroughIds() {
         // 127~129 = 响铃 / 振动 / 静音独立动作：id 是持久化 ABI，只能往后追加。
         assertEquals(GestureActionType.RINGER_RING, GestureActionType.fromId(127))

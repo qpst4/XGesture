@@ -1730,6 +1730,10 @@
     <string name="gesture_action_toggle_float_ball_service_off">悬浮球已开启，但边缘手势总开关是关的</string>
     <string name="gesture_action_toggle_float_ball_snoozed">悬浮球已开启，悬浮层暂停中，稍后显示</string>
     <string name="gesture_action_toggle_float_ball_suppressed">悬浮球已开启，但当前界面按规则不显示</string>
+    <string name="gesture_action_toggle_multi_touch">全局触控开关</string>
+    <string name="gesture_action_toggle_multi_touch_desc">打开或关闭「全局触控」页的总开关（多指手势，需 root 或 Shizuku）</string>
+    <string name="gesture_action_toggle_multi_touch_on">全局触控当前：开</string>
+    <string name="gesture_action_toggle_multi_touch_off">全局触控当前：关</string>
     <string name="gesture_action_toggle_mobile_data">移动数据</string>
     <string name="gesture_action_toggle_nfc">NFC</string>
     <string name="gesture_action_toggle_bluetooth">蓝牙</string>

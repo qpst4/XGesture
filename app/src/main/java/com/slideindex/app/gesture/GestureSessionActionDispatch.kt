@@ -606,6 +606,7 @@ internal fun GestureSession.handleClassifiedGesture(
         is GestureAction.QuickWheel,
         is GestureAction.ToggleShakeGesture,
         is GestureAction.ToggleFloatBall,
+        is GestureAction.ToggleMultiTouch,
         GestureAction.MoveFloatBall,
         -> {
             sessionCallbacks.hapticConfirmLaunch()

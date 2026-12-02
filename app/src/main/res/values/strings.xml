@@ -3025,6 +3025,10 @@
     <string name="gesture_action_toggle_float_ball_service_off">Float ball enabled, but the edge-gesture master switch is off</string>
     <string name="gesture_action_toggle_float_ball_snoozed">Float ball enabled; overlays are paused and it will appear shortly</string>
     <string name="gesture_action_toggle_float_ball_suppressed">Float ball enabled, but the rule for the current screen hides it</string>
+    <string name="gesture_action_toggle_multi_touch">Global touch switch</string>
+    <string name="gesture_action_toggle_multi_touch_desc">Turn the Global touch master switch on or off (multi-finger gestures; needs root or Shizuku)</string>
+    <string name="gesture_action_toggle_multi_touch_on">Global touch: on</string>
+    <string name="gesture_action_toggle_multi_touch_off">Global touch: off</string>
     <string name="gesture_action_toggle_mobile_data">Mobile data</string>
     <string name="gesture_action_toggle_nfc">NFC</string>
     <string name="gesture_action_toggle_bluetooth">Bluetooth</string>
