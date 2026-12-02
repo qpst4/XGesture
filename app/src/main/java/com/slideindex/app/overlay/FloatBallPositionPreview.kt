@@ -75,5 +75,60 @@ internal object FloatBallPositionPreview {
         FloatBallOverlay.mainHandler.removeCallbacks(FloatBallOverlay.clearPendingPositionYRunnable)
     }
 
+    // —— 水平位置（自由位置 CUSTOM 专用） ——
+
+    fun previewPositionXFraction(fraction: Float) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            FloatBallOverlay.mainHandler.post { previewPositionXFraction(fraction) }
+            return
+        }
+        val state = FloatBallOverlay.settingsState ?: return
+        FloatBallOverlay.setBallForceRevealed(true)
+        // 新的拖动接管，之前那次"待确认"的值作废。
+        cancelPendingPositionX()
+        if (FloatBallOverlay.positionXPreviewRestore == null) {
+            FloatBallOverlay.positionXPreviewRestore = state.value.floatBallCustomCenterXFraction
+        }
+        val coerced = FloatBallLayout.coerceCustomCenterXFraction(fraction)
+        val updated = state.value.let {
+            it.copy(floatBall = it.floatBall.copy(floatBallCustomCenterXFraction = coerced))
+        }
+        state.value = updated
+        FloatBallOverlay.applyAllLayouts(updated)
+    }
+
+    fun endPositionXPreview(restoreIfNeeded: Boolean) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            FloatBallOverlay.mainHandler.post { endPositionXPreview(restoreIfNeeded) }
+            return
+        }
+        val baseline = FloatBallOverlay.positionXPreviewRestore
+        FloatBallOverlay.positionXPreviewRestore = null
+        FloatBallOverlay.setBallForceRevealed(false)
+        val state = FloatBallOverlay.settingsState ?: return
+        if (!restoreIfNeeded || baseline == null) {
+            // 提交：保留当前预览值，等设置回流到同一个值再放手。
+            FloatBallOverlay.pendingPositionXFraction = state.value.floatBallCustomCenterXFraction
+            FloatBallOverlay.mainHandler.removeCallbacks(FloatBallOverlay.clearPendingPositionXRunnable)
+            FloatBallOverlay.mainHandler.postDelayed(
+                FloatBallOverlay.clearPendingPositionXRunnable,
+                PENDING_POSITION_X_TIMEOUT_MS,
+            )
+            return
+        }
+        cancelPendingPositionX()
+        val restored = state.value.let {
+            it.copy(floatBall = it.floatBall.copy(floatBallCustomCenterXFraction = baseline))
+        }
+        state.value = restored
+        FloatBallOverlay.applyAllLayouts(restored)
+    }
+
+    fun cancelPendingPositionX() {
+        FloatBallOverlay.pendingPositionXFraction = null
+        FloatBallOverlay.mainHandler.removeCallbacks(FloatBallOverlay.clearPendingPositionXRunnable)
+    }
+
     private const val PENDING_POSITION_Y_TIMEOUT_MS = 2_000L
+    private const val PENDING_POSITION_X_TIMEOUT_MS = 2_000L
 }

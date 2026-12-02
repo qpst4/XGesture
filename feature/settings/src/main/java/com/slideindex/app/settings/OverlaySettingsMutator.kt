@@ -1065,6 +1065,12 @@ class OverlaySettingsMutator @Inject constructor(
             FloatBallPositionFractions.coerceY(yFraction)
     }
 
+    /** 自由位置（CUSTOM）只改横向：外观页的「水平位置」滑条用。 */
+    suspend fun setFloatBallCustomCenterXFraction(fraction: Float) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_POSITION_X_FRACTION] =
+            FloatBallPositionFractions.coerceCustomCenterX(fraction)
+    }
+
     suspend fun setFloatBallPositionYFraction(yFraction: Float) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_POSITION_Y_FRACTION] =
             FloatBallPositionFractions.coerceY(yFraction)

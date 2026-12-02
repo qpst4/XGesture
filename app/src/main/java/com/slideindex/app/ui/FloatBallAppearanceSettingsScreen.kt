@@ -70,6 +70,7 @@ fun FloatBallAppearanceSettingsScreen(
     onIdleOpacityChange: (Float) -> Unit,
     onIdleDelayChange: (Int) -> Unit,
     onPositionModeChange: (FloatBallPositionMode) -> Unit,
+    onPositionXChange: (Float) -> Unit = {},
     onEdgeInsetChange: (Int) -> Unit = {},
     onPositionYChange: (Float) -> Unit,
     onLineHeightChange: (Float) -> Unit,
@@ -78,6 +79,9 @@ fun FloatBallAppearanceSettingsScreen(
     onOpenStyleSettings: () -> Unit,
     onStripZonePreviewStart: () -> Unit = {},
     onStripZonePreviewStop: () -> Unit = {},
+    onPositionXPreviewStart: () -> Unit = {},
+    onPositionXPreviewChange: (Float) -> Unit = {},
+    onPositionXPreviewStop: (restoreIfNeeded: Boolean) -> Unit = {},
     onPositionYPreviewStart: () -> Unit = {},
     onPositionYPreviewChange: (Float) -> Unit = {},
     onPositionYPreviewStop: (restoreIfNeeded: Boolean) -> Unit = {},
@@ -305,6 +309,30 @@ fun FloatBallAppearanceSettingsScreen(
                                 onLayoutPreviewStop = { onAppearancePreviewCommit() },
                                 onValueChange = { value ->
                                     onEdgeInsetChange(value.roundToInt())
+                                }
+                            )
+                        }
+                    )
+                }
+                if (positionMode == FloatBallPositionMode.CUSTOM) {
+                    add(
+                        settingsCardScopeItem("position-x") {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.float_ball_position_x),
+                                value = settings.floatBallCustomCenterXFraction,
+                                // 与旧版一致：横向 5%–95%，留出球被布局边距夹住的两端。
+                                valueRange = 0.05f..0.95f,
+                                enabled = true,
+                                label = fractionPercentLabel(settings.floatBallCustomCenterXFraction),
+                                formatLabel = ::fractionPercentLabel,
+                                triggersLayoutPreview = true,
+                                onLayoutPreviewStart = onPositionXPreviewStart,
+                                // 松手只是"提交"：写入是异步的，这里还原会看到"先回原位、再跳到新位置"。
+                                onLayoutPreviewStop = { onPositionXPreviewStop(false) },
+                                onLayoutPreviewValueChange = onPositionXPreviewChange,
+                                onValueChange = { fraction ->
+                                    onPositionXPreviewStop(false)
+                                    onPositionXChange(fraction)
                                 }
                             )
                         }

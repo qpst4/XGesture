@@ -475,6 +475,16 @@ class SettingsMutatorsTest {
         assertEquals(0.37f, stored.floatBallCustomCenterXFraction, 0.0001f)
         assertEquals(0.42f, stored.floatBallPositionYFraction, 0.0001f)
     }
+
+    @Test
+    fun floatBallCustomCenterXFraction_updatesOnlyX() = runBlocking {
+        repository.setFloatBallPositionYFraction(0.4f)
+        repository.setFloatBallCustomCenterXFraction(0.25f)
+
+        val stored = awaitSettings { it.floatBallCustomCenterXFraction == 0.25f }
+        assertEquals(0.25f, stored.floatBallCustomCenterXFraction, 0.0001f)
+        assertEquals(0.4f, stored.floatBallPositionYFraction, 0.0001f)
+    }
 }
 
 private val testSettingsLock = Any()

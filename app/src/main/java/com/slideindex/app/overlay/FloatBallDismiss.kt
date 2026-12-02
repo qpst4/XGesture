@@ -70,6 +70,7 @@ internal object FloatBallDismiss {
         FloatBallOverlay.sceneState = null
         FloatBallOverlay.dragActiveSideOverrideState = null
         FloatBallOverlay.cancelPendingPositionY()
+        FloatBallOverlay.cancelPendingPositionX()
         FloatBallOverlay.onPositionPersisted = null
         FloatBallOverlay.onActiveSidePersisted = null
         FloatBallOverlay.screenOffDismissReceiver.unregister()

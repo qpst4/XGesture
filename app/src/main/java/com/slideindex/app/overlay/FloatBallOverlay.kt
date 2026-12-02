@@ -117,6 +117,8 @@ object FloatBallOverlay : PickGuardSession {
     private const val PENDING_POSITION_Y_TIMEOUT_MS = 1_500L
     /** 浮点比较容差：设置落盘经过序列化，不能要求按位相等。 */
     internal const val POSITION_Y_EPSILON = 0.0005f
+    /** X 同 Y：浮点比较容差。 */
+    internal const val POSITION_X_EPSILON = 0.0005f
 
     private var passivePickPreviewAlpha = 1f
     private var passivePickPreviewAnchor: Offset? = null
@@ -183,6 +185,9 @@ object FloatBallOverlay : PickGuardSession {
     internal var appContext: Context? = null
     internal var positionYPreviewRestore: Float? = null
 
+    /** 水平位置预览的还原点（自由位置 CUSTOM 的滑条用，语义同 [positionYPreviewRestore]）。 */
+    internal var positionXPreviewRestore: Float? = null
+
     /**
      * 已提交、但还没被设置回流确认的 Y 预览值。
      *
@@ -193,6 +198,11 @@ object FloatBallOverlay : PickGuardSession {
     internal var pendingPositionYFraction: Float? = null
 
     internal val clearPendingPositionYRunnable = Runnable { pendingPositionYFraction = null }
+
+    /** 已提交、但还没被设置回流确认的 X 预览值（同 [pendingPositionYFraction]）。 */
+    internal var pendingPositionXFraction: Float? = null
+
+    internal val clearPendingPositionXRunnable = Runnable { pendingPositionXFraction = null }
     internal var appearancePreviewRestore: FloatBallAppearancePreview.Snapshot? = null
 
     // —— 闲置隐身 ——
@@ -636,6 +646,16 @@ object FloatBallOverlay : PickGuardSession {
     fun clearPositionYPreviewRestore() = FloatBallPositionPreview.clearPositionYPreviewRestore()
 
     internal fun cancelPendingPositionY() = FloatBallPositionPreview.cancelPendingPositionY()
+
+    // —— 水平位置（自由位置 CUSTOM） ——
+
+    fun previewPositionXFraction(fraction: Float) =
+        FloatBallPositionPreview.previewPositionXFraction(fraction)
+
+    fun endPositionXPreview(restoreIfNeeded: Boolean) =
+        FloatBallPositionPreview.endPositionXPreview(restoreIfNeeded)
+
+    internal fun cancelPendingPositionX() = FloatBallPositionPreview.cancelPendingPositionX()
 
     fun previewAppearance(
         sizeDp: Float? = null,

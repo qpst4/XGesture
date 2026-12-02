@@ -1981,7 +1981,8 @@
     <string name="float_ball_position_both_edges">両端</string>
     <string name="float_ball_position_both_lines">両端ともライン</string>
     <string name="float_ball_position_custom">カスタム位置</string>
-    <string name="float_ball_position_custom_hint">フローティングボールを長押ししてドラッグすると位置を調整できます</string>
+    <string name="float_ball_position_custom_hint">上のスライダーを動かすか、フローティングボールを長押ししてドラッグすると位置を調整できます</string>
+    <string name="float_ball_position_x">水平位置</string>
     <string name="float_ball_free_move_hint">移動モード：フローティングボールを好きな位置までドラッグして離すと、その位置に留まり保存されます</string>
     <string name="float_ball_position_y">縦位置</string>
     <string name="float_ball_visible_fraction">表示量</string>

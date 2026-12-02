@@ -331,6 +331,7 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onIdleOpacityChange = viewModel::setFloatBallIdleOpacity,
             onIdleDelayChange = viewModel::setFloatBallIdleDelayMs,
             onPositionModeChange = viewModel::setFloatBallPositionMode,
+            onPositionXChange = viewModel::setFloatBallCustomCenterXFraction,
             onEdgeInsetChange = viewModel::setFloatBallEdgeInsetDp,
             onPositionYChange = viewModel::setFloatBallPositionYFraction,
             onLineHeightChange = viewModel::setFloatBallLineHeightFraction,
@@ -342,6 +343,9 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onPositionYPreviewStart = { /* preview starts on first drag tick */ },
             onPositionYPreviewChange = { ctx.previewFloatBallPositionY(it) },
             onPositionYPreviewStop = { restore -> ctx.endFloatBallPositionYPreview(restore) },
+            onPositionXPreviewStart = { /* preview starts on first drag tick */ },
+            onPositionXPreviewChange = { ctx.previewFloatBallPositionX(it) },
+            onPositionXPreviewStop = { restore -> ctx.endFloatBallPositionXPreview(restore) },
             onPreviewAppearance = { size, opacity, edgeInset, lineHeight, lineWidthDp, lineOpacity ->
                 ctx.previewFloatBallAppearance(
                     sizeDp = size,

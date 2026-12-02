@@ -285,6 +285,14 @@ class MainNavContext(
         activity.overlayServiceController.clearFloatBallPositionYPreviewRestore()
     }
 
+    fun previewFloatBallPositionX(fraction: Float) {
+        activity.overlayServiceController.previewFloatBallPositionXFraction(fraction)
+    }
+
+    fun endFloatBallPositionXPreview(restoreIfNeeded: Boolean) {
+        activity.overlayServiceController.endFloatBallPositionXPreview(restoreIfNeeded)
+    }
+
     fun previewFloatBallAppearance(
         sizeDp: Float? = null,
         opacity: Float? = null,

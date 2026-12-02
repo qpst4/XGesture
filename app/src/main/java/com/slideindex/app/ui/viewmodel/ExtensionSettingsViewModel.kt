@@ -683,6 +683,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallPositionYFraction(fraction)
     }
 
+    fun setFloatBallCustomCenterXFraction(fraction: Float) = launchSettingsWrite {
+        settingsRepository.setFloatBallCustomCenterXFraction(fraction)
+    }
+
     fun setFloatBallVisibleFraction(fraction: Float) = launchSettingsWrite {
         settingsRepository.setFloatBallVisibleFraction(fraction)
     }

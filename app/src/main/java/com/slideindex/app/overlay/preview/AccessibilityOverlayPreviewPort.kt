@@ -98,6 +98,12 @@ object AccessibilityOverlayPreviewPort : OverlayPreviewPort {
     override fun clearFloatBallPositionYPreviewRestore() =
         SlideIndexAccessibilityService.clearFloatBallPositionYPreviewRestore()
 
+    override fun previewFloatBallPositionXFraction(fraction: Float) =
+        SlideIndexAccessibilityService.previewFloatBallPositionXFraction(fraction)
+
+    override fun endFloatBallPositionXPreview(restoreIfNeeded: Boolean) =
+        SlideIndexAccessibilityService.endFloatBallPositionXPreview(restoreIfNeeded)
+
     override fun previewFloatBallAppearance(
         sizeDp: Float?,
         opacity: Float?,

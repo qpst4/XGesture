@@ -80,6 +80,11 @@ interface OverlayPreviewPort {
 
     fun clearFloatBallPositionYPreviewRestore()
 
+    /** 自由位置（CUSTOM）横向位置预览：与 Y 同一套开始/提交语义。 */
+    fun previewFloatBallPositionXFraction(fraction: Float)
+
+    fun endFloatBallPositionXPreview(restoreIfNeeded: Boolean)
+
     /** 悬浮球外观预览。第三个参数是「距边缘距离（dp）」，负值 = 往屏幕外挪（保留旧参数名以减小改动面）。 */
     fun previewFloatBallAppearance(
         sizeDp: Float? = null,

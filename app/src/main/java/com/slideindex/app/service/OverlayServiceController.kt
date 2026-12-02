@@ -173,6 +173,16 @@ class OverlayServiceController(
             previewPort.clearFloatBallPositionYPreviewRestore()
         }
 
+    fun previewFloatBallPositionXFraction(fraction: Float) =
+        withOverlayPreview("previewFloatBallPositionXFraction") {
+            previewPort.previewFloatBallPositionXFraction(fraction)
+        }
+
+    fun endFloatBallPositionXPreview(restoreIfNeeded: Boolean) =
+        withOverlayPreview("endFloatBallPositionXPreview") {
+            previewPort.endFloatBallPositionXPreview(restoreIfNeeded)
+        }
+
     fun previewFloatBallAppearance(
         sizeDp: Float? = null,
         opacity: Float? = null,

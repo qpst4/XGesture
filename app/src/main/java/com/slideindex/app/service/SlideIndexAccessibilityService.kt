@@ -705,6 +705,16 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             com.slideindex.app.overlay.FloatBallOverlay.clearPositionYPreviewRestore()
         }
 
+        fun previewFloatBallPositionXFraction(fraction: Float) {
+            requireOverlayProcess("previewFloatBallPositionXFraction")
+            com.slideindex.app.overlay.FloatBallOverlay.previewPositionXFraction(fraction)
+        }
+
+        fun endFloatBallPositionXPreview(restoreIfNeeded: Boolean) {
+            requireOverlayProcess("endFloatBallPositionXPreview")
+            com.slideindex.app.overlay.FloatBallOverlay.endPositionXPreview(restoreIfNeeded)
+        }
+
         fun previewFloatBallAppearance(
             sizeDp: Float? = null,
             opacity: Float? = null,

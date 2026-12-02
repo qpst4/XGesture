@@ -791,7 +791,8 @@
     <string name="float_ball_position_both_edges">Ambos bordes</string>
     <string name="float_ball_position_both_lines">Líneas en ambos bordes</string>
     <string name="float_ball_position_custom">Posición personalizada</string>
-    <string name="float_ball_position_custom_hint">Mantén pulsada la bola flotante y arrástrala para ajustar su posición</string>
+    <string name="float_ball_position_custom_hint">Usa el control deslizante de arriba o mantén pulsada la bola flotante y arrástrala para ajustar su posición</string>
+    <string name="float_ball_position_x">Posición horizontal</string>
     <string name="float_ball_free_move_hint">Modo de movimiento: arrastra la bola flotante donde quieras y suéltala; se quedará ahí y la posición se guardará</string>
     <string name="float_ball_position_y">Posición vertical</string>
     <string name="float_ball_visible_fraction">Cantidad visible</string>

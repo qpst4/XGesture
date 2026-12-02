@@ -134,6 +134,27 @@ internal object FloatBallShow {
                         )
                     }
                 }
+                // 横向位置（自由位置滑条）：与 Y 同一套「预览中 / 提交后待回流」保护。
+                FloatBallOverlay.positionXPreviewRestore != null && current != null -> incoming.copy(
+                    floatBall = incoming.floatBall.copy(
+                        floatBallCustomCenterXFraction = current.floatBallCustomCenterXFraction
+                    )
+                )
+                FloatBallOverlay.pendingPositionXFraction != null && current != null -> {
+                    val pending = FloatBallOverlay.pendingPositionXFraction!!
+                    if (kotlin.math.abs(incoming.floatBallCustomCenterXFraction - pending) <=
+                        FloatBallOverlay.POSITION_X_EPSILON
+                    ) {
+                        FloatBallOverlay.cancelPendingPositionX()
+                        incoming
+                    } else {
+                        incoming.copy(
+                            floatBall = incoming.floatBall.copy(
+                                floatBallCustomCenterXFraction = current.floatBallCustomCenterXFraction
+                            )
+                        )
+                    }
+                }
                 FloatBallOverlay.isDraggingNow() &&
                     current != null &&
                     incoming.floatBallActiveSide != current.floatBallActiveSide -> incoming.copy(

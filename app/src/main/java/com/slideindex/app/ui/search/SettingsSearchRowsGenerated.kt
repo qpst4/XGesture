@@ -46,6 +46,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.float_ball_idle_opacity,
         R.string.float_ball_position,
         R.string.float_ball_edge_inset,
+        R.string.float_ball_position_x,
         R.string.float_ball_position_y,
         R.string.float_ball_line_height,
         R.string.float_ball_line_width,
