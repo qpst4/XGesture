@@ -8,6 +8,86 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.88.0] - 2026-12-02
+
+### Added
+- New long screenshot action: starts scrolling and capturing automatically
+- New Move Screen action: freezes the screen and pans it with your finger; the top loupe aims and release performs a tap, double-tap, or long-press at the crosshair, with adjustable move rate, hover menu, and hover delay
+- New Xiaomi mini window action: pins the current app into a MIUI mini window at the top right, top left, or automatically by trigger side (requires Shizuku)
+- New Global touch switch action: turns the Global touch master switch on, off, or toggles it, with an overlay showing the current state (requires root or Shizuku)
+- New Wait action for composite steps, with a 0–10 second delay
+- The composite action library now has a dedicated editor page for adding actions, inserting waits, reordering, deleting steps, and saving
+- Global settings search in the home top bar: searches settings pages and individual settings, with full path subtitles and cross-tab navigation
+- New brightness response setting with Linear (legacy feel) and Gamma (perceptually uniform) options
+- New "Show adjustment panel" switch; when off, sliding to adjust brightness only shows the indicator
+- The stash panel gains a height setting: full screen, compact, or custom height
+- The image editor gains a "gradient background from the image" switch
+- The search panel gains "Show pinned apps": when the query is empty, the engine area shows a pinned-app grid of up to 20 apps
+- The search panel gains "Follow trigger side", aligning the panel to the side that triggered the gesture
+- Corner wheel gains horizontal and vertical offsets; empty slots can show a "+" placeholder, stay transparent, or auto-fill with apps, and all empty slots can be filled at once
+- The drag-drop wheel gains a base style, ring count, text labels, ring center (screen center / follow touch), and vertical offset
+- The copy preview overlay supports long-press dragging, position memory, left/right mirroring, and a glass style
+- Edge cards and side bubbles gain a glass style
+- Side bubbles support a maximum width, size and edge-side segmented controls, content scrolling, and tap-to-expand
+- New "Move bubble" action: long-press a side bubble and drag to reposition, then release to snap and save
+- Message small windows can anchor to the bubble or card position
+- The pick result panel gains a Custom placement with an adjustable bottom inset; when the inset is above zero it becomes a four-corner rounded card
+- Pick result source chips support Pill and Plain styles
+- Cloud translation supports a custom prompt saved per provider, with a generic template to load
+- Multi-finger gestures gain a global "avoid screen edges" switch and an edge width setting
+- The honeycomb panel now uses free placement: neighbors move aside while dragging, and a Tidy button is available
+- Quick launcher slots can now add a quick wheel, while quick wheel slots still cannot nest wheels
+- The quick launcher follows native reading order and paging in RTL languages
+- Backup now covers link dispatch, composite actions, icon theme, shortcut icons and data sources, physical keys, search aliases, action detail settings, auto-update, and quick menu storage; the import preview shows per-source counts and sensitive-data hints
+- Long-pressing and moving the floating ball now leaves it where you release instead of snapping to an edge; the appearance page gains a Custom position mode and a Horizontal position slider
+
+### Changed
+- The default "Panel opacity" for the overlay panel material changes from 30% to 61%
+- The adjustment panel's enter duration changes from 180ms to 240ms
+- The long screenshot toolbar becomes a bottom glass bar with status and controls on two rows, collapsing to one row when idle
+- The long screenshot preview and seam pages use Miuix top bars and confirm dialogs, and gain a top-bar edit entry
+- Action configuration for open link, composite action, macro, shell, key event, and shortcut now uses real pages, restoring normal back and transition behavior
+- Expand panel slot editing moves to a dedicated page and restores the panel on return
+- Quick wheel and quick launcher configuration pages move into in-app navigation
+- Settings dialogs use the adaptive glass dialog and play their full exit animation
+- The side bubble "marquee" setting is renamed "Content scroll", now described as one-line horizontal scrolling and multi-line slow scrolling, and moved before tap-to-expand
+- Honeycomb editing drops the long press; moving past the touch threshold starts a drag, and preview icons are larger
+- The quick wheel's bitmap, built-in vector, and text-icon transparency switches become independent peers
+- Bottom navigation insets and Snackbar placement use measured system values
+- Link dispatch, rule, and extraction rule page titles are included in settings search
+- The default search engines are trimmed to 7 with DuckDuckGo added, along with Bing and DuckDuckGo icons (new installs only)
+- Missing strings are added for English, Japanese, Arabic, Spanish, and Russian
+
+### Fixed
+- Fixed the Xposed input-layer takeover stealing the input filter slot, which broke click-through and delayed pointer injection by about one second
+- Fixed settings search results returning to the wrong page
+- Fixed settings search missing row titles on 44 settings pages and row indexes for link dispatch pages
+- Fixed settings search indexing dialog rows and format strings as searchable text
+- Fixed the right-anchored copy preview overlay being encoded as -0.0, which broke mirroring and glass layering
+- Fixed the copy preview overlay sliding in from the top-left on its first appearance
+- Fixed the copy preview overlay drifting when triggered again after a drag, and allowed dragging it to the edge
+- Fixed side bubble content scrolling being forced to full width
+- Fixed the search panel input behavior failing when opened, and the cursor landing at the end of retained text
+- Fixed search panel candidate cards being cut off by the engine dock's top edge, replaced with a soft edge fade
+- Fixed the quick wheel's grid, hit testing, and drag coordinates disagreeing in RTL languages
+- Fixed the quick launcher's paging direction and hit coordinates disagreeing in RTL languages
+- Fixed the quick wheel's pill group flickering when dragged to Delete, and locked the width during the drag
+- Fixed honeycomb deletions pushing other icons and swapping icon identities, and removed the white backing and the white stroke on action icon plates
+- Fixed honeycomb opening hold-to-slide from entries without a continuous pointer stream, which caused no response, freezes, or drift
+- Fixed physical keys losing JNI to R8 in release builds, and action encode/decode mismatches
+- Fixed composite action rows showing the default name instead of the composite library name
+- Fixed the shake menu's menu picker dialog not appearing
+- Fixed the screen drawing toolbar, option panel, and floating ball becoming transparent after panel blur was turned off, and the alphabet bar turning into a black bar
+- Fixed the long screenshot confirm dialog missing a page backdrop, and the edit page's image scale and bottom spacing
+- Fixed long screenshots failing without a message when the page cannot scroll or capture fails
+- Fixed settings dialogs disappearing before their exit animation, and open-link and composite action dialogs closing early
+- Fixed some settings dialogs falling back to the system dialog style without a page backdrop
+- Fixed the home search layer animation and capsule material not matching the Miuix example
+- Fixed edge triggers capturing gestures outside their configured range
+- Fixed the expand panel not restoring after closing, and not dismissing immediately after a tap
+- Fixed the action add page missing its secondary configuration dialog and misclassifying actions
+- Fixed composite actions failing silently when a referenced library item no longer exists
+
 ## [1.86.0] - 2026-11-28
 
 ### Added
