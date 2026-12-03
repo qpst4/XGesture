@@ -35,6 +35,8 @@ data class AppSettings(
     val taskSwitcherPanelWidthDp: Int = 226,
     /** 任务切换器“X”按钮的结束模式（划掉后台卡片 / 强行停止 / 两者同时）。 */
     val taskSwitcherCloseMode: TaskSwitcherCloseMode = TaskSwitcherCloseMode.DISMISS_RECENTS,
+    /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
+    val previousAppMode: PreviousAppMode = PreviousAppMode.AUTO,
     /**
      * 悬浮球距屏幕边缘的距离（dp）。
      *

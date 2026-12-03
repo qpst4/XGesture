@@ -82,6 +82,12 @@
     <string name="gesture_action_media_previous_desc">切换到上一首</string>
     <string name="gesture_action_media_next_desc">切换到下一首</string>
     <string name="gesture_action_previous_app_desc">切换回上一个应用</string>
+    <string name="previous_app_mode_title">切换方式</string>
+    <string name="previous_app_mode_desc">决定这个动作如何回到上一个应用</string>
+    <string name="previous_app_mode_auto">自动（有 Shizuku/root 时切任务）</string>
+    <string name="previous_app_mode_task">任务级切换（需 Shizuku/root）</string>
+    <string name="previous_app_mode_relaunch">重新打开应用</string>
+    <string name="previous_app_mode_requires_privilege">任务级切换需要 Shizuku 或 root 权限</string>
     <string name="gesture_action_open_notifications_desc">展开系统通知面板</string>
     <string name="gesture_action_open_quick_settings_desc">展开系统快捷设置面板</string>
     <string name="gesture_action_lock_screen_desc">锁定屏幕</string>

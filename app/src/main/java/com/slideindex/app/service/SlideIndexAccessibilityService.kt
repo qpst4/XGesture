@@ -49,6 +49,8 @@ import com.slideindex.app.overlay.history.HistoryHandleCaptureVisibility
 import com.slideindex.app.xposed.bridge.ModuleHookBridgeContract
 import com.slideindex.app.otp.OtpAutoFillController
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.PreviousAppMode
+import com.slideindex.app.util.AccessibilityForegroundResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,6 +106,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
 
     private lateinit var foregroundTracker: SlideIndexAccessibilityForegroundTracker
     private lateinit var watchdog: SlideIndexAccessibilityWatchdog
+
+    /** 「上一个应用程序」的任务级切换器；首次使用时创建，服务解绑 / 销毁时关闭。 */
+    private var previousAppSwitcher: PreviousAppSwitcher? = null
     private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
 
     private var lastImeWindowsChangedWorkAtMs = 0L
@@ -1231,6 +1236,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         Log.w(TAG, "onUnbind: accessibility service unbound by system")
         // 心跳先停：之后如果还有窗口没拆掉，OverlayHostLease 会在租约过期时兜底摘除。
         stopOverlayHostLease()
+        previousAppSwitcher?.shutdown()
+        previousAppSwitcher = null
         // 每一段都独立兜异常：任何一步抛异常都不能让后面的窗口留在 WindowManager 里
         // （残留的全屏直触窗会吞掉整屏触摸，这是最危险的故障形态）。
         runCatching { edgeOverlayHost?.stop() }
@@ -1273,6 +1280,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(configChangeSuppressionRunnable)
         mainHandler.removeCallbacks(configChangeFinalSettleRunnable)
         stopOverlayHostLease()
+        previousAppSwitcher?.shutdown()
+        previousAppSwitcher = null
         runCatching { ClipboardAccess.repository?.stopListening() }
         if (::watchdog.isInitialized) {
             runCatching { watchdog.unregisterScreenLockReceiver() }
@@ -1307,7 +1316,30 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         }.onFailure { Log.w(TAG, "notifyModuleHostState($ready) failed: ${it.message}") }
     }
 
-    internal fun launchPreviousApp(): Boolean = foregroundTracker.launchPreviousApp()
+    /**
+     * 「上一个应用程序」动作入口。
+     *
+     * 有特权且模式不是「重新打开」时走任务级切换（[PreviousAppSwitcher]），行为与 OHO+ 一致；
+     * 否则保持旧实现：按包名两槽位历史重新启动应用。
+     */
+    internal fun launchPreviousApp(): Boolean {
+        val mode = deps.settingsRepository.readSnapshot().previousAppMode
+        if (mode == PreviousAppMode.RELAUNCH) return foregroundTracker.launchPreviousApp()
+        return obtainPreviousAppSwitcher().switch(mode) { foregroundTracker.launchPreviousApp() }
+    }
+
+    private fun obtainPreviousAppSwitcher(): PreviousAppSwitcher =
+        previousAppSwitcher ?: PreviousAppSwitcher(
+            context = this,
+            currentPackage = {
+                AccessibilityForegroundResolver.resolveHostPackage(this)
+                    ?: OverlayService.foregroundPackage
+                    ?: foregroundTracker.currPackageName
+            },
+            excludedPackages = {
+                deps.settingsRepository.readSnapshot().previousAppExcludedPackages
+            },
+        ).also { previousAppSwitcher = it }
 
     internal fun foregroundPackageName(): String? =
         if (::foregroundTracker.isInitialized) foregroundTracker.currPackageName else null

@@ -255,6 +255,8 @@ internal object SettingsSnapshotReader {
                 ?.coerceIn(180, 340) ?: 226,
             taskSwitcherCloseMode = prefs[SettingsPreferenceKeys.TASK_SWITCHER_CLOSE_MODE]
                 ?.let { TaskSwitcherCloseMode.fromId(it) } ?: TaskSwitcherCloseMode.DISMISS_RECENTS,
+            previousAppMode = prefs[SettingsPreferenceKeys.PREVIOUS_APP_MODE]
+                ?.let { PreviousAppMode.fromId(it) } ?: PreviousAppMode.AUTO,
             floatBallEdgeInsetDp = resolveFloatBallEdgeInsetDp(prefs, context),
             hapticEnabled = prefs[SettingsPreferenceKeys.HAPTIC_ENABLED] ?: true,
             hapticStrengthLevel = prefs[SettingsPreferenceKeys.HAPTIC_STRENGTH] ?: HapticStrength.MEDIUM.level,

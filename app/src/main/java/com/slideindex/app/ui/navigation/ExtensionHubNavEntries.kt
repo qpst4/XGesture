@@ -214,6 +214,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onTaskSwitcherWidthChange = viewModel::setTaskSwitcherPanelWidthDp,
                 taskSwitcherCloseMode = settings.taskSwitcherCloseMode,
                 onTaskSwitcherCloseModeChange = viewModel::setTaskSwitcherCloseMode,
+                previousAppMode = settings.previousAppMode,
+                onPreviousAppModeChange = viewModel::setPreviousAppMode,
                 appCarouselSwitcher = settings.appCarouselSwitcher,
                 onAppCarouselSwitcherChange = viewModel::setAppCarouselSwitcherSettings,
                 freeWindowSwapExisting = settings.freeWindowSwapExisting,

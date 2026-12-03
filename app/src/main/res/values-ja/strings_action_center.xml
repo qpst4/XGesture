@@ -82,6 +82,12 @@
     <string name="gesture_action_media_previous_desc">Skip to the previous track.</string>
     <string name="gesture_action_media_next_desc">Skip to the next track.</string>
     <string name="gesture_action_previous_app_desc">Switch back to the previous app.</string>
+    <string name="previous_app_mode_title">切り替え方式</string>
+    <string name="previous_app_mode_desc">このアクションが前のアプリに戻る方法を選択します。</string>
+    <string name="previous_app_mode_auto">自動（Shizuku/root があればタスク切替）</string>
+    <string name="previous_app_mode_task">タスク切替（Shizuku/root が必要）</string>
+    <string name="previous_app_mode_relaunch">アプリを再起動</string>
+    <string name="previous_app_mode_requires_privilege">タスク切替には Shizuku または root 権限が必要です</string>
     <string name="gesture_action_open_notifications_desc">Open the notification shade.</string>
     <string name="gesture_action_open_quick_settings_desc">Open the Quick Settings panel.</string>
     <string name="gesture_action_lock_screen_desc">Lock the screen.</string>

@@ -52,6 +52,7 @@ import com.slideindex.app.gesture.KeyEventPresets
 import com.slideindex.app.pagescroll.PageScrollPrefs
 import com.slideindex.app.pagescroll.PageScrollSettings
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
+import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.InputMethodCatalog
@@ -92,6 +93,8 @@ fun ActionDetailScreen(
     onTaskSwitcherWidthChange: ((Int) -> Unit)? = null,
     taskSwitcherCloseMode: TaskSwitcherCloseMode? = null,
     onTaskSwitcherCloseModeChange: ((TaskSwitcherCloseMode) -> Unit)? = null,
+    previousAppMode: PreviousAppMode? = null,
+    onPreviousAppModeChange: ((PreviousAppMode) -> Unit)? = null,
     appCarouselSwitcher: AppCarouselSwitcherSettings? = null,
     onAppCarouselSwitcherChange: ((AppCarouselSwitcherSettings) -> Unit)? = null,
     freeWindowSwapExisting: Boolean = false,
@@ -542,6 +545,35 @@ fun ActionDetailScreen(
                                             context,
                                             it,
                                         )
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.PREVIOUS_APP -> {
+                        add(
+                            settingsCardScopeItem("previous-app-mode") {
+                                val modes = listOf(
+                                    PreviousAppMode.AUTO,
+                                    PreviousAppMode.TASK,
+                                    PreviousAppMode.RELAUNCH,
+                                )
+                                val options = listOf(
+                                    stringResource(R.string.previous_app_mode_auto),
+                                    stringResource(R.string.previous_app_mode_task),
+                                    stringResource(R.string.previous_app_mode_relaunch),
+                                )
+                                val currentMode = previousAppMode ?: PreviousAppMode.AUTO
+                                SettingDropdownRow(
+                                    title = stringResource(R.string.previous_app_mode_title),
+                                    subtitle = stringResource(R.string.previous_app_mode_desc),
+                                    items = options,
+                                    selectedIndex = modes.indexOf(currentMode).coerceAtLeast(0),
+                                    enabled = onPreviousAppModeChange != null,
+                                    onSelectedIndexChange = { index ->
+                                        modes.getOrNull(index)?.let {
+                                            onPreviousAppModeChange?.invoke(it)
+                                        }
                                     },
                                 )
                             },

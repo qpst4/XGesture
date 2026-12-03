@@ -22,6 +22,7 @@ import com.slideindex.app.settings.AndroidBackColorSource
 import com.slideindex.app.settings.CornerSlotSubMenuConfig
 import com.slideindex.app.settings.FreeWindowLayoutFractions
 import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
 import kotlinx.coroutines.flow.first
 import com.slideindex.app.settings.KeyboardTriggerBehavior
@@ -137,6 +138,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
 
     fun setTaskSwitcherCloseMode(mode: TaskSwitcherCloseMode) = launchSettingsWrite {
         settingsRepository.setTaskSwitcherCloseMode(mode)
+    }
+
+    fun setPreviousAppMode(mode: PreviousAppMode) = launchSettingsWrite {
+        settingsRepository.setPreviousAppMode(mode)
     }
 
     fun setHideEmptyIndexLetters(enabled: Boolean) = launchSettingsWrite {

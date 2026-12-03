@@ -462,6 +462,11 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.TASK_SWITCHER_CLOSE_MODE] = mode.id
     }
 
+    /** 「上一个应用程序」动作的切换方式（任务级切换 / 重新打开）。 */
+    suspend fun setPreviousAppMode(mode: PreviousAppMode) = editor.edit {
+        it[SettingsPreferenceKeys.PREVIOUS_APP_MODE] = mode.id
+    }
+
     /** 触钮长按判定时长（毫秒）。 */
     suspend fun setEdgeLongPressMs(value: Int) = editor.edit {
         it[SettingsPreferenceKeys.EDGE_LONG_PRESS_MS] = value.coerceIn(200, 1200)

@@ -82,6 +82,12 @@
     <string name="gesture_action_media_previous_desc">Skip to the previous track.</string>
     <string name="gesture_action_media_next_desc">Skip to the next track.</string>
     <string name="gesture_action_previous_app_desc">Switch back to the previous app.</string>
+    <string name="previous_app_mode_title">طريقة التبديل</string>
+    <string name="previous_app_mode_desc">كيف يعود هذا الإجراء إلى التطبيق السابق.</string>
+    <string name="previous_app_mode_auto">تلقائي (تبديل المهام عند التوفر)</string>
+    <string name="previous_app_mode_task">تبديل المهام (يتطلب Shizuku أو root)</string>
+    <string name="previous_app_mode_relaunch">إعادة فتح التطبيق</string>
+    <string name="previous_app_mode_requires_privilege">يتطلب تبديل المهام صلاحية Shizuku أو root</string>
     <string name="gesture_action_open_notifications_desc">Open the notification shade.</string>
     <string name="gesture_action_open_quick_settings_desc">Open the Quick Settings panel.</string>
     <string name="gesture_action_lock_screen_desc">Lock the screen.</string>

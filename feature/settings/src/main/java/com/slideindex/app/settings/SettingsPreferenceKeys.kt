@@ -92,6 +92,8 @@ internal object SettingsPreferenceKeys {
     val PANEL_OPACITY = floatPreferencesKey("panel_opacity")
     val TASK_SWITCHER_PANEL_WIDTH_DP = intPreferencesKey("task_switcher_panel_width_dp")
     val TASK_SWITCHER_CLOSE_MODE = intPreferencesKey("task_switcher_close_mode")
+    /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
+    val PREVIOUS_APP_MODE = intPreferencesKey("previous_app_mode")
     val FLOAT_BALL_EDGE_INSET_DP = intPreferencesKey("float_ball_edge_inset_dp")
     val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
     val HAPTIC_STRENGTH = intPreferencesKey("haptic_strength_level")
