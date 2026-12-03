@@ -15,7 +15,11 @@ internal fun Flow<AppSettings>.distinctOverlaySettings(): Flow<AppSettings> =
             gestureSettings = GestureSettings.from(it),
             overlaySettings = OverlaySettings.from(it),
             globalIconShape = it.globalIconShape,
-            overlayBlur = it.overlayBlur
+            overlayBlur = it.overlayBlur,
+            // 全局长按强行拖拽的触摸流由 Shizuku 常驻，不跟浮层窗口一起重建。
+            // 它的启用条件不在 Gesture/Overlay 切片里，必须单独进 key：
+            // 否则改开关会被 distinctUntilChangedBy 吞掉，触摸流永远不会被拉起。
+            globalPressDragEnabled = it.dragDropFlowEnabled && it.dragDropFlowGlobalPressEnabled,
         )
     }
 
@@ -23,5 +27,6 @@ private data class OverlaySettingsFlowKey(
     val gestureSettings: GestureSettings,
     val overlaySettings: OverlaySettings,
     val globalIconShape: FvIconShape,
-    val overlayBlur: OverlayBlurSettings
+    val overlayBlur: OverlayBlurSettings,
+    val globalPressDragEnabled: Boolean,
 )

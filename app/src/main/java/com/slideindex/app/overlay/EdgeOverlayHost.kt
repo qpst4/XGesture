@@ -257,7 +257,12 @@ class EdgeOverlayHost(
         if (previewActive) {
             overlayManager?.setPreviewMode(true, previewContent, previewFocus)
         }
-        globalPressDragSource?.onSettingsChanged()
+        // 拖拽开关不在 Gesture/Overlay 切片里（见 OverlaySettingsFlow），这里必须用
+        // 同一帧快照显式传入；让它回读 readSnapshot() 会撞上仓库缓存尚未刷新的窗口。
+        globalPressDragSource?.onSettingsChanged(
+            enabled = effectiveSettings.dragDropFlowEnabled &&
+                effectiveSettings.dragDropFlowGlobalPressEnabled,
+        )
     }
 
     /** 一次性资源：设置/应用订阅与失联租约。窗口宿主拆掉后这些订阅仍需存活，用于触发重建。 */
@@ -805,6 +810,15 @@ class EdgeOverlayHost(
 
     fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent) {
         globalPressDragSource?.onWindowEvent(event)
+    }
+
+    /**
+     * 屏幕/锁屏状态变化：Shizuku 触摸流是被动 evdev 流，不会随无障碍事件自动恢复。
+     * 由 [com.slideindex.app.service.SlideIndexAccessibilityWatchdog] 的屏幕广播显式转达，
+     * 否则锁屏后再解锁，源会一直停着（只有重建宿主才能恢复）。
+     */
+    fun onScreenChanged() {
+        globalPressDragSource?.onScreenChanged()
     }
 
     private companion object {

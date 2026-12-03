@@ -54,6 +54,28 @@ class OverlaySettingsFlowTest {
     }
 
     @Test
+    fun globalPressToggle_emitsSoTheDragSourceCanHotApply() = runBlocking {
+        val before = settings()
+        val enabled = before.copy(
+            dragDropFlow = before.dragDropFlow.copy(
+                dragDropFlowEnabled = true,
+                dragDropFlowGlobalPressEnabled = true,
+            ),
+        )
+        assertEquals(listOf(before, enabled), flowOf(before, enabled).distinctOverlaySettings().toList())
+    }
+
+    @Test
+    fun dragFlowNonEnableChanges_doNotReapplyOverlays() = runBlocking {
+        val before = settings()
+        // 超时/震动/即时/early-text 都是运行时按快照实时读取，不需要为它们重挂整个浮层宿主。
+        val timeoutChanged = before.copy(
+            dragDropFlow = before.dragDropFlow.copy(dragDropFlowGlobalPressTimeoutMs = 1000),
+        )
+        assertEquals(listOf(before), flowOf(before, timeoutChanged).distinctOverlaySettings().toList())
+    }
+
+    @Test
     fun nextRelevantChange_carriesLatestOtherSettingsAsWell() = runBlocking {
         val before = settings()
         val unrelated = before.copy(onboardingCompleted = !before.onboardingCompleted)

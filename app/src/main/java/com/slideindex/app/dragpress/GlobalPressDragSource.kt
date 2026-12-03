@@ -66,6 +66,7 @@ class GlobalPressDragSource(
     private var preparation: Job? = null
     private var preparationTimeout: Job? = null
     private var windowCheck: Job? = null
+    private var screenStartRetry: Runnable? = null
     private var interruptionAllowed: AtomicBoolean? = null
     private var sourcePackage: String? = null
     private var earlyText: String? = null
@@ -116,9 +117,15 @@ class GlobalPressDragSource(
         }
     }
 
-    fun onSettingsChanged() {
+    /**
+     * 开关变化时重新启停触摸流。
+     *
+     * [enabled] 由调用方用同一帧设置快照算好传入：`readSnapshot()` 由另一个协程异步刷新，
+     * 在这里回读可能还是上一帧（开关刚打开时会被读成关闭，输入流就再也起不来）。
+     */
+    fun onSettingsChanged(enabled: Boolean? = null) {
         cancel("settings_changed")
-        if (isEnabled() && screenReady()) {
+        if ((enabled ?: isEnabled()) && screenReady()) {
             input.start()
         } else {
             input.stop()
@@ -401,16 +408,47 @@ class GlobalPressDragSource(
         systemDrag = false
     }
 
+    /**
+     * 屏幕/锁屏状态变化：熄屏停流，解锁补启。
+     *
+     * ACTION_USER_PRESENT 到达时 KeyguardManager 可能还报 locked（真机上见过），
+     * 所以 [startInputWhenReady] 会补查几次；否则一旦误判就再没有触发点，只能重建宿主。
+     */
     fun onScreenChanged() {
         cancel("screen_changed")
-        if (isEnabled() && screenReady()) {
-            input.start()
-        } else {
+        screenStartRetry?.let(main::removeCallbacks)
+        screenStartRetry = null
+        if (!isEnabled()) {
             input.stop()
+            return
         }
+        startInputWhenReady(SCREEN_START_RETRY_COUNT)
+    }
+
+    private fun startInputWhenReady(retriesLeft: Int) {
+        if (!isEnabled()) {
+            input.stop()
+            return
+        }
+        if (screenReady()) {
+            input.start()
+            return
+        }
+        if (retriesLeft <= 0) {
+            input.stop()
+            return
+        }
+        val retry = Runnable { startInputWhenReady(retriesLeft - 1) }
+        screenStartRetry = retry
+        main.postDelayed(retry, SCREEN_START_RETRY_DELAY_MS)
     }
 
     fun cancel(reason: String = "lifecycle") {
+        // 失败原因以前完全静默，现场只能靠进程/窗口反推；只记"确实有东西被取消"的路径，
+        // 避免每次 ACTION_DOWN 的 next_down 刷屏。
+        if (reason != "next_down" && (active || shown || preparing)) {
+            Log.d("GlobalPressDragSource", "cancel: $reason")
+        }
         generation++
         interruptionAllowed?.set(false)
         interruptionAllowed = null
@@ -438,8 +476,16 @@ class GlobalPressDragSource(
 
     fun close() {
         cancel("source_closed")
+        screenStartRetry?.let(main::removeCallbacks)
+        screenStartRetry = null
         preview.clear()
         input.stop()
         blocker.close()
+    }
+
+    private companion object {
+        /** 解锁后 KeyguardManager 可能滞后，最多补查两次（每次 500ms）。 */
+        const val SCREEN_START_RETRY_COUNT = 2
+        const val SCREEN_START_RETRY_DELAY_MS = 500L
     }
 }

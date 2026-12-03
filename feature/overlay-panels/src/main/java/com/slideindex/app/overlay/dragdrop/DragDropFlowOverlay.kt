@@ -196,7 +196,12 @@ class DragDropFlowController(
             onFailed("content_unavailable")
             return false
         }
-        ensureAnchorAttached()
+        // 锚点窗体是流转栏的宿主；建不出来时不能继续走 onReady/blocker，
+        // 否则会挂起全屏挡层但没有可见面板（表现为"屏幕突然点不动"）。
+        if (!ensureAnchorAttached()) {
+            onFailed("anchor_unavailable")
+            return false
+        }
         val desc = clip.description ?: return false
         val hasImage = desc.hasMimeType("image/*")
         val hasAudio = desc.hasMimeType("audio/*") || desc.hasMimeType("audio/mp4")

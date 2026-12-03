@@ -38,10 +38,13 @@ internal class SlideIndexAccessibilityWatchdog(
                     runCatching { overlayHost()?.forceRecoverInteractionState() }
                     // 触钮 + 悬浮球/边角轮盘一并按锁屏抑制策略刷新，避免解锁后只恢复触钮。
                     overlayHost()?.refreshOverlaySuppression()
+                    // 全局长按强行拖拽走的是 Shizuku 常驻触摸流，不随无障碍会话启停，单独转达。
+                    overlayHost()?.onScreenChanged()
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     syncLockScreenState()
                     overlayHost()?.refreshOverlaySuppression()
+                    overlayHost()?.onScreenChanged()
                 }
                 Intent.ACTION_USER_PRESENT -> {
                     TriggerEnvironmentState.lockScreenActive = false
@@ -51,6 +54,8 @@ internal class SlideIndexAccessibilityWatchdog(
                     // 贴边卡同理：锁屏时按设置挂起，解锁补显。
                     com.slideindex.app.overlay.EdgeCardOverlayWindow.replayAfterUnlock(service)
                     overlayHost()?.refreshOverlaySuppression()
+                    // KeyguardManager 可能还滞后几百毫秒，源自己会补查两次。
+                    overlayHost()?.onScreenChanged()
                 }
             }
         }
