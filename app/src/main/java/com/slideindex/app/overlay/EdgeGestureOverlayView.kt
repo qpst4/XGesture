@@ -532,6 +532,9 @@ class EdgeGestureOverlayView(
         edgeCaptureTouchActive = false
         adjustPanelController.forceRecover()
         gestureSession.forceReset(notifySessionEnd = false)
+        // 异常终止（UP/CANCEL 丢失 / 旧流被输入层判定作废）：持续触发的独立浮层没有自己的
+        // 收尾路径，硬复位时必须一起收掉，否则它的全屏窗口会继续吃掉整屏触摸。
+        sessionCoordinator.onSessionAborted()
         interactionWatchdog.cancel()
         notifyPresentationTouchRequirementChanged()
         layoutCoordinator.syncZoneLayout()

@@ -216,6 +216,21 @@ internal class EdgeGestureSessionCoordinator(
         notifyAccessibilityStructure()
     }
 
+    /**
+     * 会话被**异常终止**时的收尾（UP/CANCEL 丢失、输入层接管判定旧流作废、看门狗超时）。
+     *
+     * 与 [onSessionEnd] 刻意分开：不碰 leave-open 面板，只收掉「完全靠外部事件流驱动」的
+     * 独立浮层。这类浮层的窗口是全屏可触摸的，事件流一断就再没有任何东西能关掉它 ——
+     * 真机表现就是「整屏点不动，只能再按一次触钮」。
+     *
+     * 目前只接快捷轮盘：它的 `onGestureSessionEnd()` 自己判断 externalTracking，不会误关
+     * 用户正在点的普通轮盘。其余同类浮层（圆环 / 蜂巢 / 指尖环 / 轮播）的收尾入口不区分
+     * externalTracking，直接接到硬复位路径会把正常交互的面板一起关掉，等单独确认后再接。
+     */
+    fun onSessionAborted() {
+        com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow.onGestureSessionEnd()
+    }
+
     override fun onLeaveOpenFingerTrackingFinished() {
         EdgeDiag.log("leaveOpen", "onLeaveOpenFingerTrackingFinished → 重算触摸/窗口需求")
         notifyPresentationTouchRequirementChanged()

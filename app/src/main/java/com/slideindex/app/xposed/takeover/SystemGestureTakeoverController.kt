@@ -136,11 +136,19 @@ internal class SystemGestureTakeoverController(
     if (!bridgeAvailable) return false
 
     val rects = resolveRects(snapshot, action)
-    if (action == MotionEvent.ACTION_DOWN && !policy.hasActiveSession) {
-      val hit = rects.firstOrNull { it.contains(event.rawX, event.rawY) } ?: return false
+    // DOWN 只有在“新的一条触摸流”时才是会话起点：没有会话，或旧会话的 downTime 已经对不上
+    //（旧流的 UP 丢了）。后者同样要先确认 app 能处理，否则会吞掉 DOWN 却无人处理。
+    if (action == MotionEvent.ACTION_DOWN &&
+      (!policy.hasActiveSession || policy.activeDownTime() != event.downTime)
+    ) {
+      val hit = rects.firstOrNull { it.contains(event.rawX, event.rawY) }
       // 确认 app 真的能处理这一目标，避免吞掉 DOWN 却无人处理。
       // 触钮：带 TTL 缓存，避免每条触摸都跨进程；扩展目标：带坐标实时复核（命中区随位置/键盘变化）。
-      if (!canAccept(hit.sideId, event.rawX, event.rawY)) return false
+      if (hit == null || !canAccept(hit.sideId, event.rawX, event.rawY)) {
+        // 这一下不接管，但它已经证明旧流结束了：顺手把旧会话收尾，否则 app 会一直挂着跟手浮层。
+        if (policy.hasActiveSession) endActiveSession(TakeoverSessionPolicy.REASON_STALE_STREAM)
+        return false
+      }
     }
     val activeSide = policy.activeSideId()
     val keepRegionalPick = action == MotionEvent.ACTION_POINTER_DOWN &&
@@ -151,7 +159,7 @@ internal class SystemGestureTakeoverController(
       pointerCount = event.pointerCount,
       x = event.rawX,
       y = event.rawY,
-      eventTimeMs = event.eventTime,
+      downTimeMs = event.downTime,
       injected = false,
       bridgeAvailable = bridgeAvailable,
       rects = rects,
@@ -159,6 +167,11 @@ internal class SystemGestureTakeoverController(
       primaryPointerLifted = action == MotionEvent.ACTION_POINTER_UP &&
         event.getPointerId(event.actionIndex) == primaryPointerId,
     )
+    // 上一条流的 UP/CANCEL 丢了（downTime 已经换了）：先给 app 发收尾，再处理这条新流。
+    // 不通知的话 app 侧「持续触发」的轮盘/圆环会一直停在跟手态，全屏窗口继续吃掉整屏触摸。
+    if (decision.endedSessionId != TakeoverSessionPolicy.NO_SESSION) {
+      bridge.endSession(decision.endedSessionId, decision.endedReason)
+    }
     if (!decision.swallow) return false
     if (decision.isSessionStart) primaryPointerId = event.getPointerId(0)
 
