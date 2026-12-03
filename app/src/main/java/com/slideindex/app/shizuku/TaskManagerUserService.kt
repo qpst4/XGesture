@@ -309,6 +309,9 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
                 }
             },
             onDiagnostics = { physicalKeyDiagnostics = it },
+            // 本进程由 app_process 拉起，原生引擎在回调线程里 FindClass 必然失败并 abort
+            // （libevdev_manager.so 未做加载期缓存）；退回 Java reader 读 /dev/input 即可。
+            allowNativeEngine = false,
         )
         observer.updateTargets(configuredMappedKeyCodes, configuredDoublePressKeyCodes, configuredSinglePressKeyCodes)
         keyObserver = observer
@@ -333,6 +336,8 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
                 pollingKeyEvents += "s:${if (running) 1 else 0}:$detail"
             },
             onDiagnostics = { physicalKeyDiagnostics = it },
+            // 同上：轮询模式也不要在本进程拉原生引擎。
+            allowNativeEngine = false,
         )
         observer.updateTargets(configuredMappedKeyCodes, configuredDoublePressKeyCodes, configuredSinglePressKeyCodes)
         val started = observer.start()
