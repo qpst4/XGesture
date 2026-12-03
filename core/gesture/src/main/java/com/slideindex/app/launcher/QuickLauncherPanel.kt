@@ -68,6 +68,14 @@ object QuickLauncherPanelDefaults {
 object QuickLauncherPanelCodec {
     private const val FIELD_SEP = "\u001E"
 
+    /**
+     * 元素内的顺序前缀分隔符：`<order>\u0001<面板编码>`。
+     *
+     * 面板 id 是 UUID / `default`，开头不会是控制符，所以老格式（没有前缀、直接以 id 开头）
+     * 能靠"第一个 `\u0001` 之前是不是数字"区分出来。
+     */
+    private const val ORDER_SEP = "\u0001"
+
     fun encodePanel(panel: QuickLauncherPanel): String {
         val sanitized = panel.copy(items = QuickLauncherItemCodec.sanitizeQuickLauncherItems(panel.items))
         val header = listOf(
@@ -105,9 +113,42 @@ object QuickLauncherPanelCodec {
         return QuickLauncherPanel(id, name, columns, rows, items)
     }
 
+    /**
+     * 整份面板列表 → 带顺序前缀的 Set（一个面板一个元素）。
+     *
+     * ⚠️ 顺序必须写进**每根字符串**里，不能只靠 Set 的迭代顺序：
+     * [QuickLauncherPanel] 没有 order 字段，而 DataStore 的 `updateData` 在"新值 == 旧值"时会
+     * 整笔跳过写盘（`DataStoreImpl.transformAndWrite`），`Set.equals` 又不比较顺序 ——
+     * "只换序、没改内容"的写盘会被静默丢弃，用户看到的是"列表页里排好了，返回再进来又恢复原顺序"
+     * （快捷轮盘就是因为把 order 编进了每根字符串才没事）。
+     *
+     * 顺序放在**元素前缀**而不是"整份列表拼一根串"：`OverlaySettingsMutator` 删除面板时会对
+     * 这个键做**纯字符串替换**（`QuickLauncherItemCodec.remapPanelReferences`），
+     * 拼串（尤其长度前缀）会被改坏。
+     */
     fun encodeAll(panels: List<QuickLauncherPanel>): Set<String> =
-        panels.map { encodePanel(it) }.toSet()
+        panels.mapIndexedTo(LinkedHashSet(panels.size)) { index, panel ->
+            "$index$ORDER_SEP${encodePanel(panel)}"
+        }
 
-    fun decodeAll(raw: Set<String>): List<QuickLauncherPanel> =
-        raw.mapNotNull { decodePanel(it) }
+    /**
+     * 解析 [encodeAll] 的产物；同时兼容老格式（一个 Set 元素 = 一个面板，元素没有顺序前缀）。
+     *
+     * 老数据的顺序只能按 Set 的迭代顺序给个下标兜底；新格式按前缀里的 order 排序，
+     * 即使 Set 迭代顺序被打乱也不会错位。
+     */
+    fun decodeAll(raw: Set<String>): List<QuickLauncherPanel> {
+        if (raw.isEmpty()) return emptyList()
+        return raw.mapIndexedNotNull { index, element ->
+            val (order, panelRaw) = splitOrder(element, index)
+            decodePanel(panelRaw)?.let { order to it }
+        }.sortedBy { it.first }.map { it.second }
+    }
+
+    private fun splitOrder(raw: String, fallbackIndex: Int): Pair<Int, String> {
+        val sep = raw.indexOf(ORDER_SEP)
+        if (sep <= 0) return fallbackIndex to raw
+        val order = raw.substring(0, sep).toIntOrNull() ?: return fallbackIndex to raw
+        return order to raw.substring(sep + 1)
+    }
 }
