@@ -23,18 +23,6 @@ class EvdevPhysicalKeyObserver(
     private val onState: (Boolean, String) -> Unit = { _, _ -> },
     private val onDiagnostics: (String) -> Unit = {},
     private val log: (String) -> Unit = { Log.i(TAG, it) },
-    /**
-     * 是否允许加载 KeyMapper 的原生 evdev 引擎。
-     *
-     * 该引擎在回调线程里按名字反查 `io.github.sds100.keymapper.*` 的模型类，
-     * 在 `:task_manager_v*` 这类由 app_process 拉起的特权辅助进程里没有 App 的
-     * ClassLoader，`FindClass` 必然失败并让 ART abort（"No pending exception expected"）。
-     * 关掉后本类会退回逐设备开 Java reader 线程的路径，按键功能仍然可用，只是没有
-     * 内核级 EVIOCGRAB 独占拦截。
-     *
-     * TODO(evdev): 等 libevdev_manager.so 用「加载期缓存 jclass」的版本重编后删掉这个开关。
-     */
-    private val allowNativeEngine: Boolean = true,
 ) {
     @Volatile
     private var running = false
@@ -100,8 +88,7 @@ class EvdevPhysicalKeyObserver(
         var nativeGrabbedDeviceNames = emptySet<String>()
 
         // 尝试加载 KeyMapper 原生 libevdev_manager 独占拦截引擎
-        // （allowNativeEngine=false 时跳过：特权辅助进程里该引擎一初始化就 abort，见构造参数注释）
-        val bridge = if (allowNativeEngine) SystemBridge.getOrCreate() else null
+        val bridge = SystemBridge.getOrCreate()
         if (bridge != null) {
             log("native evdev_manager engine ready, setting up listener...")
             runCatching {

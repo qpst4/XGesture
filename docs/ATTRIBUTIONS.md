@@ -158,7 +158,7 @@
 | `app/.../freezer/*`（应用冻结室） | [EdgeX](https://github.com/oxohang/EdgeX) | 移植+重构 | GPL-3.0 |
 | `app/.../freezer/FreezerPrivilegedOps.kt` | [Hail](https://github.com/aistra0528/Hail) | 行为对齐（PM API/shell 兜底、挂起 7/9 参反射级联 + `FLAG_SUSPENDED` 回读） | GPL-3.0 |
 | `feature/apps/.../FreezerAppsScreen.kt` | 同上 | 界面重写 | GPL-3.0 |
-| `app/src/main/jniLibs/*/libevdev_manager.so` | [Key Mapper](https://github.com/keymapperorg/KeyMapper) | 预编译二进制复用（ARMv7/ARMv8 原生 evdev grab 引擎） | GPL-3.0 |
+| `app/src/main/jniLibs/*/libevdev_manager.so` | [Key Mapper](https://github.com/keymapperorg/KeyMapper) | 基于 v4.7.2 源码重编译（ARMv7/ARMv8 原生 evdev grab 引擎）；修复事件线程 `find_class` 导致的 abort，补丁与构建步骤见 `docs/evdev-manager-patch.md` | GPL-3.0 |
 | `app/.../io/github/sds100/keymapper/sysbridge/service/SystemBridge.kt` | 同上 | 移植（JNI 桥接契约声明与回调分发） | GPL-3.0 |
 | `app/.../io/github/sds100/keymapper/common/models/*`（3 个模型文件） | 同上 | 移植（`EvdevDeviceInfo`/`GrabTargetKeyCode`/`GrabbedDeviceHandle`） | GPL-3.0 |
 | `app/.../physicalkey/EvdevPhysicalKeyObserver.kt` | 同上 | 衍生/适配（`EVIOCGRAB` + input 节点扫描与手势事件转换） | GPL-3.0 |
