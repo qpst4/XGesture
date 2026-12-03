@@ -1,11 +1,15 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,7 +17,9 @@ import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 库 tab 的容器：顶栏分段切换「动作 / 快捷方式 / 应用内直达」。
@@ -57,15 +63,28 @@ fun LibraryScreen(
         stringResource(R.string.library_tab_shortcuts),
         stringResource(R.string.activity_shortcut_title),
     )
+    // 与「选择操作类型」页同一套轮廓 tab：透明底 + 实色选中块，让顶栏的玻璃模糊透出来；
+    // 三格等分铺满（min 56dp），不用封装里的 62–84dp 内容宽上限。
     val segmentedRow: @Composable () -> Unit = {
-        MiuixGlassSegmentedTabRow(
-            tabs = tabs,
-            selectedTabIndex = selectedTab,
-            onTabSelected = { selectedTab = it },
-            contentHorizontalPadding = 12.dp,
-            // 库 tab 用轮廓分段（实色选中块 + 描边），不要会起雾的玻璃滑块。
-            glass = false,
-        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            TabRowWithContour(
+                tabs = tabs,
+                selectedTabIndex = selectedTab.coerceIn(tabs.indices),
+                onTabSelected = { selectedTab = it },
+                minWidth = 56.dp,
+                maxWidth = maxWidth.coerceAtLeast(56.dp),
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = Color.Transparent,
+                    selectedBackgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                    contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    selectedContentColor = MiuixTheme.colorScheme.onSurface,
+                ),
+            )
+        }
     }
 
     when (selectedTab) {
