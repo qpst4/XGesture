@@ -24,18 +24,9 @@ import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
  */
 @Composable
 fun LibraryScreen(
-    gestureActive: Boolean,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
     // 动作
-    onOpenLayoutSettings: () -> Unit,
-    onOpenQuickLauncher: () -> Unit,
-    onOpenHoneycombLauncher: () -> Unit,
-    onOpenRingLauncher: () -> Unit,
-    onOpenHolographicLauncher: () -> Unit,
-    onOpenWidgetPanel: () -> Unit,
-    onOpenQuickWheel: () -> Unit,
-    onOpenShellCommands: () -> Unit,
     onOpenActionDetail: (GestureAction) -> Unit,
     // 快捷方式
     savedShortcuts: List<ActivityShortcut>,
@@ -68,17 +59,8 @@ fun LibraryScreen(
 
     when (selectedTab) {
         0 -> ActionCenterScreen(
-            gestureActive = gestureActive,
             bottomContentPadding = bottomContentPadding,
             bottomNavReselectCount = bottomNavReselectCount,
-            onOpenLayoutSettings = onOpenLayoutSettings,
-            onOpenQuickLauncher = onOpenQuickLauncher,
-            onOpenHoneycombLauncher = onOpenHoneycombLauncher,
-            onOpenRingLauncher = onOpenRingLauncher,
-            onOpenHolographicLauncher = onOpenHolographicLauncher,
-            onOpenWidgetPanel = onOpenWidgetPanel,
-            onOpenQuickWheel = onOpenQuickWheel,
-            onOpenShellCommands = onOpenShellCommands,
             onOpenActionDetail = onOpenActionDetail,
             bottomContent = segmentedRow,
         )

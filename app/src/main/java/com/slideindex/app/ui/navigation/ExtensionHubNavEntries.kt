@@ -191,19 +191,9 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val pickerViewModel: ActivityShortcutPickerViewModel = hiltViewModel(ctx.activity)
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val settings = gestureSettings.toMinimalAppSettings()
-        val permissions = ctx.collectPermissions()
         LibraryScreen(
-            gestureActive = ctx.gestureActive(gestureSettings.serviceEnabled, permissions),
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
-            onOpenLayoutSettings = { ctx.navigate(AppNavKey.HomeLayout) },
-            onOpenQuickLauncher = { ctx.navigate(AppNavKey.QuickLauncher) },
-            onOpenHoneycombLauncher = { ctx.navigate(AppNavKey.HoneycombLauncher) },
-            onOpenRingLauncher = { ctx.navigate(AppNavKey.RingLauncherSettings) },
-            onOpenHolographicLauncher = { ctx.navigate(AppNavKey.HolographicLauncherSettings) },
-            onOpenWidgetPanel = { ctx.navigate(AppNavKey.WidgetPanel) },
-            onOpenQuickWheel = { ctx.navigate(AppNavKey.QuickWheelList) },
-            onOpenShellCommands = { ctx.navigate(AppNavKey.ShellCommands) },
             onOpenActionDetail = { action ->
                 ctx.navigate(AppNavKey.ActionDetail(action.type.name))
             },

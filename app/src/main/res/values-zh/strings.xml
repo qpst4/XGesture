@@ -5,6 +5,8 @@
     <string name="main_nav_shake">晃动</string>
     <string name="main_nav_notification">消息</string>
     <string name="main_nav_library">库</string>
+    <string name="library_show_all_actions">查看全部 %1$d 个动作</string>
+    <string name="library_show_all_actions_desc">按分类浏览所有可绑定动作</string>
     <string name="library_tab_shortcuts">快捷方式</string>
     <string name="main_nav_extension">扩展</string>
     <string name="extension_section_launch_panel">启动与面板</string>

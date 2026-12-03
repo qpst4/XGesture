@@ -52,23 +52,23 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
+import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
+import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
-import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
-import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.picker.GestureActionCategory
-import com.slideindex.app.ui.settings.components.SettingGrid2Row
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
-import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 库页（底栏第三格）：启动与面板 8 项置顶 + 内置动作目录。
+ * 库页「动作」格：筛选行（默认「面板与启动」）+ 六段动作卡片。
  *
  * 它是 **tab 根页**，所以用 [MiuixListScaffold] 而不是带返回箭头的设置页骨架：
  * 无返回按钮、预留底栏留白、重按 tab 回顶。
@@ -76,23 +76,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ActionCenterScreen(
-    gestureActive: Boolean,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
-    onOpenLayoutSettings: () -> Unit,
-    onOpenQuickLauncher: () -> Unit,
-    onOpenHoneycombLauncher: () -> Unit,
-    onOpenRingLauncher: () -> Unit,
-    onOpenHolographicLauncher: () -> Unit,
-    onOpenWidgetPanel: () -> Unit,
-    onOpenQuickWheel: () -> Unit,
-    onOpenShellCommands: () -> Unit,
     onOpenActionDetail: (GestureAction) -> Unit,
     /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
     bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var filter by rememberSaveable { mutableStateOf(ActionCenterFilter.ALL) }
+    var filter by rememberSaveable { mutableStateOf(ActionCenterFilter.PANELS) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -123,7 +114,12 @@ fun ActionCenterScreen(
     // content 是 LazyListScope（非组合作用域），标题必须提前取好。
     val sectionTitles = ActionCenterCategoryOrder.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
-    val launchPanelTitle = stringResource(R.string.extension_section_launch_panel)
+    val showAllText = stringResource(R.string.library_show_all_actions, entries.size)
+    val filterLabels = ActionCenterFilter.entries.map { item ->
+        "${stringResource(item.labelRes)} ${entries.count { ActionCenterCatalog.matches(it, item) }}"
+    }
+    // 面板视图只有一段，段标题和筛选文案重复，省掉。
+    val showSectionHeader = !(filter == ActionCenterFilter.PANELS && sections.size == 1)
     // 列数：手机 4 列；宽屏自适应（与 miuix 示例的 80dp 单格同口径），不改共享的 ACTION_GRID_COLUMNS。
     val gridColumns = with(LocalConfiguration.current) {
         ((screenWidthDp - 24) / 80).coerceIn(ACTION_GRID_COLUMNS, 8)
@@ -165,91 +161,23 @@ fun ActionCenterScreen(
         bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
         if (!searching) {
-            // 第一段：启动与面板（保留双列卡，先给个段标题让它和下面的动作段平级）
-            settingsLazySmallTitle(
-                key = "library_panels_section",
-                title = launchPanelTitle,
-            )
-            groupedCardItems(
-                keyPrefix = "library_panels",
-                items = buildList {
-                    add(
-                        settingsCardScopeItem("library-grid-index-quick") {
-                            SettingGrid2Row(
-                                leftIcon = { label -> Icon(HubLeadingIcons.layoutSettings(true), contentDescription = label) },
-                                leftTitle = stringResource(R.string.layout_settings_entry_title),
-                                leftEnabled = gestureActive,
-                                onLeftClick = onOpenLayoutSettings,
-                                rightIcon = { label -> Icon(HubLeadingIcons.quickLauncher(true), contentDescription = label) },
-                                rightTitle = stringResource(R.string.quick_launcher_editor_title),
-                                rightEnabled = gestureActive,
-                                onRightClick = onOpenQuickLauncher,
-                            )
-                        }
-                    )
-                    add(
-                        settingsCardScopeItem("library-grid-honeycomb-ring") {
-                            SettingGrid2Row(
-                                leftIcon = { label -> Icon(HubLeadingIcons.honeycombLauncher(true), contentDescription = label) },
-                                leftTitle = stringResource(R.string.honeycomb_launcher_editor_title),
-                                leftEnabled = gestureActive,
-                                onLeftClick = onOpenHoneycombLauncher,
-                                rightIcon = { label -> Icon(HubLeadingIcons.ringLauncher(true), contentDescription = label) },
-                                rightTitle = stringResource(R.string.fv_ring_launcher_entry_title),
-                                rightEnabled = gestureActive,
-                                onRightClick = onOpenRingLauncher,
-                            )
-                        }
-                    )
-                    add(
-                        settingsCardScopeItem("library-grid-holo-widget") {
-                            SettingGrid2Row(
-                                leftIcon = { label -> Icon(HubLeadingIcons.holographicLauncher(true), contentDescription = label) },
-                                leftTitle = stringResource(R.string.holographic_launcher_entry_title),
-                                leftEnabled = gestureActive,
-                                onLeftClick = onOpenHolographicLauncher,
-                                rightIcon = { label -> Icon(HubLeadingIcons.widgetPanel(true), contentDescription = label) },
-                                rightTitle = stringResource(R.string.widget_panel_settings_title),
-                                rightEnabled = gestureActive,
-                                onRightClick = onOpenWidgetPanel,
-                            )
-                        }
-                    )
-                    add(
-                        settingsCardScopeItem("library-grid-wheel-shell") {
-                            SettingGrid2Row(
-                                leftIcon = { label ->
-                                    Icon(
-                                        gestureActionTypeOutlinedIcon(GestureActionType.QUICK_WHEEL),
-                                        contentDescription = label,
-                                    )
-                                },
-                                leftTitle = stringResource(R.string.extension_quick_wheel_entry_title),
-                                onLeftClick = onOpenQuickWheel,
-                                rightIcon = { label -> Icon(HubLeadingIcons.shellCommand(true), contentDescription = label) },
-                                rightTitle = stringResource(R.string.shell_panel_entry_title),
-                                onRightClick = onOpenShellCommands,
-                            )
-                        }
-                    )
-                },
-            )
-
-            // 动作段各自带标题，这里只保留筛选条（全局作用于下面的所有动作段）。
             item(key = "library-action-filter") {
                 ActionCenterFilterRow(
-                    selected = filter,
-                    onSelect = { filter = it },
+                    labels = filterLabels,
+                    selectedIndex = filter.ordinal,
+                    onSelect = { filter = ActionCenterFilter.entries[it] },
                 )
             }
         }
         sections.forEach { (category, items) ->
-            item(key = "action-center-section-${category.name}") {
-                SmallTitle(
-                    text = sectionTitles.getValue(category),
-                    modifier = Modifier.fillMaxWidth(),
-                    textColor = MiuixTheme.colorScheme.primary,
-                )
+            if (showSectionHeader) {
+                item(key = "action-center-section-${category.name}") {
+                    SmallTitle(
+                        text = sectionTitles.getValue(category),
+                        modifier = Modifier.fillMaxWidth(),
+                        textColor = MiuixTheme.colorScheme.primary,
+                    )
+                }
             }
             actionCenterCard(
                 key = "action-center-card-${category.name}",
@@ -268,14 +196,49 @@ fun ActionCenterScreen(
                 )
             }
         }
+        // 尾部出口：默认只看面板时，必须让人知道库里有 122 个动作。
+        if (!searching && filter != ActionCenterFilter.ALL) {
+            groupedCardItems(
+                keyPrefix = "library_show_all",
+                items = listOf(
+                    settingsCardScopeItem("library-show-all") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.ActionCenter, contentDescription = label) },
+                            title = showAllText,
+                            subtitle = stringResource(R.string.library_show_all_actions_desc),
+                            onClick = { filter = ActionCenterFilter.ALL },
+                        )
+                    },
+                ),
+            )
+        }
     }
 }
 
+/**
+ * 筛选行：有栏级背板时用 miuix 的玻璃可滚动 tab（三个选项已超出一行宽度）。
+ * 没有背板（模糊不可用）时退回普通 pill 行，保证任何设备都有东西可看。
+ */
 @Composable
 private fun ActionCenterFilterRow(
-    selected: ActionCenterFilter,
-    onSelect: (ActionCenterFilter) -> Unit,
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
 ) {
+    val backdrop = LocalMiuixScreenBackdrop.current
+    if (backdrop != null) {
+        GlassScrollableTabRow(
+            tabs = labels,
+            selectedIndex = selectedIndex,
+            onSelect = onSelect,
+            backdrop = backdrop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        )
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -283,11 +246,11 @@ private fun ActionCenterFilterRow(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ActionCenterFilter.entries.forEach { filter ->
+        labels.forEachIndexed { index, label ->
             ActionCenterFilterPill(
-                label = stringResource(filter.labelRes),
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
+                label = label,
+                selected = index == selectedIndex,
+                onClick = { onSelect(index) },
             )
         }
     }
@@ -449,7 +412,7 @@ private fun ActionGridCell(
 @get:StringRes
 private val ActionCenterFilter.labelRes: Int
     get() = when (this) {
+        ActionCenterFilter.PANELS -> R.string.action_center_filter_panel
         ActionCenterFilter.ALL -> R.string.action_center_filter_all
-        ActionCenterFilter.PANEL -> R.string.action_center_filter_panel
         ActionCenterFilter.CONFIGURABLE -> R.string.action_center_filter_configurable
     }

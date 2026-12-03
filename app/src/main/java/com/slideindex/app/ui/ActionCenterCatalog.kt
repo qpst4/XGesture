@@ -27,8 +27,9 @@ enum class ActionTestKind {
 
 /** 动作中心顶部的筛选。 */
 enum class ActionCenterFilter {
+    /** 启动与面板：8 个有独立配置页的启动器 / 面板动作。 */
+    PANELS,
     ALL,
-    PANEL,
     CONFIGURABLE,
 }
 
@@ -162,11 +163,21 @@ object ActionCenterCatalog {
 
     fun entryOf(type: GestureActionType): BuiltInActionEntry? = byType[type]
 
+    /** 「启动面板」筛选：只放有独立配置页的 8 个入口（与动作详情的「打开配置」一致）。 */
+    private val panelEntryTypes: Set<GestureActionType> = setOf(
+        GestureActionType.OPEN_INDEX,
+        GestureActionType.QUICK_LAUNCHER,
+        GestureActionType.HONEYCOMB_LAUNCHER,
+        GestureActionType.APP_RING_LAUNCHER,
+        GestureActionType.HOLOGRAPHIC_LAUNCHER,
+        GestureActionType.WIDGET_POPUP_OVERLAY,
+        GestureActionType.QUICK_WHEEL,
+        GestureActionType.SHELL_COMMAND_PANEL,
+    )
+
     fun matches(entry: BuiltInActionEntry, filter: ActionCenterFilter): Boolean = when (filter) {
+        ActionCenterFilter.PANELS -> entry.type in panelEntryTypes
         ActionCenterFilter.ALL -> true
-        ActionCenterFilter.PANEL -> entry.category == GestureActionCategory.Panel ||
-            entry.category == GestureActionCategory.Pointer ||
-            entry.special != null
         ActionCenterFilter.CONFIGURABLE -> entry.needsParams || entry.type in configurableTypes
     }
 
