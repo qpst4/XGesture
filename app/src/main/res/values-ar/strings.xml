@@ -15,8 +15,6 @@
     <string name="main_nav_shake">الهز</string>
     <string name="main_nav_notification">الرسائل</string>
     <string name="main_nav_library">مكتبة</string>
-    <string name="library_show_all_actions">عرض جميع الإجراءات (%1$d)</string>
-    <string name="library_show_all_actions_desc">تصفح كل الإجراءات حسب الفئة</string>
     <string name="library_tab_shortcuts">اختصارات</string>
     <string name="main_nav_extension">الإضافات</string>
     <string name="extension_section_launch_panel">التشغيل واللوحات</string>

@@ -54,6 +54,7 @@ fun LibraryScreen(
             selectedTabIndex = selectedTab,
             onTabSelected = { selectedTab = it },
             contentHorizontalPadding = 12.dp,
+            verticalPadding = 0.dp,
         )
     }
 

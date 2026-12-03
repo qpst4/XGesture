@@ -59,10 +59,7 @@ import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
-import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.picker.GestureActionCategory
-import com.slideindex.app.ui.settings.components.SettingNavigationRow
-import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -114,7 +111,6 @@ fun ActionCenterScreen(
     // content 是 LazyListScope（非组合作用域），标题必须提前取好。
     val sectionTitles = ActionCenterCategoryOrder.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
-    val showAllText = stringResource(R.string.library_show_all_actions, entries.size)
     val filterLabels = ActionCenterFilter.entries.map { item ->
         "${stringResource(item.labelRes)} ${entries.count { ActionCenterCatalog.matches(it, item) }}"
     }
@@ -152,7 +148,11 @@ fun ActionCenterScreen(
             // 顶部两行：分段（+展开的搜索框）→ 筛选条。
             // 筛选必须在顶栏里，不能放列表内：玻璃 tab 采样的是页面背板，放进被录制的列表
             // 等于采样自己，HWUI 的 RenderNode.prepareTree 会无限递归直接闪退。
-            Column {
+            // 与 miuix 示例对齐：行间 12dp、上 6dp、下 12dp（各行自身不带纵向 padding）。
+            Column(
+                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 MiuixExpandableSearchBottomContent(
                     searchExpanded = searchExpanded,
                     searchQuery = searchQuery,
@@ -199,22 +199,6 @@ fun ActionCenterScreen(
                 )
             }
         }
-        // 尾部出口：默认只看面板时，必须让人知道库里有 122 个动作。
-        if (!searching && filter != ActionCenterFilter.ALL) {
-            groupedCardItems(
-                keyPrefix = "library_show_all",
-                items = listOf(
-                    settingsCardScopeItem("library-show-all") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.ActionCenter, contentDescription = label) },
-                            title = showAllText,
-                            subtitle = stringResource(R.string.library_show_all_actions_desc),
-                            onClick = { filter = ActionCenterFilter.ALL },
-                        )
-                    },
-                ),
-            )
-        }
     }
 }
 
@@ -238,7 +222,7 @@ private fun ActionCenterFilterRow(
             backdrop = backdrop,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp),
             contentPadding = PaddingValues(horizontal = 4.dp),
         )
         return
@@ -247,7 +231,7 @@ private fun ActionCenterFilterRow(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         labels.forEachIndexed { index, label ->
