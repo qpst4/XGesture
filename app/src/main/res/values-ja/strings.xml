@@ -5326,6 +5326,7 @@
     <string name="flow_bar_drag_targets_title">テキストドラッグ時のターゲット</string>
     <string name="flow_bar_drag_empty_hint">ターゲットがまだありません。下の検索エンジンアイコンを長押ししてこのカードにドラッグすると追加できます（元のリストは変更されません）。</string>
     <string name="flow_bar_remove_target">流転バーから削除</string>
+    <string name="flow_bar_reorder_hint">アイコンを長押ししてドラッグすると、流転バー内の順序を変更できます。</string>
 
     <!-- Search Engine Manager / Aggregated -->
     <string name="search_engine_hidden_header">非表示</string>

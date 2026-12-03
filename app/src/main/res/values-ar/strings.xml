@@ -5330,6 +5330,7 @@
     <string name="flow_bar_drag_targets_title">الأهداف عند سحب النص</string>
     <string name="flow_bar_drag_empty_hint">لا توجد أهداف بعد. اضغط مع الاستمرار على أي محرك بحث أدناه واسحبه إلى هذه البطاقة للإضافة (تبقى القائمة الأصلية كما هي).</string>
     <string name="flow_bar_remove_target">إزالة من شريط التدفق</string>
+    <string name="flow_bar_reorder_hint">اضغط مع الاستمرار على الأيقونة واسحبها لتغيير ترتيبها في شريط التدفق.</string>
 
     <!-- Search Engine Manager / Aggregated -->
     <string name="search_engine_hidden_header">مخفي</string>

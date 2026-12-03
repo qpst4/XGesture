@@ -5434,6 +5434,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="flow_bar_drag_targets_title">Targets when dragging text</string>
     <string name="flow_bar_drag_empty_hint">No targets yet. Long-press any search engine icon below and drag it onto this card to add a copy (the original list stays unchanged).</string>
     <string name="flow_bar_remove_target">Remove from flow bar</string>
+    <string name="flow_bar_reorder_hint">Long-press an icon and drag it to change its order in the flow bar.</string>
 
     <!-- Search Engine Manager / Aggregated -->
     <string name="search_engine_hidden_header">Hidden</string>

@@ -5453,6 +5453,7 @@ adb 模式应返回 uid=2000。
     <string name="flow_bar_drag_targets_title">拖文字时出现的目标</string>
     <string name="flow_bar_drag_empty_hint">还没有目标。长按下面任意一个搜索引擎图标，拖到这张卡片上松手即可加入一份（原列表不变）。</string>
     <string name="flow_bar_remove_target">从流转栏移除</string>
+    <string name="flow_bar_reorder_hint">长按图标并拖动，可调整它在本流转栏中的顺序。</string>
 
     <!-- Search Engine Manager / Aggregated -->
     <string name="search_engine_hidden_header">已隐藏</string>

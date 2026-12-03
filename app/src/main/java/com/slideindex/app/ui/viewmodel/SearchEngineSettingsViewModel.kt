@@ -665,6 +665,21 @@ class SearchEngineSettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 重排「流转栏」里的文字目标（松手才调用）。
+     *
+     * 必须按新顺序重编号 [SearchEngineConfig.sortOrder]：[SearchEngineStore.encode] 是按
+     * sortOrder 序列化的，只换列表顺序写进去下次读出来仍是旧序。
+     */
+    fun reorderDragFlowTextEngines(ordered: List<SearchEngineConfig>) {
+        if (ordered.isEmpty()) return
+        viewModelScope.launch {
+            settingsRepository.setDragFlowTextEngines(
+                ordered.mapIndexed { index, engine -> engine.copy(sortOrder = index) },
+            )
+        }
+    }
+
     fun moveImageShareEngine(id: String, direction: Int) {
         moveEngineInCategory(id, direction) { it.engineType == SearchEngineType.SHARE_IMAGE_TO_APP }
     }

@@ -5270,6 +5270,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="flow_bar_drag_empty_hint">Aún no hay destinos. Mantén pulsado cualquier icono de motor de búsqueda de abajo y arrástralo a esta tarjeta para añadir una copia (la lista original no cambia).</string>
     <string name="flow_bar_drag_targets_title">Destinos al arrastrar texto</string>
     <string name="flow_bar_remove_target">Quitar de la barra de flujo</string>
+    <string name="flow_bar_reorder_hint">Mantén pulsado un icono y arrástralo para cambiar su orden en la barra de flujo.</string>
     <string name="flow_bar_title">Barra de flujo</string>
     <string name="gesture_action_nfc_unsupported">Este dispositivo no tiene NFC</string>
     <string name="gesture_action_open_volume_slider">Control de volumen del sistema</string>

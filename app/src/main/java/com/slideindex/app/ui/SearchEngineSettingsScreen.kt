@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,8 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +88,8 @@ import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.viewmodel.SearchEngineImportPreviewState
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -107,6 +113,7 @@ fun SearchEngineSettingsScreen(
     dragFlowTextEngines: List<SearchEngineConfig> = emptyList(),
     onAddDragFlowTextEngine: (SearchEngineConfig) -> Unit = {},
     onRemoveDragFlowTextEngine: (String) -> Unit = {},
+    onReorderDragFlowTextEngines: (List<SearchEngineConfig>) -> Unit = {},
 ) {
     val engines = remember(settings.searchEngines) {
         SearchEngineStore.textSettingsEngines(settings.searchEngines)
@@ -178,6 +185,7 @@ fun SearchEngineSettingsScreen(
             DragFlowBarCard(
                 engines = dragFlowTextEngines.sortedBy { it.sortOrder },
                 onRemove = onRemoveDragFlowTextEngine,
+                onReorder = onReorderDragFlowTextEngines,
                 onBoundsChanged = { flowCardBounds = it },
             )
         }
@@ -332,15 +340,53 @@ fun SearchEngineSettingsScreen(
  * 「流转栏」卡片：拖拽流转栏里「文字」类的目标都存这里。
  *
  * 从下面搜索引擎网格长按拖进来、松手加一份**独立副本**；原件不动也不消失。
- * 每个副本右上角的 × 可直接移除。
+ * 每个副本右上角的 × 可直接移除；长按图标可拖动调整它在流转栏里的顺序。
  */
 @Composable
 private fun DragFlowBarCard(
     engines: List<SearchEngineConfig>,
     onRemove: (String) -> Unit,
+    onReorder: (List<SearchEngineConfig>) -> Unit,
     onBoundsChanged: (Rect) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+
+    // 拖动期间只动这份副本；松手才落盘。pendingOrder 用来扛住写盘到设置回流之间的那一两帧。
+    var dragOrder by remember { mutableStateOf<List<SearchEngineConfig>?>(null) }
+    var pendingOrder by remember { mutableStateOf<List<SearchEngineConfig>?>(null) }
+    val displayEngines = dragOrder ?: pendingOrder ?: engines
+
+    LaunchedEffect(engines) {
+        val pending = pendingOrder ?: return@LaunchedEffect
+        if (pending.map { it.id } == engines.map { it.id }) {
+            pendingOrder = null
+        }
+    }
+
+    fun commitDragOrder() {
+        val order = dragOrder ?: return
+        dragOrder = null
+        // 没跨过任何一格（顺序没变）就不写盘。
+        if (order.map { it.id } == engines.map { it.id }) return
+        pendingOrder = order
+        onReorder(order)
+    }
+
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(lazyListState = listState) { from, to ->
+        val fromId = from.key as? String
+        val toId = to.key as? String
+        val current = dragOrder ?: return@rememberReorderableLazyListState
+        if (fromId != null && toId != null) {
+            val fromIndex = current.indexOfFirst { it.id == fromId }
+            val toIndex = current.indexOfFirst { it.id == toId }
+            if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+                dragOrder = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+        }
+    }
 
     CardSegment(
         isFirst = true,
@@ -353,74 +399,100 @@ private fun DragFlowBarCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MiuixText(
-                text = stringResource(R.string.flow_bar_title),
-                style = MiuixTheme.textStyles.title4,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.flow_bar_drag_targets_title),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurface.copy(alpha = 0.62f),
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "${engines.size}",
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurface.copy(alpha = 0.62f),
-            )
-        }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MiuixText(
+                    text = stringResource(R.string.flow_bar_title),
+                    style = MiuixTheme.textStyles.title4,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.flow_bar_drag_targets_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface.copy(alpha = 0.62f),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${engines.size}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface.copy(alpha = 0.62f),
+                )
+            }
 
-        if (engines.isEmpty()) {
-            Text(
-                text = stringResource(R.string.flow_bar_drag_empty_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurface.copy(alpha = 0.72f),
-            )
-        } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(engines, key = { it.id }) { engine ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(66.dp),
-                    ) {
-                        Box {
-                            SearchEngineIcon(
-                                engine = engine,
-                                modifier = Modifier.size(44.dp),
+            if (engines.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.flow_bar_drag_empty_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface.copy(alpha = 0.72f),
+                )
+            } else {
+                LazyRow(
+                    state = listState,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(displayEngines, key = { it.id }) { engine ->
+                        ReorderableItem(state = reorderState, key = engine.id) { _ ->
+                            // 手柄只挂在 44dp 图标上：右上角 × 自带 clickable，
+                            // 包住整格会把"长按排序"和"点 × 移除"混在一起。
+                            val dragHandle = Modifier.longPressDraggableHandle(
+                                onDragStarted = {
+                                    dragOrder = displayEngines.toList()
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    commitDragOrder()
+                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                },
                             )
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 5.dp, y = (-5).dp)
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(scheme.surface)
-                                    .border(1.dp, scheme.outline.copy(alpha = 0.28f), CircleShape)
-                                    .clickable { onRemove(engine.id) },
-                                contentAlignment = Alignment.Center,
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.width(66.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.flow_bar_remove_target),
-                                    tint = scheme.onSurface,
-                                    modifier = Modifier.size(12.dp),
+                                Box {
+                                    SearchEngineIcon(
+                                        engine = engine,
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .then(dragHandle),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 5.dp, y = (-5).dp)
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(scheme.surface)
+                                            .border(1.dp, scheme.outline.copy(alpha = 0.28f), CircleShape)
+                                            .clickable { onRemove(engine.id) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.flow_bar_remove_target),
+                                            tint = scheme.onSurface,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = engine.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        Text(
-                            text = engine.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
+                if (engines.size > 1) {
+                    Text(
+                        text = stringResource(R.string.flow_bar_reorder_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurface.copy(alpha = 0.62f),
+                    )
+                }
             }
-        }
         }
     }
 }

@@ -124,6 +124,7 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             dragFlowTextEngines = settings.dragFlowTextEngines,
             onAddDragFlowTextEngine = viewModel::addDragFlowTextEngine,
             onRemoveDragFlowTextEngine = viewModel::removeDragFlowTextEngine,
+            onReorderDragFlowTextEngines = viewModel::reorderDragFlowTextEngines,
         )
     }
 

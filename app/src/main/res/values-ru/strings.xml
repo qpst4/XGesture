@@ -5358,6 +5358,7 @@
     <string name="flow_bar_drag_targets_title">Действия при перетаскивании текста</string>
     <string name="flow_bar_drag_empty_hint">Пока нет действий. Нажмите и удерживайте любой поисковый значок снизу и перетащите на эту карточку, чтобы добавить копию (исходный список не изменится).</string>
     <string name="flow_bar_remove_target">Убрать с панели передачи</string>
+    <string name="flow_bar_reorder_hint">Долгое нажатие на значок и перетаскивание меняет порядок на панели передачи.</string>
 
     <!-- Search Engine Manager / Aggregated -->
     <string name="search_engine_hidden_header">Скрыто</string>
