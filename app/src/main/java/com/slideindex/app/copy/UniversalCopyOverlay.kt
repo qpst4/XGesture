@@ -353,6 +353,9 @@ object UniversalCopyOverlay {
 
     private fun createStatusPill(context: Context, density: Float): View {
         val dp = { value: Int -> (value * density + 0.5f).toInt() }
+        // 状态胶囊和 Dock 必须同一套取色，否则深色下会出现「黑工具栏 + 白胶囊」。
+        val spec = OverlayMaterialSpec.fromContext(context)
+        val isDark = OverlayPanelTheme.isDarkTheme(context)
         val pill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -362,13 +365,12 @@ object UniversalCopyOverlay {
                 outlineAmbientShadowColor = 0x1A000000.toInt()
                 outlineSpotShadowColor = 0x2A000000.toInt()
             }
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xF5FAFAFC.toInt(), 0xEEF1F2F6.toInt())
-            ).apply {
-                cornerRadius = dp(18).toFloat()
-                setStroke((0.75f * density + 0.5f).toInt(), 0x80FFFFFF.toInt())
-            }
+            background = solidPanelBackground(
+                spec = spec,
+                isDark = isDark,
+                cornerRadiusPx = dp(18).toFloat(),
+                strokeWidthPx = (0.75f * density + 0.5f).toInt(),
+            )
             setPadding(dp(16), dp(8), dp(16), dp(8))
             setOnClickListener {
                 if (currentBlocks.isEmpty() && !isRecognizing) {
@@ -377,7 +379,7 @@ object UniversalCopyOverlay {
             }
         }
         val text = TextView(context).apply {
-            setTextColor(0xDE1F2024.toInt())
+            setTextColor(OverlayPanelTheme.colors(isDark).textPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -418,6 +420,23 @@ object UniversalCopyOverlay {
         }
     }
 
+    /**
+     * 实色底座：和悬浮导航条 / 各浮层面板同一口径（[OverlayMaterialSpec.solidFallbackColor] +
+     * [OverlayMaterialSpec.innerBorderColor]），深色模式自动变深底。
+     */
+    private fun solidPanelBackground(
+        spec: OverlayMaterialSpec,
+        isDark: Boolean,
+        cornerRadiusPx: Float,
+        strokeWidthPx: Int,
+    ): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        setColor(spec.solidFallbackColor(isDark))
+        cornerRadius = cornerRadiusPx
+        val border = spec.innerBorderColor(isDark)
+        if (Color.alpha(border) > 0) setStroke(strokeWidthPx, border)
+    }
+
     private fun createFloatingDock(
         context: Context,
         density: Float,
@@ -426,7 +445,10 @@ object UniversalCopyOverlay {
         val dp = { value: Int -> (value * density + 0.5f).toInt() }
         val cornerRadiusPx = dp(24).toFloat()
         val strokeWidthPx = (0.75f * density + 0.5f).toInt()
-        val primaryIconColor = 0xDE1F2024.toInt()
+        // 与其他面板同一套材质/取色：深色模式走深底亮图标，不再自己写死白底黑图标。
+        val spec = OverlayMaterialSpec.fromContext(context)
+        val isDark = OverlayPanelTheme.isDarkTheme(context)
+        val primaryIconColor = OverlayPanelTheme.colors(isDark).textPrimary
 
         val dock = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -437,21 +459,17 @@ object UniversalCopyOverlay {
                 outlineAmbientShadowColor = 0x22000000.toInt()
                 outlineSpotShadowColor = 0x38000000.toInt()
             }
-            // 坚实透亮白玉微晶底色（在深黑电影/短视频场景下始终保持饱满白色实体，绝不塌陷成灰黑）
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xF4F7F8FA.toInt(), 0xEEEDEFF3.toInt())
-            ).apply {
-                cornerRadius = cornerRadiusPx
-                setStroke(strokeWidthPx, 0xA0FFFFFF.toInt())
-            }
+            background = solidPanelBackground(spec, isDark, cornerRadiusPx, strokeWidthPx)
             // 挂载硬件级跨应用真·毛玻璃 BackgroundBlurDrawable
             viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     viewTreeObserver.removeOnPreDrawListener(this)
-                    val spec = OverlayMaterialSpec.fromContext(context)
-                    val isDark = OverlayPanelTheme.isDarkTheme(context)
                     setupBackgroundBlur(this@apply, cornerRadiusPx, spec.blurRadiusPx(density), spec.tintColor(isDark))
+                    // 拿不到 blur（系统关模糊 / 软件渲染）时必须退回实色底，
+                    // 否则只剩一块半透明 tint，深色模式下会跟着背后的应用一起发黑。
+                    if (background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                        background = solidPanelBackground(spec, isDark, cornerRadiusPx, strokeWidthPx)
+                    }
                     foreground = OverlayGlassForegroundDrawable(
                         spec = spec,
                         isDark = isDark,
@@ -620,7 +638,7 @@ object UniversalCopyOverlay {
         // 分隔细微线
         val divider = View(context).apply {
             background = GradientDrawable().apply {
-                setColor(0x18000000.toInt())
+                setColor(OverlayPanelTheme.colors(isDark).divider)
                 cornerRadius = dp(1).toFloat()
             }
         }
@@ -633,7 +651,7 @@ object UniversalCopyOverlay {
         val closeDrawable = androidx.core.content.ContextCompat.getDrawable(
             context, R.drawable.ic_clipboard_overlay_close
         )?.mutate()?.apply {
-            setTint(0x991F2024.toInt())
+            setTint(OverlayPanelTheme.colors(isDark).iconMuted)
         }
         val close = createDockIconButton(
             context, density,
@@ -701,7 +719,9 @@ object UniversalCopyOverlay {
         val context = currentOverlay?.get()?.context ?: return
         val density = context.resources.displayMetrics.density
         val dp = { value: Int -> (value * density + 0.5f).toInt() }
-        val primaryIconColor = 0xDE1F2024.toInt()
+        val primaryIconColor = OverlayPanelTheme
+            .colors(OverlayPanelTheme.isDarkTheme(context))
+            .textPrimary
 
         val isA11yMode = currentMode == ExtractMode.A11Y
         val ocrIconType = if (isA11yMode) CopyActionIconDrawable.IconType.OCR_SCAN else CopyActionIconDrawable.IconType.ACCESSIBILITY
