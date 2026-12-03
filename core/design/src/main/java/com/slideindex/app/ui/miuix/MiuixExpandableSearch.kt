@@ -8,8 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -20,11 +20,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.design.R
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -51,8 +51,8 @@ fun MiuixExpandableSearchIconAction(
             }
         },
     ) {
-        Icon(
-            imageVector = MiuixIcons.Glass.Search,
+        MiuixSymbolIcon(
+            icon = MiuixIcons.Symbol.Search.at(305f),
             modifier = Modifier.size(28.dp),
             contentDescription = searchLabel,
             tint = MiuixTheme.colorScheme.onBackground,

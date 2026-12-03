@@ -2,20 +2,13 @@ package com.slideindex.app.ui
 
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material3.IconButton
-import com.slideindex.app.settings.forLandscapeEditing
-import com.slideindex.app.ui.trigger.TriggerSettingsLandscapeSession
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,30 +17,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -59,24 +55,30 @@ import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.actionFor
 import com.slideindex.app.settings.allTriggerHandles
-import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.miuix.miuixGroupedCardItem
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import com.slideindex.app.settings.forLandscapeEditing
 import com.slideindex.app.settings.gestureConfigSide
 import com.slideindex.app.settings.triggerCollectionEntries
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
+import com.slideindex.app.ui.settings.components.SwitchNavigationTrailingContent
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import com.slideindex.app.ui.settings.components.SwitchNavigationTrailingContent
+import com.slideindex.app.ui.trigger.TriggerSettingsLandscapeSession
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Copy
 
 private const val TRIGGER_PAIR_ENTER_MS = 260
 private const val TRIGGER_PAIR_EXIT_MS = 200
@@ -195,8 +197,8 @@ fun TriggerCollectionScreen(
         actions = {
             if (landscapeMode) {
                 MiuixTopBarIconButton(onClick = { showCopyPortraitConfirm = true }) {
-                    Icon(
-                        MiuixIcons.Medium.Copy,
+                    MiuixSymbolIcon(
+                        MiuixIcons.Symbol.Copy.at(430f),
                         contentDescription = stringResource(R.string.trigger_copy_portrait),
                     )
                 }
@@ -236,7 +238,7 @@ fun TriggerCollectionScreen(
                     managedAppPackageRows(
                         keyPrefix = "profile-bound-apps",
                         entries = profileScope.boundAppEntries,
-                        actionIcon = MiuixIcons.Glass.Close,
+                        actionIcon = materialSymbol("Close"),
                         actionDescription = { stringResource(R.string.gesture_app_profiles_remove) },
                         missingIcon = Icons.Default.Block,
                         onAction = { entry -> profileScope.onUnbindApp(entry.packageName) },

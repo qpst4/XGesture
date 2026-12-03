@@ -1,6 +1,5 @@
 package com.slideindex.app.ui
 
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +20,8 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
@@ -34,9 +35,9 @@ import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +68,8 @@ fun FileShareEngineSettingsScreen(
                 settingsCardScopeItem("add-share-target") {
                     SettingNavigationRow(
                         icon = { label ->
-                            Icon(
-                                MiuixIcons.Add,
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Add.at(330f),
                                 contentDescription = label,
                                 modifier = Modifier.size(24.dp),
                             )
@@ -111,8 +112,8 @@ fun FileShareEngineSettingsScreen(
                         },
                         endActions = {
                             IconButton(onClick = { deletingEngine = engine }) {
-                                MiuixIcon(
-                                    imageVector = MiuixIcons.Delete,
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.Delete.at(330f),
                                     contentDescription = stringResource(R.string.search_engine_delete_confirm),
                                     tint = MiuixTheme.colorScheme.error,
                                 )

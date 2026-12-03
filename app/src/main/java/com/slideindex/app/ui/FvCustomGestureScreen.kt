@@ -31,9 +31,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.Add
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,7 +60,9 @@ import com.slideindex.app.gesture.isEffective
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
@@ -77,6 +76,9 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 
 /** 本页内部的阶段（列表 → 录入弹窗 → 动作选择 → 各种子选择页）。 */
 private enum class FvGestureStage {
@@ -441,7 +443,7 @@ private fun FvCustomGestureList(
         onBack = onBack,
         actions = {
             MiuixTopBarIconButton(onClick = onAdd) {
-                Icon(MiuixIcons.Glass.Add, contentDescription = addLabel)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Add.at(305f), contentDescription = addLabel)
             }
         },
     ) {
@@ -495,7 +497,7 @@ private fun FvCustomGestureList(
                                     Icon(Icons.Default.Edit, contentDescription = editLabel)
                                 }
                                 IconButton(onClick = { onDelete(row) }) {
-                                    Icon(MiuixIcons.Glass.Delete, contentDescription = deleteLabel)
+                                    MiuixSymbolIcon(MiuixIcons.Symbol.Delete.at(305f), contentDescription = deleteLabel)
                                 }
                             }
                         },

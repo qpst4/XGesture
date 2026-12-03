@@ -3,6 +3,9 @@ package com.slideindex.app.ui.link
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,13 +24,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Adjust
@@ -72,25 +75,24 @@ import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRouteTrace
+import com.slideindex.app.link.LinkRuleIconStorage
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.LocalMiuixSheetHeaderPadding
+import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import com.slideindex.app.link.LinkRuleIconStorage
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.util.ExportedActivityInfo
 import com.slideindex.app.util.PackageActivityResolver
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,10 +106,9 @@ import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.UUID
 
 /**
  * 链接分发规则沉浸式全屏编辑页面。
@@ -340,8 +341,8 @@ fun EditLinkRuleScreen(
             GlassIconButton(
                 onClick = { handleSave() },
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.Normal.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(305f),
                     contentDescription = "保存规则",
                     tint = MiuixTheme.colorScheme.primary,
                 )

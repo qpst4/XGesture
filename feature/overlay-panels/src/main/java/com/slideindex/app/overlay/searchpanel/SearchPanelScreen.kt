@@ -1,15 +1,12 @@
 package com.slideindex.app.overlay.searchpanel
 
-import com.slideindex.app.overlay.overlayHostContext
-import com.slideindex.app.util.ImageDecodeGuard
-
 import android.accessibilityservice.AccessibilityService
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import android.graphics.Bitmap
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -27,24 +24,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -66,9 +63,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -81,8 +78,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,25 +106,32 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import com.slideindex.app.overlay.panels.R
+import androidx.core.net.toUri
+import com.slideindex.app.clipboard.ClipboardEntry
+import com.slideindex.app.clipboardfloat.ClipboardPasteCoordinator
+import com.slideindex.app.clipboardfloat.PasteResult
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlaySelectionToolbarActions
 import com.slideindex.app.overlay.OverlaySelectionToolbarPopup
 import com.slideindex.app.overlay.OverlayToastWindow
-import com.slideindex.app.overlay.rememberOverlayMaterialSpec
+import com.slideindex.app.overlay.TaskSwitcherMenuItem
+import com.slideindex.app.overlay.TaskSwitcherMenuItemType
 import com.slideindex.app.overlay.cutTextFieldValue
 import com.slideindex.app.overlay.fieldModifier
+import com.slideindex.app.overlay.overlayHostContext
 import com.slideindex.app.overlay.overlayIsLandscape
+import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.overlay.pasteIntoTextFieldValue
 import com.slideindex.app.overlay.pickresult.PickResultTextSearchGrid
 import com.slideindex.app.overlay.pickresult.PickResultUrl
+import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.overlay.rememberOverlaySelectionToolbarState
 import com.slideindex.app.overlay.suppressSystemTextContextMenu
 import com.slideindex.app.search.calculator.CalculatorUtils
@@ -139,8 +143,8 @@ import com.slideindex.app.search.files.FileSearchFilterOptions
 import com.slideindex.app.search.files.FileSearchIndex
 import com.slideindex.app.search.files.FileType
 import com.slideindex.app.search.files.FileTypeUtils
-import com.slideindex.app.search.shortcuts.ShortcutSearchEntry
 import com.slideindex.app.search.settings.SystemSettingsSearchEntry
+import com.slideindex.app.search.shortcuts.ShortcutSearchEntry
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
@@ -153,25 +157,22 @@ import com.slideindex.app.settings.SearchPanelInputBehavior
 import com.slideindex.app.settings.SearchPanelListOrder
 import com.slideindex.app.settings.launchPolicyLongPressEligible
 import com.slideindex.app.settings.shouldLaunchFullscreen
-import com.slideindex.app.clipboard.ClipboardEntry
-import com.slideindex.app.clipboardfloat.ClipboardPasteCoordinator
-import com.slideindex.app.clipboardfloat.PasteResult
-import com.slideindex.app.overlay.TaskSwitcherMenuItem
-import com.slideindex.app.overlay.TaskSwitcherMenuItemType
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.util.ImageDecodeGuard
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import androidx.core.net.toUri
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Image
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Image
 
 enum class SearchMode { TEXT, IMAGE }
 
@@ -1385,8 +1386,8 @@ fun SearchPanelScreen(
                                                                     textFieldValue = TextFieldValue("")
                                                                     clearSearchLocks()
                                                                 }) {
-                                                                    Icon(
-                                                                        MiuixIcons.Medium.Close,
+                                                                    MiuixSymbolIcon(
+                                                                        MiuixIcons.Symbol.Close1.at(430f),
                                                                         contentDescription = null,
                                                                     )
                                                                 }
@@ -1405,8 +1406,8 @@ fun SearchPanelScreen(
                                                                     }
                                                                 }
                                                             }) {
-                                                                Icon(
-                                                                    MiuixIcons.Medium.Image,
+                                                                MiuixSymbolIcon(
+                                                                    MiuixIcons.Symbol.Image.at(430f),
                                                                     contentDescription = null,
                                                                 )
                                                             }
@@ -1477,7 +1478,7 @@ fun SearchPanelScreen(
                                                             RoundedCornerShape(50),
                                                         ),
                                                 ) {
-                                                    Icon(MiuixIcons.Medium.Close, contentDescription = null)
+                                                    MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(430f), contentDescription = null)
                                                 }
                                             }
                                         }
@@ -1485,7 +1486,6 @@ fun SearchPanelScreen(
                                 }
                             }
                             }
-
 
                             // 悬浮 chrome 的高度：胶囊 / 引擎 dock / 搜索框叠在列表之上、不占行高，
                             // 列表底部按实测高度留内边距，滚到底时最后一张卡片仍完整可见。
@@ -1977,7 +1977,6 @@ private suspend fun loadBitmapFromUri(context: Context, uri: Uri): Bitmap? = wit
         maxSidePx = ImageDecodeGuard.MAX_DISPLAY_SIDE_PX,
     )
 }
-
 
 private fun SearchPanelResultSection.icon(): ImageVector = when (this) {
     SearchPanelResultSection.ALL -> Icons.Default.Search

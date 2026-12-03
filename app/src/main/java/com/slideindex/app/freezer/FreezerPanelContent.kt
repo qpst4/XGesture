@@ -5,14 +5,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Checklist
@@ -54,14 +53,15 @@ import com.slideindex.app.settings.FreezerWorkMode
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
-import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
-import com.slideindex.app.ui.miuix.TopLayer
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixNavigationBackHandler
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.TopLayer
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
@@ -71,6 +71,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
@@ -78,12 +79,11 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 面板**自己挂**返回处理时走哪条派发链。
@@ -420,8 +420,8 @@ fun FreezerPanelContent(
                         )
                     }
                     MiuixTopBarIconButton(onClick = ::exitSelection) {
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Close,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Close1.at(430f),
                             contentDescription = selectionDoneLabel,
                             tint = MiuixTheme.colorScheme.onBackground
                         )
@@ -437,8 +437,8 @@ fun FreezerPanelContent(
                 )
                 if (onManageApps != null) {
                     MiuixTopBarIconButton(onClick = onManageApps) {
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Add,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Add.at(430f),
                             contentDescription = stringResource(R.string.freezer_manage_apps),
                             tint = MiuixTheme.colorScheme.onBackground
                         )
@@ -463,8 +463,8 @@ fun FreezerPanelContent(
                 if (overlayMode) {
                     Box {
                         MiuixTopBarIconButton(onClick = { overflowMenuExpanded = true }) {
-                            Icon(
-                                imageVector = MiuixIcons.Glass.More,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.More.at(305f),
                                 contentDescription = stringResource(R.string.freezer_batch_menu),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
@@ -542,8 +542,8 @@ fun FreezerPanelContent(
                             cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
                         ),
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Glass.More,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.More.at(305f),
                             contentDescription = stringResource(R.string.freezer_batch_menu),
                             tint = MiuixTheme.colorScheme.onSurface,
                             modifier = Modifier
@@ -558,8 +558,8 @@ fun FreezerPanelContent(
                             anchor = overflowAnchor,
                             // 副本只画图标，不再回写 anchor 位置（否则副本会追着自己飞）。
                             anchorContent = {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.More,
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.More.at(305f),
                                     contentDescription = null,
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(28.dp),

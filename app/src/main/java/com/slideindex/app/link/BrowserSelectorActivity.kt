@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -86,7 +86,9 @@ import com.slideindex.app.ui.components.reorderable.rememberReorderableLazyGridS
 import com.slideindex.app.ui.link.LinkAppIcon
 import com.slideindex.app.ui.link.linkAppNameCache
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,7 +97,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -417,8 +419,8 @@ private fun BrowserSelectorSheet(
         title = if (isEditing) "管理应用" else "选择应用打开",
         startAction = {
             MiuixTopBarIconButton(onClick = requestClose) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Close,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Close1.at(430f),
                     contentDescription = "关闭",
                     tint = MiuixTheme.colorScheme.onSurface,
                 )

@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
@@ -46,11 +48,9 @@ import com.slideindex.app.util.LocalCrashHandler
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Share
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -83,15 +83,15 @@ fun DiagnosticLogListScreen(
         hintResId = R.string.diagnostic_log_search_hint,
         extraActions = {
             MiuixTopBarIconButton(onClick = { DiagnosticReportExporter.shareOrCopy(context) }) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.Share,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Share.at(305f),
                     contentDescription = stringResource(R.string.diagnostic_log_share)
                 )
             }
             if (crashReports.isNotEmpty()) {
                 MiuixTopBarIconButton(onClick = { showClearCrashesConfirm = true }) {
-                    Icon(
-                        imageVector = MiuixIcons.Glass.Delete,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Delete.at(305f),
                         contentDescription = stringResource(R.string.diagnostic_log_clear),
                         tint = MiuixTheme.colorScheme.error,
                     )
@@ -194,8 +194,8 @@ fun DiagnosticLogDetailScreen(
                 onClick = { DiagnosticReportExporter.shareCrashReport(context, fileName) },
                 enabled = !detail.loading && detail.text.isNotBlank(),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.Share,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Share.at(305f),
                     contentDescription = stringResource(R.string.diagnostic_log_share),
                 )
             }

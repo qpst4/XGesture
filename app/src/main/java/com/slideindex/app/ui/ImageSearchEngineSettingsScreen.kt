@@ -2,26 +2,16 @@
 
 package com.slideindex.app.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.DpSize
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.res.painterResource
-import com.slideindex.app.search.SearchEngineImporter
-import com.slideindex.app.search.SearchEngineShareCodec
-import com.slideindex.app.ui.link.LinkDataManagementSheet
-import com.slideindex.app.ui.miuix.MiuixBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,27 +24,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.search.SearchEngineImporter
+import com.slideindex.app.search.SearchEngineShareCodec
 import com.slideindex.app.settings.AggregatedImageSearchEngineConfig
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
-import com.slideindex.app.ui.settings.components.LazySettingsItem
-import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
-import com.slideindex.app.ui.settings.components.SettingsVerticalReorderList
+import com.slideindex.app.ui.link.LinkDataManagementSheet
+import com.slideindex.app.ui.miuix.MiuixBottomSheet
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
+import com.slideindex.app.ui.settings.components.SettingsVerticalReorderList
 import com.slideindex.app.ui.settings.components.settingsCardItems
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Edit
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
-import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Edit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,8 +156,8 @@ fun ImageSearchEngineSettingsScreen(
                 settingsCardScopeItem("add-share-target") {
                     SettingNavigationRow(
                         icon = {
-                            label -> Icon(
-                                MiuixIcons.Add,
+                            label -> MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Add.at(330f),
                                 contentDescription = label,
                                 modifier = Modifier.size(24.dp),
                             )
@@ -246,8 +248,8 @@ fun ImageSearchEngineSettingsScreen(
         val addSheetRows = settingsCardItems("image-search-add-share-sheet") {
             SettingNavigationRow(
                 icon = { label ->
-                    Icon(
-                        imageVector = MiuixIcons.Add,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Add.at(330f),
                         contentDescription = label,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -262,8 +264,8 @@ fun ImageSearchEngineSettingsScreen(
             )
             SettingNavigationRow(
                 icon = { label ->
-                    Icon(
-                        imageVector = MiuixIcons.Edit,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Edit.at(330f),
                         contentDescription = label,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
@@ -278,8 +280,8 @@ fun ImageSearchEngineSettingsScreen(
             )
             SettingNavigationRow(
                 icon = { label ->
-                    Icon(
-                        imageVector = MiuixIcons.Add,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Add.at(330f),
                         contentDescription = label,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),

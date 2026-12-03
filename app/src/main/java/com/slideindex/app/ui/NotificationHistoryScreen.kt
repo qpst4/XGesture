@@ -1,20 +1,59 @@
 package com.slideindex.app.ui
 
-import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
-import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
-import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
-import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.slideindex.app.R
+import com.slideindex.app.notification.NotificationHistoryItem
+import com.slideindex.app.notification.NotificationHistoryLaunchState
+import com.slideindex.app.notification.NotificationHistoryUiState
+import com.slideindex.app.notification.computeNotificationHistoryUiState
+import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.TopLayer
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.notificationhistory.NotificationFilterTab
+import com.slideindex.app.ui.notificationhistory.NotificationHistoryTabRow
+import com.slideindex.app.ui.notificationhistory.activeNotificationsItems
+import com.slideindex.app.ui.notificationhistory.hiddenNotificationsItems
+import com.slideindex.app.ui.notificationhistory.historyNotificationsItems
+import com.slideindex.app.ui.notificationhistory.notificationHistoryFilterBarItems
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
+import com.slideindex.app.ui.settings.components.SettingsCardScope
+import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
+import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -24,47 +63,9 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.slideindex.app.R
-import com.slideindex.app.notification.NotificationHistoryItem
-import com.slideindex.app.notification.NotificationHistoryLaunchState
-import com.slideindex.app.notification.NotificationHistoryUiState
-import com.slideindex.app.notification.computeNotificationHistoryUiState
-import com.slideindex.app.ui.notificationhistory.NotificationFilterTab
-import com.slideindex.app.ui.notificationhistory.activeNotificationsItems
-import com.slideindex.app.ui.notificationhistory.hiddenNotificationsItems
-import com.slideindex.app.ui.notificationhistory.historyNotificationsItems
-import com.slideindex.app.ui.notificationhistory.NotificationHistoryTabRow
-import com.slideindex.app.ui.notificationhistory.notificationHistoryFilterBarItems
-import com.slideindex.app.ui.settings.components.SettingNavigationRow
-import com.slideindex.app.ui.settings.components.SettingsCardScope
-import androidx.compose.runtime.snapshotFlow
-import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
-import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
-import com.slideindex.app.ui.miuix.TopLayer
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Locale
-import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private data class NotificationHistoryQuery(
     val items: List<NotificationHistoryItem>,
@@ -247,8 +248,8 @@ fun NotificationHistoryScreen(
                     cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
                 ),
             ) {
-                Icon(
-                    MiuixIcons.Medium.More,
+                MiuixSymbolIcon(
+                    MiuixIcons.Symbol.More.at(430f),
                     contentDescription = stringResource(R.string.notification_filter_more_menu),
                     tint = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier
@@ -263,8 +264,8 @@ fun NotificationHistoryScreen(
                     anchor = moreMenuAnchor,
                     // 副本只画图标，不再回写 anchor 位置（否则副本会追着自己飞）。
                     anchorContent = {
-                        Icon(
-                            MiuixIcons.Medium.More,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.More.at(430f),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurface,
                             modifier = Modifier.size(28.dp),

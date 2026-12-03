@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.ui.materialSymbol
 import com.slideindex.app.ui.miuix.MiuixHintText
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.horizontalCutoutPadding
@@ -27,9 +28,8 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Close
-import top.yukonga.miuix.kmp.icon.glass.Search
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Search
 
 /** 结果列表顶部留白：状态栏 + 搜索胶囊本身（与 `GlassSearchOverlay` 内部 pill 的排版一致）。 */
 private val SearchBarSpace = GlassSearchOverlayDefaults.BarHeight +
@@ -82,8 +82,8 @@ internal fun SettingsSearchOverlay(
             }
         },
         topInsets = insets.only(WindowInsetsSides.Top),
-        searchIcon = MiuixIcons.Glass.Search,
-        closeIcon = MiuixIcons.Glass.Close,
+        searchIcon = materialSymbol("Search"),
+        closeIcon = materialSymbol("Close"),
         horizontalInsetsModifier = Modifier.horizontalCutoutPadding(),
     ) { query ->
         // 段标题/空态文案必须在 composable 上下文里解析：settingsLazySmallTitle 是非

@@ -26,10 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -56,21 +53,26 @@ import com.slideindex.app.link.LinkRuleIconStorage
 import com.slideindex.app.shortcut.port.ApkTools
 import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.LocalMiuixSheetHeaderPadding
+import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
+import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 internal val linkAppIconCache = ConcurrentHashMap<String, ImageBitmap>()
 internal val linkAppNameCache = ConcurrentHashMap<String, String>()
@@ -121,8 +123,8 @@ internal fun LinkAppIcon(
             modifier = modifier.size(size),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = MiuixIcons.Glass.ImageOutline,
+            MiuixSymbolIcon(
+                icon = MiuixIcons.Symbol.Image.at(305f),
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.55f),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

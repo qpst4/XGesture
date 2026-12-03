@@ -1,7 +1,5 @@
 package com.slideindex.app.ui
 
-import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import com.slideindex.app.ui.miuix.MiuixFormDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,25 +25,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.shake.ShakeGestureSettings
 import com.slideindex.app.shake.ShakeGestureType
 import com.slideindex.app.shake.ShakeMenu
 import com.slideindex.app.shake.ShakeMenuLimits
 import com.slideindex.app.shake.ShakeMenuRuntime
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
-import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import kotlin.math.roundToLong
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 菜单行图标用的固定绿色：与「晃动菜单」动作图标保持一致，便于在列表里认出。 */
 private val ShakeMenuIconBackground = Color(0xFF43A047)
@@ -181,8 +183,8 @@ fun ShakeMenuSettingsScreen(
                             onClick = { onOpenMenu(menu.id) },
                             trailingContent = {
                                 IconButton(onClick = { pendingRemoval = menu }) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Delete,
+                                    MiuixSymbolIcon(
+                                        icon = MiuixIcons.Symbol.Delete.at(330f),
                                         contentDescription = stringResource(R.string.shake_menu_delete),
                                         tint = MiuixTheme.colorScheme.error,
                                     )

@@ -41,10 +41,9 @@ dependencies {
     implementation(libs.compose.material3.pinned)
     implementation(libs.compose.material.icons)
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.material)
     implementation(libs.miuix.glass)
-    implementation(libs.miuix.glass.icons)
     implementation(libs.materialkolor.utilities)
 }

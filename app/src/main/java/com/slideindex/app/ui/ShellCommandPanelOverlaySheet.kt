@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +47,8 @@ import com.slideindex.app.shell.ShellExecutionMode
 import com.slideindex.app.shell.ShellResultFeedback
 import com.slideindex.app.shell.ShellResultFeedbackPolicy
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.util.ShellCommandRunner
 import com.slideindex.app.util.ShellResultFormatter
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +57,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+
 private const val SHELL_PANEL_OVERLAY_TIMEOUT_MS = 40_000L
 
 private class ContinuousDismissGate {
@@ -319,7 +322,7 @@ fun ShellCommandPanelOverlaySheet(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 12.dp, bottom = 8.dp),
-                    icon = MiuixIcons.Add,
+                    icon = materialSymbol("Add"),
                     contentDescription = stringResource(R.string.shell_panel_add),
                 )
             }
@@ -397,8 +400,8 @@ private fun ShellOverlayEnvironmentRow(
                 onClick = onCheckRoot,
                 modifier = Modifier.size(36.dp),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Refresh,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Refresh.at(430f),
                     contentDescription = stringResource(R.string.shell_panel_root_check),
                 )
             }

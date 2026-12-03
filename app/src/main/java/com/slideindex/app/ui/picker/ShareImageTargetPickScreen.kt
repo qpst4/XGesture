@@ -43,14 +43,15 @@ import com.slideindex.app.ui.Md3PickerPackageLeading
 import com.slideindex.app.ui.PickerChipSpec
 import com.slideindex.app.ui.PickerListGroupSpacing
 import com.slideindex.app.ui.PickerTrailingMode
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 
 private const val ShareTargetExpandMs = 260
 private const val ShareTargetCollapseMs = 200
@@ -302,8 +303,8 @@ private fun ShareTargetPickContent(
                     },
                     enabled = pickedTargets.isNotEmpty(),
                 ) {
-                    MiuixIcon(
-                        imageVector = MiuixIcons.Medium.Ok,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Ok.at(430f),
                         contentDescription = stringResource(R.string.share_target_batch_confirm),
                     )
                 }

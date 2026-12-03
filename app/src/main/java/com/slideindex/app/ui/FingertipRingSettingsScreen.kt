@@ -14,15 +14,17 @@ import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FingertipRingCodec
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import com.slideindex.app.ui.miuix.groupedCardItems
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -136,8 +138,8 @@ fun FingertipRingSettingsScreen(
                                                     }
                                                 }
                                             ) {
-                                                Icon(
-                                                    MiuixIcons.Medium.Settings,
+                                                MiuixSymbolIcon(
+                                                    MiuixIcons.Symbol.Settings.at(430f),
                                                     contentDescription = stringResource(R.string.cd_radial_menu_settings),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )

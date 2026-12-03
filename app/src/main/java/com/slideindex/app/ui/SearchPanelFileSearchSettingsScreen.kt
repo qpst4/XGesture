@@ -37,8 +37,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.ui.miuix.MiuixDialogActionButton
-import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.R
 import com.slideindex.app.overlay.searchpanel.FilePermissionTrampolineActivity
 import com.slideindex.app.search.files.DeviceFileEntry
@@ -46,23 +44,27 @@ import com.slideindex.app.search.files.FileSearchIndex
 import com.slideindex.app.search.files.FileType
 import com.slideindex.app.search.files.FolderPathPatternMatcher
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.ui.settings.components.SettingNavigationRow
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogActionButton
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
-import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.File
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Show
 
 private enum class FolderFilterTarget { Whitelist, Blacklist }
 
@@ -108,7 +110,7 @@ fun SearchPanelFileSearchSettingsScreen(
                 add(
                     settingsCardScopeItem("show-folders") {
                         SettingSwitchRow(
-                            icon = { label -> Icon(MiuixIcons.Folder, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Folder.at(330f), contentDescription = label) },
                             title = stringResource(R.string.search_panel_file_show_folders),
                             checked = settings.searchPanelFileShowFolders,
                             enabled = true,
@@ -141,7 +143,7 @@ fun SearchPanelFileSearchSettingsScreen(
                 add(
                     settingsCardScopeItem("show-system-files") {
                         SettingSwitchRow(
-                            icon = { label -> Icon(MiuixIcons.Show, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Show.at(330f), contentDescription = label) },
                             title = stringResource(R.string.search_panel_file_show_system),
                             checked = settings.searchPanelFileShowSystemFiles,
                             enabled = true,
@@ -158,7 +160,7 @@ fun SearchPanelFileSearchSettingsScreen(
                 add(
                     settingsCardScopeItem("file-previews-enabled") {
                         SettingSwitchRow(
-                            icon = { label -> Icon(MiuixIcons.Image, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Image.at(330f), contentDescription = label) },
                             title = stringResource(R.string.search_panel_file_previews_title),
                             subtitle = stringResource(R.string.search_panel_file_previews_desc),
                             checked = settings.searchPanelFilePreviewsEnabled,
@@ -247,7 +249,7 @@ private fun LazyListScope.folderFilterGroupedItems(
             add(
                 settingsCardScopeItem("$keyPrefix-nav") {
                     SettingNavigationRow(
-                        icon = { label -> Icon(MiuixIcons.Folder, contentDescription = label) },
+                        icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Folder.at(330f), contentDescription = label) },
                         title = title,
                         subtitle = if (patterns.isEmpty()) {
                             stringResource(R.string.search_panel_file_folder_empty)
@@ -261,8 +263,8 @@ private fun LazyListScope.folderFilterGroupedItems(
                         onClick = onAdd,
                         trailingContent = {
                             IconButton(onClick = onAdd) {
-                                Icon(
-                                    imageVector = MiuixIcons.Add,
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.Add.at(330f),
                                     contentDescription = stringResource(R.string.search_panel_file_folder_add),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -275,14 +277,14 @@ private fun LazyListScope.folderFilterGroupedItems(
                 add(
                     settingsCardScopeItem("$keyPrefix-$pattern") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Folder, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Folder.at(330f), contentDescription = label) },
                             title = "/" + FolderPathPatternMatcher.patternDisplayPath(pattern),
                             subtitle = "",
                             onClick = { onRemove(pattern) },
                             trailingContent = {
                                 IconButton(onClick = { onRemove(pattern) }) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Close,
+                                    MiuixSymbolIcon(
+                                        icon = MiuixIcons.Symbol.Close1.at(330f),
                                         contentDescription = stringResource(
                                             R.string.search_panel_file_folder_remove_hint,
                                         ),
@@ -404,10 +406,10 @@ private fun fileTypeLabel(type: FileType): String = when (type) {
 }
 
 private fun fileTypeIcon(type: FileType): ImageVector = when (type) {
-    FileType.DOCUMENTS -> MiuixIcons.File
-    FileType.PICTURES -> MiuixIcons.Image
-    FileType.VIDEOS -> Icons.Outlined.VideoLibrary
-    FileType.AUDIO -> Icons.Outlined.AudioFile
-    FileType.APKS -> Icons.Outlined.Android
-    FileType.OTHER -> MiuixIcons.File
+    FileType.DOCUMENTS -> materialSymbol("Article")
+    FileType.PICTURES -> materialSymbol("Image")
+    FileType.VIDEOS -> materialSymbol("VideoLibrary")
+    FileType.AUDIO -> materialSymbol("AudioFile")
+    FileType.APKS -> materialSymbol("Android")
+    FileType.OTHER -> materialSymbol("Article")
 }

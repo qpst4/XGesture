@@ -17,11 +17,11 @@ import com.slideindex.app.R
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.overlay.searchpanel.ContactPermissionTrampolineActivity
 import com.slideindex.app.search.contacts.ContactSearchIndex
-import com.slideindex.app.search.shortcuts.ShortcutSearchIndex
 import com.slideindex.app.search.settings.SystemSettingsSearchIndex
-import com.slideindex.app.util.AppShortcutLoader
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import com.slideindex.app.search.shortcuts.ShortcutSearchIndex
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingLinkRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -29,11 +29,13 @@ import com.slideindex.app.ui.settings.components.SettingsHintText
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
+import com.slideindex.app.util.AppShortcutLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,7 +63,7 @@ fun SearchPanelContactSearchSettingsScreen(
                 add(
                     settingsCardScopeItem("permission") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Contacts, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Contacts.at(330f), contentDescription = label) },
                             title = if (hasPermission) {
                                 stringResource(R.string.search_panel_contact_permission_granted)
                             } else {
@@ -231,7 +233,7 @@ fun SearchPanelSystemSettingsSearchSettingsScreen(
                 add(
                     settingsCardScopeItem("index-refresh") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Settings, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Settings.at(330f), contentDescription = label) },
                             title = stringResource(R.string.search_panel_settings_index_refresh),
                             subtitle = indexCount?.let {
                                 pluralStringResource(R.plurals.search_panel_settings_index_count, it, it)

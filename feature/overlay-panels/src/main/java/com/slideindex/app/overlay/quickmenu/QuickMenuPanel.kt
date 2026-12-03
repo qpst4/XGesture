@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,19 +54,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.barcode.BarcodeScanResult
 import com.slideindex.app.overlay.filebrowser.FileBrowserQuickCard
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 
 /**
  * 「快捷菜单」面板内容。
@@ -239,7 +241,7 @@ private fun ListHeader(onDismiss: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onDismiss) {
-            Icon(imageVector = MiuixIcons.Medium.Close, contentDescription = stringResource(R.string.quick_menu_back))
+            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
         }
     }
 }
@@ -267,7 +269,7 @@ private fun ToolPageHeader(title: String, onBack: () -> Unit, onDismiss: () -> U
             overflow = TextOverflow.Ellipsis,
         )
         IconButton(onClick = onDismiss) {
-            Icon(imageVector = MiuixIcons.Medium.Close, contentDescription = stringResource(R.string.quick_menu_back))
+            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
         }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

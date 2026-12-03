@@ -34,14 +34,15 @@ import com.slideindex.app.longshot.port.join.Adjusting
 import com.slideindex.app.longshot.port.join.Cut
 import com.slideindex.app.longshot.port.join.CutModel
 import com.slideindex.app.ui.miuix.MiuixContentScaffold
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -91,8 +92,8 @@ fun AdjustSeamScreen(
                 onClick = onDone,
                 modifier = Modifier.testTag("adjust-done"),
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.adjust_done),
                     tint = MiuixTheme.colorScheme.primary,
                 )

@@ -22,15 +22,16 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.launcher.QuickLauncherPanelDefaults
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsGroupedCardItems
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 「快速启动器」动作的参数配置页（在动作绑定处以 Dialog 形式弹出）。
@@ -86,8 +87,8 @@ fun GestureQuickLauncherActionScreen(
                     )
                 },
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.confirm),
                     tint = MiuixTheme.colorScheme.primary,
                 )

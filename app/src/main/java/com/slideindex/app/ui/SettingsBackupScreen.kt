@@ -31,6 +31,8 @@ import com.slideindex.app.R
 import com.slideindex.app.settings.SettingsBackupModuleSummary
 import com.slideindex.app.settings.SettingsModule
 import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -39,18 +41,17 @@ import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.viewmodel.SettingsBackupPreviewState
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,8 +126,8 @@ fun SettingsBackupScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    Icon(
-                        MiuixIcons.Download,
+                    MiuixSymbolIcon(
+                        MiuixIcons.Symbol.Download.at(330f),
                         contentDescription = stringResource(R.string.cd_export_settings),
                         tint = MiuixTheme.colorScheme.onPrimary,
                     )
@@ -146,8 +147,8 @@ fun SettingsBackupScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(),
                 ) {
-                    Icon(
-                        MiuixIcons.UploadCloud,
+                    MiuixSymbolIcon(
+                        MiuixIcons.Symbol.UploadCloud.at(330f),
                         contentDescription = stringResource(R.string.cd_import_settings),
                         tint = MiuixTheme.colorScheme.onSecondaryVariant,
                     )
@@ -170,8 +171,8 @@ fun SettingsBackupScreen(
                     settingsCardScopeItem("cloud-backup") {
                         SettingNavigationRow(
                             icon = { label ->
-                                Icon(
-                                    MiuixIcons.UploadCloud,
+                                MiuixSymbolIcon(
+                                    MiuixIcons.Symbol.UploadCloud.at(330f),
                                     contentDescription = label,
                                     modifier = Modifier.size(24.dp),
                                 )

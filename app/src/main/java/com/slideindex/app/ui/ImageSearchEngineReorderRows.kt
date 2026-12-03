@@ -12,13 +12,14 @@ import com.slideindex.app.overlay.pickresult.SearchEngineIcon
 import com.slideindex.app.search.ImageSearchEngine
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineType
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -44,8 +45,8 @@ fun ImageShareEngineReorderRow(
         },
         endActions = {
             IconButton(onClick = onDelete) {
-                MiuixIcon(
-                    imageVector = MiuixIcons.Delete,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Delete.at(330f),
                     contentDescription = stringResource(R.string.search_engine_delete_confirm),
                     tint = MiuixTheme.colorScheme.error,
                 )

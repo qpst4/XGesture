@@ -47,6 +47,8 @@ import com.slideindex.app.notification.NotificationHistoryItem
 import com.slideindex.app.otp.OtpClipboardHelper
 import com.slideindex.app.ui.Md3PickerAppLeading
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -54,8 +56,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val RowHorizontalPadding = 14.dp
@@ -298,8 +300,8 @@ internal fun NotificationHistoryRow(
                             },
                             modifier = Modifier.size(32.dp),
                         ) {
-                            Icon(
-                                imageVector = MiuixIcons.Medium.Copy,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Copy.at(430f),
                                 contentDescription = stringResource(R.string.otp_copy_action),
                                 modifier = Modifier.size(18.dp),
                                 tint = MiuixTheme.colorScheme.onSurfaceSecondary,
@@ -334,8 +336,8 @@ internal fun NotificationHistoryRow(
                         .size(30.dp)
                         .onGloballyPositioned { anchorBounds = it.boundsInWindow() },
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.More,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.More.at(430f),
                         contentDescription = stringResource(R.string.notification_filter_more_menu),
                         modifier = Modifier.size(20.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceSecondary,

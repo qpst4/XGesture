@@ -21,23 +21,25 @@ import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.KeyEventPresets
 import com.slideindex.app.ui.miuix.CardItem
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSearchField
 import com.slideindex.app.ui.miuix.MiuixSettingsTipCard
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
 import com.slideindex.app.ui.quicklauncher.ReportQuickLauncherEmbedParentConfirm
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
-import com.slideindex.app.ui.miuix.CardSegment
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 
 @Composable
 fun GestureSimulateKeyEventScreen(
@@ -271,8 +273,8 @@ fun GestureSimulateKeyEventScreen(
             overlayMode = overlayMode,
             actions = {
                 MiuixTopBarIconButton(onClick = handleSave) {
-                    top.yukonga.miuix.kmp.basic.Icon(
-                        imageVector = MiuixIcons.Medium.Ok,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Ok.at(430f),
                         contentDescription = stringResource(R.string.shell_panel_save)
                     )
                 }

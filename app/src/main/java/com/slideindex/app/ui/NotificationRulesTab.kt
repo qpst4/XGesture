@@ -1,11 +1,9 @@
 package com.slideindex.app.ui
 
-import com.slideindex.app.ui.miuix.CardItem
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import com.slideindex.app.ui.miuix.groupedCardItems
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,10 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.Box
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,17 +22,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.ui.notificationrule.actionTypeLabel
-import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
 import com.slideindex.app.notification.AppMatchMode
 import com.slideindex.app.notification.NotificationFilterRule
 import com.slideindex.app.notification.TextMatchMode
-import top.yukonga.miuix.kmp.basic.Icon
+import com.slideindex.app.ui.miuix.CardItem
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.notificationrule.actionTypeLabel
+import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 fun LazyListScope.notificationRulesItems(
     rules: List<NotificationFilterRule>,
@@ -168,8 +169,8 @@ private fun NotificationRuleRowContent(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDelete) {
-                        Icon(
-                            MiuixIcons.Medium.Delete,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Delete.at(430f),
                             contentDescription = stringResource(R.string.notification_rule_delete),
                             tint = MiuixTheme.colorScheme.error,
                         )

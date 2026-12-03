@@ -1,6 +1,5 @@
 package com.slideindex.app.ui
 
-import com.slideindex.app.util.ImageDecodeGuard
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Adjust
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,48 +46,49 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.overlay.pickresult.SearchEngineIcon
+import com.slideindex.app.overlay.searchpanel.SearchPanelAliasResolver
 import com.slideindex.app.search.SearchEngineFaviconFetcher
 import com.slideindex.app.search.SearchEngineIconStorage
 import com.slideindex.app.search.SearchEngineValidator
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.SearchIconType
-import com.slideindex.app.overlay.pickresult.SearchEngineIcon
-import com.slideindex.app.overlay.searchpanel.SearchPanelAliasResolver
 import com.slideindex.app.ui.miuix.CardItem
-import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.MiuixFormDialog
 import com.slideindex.app.ui.miuix.MiuixHintText
 import com.slideindex.app.ui.miuix.MiuixInsetCardComponentMargin
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.slideindex.app.ui.miuix.MiuixSwitchRow
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTabSettingsCard
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.SymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.viewmodel.SearchEngineDraft
+import com.slideindex.app.util.ImageDecodeGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material3.IconButton
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator as MiuixCircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Share
 
 enum class SearchEngineEditorCategory {
     TEXT,
@@ -284,15 +287,15 @@ fun SearchEngineEditorScreen(
                         }
                     },
                 ) {
-                    top.yukonga.miuix.kmp.basic.Icon(
-                        imageVector = MiuixIcons.Share,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Share.at(330f),
                         contentDescription = stringResource(R.string.search_engine_share_subject),
                     )
                 }
             }
             MiuixTopBarIconButton(onClick = saveAction) {
-                top.yukonga.miuix.kmp.basic.Icon(
-                    imageVector = MiuixIcons.Glass.Normal.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(305f),
                     contentDescription = stringResource(R.string.search_engine_save),
                     tint = MiuixTheme.colorScheme.primary,
                 )
@@ -377,8 +380,8 @@ fun SearchEngineEditorScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Edit,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Edit.at(430f),
                             contentDescription = stringResource(R.string.search_engine_edit_identity_title),
                             tint = if (isNameMissing) {
                                 nameFieldAccent
@@ -409,7 +412,7 @@ fun SearchEngineEditorScreen(
                                     onClick = { iconPicker.launch("image/*") },
                                     enabled = true,
                                     isLoading = false,
-                                    icon = MiuixIcons.Image,
+                                    icon = MiuixIcons.Symbol.Image.at(330f),
                                     label = stringResource(R.string.search_engine_pick_icon),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -423,7 +426,7 @@ fun SearchEngineEditorScreen(
                                     },
                                     enabled = true,
                                     isLoading = false,
-                                    icon = MiuixIcons.GridView,
+                                    icon = MiuixIcons.Symbol.GridView.at(330f),
                                     label = stringResource(R.string.search_engine_pick_app_icon),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -467,7 +470,7 @@ fun SearchEngineEditorScreen(
                                     },
                                     enabled = canFetchFavicon,
                                     isLoading = isFetchingFavicon,
-                                    icon = MiuixIcons.Download,
+                                    icon = MiuixIcons.Symbol.Download.at(330f),
                                     label = stringResource(
                                         if (isFetchingFavicon) {
                                             R.string.search_engine_fetch_favicon_loading
@@ -481,7 +484,7 @@ fun SearchEngineEditorScreen(
                                     onClick = { showTextIconDialog = true },
                                     enabled = true,
                                     isLoading = false,
-                                    icon = MiuixIcons.File,
+                                    icon = MiuixIcons.Symbol.File.at(330f),
                                     label = stringResource(R.string.search_engine_text_icon),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -986,8 +989,8 @@ private fun SearchEngineEditorIconPreview(
                     .background(backgroundColor),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Image,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Image.at(330f),
                     contentDescription = null,
                     modifier = Modifier.size(28.dp),
                     tint = fallbackContentColor,
@@ -1022,7 +1025,7 @@ private fun IconSourceButton(
     onClick: () -> Unit,
     enabled: Boolean,
     isLoading: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: SymbolIcon,
     label: String,
     modifier: Modifier = Modifier,
 ) {
@@ -1034,7 +1037,7 @@ private fun IconSourceButton(
         if (isLoading) {
             MiuixCircularProgressIndicator(modifier = Modifier.size(18.dp))
         } else {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            MiuixSymbolIcon(icon = icon, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         Text(
             text = label,

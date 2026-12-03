@@ -25,9 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -49,8 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
@@ -73,14 +73,16 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.slideindex.app.overlay.panels.R
-import kotlinx.coroutines.delay
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Pin
-import top.yukonga.miuix.kmp.icon.extended.Share
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Pin
+import top.yukonga.miuix.kmp.icon.symbol.Share
 
 @Composable
 fun SmartScreenshotEditor(
@@ -561,7 +563,7 @@ private fun SmartScreenshotEditorEditing(
                 contentDescription = stringResource(R.string.float_ball_action_edit),
                 onClick = onEdit
             ) {
-                Icon(MiuixIcons.Medium.Edit, contentDescription = null)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Edit.at(430f), contentDescription = null)
             }
         }
 
@@ -590,21 +592,21 @@ private fun SmartScreenshotEditorEditing(
                 contentDescription = "Copy",
                 onClick = onCopy
             ) {
-                Icon(MiuixIcons.Medium.Copy, contentDescription = null)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
             }
             ToolIconButton(
                 enabled = bottomToolbarEnabled && state.canExport,
                 contentDescription = "Share",
                 onClick = onShare
             ) {
-                Icon(MiuixIcons.Medium.Share, contentDescription = null)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Share.at(430f), contentDescription = null)
             }
             ToolIconButton(
                 enabled = bottomToolbarEnabled && state.canExport,
                 contentDescription = "Pin",
                 onClick = onPin
             ) {
-                Icon(MiuixIcons.Medium.Pin, contentDescription = null)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Pin.at(430f), contentDescription = null)
             }
             ToolIconButton(
                 enabled = bottomToolbarEnabled && state.canExport,

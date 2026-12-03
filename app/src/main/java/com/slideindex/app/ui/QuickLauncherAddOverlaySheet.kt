@@ -45,11 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
-import com.slideindex.app.ui.miuix.AdaptiveTopAppBar
-import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
-
 import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.data.AppInfo
@@ -57,26 +52,32 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.ui.gesturepicker.MacroPickOverlay
+import com.slideindex.app.ui.miuix.AdaptiveTopAppBar
+import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchFieldStrip
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTabRowContourHost
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
-import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
+import com.slideindex.app.ui.picker.AppPickerTabRow
 import com.slideindex.app.ui.quicklauncher.QUICK_LAUNCHER_SHEET_ENTER_MS
 import com.slideindex.app.ui.quicklauncher.QUICK_LAUNCHER_SHEET_EXIT_MS
 import com.slideindex.app.ui.quicklauncher.QuickLauncherAddOverlaySheetBody
 import com.slideindex.app.ui.quicklauncher.QuickLauncherAddSubScreen
+import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
 import com.slideindex.app.ui.quicklauncher.addQuickLauncherItem
 import com.slideindex.app.ui.quicklauncher.removeQuickLauncherItem
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.CreatedShortcut
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.AddFolder
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class PendingQuickLauncherFolderShortcut(
     val folderName: String,
@@ -488,8 +489,8 @@ private fun QuickLauncherAddOverlayHeader(
         actions = {
             embedParentConfirm?.let { confirm ->
                 MiuixTopBarIconButton(onClick = confirm.onConfirm, enabled = confirm.enabled) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Ok,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Ok.at(430f),
                         contentDescription = stringResource(R.string.confirm),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -497,8 +498,8 @@ private fun QuickLauncherAddOverlayHeader(
             }
             if (subScreen == QuickLauncherAddSubScreen.Main) {
                 MiuixTopBarIconButton(onClick = onCreateFolder) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.AddFolder,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.AddFolder.at(430f),
                         contentDescription = stringResource(R.string.quick_launcher_new_folder),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )

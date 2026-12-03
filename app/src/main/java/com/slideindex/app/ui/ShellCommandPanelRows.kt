@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -35,25 +36,26 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.privilege.PrivilegeGateway
 import com.slideindex.app.privilege.PrivilegeUiStrings
-import androidx.compose.foundation.layout.width
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellCommandModeResolver
 import com.slideindex.app.shell.ShellExecutionMode
 import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingLinkRow
 import com.slideindex.app.ui.settings.components.SettingsCardRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SettingsCardSegmentContent
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import com.slideindex.app.ui.settings.components.settingsGroupedRowBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -94,8 +96,8 @@ internal fun ShellRootStatusCard(
                         LoadingIndicator(modifier = Modifier.size(20.dp))
                     } else {
                         IconButton(onClick = onCheck) {
-                            Icon(
-                                MiuixIcons.Medium.Refresh,
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Refresh.at(430f),
                                 contentDescription = stringResource(R.string.shell_panel_root_check),
                             )
                         }
@@ -150,8 +152,8 @@ internal fun ShellShizukuStatusCard(
                             LoadingIndicator(modifier = Modifier.size(20.dp))
                         } else {
                             IconButton(onClick = onRestartService) {
-                                Icon(
-                                    MiuixIcons.Medium.Refresh,
+                                MiuixSymbolIcon(
+                                    MiuixIcons.Symbol.Refresh.at(430f),
                                     contentDescription = stringResource(R.string.shell_panel_restart_shizuku),
                                 )
                             }
@@ -237,8 +239,8 @@ internal fun ShellExecutionEnvironmentCard(
                         }
                         else -> {
                             IconButton(onClick = onCheckRoot) {
-                                Icon(
-                                    MiuixIcons.Medium.Refresh,
+                                MiuixSymbolIcon(
+                                    MiuixIcons.Symbol.Refresh.at(430f),
                                     contentDescription = stringResource(R.string.shell_panel_root_check),
                                 )
                             }

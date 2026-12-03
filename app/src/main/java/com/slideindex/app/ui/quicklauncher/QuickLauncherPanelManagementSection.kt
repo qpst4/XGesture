@@ -20,17 +20,6 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton
-import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import com.slideindex.app.ui.miuix.MiuixFormDialog
-import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +29,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,14 +41,25 @@ import com.slideindex.app.launcher.QuickLauncherPanelDefaults
 import com.slideindex.app.launcher.QuickLauncherPanelMutator
 import com.slideindex.app.ui.ActionIconView
 import com.slideindex.app.ui.GlobalIconStore
+import com.slideindex.app.ui.materialSymbol
+import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
+import com.slideindex.app.ui.miuix.MiuixInsetCardComponentMargin
+import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSliderRow
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTabSettingsCard
+import com.slideindex.app.ui.miuix.at
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import com.slideindex.app.ui.miuix.MiuixInsetCardComponentMargin
-import com.slideindex.app.ui.miuix.MiuixTabSettingsCard
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -242,8 +244,8 @@ fun QuickLauncherPanelManagementSection(
                             onSelectedIndexChange(added.lastIndex)
                         },
                     ) {
-                        Icon(
-                            MiuixIcons.Medium.Add,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Add.at(430f),
                             contentDescription = stringResource(R.string.quick_launcher_panel_add),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -251,7 +253,7 @@ fun QuickLauncherPanelManagementSection(
                 }
                 MiuixGlassIconDropdown(
                     entries = listOf(panelMenuEntry),
-                    icon = MiuixIcons.Medium.More,
+                    icon = materialSymbol("MoreVert"),
                     contentDescription = renameLabel,
                     capsule = false,
                 )

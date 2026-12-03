@@ -73,23 +73,24 @@ import com.slideindex.app.longshot.port.storage.SavedImages
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixContentScaffoldUnderBar
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.theme.ModuleTheme
 import com.slideindex.app.util.AppLocaleApplier
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 import kotlin.concurrent.thread
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -373,8 +374,8 @@ class EditActivity : ComponentActivity() {
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Icon(
-                                imageVector = MiuixIcons.Medium.Edit,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Edit.at(430f),
                                 contentDescription = editLabel,
                                 tint = MiuixTheme.colorScheme.primary,
                             )
@@ -393,8 +394,8 @@ class EditActivity : ComponentActivity() {
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Icon(
-                                imageVector = MiuixIcons.Medium.Ok,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Ok.at(430f),
                                 contentDescription = stringResource(R.string.save),
                                 tint = MiuixTheme.colorScheme.primary,
                             )

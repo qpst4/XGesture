@@ -25,38 +25,39 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.AddFolder
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TextButton
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.actionconfig.rememberActionConfigController
-import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.launcher.QuickLauncherItemType
 import com.slideindex.app.launcher.QuickLauncherPanelDefaults
 import com.slideindex.app.launcher.resolveFolderItems
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.compose.collectLaunchableAppsWithClonesAsState
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.gesturepicker.MacroPickDialog
-import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.picker.AppPickerTabRow
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
-import com.slideindex.app.ui.requestPermissionForAdjustAction
 import com.slideindex.app.ui.rememberSystemRingerMode
+import com.slideindex.app.ui.requestPermissionForAdjustAction
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -183,8 +184,8 @@ fun QuickLauncherAddPickerScreen(
             // 文件夹只有一层，已经在文件夹内时不再提供新建文件夹。
             if (!isInsideFolder) {
                 MiuixTopBarIconButton(onClick = onOpenCreateFolder) {
-                    Icon(
-                        MiuixIcons.AddFolder,
+                    MiuixSymbolIcon(
+                        MiuixIcons.Symbol.AddFolder.at(330f),
                         contentDescription = stringResource(R.string.quick_launcher_new_folder),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

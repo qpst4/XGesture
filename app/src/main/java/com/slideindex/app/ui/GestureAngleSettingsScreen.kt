@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import com.slideindex.app.ui.HomeLeadingIcons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,8 +36,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -56,18 +55,21 @@ import com.slideindex.app.gesture.SwipeDirection
 import com.slideindex.app.gesture.forSide
 import com.slideindex.app.gesture.withSide
 import com.slideindex.app.overlay.PanelSide
-import com.slideindex.app.ui.settings.components.SettingsCardScope
+import com.slideindex.app.ui.HomeLeadingIcons
 import com.slideindex.app.ui.miuix.MiuixHintText
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
-import kotlinx.coroutines.launch
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.settings.components.SettingsCardScope
 import kotlin.math.atan
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Reset
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Reset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -121,7 +123,7 @@ fun GestureAngleSettingsScreen(
             ) {
                 // 这枚按钮是「重置为默认角度」（contentDescription = gesture_angle_reset），
                 // 不是"历史"，所以用 Reset 而不是 Recent（Material 原来的 History 也是错的）。
-                Icon(MiuixIcons.Medium.Reset, contentDescription = stringResource(R.string.gesture_angle_reset))
+                MiuixSymbolIcon(MiuixIcons.Symbol.Reset.at(430f), contentDescription = stringResource(R.string.gesture_angle_reset))
             }
             MiuixTopBarIconButton(
                 enabled = !saving,
@@ -138,7 +140,7 @@ fun GestureAngleSettingsScreen(
                     }
                 }
             ) {
-                Icon(MiuixIcons.Medium.Ok, contentDescription = stringResource(R.string.gesture_angle_save))
+                MiuixSymbolIcon(MiuixIcons.Symbol.Ok.at(430f), contentDescription = stringResource(R.string.gesture_angle_save))
             }
         }
     ) {

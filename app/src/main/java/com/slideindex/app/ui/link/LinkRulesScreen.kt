@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -51,6 +50,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,10 +69,11 @@ import com.slideindex.app.ui.components.reorderable.ReorderableItem
 import com.slideindex.app.ui.components.reorderable.rememberReorderableLazyListState
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixFormDialog
-import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -332,8 +333,8 @@ fun LinkRulesScreen(
                     )
                 }
                 GlassIconButton(onClick = { showDataManagementSheet = true }) {
-                    Icon(
-                        imageVector = MiuixIcons.Backup,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Backup.at(330f),
                         contentDescription = "数据管理",
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -341,8 +342,8 @@ fun LinkRulesScreen(
             } else {
                 // 1. 数据管理
                 GlassIconButton(onClick = { showDataManagementSheet = true }) {
-                    Icon(
-                        imageVector = MiuixIcons.Backup,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Backup.at(330f),
                         contentDescription = "数据管理",
                         tint = MiuixTheme.colorScheme.onSurface,
                     )

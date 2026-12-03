@@ -16,10 +16,9 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.HomeOutline
-import top.yukonga.miuix.kmp.icon.glass.NotificationOutline
-import top.yukonga.miuix.kmp.icon.glass.Widget
+import top.yukonga.miuix.kmp.icon.symbol.HomeButton
+import top.yukonga.miuix.kmp.icon.symbol.Notifications
+import top.yukonga.miuix.kmp.icon.symbol.Widget
 
 /** 宽屏玻璃侧栏展开面板占用的起始空间（面板宽 + 外边距）。 */
 val GlassRailContentStartInset = GlassNavigationRailDefaults.ExpandedWidth + GlassNavigationRailDefaults.Margin
@@ -46,7 +45,7 @@ fun MainMiuixNavigationRail(
 
     val items = listOf(
         GlassNavigationItem(
-            icon = MiuixIcons.Glass.HomeOutline,
+            icon = materialSymbol("Home"),
             label = stringResource(R.string.main_nav_home),
             contentDescription = stringResource(R.string.main_nav_home),
         ),
@@ -56,12 +55,12 @@ fun MainMiuixNavigationRail(
             contentDescription = stringResource(R.string.main_nav_shake),
         ),
         GlassNavigationItem(
-            icon = MiuixIcons.Glass.NotificationOutline,
+            icon = materialSymbol("Notifications"),
             label = stringResource(R.string.main_nav_notification),
             contentDescription = stringResource(R.string.main_nav_notification),
         ),
         GlassNavigationItem(
-            icon = MiuixIcons.Glass.Widget,
+            icon = materialSymbol("Widgets"),
             label = stringResource(R.string.main_nav_extension),
             contentDescription = stringResource(R.string.main_nav_extension),
         ),

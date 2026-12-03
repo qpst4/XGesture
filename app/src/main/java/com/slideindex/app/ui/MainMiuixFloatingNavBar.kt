@@ -14,15 +14,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.HomeOutline
-import top.yukonga.miuix.kmp.icon.glass.NotificationOutline
-import top.yukonga.miuix.kmp.icon.glass.Widget
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.icon.symbol.HomeButton
+import top.yukonga.miuix.kmp.icon.symbol.Notifications
+import top.yukonga.miuix.kmp.icon.symbol.Widget
 
 /**
  * Miuix 官方 OS4 玻璃底栏（0.9.5 的 `GlassNavigationBar`）。
@@ -75,10 +74,10 @@ fun MiuixOfficialFloatingBottomNavBar(
 @Composable
 private fun mainFloatingNavIcon(destination: MainBottomNavDestination): ImageVector = when (destination) {
     // 与设置页行首图标同一套 Material Symbols（wght=350）；「晃动」只有自绘线稿，保持原样。
-    MainBottomNavDestination.Home -> MiuixIcons.Glass.HomeOutline
+    MainBottomNavDestination.Home -> materialSymbol("Home")
     MainBottomNavDestination.Shake -> ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
-    MainBottomNavDestination.Notification -> MiuixIcons.Glass.NotificationOutline
-    MainBottomNavDestination.Extension -> MiuixIcons.Glass.Widget
+    MainBottomNavDestination.Notification -> materialSymbol("Notifications")
+    MainBottomNavDestination.Extension -> materialSymbol("Widgets")
 }
 
 private fun navSymbol(name: String): ImageVector =

@@ -77,7 +77,7 @@ dependencies {
     implementation(libs.dynamicanimation)
     implementation(libs.androidx.palette)
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.preference)
     implementation(libs.zxing.core)
     implementation(libs.miuix.blur)

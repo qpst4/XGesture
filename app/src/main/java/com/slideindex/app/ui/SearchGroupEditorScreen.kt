@@ -36,7 +36,9 @@ import com.slideindex.app.settings.SearchGroupKind
 import com.slideindex.app.settings.SearchIconType
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixSliderRow
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
@@ -54,7 +56,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -181,8 +183,8 @@ fun SearchGroupEditorScreen(
                         }
                     },
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Share,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Share.at(330f),
                         contentDescription = stringResource(R.string.search_engine_share_subject),
                     )
                 }

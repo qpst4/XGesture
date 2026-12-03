@@ -19,6 +19,8 @@ import com.slideindex.app.cloudstorage.CloudBackupEntry
 import com.slideindex.app.cloudstorage.CloudStorageSettings
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixScrollableConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -35,14 +37,13 @@ import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -113,7 +114,7 @@ fun CloudBackupScreen(
                     settingsCardScopeItem("cloud-backup-open-settings") {
                         SettingNavigationRow(
                             icon = { label ->
-                                Icon(MiuixIcons.Settings, contentDescription = label, modifier = Modifier.size(24.dp))
+                                MiuixSymbolIcon(MiuixIcons.Symbol.Settings.at(330f), contentDescription = label, modifier = Modifier.size(24.dp))
                             },
                             title = active?.displayName ?: stringResource(R.string.cloud_storage_not_configured),
                             subtitle = stringResource(R.string.cloud_backup_open_settings_subtitle),
@@ -161,8 +162,8 @@ fun CloudBackupScreen(
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp))
                         } else {
-                            Icon(
-                                MiuixIcons.UploadCloud,
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.UploadCloud.at(330f),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -200,7 +201,7 @@ fun CloudBackupScreen(
                     settingsCardScopeItem("cloud-backup-refresh") {
                         SettingNavigationRow(
                             icon = { label ->
-                                Icon(MiuixIcons.UploadCloud, contentDescription = label, modifier = Modifier.size(24.dp))
+                                MiuixSymbolIcon(MiuixIcons.Symbol.UploadCloud.at(330f), contentDescription = label, modifier = Modifier.size(24.dp))
                             },
                             title = if (loadingBackups) {
                                 stringResource(R.string.cloud_backup_refreshing)
@@ -218,7 +219,7 @@ fun CloudBackupScreen(
                         settingsCardScopeItem("cloud-backup-${entry.name}") {
                             SettingNavigationRow(
                                 icon = { label ->
-                                    Icon(MiuixIcons.File, contentDescription = label, modifier = Modifier.size(24.dp))
+                                    MiuixSymbolIcon(MiuixIcons.Symbol.File.at(330f), contentDescription = label, modifier = Modifier.size(24.dp))
                                 },
                                 title = entry.createdAtEpochMs?.let { timeFormat.format(Date(it)) }
                                     ?: entry.name,
@@ -254,7 +255,7 @@ fun CloudBackupScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(),
                 ) {
-                    Icon(MiuixIcons.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    MiuixSymbolIcon(MiuixIcons.Symbol.Delete.at(330f), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(
                         text = stringResource(R.string.cloud_backup_prune_now),
                         modifier = Modifier.padding(start = 8.dp),

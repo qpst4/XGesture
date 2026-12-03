@@ -21,7 +21,7 @@ androidx-test-runner = "1.7.0"
 androidx-test-uiautomator = "2.4.0"
 navigationevent = "1.1.2"
 kotlinx-serialization = "1.11.0"
-hilt = "2.60.1"
+hilt = "2.61"
 ksp = "2.3.12"
 hilt-navigation-compose = "1.4.0"
 libxposed-api = "102.0.0"
@@ -45,7 +45,7 @@ webkit = "1.17.0"
 material = "1.14.0"
 hiddenapibypass = "6.1"
 libsuperuser = "1.1.1"
-miuix = "0.9.5-rc02"
+miuix = "0.9.5-rc04"
 materialkolor-utilities = "6.0.0"
 # noinspection GradleDependency
 compose-material3 = "1.5.0-alpha28"
@@ -131,10 +131,9 @@ hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypa
 libsuperuser = { group = "com.github.Chainfire", name = "libsuperuser", version.ref = "libsuperuser" }
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
 miuix-material = { module = "top.yukonga.miuix.kmp:miuix-material-android", version.ref = "miuix" }
 miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
-miuix-glass-icons = { module = "top.yukonga.miuix.kmp:miuix-glass-icons-android", version.ref = "miuix" }
 materialkolor-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "materialkolor-utilities" }
 compose-material3-pinned = { module = "androidx.compose.material3:material3", version.ref = "compose-material3" }

@@ -24,8 +24,7 @@ import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 
@@ -68,7 +67,7 @@ fun SearchGroupMemberPickerScreen(
             if (selected.isNotEmpty()) {
                 MiuixSettingsFab(
                     onClick = confirmAction,
-                    icon = MiuixIcons.Glass.Normal.Ok,
+                    icon = materialSymbol("Check"),
                     contentDescription = stringResource(R.string.search_group_picker_action, selected.size),
                 )
             }

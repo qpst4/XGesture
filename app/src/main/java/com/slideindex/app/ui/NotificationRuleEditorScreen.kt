@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,9 @@ import com.slideindex.app.R
 import com.slideindex.app.notification.AppTarget
 import com.slideindex.app.notification.NotificationFilterRule
 import com.slideindex.app.notification.TextMatchMode
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.notificationrule.ChargeSelection
 import com.slideindex.app.ui.notificationrule.NotificationRuleActionPicker
 import com.slideindex.app.ui.notificationrule.NotificationRuleAppPickerDialog
@@ -30,11 +34,9 @@ import com.slideindex.app.ui.notificationrule.parseTimeMs
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.viewmodel.NotificationHistoryViewModel
-import androidx.compose.material.icons.Icons
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 
 @Composable
 fun NotificationRuleEditorScreen(
@@ -113,8 +115,8 @@ fun NotificationRuleEditorScreen(
         onBack = onBack,
         actions = {
             MiuixTopBarIconButton(onClick = saveRule) {
-                top.yukonga.miuix.kmp.basic.Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.confirm),
                 )
             }

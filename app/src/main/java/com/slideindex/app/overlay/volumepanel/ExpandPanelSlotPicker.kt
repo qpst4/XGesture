@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -32,8 +32,8 @@ import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.activity.subtitleDetail
 import com.slideindex.app.activity.toLaunchShortcut
 import com.slideindex.app.data.AppInfo
-import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.ActionPickerCatalogPolicy
+import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.LaunchWindowMode
@@ -44,33 +44,34 @@ import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.overlay.TaskSwitcherMenuItem
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.ui.GestureOpenLinkScreen
-import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
 import com.slideindex.app.ui.Md3PickerAppShortcutLeading
 import com.slideindex.app.ui.Md3PickerListRow
-import com.slideindex.app.ui.shortcutKindChip
 import com.slideindex.app.ui.Md3PickerManagedShortcutLeading
 import com.slideindex.app.ui.Md3PickerSectionHeader
 import com.slideindex.app.ui.PickerTrailingMode
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.MacroPickOverlay
 import com.slideindex.app.ui.gesturepicker.actionPickerActionItems
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredActions
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredApps
 import com.slideindex.app.ui.miuix.MiuixSearchField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTabRowContourHost
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.picker.AppPickerTabRow
 import com.slideindex.app.ui.picker.appPickerGridItems
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
 import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
+import com.slideindex.app.ui.shortcutKindChip
 import com.slideindex.app.ui.taskSwitcherItemToLaunchShortcut
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class ExpandPanelPickerTab {
@@ -574,8 +575,8 @@ private fun ExpandPanelLinkConfig(
                         onClick = confirm.onConfirm,
                         enabled = confirm.enabled,
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Ok,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Ok.at(430f),
                             contentDescription = stringResource(R.string.confirm),
                         )
                     }

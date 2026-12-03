@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -58,13 +59,16 @@ import com.slideindex.app.activity.ShortcutIconPackBridge
 import com.slideindex.app.activity.ShortcutIconStorage
 import com.slideindex.app.iconpack.IconPackTarget
 import com.slideindex.app.service.IconPackPickerTrampolineActivity
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.SymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.viewmodel.ActivityShortcutPickerResult
 import com.slideindex.app.util.TaskManagerUtil
-import com.slideindex.app.ui.miuix.CardSegment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -75,10 +79,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Image
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * 「应用内直达」参数编辑页：直接改包名 / 类名 / 快捷方式 ID / Shell 命令 / Intent URI，
@@ -378,13 +383,13 @@ fun ActivityShortcutEditScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             IconSourceAction(
-                                icon = MiuixIcons.Image,
+                                icon = MiuixIcons.Symbol.Image.at(330f),
                                 label = stringResource(R.string.activity_shortcut_icon_from_gallery),
                                 onClick = { iconPicker.launch("image/*") },
                                 modifier = Modifier.weight(1f),
                             )
                             IconSourceAction(
-                                icon = Icons.Default.Apps,
+                                icon = MiuixIcons.Symbol.ThemeCategories.at(330f),
                                 label = stringResource(R.string.activity_shortcut_icon_from_icon_pack),
                                 onClick = {
                                     iconPackLauncher.launch(
@@ -408,13 +413,13 @@ fun ActivityShortcutEditScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             IconSourceAction(
-                                icon = MiuixIcons.GridView,
+                                icon = MiuixIcons.Symbol.GridView.at(330f),
                                 label = stringResource(R.string.activity_shortcut_icon_from_app),
                                 onClick = onPickIconApp,
                                 modifier = Modifier.weight(1f),
                             )
                             IconSourceAction(
-                                icon = Icons.Default.Refresh,
+                                icon = MiuixIcons.Symbol.Refresh.at(330f),
                                 label = stringResource(R.string.activity_shortcut_reset_icon),
                                 onClick = { iconPath = null },
                                 enabled = iconPath != null,
@@ -689,7 +694,7 @@ private fun ShortcutPreviewRow(
 
 @Composable
 private fun IconSourceAction(
-    icon: ImageVector,
+    icon: SymbolIcon,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -700,8 +705,8 @@ private fun IconSourceAction(
         enabled = enabled,
         modifier = modifier,
     ) {
-        Icon(
-            imageVector = icon,
+        MiuixSymbolIcon(
+            icon = icon,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
         )

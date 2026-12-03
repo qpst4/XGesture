@@ -1,128 +1,77 @@
 package com.slideindex.app.ui
 
-
-
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import android.content.ClipData
-
 import android.content.ClipboardManager
-
 import android.content.Context
-
 import androidx.compose.foundation.ExperimentalFoundationApi
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-
 import androidx.compose.foundation.layout.Column
-
 import androidx.compose.foundation.layout.PaddingValues
-
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-
 import androidx.compose.foundation.layout.padding
-
 import androidx.compose.foundation.lazy.grid.GridCells
-
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-
 import androidx.compose.foundation.lazy.grid.items
-
 import androidx.compose.material.icons.Icons
-
 import androidx.compose.material.icons.filled.Code
-
-
 import androidx.compose.material3.ExperimentalMaterial3Api
-
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-
-import com.slideindex.app.ui.miuix.MiuixSettingsFab
-import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-
 import androidx.compose.material3.Icon
-
 import androidx.compose.material3.IconButton
-
 import androidx.compose.material3.MaterialTheme
-
 import androidx.compose.material3.Text
-
 import androidx.compose.runtime.Composable
-
 import androidx.compose.runtime.LaunchedEffect
-
 import androidx.compose.runtime.getValue
-
 import androidx.compose.runtime.mutableStateOf
-
 import androidx.compose.runtime.remember
-
 import androidx.compose.runtime.rememberCoroutineScope
-
 import androidx.compose.runtime.setValue
-
 import androidx.compose.ui.Alignment
-
 import androidx.compose.ui.Modifier
-
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-
 import androidx.compose.ui.text.style.TextAlign
-
 import androidx.compose.ui.unit.dp
-
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import com.slideindex.app.R
-
-import com.slideindex.app.settings.AppSettings
-
 import com.slideindex.app.service.ShellCommandResultTrampoline
+import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellResultFeedback
 import com.slideindex.app.shell.ShellResultFeedbackPolicy
-
 import com.slideindex.app.shell.ShellTemplateContextFactory
-
 import com.slideindex.app.shizuku.ShizukuUserServiceHost
-
+import com.slideindex.app.ui.miuix.MiuixSettingsFab
+import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.PermissionGatedFeature
-import com.slideindex.app.ui.miuix.MiuixHintText
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
-
 import com.slideindex.app.ui.viewmodel.ShellCommandResultState
 import com.slideindex.app.ui.viewmodel.ShellCommandViewModel
-
 import com.slideindex.app.util.ShellResultFormatter
 import com.slideindex.app.util.TaskManagerUtil
-
 import kotlinx.coroutines.Dispatchers
-
 import kotlinx.coroutines.launch
-
 import kotlinx.coroutines.withContext
-
 import kotlinx.coroutines.withTimeout
-import top.yukonga.miuix.kmp.icon.extended.Recent
-
-
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Recent
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
@@ -245,15 +194,13 @@ fun ShellCommandPanelScreen(
 
     }
 
-
-
     SettingsScreenScaffold(
         title = stringResource(R.string.shell_panel_title),
         onBack = onBack,
         actions = {
             MiuixTopBarIconButton(onClick = onOpenHistory) {
-                Icon(
-                    MiuixIcons.Medium.Recent,
+                MiuixSymbolIcon(
+                    MiuixIcons.Symbol.Recent.at(430f),
                     contentDescription = stringResource(R.string.shell_panel_history_action),
                 )
             }
@@ -261,7 +208,7 @@ fun ShellCommandPanelScreen(
         floatingActionButton = {
             MiuixSettingsFab(
                 onClick = { onOpenEditor(null) },
-                icon = MiuixIcons.Add,
+                icon = materialSymbol("Add"),
                 contentDescription = stringResource(R.string.shell_panel_add),
             )
         },
@@ -426,11 +373,7 @@ fun SettingsCardScope.ShellCommandEntryCard(
 
 }
 
-
-
 private const val SHELL_UI_TIMEOUT_MS = 40_000L
-
-
 
 private fun copyToClipboard(context: Context, text: String) {
 

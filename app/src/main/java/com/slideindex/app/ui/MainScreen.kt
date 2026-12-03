@@ -24,7 +24,9 @@ import com.slideindex.app.settings.KeyboardTriggerBehavior
 import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.ui.animationstyle.GestureAnimationSettingsRows
 import com.slideindex.app.ui.miuix.MiuixHubScaffold
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.navigation.AppNavKey
 import com.slideindex.app.ui.search.SettingsSearchOverlay
@@ -37,12 +39,12 @@ import com.slideindex.app.ui.settings.components.SettingsCardScopeContent
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Search
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -200,8 +202,8 @@ fun MainScreen(
         topBarContentModifier = Modifier.glassSearchBarTransition(settingsSearchExpanded) { 1f },
         actions = {
             MiuixTopBarIconButton(onClick = { settingsSearchExpanded = true }) {
-                Icon(
-                    imageVector = MiuixIcons.Glass.Search,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Search.at(305f),
                     contentDescription = stringResource(R.string.settings_search_hint),
                     modifier = Modifier.size(28.dp),
                     tint = MiuixTheme.colorScheme.onBackground,

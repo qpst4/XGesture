@@ -42,11 +42,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,15 +62,17 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.message.NotificationData
 import com.slideindex.app.message.NotificationMessage
 import com.slideindex.app.message.NotificationMessagingHistory
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import java.text.DateFormat
 import java.util.Date
-import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 
 object CNoticeDetailOverlayWindow {
     private const val TAG = "CNoticeDetail"
@@ -366,8 +368,8 @@ private fun CNoticeDetailContent(
                             .padding(end = 4.dp)
                             .size(32.dp),
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Close,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Close1.at(430f),
                             contentDescription = stringResource(R.string.message_overlay_menu_close),
                             tint = headerTextColor,
                         )

@@ -69,12 +69,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.service.ScreenshotCaptureOutcome
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Copy
 
 /**
  * 「屏幕取色」。
@@ -461,8 +463,8 @@ internal fun QuickMenuColorPickFullscreen(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
             ) {
                 IconButton(onClick = onExit) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Close,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Close1.at(430f),
                         contentDescription = stringResource(R.string.quick_menu_back),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -792,7 +794,7 @@ private fun PickedValueBar(argb: Int, copied: Boolean, onCopy: () -> Unit) {
                 )
             }
             IconButton(onClick = onCopy) {
-                Icon(MiuixIcons.Medium.Copy, contentDescription = null)
+                MiuixSymbolIcon(MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
             }
         }
     }
@@ -880,7 +882,7 @@ private fun ColorFormatRows(current: Int) {
                         .padding(start = 8.dp),
                 )
                 IconButton(onClick = { copyColor(context, label, value) }) {
-                    Icon(MiuixIcons.Medium.Copy, contentDescription = null)
+                    MiuixSymbolIcon(MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
                 }
             }
         }

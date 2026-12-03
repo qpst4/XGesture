@@ -34,25 +34,26 @@ import com.slideindex.app.ocr.vlm.VlmCustomPreset
 import com.slideindex.app.ocr.vlm.VlmFormulaOcrEngine
 import com.slideindex.app.ocr.vlm.VlmOcrConfigManager
 import com.slideindex.app.ocr.vlm.VlmProvider
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazyHint
-import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import com.slideindex.app.ui.miuix.CardSegment
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -142,8 +143,8 @@ fun VlmOcrSettingsScreen(
         onBack = onSaveAndBack,
         actions = {
             MiuixTopBarIconButton(onClick = onSaveAndBack) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.gesture_angle_save),
                 )
             }

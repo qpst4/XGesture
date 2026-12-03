@@ -14,11 +14,13 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FloatingPointerEdgeActionSlot
 import com.slideindex.app.settings.FloatingPointerEdgeActionsCodec
 import com.slideindex.app.settings.FloatingPointerEdgeSide
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -117,8 +119,8 @@ private fun edgeZoneCardItems(
                 trailingContent = if (canRemove) {
                     {
                         IconButton(onClick = onRemove) {
-                            Icon(
-                                imageVector = MiuixIcons.Medium.Delete,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Delete.at(430f),
                                 contentDescription = stringResource(R.string.floating_pointer_edge_remove_zone),
                                 tint = MaterialTheme.colorScheme.error
                             )

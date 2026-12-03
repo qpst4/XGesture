@@ -61,27 +61,29 @@ import com.slideindex.app.ui.Md3PickerIconLeading
 import com.slideindex.app.ui.Md3PickerListRow
 import com.slideindex.app.ui.PickerTrailingMode
 import com.slideindex.app.ui.gestureActionIcon
+import com.slideindex.app.ui.gesturepicker.MacroPickOverlay
 import com.slideindex.app.ui.miuix.MiuixContentScaffold
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchFieldStrip
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTabRowContourHost
 import com.slideindex.app.ui.miuix.MiuixTabRowWithContour
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.pickerListSegmentedGap
-import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
 import com.slideindex.app.ui.quicklauncher.QUICK_LAUNCHER_SHEET_ENTER_MS
 import com.slideindex.app.ui.quicklauncher.QUICK_LAUNCHER_SHEET_EXIT_MS
 import com.slideindex.app.ui.quicklauncher.QuickLauncherAddOverlaySheetBody
-import com.slideindex.app.ui.gesturepicker.MacroPickOverlay
 import com.slideindex.app.ui.quicklauncher.QuickLauncherAddSubScreen
+import com.slideindex.app.ui.quicklauncher.QuickLauncherEmbedParentConfirm
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.CreatedShortcut
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -267,8 +269,8 @@ fun RingLauncherSlotConfigSheet(
     val headerActions: @Composable RowScope.() -> Unit = {
         if (slotBound && !panelPickVisible && subScreen == QuickLauncherAddSubScreen.Main) {
             IconButton(onClick = onOpenCustomIconEditor) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Image,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Image.at(430f),
                     contentDescription = customIconTitle,
                 )
             }
@@ -283,8 +285,8 @@ fun RingLauncherSlotConfigSheet(
         }
         embedParentConfirm?.let { confirm ->
             IconButton(onClick = confirm.onConfirm, enabled = confirm.enabled) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.confirm),
                 )
             }
@@ -509,7 +511,6 @@ fun RingLauncherSlotConfigSheet(
         }
     }
 }
-
 
 /**
  * 圆环槽位里「打开快速启动器」的面板选择列表。

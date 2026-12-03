@@ -880,3 +880,12 @@ internal object MaterialSymbolVectors {
             "7.47ZM9.15 14.85ZM14.85 14.85Z",
     )
 }
+
+/**
+ * 取 [MaterialSymbolVectors] 里的图标；名字写错属于编码期错误，直接抛，不静默不画。
+ *
+ * 用在只接受 `ImageVector` 的位置（miuix 的 `GlassNavigationItem`、`GlassSearchOverlay` 等），
+ * 需要可变字重的符号请用 `MiuixSymbolIcon`。
+ */
+internal fun materialSymbol(name: String): ImageVector =
+    requireNotNull(MaterialSymbolVectors.get(name)) { "unknown Material Symbol: $name" }

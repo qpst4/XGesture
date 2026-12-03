@@ -42,37 +42,39 @@ import com.slideindex.app.R
 import com.slideindex.app.external.AppLinks
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.gesture.KeyEventPresets
 import com.slideindex.app.overlay.MagnifierPrefs
-import com.slideindex.app.overlay.movescreen.MoveScreenPrefs
 import com.slideindex.app.overlay.floatnav.FloatNavFormSetting
 import com.slideindex.app.overlay.floatnav.FloatNavPrefs
-import com.slideindex.app.screendraw.ScreenDrawPrefs
-import kotlin.math.round
-import com.slideindex.app.gesture.KeyEventPresets
+import com.slideindex.app.overlay.movescreen.MoveScreenPrefs
 import com.slideindex.app.pagescroll.PageScrollPrefs
 import com.slideindex.app.pagescroll.PageScrollSettings
+import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
-import com.slideindex.app.util.InputMethodActionPrefs
-import com.slideindex.app.util.InputMethodCatalog
-import com.slideindex.app.ui.settings.components.SettingSwitchRow
-import com.slideindex.app.ui.settings.components.SettingDropdownRow
-import com.slideindex.app.ui.settings.components.SettingCheckboxRow
-import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import com.slideindex.app.ui.settings.components.SETTINGS_SLIDER_PERCENT_KEY_POINTS_01
-import com.slideindex.app.ui.settings.components.SettingsSliderRow
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SETTINGS_SLIDER_PERCENT_KEY_POINTS_01
+import com.slideindex.app.ui.settings.components.SettingCheckboxRow
+import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
+import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import com.slideindex.app.util.InputMethodActionPrefs
+import com.slideindex.app.util.InputMethodCatalog
+import kotlin.math.round
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -314,8 +316,8 @@ fun ActionDetailScreen(
                                     ).show()
                                 },
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Medium.Copy,
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.Copy.at(430f),
                                     contentDescription = deeplinkTitle,
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     modifier = Modifier.size(20.dp),

@@ -31,15 +31,17 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FloatingPointerRadialMenuCodec
 import com.slideindex.app.ui.animationstyle.AnimationStyleColorPickerDialog
 import com.slideindex.app.ui.animationstyle.AnimationStyleColorRow
-import com.slideindex.app.ui.miuix.MiuixScaffoldTabRowBottomContent
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
-import com.slideindex.app.ui.settings.components.settingsCardScopeItem
-import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.miuix.MiuixScaffoldTabRowBottomContent
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
+import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 
 private enum class RadialMenuTab { Settings, Functions, Design }
 
@@ -215,8 +217,8 @@ fun FloatingPointerRadialMenuSettingsScreen(
                                             }
                                         }
                                     ) {
-                                        Icon(
-                                            MiuixIcons.Medium.Settings,
+                                        MiuixSymbolIcon(
+                                            MiuixIcons.Symbol.Settings.at(430f),
                                             contentDescription = stringResource(
                                                 R.string.cd_radial_menu_settings
                                             ),

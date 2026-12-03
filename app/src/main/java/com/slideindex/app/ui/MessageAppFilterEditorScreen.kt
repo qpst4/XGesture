@@ -1,6 +1,5 @@
 package com.slideindex.app.ui
 
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.slideindex.app.ui.miuix.MiuixHintText
-import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,11 +25,16 @@ import com.slideindex.app.message.MessageFilterMode
 import com.slideindex.app.message.MessageMatchCondition
 import com.slideindex.app.message.MessageMatchField
 import com.slideindex.app.message.MessageMatchType
+import com.slideindex.app.ui.miuix.MiuixHintText
+import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingLinkRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.settingsCardItems
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 
 @Composable
 fun MessageAppFilterEditorScreen(
@@ -167,8 +169,8 @@ private fun SettingsCardScope.MessageFilterConditionRow(
                 style = MaterialTheme.typography.titleSmall,
             )
             IconButton(onClick = onRemove) {
-                Icon(
-                    MiuixIcons.Medium.Close,
+                MiuixSymbolIcon(
+                    MiuixIcons.Symbol.Close1.at(430f),
                     contentDescription = stringResource(R.string.message_filter_remove_condition),
                 )
             }

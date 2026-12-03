@@ -10,6 +10,8 @@ import com.slideindex.app.cloudstorage.CloudStorageConfig
 import com.slideindex.app.cloudstorage.CloudStorageSettings
 import com.slideindex.app.cloudstorage.S3StorageConfig
 import com.slideindex.app.cloudstorage.WebDavStorageConfig
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -18,10 +20,9 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 
 /** 保留份数的可选档位；0 表示不限制（与 [CloudStorageSettings.retentionCount] 语义一致）。 */
 private val RETENTION_OPTIONS = listOf(1, 2, 3, 5, 10, 20, 0)
@@ -59,7 +60,7 @@ fun CloudStorageSettingsScreen(
                     settingsCardScopeItem("cloud-storage-add") {
                         SettingNavigationRow(
                             icon = { label ->
-                                Icon(MiuixIcons.Add, contentDescription = label, modifier = Modifier.size(24.dp))
+                                MiuixSymbolIcon(MiuixIcons.Symbol.Add.at(330f), contentDescription = label, modifier = Modifier.size(24.dp))
                             },
                             title = stringResource(R.string.cloud_storage_add),
                             subtitle = stringResource(R.string.cloud_storage_add_subtitle),
@@ -72,7 +73,7 @@ fun CloudStorageSettingsScreen(
                         settingsCardScopeItem("cloud-storage-${config.id}") {
                             SettingNavigationRow(
                                 icon = { label ->
-                                    Icon(MiuixIcons.UploadCloud, contentDescription = label, modifier = Modifier.size(24.dp))
+                                    MiuixSymbolIcon(MiuixIcons.Symbol.UploadCloud.at(330f), contentDescription = label, modifier = Modifier.size(24.dp))
                                 },
                                 title = config.displayName.ifBlank { config.baseDir },
                                 subtitle = configSummary(config, isActive = config.id == settings.activeConfigId),

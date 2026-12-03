@@ -5,8 +5,8 @@ package com.slideindex.app.ui
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,9 +65,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Update
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,10 +74,11 @@ import androidx.core.net.toUri
 import com.slideindex.app.BuildConfig
 import com.slideindex.app.R
 import com.slideindex.app.ui.icon.AppIconTheme
-import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.AdaptiveTopAppBar
-import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
+import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.effect.BgEffectBackground
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixOverScrollVertical
@@ -100,6 +98,9 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Community
+import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -393,7 +394,7 @@ private fun AboutContent(
                     add(
                         settingsCardScopeItem("check-update") {
                             SettingNavigationRow(
-                                icon = { label -> Icon(MiuixIcons.Update, contentDescription = label) },
+                                icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Update.at(330f), contentDescription = label) },
                                 title = stringResource(R.string.about_check_update_title),
                                 subtitle = stringResource(R.string.about_check_update_subtitle),
                                 onClick = onCheckUpdate
@@ -476,7 +477,7 @@ private fun AboutContent(
                     add(
                         settingsCardScopeItem("telegram-chat") {
                             SettingNavigationRow(
-                                icon = { label -> Icon(MiuixIcons.Community, contentDescription = label) },
+                                icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Community.at(330f), contentDescription = label) },
                                 title = stringResource(R.string.about_telegram_chat_title),
                                 subtitle = stringResource(R.string.about_telegram_chat_desc),
                                 onClick = {
@@ -489,7 +490,7 @@ private fun AboutContent(
                     add(
                         settingsCardScopeItem("qq-group") {
                             SettingNavigationRow(
-                                icon = { label -> Icon(MiuixIcons.Community, contentDescription = label) },
+                                icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Community.at(330f), contentDescription = label) },
                                 title = stringResource(R.string.about_qq_group_title),
                                 subtitle = stringResource(R.string.about_qq_group_desc),
                                 onClick = {

@@ -4,21 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import com.slideindex.app.overlay.panels.PanelRuntimeHooks
-import com.slideindex.app.settings.FloatBallTranslateEngine
-import com.slideindex.app.translate.TranslateDependencyAccess
-import com.slideindex.app.util.ImageDecodeGuard
-import com.slideindex.app.translate.TranslateEngine
-import com.slideindex.app.translate.TranslateLanguageCatalog
-import com.slideindex.app.translate.TranslateResult
-import com.slideindex.app.translate.TranslateTargetResolver
-import com.slideindex.app.translate.translateTargetAutonym
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.net.Uri
 import android.text.format.DateUtils
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,11 +40,12 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -79,8 +71,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -89,23 +85,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.slideindex.app.overlay.panels.R
-import com.slideindex.app.barcode.QrCodeGenerator
-import com.slideindex.app.barcode.mergeScanResults
+import androidx.compose.ui.unit.dp
 import com.slideindex.app.barcode.BarcodeScanResult
+import com.slideindex.app.barcode.QrCodeGenerator
 import com.slideindex.app.barcode.ScanOutcome
 import com.slideindex.app.barcode.ZxingBarcodeScanner
 import com.slideindex.app.barcode.boundingBoxOrNull
+import com.slideindex.app.barcode.mergeScanResults
 import com.slideindex.app.barcode.scanOutcome
-import com.slideindex.app.overlay.screenshot.ScreenshotStorage
 import com.slideindex.app.overlay.OverlayToastWindow
+import com.slideindex.app.overlay.panels.PanelRuntimeHooks
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.overlay.screenshot.ScreenshotStorage
 import com.slideindex.app.overlay.searchpanel.SearchPanelImagePickerActivity
 import com.slideindex.app.quickmenu.CountdownLogic
 import com.slideindex.app.quickmenu.CurrencyRateEngine
@@ -114,18 +107,28 @@ import com.slideindex.app.quickmenu.StopwatchLogic
 import com.slideindex.app.quickmenu.TextToolkit
 import com.slideindex.app.quickmenu.UnitConversionEngine
 import com.slideindex.app.service.ScreenshotCaptureOutcome
+import com.slideindex.app.settings.FloatBallTranslateEngine
+import com.slideindex.app.translate.TranslateDependencyAccess
+import com.slideindex.app.translate.TranslateEngine
+import com.slideindex.app.translate.TranslateLanguageCatalog
+import com.slideindex.app.translate.TranslateResult
+import com.slideindex.app.translate.TranslateTargetResolver
+import com.slideindex.app.translate.translateTargetAutonym
 import com.slideindex.app.ui.ThinActionIcons
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.util.ImageDecodeGuard
+import java.security.SecureRandom
+import kotlin.math.roundToInt
+import kotlin.random.asKotlinRandom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
-import java.security.SecureRandom
-import kotlin.random.asKotlinRandom
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Share
 
 /**
  * 「快捷菜单」的 6 个工具页。
@@ -135,7 +138,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
  * `QrCodeGenerator` / `QrPayloadParser`）。因此本文件**没有单测**，逻辑正确性由那些件的单测覆盖，
  * 这里出错只可能是布局问题（需要真机看）。
  */
-
 
 /** 交换按钮的尺寸（对齐 IconButton 默认值），用于标签行的占位。 */
 private val SWAP_ACTION_SIZE = 48.dp
@@ -169,7 +171,6 @@ private const val ENTROPY_FULL_SCALE_BITS = 128
  */
 private const val SCREENSHOT_HIDE_DELAY_MS = 120L
 
-
 @Composable
 private fun FieldLabel(text: String) {
     Text(
@@ -199,7 +200,7 @@ private fun ResultRow(text: String, copyLabel: String) {
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { copyToClipboard(context, copyLabel, text) }) {
-                Icon(imageVector = MiuixIcons.Medium.Copy, contentDescription = null)
+                MiuixSymbolIcon(icon = MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
             }
         }
     }
@@ -236,13 +237,13 @@ private fun ResultRowWithActions(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onRegenerate) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Refresh,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Refresh.at(430f),
                     contentDescription = regenerateLabel,
                 )
             }
             IconButton(onClick = { copyToClipboard(context, copyLabel, text) }) {
-                Icon(imageVector = MiuixIcons.Medium.Copy, contentDescription = null)
+                MiuixSymbolIcon(icon = MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
             }
         }
     }
@@ -533,8 +534,8 @@ internal fun QuickMenuCurrencyConverterScreen() {
             }
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(onClick = { refresh() }, enabled = !loading) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Refresh,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Refresh.at(430f),
                     contentDescription = null,
                     modifier = if (loading) Modifier.size(18.dp) else Modifier.size(24.dp),
                 )
@@ -655,8 +656,8 @@ internal fun QuickMenuQrGeneratorScreen() {
                         ScreenshotStorage.share(context, uri)
                     }
                 }) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Share,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Share.at(430f),
                         contentDescription = stringResource(R.string.quick_menu_qr_share),
                     )
                 }
@@ -919,7 +920,7 @@ private fun ScanItemActions(text: String) {
     val context = LocalContext.current
     val url = remember(text) { webUrlOfText(text) }
     IconButton(onClick = { copyToClipboard(context, "scan", text) }) {
-        Icon(imageVector = MiuixIcons.Medium.Copy, contentDescription = null)
+        MiuixSymbolIcon(icon = MiuixIcons.Symbol.Copy.at(430f), contentDescription = null)
     }
     if (url != null) {
         IconButton(onClick = {
@@ -1113,8 +1114,6 @@ internal fun QuickMenuTranslateScreen() {
         }
     }
 }
-
-
 
 /**
  * 把引擎回报的源语言码转成"能看懂的自称"。
@@ -1311,7 +1310,7 @@ internal fun QuickMenuStopwatchScreen() {
                 }
             }) {
                 Icon(
-                    imageVector = if (state.running) Icons.Filled.Flag else MiuixIcons.Medium.Refresh,
+                    imageVector = if (state.running) Icons.Filled.Flag else Icons.Filled.Refresh,
                     contentDescription = null,
                 )
             }
@@ -1433,7 +1432,7 @@ internal fun QuickMenuCountdownScreen() {
                 )
             }
             IconButton(onClick = { QuickMenuTimerRuntime.resetCountdown() }) {
-                Icon(imageVector = MiuixIcons.Medium.Refresh, contentDescription = null)
+                MiuixSymbolIcon(icon = MiuixIcons.Symbol.Refresh.at(430f), contentDescription = null)
             }
         }
     }

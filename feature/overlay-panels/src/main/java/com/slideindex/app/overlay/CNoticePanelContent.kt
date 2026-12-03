@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -56,25 +55,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.message.NotificationData
 import com.slideindex.app.message.NotificationMessage
 import com.slideindex.app.message.NotificationMessagingHistory
 import com.slideindex.app.message.SideBubbleHorizontalEdge
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.min
 import kotlinx.coroutines.flow.distinctUntilChanged
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 
 data class CNoticePanelEntryUi(
     val conversationSourceKey: String,
@@ -483,8 +485,8 @@ private fun CNoticePanelDetailContent(
                         onClick = onMarkRead,
                         modifier = Modifier.size(36.dp),
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Medium.Ok,
+                        MiuixSymbolIcon(
+                            icon = MiuixIcons.Symbol.Ok.at(430f),
                             contentDescription = stringResource(R.string.message_c_notice_mark_read),
                             tint = entry.headerTextColor,
                         )
@@ -506,8 +508,8 @@ private fun CNoticePanelDetailContent(
                         .padding(end = 2.dp)
                         .size(36.dp),
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Close,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Close1.at(430f),
                         contentDescription = stringResource(R.string.message_overlay_menu_close),
                         tint = entry.headerTextColor,
                     )

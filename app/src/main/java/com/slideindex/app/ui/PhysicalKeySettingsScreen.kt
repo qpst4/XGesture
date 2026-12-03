@@ -24,7 +24,11 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.physicalkey.PhysicalKeyGesture
 import com.slideindex.app.physicalkey.PhysicalKeySettings
 import com.slideindex.app.physicalkey.PhysicalKeyStatus
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -37,14 +41,11 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
-import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -439,8 +440,8 @@ fun PhysicalKeySettingsScreen(
         title = diagnosticsDialogTitle,
         startAction = {
             MiuixTopBarIconButton(onClick = { showDiagnostics = false }) {
-                MiuixIcon(
-                    imageVector = MiuixIcons.Medium.Close,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Close1.at(430f),
                     contentDescription = closeDescription,
                     tint = MiuixTheme.colorScheme.onBackground,
                 )
@@ -453,8 +454,8 @@ fun PhysicalKeySettingsScreen(
                     onRefreshDiagnostics()
                 },
             ) {
-                MiuixIcon(
-                    imageVector = MiuixIcons.Medium.Refresh,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Refresh.at(430f),
                     contentDescription = refreshDescription,
                     tint = MiuixTheme.colorScheme.onBackground,
                 )

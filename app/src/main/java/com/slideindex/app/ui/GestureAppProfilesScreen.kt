@@ -19,6 +19,8 @@ import com.slideindex.app.settings.GestureProfile
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixFormDialog
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -26,8 +28,8 @@ import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 
 /**
  * 侧滑手势「按应用分档」的档管理页（GitHub issue #26 v2）。
@@ -108,8 +110,8 @@ fun GestureAppProfilesScreen(
                     onClick = { onOpenProfile(profile.id) },
                     endActions = {
                         IconButton(onClick = { deleteTarget = profile }) {
-                            Icon(
-                                MiuixIcons.Medium.Delete,
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Delete.at(430f),
                                 contentDescription = stringResource(
                                     R.string.gesture_app_profiles_delete,
                                 ),

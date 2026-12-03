@@ -40,8 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.search.calculator.CalculatorUtils
-import top.yukonga.miuix.kmp.icon.extended.Copy
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
 
 /**
  * 「快捷菜单」的计算器页：**正经计算器键盘**（照 QuickDash 的 `QuickCalculatorScreen` 的布局来做）。
@@ -682,8 +684,8 @@ fun QuickMenuCalculatorScreen() {
                             onClick = { copyCalcResult(context, model.bigNumber) },
                             modifier = Modifier.size(32.dp),
                         ) {
-                            Icon(
-                                imageVector = MiuixIcons.Medium.Copy,
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Copy.at(430f),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )

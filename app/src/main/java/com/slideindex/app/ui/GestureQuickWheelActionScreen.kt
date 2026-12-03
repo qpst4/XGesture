@@ -31,22 +31,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.slideindex.app.R
-import com.slideindex.app.overlay.quickwheel.toWheelShapeOrNull
 import com.slideindex.app.gesture.QuickWheelAnchorMode
 import com.slideindex.app.gesture.QuickWheelLaunchLevelShape
 import com.slideindex.app.gesture.QuickWheelLaunchShape
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelShape
+import com.slideindex.app.overlay.quickwheel.toWheelShapeOrNull
 import com.slideindex.app.settings.QuickWheel
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsGroupedCardItems
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 「快捷轮盘」动作的参数配置页（在动作绑定处以 Dialog 形式弹出）。
@@ -115,7 +116,6 @@ fun GestureQuickWheelActionScreen(
     var anchorMode by remember(initialAnchorMode) { mutableStateOf(initialAnchorMode) }
     // 正在弹"二选一"的那一级；null = 没有弹框。
 
-
     // LazyListScope 内容不是 composable 作用域，段标题需在此处先解析成 String。
     val wheelSectionTitle = stringResource(R.string.quick_wheel_action_wheel_section)
     val shapeSectionTitle = stringResource(R.string.quick_wheel_action_shape_section)
@@ -151,8 +151,8 @@ fun GestureQuickWheelActionScreen(
                     )
                 },
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = stringResource(R.string.confirm),
                     tint = MiuixTheme.colorScheme.primary,
                 )
@@ -440,8 +440,6 @@ internal fun quickWheelLaunchShapeOf(
         QuickWheelShape.RECT -> QuickWheelLaunchShape.RECT_RECT
     }
 }
-
-
 
 /**
  * 单个层级的形态名（圆形 / 矩形）。

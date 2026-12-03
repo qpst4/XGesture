@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +23,9 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.gesturepicker.gestureActionLabel
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
@@ -31,17 +33,16 @@ import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import java.util.Locale
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.Locale
 
 private data class CompositeEditorStep(
     val id: Long,
@@ -116,8 +117,8 @@ fun CompositePresetEditorScreen(
             MiuixTopBarIconButton(
                 onClick = { onSave(name.trim(), steps.map { it.action }) },
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Ok,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ok.at(430f),
                     contentDescription = saveText,
                     tint = MiuixTheme.colorScheme.primary,
                 )
@@ -237,8 +238,8 @@ private fun LazyListScope.editorCards(
                         },
                         endActions = {
                             IconButton(onClick = { onRemoveStep(step.id) }) {
-                                Icon(
-                                    imageVector = MiuixIcons.Glass.Delete,
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.Delete.at(305f),
                                     contentDescription = stringResource(R.string.composite_library_delete_step),
                                     tint = MiuixTheme.colorScheme.error,
                                 )

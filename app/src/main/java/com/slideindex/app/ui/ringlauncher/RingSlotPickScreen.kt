@@ -26,8 +26,7 @@ import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.gesture.GestureAction
-import com.slideindex.app.ui.actionconfig.rememberActionConfigController
-import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
+import com.slideindex.app.gesture.KeyEventPresets
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
@@ -36,18 +35,21 @@ import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.launcher.QuickLauncherPanelDefaults
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.shell.ShellCommand
-import com.slideindex.app.gesture.KeyEventPresets
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureOpenLinkScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.Md3PickerIconLeading
 import com.slideindex.app.ui.Md3PickerListRow
+import com.slideindex.app.ui.PickerTrailingMode
+import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.displayLabelForExecuteShellCommand
+import com.slideindex.app.ui.gestureActionIcon
 import com.slideindex.app.ui.gestureActionLabel
 import com.slideindex.app.ui.gesturepicker.MacroPickDialog
+import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
+import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
-import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
@@ -58,11 +60,7 @@ import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
 import com.slideindex.app.ui.picker.PresetShortcutsFolderScreen
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
-import com.slideindex.app.ui.PickerTrailingMode
-import com.slideindex.app.ui.gestureActionIcon
 import com.slideindex.app.ui.pickerListSegmentedGap
-import androidx.compose.ui.unit.dp
-import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.quicklauncher.QuickLauncherEditorAddTab
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerActionItems
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerAppItems
@@ -72,11 +70,8 @@ import com.slideindex.app.ui.quicklauncher.rememberQuickLauncherFilteredApps
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 
 /**
  * 圆环启动器 · 槽位选择页（标准列表页，单选）。

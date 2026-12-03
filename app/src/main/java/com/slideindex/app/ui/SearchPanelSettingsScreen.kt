@@ -9,19 +9,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import com.slideindex.app.search.SearchEngineImporter
-import com.slideindex.app.search.SearchEngineShareCodec
-import com.slideindex.app.settings.SearchEngineConfig
-import com.slideindex.app.ui.link.LinkDataManagementSheet
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -34,22 +21,27 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.overlay.searchpanel.FilePermissionTrampolineActivity
+import com.slideindex.app.search.SearchEngineImporter
+import com.slideindex.app.search.SearchEngineShareCodec
 import com.slideindex.app.search.contacts.ContactSearchIndex
 import com.slideindex.app.search.files.FileSearchIndex
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
 import com.slideindex.app.settings.SearchPanelAppDisplayStyle
 import com.slideindex.app.settings.SearchPanelBarPosition
-import com.slideindex.app.settings.SearchPanelHistoryCapacity
 import com.slideindex.app.settings.SearchPanelEnterAction
+import com.slideindex.app.settings.SearchPanelHistoryCapacity
 import com.slideindex.app.settings.SearchPanelInputBehavior
 import com.slideindex.app.settings.SearchPanelListOrder
 import com.slideindex.app.settings.SearchPanelSectionAliasSettings
+import com.slideindex.app.ui.link.LinkDataManagementSheet
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.searchengine.defaultSearchEngineCandidates
 import com.slideindex.app.ui.searchengine.defaultSearchEngineItemLabel
-import com.slideindex.app.ui.viewmodel.SearchEngineImportPreviewState
 import com.slideindex.app.ui.settings.components.SectionAliasCodeDisplay
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingLinkRow
@@ -62,7 +54,17 @@ import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.viewmodel.SearchEngineImportPreviewState
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SearchPanelSettingsScreen(
@@ -187,8 +189,8 @@ fun SearchPanelSettingsScreen(
         onBack = onBack,
         actions = {
             GlassIconButton(onClick = { showDataManagementSheet = true }) {
-                Icon(
-                    imageVector = MiuixIcons.Backup,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Backup.at(330f),
                     contentDescription = "数据管理",
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
@@ -201,7 +203,7 @@ fun SearchPanelSettingsScreen(
                 add(
                     settingsCardScopeItem("presentation-layout") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Settings, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Settings.at(330f), contentDescription = label) },
                             title = presentationLayoutTitle,
                             subtitle = presentationLayoutSubtitle,
                             onClick = onOpenPresentationLayoutSettings,
@@ -218,7 +220,7 @@ fun SearchPanelSettingsScreen(
                 add(
                     settingsCardScopeItem("text-engines") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Search, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Search.at(330f), contentDescription = label) },
                             title = stringResource(R.string.search_engine_settings_title),
                             subtitle = stringResource(R.string.search_panel_text_engines_entry_desc),
                             onClick = onOpenTextSearchEngines,
@@ -245,7 +247,7 @@ fun SearchPanelSettingsScreen(
                 add(
                     settingsCardScopeItem("image-engines") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(MiuixIcons.Image, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Image.at(330f), contentDescription = label) },
                             title = stringResource(R.string.image_search_engine_settings_title),
                             subtitle = stringResource(R.string.search_panel_image_engines_entry_desc),
                             onClick = onOpenImageSearchEngines,
@@ -316,7 +318,7 @@ fun SearchPanelSettingsScreen(
                         SettingSwitchNavigationRow(
                             title = contactsTitle,
                             subtitle = stringResource(R.string.search_panel_contact_search_desc),
-                            icon = { label -> Icon(MiuixIcons.Contacts, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Contacts.at(330f), contentDescription = label) },
                             checked = settings.searchPanelContactSearchEnabled,
                             enabled = true,
                             onCheckedChange = { enabled ->
@@ -348,7 +350,7 @@ fun SearchPanelSettingsScreen(
                             title = filesTitle,
                             subtitle = stringResource(R.string.search_panel_file_search_desc),
                             icon = { label ->
-                                Icon(MiuixIcons.File, contentDescription = label)
+                                MiuixSymbolIcon(MiuixIcons.Symbol.File.at(330f), contentDescription = label)
                             },
                             checked = settings.searchPanelFileSearchEnabled,
                             enabled = true,
@@ -380,7 +382,7 @@ fun SearchPanelSettingsScreen(
                         SettingSwitchNavigationRow(
                             title = settingsSearchTitle,
                             subtitle = stringResource(R.string.search_panel_settings_search_desc),
-                            icon = { label -> Icon(MiuixIcons.Settings, contentDescription = label) },
+                            icon = { label -> MiuixSymbolIcon(MiuixIcons.Symbol.Settings.at(330f), contentDescription = label) },
                             checked = settings.searchPanelSettingsSearchEnabled,
                             enabled = true,
                             onCheckedChange = onSetSearchPanelSettingsSearchEnabled,

@@ -32,16 +32,17 @@ import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldTabRowBottomContent
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -173,8 +174,8 @@ fun FreezerAppsPickerScreen(
         onBack = onBack,
         extraActions = {
             IconButton(onClick = onOpenSettings) {
-                MiuixIcon(
-                    imageVector = MiuixIcons.Medium.Settings,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Settings.at(430f),
                     contentDescription = stringResource(R.string.freezer_settings_title),
                     tint = MiuixTheme.colorScheme.onBackground,
                 )

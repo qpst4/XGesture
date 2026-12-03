@@ -33,20 +33,22 @@ import com.slideindex.app.otp.OtpMatchRule
 import com.slideindex.app.otp.OtpRuleInference
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixFormDialog
-import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
+import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 验证码规则页：**一张列表 + 一个测试按钮**。
@@ -91,8 +93,8 @@ internal fun LazyListScope.otpRulesListItems(
                             menuAnchor = it.boundsInWindow()
                         },
                     ) {
-                        Icon(
-                            MiuixIcons.Medium.More,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.More.at(430f),
                             contentDescription = stringResource(R.string.otp_rules_more),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                         )
@@ -235,8 +237,8 @@ private fun OtpRuleRowContent(
                 )
                 if (onCopyToUser != null) {
                     IconButton(onClick = onCopyToUser) {
-                        Icon(
-                            MiuixIcons.Medium.Copy,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Copy.at(430f),
                             contentDescription = stringResource(R.string.otp_rules_copy_to_user),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                         )
@@ -244,8 +246,8 @@ private fun OtpRuleRowContent(
                 }
                 if (onDelete != null) {
                     IconButton(onClick = onDelete) {
-                        Icon(
-                            MiuixIcons.Medium.Delete,
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Delete.at(430f),
                             contentDescription = stringResource(R.string.otp_rules_delete),
                             tint = MiuixTheme.colorScheme.error,
                         )

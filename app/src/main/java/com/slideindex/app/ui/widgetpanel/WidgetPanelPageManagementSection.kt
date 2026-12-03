@@ -27,24 +27,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.launcher.QuickLauncherPanelDefaults
+import com.slideindex.app.ui.materialSymbol
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTabSettingsCard
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.widget.WidgetPanelDefaults
 import com.slideindex.app.widget.WidgetPanelMutator
 import com.slideindex.app.widget.WidgetPanelPage
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,15 +154,15 @@ fun WidgetPanelPageManagementSection(
                         onSelectedIndexChange(added.lastIndex)
                     },
                 ) {
-                    Icon(
-                        MiuixIcons.Medium.Add,
+                    MiuixSymbolIcon(
+                        MiuixIcons.Symbol.Add.at(430f),
                         contentDescription = stringResource(R.string.widget_panel_add_page),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 MiuixGlassIconDropdown(
                     entries = listOf(panelMenuEntry),
-                    icon = MiuixIcons.Medium.More,
+                    icon = materialSymbol("MoreVert"),
                     contentDescription = renameLabel,
                     capsule = false,
                 )

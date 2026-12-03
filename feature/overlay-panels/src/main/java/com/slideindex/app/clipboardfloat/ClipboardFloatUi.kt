@@ -3,16 +3,16 @@ package com.slideindex.app.clipboardfloat
 import android.content.Context
 import android.graphics.Bitmap
 import android.icu.text.SimpleDateFormat
+import android.icu.util.Calendar
 import android.view.View
 import android.widget.Toast
-import android.icu.util.Calendar
-import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,7 +22,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -47,6 +46,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -57,11 +57,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.ui.unit.sp
-import com.slideindex.app.settings.ClipboardFloatEntryLongPressAction
-import com.slideindex.app.settings.ClipboardFloatListStyle
 import androidx.compose.runtime.Composable
-import kotlin.math.roundToInt
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -86,8 +82,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -102,7 +98,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.slideindex.app.overlay.panels.R
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
@@ -117,23 +114,29 @@ import com.slideindex.app.overlay.history.HistoryEntryDragHelper
 import com.slideindex.app.overlay.history.HistoryPanelColors
 import com.slideindex.app.overlay.history.recordHistoryCardSnapshot
 import com.slideindex.app.overlay.history.rememberHistoryCardSnapshot
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.settings.ClipboardFloatEntryLongPressAction
+import com.slideindex.app.settings.ClipboardFloatListStyle
 import com.slideindex.app.settings.ClipboardFloatWindowMetrics
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
+import java.util.Date
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.Date
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Pin
-import top.yukonga.miuix.kmp.icon.extended.Remove
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.Unpin
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.HomeButton
+import top.yukonga.miuix.kmp.icon.symbol.Pin
+import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Unpin
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class ClipboardFloatDisplayMode {
     Chip,
@@ -496,10 +499,10 @@ private fun ClipboardFloatExpandedChrome(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onTogglePin, modifier = Modifier.size(32.dp)) {
-                    Icon(
+                    MiuixSymbolIcon(
                         // 已钉住时换成「取消钉住」（Unpin），点一下就知道能取消；
                         // 之前只换粗细（Medium/Regular）差别太细，看着像没变。
-                        imageVector = if (pinned) MiuixIcons.Medium.Unpin else MiuixIcons.Medium.Pin,
+                        icon = if (pinned) MiuixIcons.Symbol.Unpin.at(430f) else MiuixIcons.Symbol.Pin.at(430f),
                         contentDescription = stringResource(R.string.clipboard_float_keep_visible),
                         modifier = Modifier.size(18.dp)
                     )
@@ -508,16 +511,16 @@ private fun ClipboardFloatExpandedChrome(
                     onClick = { showAlphaSlider = !showAlphaSlider },
                     modifier = Modifier.size(32.dp)
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Tune,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Tune.at(430f),
                         contentDescription = stringResource(R.string.clipboard_float_opacity_title),
                         tint = if (showAlphaSlider || panelAlpha < 0.99f) scheme.primary else scheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                 }
                 IconButton(onClick = onOpenStashPanel, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Home,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.HomeButton.at(430f),
                         contentDescription = stringResource(R.string.clipboard_float_open_stash_panel),
                         modifier = Modifier.size(18.dp)
                     )
@@ -577,15 +580,15 @@ private fun ClipboardFloatExpandedChrome(
                     )
                 }
                 IconButton(onClick = onCollapse, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Remove,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Remove1.at(430f),
                         contentDescription = stringResource(R.string.clipboard_float_collapse),
                         modifier = Modifier.size(18.dp)
                     )
                 }
                 IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Close,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Close1.at(430f),
                         contentDescription = stringResource(R.string.clipboard_float_close),
                         modifier = Modifier.size(18.dp)
                     )
@@ -965,7 +968,7 @@ private fun ClipboardFloatSingleLineRow(
                         modifier = Modifier.size(24.dp)
                     ) {
                         Icon(
-                            imageVector = if (expanded) MiuixIcons.Medium.ExpandLess else Icons.Default.KeyboardArrowDown,
+                            imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = null,
                             tint = scheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(16.dp)
@@ -1468,8 +1471,8 @@ private fun ClipboardFloatSearchFieldStrip(
                     onClick = { onQueryChange("") },
                     modifier = Modifier.size(24.dp)
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Medium.Close,
+                    MiuixSymbolIcon(
+                        icon = MiuixIcons.Symbol.Close1.at(430f),
                         contentDescription = stringResource(R.string.search_clear),
                         tint = scheme.onSurfaceVariantSummary,
                         modifier = Modifier.size(16.dp)

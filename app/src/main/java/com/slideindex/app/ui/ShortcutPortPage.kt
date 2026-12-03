@@ -98,7 +98,9 @@ import com.slideindex.app.shortcut.port.toCurrentIntent
 import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixProgressCard
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.picker.invalidateActionPickerShortcutServiceCache
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
@@ -110,6 +112,7 @@ import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.ShortcutKind
 import com.slideindex.app.util.ShortcutLaunchDispatcher
 import com.slideindex.app.util.ShortcutUtils
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -123,9 +126,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.concurrent.ConcurrentHashMap
 
 enum class ShortcutTestMode {
     STATIC,
@@ -609,8 +611,8 @@ fun ShortcutPortPage(
                 onClick = { if (!isLoading) reloadKey++ },
                 enabled = !isLoading,
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Medium.Refresh,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Refresh.at(430f),
                     contentDescription = stringResource(R.string.shortcut_port_rescan),
                 )
             }

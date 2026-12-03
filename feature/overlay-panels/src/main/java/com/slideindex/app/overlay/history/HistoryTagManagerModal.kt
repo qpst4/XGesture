@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -56,14 +55,16 @@ import androidx.compose.ui.zIndex
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.stash.StashTag
 import com.slideindex.app.stash.StashTagEdits
-import top.yukonga.miuix.kmp.basic.Icon
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.SymbolIcon
+import com.slideindex.app.ui.miuix.at
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Theme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Theme
 
 /**
  * 8 个预设标签色（§0.16.4 待办 2「新增（名字 + 8 个预设色）」）。
@@ -416,13 +417,13 @@ private fun TagRow(
                 modifier = Modifier.weight(1f),
             )
             TagIconButton(
-                icon = MiuixIcons.Medium.Ok,
+                icon = MiuixIcons.Symbol.Ok.at(430f),
                 contentDescription = stringResource(R.string.stash_tag_rename),
                 enabled = renameText.isNotBlank(),
                 onClick = onRenameConfirm,
             )
             TagIconButton(
-                icon = MiuixIcons.Medium.Close,
+                icon = MiuixIcons.Symbol.Close1.at(430f),
                 contentDescription = stringResource(R.string.panel_close),
                 enabled = true,
                 onClick = onRenameCancel,
@@ -436,20 +437,20 @@ private fun TagRow(
                 modifier = Modifier.weight(1f),
             )
             TagIconButton(
-                icon = MiuixIcons.Medium.Edit,
+                icon = MiuixIcons.Symbol.Edit.at(430f),
                 contentDescription = stringResource(R.string.stash_tag_rename),
                 enabled = renameable,
                 onClick = onRenameStart,
             )
             TagIconButton(
-                icon = MiuixIcons.Medium.Theme,
+                icon = MiuixIcons.Symbol.Theme.at(430f),
                 contentDescription = stringResource(R.string.stash_tag_color),
                 // 改色对「待办」也开放：颜色不参与关键字判定。
                 enabled = true,
                 onClick = onColorToggle,
             )
             TagIconButton(
-                icon = MiuixIcons.Medium.Delete,
+                icon = MiuixIcons.Symbol.Delete.at(430f),
                 contentDescription = stringResource(R.string.stash_tag_delete),
                 enabled = removable,
                 danger = true,
@@ -540,7 +541,7 @@ private fun TagNameField(
 /** 行内小图标按钮（34dp 命中区）。禁用时只是变淡，不做任何事。 */
 @Composable
 private fun TagIconButton(
-    icon: ImageVector,
+    icon: SymbolIcon,
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -564,8 +565,8 @@ private fun TagIconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
+        MiuixSymbolIcon(
+            icon = icon,
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(16.dp),

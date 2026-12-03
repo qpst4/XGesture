@@ -13,7 +13,6 @@ import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.net.Uri
-import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -22,22 +21,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
-import com.slideindex.app.overlay.compositor.OverlaySceneController
-import android.webkit.ValueCallback
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +49,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -68,15 +66,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -85,8 +82,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
+import androidx.core.net.toUri
 import com.slideindex.app.R
 import com.slideindex.app.di.OverlayDependencyAccess
+import com.slideindex.app.overlay.compositor.OverlaySceneController
+import com.slideindex.app.overlay.pickresult.PickResultPanelCardShape
+import com.slideindex.app.overlay.pickresult.pickResultPanelCard
 import com.slideindex.app.search.ImageHostUploader
 import com.slideindex.app.search.ImageSearchEngine
 import com.slideindex.app.search.ImageSearchPostResult
@@ -96,16 +98,16 @@ import com.slideindex.app.search.toPanelImageSearchEngines
 import com.slideindex.app.search.toPreloadImageSearchEngines
 import com.slideindex.app.service.WebViewFileChooserBridge
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.overlay.pickresult.PickResultPanelCardShape
-import com.slideindex.app.overlay.pickresult.pickResultPanelCard
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.lang.ref.WeakReference
-import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 
 private val PANEL_HORIZONTAL_PADDING = 12.dp
 private val IMAGE_SEARCH_SCRIM_ALPHA = 0.35f
@@ -635,7 +637,7 @@ private fun FloatBallImageSearchPanelContent(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(MiuixIcons.Medium.Close, contentDescription = stringResource(R.string.shell_panel_close))
+                        MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.shell_panel_close))
                     }
                 }
 

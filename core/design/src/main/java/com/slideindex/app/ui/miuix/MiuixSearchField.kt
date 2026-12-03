@@ -15,16 +15,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.slideindex.app.design.R
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import kotlinx.coroutines.flow.distinctUntilChanged
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.slideindex.app.design.R
 
 /**
  * Miuix 风格搜索输入框，与外部 [query] 双向同步。
@@ -72,8 +73,8 @@ fun MiuixSearchField(
             },
         )
     val leading: @Composable (() -> Unit) = {
-        Icon(
-            imageVector = MiuixIcons.Search,
+        MiuixSymbolIcon(
+            icon = MiuixIcons.Symbol.Search.at(330f),
             contentDescription = hint,
             modifier = Modifier.padding(horizontal = 12.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -82,8 +83,8 @@ fun MiuixSearchField(
     val trailing: @Composable (() -> Unit) = {
         if (state.text.isNotEmpty()) {
             IconButton(onClick = { state.clearText() }) {
-                Icon(
-                    imageVector = MiuixIcons.Close,
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Close1.at(330f),
                     contentDescription = stringResource(R.string.search_clear),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

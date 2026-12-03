@@ -49,15 +49,17 @@ import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import com.slideindex.app.ui.miuix.MiuixNavigationBackHandler
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -139,8 +141,8 @@ fun QuickLauncherListScreen(
                 // 0/1 块面板没有排序意义；编辑态下始终可点（用来退出）。
                 enabled = editing || displayPanels.size > 1,
             ) {
-                Icon(
-                    imageVector = if (editing) MiuixIcons.Medium.Ok else MiuixIcons.Medium.Sort,
+                MiuixSymbolIcon(
+                    icon = if (editing) MiuixIcons.Symbol.Ok.at(430f) else MiuixIcons.Symbol.Sort1.at(430f),
                     contentDescription = stringResource(
                         if (editing) R.string.quick_launcher_panel_done else R.string.quick_launcher_panel_sort,
                     ),
