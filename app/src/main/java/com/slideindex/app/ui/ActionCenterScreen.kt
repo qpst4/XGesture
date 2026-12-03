@@ -55,6 +55,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
@@ -63,6 +64,7 @@ import com.slideindex.app.ui.picker.GestureActionCategory
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -147,26 +149,29 @@ fun ActionCenterScreen(
             )
         },
         bottomContent = {
-            MiuixExpandableSearchBottomContent(
-                searchExpanded = searchExpanded,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                focusRequester = searchFocusRequester,
-                extraContent = bottomContent,
-            )
+            // 顶部两行：分段（+展开的搜索框）→ 筛选条。
+            // 筛选必须在顶栏里，不能放列表内：玻璃 tab 采样的是页面背板，放进被录制的列表
+            // 等于采样自己，HWUI 的 RenderNode.prepareTree 会无限递归直接闪退。
+            Column {
+                MiuixExpandableSearchBottomContent(
+                    searchExpanded = searchExpanded,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    focusRequester = searchFocusRequester,
+                    extraContent = bottomContent,
+                )
+                if (!searching) {
+                    ActionCenterFilterRow(
+                        labels = filterLabels,
+                        selectedIndex = filter.ordinal,
+                        onSelect = { filter = ActionCenterFilter.entries[it] },
+                    )
+                }
+            }
         },
         listState = listState,
         bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
-        if (!searching) {
-            item(key = "library-action-filter") {
-                ActionCenterFilterRow(
-                    labels = filterLabels,
-                    selectedIndex = filter.ordinal,
-                    onSelect = { filter = ActionCenterFilter.entries[it] },
-                )
-            }
-        }
         sections.forEach { (category, items) ->
             if (showSectionHeader) {
                 item(key = "action-center-section-${category.name}") {
@@ -216,9 +221,7 @@ fun ActionCenterScreen(
 /**
  * 筛选行：普通 pill 行。
  *
- * 这里**不能**用 `GlassScrollableTabRow`：筛选条在列表内部，属于页面背板录制的范围，
- * 玻璃采样自己的背板会让 HWUI 的 RenderNode 递归 prepareTree 直接爆栈（真机必现闪退）。
- * 玻璃 tab 只能放在顶栏这类录制范围之外的位置。
+ * 只在顶栏里使用：玻璃采样的是栏级背板（录制范围不含列表），放进列表会自采样爆栈。
  */
 @Composable
 private fun ActionCenterFilterRow(
@@ -226,6 +229,20 @@ private fun ActionCenterFilterRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
+    val backdrop = LocalMiuixScreenBackdrop.current
+    if (backdrop != null) {
+        GlassScrollableTabRow(
+            tabs = labels,
+            selectedIndex = selectedIndex,
+            onSelect = onSelect,
+            backdrop = backdrop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        )
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
