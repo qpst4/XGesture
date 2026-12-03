@@ -55,7 +55,6 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
@@ -64,7 +63,6 @@ import com.slideindex.app.ui.picker.GestureActionCategory
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -216,8 +214,11 @@ fun ActionCenterScreen(
 }
 
 /**
- * 筛选行：有栏级背板时用 miuix 的玻璃可滚动 tab（三个选项已超出一行宽度）。
- * 没有背板（模糊不可用）时退回普通 pill 行，保证任何设备都有东西可看。
+ * 筛选行：普通 pill 行。
+ *
+ * 这里**不能**用 `GlassScrollableTabRow`：筛选条在列表内部，属于页面背板录制的范围，
+ * 玻璃采样自己的背板会让 HWUI 的 RenderNode 递归 prepareTree 直接爆栈（真机必现闪退）。
+ * 玻璃 tab 只能放在顶栏这类录制范围之外的位置。
  */
 @Composable
 private fun ActionCenterFilterRow(
@@ -225,20 +226,6 @@ private fun ActionCenterFilterRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    val backdrop = LocalMiuixScreenBackdrop.current
-    if (backdrop != null) {
-        GlassScrollableTabRow(
-            tabs = labels,
-            selectedIndex = selectedIndex,
-            onSelect = onSelect,
-            backdrop = backdrop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp),
-        )
-        return
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
