@@ -77,8 +77,13 @@ class CornerGestureOverlayView(
     private var activeAnchor: CornerAnchor? = null
     private var wheelPinned = false
     private var sessionMode = SessionMode.NORMAL
-    /** 自动填充只在最近使用候选里轮换；每次展开移动起点。 */
-    private var autoFillRotation = 0
+    /**
+     * 本次会话的自动填充候选（最近使用降序）；`null` = 还没解析。
+     *
+     * 必须按会话缓存：解析一次要连查 UsageEvents + UsageStats，而 [effectiveSlots] 在
+     * `onDraw` 和每次 ACTION_MOVE 上都会被调用——不缓存就是每帧两次跨进程查询（真机表现：轮盘卡死）。
+     */
+    private var autoFillCandidates: List<String>? = null
     private var menuActive = false
     private var activated = false
     private var startRawX = 0f
@@ -155,6 +160,8 @@ class CornerGestureOverlayView(
         this.settings = settings
         this.cornerSettings = settings.cornerGestureSettings
         this.density = density
+        // 设置变了：候选（依赖已安装应用与偏好）重新解析一次。
+        autoFillCandidates = null
         val override = overrideSlots
         val overrideFor = overrideAnchor
         if (override != null && overrideFor != null) {
@@ -184,7 +191,8 @@ class CornerGestureOverlayView(
         activeAnchor = anchor
         wheelPinned = false
         sessionMode = SessionMode.NORMAL
-        autoFillRotation = (autoFillRotation + 1) and 0x7fffffff
+        // 新会话重新取一次最近使用（上一次会话的候选可能已过期），顺序始终按最近使用降序。
+        autoFillCandidates = null
         menuActive = false
         activated = false
         highlightedSlot = -1
@@ -435,20 +443,15 @@ class CornerGestureOverlayView(
             return raw
         }
         // 自动填充只使用最近使用/最近任务候选，避免把用户几乎不打开的 app 塞进空槽。
-        val packages = recentAutoFillPackages()
+        // 顺序就是「最近使用降序」：从第一个空槽往后依次填，不做任何轮换——
+        // 轮换会让位置每次打开都变，用户记不住，而且会把最近的那几个挤出可见槽位。
+        val packages = autoFillCandidates
+            ?: recentAutoFillPackages().also { autoFillCandidates = it }
         if (packages.isEmpty()) return raw
-        // 最新使用的那一个永远固定在第一位；轮换只作用于其余候选，避免“刚切过去的 app”被转走。
-        val ordered = if (packages.size <= 1) {
-            packages
-        } else {
-            val rest = packages.drop(1)
-            val start = autoFillRotation % rest.size
-            listOf(packages.first()) + rest.drop(start) + rest.take(start)
-        }
         var next = 0
         return raw.map { action ->
-            if (action == GestureAction.None && next < ordered.size) {
-                val pkg = ordered[next]
+            if (action == GestureAction.None && next < packages.size) {
+                val pkg = packages[next]
                 next++
                 GestureAction.LaunchApp(pkg)
             } else {
@@ -839,6 +842,7 @@ class CornerGestureOverlayView(
         menuActivationRadDist = 0f
         menuRevealProgress = 0f
         editModeEntered = false
+        autoFillCandidates = null
         cancelSlotLongPress()
         hideShortcutSubMenu()
         invalidate()
@@ -1093,7 +1097,9 @@ class CornerGestureOverlayView(
             fingerY = rawY,
             settings = cornerSettings,
             density = density,
-            slots = cornerSettings.slotsFor(anchor),
+            // 必须和绘制 / 移动高亮用同一份槽位表：自动填充出来的格子不是 None，
+            // 用原始槽位会让这些格子被 slotIndexAt 跳过，松手就解析成 -1（表现为"点了没反应"）。
+            slots = effectiveSlots(anchor),
             editMode = sessionMode == SessionMode.EDIT,
             activeLayerCount = releaseLayerCount(),
             revealProgress = menuRevealProgress,
@@ -1166,7 +1172,8 @@ class CornerGestureOverlayView(
         val anchor = activeAnchor ?: return
         val subMenu = cornerSettings.slotSubMenuFor(anchor, slot)
         val hasSubMenu = subMenu.isActive()
-        val action = cornerSettings.slotsFor(anchor).getOrElse(slot) { GestureAction.None }
+        // 自动填充出来的格子也要有长按（小窗 / 二级菜单），所以读填充后的表。
+        val action = effectiveSlots(anchor).getOrElse(slot) { GestureAction.None }
         val launchPolicyTrack = settings.launchPolicyLongPressEligible() && action.usesLaunchPolicy()
         if (!hasSubMenu && !launchPolicyTrack) return
         slotLongPressTrackingIndex = slot
@@ -1456,7 +1463,8 @@ class CornerGestureOverlayView(
         val slot = hintRingSlot
         if (slot < 0 || slot != highlightedSlot) return -1f
         val anchor = activeAnchor ?: return -1f
-        val action = cornerSettings.slotsFor(anchor).getOrElse(slot) { GestureAction.None }
+        // 与绘制 / 命中共用同一份表，自动填充的格子同样有长按进度环。
+        val action = effectiveSlots(anchor).getOrElse(slot) { GestureAction.None }
         if (action is GestureAction.None) return -1f
         val hasSubMenu = cornerSettings.slotSubMenuFor(anchor, slot).isActive()
         // 有二级菜单时，长按本身就是有效操作（展开子盘），无论动作类型都画蓝环；
