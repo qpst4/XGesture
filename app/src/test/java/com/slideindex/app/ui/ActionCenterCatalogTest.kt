@@ -17,6 +17,7 @@ class ActionCenterCatalogTest {
         add(GestureActionType.NONE)
         add(GestureActionType.LAUNCH_APP)
         add(GestureActionType.LAUNCH_SHORTCUT)
+        add(GestureActionType.CLICK_PASSTHROUGH)
         addAll(GestureAction.legacyRemindTypes)
     }
 
@@ -38,7 +39,8 @@ class ActionCenterCatalogTest {
         val entries = ActionCenterCatalog.entries
         assertEquals(6, entries.count { it.special == ActionSpecialMark.POINTER })
         assertEquals(2, entries.count { it.special == ActionSpecialMark.CORNER })
-        assertEquals(1, entries.count { it.special == ActionSpecialMark.SINGLE_TAP })
+        // 点击穿透已从目录排除（与「无」同属伪动作），单角标不再出现在库里。
+        assertEquals(0, entries.count { it.special == ActionSpecialMark.SINGLE_TAP })
         assertEquals(1, entries.count { it.special == ActionSpecialMark.SHAKE })
 
         assertTrue(

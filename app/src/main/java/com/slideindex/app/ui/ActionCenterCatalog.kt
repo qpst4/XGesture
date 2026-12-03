@@ -25,23 +25,30 @@ enum class ActionTestKind {
     DISABLED,
 }
 
-/** 动作中心顶部的筛选。 */
-enum class ActionCenterFilter {
-    /** 启动与面板：8 个有独立配置页的启动器 / 面板动作。 */
-    PANELS,
-    ALL,
-    CONFIGURABLE,
-}
+/**
+ * 库「动作」页的分段：六个分类 + 一个「仅特定入口」。
+ *
+ * 面板排第一是产品判断：它的开头正是那批启动器 / 面板，等于“面板置顶”。
+ * [ADVANCED] 对应 [GestureActionCategory.Pointer] 去掉指针专属动作后的剩余内容，故改名。
+ */
+enum class ActionCenterTab(
+    @StringRes val labelRes: Int,
+    val category: GestureActionCategory?,
+) {
+    PANEL(R.string.action_category_panel, GestureActionCategory.Panel),
+    NAVIGATION(R.string.action_category_navigation, GestureActionCategory.Navigation),
+    CONTROLS(R.string.action_category_controls, GestureActionCategory.Controls),
+    INTELLIGENCE(R.string.action_category_intelligence, GestureActionCategory.Intelligence),
+    ADVANCED(R.string.action_category_advanced_tools, GestureActionCategory.Pointer),
+    OTHER(R.string.action_category_other, GestureActionCategory.Other),
+    ENTRY_ONLY(R.string.action_center_section_special, null),
+    ;
 
-/** 库页的分段顺序：面板优先（产品判断），其余沿用选择器的分类顺序。 */
-val ActionCenterCategoryOrder: List<GestureActionCategory> = listOf(
-    GestureActionCategory.Panel,
-    GestureActionCategory.Navigation,
-    GestureActionCategory.Controls,
-    GestureActionCategory.Intelligence,
-    GestureActionCategory.Pointer,
-    GestureActionCategory.Other,
-)
+    fun contains(entry: BuiltInActionEntry): Boolean = when (this) {
+        ENTRY_ONLY -> entry.isEntryOnly
+        else -> entry.category == category && !entry.isEntryOnly
+    }
+}
 
 /**
  * 动作中心的一格。
@@ -57,7 +64,11 @@ data class BuiltInActionEntry(
     val needsParams: Boolean,
     val testKind: ActionTestKind,
     @StringRes val testDisabledReasonRes: Int? = null,
-)
+) {
+    /** 只能在某个入口里执行的动作：指针专属、角落内圈（晃动菜单仍留在面板分类）。 */
+    val isEntryOnly: Boolean
+        get() = special == ActionSpecialMark.POINTER || special == ActionSpecialMark.CORNER
+}
 
 object ActionCenterCatalog {
 
@@ -66,49 +77,11 @@ object ActionCenterCatalog {
         add(GestureActionType.NONE)
         add(GestureActionType.LAUNCH_APP)
         add(GestureActionType.LAUNCH_SHORTCUT)
+        // 与「无」同类：只在单击触发时出现的“不消费点击”选项，不属于可绑定的动作。
+        add(GestureActionType.CLICK_PASSTHROUGH)
         addAll(GestureAction.legacyRemindTypes)
     }
 
-    /** 「可配置」筛选：详情页「打开配置」有独立设置页的动作（与导航入口保持一致）。 */
-    private val configurableTypes: Set<GestureActionType> = setOf(
-        GestureActionType.OPEN_INDEX,
-        GestureActionType.FLOATING_POINTER,
-        GestureActionType.FREE_WINDOW_CURRENT_APP,
-        GestureActionType.SHELL_COMMAND_PANEL,
-        GestureActionType.QUICK_LAUNCHER,
-        GestureActionType.HONEYCOMB_LAUNCHER,
-        GestureActionType.APP_RING_LAUNCHER,
-        GestureActionType.HOLOGRAPHIC_LAUNCHER,
-        GestureActionType.WIDGET_POPUP_OVERLAY,
-        GestureActionType.QUICK_WHEEL,
-        GestureActionType.RUN_MACRO,
-        GestureActionType.SHAKE_MENU,
-        GestureActionType.SEARCH_PANEL,
-        GestureActionType.FREEZER_PANEL,
-        GestureActionType.OPEN_STASH_PANEL,
-        GestureActionType.OPEN_CLIPBOARD_PANEL,
-        GestureActionType.CLIPBOARD_PICK,
-        GestureActionType.CLIPBOARD_PASTE,
-        GestureActionType.OPEN_CLIPBOARD_FLOAT,
-        GestureActionType.CORNER_INNER_CANCEL,
-        GestureActionType.CORNER_INNER_PIN_WHEEL,
-        GestureActionType.SIMULATE_POINTER_SWIPE,
-        GestureActionType.POINTER_GESTURE_RECORDER,
-        GestureActionType.POINTER_REALTIME_GESTURE,
-        GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU,
-        GestureActionType.REALTIME_PINCH,
-        GestureActionType.REALTIME_SCROLL,
-        // 详情页内联配置、没有独立导航入口的动作。
-        GestureActionType.APP_CAROUSEL_SWITCHER,
-        GestureActionType.TASK_SWITCHER,
-        GestureActionType.PAGE_SCROLL,
-        GestureActionType.REMIND,
-        GestureActionType.MAGNIFIER,
-        GestureActionType.MOVE_SCREEN,
-        // 目标输入法（循环切换 / 直切）在详情页内联配置，没有独立导航入口。
-        GestureActionType.CYCLE_INPUT_METHOD,
-        GestureActionType.SWITCH_INPUT_METHOD,
-    )
 
     /** 只在特定入口里有意义的动作。 */
     private val specialMarks: Map<GestureActionType, ActionSpecialMark> = mapOf(
@@ -162,24 +135,6 @@ object ActionCenterCatalog {
         entries.associateBy { it.type }
 
     fun entryOf(type: GestureActionType): BuiltInActionEntry? = byType[type]
-
-    /** 「启动面板」筛选：只放有独立配置页的 8 个入口（与动作详情的「打开配置」一致）。 */
-    private val panelEntryTypes: Set<GestureActionType> = setOf(
-        GestureActionType.OPEN_INDEX,
-        GestureActionType.QUICK_LAUNCHER,
-        GestureActionType.HONEYCOMB_LAUNCHER,
-        GestureActionType.APP_RING_LAUNCHER,
-        GestureActionType.HOLOGRAPHIC_LAUNCHER,
-        GestureActionType.WIDGET_POPUP_OVERLAY,
-        GestureActionType.QUICK_WHEEL,
-        GestureActionType.SHELL_COMMAND_PANEL,
-    )
-
-    fun matches(entry: BuiltInActionEntry, filter: ActionCenterFilter): Boolean = when (filter) {
-        ActionCenterFilter.PANELS -> entry.type in panelEntryTypes
-        ActionCenterFilter.ALL -> true
-        ActionCenterFilter.CONFIGURABLE -> entry.needsParams || entry.type in configurableTypes
-    }
 
     private fun buildEntry(type: GestureActionType): BuiltInActionEntry {
         val sample = GestureAction.from(type, "")

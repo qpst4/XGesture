@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,7 +81,7 @@ fun ActionCenterScreen(
     bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var filter by rememberSaveable { mutableStateOf(ActionCenterFilter.PANELS) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -92,30 +93,40 @@ fun ActionCenterScreen(
 
     val entries = ActionCenterCatalog.entries
     val searching = searchQuery.isNotBlank()
-    val filtered = remember(entries, filter, searchQuery, context) {
-        val byFilter = entries.filter { ActionCenterCatalog.matches(it, filter) }
+    val tabs = ActionCenterTab.entries
+    val filtered = remember(entries, selectedTab, searchQuery, context) {
+        // 搜索跨所有分类；不搜索时只看当前 tab。
+        val byTab = if (searchQuery.isNotBlank()) {
+            entries
+        } else {
+            entries.filter { tabs[selectedTab].contains(it) }
+        }
         val q = searchQuery.trim()
         if (q.isEmpty()) {
-            byFilter
+            byTab
         } else {
             // 与触钮 / 启动器 / 槽位的动作选择器共用同一条命中规则，避免两个入口结果不一致。
-            byFilter.filter { entry -> gestureActionMatchesSearchQuery(context, entry.sample, q) }
+            byTab.filter { entry -> gestureActionMatchesSearchQuery(context, entry.sample, q) }
         }
     }
-    val sections = remember(filtered) {
-        ActionCenterCategoryOrder.mapNotNull { category ->
-            val items = filtered.filter { it.category == category }
-            if (items.isEmpty()) null else category to items
+    // 搜索态按分类分组（带小标题）；非搜索态只有当前 tab 一张卡，不需要标题。
+    val grouped = remember(filtered, searching, selectedTab) {
+        if (!searching) {
+            if (filtered.isEmpty()) emptyList() else listOf(null as GestureActionCategory? to filtered)
+        } else {
+            GestureActionCategory.entries.mapNotNull { category ->
+                filtered.filter { it.category == category }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { category to it }
+            }
         }
     }
     // content 是 LazyListScope（非组合作用域），标题必须提前取好。
-    val sectionTitles = ActionCenterCategoryOrder.associateWith { stringResource(it.titleRes) }
+    val categoryTitles = GestureActionCategory.entries.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
-    val filterLabels = ActionCenterFilter.entries.map { item ->
-        "${stringResource(item.labelRes)} ${entries.count { ActionCenterCatalog.matches(it, item) }}"
+    val tabLabels = tabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${entries.count(tab::contains)}"
     }
-    // 面板视图只有一段，段标题和筛选文案重复，省掉。
-    val showSectionHeader = !(filter == ActionCenterFilter.PANELS && sections.size == 1)
     // 列数：手机 4 列；宽屏自适应（与 miuix 示例的 80dp 单格同口径），不改共享的 ACTION_GRID_COLUMNS。
     val gridColumns = with(LocalConfiguration.current) {
         ((screenWidthDp - 24) / 80).coerceIn(ACTION_GRID_COLUMNS, 8)
@@ -145,7 +156,7 @@ fun ActionCenterScreen(
             )
         },
         bottomContent = {
-            // 顶部两行：分段（+展开的搜索框）→ 筛选条。
+            // 顶部两行：分段（+展开的搜索框）→ 分类 tab 行。
             // 筛选必须在顶栏里，不能放列表内：玻璃 tab 采样的是页面背板，放进被录制的列表
             // 等于采样自己，HWUI 的 RenderNode.prepareTree 会无限递归直接闪退。
             // 与 miuix 示例对齐：行间 12dp、上 6dp、下 12dp（各行自身不带纵向 padding）。
@@ -161,10 +172,10 @@ fun ActionCenterScreen(
                     extraContent = bottomContent,
                 )
                 if (!searching) {
-                    ActionCenterFilterRow(
-                        labels = filterLabels,
-                        selectedIndex = filter.ordinal,
-                        onSelect = { filter = ActionCenterFilter.entries[it] },
+                    ActionCenterTabRow(
+                        labels = tabLabels,
+                        selectedIndex = selectedTab,
+                        onSelect = { selectedTab = it },
                     )
                 }
             }
@@ -172,24 +183,24 @@ fun ActionCenterScreen(
         listState = listState,
         bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
-        sections.forEach { (category, items) ->
-            if (showSectionHeader) {
+        grouped.forEachIndexed { index, (category, items) ->
+            if (category != null) {
                 item(key = "action-center-section-${category.name}") {
                     SmallTitle(
-                        text = sectionTitles.getValue(category),
+                        text = categoryTitles.getValue(category),
                         modifier = Modifier.fillMaxWidth(),
                         textColor = MiuixTheme.colorScheme.primary,
                     )
                 }
             }
             actionCenterCard(
-                key = "action-center-card-${category.name}",
+                key = "action-center-card-${category?.name ?: index}",
                 entries = items,
                 columns = gridColumns,
                 onOpen = onOpenActionDetail,
             )
         }
-        if (sections.isEmpty()) {
+        if (grouped.isEmpty()) {
             item(key = "action-center-empty") {
                 Text(
                     text = emptyText,
@@ -208,7 +219,7 @@ fun ActionCenterScreen(
  * 只在顶栏里使用：玻璃采样的是栏级背板（录制范围不含列表），放进列表会自采样爆栈。
  */
 @Composable
-private fun ActionCenterFilterRow(
+private fun ActionCenterTabRow(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -235,7 +246,7 @@ private fun ActionCenterFilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         labels.forEachIndexed { index, label ->
-            ActionCenterFilterPill(
+            ActionCenterTabPill(
                 label = label,
                 selected = index == selectedIndex,
                 onClick = { onSelect(index) },
@@ -245,7 +256,7 @@ private fun ActionCenterFilterRow(
 }
 
 @Composable
-private fun ActionCenterFilterPill(
+private fun ActionCenterTabPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -396,11 +407,3 @@ private fun ActionGridCell(
         )
     }
 }
-
-@get:StringRes
-private val ActionCenterFilter.labelRes: Int
-    get() = when (this) {
-        ActionCenterFilter.PANELS -> R.string.action_center_filter_panel
-        ActionCenterFilter.ALL -> R.string.action_center_filter_all
-        ActionCenterFilter.CONFIGURABLE -> R.string.action_center_filter_configurable
-    }
