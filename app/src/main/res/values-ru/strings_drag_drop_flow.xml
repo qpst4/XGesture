@@ -95,6 +95,8 @@
     <string name="drag_drop_flow_convert_empty">Текст не распознан</string>
     <string name="drag_drop_flow_toast_image_generated">Изображение создано, открыто окно отправки</string>
     <string name="drag_drop_flow_toast_image_generate_failed">Не удалось преобразовать текст в изображение</string>
+    <string name="drag_drop_flow_toast_converted_to_text">Преобразовано в текст</string>
+    <string name="drag_drop_flow_toast_converted_to_image">Преобразовано в изображение</string>
     <string name="drag_drop_flow_section_global_press">Глобальное перетаскивание с удержанием (Shizuku)</string>
     <string name="drag_drop_flow_global_press_title">Включить глобальное перетаскивание с удержанием</string>
     <string name="drag_drop_flow_global_press_summary">Отслеживает глобальные касания через Shizuku, прерывает исходное приложение при удержании, считывает текст и открывает панель потока</string>

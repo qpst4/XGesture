@@ -79,6 +79,8 @@
     <string name="drag_drop_flow_convert_empty">No se reconoció texto</string>
     <string name="drag_drop_flow_toast_image_generated">Imagen generada; se abrió el menú de compartir</string>
     <string name="drag_drop_flow_toast_image_generate_failed">No se pudo convertir el texto en imagen</string>
+    <string name="drag_drop_flow_toast_converted_to_text">Convertido a texto</string>
+    <string name="drag_drop_flow_toast_converted_to_image">Convertido a imagen</string>
     <string name="drag_drop_flow_section_global_press">Arrastre global con mantenimiento (Shizuku)</string>
     <string name="drag_drop_flow_global_press_title">Activar arrastre global con mantenimiento</string>
     <string name="drag_drop_flow_global_press_summary">Supervisa el tacto global mediante Shizuku, interrumpe la app de origen al mantener pulsado, captura el texto y abre la barra de flujo</string>

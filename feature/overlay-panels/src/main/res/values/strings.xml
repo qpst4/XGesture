@@ -345,6 +345,10 @@
     <string name="drag_drop_flow_toast_ocr_unavailable">No OCR engine is available</string>
     <string name="drag_drop_flow_toast_image_generated">Image generated and share opened</string>
     <string name="drag_drop_flow_toast_image_generate_failed">Failed to convert text to image</string>
+    <string name="drag_drop_flow_converting_to_text">Recognizing text from image…</string>
+    <string name="drag_drop_flow_converting_to_image">Converting to image…</string>
+    <string name="drag_drop_flow_toast_converted_to_text">Converted to text</string>
+    <string name="drag_drop_flow_toast_converted_to_image">Converted to image</string>
     <string name="shortcut_panel_open_failed">Could not open panel. Make sure XGesture is enabled.</string>
     <string name="clipboard_float_paste_failed">Paste failed. No pasteable input field found.</string>
     <string name="clipboard_float_paste_no_window">Paste failed. No active input window found.</string>

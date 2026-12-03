@@ -93,6 +93,8 @@
     <string name="drag_drop_flow_toast_ocr_unavailable">No OCR engine is available</string>
     <string name="drag_drop_flow_toast_image_generated">Image generated and share opened</string>
     <string name="drag_drop_flow_toast_image_generate_failed">Failed to convert text to image</string>
+    <string name="drag_drop_flow_toast_converted_to_text">Converted to text</string>
+    <string name="drag_drop_flow_toast_converted_to_image">Converted to image</string>
 
     <!-- Global Press Forced Drag (Shizuku) -->
     <string name="drag_drop_flow_section_global_press">Global Long-press Drag (Shizuku)</string>

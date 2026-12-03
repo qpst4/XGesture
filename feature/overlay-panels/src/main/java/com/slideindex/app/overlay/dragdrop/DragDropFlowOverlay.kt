@@ -151,9 +151,21 @@ class DragDropFlowController(
     private var internalDragClip: ClipData? = null
     var onContentConverted: ((ClipData, Bitmap?) -> Unit)? = null
     private var conversionHoverJob: Job? = null
+
+    /** 第二指轻点触发的转换任务：单独跟踪，拖拽一结束就取消，避免松手后状态"复活"。 */
+    private var conversionJob: Job? = null
     private var isConverting = false
     private var conversionLockedUntilExit = false
     private var conversionCooldownUntil = 0L
+
+    /** 本次拖拽的会话号：转换任务回来时用它确认还是同一轮。 */
+    private var contentDragSerial = 0
+
+    /**
+     * 本次拖拽里已经用第二指转过一次：松手落在转换格上时不再执行那套「直接转/分享」动作，
+     * 否则松手会二次执行（例如图转文后松手又拉起分享面板）。手指移出转换格后自动解除。
+     */
+    private var convertCellConsumedByTap = false
 
     fun start() {
         settingsJob?.cancel()
@@ -214,6 +226,15 @@ class DragDropFlowController(
             onFailed("unsupported_mime")
             return false
         }
+
+        // 新一轮拖拽：清掉上一轮可能残留的转换任务/闸门。源端在 begin 前已经 cancel 过，
+        // 这里只是兜底，避免异常收尾把 isConverting / 冷却带进下一轮。
+        conversionJob?.cancel()
+        conversionJob = null
+        contentDragSerial++
+        conversionLockedUntilExit = false
+        conversionCooldownUntil = 0L
+        convertCellConsumedByTap = false
 
         internalDragClip = clip
         actionItems = if (hasImage || hasText) {
@@ -277,16 +298,21 @@ class DragDropFlowController(
         if (release) {
             val targetId = currentHoveredId
             if (targetId != null && targetId != DRAG_DROP_FLOW_HUB_ID) {
-                isHandlingDrop = true
-                when (targetId) {
-                    "__cancel__" -> {
-                        Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_cancelled), Toast.LENGTH_SHORT).show()
-                    }
-                    "__restore__" -> {
-                        Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_restored), Toast.LENGTH_SHORT).show()
-                    }
-                    else -> {
-                        processDrop(targetId, clip)
+                if (DragConversionPolicy.isConversionTarget(targetId) && convertCellConsumedByTap) {
+                    // 这一格刚被第二指转过：本次松手不再执行另一套「直接转/分享」动作。
+                    EdgeDiag.log(DIAG_TAG, "skip convert drop after extra tap target=$targetId")
+                } else {
+                    isHandlingDrop = true
+                    when (targetId) {
+                        "__cancel__" -> {
+                            Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_cancelled), Toast.LENGTH_SHORT).show()
+                        }
+                        "__restore__" -> {
+                            Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_restored), Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {
+                            processDrop(targetId, clip)
+                        }
                     }
                 }
             }
@@ -295,6 +321,10 @@ class DragDropFlowController(
     }
 
     fun cancelContentDrag() {
+        conversionJob?.cancel()
+        conversionJob = null
+        contentDragSerial++
+        convertCellConsumedByTap = false
         if (internalDragClip == null) return
         internalDragClip = null
         dragPositionState.value = null
@@ -490,6 +520,7 @@ class DragDropFlowController(
                 internalDragClip = null
                 conversionLockedUntilExit = false
                 conversionCooldownUntil = 0L
+                convertCellConsumedByTap = false
                 restoreAvailableState.value = claimedSource != null
                 claimedSource?.let { source ->
                     val runnable = Runnable {
@@ -602,8 +633,11 @@ class DragDropFlowController(
                 internalDragClip = null
                 conversionHoverJob?.cancel()
                 conversionHoverJob = null
+                conversionJob?.cancel()
+                conversionJob = null
                 conversionLockedUntilExit = false
                 conversionCooldownUntil = 0L
+                convertCellConsumedByTap = false
                 cancelDwell()
                 cancelSourceWatchdog()
                 hubExpandedState.value = false
@@ -835,6 +869,8 @@ class DragDropFlowController(
             conversionHoverJob = null
             if (!isConverting) {
                 conversionLockedUntilExit = false
+                // 手指已经离开转换格：下一次落到格上松手，恢复「直接转/分享」的原有语义。
+                convertCellConsumedByTap = false
             }
             return
         }
@@ -853,35 +889,110 @@ class DragDropFlowController(
         }
     }
 
+    /**
+     * 第二根手指轻点：在当前拖拽内容上做一次图文反向转换（继续拖着，不结束本次拖拽）。
+     *
+     * 与悬停路径共用 [performContentConversion]，但它把「悬停计时」和「松手直接转」两条旧路径
+     * 都先按住：否则主指恰好停在转换格上时，500ms 悬停会立刻转回去，松手还会再执行一次 drop。
+     *
+     * @return true = 已受理（转换在后台进行）；false = 当前不可转换 / 正在转换 / 冷却中。
+     */
+    fun toggleContentConversion(): Boolean {
+        val clip = internalDragClip ?: return false
+        if (!visibleState.value || isConverting) return false
+        if (conversionJob?.isActive == true) return false
+        if (android.os.SystemClock.uptimeMillis() < conversionCooldownUntil) return false
+        val desc = clip.description ?: return false
+        val hasImage = desc.hasMimeType("image/*")
+        val hasText = desc.hasMimeType("text/*") ||
+            desc.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
+            desc.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)
+        val targetId = DragConversionPolicy.targetFor(hasImage = hasImage, hasText = hasText) ?: return false
+        if (targetId == DragConversionPolicy.CONVERT_TO_TEXT &&
+            (0 until clip.itemCount).none { index -> clip.getItemAt(index).uri != null }
+        ) {
+            // 纯文字描述图片的 ClipData 没有 URI：不提前拦下就会"点了没反应"。
+            Toast.makeText(context, R.string.drag_drop_flow_toast_image_unreadable, Toast.LENGTH_SHORT).show()
+            return false
+        }
+
+        // 主指可能正压在转换格上：先撤掉悬停计时并上锁，避免 500ms 后又被悬停路径转一次。
+        conversionHoverJob?.cancel()
+        conversionHoverJob = null
+        conversionLockedUntilExit = true
+        convertCellConsumedByTap = true
+        Toast.makeText(
+            context,
+            if (targetId == DragConversionPolicy.CONVERT_TO_TEXT) {
+                R.string.drag_drop_flow_converting_to_text
+            } else {
+                R.string.drag_drop_flow_converting_to_image
+            },
+            Toast.LENGTH_SHORT,
+        ).show()
+        EdgeDiag.log(DIAG_TAG, "extra tap conversion target=$targetId")
+
+        val serial = contentDragSerial
+        conversionJob?.cancel()
+        conversionJob = scope.launch(Dispatchers.Main) {
+            try {
+                performContentConversion(targetId)
+            } finally {
+                if (serial == contentDragSerial) conversionJob = null
+            }
+        }
+        return true
+    }
+
     private suspend fun performContentConversion(targetId: String) {
         val clip = internalDragClip ?: return
         isConverting = true
         try {
             when (targetId) {
-                "convert_to_image" -> {
+                DragConversionPolicy.CONVERT_TO_IMAGE -> {
                     val text = withContext(Dispatchers.IO) {
                         (0 until clip.itemCount).mapNotNull {
                             clip.getItemAt(it).coerceToText(context)?.toString()
                         }.filter { it.isNotBlank() }.joinToString("\n")
                     }
-                    if (text.isBlank()) return
-                    val bitmap = withContext(Dispatchers.IO) { DragTextImageRenderer.render(text) } ?: return
-                    val uri = ScreenshotStorage.createShareUri(context, bitmap) ?: return
+                    if (text.isBlank()) {
+                        Toast.makeText(context, R.string.drag_drop_flow_toast_text_unreadable, Toast.LENGTH_SHORT).show()
+                        return
+                    }
+                    val bitmap = withContext(Dispatchers.IO) { DragTextImageRenderer.render(text) }
+                    if (bitmap == null) {
+                        Toast.makeText(context, R.string.drag_drop_flow_toast_image_generate_failed, Toast.LENGTH_SHORT).show()
+                        return
+                    }
+                    val uri = ScreenshotStorage.createShareUri(context, bitmap)
+                    if (uri == null) {
+                        Toast.makeText(context, R.string.drag_drop_flow_toast_image_generate_failed, Toast.LENGTH_SHORT).show()
+                        return
+                    }
                     val newClip = ClipData.newUri(context.contentResolver, "image", uri)
                     internalDragClip = newClip
+                    releaseTapDropSuppressionIfFingerLeftConvertCell()
                     conversionCooldownUntil = android.os.SystemClock.uptimeMillis() + 650L
                     val newActions = buildActionItems(hasImage = true, allowConvert = true)
                     actionItems = newActions
                     dockItems = buildDockItems(hasImage = true, hasText = false, hasFile = false, actions = newActions, allowConvert = true)
                     itemsState.value = if (hubExpandedState.value) newActions else dockItems
                     triggerConversionHaptic()
-                    Toast.makeText(context, R.string.drag_drop_flow_toast_image_generated, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.drag_drop_flow_toast_converted_to_image, Toast.LENGTH_SHORT).show()
                     DragFlowSession.updateDragShadow(newClip, bitmap)
                     onContentConverted?.invoke(newClip, bitmap)
                 }
-                "convert_to_text" -> {
-                    val uri = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.firstOrNull() ?: return
-                    val bitmap = decodeBitmapFromUri(uri) ?: return
+                DragConversionPolicy.CONVERT_TO_TEXT -> {
+                    val uri = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.firstOrNull()
+                    if (uri == null) {
+                        Toast.makeText(context, R.string.drag_drop_flow_toast_image_unreadable, Toast.LENGTH_SHORT).show()
+                        return
+                    }
+                    val bitmap = decodeBitmapFromUri(uri)
+                    if (bitmap == null) {
+                        Toast.makeText(context, R.string.drag_drop_flow_toast_image_unreadable, Toast.LENGTH_SHORT).show()
+                        return
+                    }
                     val recognizedText = withContext(Dispatchers.IO) {
                         runCatching { com.slideindex.app.ocr.MlKitTextRecognizer.recognize(bitmap) }.getOrNull()
                     }
@@ -891,13 +1002,14 @@ class DragDropFlowController(
                     }
                     val newClip = ClipData.newPlainText("text", recognizedText)
                     internalDragClip = newClip
+                    releaseTapDropSuppressionIfFingerLeftConvertCell()
                     conversionCooldownUntil = android.os.SystemClock.uptimeMillis() + 650L
                     val newActions = buildActionItems(hasImage = false, allowConvert = true)
                     actionItems = newActions
                     dockItems = buildDockItems(hasImage = false, hasText = true, hasFile = false, actions = newActions, allowConvert = true)
                     itemsState.value = if (hubExpandedState.value) newActions else dockItems
                     triggerConversionHaptic()
-                    Toast.makeText(context, R.string.drag_drop_flow_toast_text_copied, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.drag_drop_flow_toast_converted_to_text, Toast.LENGTH_SHORT).show()
                     DragFlowSession.updateDragShadow(newClip, null)
                     onContentConverted?.invoke(newClip, null)
                 }
@@ -905,6 +1017,18 @@ class DragDropFlowController(
         } finally {
             isConverting = false
         }
+    }
+
+    /**
+     * 转换成功后，主指已经不在转换格上时，解除这次轻点留下的两道闸门：
+     * 松手不再执行「直接转/分享」的抑制、以及悬停路径的锁定。
+     *
+     * 主指还压着转换格时必须保留，否则轻微抖动后悬停会立刻转回去、松手还会二次执行。
+     */
+    private fun releaseTapDropSuppressionIfFingerLeftConvertCell() {
+        if (DragConversionPolicy.isConversionTarget(currentHoveredId)) return
+        convertCellConsumedByTap = false
+        conversionLockedUntilExit = false
     }
 
     private fun triggerConversionHaptic() {

@@ -94,6 +94,8 @@
     <string name="drag_drop_flow_convert_empty">لم يتم التعرف على أي نص</string>
     <string name="drag_drop_flow_toast_image_generated">تم إنشاء الصورة وفتح المشاركة</string>
     <string name="drag_drop_flow_toast_image_generate_failed">فشل تحويل النص إلى صورة</string>
+    <string name="drag_drop_flow_toast_converted_to_text">تم التحويل إلى نص</string>
+    <string name="drag_drop_flow_toast_converted_to_image">تم التحويل إلى صورة</string>
     <string name="drag_drop_flow_section_global_press">السحب العام بالضغط المطول (Shizuku)</string>
     <string name="drag_drop_flow_global_press_title">تفعيل السحب العام بالضغط المطول</string>
     <string name="drag_drop_flow_global_press_summary">يراقب اللمس العام عبر Shizuku، ويقاطع التطبيق المصدر عند الضغط المطول، ويلتقط النص، ويفتح شريط التدفق</string>

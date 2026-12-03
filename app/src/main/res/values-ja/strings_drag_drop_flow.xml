@@ -94,6 +94,8 @@
     <string name="drag_drop_flow_convert_empty">テキストを認識できませんでした</string>
     <string name="drag_drop_flow_toast_image_generated">画像を生成し、共有画面を開きました</string>
     <string name="drag_drop_flow_toast_image_generate_failed">テキストを画像に変換できませんでした</string>
+    <string name="drag_drop_flow_toast_converted_to_text">テキストに変換しました</string>
+    <string name="drag_drop_flow_toast_converted_to_image">画像に変換しました</string>
     <string name="drag_drop_flow_section_global_press">グローバル長押しドラッグ（Shizuku）</string>
     <string name="drag_drop_flow_global_press_title">グローバル長押しドラッグを有効化</string>
     <string name="drag_drop_flow_global_press_summary">Shizuku 経由でグローバルタッチを監視し、長押しで元のアプリを中断してテキストを取得し、フローバーを開きます</string>

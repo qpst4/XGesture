@@ -94,6 +94,8 @@
     <string name="drag_drop_flow_toast_ocr_unavailable">没有可用的 OCR 引擎</string>
     <string name="drag_drop_flow_toast_image_generated">已生成长图并拉起分享</string>
     <string name="drag_drop_flow_toast_image_generate_failed">文字转图片失败</string>
+    <string name="drag_drop_flow_toast_converted_to_text">已转为文字</string>
+    <string name="drag_drop_flow_toast_converted_to_image">已转为图片</string>
 
     <!-- 全局长按触摸强行拖拽（Shizuku） -->
     <string name="drag_drop_flow_section_global_press">全局长按强行拖拽 (Shizuku)</string>

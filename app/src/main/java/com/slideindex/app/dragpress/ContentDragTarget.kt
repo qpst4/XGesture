@@ -26,5 +26,12 @@ interface ContentDragTarget {
 
     fun cancelContentDrag()
 
+    /**
+     * 另一根手指轻点：在当前拖拽内容上做一次图文反向转换。
+     *
+     * @return true = 已受理（转换在后台进行）；false = 当前不可转换 / 正在转换 / 冷却中。
+     */
+    fun toggleContentConversion(): Boolean = false
+
     fun setOnContentConvertedListener(listener: ((ClipData, android.graphics.Bitmap?) -> Unit)?) {}
 }

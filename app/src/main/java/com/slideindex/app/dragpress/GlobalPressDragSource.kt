@@ -358,7 +358,15 @@ class GlobalPressDragSource(
         if (!accepted) {
             cancel("panel_begin_failed")
         } else {
-            blocker.start { generation == request && allowed() }
+            blocker.start(
+                stillCurrent = { generation == request && allowed() },
+                onExtraTap = {
+                    // 挡层上的 DOWN 一定是另一根手指：主指在 evdev 流里，事件不进这个窗。
+                    if (generation == request && shown && allowed()) {
+                        panel()?.toggleContentConversion()
+                    }
+                },
+            )
             scope.launch(Dispatchers.Main) {
                 if (generation == request && allowed()) {
                     preview.show(content, latestX, latestY, getScreenBounds())
