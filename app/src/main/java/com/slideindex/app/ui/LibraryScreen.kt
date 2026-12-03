@@ -63,6 +63,8 @@ fun LibraryScreen(
             selectedTabIndex = selectedTab,
             onTabSelected = { selectedTab = it },
             contentHorizontalPadding = 12.dp,
+            // 库 tab 用轮廓分段（实色选中块 + 描边），不要会起雾的玻璃滑块。
+            glass = false,
         )
     }
 
