@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.slideindex.app.ui.miuix.MiuixCardSpacing
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.link.BrowserAppOption
@@ -270,6 +271,7 @@ fun LinkDispatchSettingsScreen(
         // ==========================================
         item(key = "rule_navigation_card") {
             CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                 isFirst = true,
                 isLast = true,
                 outerHorizontalPadding = 12.dp,
@@ -307,6 +309,7 @@ fun LinkDispatchSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                     isFirst = true,
                     isLast = !behaviorExpanded,
                     outerHorizontalPadding = 12.dp,
@@ -336,6 +339,7 @@ fun LinkDispatchSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = false,
                             outerHorizontalPadding = 12.dp,
@@ -373,6 +377,7 @@ fun LinkDispatchSettingsScreen(
                         }
 
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = false,
                             outerHorizontalPadding = 12.dp,
@@ -410,6 +415,7 @@ fun LinkDispatchSettingsScreen(
                         }
 
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = false,
                             outerHorizontalPadding = 12.dp,
@@ -433,6 +439,7 @@ fun LinkDispatchSettingsScreen(
                         }
 
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = true,
                             outerHorizontalPadding = 12.dp,
@@ -477,6 +484,7 @@ fun LinkDispatchSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                     isFirst = true,
                     isLast = !fallbackExpanded,
                     outerHorizontalPadding = 12.dp,
@@ -506,6 +514,7 @@ fun LinkDispatchSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = false,
                             outerHorizontalPadding = 12.dp,
@@ -540,6 +549,7 @@ fun LinkDispatchSettingsScreen(
                         }
 
                         CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                             isFirst = false,
                             isLast = !fallbackBrowser.isNullOrBlank(),
                             outerHorizontalPadding = 12.dp,
@@ -576,6 +586,7 @@ fun LinkDispatchSettingsScreen(
                         // 未指定备选浏览器时，弹出选择器支持倒计时控制
                         if (fallbackBrowser.isNullOrBlank()) {
                             CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                                 isFirst = false,
                                 isLast = !selectorTimerEnabled,
                                 outerHorizontalPadding = 12.dp,
@@ -620,6 +631,7 @@ fun LinkDispatchSettingsScreen(
                                     )
                                 }
                                 CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                                     isFirst = false,
                                     isLast = true,
                                     outerHorizontalPadding = 12.dp,
@@ -677,6 +689,7 @@ fun LinkDispatchSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                     isFirst = true,
                     isLast = !toolsExpanded,
                     outerHorizontalPadding = 12.dp,
@@ -705,7 +718,8 @@ fun LinkDispatchSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
+                        CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_templates_title),
@@ -728,7 +742,8 @@ fun LinkDispatchSettingsScreen(
                             )
                         }
 
-                        CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
+                        CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_exempt_domains_title),
@@ -751,7 +766,8 @@ fun LinkDispatchSettingsScreen(
                             )
                         }
 
-                        CardSegment(isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
+                        CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = false, isLast = false, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_export_clipboard),
@@ -776,7 +792,8 @@ fun LinkDispatchSettingsScreen(
                             )
                         }
 
-                        CardSegment(isFirst = false, isLast = true, outerHorizontalPadding = 12.dp) {
+                        CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = false, isLast = true, outerHorizontalPadding = 12.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_import_title),
@@ -941,7 +958,8 @@ fun LinkDispatchSettingsScreen(
                         contentPadding = LocalMiuixSheetHeaderPadding.current,
                     ) {
                         items(items = installedBrowsers, key = { it.packageName }) { browser ->
-                            CardSegment(isFirst = true, isLast = true, outerHorizontalPadding = 0.dp) {
+                            CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = true, isLast = true, outerHorizontalPadding = 0.dp) {
                                 BasicComponent(
                                     modifier = Modifier.fillMaxWidth(),
                                     title = browser.label,
@@ -1039,7 +1057,8 @@ private fun LinkExemptsBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(items = exempts, key = { it.domain }) { item ->
-                        CardSegment(isFirst = true, isLast = true, outerHorizontalPadding = 0.dp) {
+                        CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,isFirst = true, isLast = true, outerHorizontalPadding = 0.dp) {
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = item.domain,
@@ -1128,6 +1147,7 @@ private fun LinkExtractsBottomSheet(
                 // 底部添加项：纯净大圆角卡片
                 item(key = "add_new_extract_rule") {
                     CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
                         isFirst = true,
                         isLast = true,
                         outerHorizontalPadding = 0.dp,
@@ -1232,6 +1252,7 @@ private fun ExtractPatternAccordionItem(
     var editedPattern by remember(pattern.pattern) { mutableStateOf(pattern.pattern) }
 
     CardSegment(
+            outerBottomPadding = MiuixCardSpacing.BetweenCards,
         isFirst = true,
         isLast = true,
         outerHorizontalPadding = 0.dp,

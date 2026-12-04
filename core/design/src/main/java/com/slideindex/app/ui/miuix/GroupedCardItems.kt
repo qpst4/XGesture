@@ -150,8 +150,7 @@ fun LazyListScope.groupedCardItems(
     keyPrefix: String,
     items: List<CardItem>,
     outerTopPadding: Dp = 0.dp,
-    // 段间距由 MiuixSectionTitle 负责；卡片不再自带底距，否则会和标题的上间距叠加。
-    outerBottomPadding: Dp = 0.dp,
+    outerBottomPadding: Dp = MiuixCardSpacing.BetweenCards,
     outerHorizontalPadding: Dp = 12.dp,
     insidePadding: PaddingValues = PaddingValues(0.dp),
     selectableGroup: Boolean = false,

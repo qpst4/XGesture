@@ -177,7 +177,6 @@ fun WidgetPanelSettingsContent(
     // 编辑器进程渲染不了真身（AppWidgetHostView 只在 :overlay），所以预览做成一个显式入口：
     // 点它让 :overlay 把小组件面板浮出来。卡片本身不再挂任何预览按钮，避免抢拖拽/缩放手势。
     groupedCardItems(
-            outerBottomPadding = 12.dp,
       keyPrefix = "widget-panel-preview",
       items = listOf(
         settingsCardScopeItem("widget-panel-preview") {
@@ -191,7 +190,6 @@ fun WidgetPanelSettingsContent(
       ),
     )
     groupedCardItems(
-            outerBottomPadding = 12.dp,
       keyPrefix = "widget-panel-labels",
       items = listOf(
         settingsCardScopeItem("widget-panel-show-labels") {

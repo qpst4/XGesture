@@ -193,7 +193,6 @@ fun MultiTouchGestureSettingsScreen(
             text = tipText,
         )
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "multitouch-status",
             items = buildList {
                 add(
@@ -287,7 +286,6 @@ fun MultiTouchGestureSettingsScreen(
             },
         )
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "multitouch-trigger",
             items = buildList {
                 add(

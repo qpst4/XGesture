@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.slideindex.app.ui.miuix.MiuixCardSpacing
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
@@ -307,6 +308,7 @@ fun LazyListScope.actionPickerActionItems(
                 isFirst = true,
                 isLast = true,
                 outerHorizontalPadding = 12.dp,
+                outerBottomPadding = MiuixCardSpacing.BetweenCards,
                 insidePadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
             ) {
                 val rows = section.actions.chunked(columns)

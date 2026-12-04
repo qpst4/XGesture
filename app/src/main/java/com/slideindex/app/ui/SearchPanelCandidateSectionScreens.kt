@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +58,6 @@ fun SearchPanelContactSearchSettingsScreen(
             SmallTitle(permissionSectionTitle)
         }
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "contact-permission",
             items = buildList {
                 add(
@@ -117,7 +115,6 @@ fun SearchPanelShortcutSearchSettingsScreen(
             SmallTitle(indexSectionTitle)
         }
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "shortcut-index",
             items = buildList {
                 add(
@@ -167,7 +164,6 @@ fun SearchPanelClipboardSearchSettingsScreen(
             SmallTitle(indexSectionTitle)
         }
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "clipboard-index",
             items = buildList {
                 add(
@@ -232,7 +228,6 @@ fun SearchPanelSystemSettingsSearchSettingsScreen(
             SmallTitle(indexSectionTitle)
         }
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "settings-index",
             items = buildList {
                 add(

@@ -30,15 +30,22 @@ object MiuixTopBarContentDefaults {
     val ContentTopPadding = 12.dp
 }
 
+/** 卡片之间的间距（miuix About 页、Mishka 备份页都是 12dp）。 */
+object MiuixCardSpacing {
+    /** 卡片底部外边距：一张卡的底 → 下一张卡的顶。 */
+    val BetweenCards = 12.dp
+}
+
 /**
- * 段标题的上下间距：改 [GapAbove] 就是全 App 一起变。
+ * 段标题的上下间距。
  *
- * 间距归“段标题”而不是“卡片底部”，否则每张卡都要各自写一遍，永远对不齐。
- * 参考 Mishka `GroupedCardItems` + `SmallTitle`：卡片底距 0，标题自带 8dp，补 12dp 得到上 20 / 下 8。
+ * 卡与卡之间的间距由 [MiuixCardSpacing.BetweenCards] 负责（卡片底部 12dp），
+ * `SmallTitle` 自带上下 8dp，合起来就是「卡 → 标题 20dp、标题 → 卡 8dp」。
+ * 这里额外加值会叠加，默认 0。
  */
 object MiuixSectionSpacing {
-    /** 上一块内容 → 段标题。 */
-    val GapAbove = 12.dp
+    /** 上一块内容 → 段标题。卡片已经带 [MiuixCardSpacing.BetweenCards] 的底距，这里不再叠加。 */
+    val GapAbove = 0.dp
 
     /** 段标题 → 下一张卡（由 `SmallTitle` 自带的 insideMargin 提供，仅作文档）。 */
     val GapBelow = 8.dp

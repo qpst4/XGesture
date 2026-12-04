@@ -194,12 +194,10 @@ fun InteractionAppearanceSettingsScreen(
             )
         }
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "interaction_appearance_general",
             items = languageItems,
         )
         groupedCardItems(
-            outerBottomPadding = 12.dp,
             keyPrefix = "interaction_appearance_theme",
             items = themeAppearanceItems,
         )
