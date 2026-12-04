@@ -163,7 +163,7 @@ fun QuickLauncherAddPickerScreen(
     // 动作页的分类 tab（与手势选择器同款）；浮层入口不走这里。
     val groupTabs = remember(filteredActions) {
         com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
-            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
+            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
         }
     }
     var selectedGroupKey by rememberSaveable { mutableStateOf("") }
@@ -172,7 +172,9 @@ fun QuickLauncherAddPickerScreen(
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
     val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
         searchQuery.isBlank() && groupKeys.size > 1
-    val groupLabels = groupTabs.map { stringResource(it.labelRes) }
+    val groupLabels = groupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
 
     val addPickerBack: () -> Unit = {
         if (
@@ -426,7 +428,7 @@ fun QuickLauncherCreateFolderScreen(
     }
     val folderGroupTabs = remember(filteredActions) {
         com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
-            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
+            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
         }
     }
     var folderSelectedGroupKey by rememberSaveable { mutableStateOf("") }
@@ -435,7 +437,9 @@ fun QuickLauncherCreateFolderScreen(
     val folderResolvedGroupTab = folderGroupTabs.firstOrNull { it.name == folderResolvedGroupKey }
     val showFolderGroupTabs = tabs[folderSelectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
         searchQuery.isBlank() && folderGroupKeys.size > 1
-    val folderGroupLabels = folderGroupTabs.map { stringResource(it.labelRes) }
+    val folderGroupLabels = folderGroupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
 
     val createFolderBack: () -> Unit = {
         if (

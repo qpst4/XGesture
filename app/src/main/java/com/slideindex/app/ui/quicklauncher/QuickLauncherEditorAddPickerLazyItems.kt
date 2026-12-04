@@ -130,12 +130,31 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
 
     val actionByType = filtered.associateBy { it.type }
     val groups: List<Pair<Int, List<GestureAction>>> = if (libraryTab != null) {
-        com.slideindex.app.ui.ActionCenterCatalog.subGroups(
-            libraryTab,
-            com.slideindex.app.ui.ActionCenterCatalog.entriesOfTypes(filtered.map { it.type }),
-        ).map { (titleRes, entries) -> titleRes to entries.mapNotNull { actionByType[it.type] } }
+        val tabActions = filtered.filter {
+            com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == libraryTab
+        }
+        if (libraryTab == com.slideindex.app.ui.ActionCenterTab.OTHER) {
+            if (tabActions.isEmpty()) emptyList() else listOf(0 to tabActions)
+        } else {
+            com.slideindex.app.ui.ActionCenterCatalog.subGroups(
+                libraryTab,
+                com.slideindex.app.ui.ActionCenterCatalog.entriesOfTypes(tabActions.map { it.type }),
+                includeFallback = false,
+            ).map { (titleRes, entries) -> titleRes to entries.mapNotNull { actionByType[it.type] } }
+        }
     } else {
         GestureActionCatalog.groupIntoSections(filtered).map { it.category.titleRes to it.actions }
+    }
+    if (groups.isEmpty()) {
+        item(key = "ql-actions-empty-tab") {
+            Text(
+                text = stringResource(R.string.search_no_actions),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+            )
+        }
+        return
     }
     // 带「操作方式」的动作按「动作族」记已添加：一个面板里同一个开关只留一个模式。
     // 只从 configuredActionKeys 反解，避免再加一个平行参数。
@@ -143,8 +162,10 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
         QuickLauncherItemCodec.parseActionPayload(raw)?.let { parsed -> parsed.type to parsed }
     }.toMap()
     groups.forEachIndexed { groupIndex, (titleRes, actions) ->
-        item(key = "ql-action-cat-$groupIndex-$titleRes") {
-            com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(titleRes))
+        if (titleRes != 0) {
+            item(key = "ql-action-cat-$groupIndex-$titleRes") {
+                com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(titleRes))
+            }
         }
         // 整个分类封装为一张标准的 MIUIX 大卡片（CardSegment，12dp 外边距），内部整齐排布动作网格
         item(key = "ql-action-card-$groupIndex-$titleRes") {

@@ -47,6 +47,7 @@ import com.slideindex.app.gesture.LaunchWindowMode
 import com.slideindex.app.gesture.RingerMode
 import com.slideindex.app.gesture.SlotPickerKind
 import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.ui.ActionCenterTab
 import com.slideindex.app.ui.ActionModeMenu
 import com.slideindex.app.ui.actionModeOptions
 import com.slideindex.app.ui.toRingerMode
@@ -302,18 +303,38 @@ fun LazyListScope.actionPickerActionItems(
     // 分组：有 libraryTab 时用库那套（tab 分类 + subGroups 小标题），否则沿用选择器自己的分类。
     val actionByType = filtered.associateBy { it.type }
     val groups: List<Pair<Int, List<GestureAction>>> = if (libraryTab != null) {
-        ActionCenterCatalog.subGroups(
-            libraryTab,
-            ActionCenterCatalog.entriesOfTypes(filtered.map { it.type }),
-        ).map { (titleRes, entries) ->
-            titleRes to entries.mapNotNull { actionByType[it.type] }
+        val tabActions = filtered.filter { ActionCenterCatalog.tabFor(it.type) == libraryTab }
+        if (libraryTab == ActionCenterTab.OTHER) {
+            // 「其他」tab：未被任何分组覆盖的动作，一张无标题卡。
+            if (tabActions.isEmpty()) emptyList() else listOf(0 to tabActions)
+        } else {
+            ActionCenterCatalog.subGroups(
+                libraryTab,
+                ActionCenterCatalog.entriesOfTypes(tabActions.map { it.type }),
+                includeFallback = false,
+            ).map { (titleRes, entries) ->
+                titleRes to entries.mapNotNull { actionByType[it.type] }
+            }
         }
     } else {
         GestureActionCatalog.groupIntoSections(filtered).map { it.category.titleRes to it.actions }
     }
+    if (groups.isEmpty()) {
+        item(key = "actions-empty-tab") {
+            Text(
+                text = stringResource(R.string.search_no_actions),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+            )
+        }
+        return
+    }
     groups.forEachIndexed { groupIndex, (titleRes, actions) ->
-        item(key = "action-cat-$groupIndex-$titleRes") {
-            com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(titleRes))
+        if (titleRes != 0) {
+            item(key = "action-cat-$groupIndex-$titleRes") {
+                com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(titleRes))
+            }
         }
 
         // 整个分类封装为一张标准的 MIUIX 大卡片（CardSegment，12dp 外边距），内部整齐排布动作网格

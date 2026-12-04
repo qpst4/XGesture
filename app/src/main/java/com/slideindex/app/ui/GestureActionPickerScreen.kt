@@ -244,13 +244,13 @@ fun GestureActionPickerScreen(
     // 和库共用一套 tab 分类：动态只保留当前上下文里真的可选的 tab。
     val groupTabs = remember(filteredActions) {
         ActionCenterTab.entries.filter { tab ->
-            filteredActions.any { ActionCenterCatalog.tabOf(it.type) == tab }
+            filteredActions.any { ActionCenterCatalog.tabFor(it.type) == tab }
         }
     }
     var selectedGroupKey by rememberSaveable { mutableStateOf("") }
     val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
     val defaultGroupKey = remember(current) {
-        ActionCenterCatalog.tabOf(current.type)?.name
+        ActionCenterCatalog.tabFor(current.type)?.name
     }
     val resolvedGroupKey = selectedGroupKey
         .takeIf { it.isNotEmpty() && it in groupKeys }
@@ -260,7 +260,9 @@ fun GestureActionPickerScreen(
     val showGroupTabs = ActionPickerTab.entries[selectedTab] == ActionPickerTab.ACTIONS &&
         searchQuery.isBlank() &&
         groupKeys.size > 1
-    val groupLabels = groupTabs.map { stringResource(it.labelRes) }
+    val groupLabels = groupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
 
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val gridColumns = remember(configuration.screenWidthDp) {

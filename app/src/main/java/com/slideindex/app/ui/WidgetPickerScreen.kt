@@ -472,7 +472,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   val filteredActions = rememberQuickLauncherFilteredActions(searchQuery)
   val groupTabs = remember(filteredActions) {
     com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
-      filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
+      filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
     }
   }
   var selectedGroupKey by rememberSaveable { mutableStateOf("") }
@@ -480,7 +480,9 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
   val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
   val showGroupTabs = selectedTab == 3 && searchQuery.isBlank() && groupKeys.size > 1
-  val groupLabels = groupTabs.map { stringResource(it.labelRes) }
+  val groupLabels = groupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
 
   val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
 

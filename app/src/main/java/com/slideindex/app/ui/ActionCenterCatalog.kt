@@ -106,6 +106,7 @@ private val NavigationGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         GestureActionType.READ_LATEST_MESSAGE, GestureActionType.READ_LATEST_MESSAGE_SMALL_WINDOW,
         GestureActionType.CLEAR_NOTIFICATIONS, GestureActionType.KEEP_SCREEN_ON,
         GestureActionType.SCREEN_OFF_KEEP_AWAKE, GestureActionType.TOUCH_BLOCK,
+        GestureActionType.NONE, GestureActionType.CLICK_PASSTHROUGH,
     ),
     R.string.action_group_nav_scroll to listOf(
         GestureActionType.SCROLL_TO_TOP, GestureActionType.SCROLL_TO_BOTTOM,
@@ -184,11 +185,8 @@ object ActionCenterCatalog {
 
     /** 明确不进动作中心的类型：无操作、需要目标选择器的启动动作、提醒的旧变体。 */
     private val excludedTypes: Set<GestureActionType> = buildSet {
-        add(GestureActionType.NONE)
         add(GestureActionType.LAUNCH_APP)
         add(GestureActionType.LAUNCH_SHORTCUT)
-        // 与「无」同类：只在单击触发时出现的“不消费点击”选项，不属于可绑定的动作。
-        add(GestureActionType.CLICK_PASSTHROUGH)
         // 组合动作的构建块与失效引用：单独存在没有意义（引用删掉后标签会显示「已删除」）。
         add(GestureActionType.COMPOSITE_REF)
         add(GestureActionType.DELAY)
@@ -265,6 +263,20 @@ object ActionCenterCatalog {
 
     fun isEntryOnly(type: GestureActionType): Boolean = type in entryOnlyTypes
 
+    /**
+     * 动作类型最终落在哪个 tab。
+     *
+     * 库里没有收录、或该 tab 的分组表没有覆盖到的动作，统一归到「其他」tab，
+     * 而不是在每个 tab 底下生成一个「其他」分组。
+     */
+    fun tabFor(type: GestureActionType): ActionCenterTab {
+        val entry = entryOf(type) ?: return ActionCenterTab.OTHER
+        val tab = ActionCenterTab.entries.firstOrNull { it.contains(entry) } ?: return ActionCenterTab.OTHER
+        if (tab == ActionCenterTab.OTHER) return tab
+        val covered = subGroups(tab, listOf(entry), includeFallback = false).isNotEmpty()
+        return if (covered) tab else ActionCenterTab.OTHER
+    }
+
     /** 动作类型 → 库的 tab（面板与启动 / 导航… / 仅特定入口）。 */
     fun tabOf(type: GestureActionType): ActionCenterTab? {
         val entry = byType[type] ?: return null
@@ -283,6 +295,8 @@ object ActionCenterCatalog {
     fun subGroups(
         tab: ActionCenterTab,
         entries: List<BuiltInActionEntry>,
+        /** false = 不把未覆盖的动作塞进「其他」分组（选择器改用「其他」tab）。 */
+        includeFallback: Boolean = true,
     ): List<Pair<Int, List<BuiltInActionEntry>>> {
         if (entries.isEmpty()) return emptyList()
         if (tab == ActionCenterTab.ENTRY_ONLY) return listOf(0 to entries)
@@ -311,7 +325,7 @@ object ActionCenterCatalog {
                 if (items.isNotEmpty()) add(titleRes to items)
             }
             val rest = entries.filterNot { it.type in claimed }
-            if (rest.isNotEmpty()) add(R.string.action_group_other to rest)
+            if (includeFallback && rest.isNotEmpty()) add(R.string.action_group_other to rest)
         }
     }
 
@@ -321,6 +335,9 @@ object ActionCenterCatalog {
         val category = when {
             // 闹钟提醒按用户要求归到「开关与调节」，和音量 / 勿扰放在一起。
             type == GestureActionType.REMIND -> GestureActionCategory.Controls
+            // 「无」与「点击穿透」放「导航与系统」，与选择器里一并可见。
+            type == GestureActionType.NONE || type == GestureActionType.CLICK_PASSTHROUGH ->
+                GestureActionCategory.Navigation
             // 指针家族统一归到“指针与高级”，避免实时缩放/滚动落到“其他”。
             special == ActionSpecialMark.POINTER -> GestureActionCategory.Pointer
             else -> GestureActionCatalog.categoryOf(sample)

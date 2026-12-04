@@ -14,10 +14,8 @@ import org.junit.Test
 class ActionCenterCatalogTest {
 
     private val excluded = buildSet {
-        add(GestureActionType.NONE)
         add(GestureActionType.LAUNCH_APP)
         add(GestureActionType.LAUNCH_SHORTCUT)
-        add(GestureActionType.CLICK_PASSTHROUGH)
         add(GestureActionType.COMPOSITE_REF)
         add(GestureActionType.DELAY)
         addAll(GestureAction.legacyRemindTypes)
@@ -41,8 +39,8 @@ class ActionCenterCatalogTest {
         val entries = ActionCenterCatalog.entries
         assertEquals(6, entries.count { it.special == ActionSpecialMark.POINTER })
         assertEquals(2, entries.count { it.special == ActionSpecialMark.CORNER })
-        // 点击穿透已从目录排除（与「无」同属伪动作），单角标不再出现在库里。
-        assertEquals(0, entries.count { it.special == ActionSpecialMark.SINGLE_TAP })
+        // 「点击穿透」已进库（归导航与系统），单角标重新出现。
+        assertEquals(1, entries.count { it.special == ActionSpecialMark.SINGLE_TAP })
         assertEquals(1, entries.count { it.special == ActionSpecialMark.SHAKE })
 
         assertTrue(
@@ -96,5 +94,35 @@ class ActionCenterCatalogTest {
         assertTrue(entries.first { it.type == GestureActionType.OPEN_LINK }.needsParams)
         assertTrue(entries.first { it.type == GestureActionType.QUICK_LAUNCHER }.needsParams)
         assertTrue(!entries.first { it.type == GestureActionType.BACK }.needsParams)
+    }
+
+
+    /** 每个非「其他」tab 的动作都必须被该 tab 的分组表覆盖，不能再冒「其他」分组。 */
+    @org.junit.Test
+    fun everyTabCoversItsEntriesWithoutFallback() {
+        val entries = ActionCenterCatalog.entries
+        for (tab in ActionCenterTab.entries) {
+            if (tab == ActionCenterTab.OTHER) continue
+            val tabEntries = entries.filter { tab.contains(it) && !it.isEntryOnly }
+            val groups = ActionCenterCatalog.subGroups(tab, tabEntries, includeFallback = false)
+            val covered = groups.flatMap { it.second }.toSet()
+            assertEquals(
+                "tab $tab 有未分组动作：${tabEntries.map { it.type } - covered.map { it.type }}",
+                tabEntries.size,
+                covered.size,
+            )
+        }
+    }
+
+    /** 库内动作（非专属）都应该映射到具体 tab，不能掉进「其他」。 */
+    @org.junit.Test
+    fun tabForFallsBackToOtherOnlyForUncovered() {
+        for (entry in ActionCenterCatalog.entries.filterNot { it.isEntryOnly }) {
+            org.junit.Assert.assertNotEquals(
+                "库内动作 ${entry.type} 掉进了「其他」",
+                ActionCenterTab.OTHER,
+                ActionCenterCatalog.tabFor(entry.type),
+            )
+        }
     }
 }
