@@ -24,7 +24,8 @@ fun SettingsPageHintCard(
     val cardModifier = modifier
         .fillMaxWidth()
         .padding(horizontal = 12.dp)
-        .padding(top = 12.dp, bottom = 6.dp)
+        // 对齐 Mishka HintCard：desc 卡与下方第一张卡之间 12dp。
+        .padding(top = 12.dp, bottom = 12.dp)
     val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Text(
             text = text,

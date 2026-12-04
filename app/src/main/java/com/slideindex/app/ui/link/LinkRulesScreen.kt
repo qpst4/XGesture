@@ -307,6 +307,7 @@ fun LinkRulesScreen(
         searchQuery = searchQuery,
         onSearchQueryChange = { searchQuery = it },
         listState = lazyListState,
+        contentTopPadding = 12.dp,
         onBack = {
             if (isReorderMode) {
                 exitSelectionMode()
