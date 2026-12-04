@@ -164,9 +164,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          # The hardcoded-string guard diffs against the base commit, so it needs real history.
-          fetch-depth: 0
 
       - name: Set up Python 3
         uses: actions/setup-python@v7
@@ -178,13 +175,13 @@ jobs:
       - name: Check locale completeness & values structure
         run: python scripts/check-translations.py
 
-      # check-translations.py only sees resources that exist. This catches the other half: a
-      # Compose screen (or Toast) whose Chinese never became a resource at all — lint's
-      # HardcodedText ignores Compose literals, so nothing else would have noticed.
-      - name: Check for hardcoded Chinese in new Kotlin lines
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python scripts/check-hardcoded-strings.py --diff "${BASE_SHA:-HEAD}"
+      # lint's HardcodedText only inspects XML layouts, and check-translations.py only sees
+      # resources that exist: a Compose literal that never became a resource was invisible to
+      # both. The baseline freezes the pre-existing ones; a new one fails on every run until it
+      # is extracted, and fixing one without dropping its baseline entry also fails. Scanning
+      # the whole tree (instead of a push diff) keeps an unfixed hit red on subsequent pushes.
+      - name: Check hardcoded Chinese against baseline
+        run: python scripts/check-hardcoded-strings.py --all --baseline scripts/hardcoded-strings-baseline.txt
 
       # The settings search index is a hand-written table. A page that is registered but has
       # no rows still opens from search, yet every setting on it is unsearchable — that cannot

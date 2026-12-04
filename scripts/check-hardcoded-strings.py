@@ -12,15 +12,19 @@ nothing to compare and reports OK. `app/build.gradle.kts` disables `MissingTrans
 as 100 % Chinese literals in an English-default app (`values/strings.xml` is the English source of
 truth) and every CI job stayed green.
 
-This script closes the other half of that hole, on the *added* side only: it reads `git diff` and
-fails when a changed line introduces a string literal containing CJK characters. It deliberately
-does not police the existing literals — OTP keyword tables, notification matchers, tokenizer
-fixtures and ~1 200 old strings — because rewriting those is a separate project and gating on
-them would turn every touching PR red.
+This script closes the other half of that hole. In CI it scans the whole tree against a
+checked-in baseline: the roughly 1 000 pre-existing literals (OTP keyword tables, notification
+matchers, tokenizer fixtures, …) are frozen, a new literal fails, and a baseline entry that no
+longer exists also fails, so the list can only shrink. Rewriting the frozen ones is a separate
+project; freezing them is what keeps every unrelated PR from turning red.
+
+`--diff` remains for quick local feedback on just the lines you touched.
 
 Usage
 -----
-    python scripts/check-hardcoded-strings.py --diff origin/main   # added lines only (CI)
+    python scripts/check-hardcoded-strings.py --diff origin/main   # added lines only (local)
+    python scripts/check-hardcoded-strings.py --all --baseline scripts/hardcoded-strings-baseline.txt
+    python scripts/check-hardcoded-strings.py --all --write-baseline scripts/hardcoded-strings-baseline.txt
     python scripts/check-hardcoded-strings.py --all                # whole tree, exit 1 on any hit
     python scripts/check-hardcoded-strings.py app/src/main/…/Foo.kt # check those files in full
 
@@ -39,6 +43,7 @@ import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 # Han, CJK punctuation and full-width forms. Deliberately not Kana/Hangul: those only occur in
@@ -228,6 +233,62 @@ def report(root: Path, per_file: dict[Path, list[tuple[int, str, str]]]) -> int:
     return 1
 
 
+def baseline_entries(
+    root: Path, per_file: dict[Path, list[tuple[int, str, str]]]
+) -> list[str]:
+    """One `relative/path.kt<TAB>literal` line per hit, sorted; duplicates keep their count."""
+    entries: list[str] = []
+    for path, hits in per_file.items():
+        rel = path.relative_to(root).as_posix()
+        for _number, literal, _raw in hits:
+            entries.append(f"{rel}\t{literal}")
+    return sorted(entries)
+
+
+def check_baseline(
+    root: Path, per_file: dict[Path, list[tuple[int, str, str]]], baseline_name: str
+) -> int:
+    """Fail on hits outside the frozen baseline, and on baseline entries that no longer exist."""
+    baseline_path = Path(baseline_name)
+    if not baseline_path.is_absolute():
+        baseline_path = root / baseline_path
+    try:
+        lines = baseline_path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        print(f"ERROR: cannot read baseline {baseline_path}: {exc}", file=sys.stderr)
+        return 2
+
+    expected = Counter(line for line in lines if line.strip())
+    actual = Counter(baseline_entries(root, per_file))
+    added = actual - expected
+    removed = expected - actual
+    if not added and not removed:
+        print(f"OK: {sum(actual.values())} frozen hit(s), no new hardcoded Chinese literals.")
+        return 0
+
+    if added:
+        pending = Counter(added)
+        for path in sorted(per_file):
+            rel = path.relative_to(root).as_posix()
+            for number, literal, raw in per_file[path]:
+                key = f"{rel}\t{literal}"
+                if pending[key] > 0:
+                    pending[key] -= 1
+                    print(f"{rel}:{number}: hardcoded CJK literal {literal}")
+                    print(f"    {raw}")
+    for key in sorted(removed):
+        rel, literal = key.split("\t", 1)
+        print(f"stale baseline entry: {rel}  {literal}", file=sys.stderr)
+    print(
+        f"\nFAILED: {sum(added.values())} new hardcoded literal(s), "
+        f"{sum(removed.values())} stale baseline entry(ies).\n"
+        "Move new text to res/values/strings*.xml, or mark genuinely data-only lines with "
+        "`// i18n-ignore`; delete baseline entries once their source is gone.",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def main() -> int:
     # Windows 控制台默认按 GBK 输出，而本仓库的 Kotlin 注释里大量使用 ⚠（U+26A0）；命中后
     # report() 会把源码行原样打印出来，编不出的字符会让 Python 抛 UnicodeEncodeError 中断。
@@ -240,10 +301,23 @@ def main() -> int:
         description="Flag Chinese string literals in Kotlin sources that never became resources.",
     )
     parser.add_argument("files", nargs="*", help="Kotlin files to check in full")
-    parser.add_argument("--diff", metavar="BASE", help="only lines added since BASE (default in CI)")
+    parser.add_argument("--diff", metavar="BASE", help="only lines added since BASE (local feedback)")
     parser.add_argument("--all", action="store_true", help="scan every non-test Kotlin source")
+    parser.add_argument(
+        "--baseline", metavar="FILE",
+        help="with --all: only hits listed in FILE are allowed; stale entries also fail",
+    )
+    parser.add_argument(
+        "--write-baseline", metavar="FILE",
+        help="with --all: write the current hits to FILE and exit 0",
+    )
     parser.add_argument("--repo-root", "-r", help="repository root (default: git top level)")
     args = parser.parse_args()
+
+    if args.baseline and args.diff:
+        parser.error("--baseline scans the whole tree; do not combine it with --diff")
+    if (args.baseline or args.write_baseline) and not args.all:
+        parser.error("--baseline / --write-baseline require --all")
 
     root = Path(args.repo_root).resolve() if args.repo_root else repo_root()
 
@@ -273,6 +347,20 @@ def main() -> int:
             hits = collect_hits(path)
             if hits:
                 per_file[path] = hits
+        if args.write_baseline:
+            target = Path(args.write_baseline)
+            if not target.is_absolute():
+                target = root / target
+            entries = baseline_entries(root, per_file)
+            target.write_text(
+                "\n".join(entries) + ("\n" if entries else ""),
+                encoding="utf-8",
+                newline="\n",
+            )
+            print(f"Wrote {len(entries)} hit(s) to {target}")
+            return 0
+        if args.baseline:
+            return check_baseline(root, per_file, args.baseline)
         return report(root, per_file)
 
     if not args.files:
