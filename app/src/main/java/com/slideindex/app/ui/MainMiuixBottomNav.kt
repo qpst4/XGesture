@@ -37,7 +37,7 @@ fun MiuixFloatingBottomNavBar(
     val items = destinations.map { destination ->
         NavigationItem(
             label = mainBottomNavLabel(destination),
-            icon = mainLiquidGlassNavIcon(destination),
+            icon = miuixNavIcon(destination),
         )
     }
 
@@ -65,14 +65,7 @@ fun MiuixFloatingBottomNavBar(
     )
 }
 
-@Composable
-private fun mainLiquidGlassNavIcon(destination: MainBottomNavDestination): ImageVector = when (destination) {
-    // 与悬浮栏、设置页行首图标同一套 Material Symbols（wght=350）；「晃动」只有自绘线稿，保持原样。
-    MainBottomNavDestination.Home -> navSymbol("Home")
-    MainBottomNavDestination.Shake -> ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
-    MainBottomNavDestination.Library -> navSymbol("Apps")
-    MainBottomNavDestination.Extension -> navSymbol("Widgets")
-}
+// 底栏图标统一走 miuixNavIcon（miuix 符号 + 自绘晃动），见 MainNavIcons.kt。
 
 private fun navSymbol(name: String): ImageVector =
     requireNotNull(MaterialSymbolVectors.get(name)) { "unknown Material Symbol: $name" }

@@ -426,7 +426,7 @@ fun FloatingBottomNavBar(
                     },
                     icon = { isSelected ->
                         Icon(
-                            imageVector = if (isSelected) classicNavFilledSymbol("Home") else classicNavSymbol("Home"),
+                            imageVector = miuixNavIcon(MainBottomNavDestination.Home, isSelected),
                             contentDescription = cdBottomNavHome(),
                             modifier = Modifier.size(MainBottomNavIconSize),
                         )
@@ -474,7 +474,7 @@ fun FloatingBottomNavBar(
                     },
                     icon = { isSelected ->
                         Icon(
-                            imageVector = if (isSelected) classicNavFilledSymbol("Apps") else classicNavSymbol("Apps"),
+                            imageVector = miuixNavIcon(MainBottomNavDestination.Library, isSelected),
                             contentDescription = cdBottomNavLibrary(),
                             modifier = Modifier.size(MainBottomNavIconSize),
                         )
@@ -497,7 +497,7 @@ fun FloatingBottomNavBar(
                     },
                     icon = { isSelected ->
                         Icon(
-                            imageVector = if (isSelected) classicNavFilledSymbol("Widgets") else classicNavSymbol("Widgets"),
+                            imageVector = miuixNavIcon(MainBottomNavDestination.Extension, isSelected),
                             contentDescription = cdBottomNavExtension(),
                             modifier = Modifier.size(MainBottomNavIconSize),
                         )
