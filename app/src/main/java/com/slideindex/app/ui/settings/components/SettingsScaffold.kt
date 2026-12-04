@@ -139,6 +139,7 @@ fun SettingsLazyScreenScaffold(
         fabInset = fabInset,
         listState = listState,
         scrollBehavior = scrollBehavior,
+        contentTopPadding = contentTopPadding,
     ) {
         content()
     }
