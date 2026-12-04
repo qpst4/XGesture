@@ -470,24 +470,17 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
     filterShortcutCatalog(loadedCatalog.catalog, searchQuery)
   }
   val filteredActions = rememberQuickLauncherFilteredActions(searchQuery)
-  val actionGroups = remember(filteredActions) {
-    com.slideindex.app.ui.picker.GestureActionCatalog.groupIntoSections(filteredActions)
-      .map { it.category }
-  }
-  val hasEntryOnly = remember(filteredActions) {
-    filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) }
-  }
-  var selectedGroupKey by rememberSaveable { mutableStateOf("") }
-  val groupKeys = remember(actionGroups, hasEntryOnly) {
-    buildList {
-      actionGroups.forEach { add(it.name) }
-      if (hasEntryOnly) add("ENTRY_ONLY")
+  val groupTabs = remember(filteredActions) {
+    com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
+      filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
     }
   }
+  var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+  val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
   val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
+  val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
   val showGroupTabs = selectedTab == 3 && searchQuery.isBlank() && groupKeys.size > 1
-  val groupLabels = actionGroups.map { stringResource(it.titleRes) } +
-    if (hasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+  val groupLabels = groupTabs.map { stringResource(it.labelRes) }
 
   val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
 
@@ -761,12 +754,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       selectedTab == 3 -> {
         quickLauncherAddPickerActionItems(
           filtered = filteredActions,
-          selectedCategory = if (showGroupTabs) {
-            actionGroups.firstOrNull { it.name == resolvedGroupKey }
-          } else {
-            null
-          },
-          entryOnly = showGroupTabs && resolvedGroupKey == "ENTRY_ONLY",
+          libraryTab = if (showGroupTabs) resolvedGroupTab else null,
           configuredActionKeys = addedActionKeys,
           onToggleItem = { item, added ->
             val action = QuickLauncherItemCodec.parseActionPayload(item.payload)

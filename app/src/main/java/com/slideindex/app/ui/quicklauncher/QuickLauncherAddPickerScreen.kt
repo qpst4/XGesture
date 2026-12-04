@@ -161,26 +161,18 @@ fun QuickLauncherAddPickerScreen(
         QuickLauncherEditorAddTab.APPS, QuickLauncherEditorAddTab.SHORTCUTS -> R.string.search_hint
     }
     // 动作页的分类 tab（与手势选择器同款）；浮层入口不走这里。
-    val actionGroups = remember(filteredActions) {
-        com.slideindex.app.ui.picker.GestureActionCatalog.groupIntoSections(filteredActions)
-            .map { it.category }
-    }
-    val hasEntryOnly = remember(filteredActions) {
-        filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) }
-    }
-    var selectedGroupKey by rememberSaveable { mutableStateOf("") }
-    val groupKeys = remember(actionGroups, hasEntryOnly) {
-        buildList {
-            actionGroups.forEach { add(it.name) }
-            if (hasEntryOnly) add("ENTRY_ONLY")
+    val groupTabs = remember(filteredActions) {
+        com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
+            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
         }
     }
+    var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+    val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
     val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
+    val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
     val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() &&
-        groupKeys.size > 1
-    val groupLabels = actionGroups.map { stringResource(it.titleRes) } +
-        if (hasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+        searchQuery.isBlank() && groupKeys.size > 1
+    val groupLabels = groupTabs.map { stringResource(it.labelRes) }
 
     val addPickerBack: () -> Unit = {
         if (
@@ -266,12 +258,7 @@ fun QuickLauncherAddPickerScreen(
             QuickLauncherEditorAddTab.ACTIONS -> {
                 quickLauncherAddPickerActionItems(
                     filtered = filteredActions,
-                    selectedCategory = if (showGroupTabs) {
-                        actionGroups.firstOrNull { it.name == resolvedGroupKey }
-                    } else {
-                        null
-                    },
-                    entryOnly = showGroupTabs && resolvedGroupKey == "ENTRY_ONLY",
+                    libraryTab = if (showGroupTabs) resolvedGroupTab else null,
                     configuredActionKeys = configuredActionKeys,
                     onToggleItem = { item, added ->
                         if (!added) {
@@ -437,25 +424,18 @@ fun QuickLauncherCreateFolderScreen(
         QuickLauncherEditorAddTab.ACTIONS -> R.string.search_actions_hint
         QuickLauncherEditorAddTab.APPS, QuickLauncherEditorAddTab.SHORTCUTS -> R.string.search_hint
     }
-    val folderActionGroups = remember(filteredActions) {
-        com.slideindex.app.ui.picker.GestureActionCatalog.groupIntoSections(filteredActions)
-            .map { it.category }
-    }
-    val folderHasEntryOnly = remember(filteredActions) {
-        filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) }
-    }
-    var folderGroupKey by rememberSaveable { mutableStateOf("") }
-    val folderGroupKeys = remember(folderActionGroups, folderHasEntryOnly) {
-        buildList {
-            folderActionGroups.forEach { add(it.name) }
-            if (folderHasEntryOnly) add("ENTRY_ONLY")
+    val folderGroupTabs = remember(filteredActions) {
+        com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
+            filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabOf(it.type) == tab }
         }
     }
-    val folderResolvedGroupKey = folderGroupKey.takeIf { it in folderGroupKeys } ?: folderGroupKeys.firstOrNull()
+    var folderSelectedGroupKey by rememberSaveable { mutableStateOf("") }
+    val folderGroupKeys = remember(folderGroupTabs) { folderGroupTabs.map { it.name } }
+    val folderResolvedGroupKey = folderSelectedGroupKey.takeIf { it in folderGroupKeys } ?: folderGroupKeys.firstOrNull()
+    val folderResolvedGroupTab = folderGroupTabs.firstOrNull { it.name == folderResolvedGroupKey }
     val showFolderGroupTabs = tabs[folderSelectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
         searchQuery.isBlank() && folderGroupKeys.size > 1
-    val folderGroupLabels = folderActionGroups.map { stringResource(it.titleRes) } +
-        if (folderHasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+    val folderGroupLabels = folderGroupTabs.map { stringResource(it.labelRes) }
 
     val createFolderBack: () -> Unit = {
         if (
@@ -525,7 +505,7 @@ fun QuickLauncherCreateFolderScreen(
                                 MiuixGlassGroupTabRow(
                                     labels = folderGroupLabels,
                                     selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
-                                    onSelect = { index -> folderGroupKey = folderGroupKeys[index] },
+                                    onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
                                 )
                             }
                         }
@@ -564,12 +544,7 @@ fun QuickLauncherCreateFolderScreen(
             QuickLauncherEditorAddTab.ACTIONS -> {
                 quickLauncherAddPickerActionItems(
                     filtered = filteredActions,
-                    selectedCategory = if (showFolderGroupTabs) {
-                        folderActionGroups.firstOrNull { it.name == folderResolvedGroupKey }
-                    } else {
-                        null
-                    },
-                    entryOnly = showFolderGroupTabs && folderResolvedGroupKey == "ENTRY_ONLY",
+                    libraryTab = if (showFolderGroupTabs) folderResolvedGroupTab else null,
                     configuredActionKeys = configuredFolderActionKeys,
                     onToggleItem = { item, added ->
                         if (!added) {

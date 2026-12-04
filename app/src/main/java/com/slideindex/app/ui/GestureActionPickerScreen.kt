@@ -117,9 +117,6 @@ import kotlinx.coroutines.launch
 /** 定位到位后目标行"亮"一下的时长（毫秒）。 */
 private const val HighlightPulseOnMs = 130
 
-/** 「仅特定入口」这一格的 key。 */
-private const val ENTRY_ONLY_KEY = "ENTRY_ONLY"
-
 /** 两次闪烁之间的间隔时长（毫秒）。 */
 private const val HighlightPulseOffMs = 110
 
@@ -244,35 +241,26 @@ fun GestureActionPickerScreen(
     }
 
     // —— 动作页的分类 tab（仅整页选择器；浮层入口不走这里） ——
-    val actionGroups = remember(filteredActions) {
-        GestureActionCatalog.groupIntoSections(filteredActions).map { it.category }
-    }
-    val hasEntryOnly = remember(filteredActions) {
-        filteredActions.any { ActionCenterCatalog.isEntryOnly(it.type) }
+    // 和库共用一套 tab 分类：动态只保留当前上下文里真的可选的 tab。
+    val groupTabs = remember(filteredActions) {
+        ActionCenterTab.entries.filter { tab ->
+            filteredActions.any { ActionCenterCatalog.tabOf(it.type) == tab }
+        }
     }
     var selectedGroupKey by rememberSaveable { mutableStateOf("") }
-    val groupKeys = remember(actionGroups, hasEntryOnly) {
-        buildList {
-            actionGroups.forEach { add(it.name) }
-            if (hasEntryOnly) add(ENTRY_ONLY_KEY)
-        }
-    }
+    val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
     val defaultGroupKey = remember(current) {
-        if (ActionCenterCatalog.isEntryOnly(current.type)) {
-            ENTRY_ONLY_KEY
-        } else {
-            GestureActionCatalog.categoryOf(current).name
-        }
+        ActionCenterCatalog.tabOf(current.type)?.name
     }
     val resolvedGroupKey = selectedGroupKey
         .takeIf { it.isNotEmpty() && it in groupKeys }
-        ?: defaultGroupKey.takeIf { it in groupKeys }
+        ?: defaultGroupKey.takeIf { it != null && it in groupKeys }
         ?: groupKeys.firstOrNull()
+    val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
     val showGroupTabs = ActionPickerTab.entries[selectedTab] == ActionPickerTab.ACTIONS &&
         searchQuery.isBlank() &&
         groupKeys.size > 1
-    val groupLabels = actionGroups.map { stringResource(it.titleRes) } +
-        if (hasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+    val groupLabels = groupTabs.map { stringResource(it.labelRes) }
 
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val gridColumns = remember(configuration.screenWidthDp) {
@@ -480,12 +468,7 @@ fun GestureActionPickerScreen(
                     actionPickerActionItems(
                         filtered = filteredActions,
                         current = current,
-                        selectedCategory = if (showGroupTabs) {
-                            actionGroups.firstOrNull { it.name == resolvedGroupKey }
-                        } else {
-                            null
-                        },
-                        entryOnly = showGroupTabs && resolvedGroupKey == ENTRY_ONLY_KEY,
+                        libraryTab = if (showGroupTabs) resolvedGroupTab else null,
                         onSelect = { picked ->
                             if (picked is GestureAction.Composite) {
                                 compositePickVisible = true

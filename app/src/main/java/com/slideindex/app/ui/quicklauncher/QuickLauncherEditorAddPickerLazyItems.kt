@@ -113,10 +113,8 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
     liveRingerMode: Int? = null,
     /** 网格列数：自适应计算，默认 4 列（竖屏）；横屏/平板自动扩展。 */
     columns: Int = ACTION_GRID_COLUMNS,
-    /** 非空时只渲染该分类（且不显示段标题）；null = 维持按分类分段的旧行为。 */
-    selectedCategory: com.slideindex.app.ui.picker.GestureActionCategory? = null,
-    /** true 时只渲染「仅特定入口」那一组，不显示段标题。 */
-    entryOnly: Boolean = false,
+    /** 非空时只渲染库的该 tab（沿用库的 tab 分类与 subGroups 小标题）；null = 旧行为。 */
+    libraryTab: com.slideindex.app.ui.ActionCenterTab? = null,
 ) {
     if (filtered.isEmpty()) {
         item(key = "actions_empty") {
@@ -130,30 +128,26 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
         return
     }
 
-    val allSections = GestureActionCatalog.groupIntoSections(filtered)
-    // tab 选中时也保留段标题：与库页一致，且 tab 行收起后仍能看出当前分类。
-    val showHeaders = true
-    val sections = when {
-        entryOnly -> allSections.mapNotNull { section ->
-            section.copy(actions = section.actions.filter { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) })
-                .takeIf { it.actions.isNotEmpty() }
-        }
-        selectedCategory != null -> allSections.filter { it.category == selectedCategory }
-        else -> allSections
+    val actionByType = filtered.associateBy { it.type }
+    val groups: List<Pair<Int, List<GestureAction>>> = if (libraryTab != null) {
+        com.slideindex.app.ui.ActionCenterCatalog.subGroups(
+            libraryTab,
+            com.slideindex.app.ui.ActionCenterCatalog.entriesOfTypes(filtered.map { it.type }),
+        ).map { (titleRes, entries) -> titleRes to entries.mapNotNull { actionByType[it.type] } }
+    } else {
+        GestureActionCatalog.groupIntoSections(filtered).map { it.category.titleRes to it.actions }
     }
     // 带「操作方式」的动作按「动作族」记已添加：一个面板里同一个开关只留一个模式。
     // 只从 configuredActionKeys 反解，避免再加一个平行参数。
     val boundByType: Map<GestureActionType, GestureAction> = configuredActionKeys.mapNotNull { raw ->
         QuickLauncherItemCodec.parseActionPayload(raw)?.let { parsed -> parsed.type to parsed }
     }.toMap()
-    sections.forEach { section ->
-        if (showHeaders) {
-            item(key = "ql-action-cat-${section.category.name}") {
-                com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(section.category.titleRes))
-            }
+    groups.forEachIndexed { groupIndex, (titleRes, actions) ->
+        item(key = "ql-action-cat-$groupIndex-$titleRes") {
+            com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(titleRes))
         }
         // 整个分类封装为一张标准的 MIUIX 大卡片（CardSegment，12dp 外边距），内部整齐排布动作网格
-        item(key = "ql-action-card-${section.category.name}") {
+        item(key = "ql-action-card-$groupIndex-$titleRes") {
             CardSegment(
                 isFirst = true,
                 isLast = true,
@@ -161,7 +155,7 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                 outerBottomPadding = com.slideindex.app.ui.miuix.MiuixCardSpacing.BetweenCards,
                 insidePadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
             ) {
-                val rows = section.actions.chunked(columns)
+                val rows = actions.chunked(columns)
                 rows.forEachIndexed { rowIndex, rowActions ->
                     if (rowIndex > 0) {
                         Spacer(Modifier.height(6.dp))
