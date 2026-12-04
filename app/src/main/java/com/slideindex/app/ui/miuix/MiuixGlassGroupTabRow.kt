@@ -26,9 +26,9 @@ fun MiuixGlassGroupTabRow(
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         backdrop = backdrop,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+        // 水平边距由外层容器（MiuixScaffoldSearchTabBottomContent 已有 12dp）负责；
+        // 这里再加一份会变成 24dp，和库页对不上。
+        modifier = modifier.fillMaxWidth(),
         // 左右边距只由上面的 12dp 负责；miuix 的可滚动行已自带阴影出血处理，不再额外留 4dp。
         contentPadding = PaddingValues(0.dp),
     )

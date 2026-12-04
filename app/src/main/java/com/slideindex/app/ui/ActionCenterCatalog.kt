@@ -265,6 +265,17 @@ object ActionCenterCatalog {
 
     fun isEntryOnly(type: GestureActionType): Boolean = type in entryOnlyTypes
 
+    /** 动作类型 → 库的 tab（面板与启动 / 导航… / 仅特定入口）。 */
+    fun tabOf(type: GestureActionType): ActionCenterTab? {
+        val entry = byType[type] ?: return null
+        return ActionCenterTab.entries.firstOrNull { it.contains(entry) }
+    }
+
+    /** 把一批类型映射成库的 entry 列表（顺序沿用库的排序）。 */
+    fun entriesOfTypes(types: Collection<GestureActionType>): List<BuiltInActionEntry> =
+        entries.filter { it.type in types }
+
+
     /**
      * 某个 tab 内的分区：标题资源 + 条目。0 表示不加标题（单段）。
      * 面板 tab 分「启动与面板 / 其它面板」；命中不到分区的条目落到「其它」。
