@@ -461,7 +461,7 @@ fun GestureActionPickerScreen(
                                 MiuixTabRowBottomContent(
                                     horizontalPadding = 0.dp,
                                     topPadding = 12.dp,
-                                    bottomPadding = 4.dp,
+                                    bottomPadding = 0.dp,
                                 ) {
                                     MiuixGlassGroupTabRow(
                                         labels = groupLabels,

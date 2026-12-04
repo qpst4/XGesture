@@ -522,36 +522,40 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       )
     },
     bottomContent = {
-      Column {
-        MiuixScaffoldSearchTabBottomContent(
+      MiuixScaffoldSearchTabBottomContent(
         searchExpanded = searchExpanded,
         searchQuery = searchQuery,
         onSearchQueryChange = { searchQuery = it },
         focusRequester = searchFocusRequester,
         hintResId = R.string.widget_picker_search_hint,
         tabContent = {
-          AppPickerTabRow(
-            tabs = listOf(
-              stringResource(R.string.widget_picker_title),
-              stringResource(R.string.widget_tab_apps),
-              stringResource(R.string.widget_tab_shortcuts),
-              stringResource(R.string.action_picker_tab_actions),
-            ),
-            selectedTabIndex = selectedTab,
-            onTabSelected = { selectedTab = it },
-          )
+          Column {
+            AppPickerTabRow(
+              tabs = listOf(
+                stringResource(R.string.widget_picker_title),
+                stringResource(R.string.widget_tab_apps),
+                stringResource(R.string.widget_tab_shortcuts),
+                stringResource(R.string.action_picker_tab_actions),
+              ),
+              selectedTabIndex = selectedTab,
+              onTabSelected = { selectedTab = it },
+            )
+            if (showGroupTabs) {
+              MiuixTabRowBottomContent(
+                horizontalPadding = 0.dp,
+                topPadding = 12.dp,
+                bottomPadding = 0.dp,
+              ) {
+                MiuixGlassGroupTabRow(
+                  labels = groupLabels,
+                  selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                  onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                )
+              }
+            }
+          }
         },
       )
-      if (showGroupTabs) {
-        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
-          MiuixGlassGroupTabRow(
-            labels = groupLabels,
-            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-            onSelect = { index -> selectedGroupKey = groupKeys[index] },
-          )
-        }
-      }
-      }
     },
   ) {
     when {

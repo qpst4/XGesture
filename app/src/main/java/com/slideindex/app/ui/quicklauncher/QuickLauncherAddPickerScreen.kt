@@ -223,7 +223,6 @@ fun QuickLauncherAddPickerScreen(
             )
         },
         bottomContent = {
-            Column {
             MiuixScaffoldSearchTabBottomContent(
                 searchExpanded = searchExpanded,
                 searchQuery = searchQuery,
@@ -231,31 +230,36 @@ fun QuickLauncherAddPickerScreen(
                 focusRequester = searchFocusRequester,
                 hintResId = searchHintResId,
                 tabContent = {
-                    AppPickerTabRow(
-                        tabs = tabs.map { tab ->
-                            stringResource(
-                                when (tab) {
-                                    QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
-                                    QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
-                                    QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
-                                },
-                            )
-                        },
-                        selectedTabIndex = selectedTab,
-                        onTabSelected = { selectedTab = it },
-                    )
+                    Column {
+                        AppPickerTabRow(
+                            tabs = tabs.map { tab ->
+                                stringResource(
+                                    when (tab) {
+                                        QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
+                                        QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
+                                        QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
+                                    },
+                                )
+                            },
+                            selectedTabIndex = selectedTab,
+                            onTabSelected = { selectedTab = it },
+                        )
+                        if (showGroupTabs) {
+                            MiuixTabRowBottomContent(
+                                horizontalPadding = 0.dp,
+                                topPadding = 12.dp,
+                                bottomPadding = 0.dp,
+                            ) {
+                                MiuixGlassGroupTabRow(
+                                    labels = groupLabels,
+                                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                )
+                            }
+                        }
+                    }
                 },
             )
-            if (showGroupTabs) {
-                MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
-                    MiuixGlassGroupTabRow(
-                        labels = groupLabels,
-                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                    )
-                }
-            }
-            }
         },
     ) {
         when (tabs[selectedTab]) {
@@ -516,7 +520,7 @@ fun QuickLauncherCreateFolderScreen(
                             MiuixTabRowBottomContent(
                                 horizontalPadding = 0.dp,
                                 topPadding = 12.dp,
-                                bottomPadding = 4.dp,
+                                bottomPadding = 0.dp,
                             ) {
                                 MiuixGlassGroupTabRow(
                                     labels = folderGroupLabels,

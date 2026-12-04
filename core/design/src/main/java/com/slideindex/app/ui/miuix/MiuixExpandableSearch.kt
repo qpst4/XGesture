@@ -203,7 +203,12 @@ fun MiuixScaffoldSearchTabBottomContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+            .padding(
+                start = 12.dp,
+                end = 12.dp,
+                top = MiuixTopBarContentDefaults.RowTopPadding,
+                bottom = MiuixTopBarContentDefaults.RowBottomPadding,
+            ),
     ) {
         AnimatedVisibility(
             modifier = Modifier.clipToBounds(),
