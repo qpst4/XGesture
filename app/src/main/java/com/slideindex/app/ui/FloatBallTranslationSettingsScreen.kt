@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
@@ -57,6 +58,7 @@ fun FloatBallTranslationSettingsScreen(
         onBack = onBack
     ) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "fb-translation",
             items = buildList {
                 add(
@@ -109,6 +111,7 @@ fun FloatBallTranslationSettingsScreen(
         )
         if (localAppEngine) {
             groupedCardItems(
+            outerBottomPadding = 12.dp,
                 keyPrefix = "fb-translation-local-app",
                 items = buildList {
                     add(
@@ -127,6 +130,7 @@ fun FloatBallTranslationSettingsScreen(
         }
         if (engine == FloatBallTranslateEngine.ML_KIT) {
             groupedCardItems(
+            outerBottomPadding = 12.dp,
                 keyPrefix = "fb-translation-mlkit",
                 items = buildList {
                     add(
@@ -145,6 +149,7 @@ fun FloatBallTranslationSettingsScreen(
         }
         if (engine == FloatBallTranslateEngine.CLOUD_LLM) {
             groupedCardItems(
+            outerBottomPadding = 12.dp,
                 keyPrefix = "fb-translation-cloud",
                 items = buildList {
                     add(

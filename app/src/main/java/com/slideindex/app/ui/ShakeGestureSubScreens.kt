@@ -50,6 +50,7 @@ fun ShakeActionSetSettingsScreen(
         onBack = onBack,
     ) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "shake-action-set",
             items = buildList {
                 ShakeGestureType.entries.forEach { type ->
@@ -92,6 +93,7 @@ fun ShakeIndependentSensitivityScreen(
         onBack = onBack,
     ) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "shake-sensitivity",
             items = buildList {
                 ShakeGestureType.entries.forEach { type ->

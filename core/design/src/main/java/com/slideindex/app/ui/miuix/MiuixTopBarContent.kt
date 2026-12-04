@@ -1,11 +1,15 @@
 package com.slideindex.app.ui.miuix
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 顶栏与内容之间的统一间距。
@@ -24,6 +28,37 @@ object MiuixTopBarContentDefaults {
 
     /** 顶栏与列表第一张卡之间的间距（miuix 之外额外补的部分）。 */
     val ContentTopPadding = 12.dp
+}
+
+/**
+ * 段标题的上下间距：改 [GapAbove] 就是全 App 一起变。
+ *
+ * 间距归“段标题”而不是“卡片底部”，否则每张卡都要各自写一遍，永远对不齐。
+ * 参考 Mishka `GroupedCardItems` + `SmallTitle`：卡片底距 0，标题自带 8dp，补 12dp 得到上 20 / 下 8。
+ */
+object MiuixSectionSpacing {
+    /** 上一块内容 → 段标题。 */
+    val GapAbove = 12.dp
+
+    /** 段标题 → 下一张卡（由 `SmallTitle` 自带的 insideMargin 提供，仅作文档）。 */
+    val GapBelow = 8.dp
+}
+
+/** 统一段标题：自带 [MiuixSectionSpacing.GapAbove] 的上间距，其余样式与 `SmallTitle` 一致。 */
+@Composable
+fun MiuixSectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    textColor: Color? = null,
+    gapAbove: Dp = MiuixSectionSpacing.GapAbove,
+) {
+    SmallTitle(
+        text = text,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = gapAbove),
+        textColor = textColor ?: MiuixTheme.colorScheme.onBackgroundVariant,
+    )
 }
 
 /**

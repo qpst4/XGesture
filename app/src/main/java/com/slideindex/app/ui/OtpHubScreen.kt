@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
@@ -198,7 +199,9 @@ fun OtpHubScreen(
         subtitle = stringResource(R.string.otp_hub_entry_desc),
         onBack = onExit,
     ) {
-        groupedCardItems(keyPrefix = "otp-status", items = statusItems)
-        groupedCardItems(keyPrefix = "otp-entries", items = entryItems)
+        groupedCardItems(
+            outerBottomPadding = 12.dp,keyPrefix = "otp-status", items = statusItems)
+        groupedCardItems(
+            outerBottomPadding = 12.dp,keyPrefix = "otp-entries", items = entryItems)
     }
 }

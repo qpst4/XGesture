@@ -73,6 +73,7 @@ fun CompositeActionPresetsScreen(
         onBack = onBack,
     ) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "composite-presets",
             items = buildList {
                 add(
@@ -98,6 +99,7 @@ fun CompositeActionPresetsScreen(
             }
         } else {
             groupedCardItems(
+            outerBottomPadding = 12.dp,
                 keyPrefix = "composite-preset-items",
                 items = presets.map { preset ->
                     settingsCardScopeItem("composite-preset-${preset.id}") {

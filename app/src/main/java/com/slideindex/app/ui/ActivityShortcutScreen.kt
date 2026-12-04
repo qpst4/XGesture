@@ -322,6 +322,7 @@ fun ActivityShortcutPresetsScreen(
             }
         } else {
             groupedCardItems(
+            outerBottomPadding = 12.dp,
                 keyPrefix = "activity-shortcut-presets",
                 items = presets.map { preset ->
                     val saved = localShortcuts.any {
@@ -353,6 +354,7 @@ private fun LazyListScope.activityShortcutMineListItems(
 ) {
     if (shortcuts.isEmpty()) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "activity-shortcut-mine-empty",
             items = listOf(
                 CardItem("empty") {
@@ -377,6 +379,7 @@ private fun LazyListScope.activityShortcutMineListItems(
         return
     }
     groupedCardItems(
+            outerBottomPadding = 12.dp,
         keyPrefix = "activity-shortcut-mine",
         items = shortcuts.map { shortcut ->
             CardItem(shortcut.id) {

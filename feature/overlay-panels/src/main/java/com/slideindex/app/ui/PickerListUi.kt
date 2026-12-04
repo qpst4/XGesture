@@ -66,6 +66,7 @@ import com.slideindex.app.launcher.showsShellActivityShortcutBadge
 import com.slideindex.app.overlay.CloneBadgeOverlay
 import com.slideindex.app.overlay.ShellCommandBadgeOverlay
 import com.slideindex.app.overlay.ShortcutBadgeOverlay
+import com.slideindex.app.ui.miuix.MiuixSectionTitle
 import com.slideindex.app.ui.miuix.pickerGroupedCardItem
 import com.slideindex.app.util.ShortcutKind
 import com.slideindex.app.util.toSafeImageBitmap
@@ -161,9 +162,9 @@ fun Md3PickerSectionHeader(
     modifier: Modifier = Modifier,
     textColor: Color = MiuixTheme.colorScheme.primary,
 ) {
-    SmallTitle(
+    MiuixSectionTitle(
         text = title,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         textColor = textColor,
     )
 }

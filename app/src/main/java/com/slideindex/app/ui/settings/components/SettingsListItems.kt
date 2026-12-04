@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.slideindex.app.ui.miuix.MiuixSectionTitle
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixSettingsTipCard
 import com.slideindex.app.ui.miuix.groupedCardItems
@@ -138,10 +139,7 @@ fun LazyListScope.settingsLazySmallTitle(
     title: String,
 ) {
     item(key = key) {
-        SmallTitle(
-            text = title,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        MiuixSectionTitle(text = title)
     }
 }
 

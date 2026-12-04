@@ -60,6 +60,8 @@ import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
+import com.slideindex.app.ui.miuix.MiuixSectionSpacing
+import com.slideindex.app.ui.miuix.MiuixSectionTitle
 import com.slideindex.app.ui.picker.GestureActionCategory
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
@@ -192,10 +194,11 @@ fun ActionCenterScreen(
         sections.forEachIndexed { index, (titleRes, items) ->
             if (titleRes != 0) {
                 item(key = "action-center-section-$index") {
-                    SmallTitle(
+                    MiuixSectionTitle(
                         text = stringResource(titleRes),
-                        modifier = Modifier.fillMaxWidth(),
                         textColor = MiuixTheme.colorScheme.primary,
+                        // 第一段紧贴顶栏的行：那一行自己已经有 12dp 底距，不能再叠。
+                        gapAbove = if (index == 0) 0.dp else MiuixSectionSpacing.GapAbove,
                     )
                 }
             }
@@ -321,9 +324,6 @@ private fun LazyListScope.actionCenterCard(
             isFirst = true,
             isLast = true,
             outerHorizontalPadding = 12.dp,
-            // SmallTitle 自带上下 8dp；再补 12dp 才是“上一张卡 → 标题”的 20dp，
-            // 标题到下一张卡仍是 8dp（GlassPage 里卡片自带 bottom 12）。
-            outerBottomPadding = 12.dp,
             insidePadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->

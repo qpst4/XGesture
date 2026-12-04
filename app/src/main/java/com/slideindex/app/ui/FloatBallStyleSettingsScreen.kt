@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
@@ -75,6 +76,7 @@ fun FloatBallStyleSettingsScreen(
         onBack = onBack
     ) {
         groupedCardItems(
+            outerBottomPadding = 12.dp,
             keyPrefix = "fb-style-type",
             selectableGroup = true,
             items = buildList {
@@ -96,6 +98,7 @@ fun FloatBallStyleSettingsScreen(
         when (settings.floatBallStyleType) {
             FloatBallStyleType.CUSTOM_IMAGE -> {
                 groupedCardItems(
+            outerBottomPadding = 12.dp,
                     keyPrefix = "fb-style-custom-image",
                     items = listOf(
                         settingsCardScopeItem("custom-image") {
@@ -132,6 +135,7 @@ fun FloatBallStyleSettingsScreen(
 
             FloatBallStyleType.SLIDESHOW -> {
                 groupedCardItems(
+            outerBottomPadding = 12.dp,
                     keyPrefix = "fb-style-slideshow",
                     items = listOf(
                         settingsCardScopeItem("slideshow-images") {
@@ -187,6 +191,7 @@ fun FloatBallStyleSettingsScreen(
 
             FloatBallStyleType.GIF -> {
                 groupedCardItems(
+            outerBottomPadding = 12.dp,
                     keyPrefix = "fb-style-gif",
                     items = listOf(
                         settingsCardScopeItem("gif") {
