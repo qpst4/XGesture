@@ -91,15 +91,15 @@ data class BuiltInActionEntry(
 
 
 /** 导航 tab 的分区。 */
-private val NavigationGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
-    R.string.action_group_nav_window to setOf(
+private val NavigationGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
+    R.string.action_group_nav_window to listOf(
         GestureActionType.BACK, GestureActionType.HOME, GestureActionType.RECENTS,
         GestureActionType.FLOAT_NAV, GestureActionType.PREVIOUS_APP,
         GestureActionType.FREE_WINDOW_CURRENT_APP, GestureActionType.XIAOMI_MINI_WINDOW,
         GestureActionType.CLOSE_CURRENT_APP, GestureActionType.FORCE_STOP_CURRENT_APP,
         GestureActionType.CURRENT_APP_INFO,
     ),
-    R.string.action_group_nav_system to setOf(
+    R.string.action_group_nav_system to listOf(
         GestureActionType.LOCK_SCREEN, GestureActionType.LOCK_SCREEN_AND_SILENCE_RING,
         GestureActionType.LOCK_SCREEN_AND_MUTE_ALL, GestureActionType.POWER_MENU,
         GestureActionType.OPEN_NOTIFICATIONS, GestureActionType.OPEN_QUICK_SETTINGS,
@@ -107,69 +107,73 @@ private val NavigationGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
         GestureActionType.CLEAR_NOTIFICATIONS, GestureActionType.KEEP_SCREEN_ON,
         GestureActionType.SCREEN_OFF_KEEP_AWAKE, GestureActionType.TOUCH_BLOCK,
     ),
-    R.string.action_group_nav_scroll to setOf(
+    R.string.action_group_nav_scroll to listOf(
         GestureActionType.SCROLL_TO_TOP, GestureActionType.SCROLL_TO_BOTTOM,
         GestureActionType.PAGE_SCROLL,
     ),
 )
 
 /** 开关 tab 的分区。 */
-private val ControlsGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
-    R.string.action_group_ctrl_network to setOf(
+private val ControlsGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
+    R.string.action_group_ctrl_network to listOf(
         GestureActionType.TOGGLE_WIFI, GestureActionType.TOGGLE_MOBILE_DATA,
         GestureActionType.TOGGLE_AIRPLANE, GestureActionType.TOGGLE_BLUETOOTH,
         GestureActionType.TOGGLE_HOTSPOT, GestureActionType.TOGGLE_LOCATION,
         GestureActionType.TOGGLE_NFC, GestureActionType.TOGGLE_SYNC,
         GestureActionType.OPEN_INTERNET_PANEL,
     ),
-    R.string.action_group_ctrl_display to setOf(
+    R.string.action_group_ctrl_display to listOf(
         GestureActionType.ADJUST_BRIGHTNESS, GestureActionType.TOGGLE_AUTO_BRIGHTNESS,
         GestureActionType.TOGGLE_DARK_MODE, GestureActionType.TOGGLE_AUTO_ROTATE,
         GestureActionType.FORCE_PORTRAIT, GestureActionType.FORCE_LANDSCAPE,
         GestureActionType.FLASHLIGHT,
     ),
-    R.string.action_group_ctrl_volume to setOf(
+    R.string.action_group_ctrl_volume to listOf(
         GestureActionType.ADJUST_VOLUME, GestureActionType.VOLUME_UP, GestureActionType.VOLUME_DOWN,
         GestureActionType.OPEN_VOLUME_SLIDER, GestureActionType.OPEN_VOLUME_PANEL,
         GestureActionType.TOGGLE_MUTE, GestureActionType.RINGER_RING,
         GestureActionType.RINGER_VIBRATE, GestureActionType.RINGER_SILENT,
         GestureActionType.MICROPHONE_MENU, GestureActionType.MEDIA_PLAY_PAUSE,
         GestureActionType.MEDIA_PREVIOUS, GestureActionType.MEDIA_NEXT,
+        // 勿扰与闹钟提醒按用户要求归到这里（都跟声音/提醒相关）。
+        GestureActionType.TOGGLE_DND, GestureActionType.TIMED_DND, GestureActionType.REMIND,
     ),
-    R.string.action_group_ctrl_input to setOf(
+    R.string.action_group_ctrl_input to listOf(
+        // 顺序由用户指定：输入法 → 悬浮球 → 晃动 → 全局触控。
         GestureActionType.SWITCH_INPUT_METHOD, GestureActionType.CYCLE_INPUT_METHOD,
         GestureActionType.TOGGLE_FLOAT_BALL, GestureActionType.MOVE_FLOAT_BALL,
-        GestureActionType.TOGGLE_SHAKE_GESTURE,
+        GestureActionType.TOGGLE_SHAKE_GESTURE, GestureActionType.TOGGLE_MULTI_TOUCH,
     ),
 )
 
 /** 截屏 tab 的分区。 */
-private val CaptureGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
-    R.string.action_group_cap_capture to setOf(
-        GestureActionType.SCREENSHOT, GestureActionType.REGIONAL_SCREENSHOT_PICK,
-        GestureActionType.FULLSCREEN_SCREENSHOT_PICK, GestureActionType.SMART_SCREENSHOT,
+private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
+    R.string.action_group_cap_capture to listOf(
+        GestureActionType.SCREENSHOT, GestureActionType.SMART_SCREENSHOT,
         GestureActionType.SCREEN_DRAW, GestureActionType.SCREEN_RECORD,
         GestureActionType.PIN_TO_SCREEN, GestureActionType.LONG_SCREENSHOT,
     ),
-    R.string.action_group_cap_ocr to setOf(
+    R.string.action_group_cap_ocr to listOf(
+        // 区域 / 全屏截图取词本质是识别，跟截图放在一起会让人以为只是截图。
+        GestureActionType.REGIONAL_SCREENSHOT_PICK, GestureActionType.FULLSCREEN_SCREENSHOT_PICK,
         GestureActionType.SCREEN_SEARCH, GestureActionType.SCREEN_TRANSLATE,
         GestureActionType.UNIVERSAL_COPY, GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
         GestureActionType.MAGNIFIER, GestureActionType.GALLERY_IMAGE_EDIT,
     ),
-    R.string.action_group_cap_assistant to setOf(
+    R.string.action_group_cap_assistant to listOf(
         GestureActionType.VOICE_SEARCH, GestureActionType.VOICE_ASSISTANT,
         GestureActionType.LAUNCH_ASSISTANT,
     ),
 )
 
 /** 高级工具 tab 的分区。 */
-private val AdvancedGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
-    R.string.action_group_adv_exec to setOf(
+private val AdvancedGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
+    R.string.action_group_adv_exec to listOf(
         GestureActionType.EXECUTE_SHELL_COMMAND, GestureActionType.SIMULATE_KEY_EVENT,
         GestureActionType.COMPOSITE, GestureActionType.RUN_MACRO,
-        GestureActionType.REMIND, GestureActionType.SNOOZE_OVERLAYS,
+        GestureActionType.SNOOZE_OVERLAYS,
     ),
-    R.string.action_group_adv_system to setOf(
+    R.string.action_group_adv_system to listOf(
         GestureActionType.FLOATING_POINTER, GestureActionType.SCREEN_CONTROL,
         GestureActionType.FREEZER_PANEL, GestureActionType.REFREEZE,
         GestureActionType.MOVE_SCREEN,
@@ -185,6 +189,9 @@ object ActionCenterCatalog {
         add(GestureActionType.LAUNCH_SHORTCUT)
         // 与「无」同类：只在单击触发时出现的“不消费点击”选项，不属于可绑定的动作。
         add(GestureActionType.CLICK_PASSTHROUGH)
+        // 组合动作的构建块与失效引用：单独存在没有意义（引用删掉后标签会显示「已删除」）。
+        add(GestureActionType.COMPOSITE_REF)
+        add(GestureActionType.DELAY)
         addAll(GestureAction.legacyRemindTypes)
     }
 
@@ -269,10 +276,12 @@ object ActionCenterCatalog {
             else -> emptyList()
         }
         if (groups.isEmpty()) return listOf(0 to entries)
+        val byType = entries.associateBy { it.type }
         val claimed = groups.flatMap { it.second }.toSet()
         return buildList {
             groups.forEach { (titleRes, types) ->
-                val items = entries.filter { it.type in types }
+                // 顺序以分组里声明的为准，不受选择器全局排序影响。
+                val items = types.mapNotNull(byType::get)
                 if (items.isNotEmpty()) add(titleRes to items)
             }
             val rest = entries.filterNot { it.type in claimed }
@@ -284,8 +293,8 @@ object ActionCenterCatalog {
         val sample = GestureAction.from(type, "")
         val special = specialMarks[type]
         val category = when {
-            // 提醒在选择器里被归到“指针与高级”，动作中心放“其他”更直观。
-            type == GestureActionType.REMIND -> GestureActionCategory.Other
+            // 闹钟提醒按用户要求归到「开关与调节」，和音量 / 勿扰放在一起。
+            type == GestureActionType.REMIND -> GestureActionCategory.Controls
             // 指针家族统一归到“指针与高级”，避免实时缩放/滚动落到“其他”。
             special == ActionSpecialMark.POINTER -> GestureActionCategory.Pointer
             else -> GestureActionCatalog.categoryOf(sample)

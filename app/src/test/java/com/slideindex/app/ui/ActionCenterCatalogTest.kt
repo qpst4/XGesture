@@ -18,6 +18,8 @@ class ActionCenterCatalogTest {
         add(GestureActionType.LAUNCH_APP)
         add(GestureActionType.LAUNCH_SHORTCUT)
         add(GestureActionType.CLICK_PASSTHROUGH)
+        add(GestureActionType.COMPOSITE_REF)
+        add(GestureActionType.DELAY)
         addAll(GestureAction.legacyRemindTypes)
     }
 

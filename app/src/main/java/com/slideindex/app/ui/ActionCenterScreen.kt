@@ -81,7 +81,8 @@ fun ActionCenterScreen(
     bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    // 用名字保存选中项：空 tab 会被隐藏，索引会漂移。
+    var selectedTabName by rememberSaveable { mutableStateOf(ActionCenterTab.PANEL.name) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -93,13 +94,15 @@ fun ActionCenterScreen(
 
     val entries = ActionCenterCatalog.entries
     val searching = searchQuery.isNotBlank()
-    val tabs = ActionCenterTab.entries
+    // 空分类不显示（例如「其他」现在没有条目），避免点进去是一片空白。
+    val tabs = remember(entries) { ActionCenterTab.entries.filter { tab -> entries.any(tab::contains) } }
+    val selectedTab = tabs.firstOrNull { it.name == selectedTabName } ?: tabs.first()
     val filtered = remember(entries, selectedTab, searchQuery, context) {
         // 搜索跨所有分类；不搜索时只看当前 tab。
         val byTab = if (searchQuery.isNotBlank()) {
             entries
         } else {
-            entries.filter { tabs[selectedTab].contains(it) }
+            entries.filter { selectedTab.contains(it) }
         }
         val q = searchQuery.trim()
         if (q.isEmpty()) {
@@ -121,7 +124,7 @@ fun ActionCenterScreen(
         }
     } else {
         remember(filtered, searching, selectedTab) {
-            ActionCenterCatalog.subGroups(tabs[selectedTab], filtered)
+            ActionCenterCatalog.subGroups(selectedTab, filtered)
         }
     }
     val emptyText = stringResource(R.string.search_no_actions)
@@ -175,8 +178,8 @@ fun ActionCenterScreen(
                 if (!searching) {
                     ActionCenterTabRow(
                         labels = tabLabels,
-                        selectedIndex = selectedTab,
-                        onSelect = { selectedTab = it },
+                        selectedIndex = tabs.indexOf(selectedTab),
+                        onSelect = { selectedTabName = tabs[it].name },
                     )
                 }
             }
