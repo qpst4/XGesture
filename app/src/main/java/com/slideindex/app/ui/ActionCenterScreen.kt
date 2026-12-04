@@ -163,7 +163,9 @@ fun ActionCenterScreen(
             // 两行放进同一个 Column：行间用 spacedBy(12) —— 与 miuix 示例 GlassPageTabRows 一致。
             // 两层 wrapper 各自加 bottom 会把间距叠成 20+，这里只保留整块的上 6 / 下 12。
             Column(
-                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                // 顶部这个 6dp 已经由 MiuixExpandableSearchBottomContent 提供，不再叠加，
+                // 否则动作页会比快捷方式 / 应用内直达多 6dp。
+                modifier = Modifier.padding(bottom = 12.dp),
                 // 可滚动玻璃行自身预留了 20dp 的阴影出血（GlassTabRow.ScrollableGlassTabShadowPadding），
                 // 结构上 12dp 的间距视觉上会变成 19dp；这里按视觉 12dp 反推成 4dp。
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -319,6 +321,9 @@ private fun LazyListScope.actionCenterCard(
             isFirst = true,
             isLast = true,
             outerHorizontalPadding = 12.dp,
+            // SmallTitle 自带上下 8dp；再补 12dp 才是“上一张卡 → 标题”的 20dp，
+            // 标题到下一张卡仍是 8dp（GlassPage 里卡片自带 bottom 12）。
+            outerBottomPadding = 12.dp,
             insidePadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             entries.chunked(columns).forEachIndexed { rowIndex, rowEntries ->
