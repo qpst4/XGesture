@@ -250,6 +250,21 @@ object ActionCenterCatalog {
     fun entryOf(type: GestureActionType): BuiltInActionEntry? = byType[type]
 
 
+    /** 只能在特定入口执行的动作（指针专属 6 + 角落内圈 2 + 晃动菜单 1），供选择器复用。 */
+    private val entryOnlyTypes: Set<GestureActionType> = setOf(
+        GestureActionType.SIMULATE_POINTER_SWIPE,
+        GestureActionType.POINTER_GESTURE_RECORDER,
+        GestureActionType.POINTER_REALTIME_GESTURE,
+        GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU,
+        GestureActionType.REALTIME_PINCH,
+        GestureActionType.REALTIME_SCROLL,
+        GestureActionType.CORNER_INNER_CANCEL,
+        GestureActionType.CORNER_INNER_PIN_WHEEL,
+        GestureActionType.SHAKE_MENU,
+    )
+
+    fun isEntryOnly(type: GestureActionType): Boolean = type in entryOnlyTypes
+
     /**
      * 某个 tab 内的分区：标题资源 + 条目。0 表示不加标题（单段）。
      * 面板 tab 分「启动与面板 / 其它面板」；命中不到分区的条目落到「其它」。

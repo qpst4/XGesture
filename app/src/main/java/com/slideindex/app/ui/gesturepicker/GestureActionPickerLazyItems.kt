@@ -46,6 +46,7 @@ import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.LaunchWindowMode
 import com.slideindex.app.gesture.RingerMode
 import com.slideindex.app.gesture.SlotPickerKind
+import com.slideindex.app.ui.ActionCenterCatalog
 import com.slideindex.app.ui.ActionModeMenu
 import com.slideindex.app.ui.actionModeOptions
 import com.slideindex.app.ui.toRingerMode
@@ -283,6 +284,10 @@ fun LazyListScope.actionPickerActionItems(
     liveRingerMode: Int? = null,
     /** 网格列数：自适应计算，默认 4 列（竖屏）；横屏/平板自动扩展。 */
     columns: Int = ACTION_GRID_COLUMNS,
+    /** 非空时只渲染该分类（且不显示段标题）；null = 维持「全部按分类分段」的旧行为。 */
+    selectedCategory: com.slideindex.app.ui.picker.GestureActionCategory? = null,
+    /** true 时只渲染「仅特定入口」那一组（指针 / 角落 / 晃动），不显示段标题。 */
+    entryOnly: Boolean = false,
 ) {
     if (filtered.isEmpty()) {
         item(key = "actions-empty") {
@@ -296,10 +301,21 @@ fun LazyListScope.actionPickerActionItems(
         return
     }
 
-    val sections = GestureActionCatalog.groupIntoSections(filtered)
+    val allSections = GestureActionCatalog.groupIntoSections(filtered)
+    val showHeaders = !entryOnly && selectedCategory == null
+    val sections = when {
+        entryOnly -> allSections.mapNotNull { section ->
+            section.copy(actions = section.actions.filter { ActionCenterCatalog.isEntryOnly(it.type) })
+                .takeIf { it.actions.isNotEmpty() }
+        }
+        selectedCategory != null -> allSections.filter { it.category == selectedCategory }
+        else -> allSections
+    }
     sections.forEach { section ->
-        item(key = "action-cat-${section.category.name}") {
-            com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(section.category.titleRes))
+        if (showHeaders) {
+            item(key = "action-cat-${section.category.name}") {
+                com.slideindex.app.ui.Md3PickerSectionHeader(stringResource(section.category.titleRes))
+            }
         }
 
         // 整个分类封装为一张标准的 MIUIX 大卡片（CardSegment，12dp 外边距），内部整齐排布动作网格
