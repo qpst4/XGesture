@@ -439,14 +439,14 @@ fun GestureActionPickerScreen(
                 )
             },
             bottomContent = {
-                Column {
-                    MiuixScaffoldSearchTabBottomContent(
-                        searchExpanded = searchExpanded,
-                        searchQuery = searchQuery,
-                        onSearchQueryChange = { searchQuery = it },
-                        focusRequester = searchFocusRequester,
-                        hintResId = searchHintResId,
-                        tabContent = {
+                MiuixScaffoldSearchTabBottomContent(
+                    searchExpanded = searchExpanded,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    focusRequester = searchFocusRequester,
+                    hintResId = searchHintResId,
+                    tabContent = {
+                        Column {
                             AppPickerTabRow(
                                 tabs = listOf(
                                     stringResource(R.string.action_picker_tab_actions),
@@ -456,18 +456,23 @@ fun GestureActionPickerScreen(
                                 selectedTabIndex = selectedTab,
                                 onTabSelected = { selectedTab = it }
                             )
-                        }
-                    )
-                    if (showGroupTabs) {
-                        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
-                            MiuixGlassGroupTabRow(
-                                labels = groupLabels,
-                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                            )
+                            if (showGroupTabs) {
+                                // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
+                                MiuixTabRowBottomContent(
+                                    horizontalPadding = 0.dp,
+                                    topPadding = 12.dp,
+                                    bottomPadding = 4.dp,
+                                ) {
+                                    MiuixGlassGroupTabRow(
+                                        labels = groupLabels,
+                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                    )
+                                }
+                            }
                         }
                     }
-                }
+                )
             }
         ) {
             when (ActionPickerTab.entries[selectedTab]) {

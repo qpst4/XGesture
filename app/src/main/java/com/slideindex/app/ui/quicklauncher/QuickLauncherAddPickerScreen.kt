@@ -433,6 +433,25 @@ fun QuickLauncherCreateFolderScreen(
         QuickLauncherEditorAddTab.ACTIONS -> R.string.search_actions_hint
         QuickLauncherEditorAddTab.APPS, QuickLauncherEditorAddTab.SHORTCUTS -> R.string.search_hint
     }
+    val folderActionGroups = remember(filteredActions) {
+        com.slideindex.app.ui.picker.GestureActionCatalog.groupIntoSections(filteredActions)
+            .map { it.category }
+    }
+    val folderHasEntryOnly = remember(filteredActions) {
+        filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) }
+    }
+    var folderGroupKey by rememberSaveable { mutableStateOf("") }
+    val folderGroupKeys = remember(folderActionGroups, folderHasEntryOnly) {
+        buildList {
+            folderActionGroups.forEach { add(it.name) }
+            if (folderHasEntryOnly) add("ENTRY_ONLY")
+        }
+    }
+    val folderResolvedGroupKey = folderGroupKey.takeIf { it in folderGroupKeys } ?: folderGroupKeys.firstOrNull()
+    val showFolderGroupTabs = tabs[folderSelectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
+        searchQuery.isBlank() && folderGroupKeys.size > 1
+    val folderGroupLabels = folderActionGroups.map { stringResource(it.titleRes) } +
+        if (folderHasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
 
     val createFolderBack: () -> Unit = {
         if (
@@ -479,19 +498,34 @@ fun QuickLauncherCreateFolderScreen(
                 focusRequester = searchFocusRequester,
                 hintResId = searchHintResId,
                 tabContent = {
-                    AppPickerTabRow(
-                        tabs = tabs.map { tab ->
-                            stringResource(
-                                when (tab) {
-                                    QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
-                                    QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
-                                    QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
-                                },
-                            )
-                        },
-                        selectedTabIndex = folderSelectedTab,
-                        onTabSelected = { folderSelectedTab = it },
-                    )
+                    Column {
+                        AppPickerTabRow(
+                            tabs = tabs.map { tab ->
+                                stringResource(
+                                    when (tab) {
+                                        QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
+                                        QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
+                                        QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
+                                    },
+                                )
+                            },
+                            selectedTabIndex = folderSelectedTab,
+                            onTabSelected = { folderSelectedTab = it },
+                        )
+                        if (showFolderGroupTabs) {
+                            MiuixTabRowBottomContent(
+                                horizontalPadding = 0.dp,
+                                topPadding = 12.dp,
+                                bottomPadding = 4.dp,
+                            ) {
+                                MiuixGlassGroupTabRow(
+                                    labels = folderGroupLabels,
+                                    selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
+                                    onSelect = { index -> folderGroupKey = folderGroupKeys[index] },
+                                )
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -526,6 +560,12 @@ fun QuickLauncherCreateFolderScreen(
             QuickLauncherEditorAddTab.ACTIONS -> {
                 quickLauncherAddPickerActionItems(
                     filtered = filteredActions,
+                    selectedCategory = if (showFolderGroupTabs) {
+                        folderActionGroups.firstOrNull { it.name == folderResolvedGroupKey }
+                    } else {
+                        null
+                    },
+                    entryOnly = showFolderGroupTabs && folderResolvedGroupKey == "ENTRY_ONLY",
                     configuredActionKeys = configuredFolderActionKeys,
                     onToggleItem = { item, added ->
                         if (!added) {
