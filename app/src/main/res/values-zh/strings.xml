@@ -5,10 +5,10 @@
     <string name="main_nav_shake">晃动</string>
     <string name="main_nav_notification">消息</string>
     <string name="main_nav_library">库</string>
-    <string name="action_group_other">其它</string>
+    <string name="action_group_other">其他</string>
     <string name="action_group_nav_window">导航与窗口</string>
     <string name="action_group_nav_system">系统与通知</string>
-    <string name="action_group_nav_scroll">滚动与页面</string>
+    <string name="action_group_nav_scroll">滚动</string>
     <string name="action_group_ctrl_network">网络与连接</string>
     <string name="action_group_ctrl_display">显示与灯光</string>
     <string name="action_group_ctrl_volume">音量与媒体</string>
@@ -17,9 +17,9 @@
     <string name="action_group_cap_ocr">识别与翻译</string>
     <string name="action_group_cap_assistant">助手与语音</string>
     <string name="action_group_adv_exec">执行与编排</string>
-    <string name="action_group_adv_system">系统与指针</string>
-    <string name="action_center_panel_launch">启动与面板</string>
-    <string name="action_center_panel_other">其它面板</string>
+    <string name="action_group_adv_system">指针与工具</string>
+    <string name="action_center_panel_launch">启动入口</string>
+    <string name="action_center_panel_other">其他面板</string>
     <string name="action_category_advanced_tools">高级工具</string>
     <string name="library_tab_shortcuts">快捷方式</string>
     <string name="main_nav_extension">扩展</string>

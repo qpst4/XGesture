@@ -9,7 +9,7 @@
     <string name="action_group_other">Other</string>
     <string name="action_group_nav_window">Navigation &amp; windows</string>
     <string name="action_group_nav_system">System &amp; notifications</string>
-    <string name="action_group_nav_scroll">Scrolling &amp; pages</string>
+    <string name="action_group_nav_scroll">Scrolling</string>
     <string name="action_group_ctrl_network">Network &amp; connectivity</string>
     <string name="action_group_ctrl_display">Display &amp; light</string>
     <string name="action_group_ctrl_volume">Volume &amp; media</string>
@@ -18,8 +18,8 @@
     <string name="action_group_cap_ocr">Recognition &amp; translation</string>
     <string name="action_group_cap_assistant">Assistant &amp; voice</string>
     <string name="action_group_adv_exec">Execution &amp; composition</string>
-    <string name="action_group_adv_system">System &amp; pointer</string>
-    <string name="action_center_panel_launch">Launch options &amp; panels</string>
+    <string name="action_group_adv_system">Pointer &amp; tools</string>
+    <string name="action_center_panel_launch">Launch entry points</string>
     <string name="action_center_panel_other">Other panels</string>
     <string name="action_category_advanced_tools">Advanced tools</string>
     <string name="library_tab_shortcuts">Shortcuts</string>

@@ -18,7 +18,7 @@
     <string name="action_group_other">その他</string>
     <string name="action_group_nav_window">ナビとウィンドウ</string>
     <string name="action_group_nav_system">システムと通知</string>
-    <string name="action_group_nav_scroll">スクロールとページ</string>
+    <string name="action_group_nav_scroll">スクロール</string>
     <string name="action_group_ctrl_network">ネットワーク</string>
     <string name="action_group_ctrl_display">表示とライト</string>
     <string name="action_group_ctrl_volume">音量とメディア</string>
@@ -27,8 +27,8 @@
     <string name="action_group_cap_ocr">認識と翻訳</string>
     <string name="action_group_cap_assistant">アシスタントと音声</string>
     <string name="action_group_adv_exec">実行とオーケストレーション</string>
-    <string name="action_group_adv_system">システムとポインタ</string>
-    <string name="action_center_panel_launch">起動とパネル</string>
+    <string name="action_group_adv_system">ポインタとツール</string>
+    <string name="action_center_panel_launch">起動エントリ</string>
     <string name="action_center_panel_other">その他のパネル</string>
     <string name="action_category_advanced_tools">高度なツール</string>
     <string name="library_tab_shortcuts">ショートカット</string>

@@ -19,7 +19,7 @@
     <string name="action_group_other">Другое</string>
     <string name="action_group_nav_window">Навигация и окна</string>
     <string name="action_group_nav_system">Система и уведомления</string>
-    <string name="action_group_nav_scroll">Прокрутка и страницы</string>
+    <string name="action_group_nav_scroll">Прокрутка</string>
     <string name="action_group_ctrl_network">Сеть и подключения</string>
     <string name="action_group_ctrl_display">Экран и свет</string>
     <string name="action_group_ctrl_volume">Звук и медиа</string>
@@ -28,8 +28,8 @@
     <string name="action_group_cap_ocr">Распознавание и перевод</string>
     <string name="action_group_cap_assistant">Ассистент и голос</string>
     <string name="action_group_adv_exec">Выполнение и композиция</string>
-    <string name="action_group_adv_system">Система и указатель</string>
-    <string name="action_center_panel_launch">Запуск и панели</string>
+    <string name="action_group_adv_system">Указатель и инструменты</string>
+    <string name="action_center_panel_launch">Точки запуска</string>
     <string name="action_center_panel_other">Другие панели</string>
     <string name="action_category_advanced_tools">Расширенные инструменты</string>
     <string name="library_tab_shortcuts">Ярлыки</string>

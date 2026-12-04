@@ -14,6 +14,7 @@ import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
+import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 
 /**
  * 库 tab 的容器：顶栏分段切换「动作 / 快捷方式 / 应用内直达」。
@@ -48,14 +49,17 @@ fun LibraryScreen(
         stringResource(R.string.library_tab_shortcuts),
         stringResource(R.string.activity_shortcut_title),
     )
+    // 三格共用同一段：统一边距（6/12），不再各页各写。
     val segmentedRow: @Composable () -> Unit = {
-        MiuixGlassSegmentedTabRow(
-            tabs = tabs,
-            selectedTabIndex = selectedTab,
-            onTabSelected = { selectedTab = it },
-            contentHorizontalPadding = 12.dp,
-            verticalPadding = 0.dp,
-        )
+        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
+            MiuixGlassSegmentedTabRow(
+                tabs = tabs,
+                selectedTabIndex = selectedTab,
+                onTabSelected = { selectedTab = it },
+                contentHorizontalPadding = 12.dp,
+                verticalPadding = 0.dp,
+            )
+        }
     }
 
     when (selectedTab) {

@@ -18,7 +18,7 @@
     <string name="action_group_other">أخرى</string>
     <string name="action_group_nav_window">التنقل والنوافذ</string>
     <string name="action_group_nav_system">النظام والإشعارات</string>
-    <string name="action_group_nav_scroll">التمرير والصفحات</string>
+    <string name="action_group_nav_scroll">التمرير</string>
     <string name="action_group_ctrl_network">الشبكة والاتصال</string>
     <string name="action_group_ctrl_display">العرض والإضاءة</string>
     <string name="action_group_ctrl_volume">الصوت والوسائط</string>
@@ -27,8 +27,8 @@
     <string name="action_group_cap_ocr">التعرف والترجمة</string>
     <string name="action_group_cap_assistant">المساعد والصوت</string>
     <string name="action_group_adv_exec">التنفيذ والتأليف</string>
-    <string name="action_group_adv_system">النظام والمؤشر</string>
-    <string name="action_center_panel_launch">التشغيل واللوحات</string>
+    <string name="action_group_adv_system">المؤشر والأدوات</string>
+    <string name="action_center_panel_launch">نقاط التشغيل</string>
     <string name="action_center_panel_other">لوحات أخرى</string>
     <string name="action_category_advanced_tools">أدوات متقدمة</string>
     <string name="library_tab_shortcuts">اختصارات</string>

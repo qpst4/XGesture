@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixHintText
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -69,6 +70,8 @@ fun SettingsScreenScaffold(
     /** 顶栏下方的附加内容（可展开搜索条等）。 */
     bottomContent: @Composable () -> Unit = {},
     embeddedContentPadding: PaddingValues = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp),
+    /** 顶栏与第一张卡之间的额外间距，见 [MiuixTopBarContentDefaults]。 */
+    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
     /** 悬浮按钮需要预留的底部空间，见 [com.slideindex.app.ui.miuix.MiuixSettingsFabInset]。 */
     fabInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要）。 */
@@ -93,6 +96,7 @@ fun SettingsScreenScaffold(
         bottomContent = bottomContent,
         fabInset = fabInset,
         listState = listState,
+        contentTopPadding = contentTopPadding,
         content = content,
     )
 }
@@ -116,6 +120,8 @@ fun SettingsLazyScreenScaffold(
     /** 透传给 [MiuixListScaffold]：程序化定位后需要同步顶栏折叠态的页面传入（见 `GestureActionPickerScreen`）。 */
     scrollBehavior: ScrollBehavior? = null,
     bottomBar: @Composable () -> Unit = {},
+    /** 顶栏与第一张卡之间的额外间距；首项是 `SmallTitle` 的页面传 0。 */
+    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
     content: LazyListScope.() -> Unit,
 ) {
     MiuixListScaffold(
@@ -158,6 +164,8 @@ fun SettingsLazyScreenScaffoldWithExpandableSearch(
     listState: LazyListState = rememberLazyListState(),
     /** 展开搜索条下方的附加内容（如内置动作的筛选条），与搜索条同处顶栏下方、不在列表层内。 */
     extraBottomContent: (@Composable () -> Unit)? = null,
+    /** 顶栏与第一张卡之间的额外间距；首项是 `SmallTitle` 的页面传 0。 */
+    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
     content: LazyListScope.() -> Unit,
 ) {
     var searchExpanded by remember { mutableStateOf(false) }
@@ -207,6 +215,7 @@ fun SettingsLazyScreenScaffoldWithExpandableSearch(
                 extraContent = extraBottomContent,
             )
         },
+        contentTopPadding = contentTopPadding,
         content = content,
     )
 }

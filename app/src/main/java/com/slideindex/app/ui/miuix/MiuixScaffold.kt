@@ -110,9 +110,10 @@ internal fun MiuixGlassTopBar(
 
 private fun PaddingValues.withListContentPadding(
     layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+    contentTopPadding: Dp = 0.dp,
 ): PaddingValues = PaddingValues(
     start = calculateStartPadding(layoutDirection),
-    top = calculateTopPadding(),
+    top = calculateTopPadding() + contentTopPadding,
     end = calculateEndPadding(layoutDirection),
     bottom = calculateBottomPadding(),
 )
@@ -135,18 +136,17 @@ fun LazyListScope.settingsPageHeaderItems(
     }
 }
 
-/** TabRow 置于 [TopAppBar.bottomContent] 时的标准边距，与列表内容水平对齐。 */
+/**
+ * TabRow 置于 [TopAppBar.bottomContent] 时的标准边距，与列表内容水平对齐。
+ *
+ * 间距与参考项目一致（miuix 示例 `GlassPage`、Mishka `ProviderScreen` 都是 6/12）：
+ * miuix 自己在标题下留 4dp，这里再补 6dp，行下方留 12dp。
+ */
 @Composable
 fun MiuixScaffoldTabRowBottomContent(
     content: @Composable () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-    ) {
-        content()
-    }
+    MiuixTabRowBottomContent(content = content)
 }
 
 @Composable
@@ -176,6 +176,11 @@ fun MiuixListScaffold(
     /** 悬浮按钮需要预留的底部空间，见 [MiuixSettingsFabInset]；默认 0 = 不做任何预留。 */
     fabInset: Dp = 0.dp,
     bottomBar: @Composable () -> Unit = {},
+    /**
+     * 顶栏与列表第一张卡之间的额外间距。默认取统一定义；首项本身是 `SmallTitle`
+     * （自带 8dp）的页面传 0，避免 12 + 8 = 20。
+     */
+    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
     content: LazyListScope.() -> Unit,
 ) {
     val resolvedListState = listState ?: rememberLazyListState()
@@ -226,7 +231,7 @@ fun MiuixListScaffold(
                     .scrollEndHaptic()
                     .miuixOverScrollVertical(resolvedScrollBehavior)
                     .nestedScroll(resolvedScrollBehavior.nestedScrollConnection),
-                contentPadding = innerPadding.withListContentPadding(layoutDirection),
+                contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
                 overscrollEffect = null,
                 userScrollEnabled = userScrollEnabled,
             ) {
@@ -272,6 +277,7 @@ fun MiuixSettingsScreenScaffold(
     bottomBar: @Composable () -> Unit = {},
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要它来定位 from/to 项）。 */
     listState: LazyListState? = null,
+    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
@@ -339,7 +345,7 @@ fun MiuixSettingsScreenScaffold(
                 LazyColumn(
                     state = resolvedListState,
                     modifier = listModifier,
-                    contentPadding = innerPadding.withListContentPadding(layoutDirection),
+                    contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
                     overscrollEffect = null,
                     userScrollEnabled = scrollContent,
                     content = lazyContent,
@@ -348,7 +354,7 @@ fun MiuixSettingsScreenScaffold(
                 LazyColumn(
                     state = resolvedListState,
                     modifier = listModifier,
-                    contentPadding = innerPadding.withListContentPadding(layoutDirection),
+                    contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
                     overscrollEffect = null,
                     userScrollEnabled = scrollContent,
                     content = lazyContent,
