@@ -38,6 +38,8 @@ fun MiuixTabRowBottomContent(
     horizontalPadding: Dp = 12.dp,
     /** 顶栏第二行（如分类 tab 行）传 0：上一行的 bottom 已经提供了间距。 */
     topPadding: Dp = MiuixTopBarContentDefaults.RowTopPadding,
+    /** 两行叠放时中间那行用 8dp；最后一行用默认 12dp。 */
+    bottomPadding: Dp = MiuixTopBarContentDefaults.RowBottomPadding,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -45,7 +47,7 @@ fun MiuixTabRowBottomContent(
             start = horizontalPadding,
             end = horizontalPadding,
             top = topPadding,
-            bottom = MiuixTopBarContentDefaults.RowBottomPadding,
+            bottom = bottomPadding,
         ),
     ) {
         content()

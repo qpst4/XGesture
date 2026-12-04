@@ -180,7 +180,7 @@ fun MiuixListScaffold(
      * 顶栏与列表第一张卡之间的额外间距。默认取统一定义；首项本身是 `SmallTitle`
      * （自带 8dp）的页面传 0，避免 12 + 8 = 20。
      */
-    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
+    contentTopPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     val resolvedListState = listState ?: rememberLazyListState()
@@ -277,7 +277,7 @@ fun MiuixSettingsScreenScaffold(
     bottomBar: @Composable () -> Unit = {},
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要它来定位 from/to 项）。 */
     listState: LazyListState? = null,
-    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
+    contentTopPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()

@@ -49,17 +49,19 @@ fun LibraryScreen(
         stringResource(R.string.library_tab_shortcuts),
         stringResource(R.string.activity_shortcut_title),
     )
-    // 三格共用同一段：统一边距（6/12），不再各页各写。
+    // 分段条本体；边距由宿主决定：动作页自己叠了两行（行间 8 / 底部 12），
+    // 另外两格只有这一行（6 / 12）。
     val segmentedRow: @Composable () -> Unit = {
-        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
-            MiuixGlassSegmentedTabRow(
-                tabs = tabs,
-                selectedTabIndex = selectedTab,
-                onTabSelected = { selectedTab = it },
-                contentHorizontalPadding = 12.dp,
-                verticalPadding = 0.dp,
-            )
-        }
+        MiuixGlassSegmentedTabRow(
+            tabs = tabs,
+            selectedTabIndex = selectedTab,
+            onTabSelected = { selectedTab = it },
+            contentHorizontalPadding = 12.dp,
+            verticalPadding = 0.dp,
+        )
+    }
+    val paddedSegmentedRow: @Composable () -> Unit = {
+        MiuixTabRowBottomContent(horizontalPadding = 0.dp) { segmentedRow() }
     }
 
     when (selectedTab) {
@@ -67,14 +69,14 @@ fun LibraryScreen(
             bottomContentPadding = bottomContentPadding,
             bottomNavReselectCount = bottomNavReselectCount,
             onOpenActionDetail = onOpenActionDetail,
-            bottomContent = segmentedRow,
+            bottomContent = paddedSegmentedRow,
         )
         1 -> ShortcutPortPage(
             savedShortcuts = savedShortcuts,
             onSaveShortcuts = onSaveShortcuts,
             onBack = null,
             title = title,
-            extraBottomContent = segmentedRow,
+            extraBottomContent = paddedSegmentedRow,
         )
         else -> ActivityShortcutScreen(
             settings = activityShortcutSettings,
@@ -88,7 +90,7 @@ fun LibraryScreen(
             onOpenPresets = onOpenDirectPresets,
             onEdit = onEditDirectShortcut,
             title = title,
-            bottomContent = segmentedRow,
+            bottomContent = paddedSegmentedRow,
         )
     }
 }

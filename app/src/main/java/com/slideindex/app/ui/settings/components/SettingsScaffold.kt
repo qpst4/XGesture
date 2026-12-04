@@ -71,7 +71,7 @@ fun SettingsScreenScaffold(
     bottomContent: @Composable () -> Unit = {},
     embeddedContentPadding: PaddingValues = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp),
     /** 顶栏与第一张卡之间的额外间距，见 [MiuixTopBarContentDefaults]。 */
-    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
+    contentTopPadding: Dp = 0.dp,
     /** 悬浮按钮需要预留的底部空间，见 [com.slideindex.app.ui.miuix.MiuixSettingsFabInset]。 */
     fabInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要）。 */
@@ -121,7 +121,7 @@ fun SettingsLazyScreenScaffold(
     scrollBehavior: ScrollBehavior? = null,
     bottomBar: @Composable () -> Unit = {},
     /** 顶栏与第一张卡之间的额外间距；首项是 `SmallTitle` 的页面传 0。 */
-    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
+    contentTopPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     MiuixListScaffold(
@@ -165,7 +165,7 @@ fun SettingsLazyScreenScaffoldWithExpandableSearch(
     /** 展开搜索条下方的附加内容（如内置动作的筛选条），与搜索条同处顶栏下方、不在列表层内。 */
     extraBottomContent: (@Composable () -> Unit)? = null,
     /** 顶栏与第一张卡之间的额外间距；首项是 `SmallTitle` 的页面传 0。 */
-    contentTopPadding: Dp = MiuixTopBarContentDefaults.ContentTopPadding,
+    contentTopPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
     var searchExpanded by remember { mutableStateOf(false) }

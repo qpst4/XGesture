@@ -60,7 +60,6 @@ import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixListScaffold
-import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.picker.GestureActionCategory
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
@@ -161,29 +160,27 @@ fun ActionCenterScreen(
             )
         },
         bottomContent = {
-            // 顶部两行：分段（+展开的搜索框）→ 分类 tab 行。
-            // 两行都必须放顶栏：玻璃 tab 采样的是栏级背板，放进被录制的列表会自采样爆栈。
-            // 间距统一由 MiuixTabRowBottomContent 提供（6/12），第二行 top 传 0。
-            Column {
+            // 两行放进同一个 Column：行间用 spacedBy(12) —— 与 miuix 示例 GlassPageTabRows 一致。
+            // 两层 wrapper 各自加 bottom 会把间距叠成 20+，这里只保留整块的上 6 / 下 12。
+            Column(
+                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                // 可滚动玻璃行自身预留了 20dp 的阴影出血（GlassTabRow.ScrollableGlassTabShadowPadding），
+                // 结构上 12dp 的间距视觉上会变成 19dp；这里按视觉 12dp 反推成 4dp。
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 MiuixExpandableSearchBottomContent(
                     searchExpanded = searchExpanded,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     focusRequester = searchFocusRequester,
-                    extraContent = bottomContent?.let { row ->
-                        {
-                            MiuixTabRowBottomContent(horizontalPadding = 0.dp) { row() }
-                        }
-                    },
+                    extraContent = bottomContent,
                 )
                 if (!searching) {
-                    MiuixTabRowBottomContent(horizontalPadding = 0.dp, topPadding = 0.dp) {
-                        ActionCenterTabRow(
-                            labels = tabLabels,
-                            selectedIndex = tabs.indexOf(selectedTab),
-                            onSelect = { selectedTabName = tabs[it].name },
-                        )
-                    }
+                    ActionCenterTabRow(
+                        labels = tabLabels,
+                        selectedIndex = tabs.indexOf(selectedTab),
+                        onSelect = { selectedTabName = tabs[it].name },
+                    )
                 }
             }
         },
