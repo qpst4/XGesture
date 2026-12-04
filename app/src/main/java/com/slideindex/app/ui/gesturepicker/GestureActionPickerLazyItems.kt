@@ -302,7 +302,8 @@ fun LazyListScope.actionPickerActionItems(
     }
 
     val allSections = GestureActionCatalog.groupIntoSections(filtered)
-    val showHeaders = !entryOnly && selectedCategory == null
+    // tab 选中时也保留段标题：与库页一致，且 tab 行收起后仍能看出当前分类。
+    val showHeaders = true
     val sections = when {
         entryOnly -> allSections.mapNotNull { section ->
             section.copy(actions = section.actions.filter { ActionCenterCatalog.isEntryOnly(it.type) })

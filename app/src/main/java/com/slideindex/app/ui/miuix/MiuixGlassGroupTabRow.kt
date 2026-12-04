@@ -29,6 +29,7 @@ fun MiuixGlassGroupTabRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp),
+        // 左右边距只由上面的 12dp 负责；miuix 的可滚动行已自带阴影出血处理，不再额外留 4dp。
+        contentPadding = PaddingValues(0.dp),
     )
 }
