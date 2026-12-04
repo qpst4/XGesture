@@ -6,9 +6,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import com.slideindex.app.R
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.All
+import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
@@ -27,19 +30,20 @@ fun miuixNavIcon(
     destination: MainBottomNavDestination,
     selected: Boolean = false,
 ): ImageVector = when (destination) {
-    MainBottomNavDestination.Home -> miuixSymbolVector(MiuixIcons.Symbol.Desktop, selected)
+    MainBottomNavDestination.Home ->
+        miuixSymbolVector(if (selected) MiuixIcons.Symbol.HomeScreen else MiuixIcons.Symbol.Desktop)
     MainBottomNavDestination.Shake -> ImageVector.vectorResource(
         if (selected) R.drawable.ic_nav_shake else R.drawable.ic_nav_shake_outlined,
     )
-    MainBottomNavDestination.Library -> miuixSymbolVector(MiuixIcons.Symbol.BookCourseSchedule, selected)
-    MainBottomNavDestination.Extension -> miuixSymbolVector(MiuixIcons.Symbol.GridView, selected)
+    MainBottomNavDestination.Library ->
+        miuixSymbolVector(if (selected) MiuixIcons.Symbol.Book else MiuixIcons.Symbol.BookCourseSchedule)
+    MainBottomNavDestination.Extension ->
+        miuixSymbolVector(if (selected) MiuixIcons.Symbol.All else MiuixIcons.Symbol.GridView)
 }
 
 @Composable
-private fun miuixSymbolVector(symbol: VariableSymbol, selected: Boolean): ImageVector =
-    remember(symbol, selected) {
-        symbol.toImageVector(weight = if (selected) SelectedWeight else UnselectedWeight)
-    }
+private fun miuixSymbolVector(symbol: VariableSymbol): ImageVector =
+    remember(symbol) { symbol.toImageVector(weight = NavIconWeight) }
 
-private const val SelectedWeight = 450f
-private const val UnselectedWeight = 350f
+/** 与改造前 Material Symbols 生成时用的字重保持一致。 */
+private const val NavIconWeight = 350f
