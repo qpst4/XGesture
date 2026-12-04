@@ -288,6 +288,67 @@ def check_module(res_dir: Path, repo_root: Path):
                 )
 
 
+def default_language(res_dir: Path) -> str:
+    """`zh` for the legacy modules that keep Chinese in `values/` and ship `values-en`."""
+    return "zh" if (res_dir / "values-en").is_dir() else "en"
+
+
+def supported_locales(repo_root: Path) -> list[str]:
+    """The locales declared by app/src/main/res/xml/locales_config.xml."""
+    config = repo_root / "app/src/main/res/xml/locales_config.xml"
+    try:
+        root = ET.fromstring(config.read_text(encoding="utf-8"))
+    except (OSError, ET.ParseError, UnicodeDecodeError):
+        return ["ar", "en", "es", "ja", "ru", "zh"]
+    names = [
+        element.get("{http://schemas.android.com/apk/res/android}name") or element.get("name")
+        for element in root
+    ]
+    names = sorted({name for name in names if name})
+    return names or ["ar", "en", "es", "ja", "ru", "zh"]
+
+
+def check_coverage(res_dirs: list[Path], repo_root: Path) -> list[str]:
+    """Every default key must exist in every supported locale, in *some* module.
+
+    `check_module()` only validates modules that already have locale directories, so a module
+    with none (`feature/overlay-panels`) passed silently while all its strings stayed
+    English-only. Android merges library resources into the app, so a translation in any
+    module's `values-<locale>/` satisfies the key at runtime; that is what this pass models.
+    Modules that keep Chinese in `values/` provide English via `values-en`, so their own zh
+    requirement is satisfied by the default and skipped.
+
+    Note: no key currently spans a Chinese-default and an English-default module. If one ever
+    does, the merge winner (app > library) decides the default language; teach this function
+    about that instead of assuming per-module.
+    """
+    locales = supported_locales(repo_root)
+    translations: dict[str, set[str]] = {locale: set() for locale in locales}
+    for res_dir in res_dirs:
+        for locale in locales:
+            for path in (res_dir / f"values-{locale}").glob("*.xml"):
+                entries, _problems = parse_values(path)
+                translations[locale].update(entries)
+
+    problems: list[str] = []
+    for res_dir in res_dirs:
+        default_lang = default_language(res_dir)
+        module = module_label(res_dir, repo_root)
+        for path in sorted((res_dir / "values").glob("*.xml")):
+            entries, _problems = parse_values(path)
+            required = sorted(name for name, translatable in entries.items() if translatable)
+            for locale in locales:
+                if locale == default_lang:
+                    continue
+                missing = [name for name in required if name not in translations[locale]]
+                for name in missing:
+                    problems.append(
+                        f"{module}: {name} has no '{locale}' translation "
+                        f"(default is '{default_lang}')"
+                    )
+    return problems
+
+
 def mojibake_census(res_dirs: list[Path], repo_root: Path) -> int:
     """Print, per values directory, how many non-ASCII strings the heuristic flags.
 
@@ -372,6 +433,8 @@ def main() -> int:
             print(f"[{status}] {module}{detail}")
         errors.extend(module_errors)
         warnings.extend(module_warnings)
+
+    errors.extend(check_coverage(res_dirs, repo_root))
 
     if args.quiet:
         for message in errors:

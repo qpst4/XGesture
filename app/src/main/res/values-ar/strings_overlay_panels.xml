@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clipboard_float_delete_selected">حذف</string>
+    <string name="clipboard_float_multi_select">تحديد متعدد</string>
+    <string name="clipboard_float_select_all">تحديد الكل</string>
+    <string name="clipboard_float_selected_count">تم تحديد %1$d</string>
+    <string name="clipboard_float_selection_done">تم</string>
+    <string name="pick_word_granularity_word">كلمات</string>
+    <string name="pick_word_granularity_character">أحرف</string>
+    <string name="smart_screenshot_shape_freeform">شكل حر</string>
+    <string name="smart_screenshot_freeform_hint">ارسم شكلًا مغلقًا بإصبع واحد</string>
+    <string name="drag_drop_flow_need_media_permission">يلزم الوصول إلى مكتبة الصور لقراءة الصورة التي تم سحبها. امنح الإذن وستُعاد المحاولة تلقائيًا.</string>
+    <string name="drag_drop_flow_action_convert_to_image">تحويل إلى صورة</string>
+</resources>

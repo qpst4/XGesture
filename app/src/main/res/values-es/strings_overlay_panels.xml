@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clipboard_float_delete_selected">Eliminar</string>
+    <string name="clipboard_float_multi_select">Seleccionar varios</string>
+    <string name="clipboard_float_select_all">Seleccionar todo</string>
+    <string name="clipboard_float_selected_count">%1$d seleccionados</string>
+    <string name="clipboard_float_selection_done">Listo</string>
+    <string name="pick_word_granularity_word">Palabras</string>
+    <string name="pick_word_granularity_character">Caracteres</string>
+    <string name="smart_screenshot_shape_freeform">Forma libre</string>
+    <string name="smart_screenshot_freeform_hint">Dibuja una forma cerrada con un dedo</string>
+    <string name="drag_drop_flow_need_media_permission">Se necesita acceso a la fototeca para leer la imagen arrastrada. Concédelo y la acción se reintentará automáticamente.</string>
+    <string name="drag_drop_flow_action_convert_to_image">Convertir en imagen</string>
+</resources>

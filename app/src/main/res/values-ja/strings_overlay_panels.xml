@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clipboard_float_delete_selected">削除</string>
+    <string name="clipboard_float_multi_select">複数選択</string>
+    <string name="clipboard_float_select_all">すべて選択</string>
+    <string name="clipboard_float_selected_count">%1$d 件選択中</string>
+    <string name="clipboard_float_selection_done">完了</string>
+    <string name="pick_word_granularity_word">単語</string>
+    <string name="pick_word_granularity_character">文字</string>
+    <string name="smart_screenshot_shape_freeform">フリーフォーム</string>
+    <string name="smart_screenshot_freeform_hint">一指で閉じた形を描いてください</string>
+    <string name="drag_drop_flow_need_media_permission">ドロップした画像を読み取るには写真ライブラリへのアクセスが必要です。許可すると自動的に再試行します。</string>
+    <string name="drag_drop_flow_action_convert_to_image">画像に変換</string>
+</resources>

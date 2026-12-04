@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clipboard_float_delete_selected">Удалить</string>
+    <string name="clipboard_float_multi_select">Выбрать несколько</string>
+    <string name="clipboard_float_select_all">Выбрать все</string>
+    <string name="clipboard_float_selected_count">Выбрано: %1$d</string>
+    <string name="clipboard_float_selection_done">Готово</string>
+    <string name="pick_word_granularity_word">Слова</string>
+    <string name="pick_word_granularity_character">Символы</string>
+    <string name="smart_screenshot_shape_freeform">Свободная форма</string>
+    <string name="smart_screenshot_freeform_hint">Нарисуйте замкнутую фигуру одним пальцем</string>
+    <string name="drag_drop_flow_need_media_permission">Для чтения перетащенного изображения нужен доступ к галерее. Предоставьте его, и действие повторится автоматически.</string>
+    <string name="drag_drop_flow_action_convert_to_image">Преобразовать в изображение</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- overlay-panels 的默认文案在 feature 模块；这里补齐 app 侧覆盖，让 6 个 locale 都有译文。
+         app 资源会覆盖同名 library 资源，feature 里的默认值只在 app 未覆盖的 key 上生效。 -->
+    <string name="clipboard_float_delete_selected">Delete</string>
+    <string name="clipboard_float_multi_select">Select multiple</string>
+    <string name="clipboard_float_select_all">Select all</string>
+    <string name="clipboard_float_selected_count">%1$d selected</string>
+    <string name="clipboard_float_selection_done">Done</string>
+    <string name="pick_word_granularity_word">Words</string>
+    <string name="pick_word_granularity_character">Characters</string>
+    <string name="smart_screenshot_shape_freeform">Freeform</string>
+    <string name="smart_screenshot_freeform_hint">Draw a closed shape with one finger</string>
+    <string name="drag_drop_flow_need_media_permission">Photo library access is needed to read the dropped image. Grant it and the action will retry automatically.</string>
+    <string name="drag_drop_flow_action_convert_to_image">Convert to image</string>
+</resources>

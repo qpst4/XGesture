@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clipboard_float_delete_selected">删除</string>
+    <string name="clipboard_float_multi_select">多选</string>
+    <string name="clipboard_float_select_all">全选</string>
+    <string name="clipboard_float_selected_count">已选 %1$d 条</string>
+    <string name="clipboard_float_selection_done">完成</string>
+    <string name="pick_word_granularity_word">分词</string>
+    <string name="pick_word_granularity_character">按字</string>
+    <string name="smart_screenshot_shape_freeform">自由形状</string>
+    <string name="smart_screenshot_freeform_hint">单指画一个闭合形状</string>
+    <string name="drag_drop_flow_need_media_permission">需要「相册访问」权限才能读取拖入的图片，授权后会自动重试</string>
+    <string name="drag_drop_flow_action_convert_to_image">转为图片</string>
+</resources>
