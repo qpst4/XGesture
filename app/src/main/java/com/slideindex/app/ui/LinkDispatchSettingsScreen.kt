@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.slideindex.app.ui.miuix.MiuixSettingsTipCard
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.link.BrowserAppOption
@@ -256,13 +257,9 @@ fun LinkDispatchSettingsScreen(
     ) {
         // 页面简述
         item(key = "link_dispatch_desc_tip") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                MiuixText(
-                    text = "全功能链接分发中枢：支持规则精准重定向、短链深度追踪、指针与屏幕雷达感知，并具备系统默认浏览器与备选兜底能力。",
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
+            MiuixSettingsTipCard(
+                text = "全功能链接分发中枢：支持规则精准重定向、短链深度追踪、指针与屏幕雷达感知，并具备系统默认浏览器与备选兜底能力。",
+            )
         }
 
         // ==========================================
@@ -273,7 +270,6 @@ fun LinkDispatchSettingsScreen(
                 isFirst = true,
                 isLast = true,
                 outerHorizontalPadding = 12.dp,
-                modifier = Modifier.padding(bottom = 8.dp),
             ) {
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
