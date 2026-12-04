@@ -43,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +73,8 @@ import com.slideindex.app.overlay.CloneAppsIndex
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
@@ -467,6 +470,25 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
     filterShortcutCatalog(loadedCatalog.catalog, searchQuery)
   }
   val filteredActions = rememberQuickLauncherFilteredActions(searchQuery)
+  val actionGroups = remember(filteredActions) {
+    com.slideindex.app.ui.picker.GestureActionCatalog.groupIntoSections(filteredActions)
+      .map { it.category }
+  }
+  val hasEntryOnly = remember(filteredActions) {
+    filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.isEntryOnly(it.type) }
+  }
+  var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+  val groupKeys = remember(actionGroups, hasEntryOnly) {
+    buildList {
+      actionGroups.forEach { add(it.name) }
+      if (hasEntryOnly) add("ENTRY_ONLY")
+    }
+  }
+  val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
+  val showGroupTabs = selectedTab == 3 && searchQuery.isBlank() && groupKeys.size > 1
+  val groupLabels = actionGroups.map { stringResource(it.titleRes) } +
+    if (hasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+
   val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
 
   val handleBack: () -> Unit = {
@@ -500,7 +522,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       )
     },
     bottomContent = {
-      MiuixScaffoldSearchTabBottomContent(
+      Column {
+        MiuixScaffoldSearchTabBottomContent(
         searchExpanded = searchExpanded,
         searchQuery = searchQuery,
         onSearchQueryChange = { searchQuery = it },
@@ -519,6 +542,16 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
           )
         },
       )
+      if (showGroupTabs) {
+        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
+          MiuixGlassGroupTabRow(
+            labels = groupLabels,
+            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+            onSelect = { index -> selectedGroupKey = groupKeys[index] },
+          )
+        }
+      }
+      }
     },
   ) {
     when {
@@ -724,6 +757,12 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       selectedTab == 3 -> {
         quickLauncherAddPickerActionItems(
           filtered = filteredActions,
+          selectedCategory = if (showGroupTabs) {
+            actionGroups.firstOrNull { it.name == resolvedGroupKey }
+          } else {
+            null
+          },
+          entryOnly = showGroupTabs && resolvedGroupKey == "ENTRY_ONLY",
           configuredActionKeys = addedActionKeys,
           onToggleItem = { item, added ->
             val action = QuickLauncherItemCodec.parseActionPayload(item.payload)

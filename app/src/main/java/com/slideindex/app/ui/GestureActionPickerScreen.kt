@@ -100,6 +100,7 @@ import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
@@ -459,7 +460,7 @@ fun GestureActionPickerScreen(
                     )
                     if (showGroupTabs) {
                         MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
-                            ActionGroupTabRow(
+                            MiuixGlassGroupTabRow(
                                 labels = groupLabels,
                                 selectedIndex = groupKeys.indexOf(resolvedGroupKey),
                                 onSelect = { index -> selectedGroupKey = groupKeys[index] },
@@ -746,28 +747,5 @@ private fun XiaomiMiniWindowConfigDialog(
                 )
             }
         },
-    )
-}
-
-
-
-/** 动作页分类 tab 行：可滚动玻璃样式，只在整页选择器里用。 */
-@Composable
-private fun ActionGroupTabRow(
-    labels: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val backdrop = LocalMiuixScreenBackdrop.current
-    if (backdrop == null) return
-    GlassScrollableTabRow(
-        tabs = labels,
-        selectedIndex = selectedIndex,
-        onSelect = onSelect,
-        backdrop = backdrop,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp),
     )
 }
