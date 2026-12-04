@@ -89,6 +89,93 @@ data class BuiltInActionEntry(
             special == ActionSpecialMark.SHAKE
 }
 
+
+/** 导航 tab 的分区。 */
+private val NavigationGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
+    R.string.action_group_nav_window to setOf(
+        GestureActionType.BACK, GestureActionType.HOME, GestureActionType.RECENTS,
+        GestureActionType.FLOAT_NAV, GestureActionType.PREVIOUS_APP,
+        GestureActionType.FREE_WINDOW_CURRENT_APP, GestureActionType.XIAOMI_MINI_WINDOW,
+        GestureActionType.CLOSE_CURRENT_APP, GestureActionType.FORCE_STOP_CURRENT_APP,
+        GestureActionType.CURRENT_APP_INFO,
+    ),
+    R.string.action_group_nav_system to setOf(
+        GestureActionType.LOCK_SCREEN, GestureActionType.LOCK_SCREEN_AND_SILENCE_RING,
+        GestureActionType.LOCK_SCREEN_AND_MUTE_ALL, GestureActionType.POWER_MENU,
+        GestureActionType.OPEN_NOTIFICATIONS, GestureActionType.OPEN_QUICK_SETTINGS,
+        GestureActionType.READ_LATEST_MESSAGE, GestureActionType.READ_LATEST_MESSAGE_SMALL_WINDOW,
+        GestureActionType.CLEAR_NOTIFICATIONS, GestureActionType.KEEP_SCREEN_ON,
+        GestureActionType.SCREEN_OFF_KEEP_AWAKE, GestureActionType.TOUCH_BLOCK,
+    ),
+    R.string.action_group_nav_scroll to setOf(
+        GestureActionType.SCROLL_TO_TOP, GestureActionType.SCROLL_TO_BOTTOM,
+        GestureActionType.PAGE_SCROLL,
+    ),
+)
+
+/** 开关 tab 的分区。 */
+private val ControlsGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
+    R.string.action_group_ctrl_network to setOf(
+        GestureActionType.TOGGLE_WIFI, GestureActionType.TOGGLE_MOBILE_DATA,
+        GestureActionType.TOGGLE_AIRPLANE, GestureActionType.TOGGLE_BLUETOOTH,
+        GestureActionType.TOGGLE_HOTSPOT, GestureActionType.TOGGLE_LOCATION,
+        GestureActionType.TOGGLE_NFC, GestureActionType.TOGGLE_SYNC,
+        GestureActionType.OPEN_INTERNET_PANEL,
+    ),
+    R.string.action_group_ctrl_display to setOf(
+        GestureActionType.ADJUST_BRIGHTNESS, GestureActionType.TOGGLE_AUTO_BRIGHTNESS,
+        GestureActionType.TOGGLE_DARK_MODE, GestureActionType.TOGGLE_AUTO_ROTATE,
+        GestureActionType.FORCE_PORTRAIT, GestureActionType.FORCE_LANDSCAPE,
+        GestureActionType.FLASHLIGHT,
+    ),
+    R.string.action_group_ctrl_volume to setOf(
+        GestureActionType.ADJUST_VOLUME, GestureActionType.VOLUME_UP, GestureActionType.VOLUME_DOWN,
+        GestureActionType.OPEN_VOLUME_SLIDER, GestureActionType.OPEN_VOLUME_PANEL,
+        GestureActionType.TOGGLE_MUTE, GestureActionType.RINGER_RING,
+        GestureActionType.RINGER_VIBRATE, GestureActionType.RINGER_SILENT,
+        GestureActionType.MICROPHONE_MENU, GestureActionType.MEDIA_PLAY_PAUSE,
+        GestureActionType.MEDIA_PREVIOUS, GestureActionType.MEDIA_NEXT,
+    ),
+    R.string.action_group_ctrl_input to setOf(
+        GestureActionType.SWITCH_INPUT_METHOD, GestureActionType.CYCLE_INPUT_METHOD,
+        GestureActionType.TOGGLE_FLOAT_BALL, GestureActionType.MOVE_FLOAT_BALL,
+        GestureActionType.TOGGLE_SHAKE_GESTURE,
+    ),
+)
+
+/** 截屏 tab 的分区。 */
+private val CaptureGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
+    R.string.action_group_cap_capture to setOf(
+        GestureActionType.SCREENSHOT, GestureActionType.REGIONAL_SCREENSHOT_PICK,
+        GestureActionType.FULLSCREEN_SCREENSHOT_PICK, GestureActionType.SMART_SCREENSHOT,
+        GestureActionType.SCREEN_DRAW, GestureActionType.SCREEN_RECORD,
+        GestureActionType.PIN_TO_SCREEN, GestureActionType.LONG_SCREENSHOT,
+    ),
+    R.string.action_group_cap_ocr to setOf(
+        GestureActionType.SCREEN_SEARCH, GestureActionType.SCREEN_TRANSLATE,
+        GestureActionType.UNIVERSAL_COPY, GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
+        GestureActionType.MAGNIFIER, GestureActionType.GALLERY_IMAGE_EDIT,
+    ),
+    R.string.action_group_cap_assistant to setOf(
+        GestureActionType.VOICE_SEARCH, GestureActionType.VOICE_ASSISTANT,
+        GestureActionType.LAUNCH_ASSISTANT,
+    ),
+)
+
+/** 高级工具 tab 的分区。 */
+private val AdvancedGroups: List<Pair<Int, Set<GestureActionType>>> = listOf(
+    R.string.action_group_adv_exec to setOf(
+        GestureActionType.EXECUTE_SHELL_COMMAND, GestureActionType.SIMULATE_KEY_EVENT,
+        GestureActionType.COMPOSITE, GestureActionType.RUN_MACRO,
+        GestureActionType.REMIND, GestureActionType.SNOOZE_OVERLAYS,
+    ),
+    R.string.action_group_adv_system to setOf(
+        GestureActionType.FLOATING_POINTER, GestureActionType.SCREEN_CONTROL,
+        GestureActionType.FREEZER_PANEL, GestureActionType.REFREEZE,
+        GestureActionType.MOVE_SCREEN,
+    ),
+)
+
 object ActionCenterCatalog {
 
     /** 明确不进动作中心的类型：无操作、需要目标选择器的启动动作、提醒的旧变体。 */
@@ -154,6 +241,44 @@ object ActionCenterCatalog {
         entries.associateBy { it.type }
 
     fun entryOf(type: GestureActionType): BuiltInActionEntry? = byType[type]
+
+
+    /**
+     * 某个 tab 内的分区：标题资源 + 条目。0 表示不加标题（单段）。
+     * 面板 tab 分「启动与面板 / 其它面板」；命中不到分区的条目落到「其它」。
+     */
+    fun subGroups(
+        tab: ActionCenterTab,
+        entries: List<BuiltInActionEntry>,
+    ): List<Pair<Int, List<BuiltInActionEntry>>> {
+        if (entries.isEmpty()) return emptyList()
+        if (tab == ActionCenterTab.ENTRY_ONLY) return listOf(0 to entries)
+        if (tab == ActionCenterTab.PANEL) {
+            val launch = entries.filter { it.type in LaunchPanelTypes }
+            val rest = entries.filterNot { it.type in LaunchPanelTypes }
+            return buildList {
+                if (launch.isNotEmpty()) add(R.string.action_center_panel_launch to launch)
+                if (rest.isNotEmpty()) add(R.string.action_center_panel_other to rest)
+            }
+        }
+        val groups = when (tab) {
+            ActionCenterTab.NAVIGATION -> NavigationGroups
+            ActionCenterTab.CONTROLS -> ControlsGroups
+            ActionCenterTab.INTELLIGENCE -> CaptureGroups
+            ActionCenterTab.ADVANCED -> AdvancedGroups
+            else -> emptyList()
+        }
+        if (groups.isEmpty()) return listOf(0 to entries)
+        val claimed = groups.flatMap { it.second }.toSet()
+        return buildList {
+            groups.forEach { (titleRes, types) ->
+                val items = entries.filter { it.type in types }
+                if (items.isNotEmpty()) add(titleRes to items)
+            }
+            val rest = entries.filterNot { it.type in claimed }
+            if (rest.isNotEmpty()) add(R.string.action_group_other to rest)
+        }
+    }
 
     private fun buildEntry(type: GestureActionType): BuiltInActionEntry {
         val sample = GestureAction.from(type, "")
