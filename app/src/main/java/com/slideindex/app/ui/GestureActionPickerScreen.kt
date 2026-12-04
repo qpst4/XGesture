@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +51,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.width
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import com.slideindex.app.ui.ActionCenterCatalog
 import com.slideindex.app.ui.composite.CompositeActionPickDialog
 import com.slideindex.app.ui.composite.CompositeActionPreset
 import com.slideindex.app.ui.composite.OpenLinkActionDialog
@@ -91,9 +94,12 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.ShakeMenuPickDialog
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredActions
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredApps
+import com.slideindex.app.ui.picker.GestureActionCatalog
 import com.slideindex.app.ui.picker.AppPickerTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
@@ -109,6 +115,9 @@ import kotlinx.coroutines.launch
 
 /** 定位到位后目标行"亮"一下的时长（毫秒）。 */
 private const val HighlightPulseOnMs = 130
+
+/** 「仅特定入口」这一格的 key。 */
+private const val ENTRY_ONLY_KEY = "ENTRY_ONLY"
 
 /** 两次闪烁之间的间隔时长（毫秒）。 */
 private const val HighlightPulseOffMs = 110
@@ -233,6 +242,37 @@ fun GestureActionPickerScreen(
         }
     }
 
+    // —— 动作页的分类 tab（仅整页选择器；浮层入口不走这里） ——
+    val actionGroups = remember(filteredActions) {
+        GestureActionCatalog.groupIntoSections(filteredActions).map { it.category }
+    }
+    val hasEntryOnly = remember(filteredActions) {
+        filteredActions.any { ActionCenterCatalog.isEntryOnly(it.type) }
+    }
+    var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+    val groupKeys = remember(actionGroups, hasEntryOnly) {
+        buildList {
+            actionGroups.forEach { add(it.name) }
+            if (hasEntryOnly) add(ENTRY_ONLY_KEY)
+        }
+    }
+    val defaultGroupKey = remember(current) {
+        if (ActionCenterCatalog.isEntryOnly(current.type)) {
+            ENTRY_ONLY_KEY
+        } else {
+            GestureActionCatalog.categoryOf(current).name
+        }
+    }
+    val resolvedGroupKey = selectedGroupKey
+        .takeIf { it.isNotEmpty() && it in groupKeys }
+        ?: defaultGroupKey.takeIf { it in groupKeys }
+        ?: groupKeys.firstOrNull()
+    val showGroupTabs = ActionPickerTab.entries[selectedTab] == ActionPickerTab.ACTIONS &&
+        searchQuery.isBlank() &&
+        groupKeys.size > 1
+    val groupLabels = actionGroups.map { stringResource(it.titleRes) } +
+        if (hasEntryOnly) listOf(stringResource(R.string.action_center_section_special)) else emptyList()
+
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val gridColumns = remember(configuration.screenWidthDp) {
         calculateActionGridColumns(configuration.screenWidthDp.dp)
@@ -243,7 +283,7 @@ fun GestureActionPickerScreen(
     // ⚠️ 本页没有 pageHint / subtitle，`MiuixListScaffold` 不会往列表前面插任何行
     // （见 `settingsPageHeaderItems`），所以下标可以直接用；将来若给本页加了 pageHint，
     // 这里的下标要跟着加上那几行。
-    val pickerTargetItemIndex = remember(
+    val rawTargetItemIndex = remember(
         current,
         filteredActions,
         filteredApps,
@@ -289,12 +329,12 @@ fun GestureActionPickerScreen(
     }
     // 定位到位后让目标那一行的卡片闪几下，帮眼睛找到它（只闪 3 下，不循环）。
     val pickerHighlightPulse = remember { Animatable(0f) }
-    LaunchedEffect(pickerTargetItemIndex, revealCurrent) {
+    LaunchedEffect(rawTargetItemIndex, revealCurrent) {
         if (!revealCurrent) {
             pickerRevealApplied = true
             return@LaunchedEffect
         }
-        val target = pickerTargetItemIndex ?: return@LaunchedEffect
+        val target = rawTargetItemIndex ?: return@LaunchedEffect
         if (pickerRevealApplied || pickerUserScrolled) return@LaunchedEffect
         pickerRevealApplied = true
         // 同步就绪的 tab 首帧已经在这个位置了，再滚一次是幂等的（不会抖）。
@@ -398,24 +438,35 @@ fun GestureActionPickerScreen(
                 )
             },
             bottomContent = {
-                MiuixScaffoldSearchTabBottomContent(
-                    searchExpanded = searchExpanded,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    focusRequester = searchFocusRequester,
-                    hintResId = searchHintResId,
-                    tabContent = {
-                        AppPickerTabRow(
-                            tabs = listOf(
-                                stringResource(R.string.action_picker_tab_actions),
-                                stringResource(R.string.action_picker_tab_apps),
-                                stringResource(R.string.action_picker_tab_shortcuts)
-                            ),
-                            selectedTabIndex = selectedTab,
-                            onTabSelected = { selectedTab = it }
-                        )
+                Column {
+                    MiuixScaffoldSearchTabBottomContent(
+                        searchExpanded = searchExpanded,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        focusRequester = searchFocusRequester,
+                        hintResId = searchHintResId,
+                        tabContent = {
+                            AppPickerTabRow(
+                                tabs = listOf(
+                                    stringResource(R.string.action_picker_tab_actions),
+                                    stringResource(R.string.action_picker_tab_apps),
+                                    stringResource(R.string.action_picker_tab_shortcuts)
+                                ),
+                                selectedTabIndex = selectedTab,
+                                onTabSelected = { selectedTab = it }
+                            )
+                        }
+                    )
+                    if (showGroupTabs) {
+                        MiuixTabRowBottomContent(horizontalPadding = 0.dp) {
+                            ActionGroupTabRow(
+                                labels = groupLabels,
+                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                            )
+                        }
                     }
-                )
+                }
             }
         ) {
             when (ActionPickerTab.entries[selectedTab]) {
@@ -423,6 +474,12 @@ fun GestureActionPickerScreen(
                     actionPickerActionItems(
                         filtered = filteredActions,
                         current = current,
+                        selectedCategory = if (showGroupTabs) {
+                            actionGroups.firstOrNull { it.name == resolvedGroupKey }
+                        } else {
+                            null
+                        },
+                        entryOnly = showGroupTabs && resolvedGroupKey == ENTRY_ONLY_KEY,
                         onSelect = { picked ->
                             if (picked is GestureAction.Composite) {
                                 compositePickVisible = true
@@ -693,3 +750,24 @@ private fun XiaomiMiniWindowConfigDialog(
 }
 
 
+
+/** 动作页分类 tab 行：可滚动玻璃样式，只在整页选择器里用。 */
+@Composable
+private fun ActionGroupTabRow(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val backdrop = LocalMiuixScreenBackdrop.current
+    if (backdrop == null) return
+    GlassScrollableTabRow(
+        tabs = labels,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp),
+    )
+}
