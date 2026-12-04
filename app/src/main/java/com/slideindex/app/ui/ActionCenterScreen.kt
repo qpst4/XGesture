@@ -109,20 +109,33 @@ fun ActionCenterScreen(
             byTab.filter { entry -> gestureActionMatchesSearchQuery(context, entry.sample, q) }
         }
     }
-    // 搜索态按分类分组（带小标题）；非搜索态只有当前 tab 一张卡，不需要标题。
-    val grouped = remember(filtered, searching, selectedTab) {
+    // content 是 LazyListScope（非组合作用域），标题必须提前取好。
+    val categoryTitles = GestureActionCategory.entries.associateWith { stringResource(it.titleRes) }
+    val launchPanelTitle = stringResource(R.string.action_center_panel_launch)
+    val otherPanelTitle = stringResource(R.string.action_center_panel_other)
+    // 每段 = 可选的段标题 + 条目：面板 tab 分「启动与面板 / 其它面板」两张卡；
+    // 其它 tab 只有一张卡；搜索态按分类分组带标题。
+    val grouped: List<Pair<String?, List<BuiltInActionEntry>>> = remember(
+        filtered, searching, selectedTab, launchPanelTitle, otherPanelTitle,
+    ) {
         if (!searching) {
-            if (filtered.isEmpty()) emptyList() else listOf(null as GestureActionCategory? to filtered)
+            when (selectedTab) {
+                ActionCenterTab.PANEL.ordinal -> buildList<Pair<String?, List<BuiltInActionEntry>>> {
+                    val launch = filtered.filter { it.type in LaunchPanelTypes }
+                    val rest = filtered.filterNot { it.type in LaunchPanelTypes }
+                    if (launch.isNotEmpty()) add(launchPanelTitle to launch)
+                    if (rest.isNotEmpty()) add(otherPanelTitle to rest)
+                }
+                else -> if (filtered.isEmpty()) emptyList() else listOf(null to filtered)
+            }
         } else {
             GestureActionCategory.entries.mapNotNull { category ->
                 filtered.filter { it.category == category }
                     .takeIf { it.isNotEmpty() }
-                    ?.let { category to it }
+                    ?.let { categoryTitles.getValue(category) to it }
             }
         }
     }
-    // content 是 LazyListScope（非组合作用域），标题必须提前取好。
-    val categoryTitles = GestureActionCategory.entries.associateWith { stringResource(it.titleRes) }
     val emptyText = stringResource(R.string.search_no_actions)
     val tabLabels = tabs.map { tab ->
         "${stringResource(tab.labelRes)} ${entries.count(tab::contains)}"
@@ -183,18 +196,18 @@ fun ActionCenterScreen(
         listState = listState,
         bottomContentPadding = 8.dp + bottomContentPadding,
     ) {
-        grouped.forEachIndexed { index, (category, items) ->
-            if (category != null) {
-                item(key = "action-center-section-${category.name}") {
+        grouped.forEachIndexed { index, (sectionTitle, items) ->
+            if (sectionTitle != null) {
+                item(key = "action-center-section-$index") {
                     SmallTitle(
-                        text = categoryTitles.getValue(category),
+                        text = sectionTitle,
                         modifier = Modifier.fillMaxWidth(),
                         textColor = MiuixTheme.colorScheme.primary,
                     )
                 }
             }
             actionCenterCard(
-                key = "action-center-card-${category?.name ?: index}",
+                key = "action-center-card-$index",
                 entries = items,
                 columns = gridColumns,
                 onOpen = onOpenActionDetail,

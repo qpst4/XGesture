@@ -15,6 +15,8 @@
     <string name="main_nav_shake">シェイク</string>
     <string name="main_nav_notification">メッセージ</string>
     <string name="main_nav_library">ライブラリ</string>
+    <string name="action_center_panel_launch">起動とパネル</string>
+    <string name="action_center_panel_other">その他のパネル</string>
     <string name="action_category_advanced_tools">高度なツール</string>
     <string name="library_tab_shortcuts">ショートカット</string>
     <string name="main_nav_extension">拡張機能</string>

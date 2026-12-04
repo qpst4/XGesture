@@ -25,6 +25,18 @@ enum class ActionTestKind {
     DISABLED,
 }
 
+/** 「启动与面板」白名单：有独立配置页的 8 个启动器 / 面板（与动作详情的「打开配置」一致）。 */
+internal val LaunchPanelTypes: Set<GestureActionType> = setOf(
+    GestureActionType.OPEN_INDEX,
+    GestureActionType.QUICK_LAUNCHER,
+    GestureActionType.HONEYCOMB_LAUNCHER,
+    GestureActionType.APP_RING_LAUNCHER,
+    GestureActionType.HOLOGRAPHIC_LAUNCHER,
+    GestureActionType.WIDGET_POPUP_OVERLAY,
+    GestureActionType.QUICK_WHEEL,
+    GestureActionType.SHELL_COMMAND_PANEL,
+)
+
 /**
  * 库「动作」页的分段：六个分类 + 一个「仅特定入口」。
  *
@@ -46,7 +58,12 @@ enum class ActionCenterTab(
 
     fun contains(entry: BuiltInActionEntry): Boolean = when (this) {
         ENTRY_ONLY -> entry.isEntryOnly
-        else -> entry.category == category && !entry.isEntryOnly
+        // 白名单里的启动器 / 面板只出现在面板 tab（Shell 命令面板虽然分类属指针）。
+        PANEL -> entry.type in LaunchPanelTypes ||
+            (entry.category == GestureActionCategory.Panel && !entry.isEntryOnly)
+        else -> entry.type !in LaunchPanelTypes &&
+            entry.category == category &&
+            !entry.isEntryOnly
     }
 }
 
@@ -65,9 +82,11 @@ data class BuiltInActionEntry(
     val testKind: ActionTestKind,
     @StringRes val testDisabledReasonRes: Int? = null,
 ) {
-    /** 只能在某个入口里执行的动作：指针专属、角落内圈（晃动菜单仍留在面板分类）。 */
+    /** 只能在某个入口里执行的动作：指针专属、角落内圈、晃动菜单。 */
     val isEntryOnly: Boolean
-        get() = special == ActionSpecialMark.POINTER || special == ActionSpecialMark.CORNER
+        get() = special == ActionSpecialMark.POINTER ||
+            special == ActionSpecialMark.CORNER ||
+            special == ActionSpecialMark.SHAKE
 }
 
 object ActionCenterCatalog {

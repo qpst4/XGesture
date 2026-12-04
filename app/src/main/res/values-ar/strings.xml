@@ -15,6 +15,8 @@
     <string name="main_nav_shake">الهز</string>
     <string name="main_nav_notification">الرسائل</string>
     <string name="main_nav_library">مكتبة</string>
+    <string name="action_center_panel_launch">التشغيل واللوحات</string>
+    <string name="action_center_panel_other">لوحات أخرى</string>
     <string name="action_category_advanced_tools">أدوات متقدمة</string>
     <string name="library_tab_shortcuts">اختصارات</string>
     <string name="main_nav_extension">الإضافات</string>
