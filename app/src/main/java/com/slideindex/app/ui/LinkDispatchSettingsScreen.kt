@@ -258,7 +258,7 @@ fun LinkDispatchSettingsScreen(
         // 页面简述
         item(key = "link_dispatch_desc_tip") {
             MiuixSettingsTipCard(
-                text = "全功能链接分发中枢：支持规则精准重定向、短链深度追踪、指针与屏幕雷达感知，并具备系统默认浏览器与备选兜底能力。",
+                text = stringResource(R.string.link_dispatch_desc),
             )
         }
 
