@@ -93,6 +93,8 @@ data class BuiltInActionEntry(
 /** 导航 tab 的分区。 */
 private val NavigationGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_nav_window to listOf(
+        // 「无」与「点击穿透」放第一张卡最前面，最好找。
+        GestureActionType.NONE, GestureActionType.CLICK_PASSTHROUGH,
         GestureActionType.BACK, GestureActionType.HOME, GestureActionType.RECENTS,
         GestureActionType.FLOAT_NAV, GestureActionType.PREVIOUS_APP,
         GestureActionType.FREE_WINDOW_CURRENT_APP, GestureActionType.XIAOMI_MINI_WINDOW,
@@ -106,7 +108,6 @@ private val NavigationGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         GestureActionType.READ_LATEST_MESSAGE, GestureActionType.READ_LATEST_MESSAGE_SMALL_WINDOW,
         GestureActionType.CLEAR_NOTIFICATIONS, GestureActionType.KEEP_SCREEN_ON,
         GestureActionType.SCREEN_OFF_KEEP_AWAKE, GestureActionType.TOUCH_BLOCK,
-        GestureActionType.NONE, GestureActionType.CLICK_PASSTHROUGH,
     ),
     R.string.action_group_nav_scroll to listOf(
         GestureActionType.SCROLL_TO_TOP, GestureActionType.SCROLL_TO_BOTTOM,

@@ -474,6 +474,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
     com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
       filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
     }
+        .sortedBy { if (it == com.slideindex.app.ui.ActionCenterTab.ENTRY_ONLY) 0 else 1 }
   }
   var selectedGroupKey by rememberSaveable { mutableStateOf("") }
   val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }

@@ -246,6 +246,7 @@ fun GestureActionPickerScreen(
         ActionCenterTab.entries.filter { tab ->
             filteredActions.any { ActionCenterCatalog.tabFor(it.type) == tab }
         }
+        .sortedBy { if (it == ActionCenterTab.ENTRY_ONLY) 0 else 1 }
     }
     var selectedGroupKey by rememberSaveable { mutableStateOf("") }
     val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }

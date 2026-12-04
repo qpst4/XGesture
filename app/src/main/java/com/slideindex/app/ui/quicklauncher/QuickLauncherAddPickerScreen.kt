@@ -165,6 +165,7 @@ fun QuickLauncherAddPickerScreen(
         com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
             filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
         }
+        .sortedBy { if (it == com.slideindex.app.ui.ActionCenterTab.ENTRY_ONLY) 0 else 1 }
     }
     var selectedGroupKey by rememberSaveable { mutableStateOf("") }
     val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
@@ -430,6 +431,7 @@ fun QuickLauncherCreateFolderScreen(
         com.slideindex.app.ui.ActionCenterTab.entries.filter { tab ->
             filteredActions.any { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }
         }
+        .sortedBy { if (it == com.slideindex.app.ui.ActionCenterTab.ENTRY_ONLY) 0 else 1 }
     }
     var folderSelectedGroupKey by rememberSaveable { mutableStateOf("") }
     val folderGroupKeys = remember(folderGroupTabs) { folderGroupTabs.map { it.name } }
