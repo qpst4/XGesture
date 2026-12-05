@@ -8,6 +8,56 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.90.0] - 2026-12-05
+
+### Added
+- New "Library" page: the bottom-bar "Messages" slot becomes "Library", with segmented tabs for actions, shortcuts and in-app links; returning from a sub-page keeps the segment, and message reminders, notification filter and verification codes move into Extensions
+- Library actions are grouped by panels & launch, navigation & system, toggles & adjustments, capture & recognition, advanced tools and entry-only; each category is split into functional groups, search covers all categories, and empty categories are hidden
+- The action picker, the add pages of the quick launcher and widget panel, and the quick launcher folder add page share the same categories, with entry-only actions listed first
+- New screen-off transition animation: fade from the edges, top to bottom, closing from both ends, blinds, shrinking circle and power-button collapse, with a 1–3 second duration and a preview
+- New "Page transition" setting: Miuix slide or AOSP card, the latter with fade-in and scaling on gesture back
+- "Previous app" gains task-level switching: returns to the existing task instead of relaunching, falls through to the next task when one was swiped away, and can be set to auto, task-level or relaunch
+- Sliding to adjust volume can hide the on-screen panel while still adjusting volume
+- While dragging in the flow bar, a second-finger tap switches between extracting text and converting to an image
+- Text targets in the flow bar can be reordered by long-press dragging
+- Pinned apps in the search panel become a grid that can be reordered by long-press dragging and removed one by one
+- Remind actions accept custom preset durations and can hand off to the system timer
+- New widget panel list page: pick a panel to edit, create panels and reorder them by dragging
+- The widget panel editor gains follow-global-material, panel blur and dim
+- The corner wheel gains appearance settings: follow global material, blur only inside the wheel, blur strength and dim
+- Screenshots gain a "remove status bar" option and are saved to the Screenshots album folder
+- Sharing an image from the flow bar can open a floating window by dwelling on the floating-window target
+
+### Changed
+- Collapsible settings rows expand by tapping the whole row, with no seam inside the card
+- Card spacing is unified across the app; section titles no longer stack with cards, and the first card no longer sticks to the title
+- Bottom bar icons are refreshed, and the classic bar uses a filled icon for the selected tab
+- "Background keep-alive" moves below "Privilege channel"
+- The top bar's progressive blur now stops at the bar by default
+- The link dispatch settings page uses a tip card for its top description
+- All icons become variable-weight symbols for more consistent weight
+- The widget picker's tab row becomes a horizontally scrollable capsule
+- Cloned apps' floating windows follow the same launch chain as the main instance, calling directly on root and falling back on failure
+- Text targets in the flow bar show the matching search engine icon, and image targets prefer the current app's icon
+- The widget panel add page title becomes "Add to panel"
+
+### Fixed
+- Fixed widget panel content disappearing beyond the third column when the column count shrinks (for example 5 to 2); items now reflow to lower rows instead of overlapping
+- Fixed the corner wheel not showing app-level custom icons
+- Fixed auto-filled corner wheels stuttering and failing to launch on release
+- Fixed long-pressing for more than 2 seconds losing the release and freezing the quick wheel across the screen
+- Fixed quick launcher panel order reverting after leaving the list
+- Fixed the global long-press drag switch not taking effect immediately and dragging failing after unlocking
+- Fixed native physical-key grabbing crashing the helper process repeatedly
+- Fixed the clipboard floating window crashing when submitting a background task after being hidden
+- Fixed the global copy toolbar turning black in dark mode
+- Fixed text/image conversion not working when dragging from clipboard, quick notes, screen drawing and text picking
+- Fixed the widget panel add page not recording the page id and always opening the first page with multiple panels
+- Fixed screenshots including floating panels
+- Fixed uninstalled apps leaving entries in the search panel's pinned apps
+- Fixed the top-bar back button doing nothing on message pages opened directly from Extensions
+- Filled in missing English, Japanese, Arabic, Spanish and Russian strings
+
 ## [1.88.0] - 2026-12-02
 
 ### Added
