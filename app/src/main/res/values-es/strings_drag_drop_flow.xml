@@ -97,4 +97,9 @@
     <string name="drag_drop_flow_global_press_whitelist_summary">%1$d apps activadas</string>
     <string name="drag_drop_flow_global_press_need_shizuku">El arrastre global con mantenimiento requiere permiso de Shizuku</string>
     <string name="file_share_engine_add_target">Añadir destino para compartir</string>
+    <!-- 2026-12-05：流转栏「保存图片」与内置动作顺序补齐多语（与 values-zh 对齐） -->
+    <string name="drag_drop_flow_action_order_title">Orden de acciones integradas</string>
+    <string name="drag_drop_flow_action_save_image">Guardar imagen</string>
+    <string name="drag_drop_flow_toast_image_saved">Imagen guardada</string>
+    <string name="drag_drop_flow_toast_image_saved_temporary">Guardada; se eliminará en 5 minutos</string>
 </resources>
