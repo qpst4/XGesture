@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">振り分けとレーダーの動作</string>
+    <string name="link_dispatch_behavior_summary">ポインター: %1$s · 画面: %2$s · 停留: %3$s · 小窓: %4$s</string>
+    <string name="link_dispatch_state_on">オン</string>
+    <string name="link_dispatch_state_off">オフ</string>
+    <string name="link_dispatch_hold_always">常に保持</string>
     <string name="link_dispatch_radar_hold_title">レーダーバナーの表示時間</string>
     <string name="link_dispatch_radar_screen_title">画面内容のリンクレーダー</string>
     <string name="link_dispatch_small_window_title">フローティングウィンドウで開く</string>

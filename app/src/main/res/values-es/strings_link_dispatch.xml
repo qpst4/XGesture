@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Comportamiento de despacho y radar</string>
+    <string name="link_dispatch_behavior_summary">Puntero: %1$s · Pantalla: %2$s · Permanencia: %3$s · Ventana pequeña: %4$s</string>
+    <string name="link_dispatch_state_on">Activado</string>
+    <string name="link_dispatch_state_off">Desactivado</string>
+    <string name="link_dispatch_hold_always">Siempre</string>
     <string name="link_dispatch_radar_hold_title">Tiempo de permanencia del banner del radar</string>
     <string name="link_dispatch_radar_screen_title">Radar de enlaces del contenido de pantalla</string>
     <string name="link_dispatch_small_window_title">Abrir en ventana flotante</string>

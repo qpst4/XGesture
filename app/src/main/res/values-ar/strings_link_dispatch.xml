@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">سلوك التوزيع والرادار</string>
+    <string name="link_dispatch_behavior_summary">المؤشر: %1$s · الشاشة: %2$s · الاستمرار: %3$s · النافذة الصغيرة: %4$s</string>
+    <string name="link_dispatch_state_on">مفعّل</string>
+    <string name="link_dispatch_state_off">معطّل</string>
+    <string name="link_dispatch_hold_always">دائمًا</string>
     <string name="link_dispatch_radar_hold_title">مدة عرض لافتة الرادار</string>
     <string name="link_dispatch_radar_screen_title">رادار روابط محتوى الشاشة</string>
     <string name="link_dispatch_small_window_title">الفتح في نافذة عائمة</string>

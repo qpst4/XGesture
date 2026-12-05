@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">分发与雷达行为</string>
+    <string name="link_dispatch_behavior_summary">指针: %1$s · 屏幕: %2$s · 停留 %3$s · 小窗: %4$s</string>
+    <string name="link_dispatch_state_on">开</string>
+    <string name="link_dispatch_state_off">关</string>
+    <string name="link_dispatch_hold_always">始终保持</string>
     <string name="link_dispatch_radar_hold_title">雷达横幅停留时长</string>
     <string name="link_dispatch_radar_screen_title">屏幕内容链接雷达</string>
     <string name="link_dispatch_small_window_title">小窗打开</string>

@@ -299,10 +299,20 @@ fun LinkDispatchSettingsScreen(
             keyPrefix = "link-behavior",
             items = listOf(
                 settingsCardScopeItem("block") {
-                    val holdText = if (radarHoverHoldMs == 0) "始终保持" else "${radarHoverHoldMs}ms"
-                    val behaviorSummary = "指针: ${if (radarPointer) "开" else "关"} · " +
-                        "屏幕: ${if (radarScreenContent) "开" else "关"} · 停留 $holdText · " +
-                        "小窗: ${if (openInSmallWindow) "开" else "关"}"
+                    val stateOn = stringResource(R.string.link_dispatch_state_on)
+                    val stateOff = stringResource(R.string.link_dispatch_state_off)
+                    val holdText = if (radarHoverHoldMs == 0) {
+                        stringResource(R.string.link_dispatch_hold_always)
+                    } else {
+                        "${radarHoverHoldMs}ms"
+                    }
+                    val behaviorSummary = stringResource(
+                        R.string.link_dispatch_behavior_summary,
+                        if (radarPointer) stateOn else stateOff,
+                        if (radarScreenContent) stateOn else stateOff,
+                        holdText,
+                        if (openInSmallWindow) stateOn else stateOff,
+                    )
                     // 共享折叠卡：点击标题行展开，内容在同卡内动画展开，段间没有空隙。
                     SettingExpandableRow(
                         title = stringResource(R.string.link_dispatch_behavior_title),

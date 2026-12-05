@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Dispatch &amp; radar behavior</string>
+    <string name="link_dispatch_behavior_summary">Pointer: %1$s · Screen: %2$s · Hold: %3$s · Small window: %4$s</string>
+    <string name="link_dispatch_state_on">On</string>
+    <string name="link_dispatch_state_off">Off</string>
+    <string name="link_dispatch_hold_always">Always</string>
     <string name="link_dispatch_radar_hold_title">Radar banner dwell time</string>
     <string name="link_dispatch_radar_screen_title">Screen content link radar</string>
     <string name="link_dispatch_small_window_title">Open in floating window</string>

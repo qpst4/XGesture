@@ -51,6 +51,10 @@
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Поведение рассылки и радара</string>
+    <string name="link_dispatch_behavior_summary">Указатель: %1$s · Экран: %2$s · Удержание: %3$s · Малое окно: %4$s</string>
+    <string name="link_dispatch_state_on">Вкл.</string>
+    <string name="link_dispatch_state_off">Выкл.</string>
+    <string name="link_dispatch_hold_always">Всегда</string>
     <string name="link_dispatch_radar_hold_title">Время показа баннера радара</string>
     <string name="link_dispatch_radar_screen_title">Радар ссылок на экране</string>
     <string name="link_dispatch_small_window_title">Открывать в плавающем окне</string>
