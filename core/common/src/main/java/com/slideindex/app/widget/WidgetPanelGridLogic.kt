@@ -57,18 +57,130 @@ object WidgetPanelGridLogic {
         return updated.copy(rowCount = computeContentRowCount(updated))
     }
 
-    fun fitItemToGrid(page: WidgetPanelPage, item: WidgetPanelItem): WidgetPanelItem {
-        val spanX = item.spanX.coerceIn(1, page.columnCount)
-        val spanY = item.spanY.coerceAtLeast(1)
-        val x = item.x.coerceIn(0, (page.columnCount - spanX).coerceAtLeast(0))
-        val y = item.y.coerceAtLeast(0)
-        return item.copy(x = x, y = y, spanX = spanX, spanY = spanY)
+    /**
+     * 把整页收敛到当前列数：几何夹紧 + 溢出条目重排。
+     *
+     * 这里**绝不能**只把越界条目的 `x` 夹进新范围。列数从 5 缩到 2 时，原来第 3~5 列
+     * （x = 2、3、4）的条目会全部被夹到 x = 1，与第 2 列已有条目完全重叠；画布按
+     * x/y 绝对定位、触摸只命中最上层，用户看到的就是「第 3~5 列的内容被自动删除」，
+     * 而且这组重叠坐标随后会被写回设置，2 → 5 也回不来。
+     *
+     * 因此：
+     * 1. 先做条目自身的几何合法化（跨度不超过列数、y 不为负），**不动 x**；
+     * 2. 放得下（`x + spanX <= columnCount`）且不与他人重叠的条目原地不动；
+     * 3. 放不下的条目按阅读顺序（y → x → 原列表下标）依次塞进新网格的第一个空位，
+     *    必要时往下加行（`rowCount` 由 [computeContentRowCount] 跟着长，面板本身可滚动）；
+     * 4. 返回条目顺序与原列表一致，z 序不变。
+     *
+     * 结果幂等：对同一页反复调用不会继续移动条目，所以它既能用在读路径（展示），
+     * 也能用在写路径（落盘）。
+     */
+    fun fitPageToGrid(page: WidgetPanelPage): WidgetPanelPage {
+        val columns = page.columnCount.coerceAtLeast(1)
+        val geometryFitted = page.items.map { item ->
+            item.copy(
+                spanX = item.spanX.coerceIn(1, columns),
+                spanY = item.spanY.coerceAtLeast(1),
+                y = item.y.coerceAtLeast(0),
+            )
+        }
+        val updated = page.copy(
+            columnCount = columns,
+            items = reflowOverflowItems(geometryFitted, columns),
+        )
+        return updated.copy(rowCount = computeContentRowCount(updated))
     }
 
-    fun fitPageToGrid(page: WidgetPanelPage): WidgetPanelPage {
-        if (page.items.isEmpty()) return page.copy(rowCount = computeContentRowCount(page))
-        val updated = page.copy(items = page.items.map { fitItemToGrid(page, it) })
-        return updated.copy(rowCount = computeContentRowCount(updated))
+    /**
+     * 把越界 / 重叠的条目搬到空位，返回保持原列表顺序的新列表。
+     *
+     * 没有任何条目需要修时直接返回原列表：读路径（每次设置回灌 / 每次组合）都会走这里，
+     * 正常页面必须零成本。
+     */
+    private fun reflowOverflowItems(
+        items: List<WidgetPanelItem>,
+        columns: Int,
+    ): List<WidgetPanelItem> {
+        if (items.isEmpty()) return items
+        val needsRepair = items.indices.any { index ->
+            val item = items[index]
+            if (item.x < 0 || item.x + item.spanX > columns) {
+                true
+            } else {
+                (0 until index).any { other ->
+                    rectsOverlap(
+                        item.x,
+                        item.y,
+                        item.spanX,
+                        item.spanY,
+                        items[other].x,
+                        items[other].y,
+                        items[other].spanX,
+                        items[other].spanY,
+                    )
+                }
+            }
+        }
+        if (!needsRepair) return items
+
+        // 谁先占原位由阅读顺序决定（同格再按原列表下标），保证重排结果稳定可复现。
+        val order = items.indices.sortedWith(
+            compareBy<Int> { items[it].y }.thenBy { items[it].x }.thenBy { it },
+        )
+        val placed = ArrayList<WidgetPanelItem>(items.size)
+        val result = arrayOfNulls<WidgetPanelItem>(items.size)
+        for (index in order) {
+            val item = items[index]
+            val keepsSlot = item.x >= 0 && item.x + item.spanX <= columns &&
+                placed.none { other ->
+                    rectsOverlap(
+                        item.x,
+                        item.y,
+                        item.spanX,
+                        item.spanY,
+                        other.x,
+                        other.y,
+                        other.spanX,
+                        other.spanY,
+                    )
+                }
+            val target = if (keepsSlot) {
+                item
+            } else {
+                val slot = firstFreeSlot(placed, columns, item.spanX, item.spanY)
+                if (slot != null) {
+                    item.copy(x = slot.first, y = slot.second)
+                } else {
+                    // 逻辑上不可达（网格再窄也一定有下一行空位）；兜底只为「绝不丢条目」。
+                    item.copy(x = 0, y = placed.maxOfOrNull { it.y + it.spanY } ?: 0)
+                }
+            }
+            result[index] = target
+            placed += target
+        }
+        return result.mapNotNull { it }
+    }
+
+    /** 从第 0 行起逐行找第一个空位；[placed] 只含本次已定位的条目。 */
+    private fun firstFreeSlot(
+        placed: List<WidgetPanelItem>,
+        columns: Int,
+        spanX: Int,
+        spanY: Int,
+    ): Pair<Int, Int>? {
+        val maxX = (columns - spanX).coerceAtLeast(0)
+        val contentBottom = placed.maxOfOrNull { it.y + it.spanY } ?: 0
+        // 已有内容下方再加 placed.size 行一定放得下，循环因此有硬上界。
+        val lastRow = contentBottom + placed.size + spanY
+        for (y in 0..lastRow) {
+            for (x in 0..maxX) {
+                val free = placed.none {
+                    rectsOverlap(x, y, spanX, spanY, it.x, it.y, it.spanX, it.spanY)
+                }
+                if (free) return x to y
+            }
+        }
+        return null
     }
 
     fun moveItemWithAutoSwapOrShift(
