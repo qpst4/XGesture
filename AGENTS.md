@@ -169,6 +169,20 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 2. **先证明“别的入口为什么能行”，再谈系统限制**：判断某能力“系统不允许 / 无解”之前，必须先解释其它入口是怎么做到的；如果别的入口正常，那就是本入口没接上，不是限制。
 3. **新增可配置动作必须接全入口**：新增需要二次配置弹窗的动作（打开链接、运行宏、组合动作、Shell 命令等）时，必须接全所有“可添加动作”的入口。**入口以 `grep -rl 'GestureActionPickerScreen\|GestureActionPickerLazyItems'` 的实际结果为准**——不要依赖一份写死的名单（名单一定会过期，照它接必漏）；凡复用共享选择器的入口自动受益，独立实现的入口逐个接并验证。优先放共享组件。
 
+4. **「入口在哪」的结论只认三种证据**，缺一不许下结论：
+   - 导航表：`app/src/main/java/com/slideindex/app/ui/search/SettingsSearchIndex.kt` 里的
+     `page(R.string.标题, MainBottomNavDestination.X, AppNavKey.Y, parent = Z)`；
+   - 写入点：`python scripts/ui-entry-check.py <Name> --state <state>` 能找到 `state = true`
+     的写入处（只有 `false` / dismiss = 不可达）；
+   - 真机：实际点进去一次，并把路径写出来。
+   **禁止**从摘要/描述文案（如「…· 提取 ·…」）、函数是否存在、注释是否提到，推断某入口可达。
+5. **动 UI 之前先判死活**：`python scripts/ui-entry-check.py <Name>`；无调用点、或无
+   `= true` 写入点的代码就是死代码，只能登记后删除，**禁止顺手迁移或美化**。
+   （2026-12 曾把废弃的 `LinkExtractsBottomSheet` + `ExtractPatternAccordionItem` 当活代码迁了一轮。）
+6. **写 app 内路径必须给完整层级**：底部 Tab → 分区标题 → 页面标题 → 页内区块，每层附
+   string 资源名；用 `python scripts/ui-path.py <string资源名>` 反查。只写到页面级视为未完成。
+
+
 ## 七、排序/拖拽列表（硬规则）
 
 > 起因：边角轮盘二级菜单多次手写 `detectDragGesturesAfterLongPress + translationY`，出现拖一格就落盘、原位置空白、拖动卡片被遮挡、卡片背景丢失、与下方卡片贴死。项目已有完整 reorderable 实现，禁止再从零写半套。

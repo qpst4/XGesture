@@ -102,6 +102,8 @@ fun SettingsCardScope.SettingExpandableRow(
     expanded: Boolean,
     enabled: Boolean = true,
     onExpandedChange: (Boolean) -> Unit,
+    /** 标题行右侧、箭头之前的附加控件（如开关）。 */
+    endActions: (@Composable () -> Unit)? = null,
     expandedContent: @Composable () -> Unit,
 ) {
     SettingsCardRow(key = "$title-expandable") { position ->
@@ -117,6 +119,10 @@ fun SettingsCardScope.SettingExpandableRow(
                 enabled = enabled,
                 onClick = { if (enabled) onExpandedChange(!expanded) },
                 endActions = {
+                    if (endActions != null) {
+                        endActions()
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,

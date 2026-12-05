@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
@@ -24,10 +26,12 @@ import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
+import com.slideindex.app.ui.settings.components.SettingExpandableRow
 import com.slideindex.app.ui.settings.components.SettingsHintText
 import com.slideindex.app.ui.settings.components.SettingsLabeledTextFieldRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -55,59 +59,58 @@ fun OtpRulesScreen(
     var keywordsExpanded by rememberSaveable { mutableStateOf(false) }
     val keywordsText = remember(settings.otpKeywordsRegex) { mutableStateOf(settings.otpKeywordsRegex) }
 
-    val advancedItems = buildList {
-        add(
-            settingsCardScopeItem("fallback-keywords-entry") {
-                SettingLinkRow(
-                    title = stringResource(R.string.otp_keywords_fallback_entry_title),
-                    subtitle = stringResource(R.string.otp_keywords_fallback_entry_desc),
-                    onClick = { keywordsExpanded = !keywordsExpanded },
+    val advancedItems = listOf(
+        settingsCardScopeItem("fallback-keywords") {
+            // 共享折叠卡：点击行展开，箭头旋转、内容同卡内动画展开。
+            SettingExpandableRow(
+                title = stringResource(R.string.otp_keywords_fallback_entry_title),
+                subtitle = stringResource(R.string.otp_keywords_fallback_entry_desc),
+                expanded = keywordsExpanded,
+                onExpandedChange = { keywordsExpanded = it },
+            ) {
+                SettingsLabeledTextFieldRow(
+                    key = "fallback-keywords-input",
+                    label = stringResource(R.string.otp_keywords_regex_label),
+                    value = keywordsText.value,
+                    onValueChange = { keywordsText.value = it },
+                    singleLine = false,
+                    minLines = 2,
+                    maxLines = 6,
                 )
-            },
-        )
-        if (keywordsExpanded) {
-            add(
-                settingsCardScopeItem("fallback-keywords-field") {
-                    SettingsLabeledTextFieldRow(
-                        key = "fallback-keywords-input",
-                        label = stringResource(R.string.otp_keywords_regex_label),
-                        value = keywordsText.value,
-                        onValueChange = { keywordsText.value = it },
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 6,
-                    )
-                },
-            )
-            add(
-                settingsCardScopeItem("fallback-keywords-hint") {
-                    SettingsHintText(stringResource(R.string.otp_keywords_regex_hint))
-                },
-            )
-            add(
-                settingsCardScopeItem("fallback-keywords-save") {
-                    SettingLinkRow(
-                        title = stringResource(R.string.otp_keywords_save),
-                        subtitle = stringResource(R.string.otp_keywords_save_desc),
-                        onClick = { onKeywordsRegexChange(keywordsText.value) },
-                    )
-                },
-            )
-            add(
-                settingsCardScopeItem("fallback-keywords-reset") {
-                    SettingLinkRow(
-                        title = stringResource(R.string.otp_keywords_reset),
-                        subtitle = stringResource(R.string.otp_keywords_reset_desc),
-                        onClick = {
-                            val defaultRegex = VerificationCodeExtractor.DEFAULT_KEYWORDS_REGEX
-                            keywordsText.value = defaultRegex
-                            onKeywordsRegexChange(defaultRegex)
-                        },
-                    )
-                },
-            )
-        }
-    }
+                SettingsHintText(stringResource(R.string.otp_keywords_regex_hint))
+                BasicComponent(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.otp_keywords_save),
+                    summary = stringResource(R.string.otp_keywords_save_desc),
+                    onClick = { onKeywordsRegexChange(keywordsText.value) },
+                    endActions = {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        )
+                    },
+                )
+                BasicComponent(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.otp_keywords_reset),
+                    summary = stringResource(R.string.otp_keywords_reset_desc),
+                    onClick = {
+                        val defaultRegex = VerificationCodeExtractor.DEFAULT_KEYWORDS_REGEX
+                        keywordsText.value = defaultRegex
+                        onKeywordsRegexChange(defaultRegex)
+                    },
+                    endActions = {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        )
+                    },
+                )
+            }
+        },
+    )
     val advancedTitle = stringResource(R.string.otp_advanced_section)
     // 菜单项要在 composable 上下文里建好再传进去：LazyListScope 的 content 里取不到 stringResource。
     val rulesMenuItems = listOf(
