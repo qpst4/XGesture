@@ -15,8 +15,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -200,6 +202,37 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       },
     )
     return
+  }
+
+  // 「小组件弹出窗口」的动作正文是页 id：多页时要先让用户挑一页。
+  // Activity 宿主弹 Dialog；浮层宿主（type 2038）弹不了平台 Dialog，改成在 Main 分支里
+  // 整块画 WidgetPanelPagePickOverlay（见下方 SettingsLazyScreenScaffold 之后）。
+  val widgetPanelPages = remember(appSettings.widgetPanelPages) {
+    com.slideindex.app.widget.WidgetPanelDefaults.effectivePages(appSettings.widgetPanelPages)
+  }
+  var pendingWidgetPanelPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+  val requestWidgetPanel: (((GestureAction) -> Unit) -> Unit) = { onPicked ->
+    val only = widgetPanelPages.singleOrNull()
+    if (widgetPanelPages.size <= 1) {
+      // 只有一页时不用多问一步，与手势选择器一致。
+      onPicked(GestureAction.WidgetPopupOverlay(only?.id?.toString().orEmpty()))
+    } else {
+      pendingWidgetPanelPick = onPicked
+    }
+  }
+
+  if (!overlayMode) {
+    com.slideindex.app.ui.gesturepicker.WidgetPanelPagePickDialog(
+      show = pendingWidgetPanelPick != null,
+      pages = widgetPanelPages,
+      selectedPageId = null,
+      onDismissRequest = { pendingWidgetPanelPick = null },
+      onPick = { page ->
+        val callback = pendingWidgetPanelPick
+        pendingWidgetPanelPick = null
+        callback?.invoke(GestureAction.WidgetPopupOverlay(page.id.toString()))
+      },
+    )
   }
 
   val activityShortcuts = appSettings.activityShortcuts
@@ -504,6 +537,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   // 所以这里必须显式给 12dp，否则分组标题与卡片会贴边（选择小部件/我的直达）。
   val listHPadding = PickerListOverlayHorizontalPadding
 
+  Box(modifier = Modifier.fillMaxSize()) {
   SettingsLazyScreenScaffold(
     title = stringResource(R.string.widget_picker_title),
     onBack = handleBack,
@@ -785,9 +819,47 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
           onRequestOpenLink = requestOpenLink,
           onRequestComposite = requestComposite,
           onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+          onRequestWidgetPanel = requestWidgetPanel,
           onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
           searchQuery = searchQuery,
         )
+      }
+    }
+  }
+
+    // 浮层兜底路径（Activity 起不来时才走）：type 2038 里弹不了平台 Dialog，
+    // 这里用「整块换内容」的页列表；「取消」回列表，硬件返回仍由浮层宿主关整页。
+    if (overlayMode) {
+      val pending = pendingWidgetPanelPick
+      if (pending != null) {
+        Surface(
+          modifier = Modifier
+            .fillMaxSize()
+            // 吃掉下层页面的点击：否则页列表的空白处会穿透到下面的 tab / 列表。
+            .clickable(
+              interactionSource = remember { MutableInteractionSource() },
+              indication = null,
+              onClick = {},
+            ),
+          color = MaterialTheme.colorScheme.surface,
+        ) {
+          BoxWithConstraints(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(horizontal = 12.dp),
+          ) {
+            com.slideindex.app.ui.gesturepicker.WidgetPanelPagePickOverlay(
+              pages = widgetPanelPages,
+              initialPageId = null,
+              listHeight = maxHeight,
+              onBack = { pendingWidgetPanelPick = null },
+              onConfirm = { page ->
+                pendingWidgetPanelPick = null
+                pending(GestureAction.WidgetPopupOverlay(page.id.toString()))
+              },
+            )
+          }
+        }
       }
     }
   }

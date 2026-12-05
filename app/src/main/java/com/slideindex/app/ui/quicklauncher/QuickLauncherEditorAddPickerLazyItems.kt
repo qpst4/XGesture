@@ -206,6 +206,14 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                         // 组合动作的落库形态是 CompositeRef(id)，和占位动作的 key 对不上；
                         // 这里按产品要求不显示勾选（否则每次都会亮）。
                         false
+                    } else if (
+                        action.type == GestureActionType.WIDGET_POPUP_OVERLAY &&
+                        onRequestWidgetPanel != null
+                    ) {
+                        // 接了选页之后落库正文是页 id，和占位动作的 key 对不上：
+                        // - 单选槽位页按类型显示「已绑定」（点一下仍是重选，onToggleItem 传 false）；
+                        // - 多选添加页不显示勾选，避免「再加一个跳不同页的项」被误判成取消。
+                        if (singleSelect) bound != null else false
                     } else if (modeOptions != null) {
                         bound != null
                     } else {
