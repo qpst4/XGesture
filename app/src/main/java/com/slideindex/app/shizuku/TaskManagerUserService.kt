@@ -1,6 +1,7 @@
 package com.slideindex.app.shizuku
 
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import androidx.annotation.Keep
 import androidx.annotation.StringRes
@@ -396,6 +397,9 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         tasks.getFrontTaskPackage()
 
     override fun getApiVersion(): Int = API_VERSION
+
+    override fun startActivityInUser(component: String?, userId: Int, options: Bundle?): Boolean =
+        TaskManagerActivityStartOperations.startActivityInUser(component, userId, options)
 
     override fun getTaskIdsForPackage(packageName: String?): Array<String> =
         tasks.getTaskIdsForPackage(packageName)

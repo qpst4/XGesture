@@ -1,9 +1,11 @@
 package com.slideindex.app.util
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -582,6 +584,24 @@ object TaskManagerUtil {
         }
         Log.w(TAG, "switchToTask failed: privileged task service unavailable")
         return false
+    }
+
+    /**
+     * 以特权身份在指定 user 下启动应用，并带上 ActivityOptions（小窗 bounds / windowingMode）。
+     *
+     * 服务端走隐藏的 `ILauncherApps.startActivityAsUser`：调用方是 shell，既不会过 OEM 的
+     * 「选择应用 / 后台启动确认」，又能完整保留窗口参数。旧版服务没有这个方法，返回 false，
+     * 调用方回退到普通启动。
+     */
+    fun startActivityInUser(component: ComponentName, userId: Int, options: Bundle?): Boolean {
+        if (!hasPrivilegedAccess()) return false
+        val service = privilegedTaskService(ShizukuUserServiceHost.SERVICE_BUILD) ?: return false
+        return runCatching {
+            service.startActivityInUser(component.flattenToShortString(), userId, options)
+        }.getOrElse { error ->
+            Log.w(TAG, "startActivityInUser failed $component@$userId", error)
+            false
+        }
     }
 
     fun removeCurrentFrontAppTask(): Boolean {

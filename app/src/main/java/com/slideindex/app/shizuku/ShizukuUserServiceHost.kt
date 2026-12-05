@@ -85,8 +85,11 @@ object ShizukuUserServiceHost {
      * 66：最近任务查询改为「首次探测 + 记住最小覆盖集」，只跑 1～2 条查询（原来每次跑满
      *     16 次候选调用）。查询逻辑在用户服务进程里，必须换进程名才能让新包生效。
      * 升号后进程名变成 `task_manager_v65`，安装新包后不必重启手机/Shizuku 也能拿到新代码。
+     *
+     * 77：`ITaskManagerService` 新增 `startActivityInUser`（shell 身份 + ActivityOptions），
+     *     用于主实例 / 分身的小窗启动；旧进程没有这个方法，必须换进程名。
      */
-    const val SERVICE_BUILD = 76
+    const val SERVICE_BUILD = 77
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

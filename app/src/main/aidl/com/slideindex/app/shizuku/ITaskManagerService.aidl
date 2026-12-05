@@ -3,6 +3,7 @@ package com.slideindex.app.shizuku;
 import com.slideindex.app.shizuku.IOnMultiTouchGesture;
 import com.slideindex.app.shizuku.IOnPhysicalKeyGesture;
 import com.slideindex.app.shizuku.ITouchInterruptionGuard;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 
 interface ITaskManagerService {
@@ -135,4 +136,17 @@ interface ITaskManagerService {
      * 强行打断源应用触摸（注入 DOWN + CANCEL）。
      */
     boolean interruptTouchForDrag(String token, String sourcePackage, float x, float y, int displayId, long deadlineUptimeMs, in ITouchInterruptionGuard guard) = 44;
+
+    /**
+     * 以特权身份（shell / root）在指定 user 下启动应用，并带上 ActivityOptions。
+     *
+     * 这是「不弹 OEM 选择器 + 保留小窗 bounds / windowingMode」的唯一通道：
+     * 公开的 `LauncherApps.startMainActivity(opts)` 会被 Flyme 当成第三方跳转拦下，
+     * `am start` 又只有 `--windowingMode`、没有 bounds。服务端走
+     * `ILauncherApps.startActivityAsUser`，调用方是 shell，两个问题都不存在。
+     *
+     * @param component `包名/Activity`（flattenToShortString 的格式）
+     * @param options `ActivityOptions.toBundle()`
+     */
+    boolean startActivityInUser(String component, int userId, in Bundle options) = 45;
 }

@@ -5,6 +5,7 @@ package com.slideindex.app.privilege.root
 import com.slideindex.app.shizuku.IOnMultiTouchGesture
 import com.slideindex.app.shizuku.IOnPhysicalKeyGesture
 import com.slideindex.app.shizuku.ITaskManagerService
+import android.os.Bundle
 
 
 
@@ -89,6 +90,12 @@ internal class TaskManagerRpcClient(
     override fun getApiVersion(): Int =
 
         (TaskManagerDaemonRpc.execute(port, 6, emptyList()) as RpcValue.I32).value
+
+    /**
+     * root 守护进程目前没有 ActivityOptions 的 RPC 通道（现有 RPC 参数全是字符串），
+     * 返回 false 让上层回退普通启动；小窗 + 分身暂时只在 Shizuku 模式下生效。
+     */
+    override fun startActivityInUser(component: String?, userId: Int, options: Bundle?): Boolean = false
 
 
 
