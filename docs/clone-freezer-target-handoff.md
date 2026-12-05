@@ -223,7 +223,7 @@ ebb99a49 feat(clone): 应用分身可绑手势与快捷启动器
 - 编译：`.\gradlew.bat :app:compileFullDebugKotlin --offline`
 - 装机：`.\gradlew.bat :app:assembleFullDebug --offline`，然后
   `adb install -r app\build\outputs\apk\full\debug\app-full-debug.apk`
-- 日志：`adb logcat -s CloneAppsIndex CloneAppLauncher CloneLaunchTrampoline`
+- 日志：`adb logcat -s CloneAppsIndex CloneAppLauncher CloneLaunchTrampoline TaskManagerActivityStart`
 - 仓库红线（`AGENTS.md`）：只逐个 `git add` 点名文件；**不 push**；改完跑 `python scripts/normalize-eol.py --check <files>`；不要 `git add -A`。
 - 设备上 Shizuku 当前可能处于**未授权**状态（用户用 Sui 模块）；测试特权路径前先在 Sui 管理器授权。无特权时：
   - 分身枚举 / 搜索正常；
@@ -249,3 +249,18 @@ ebb99a49 feat(clone): 应用分身可绑手势与快捷启动器
 3. 成员解析（主 + 分身，含 disabled）+ 面板/网格 key/选中/批量。
 4. 管理页勾选 + 移除/恢复 + 加到桌面（跳板 `EXTRA_USER_ID`）。
 5. 索引 disabled 可见性 + 悬空容错 + 单测与验证修复。
+
+## 五、启动矩阵（2026-12-05）
+
+| 目标 | 全屏 | 小窗（长按） |
+| --- | --- | --- |
+| 有特权（Shizuku） | `am start --user N`（shell） | `ITaskManagerService.startActivityInUser` → UserService 内 `ILauncherApps.startActivityAsUser`（shell 身份 + ActivityOptions） |
+| 无特权 | 主：前台跳板；分身：`LauncherApps.startMainActivity` | 主：回退旧 `FreeWindowLauncher`（可能弹后台确认）；分身：回落全屏 |
+
+- 小窗入口统一走 `CloneAppLauncher.launch(..., settings, fullscreen = false)`；主实例失败回退旧
+  `FreeWindowLauncher`（保留 SUNSHINE / NUBIA / ORIGINOS 三档），分身失败回落全屏。
+- 小窗服务方法要求 UserService build ≥ 77；旧服务会被 `ShizukuUserServiceHost.ensure` 自动换进程。
+- root 模式：`TaskManagerRpcClient` 的 RPC 参数只有字符串，暂时没有 ActivityOptions 通道，
+  `startActivityInUser` 返回 false；主实例走旧路径，分身回落全屏。
+- 小窗 bounds 由 `FreeWindowLauncher.launchOptionsBundle` 生成；Flyme 的 `flyme-mini-window`
+  会按自己的几何收敛，不保证与配置像素完全一致（2026-12-05 实测，主/分身都一样）。
