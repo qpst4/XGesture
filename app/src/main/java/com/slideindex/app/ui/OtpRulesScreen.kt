@@ -161,7 +161,7 @@ fun OtpRulesScreen(
             rulesMenuItems = rulesMenuItems,
         )
         settingsLazySmallTitle(key = "otp_advanced_section", title = advancedTitle)
-        groupedCardItems(keyPrefix = "otp-advanced", items = advancedItems)
+        groupedCardItems(keyPrefix = "otp-advanced", animateItems = true, items = advancedItems)
     }
 
     if (showTestDialog) {

@@ -143,7 +143,7 @@ internal fun <T> LazyListScope.emitGroupedOrFlatNotificationItems(
                 NotificationHistoryDateHeader(row.dayStartMs)
             }
             is NotificationHistoryLazyRow.Single -> {
-                Box {
+                Box(Modifier.animateItem()) {
                     rowContent(
                         row.item,
                         lazyRows.getOrNull(index - 1)?.isTimelineRow() == true,
@@ -154,7 +154,7 @@ internal fun <T> LazyListScope.emitGroupedOrFlatNotificationItems(
             is NotificationHistoryLazyRow.GroupHeader -> {
                 val packageName = row.group.packageName
                 val expanded = packageName in expandedGroups
-                Box(Modifier.padding(bottom = if (expanded) 8.dp else 12.dp)) {
+                Box(Modifier.padding(bottom = if (expanded) 8.dp else 12.dp).animateItem()) {
                     groupHeaderContent(
                         packageName,
                         row.group.items.size,
@@ -164,7 +164,7 @@ internal fun <T> LazyListScope.emitGroupedOrFlatNotificationItems(
                 }
             }
             is NotificationHistoryLazyRow.GroupChild -> {
-                Box(Modifier.padding(start = 12.dp)) {
+                Box(Modifier.padding(start = 12.dp).animateItem()) {
                     rowContent(
                         row.item,
                         lazyRows.getOrNull(index - 1)?.isTimelineRow() == true,

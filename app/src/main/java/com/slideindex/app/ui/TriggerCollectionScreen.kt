@@ -63,6 +63,7 @@ import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -70,6 +71,8 @@ import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SwitchNavigationTrailingContent
 import com.slideindex.app.ui.settings.components.settingsCardItems
+import com.slideindex.app.ui.settings.components.SettingExpandableRow
+import com.slideindex.app.ui.settings.components.SettingsCardScopeContent
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.trigger.TriggerSettingsLandscapeSession
@@ -618,126 +621,105 @@ private fun TriggerEntryList(
         }
     }
 
-    val visibleRowCount = renderingIds.sumOf { handleId ->
-        val entry = entryCache[handleId] ?: return@sumOf 0
-        listOfNotNull(entry.left, entry.right).size
-    }
-    val segmentCount = if (sideExpanded) 1 + visibleRowCount else 1
-    var segmentIndex = 1
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = tween(TRIGGER_PAIR_ENTER_MS)),
-        verticalArrangement = Arrangement.spacedBy(pickerListSegmentedGap()),
+    CardSegment(
+        isFirst = true,
+        isLast = true,
+        outerHorizontalPadding = 12.dp,
     ) {
-        BasicComponent(
-            modifier = Modifier.miuixGroupedCardItem(0, segmentCount),
-            title = stringResource(R.string.trigger_collection_side),
-            onClick = onToggleExpanded,
-            endActions = {
-                Icon(
-                    imageVector = if (sideExpanded) {
-                        Icons.Default.ExpandLess
+        SettingsCardScopeContent {
+            // 共享折叠卡：点击标题行展开，箭头由组件提供，内容在同卡内动画展开。
+            SettingExpandableRow(
+                title = stringResource(R.string.trigger_collection_side),
+                expanded = sideExpanded,
+                onExpandedChange = { onToggleExpanded() },
+            ) {
+                renderingIds.forEachIndexed { displayIndex, handleId ->
+                    val entry = entryCache[handleId] ?: return@forEachIndexed
+                    val entryIndex = targetIds.indexOf(handleId).takeIf { it >= 0 } ?: displayIndex
+                    val dotColor = triggerPairColor(entryIndex)
+                    val pairLabel = if (targetIds.size > 1) {
+                        stringResource(R.string.trigger_pair_index, entryIndex + 1)
                     } else {
-                        Icons.Default.ExpandMore
-                    },
-                    contentDescription = stringResource(
-                        if (sideExpanded) R.string.cd_collapse_section else R.string.cd_expand_section,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        if (sideExpanded) {
-            renderingIds.forEachIndexed { displayIndex, handleId ->
-                val entry = entryCache[handleId] ?: return@forEachIndexed
-                val entryIndex = targetIds.indexOf(handleId).takeIf { it >= 0 } ?: displayIndex
-                val dotColor = triggerPairColor(entryIndex)
-                val pairLabel = if (targetIds.size > 1) {
-                    stringResource(R.string.trigger_pair_index, entryIndex + 1)
-                } else {
-                    null
-                }
-                AnimatedVisibility(
-                    visible = handleId !in exitingIds,
-                    enter = expandVertically(
-                        animationSpec = tween(TRIGGER_PAIR_ENTER_MS),
-                        expandFrom = Alignment.Top,
-                    ),
-                    exit = shrinkVertically(
-                        animationSpec = tween(TRIGGER_PAIR_EXIT_MS),
-                        shrinkTowards = Alignment.Top,
-                    ),
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(pickerListSegmentedGap()),
+                        null
+                    }
+                    AnimatedVisibility(
+                        visible = handleId !in exitingIds,
+                        enter = expandVertically(
+                            animationSpec = tween(TRIGGER_PAIR_ENTER_MS),
+                            expandFrom = Alignment.Top,
+                        ),
+                        exit = shrinkVertically(
+                            animationSpec = tween(TRIGGER_PAIR_EXIT_MS),
+                            shrinkTowards = Alignment.Top,
+                        ),
                     ) {
-                        entry.left?.let { left ->
-                            val currentSegment = segmentIndex++
-                            TriggerSideRow(
-                                segmentIndex = currentSegment,
-                                segmentCount = segmentCount,
-                                dotColor = dotColor,
-                                title = stringResource(R.string.trigger_side_left_item),
-                                pairLabel = pairLabel,
-                                summary = if (left.passthrough) stringResource(R.string.trigger_passthrough_title)
-                                else triggerHandleActionSummary(
-                                    settings,
-                                    settings.gestureConfigSide(PanelSide.LEFT, handleId),
-                                    handleId,
-                                ),
-                                handleEnabled = left.enabled,
-                                enabled = serviceEnabled,
-                                overrideBadge = profileOverrideBadge(
-                                    scope = profileScope,
-                                    side = PanelSide.LEFT,
-                                    handleId = handleId,
-                                    landscape = landscape,
-                                ),
-                                onClick = { onOpenLeftTrigger(handleId) },
-                                onLongClick = if (serviceEnabled) {
-                                    { onRequestRemoveSide(PanelSide.LEFT, handleId) }
-                                } else {
-                                    null
-                                },
-                                onHandleEnabledChange = {
-                                    onTriggerHandleEnabledChange(PanelSide.LEFT, handleId, it)
-                                },
-                            )
-                        }
-                        entry.right?.let { right ->
-                            val currentSegment = segmentIndex++
-                            TriggerSideRow(
-                                segmentIndex = currentSegment,
-                                segmentCount = segmentCount,
-                                dotColor = dotColor,
-                                title = stringResource(R.string.trigger_side_right_item),
-                                pairLabel = pairLabel,
-                                summary = if (right.passthrough) stringResource(R.string.trigger_passthrough_title)
-                                else triggerHandleActionSummary(
-                                    settings,
-                                    settings.gestureConfigSide(PanelSide.RIGHT, handleId),
-                                    handleId,
-                                ),
-                                handleEnabled = right.enabled,
-                                enabled = serviceEnabled,
-                                overrideBadge = profileOverrideBadge(
-                                    scope = profileScope,
-                                    side = PanelSide.RIGHT,
-                                    handleId = handleId,
-                                    landscape = landscape,
-                                ),
-                                onClick = { onOpenRightTrigger(handleId) },
-                                onLongClick = if (serviceEnabled) {
-                                    { onRequestRemoveSide(PanelSide.RIGHT, handleId) }
-                                } else {
-                                    null
-                                },
-                                onHandleEnabledChange = {
-                                    onTriggerHandleEnabledChange(PanelSide.RIGHT, handleId, it)
-                                },
-                            )
+                        Column {
+                            entry.left?.let { left ->
+                                TriggerSideRow(
+                                    segmentIndex = 0,
+                                    segmentCount = 1,
+                                    withCardBackground = false,
+                                    dotColor = dotColor,
+                                    title = stringResource(R.string.trigger_side_left_item),
+                                    pairLabel = pairLabel,
+                                    summary = if (left.passthrough) stringResource(R.string.trigger_passthrough_title)
+                                    else triggerHandleActionSummary(
+                                        settings,
+                                        settings.gestureConfigSide(PanelSide.LEFT, handleId),
+                                        handleId,
+                                    ),
+                                    handleEnabled = left.enabled,
+                                    enabled = serviceEnabled,
+                                    overrideBadge = profileOverrideBadge(
+                                        scope = profileScope,
+                                        side = PanelSide.LEFT,
+                                        handleId = handleId,
+                                        landscape = landscape,
+                                    ),
+                                    onClick = { onOpenLeftTrigger(handleId) },
+                                    onLongClick = if (serviceEnabled) {
+                                        { onRequestRemoveSide(PanelSide.LEFT, handleId) }
+                                    } else {
+                                        null
+                                    },
+                                    onHandleEnabledChange = {
+                                        onTriggerHandleEnabledChange(PanelSide.LEFT, handleId, it)
+                                    },
+                                )
+                            }
+                            entry.right?.let { right ->
+                                TriggerSideRow(
+                                    segmentIndex = 0,
+                                    segmentCount = 1,
+                                    withCardBackground = false,
+                                    dotColor = dotColor,
+                                    title = stringResource(R.string.trigger_side_right_item),
+                                    pairLabel = pairLabel,
+                                    summary = if (right.passthrough) stringResource(R.string.trigger_passthrough_title)
+                                    else triggerHandleActionSummary(
+                                        settings,
+                                        settings.gestureConfigSide(PanelSide.RIGHT, handleId),
+                                        handleId,
+                                    ),
+                                    handleEnabled = right.enabled,
+                                    enabled = serviceEnabled,
+                                    overrideBadge = profileOverrideBadge(
+                                        scope = profileScope,
+                                        side = PanelSide.RIGHT,
+                                        handleId = handleId,
+                                        landscape = landscape,
+                                    ),
+                                    onClick = { onOpenRightTrigger(handleId) },
+                                    onLongClick = if (serviceEnabled) {
+                                        { onRequestRemoveSide(PanelSide.RIGHT, handleId) }
+                                    } else {
+                                        null
+                                    },
+                                    onHandleEnabledChange = {
+                                        onTriggerHandleEnabledChange(PanelSide.RIGHT, handleId, it)
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -751,6 +733,8 @@ private fun TriggerEntryList(
 private fun TriggerSideRow(
     segmentIndex: Int,
     segmentCount: Int,
+    /** false = 作为折叠卡内部的行渲染：不再自带卡片背景（避免卡里套卡）。 */
+    withCardBackground: Boolean = true,
     dotColor: Color,
     title: String,
     pairLabel: String?,
@@ -767,8 +751,11 @@ private fun TriggerSideRow(
     } else {
         title
     }
-    val rowModifier = Modifier
-        .miuixGroupedCardItem(segmentIndex, segmentCount)
+    val rowModifier = (if (withCardBackground) {
+        Modifier.miuixGroupedCardItem(segmentIndex, segmentCount)
+    } else {
+        Modifier
+    })
         .then(
             if (onLongClick != null) {
                 Modifier.combinedClickable(

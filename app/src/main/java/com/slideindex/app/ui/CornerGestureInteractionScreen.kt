@@ -33,6 +33,7 @@ import com.slideindex.app.settings.CornerGestureSettings
 import com.slideindex.app.settings.CornerRadialMenuCodec
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingExpandableRow
 import com.slideindex.app.ui.settings.components.SettingExpandableSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
@@ -148,257 +149,198 @@ fun CornerGestureInteractionScreen(
         settingsLazyTipCard(key = "corner-zone-preview-hint",
             text = zonePreviewHint
         )
-        item(key = "corner-trigger-header") {
-            CardSegment(isFirst = true, isLast = !triggerExpanded, modifier = Modifier.animateItem(), outerHorizontalPadding = 12.dp) {
-                BasicComponent(
-                    title = triggerSectionTitle,
-                    summary = triggerSummary,
-                    onClick = { triggerExpanded = !triggerExpanded },
-                    endActions = {
-                        Icon(
-                            imageVector = if (triggerExpanded) {
-                                Icons.Filled.ExpandLess
-                            } else {
-                                Icons.Filled.ExpandMore
-                            },
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    },
-                )
-            }
-        }
-        if (triggerExpanded) {
         groupedCardItems(
             keyPrefix = "corner-trigger",
-            animateItems = true,
-            firstSegmentAttached = true,
-            items = buildList {
-                add(
-                    settingsCardScopeItem("vertical-edge-height") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_vertical_edge_height),
-                            value = corner.verticalEdgeHeightDp,
-                            valueRange = 0f..200f,
-                            steps = 31,
-                            enabled = zoneControlsEnabled,
-                            label = "",
-                            formatLabel = { "${it.roundToInt()} dp" },
-                            triggersLayoutPreview = true,
-                            onLayoutPreviewStart = onZonePreviewStart,
-                            onLayoutPreviewStop = onZonePreviewStop,
-                            onLayoutPreviewValueChange = { value ->
-                                previewVerticalHeightDp = value
-                                pushZonePreview()
-                            },
-                            onValueChange = onVerticalEdgeHeightChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("vertical-edge-width") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_vertical_edge_width),
-                            value = corner.verticalEdgeWidthDp,
-                            valueRange = 0f..120f,
-                            steps = 21,
-                            enabled = zoneControlsEnabled,
-                            label = "",
-                            formatLabel = { "${it.roundToInt()} dp" },
-                            triggersLayoutPreview = true,
-                            onLayoutPreviewStart = onZonePreviewStart,
-                            onLayoutPreviewStop = onZonePreviewStop,
-                            onLayoutPreviewValueChange = { value ->
-                                previewVerticalWidthDp = value
-                                pushZonePreview()
-                            },
-                            onValueChange = onVerticalEdgeWidthChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("horizontal-edge-height") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_horizontal_edge_height),
-                            value = corner.horizontalEdgeHeightDp,
-                            valueRange = 0f..160f,
-                            steps = 23,
-                            enabled = zoneControlsEnabled,
-                            label = "",
-                            formatLabel = { "${it.roundToInt()} dp" },
-                            triggersLayoutPreview = true,
-                            onLayoutPreviewStart = onZonePreviewStart,
-                            onLayoutPreviewStop = onZonePreviewStop,
-                            onLayoutPreviewValueChange = { value ->
-                                previewHorizontalHeightDp = value
-                                pushZonePreview()
-                            },
-                            onValueChange = onHorizontalEdgeHeightChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("horizontal-edge-width") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_horizontal_edge_width),
-                            value = corner.horizontalEdgeWidthDp,
-                            valueRange = 0f..160f,
-                            steps = 31,
-                            enabled = zoneControlsEnabled,
-                            label = "",
-                            formatLabel = { "${it.roundToInt()} dp" },
-                            triggersLayoutPreview = true,
-                            onLayoutPreviewStart = onZonePreviewStart,
-                            onLayoutPreviewStop = onZonePreviewStop,
-                            onLayoutPreviewValueChange = { value ->
-                                previewHorizontalWidthDp = value
-                                pushZonePreview()
-                            },
-                            onValueChange = onHorizontalEdgeWidthChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("trigger-slop") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_trigger_slop),
-                            value = corner.triggerSlopDp,
-                            valueRange = 24f..96f,
-                            steps = 17,
-                            enabled = serviceEnabled && corner.enabled,
-                            label = stringResource(
-                                R.string.corner_gesture_zone_dp_value,
-                                corner.triggerSlopDp.roundToInt()
-                            ),
-                            onValueChange = onTriggerSlopChange
-                        )
-                    }
-                )
-            }
+            items = listOf(
+                settingsCardScopeItem("block") {
+                    // 共享折叠卡：点击标题行展开，箭头旋转、内容在同卡内动画展开。
+                    SettingExpandableRow(
+                        title = triggerSectionTitle,
+                        subtitle = triggerSummary,
+                        expanded = triggerExpanded,
+                        enabled = serviceEnabled && corner.enabled,
+                        onExpandedChange = { triggerExpanded = it },
+                        expandedContent = {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_vertical_edge_height),
+                                value = corner.verticalEdgeHeightDp,
+                                valueRange = 0f..200f,
+                                steps = 31,
+                                enabled = zoneControlsEnabled,
+                                label = "",
+                                formatLabel = { "${it.roundToInt()} dp" },
+                                triggersLayoutPreview = true,
+                                onLayoutPreviewStart = onZonePreviewStart,
+                                onLayoutPreviewStop = onZonePreviewStop,
+                                onLayoutPreviewValueChange = { value ->
+                                    previewVerticalHeightDp = value
+                                    pushZonePreview()
+                                },
+                                onValueChange = onVerticalEdgeHeightChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_vertical_edge_width),
+                                value = corner.verticalEdgeWidthDp,
+                                valueRange = 0f..120f,
+                                steps = 21,
+                                enabled = zoneControlsEnabled,
+                                label = "",
+                                formatLabel = { "${it.roundToInt()} dp" },
+                                triggersLayoutPreview = true,
+                                onLayoutPreviewStart = onZonePreviewStart,
+                                onLayoutPreviewStop = onZonePreviewStop,
+                                onLayoutPreviewValueChange = { value ->
+                                    previewVerticalWidthDp = value
+                                    pushZonePreview()
+                                },
+                                onValueChange = onVerticalEdgeWidthChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_horizontal_edge_height),
+                                value = corner.horizontalEdgeHeightDp,
+                                valueRange = 0f..160f,
+                                steps = 23,
+                                enabled = zoneControlsEnabled,
+                                label = "",
+                                formatLabel = { "${it.roundToInt()} dp" },
+                                triggersLayoutPreview = true,
+                                onLayoutPreviewStart = onZonePreviewStart,
+                                onLayoutPreviewStop = onZonePreviewStop,
+                                onLayoutPreviewValueChange = { value ->
+                                    previewHorizontalHeightDp = value
+                                    pushZonePreview()
+                                },
+                                onValueChange = onHorizontalEdgeHeightChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_horizontal_edge_width),
+                                value = corner.horizontalEdgeWidthDp,
+                                valueRange = 0f..160f,
+                                steps = 31,
+                                enabled = zoneControlsEnabled,
+                                label = "",
+                                formatLabel = { "${it.roundToInt()} dp" },
+                                triggersLayoutPreview = true,
+                                onLayoutPreviewStart = onZonePreviewStart,
+                                onLayoutPreviewStop = onZonePreviewStop,
+                                onLayoutPreviewValueChange = { value ->
+                                    previewHorizontalWidthDp = value
+                                    pushZonePreview()
+                                },
+                                onValueChange = onHorizontalEdgeWidthChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_trigger_slop),
+                                value = corner.triggerSlopDp,
+                                valueRange = 24f..96f,
+                                steps = 17,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_zone_dp_value,
+                                    corner.triggerSlopDp.roundToInt(),
+                                ),
+                                onValueChange = onTriggerSlopChange,
+                            )
+                        },
+                    )
+                },
+            ),
         )
-        }
-        item(key = "corner-wheel-header") {
-            CardSegment(isFirst = true, isLast = !wheelExpanded, modifier = Modifier.animateItem(), outerHorizontalPadding = 12.dp) {
-                BasicComponent(
-                    title = wheelSectionTitle,
-                    summary = wheelSummary,
-                    onClick = { wheelExpanded = !wheelExpanded },
-                    endActions = {
-                        Icon(
-                            imageVector = if (wheelExpanded) {
-                                Icons.Filled.ExpandLess
-                            } else {
-                                Icons.Filled.ExpandMore
-                            },
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    },
-                )
-            }
-        }
-        if (wheelExpanded) {
         groupedCardItems(
             keyPrefix = "corner-wheel",
-            animateItems = true,
-            firstSegmentAttached = true,
-            items = buildList {
-                add(
-                    settingsCardScopeItem("inner-diameter") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_inner_diameter),
-                            value = corner.innerDiameterDp,
-                            valueRange = CornerGestureSettings.INNER_DIAMETER_RANGE_DP,
-                            // 固定 5dp 一档；量程不再跟着别的设置变。
-                            steps = (
-                                (CornerGestureSettings.INNER_DIAMETER_RANGE_DP.endInclusive -
-                                    CornerGestureSettings.INNER_DIAMETER_RANGE_DP.start) / 5f
-                                ).roundToInt() - 1,
-                            enabled = serviceEnabled && corner.enabled,
-                            label = stringResource(
-                                R.string.corner_gesture_zone_dp_value,
-                                corner.innerDiameterDp.roundToInt()
-                            ),
-                            onValueChange = onInnerDiameterChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("corner-offset-x") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_offset_x),
-                            value = corner.cornerOffsetXDp,
-                            valueRange = -120f..120f,
-                            steps = 23,
-                            enabled = serviceEnabled && corner.enabled,
-                            label = stringResource(
-                                R.string.corner_gesture_zone_dp_value,
-                                corner.cornerOffsetXDp.roundToInt(),
-                            ),
-                            onValueChange = onCornerOffsetXChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("corner-offset-y") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_offset_y),
-                            value = corner.cornerOffsetYDp,
-                            valueRange = -120f..120f,
-                            steps = 23,
-                            enabled = serviceEnabled && corner.enabled,
-                            label = stringResource(
-                                R.string.corner_gesture_zone_dp_value,
-                                corner.cornerOffsetYDp.roundToInt(),
-                            ),
-                            onValueChange = onCornerOffsetYChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-spacing") {
-                        // 下限 = 气泡直径：小于它相邻两环必然重叠。
-                        val spacingMinDp = (corner.bubbleSizeDp * 2f)
-                            .coerceAtMost(CornerGestureSettings.MAX_RING_SPACING_DP)
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_ring_spacing),
-                            value = corner.ringSpacingDp.coerceIn(
-                                spacingMinDp,
-                                CornerGestureSettings.MAX_RING_SPACING_DP,
-                            ),
-                            valueRange = spacingMinDp..CornerGestureSettings.MAX_RING_SPACING_DP,
-                            // 1dp 一档：层间距是精调项，5dp 档对不齐 58dp 这类值。
-                            steps = (CornerGestureSettings.MAX_RING_SPACING_DP - spacingMinDp).roundToInt().coerceAtLeast(1) - 1,
-                            enabled = serviceEnabled && corner.enabled,
-                            // 顺带把推导出来的轮盘外沿显示出来，尺寸不再靠猜。
-                            label = stringResource(
-                                R.string.corner_gesture_ring_spacing_value,
-                                corner.ringSpacingDp.roundToInt(),
-                                CornerWheelLayout.wheelOuterEdgeDp(corner).roundToInt(),
-                            ),
-                            onValueChange = onRingSpacingChange
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("bubble-size") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.corner_gesture_bubble_size),
-                            value = corner.bubbleSizeDp,
-                            valueRange = 12f..28f,
-                            steps = 15,
-                            enabled = serviceEnabled && corner.enabled,
-                            label = stringResource(
-                                R.string.corner_gesture_zone_dp_value,
-                                corner.bubbleSizeDp.roundToInt()
-                            ),
-                            onValueChange = onBubbleSizeChange
-                        )
-                    }
-                )
-            }
+            items = listOf(
+                settingsCardScopeItem("block") {
+                    SettingExpandableRow(
+                        title = wheelSectionTitle,
+                        subtitle = wheelSummary,
+                        expanded = wheelExpanded,
+                        enabled = serviceEnabled && corner.enabled,
+                        onExpandedChange = { wheelExpanded = it },
+                        expandedContent = {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_inner_diameter),
+                                value = corner.innerDiameterDp,
+                                valueRange = CornerGestureSettings.INNER_DIAMETER_RANGE_DP,
+                                steps = (
+                                    (CornerGestureSettings.INNER_DIAMETER_RANGE_DP.endInclusive -
+                                        CornerGestureSettings.INNER_DIAMETER_RANGE_DP.start) / 5f
+                                    ).roundToInt() - 1,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_zone_dp_value,
+                                    corner.innerDiameterDp.roundToInt(),
+                                ),
+                                onValueChange = onInnerDiameterChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_offset_x),
+                                value = corner.cornerOffsetXDp,
+                                valueRange = -120f..120f,
+                                steps = 23,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_zone_dp_value,
+                                    corner.cornerOffsetXDp.roundToInt(),
+                                ),
+                                onValueChange = onCornerOffsetXChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_offset_y),
+                                value = corner.cornerOffsetYDp,
+                                valueRange = -120f..120f,
+                                steps = 23,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_zone_dp_value,
+                                    corner.cornerOffsetYDp.roundToInt(),
+                                ),
+                                onValueChange = onCornerOffsetYChange,
+                            )
+                            // 环间距：下限 = 气泡直径，小于它相邻两环必然重叠。
+                            val spacingMinDp = (corner.bubbleSizeDp * 2f)
+                                .coerceAtMost(CornerGestureSettings.MAX_RING_SPACING_DP)
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_ring_spacing),
+                                value = corner.ringSpacingDp.coerceIn(
+                                    spacingMinDp,
+                                    CornerGestureSettings.MAX_RING_SPACING_DP,
+                                ),
+                                valueRange = spacingMinDp..CornerGestureSettings.MAX_RING_SPACING_DP,
+                                steps = (CornerGestureSettings.MAX_RING_SPACING_DP - spacingMinDp)
+                                    .roundToInt().coerceAtLeast(1) - 1,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_ring_spacing_value,
+                                    corner.ringSpacingDp.roundToInt(),
+                                    CornerWheelLayout.wheelOuterEdgeDp(corner).roundToInt(),
+                                ),
+                                onValueChange = onRingSpacingChange,
+                            )
+
+                            SettingsSliderRow(
+                                title = stringResource(R.string.corner_gesture_bubble_size),
+                                value = corner.bubbleSizeDp,
+                                valueRange = 12f..28f,
+                                steps = 15,
+                                enabled = serviceEnabled && corner.enabled,
+                                label = stringResource(
+                                    R.string.corner_gesture_zone_dp_value,
+                                    corner.bubbleSizeDp.roundToInt(),
+                                ),
+                                onValueChange = onBubbleSizeChange,
+                            )
+                        },
+                    )
+                },
+            ),
         )
-        }
         settingsLazySmallTitle(
             key = "corner-behavior-section",
             title = behaviorSectionTitle
