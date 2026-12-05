@@ -209,6 +209,14 @@ class TaskManagerTaskOperationsTest {
 
         override fun getApiVersion(): Int = 0
 
+        // 分身 Activity 启动（AIDL 45）走独立的 TaskManagerActivityStartOperations，
+        // 本测试只覆盖任务操作，桩里保持默认值。
+        override fun startActivityInUser(
+            component: String?,
+            userId: Int,
+            options: android.os.Bundle?,
+        ): Boolean = false
+
         override fun getFrontTaskPackage(): String = operations.getFrontTaskPackage()
 
         override fun forceStopPackage(packageName: String?): Boolean =
