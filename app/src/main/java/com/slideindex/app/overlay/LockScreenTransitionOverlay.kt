@@ -72,24 +72,38 @@ object LockScreenTransitionOverlay {
             android.graphics.PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            // 不铺满到状态栏 = 顶部一直亮着，直到系统锁屏才变暗。
+            // 必须显式关掉系统栏 inset 适配，并允许画进刘海区。
+            @android.annotation.SuppressLint("NewApi")
+            setFitInsetsTypes(0)
+            @android.annotation.SuppressLint("NewApi")
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 
         fun finish() {
             if (finished) return
             finished = true
             animator?.cancel()
-            runCatching { windowManager.removeView(view) }
+            // 顺序不能反：先摘遮罩再锁屏，中间会露出亮着的界面（用户看到的"亮一下"）。
+            // 先把锁屏发下去，遮罩留 500ms 再摘——那时屏幕已经灭了，摘掉也看不见。
             onFinished()
+            mainHandler.postDelayed(
+                { runCatching { windowManager.removeView(view) } },
+                500L,
+            )
         }
 
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = durationMs
-            // 越到后面越快：熄屏本来就是"啪一下"，拖太久反而假。
-            interpolator = AccelerateInterpolator(1.4f)
+            // 收尾要“稳稳落到全黑”，不能最后一帧还是半暗就被系统锁屏切走。
+            // 加速曲线中段仍然快，但尾段减速；最后 15% 另有一层纯黑封口（见 onDraw）。
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
             addUpdateListener { view.setProgress(it.animatedValue as Float) }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    finish()
+                    // 等最后一帧（progress=1，全黑）真的画出来，再发锁屏，避免"亮一下"。
+                    view.postOnAnimation { finish() }
                 }
             })
         }
@@ -135,6 +149,23 @@ object LockScreenTransitionOverlay {
                 STYLE_CIRCLE_SHRINK -> drawCircleShrink(canvas, w, h)
                 else -> drawRadial(canvas, w, h)
             }
+            drawSeal(canvas, w, h)
+        }
+
+        /**
+         * 收尾封口：最后 15% 叠一层纯黑，保证任何样式的最后一帧都是全黑。
+         *
+         * 径向/圆窗这两种样式本身不会把画面压到 100% 黑，直接交给系统锁屏就会出现
+         * “动画没走完就黑屏”的割裂感。
+         */
+        private fun drawSeal(canvas: Canvas, w: Float, h: Float) {
+            val seal = ((progress - 0.85f) / 0.15f).coerceIn(0f, 1f)
+            if (seal <= 0f) return
+            paint.shader = null
+            paint.color = Color.BLACK
+            paint.alpha = (255f * seal).toInt().coerceIn(0, 255)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.alpha = 255
         }
 
         private fun drawRadial(canvas: Canvas, w: Float, h: Float) {

@@ -419,6 +419,12 @@ internal object SettingsSnapshotReader {
                 widgetPanelFollowGlobalMaterial = prefs[SettingsPreferenceKeys.WIDGET_PANEL_FOLLOW_GLOBAL_MATERIAL] ?: true,
                 widgetPanelBlurRadiusDp = prefs[SettingsPreferenceKeys.WIDGET_PANEL_BLUR_RADIUS_DP]
                     ?: AppSettings.WIDGET_PANEL_BLUR_RADIUS_DEFAULT_DP,
+                widgetPanelDimPercent = (prefs[SettingsPreferenceKeys.WIDGET_PANEL_DIM_PERCENT]
+                    ?: AppSettings.WIDGET_PANEL_DIM_DEFAULT_PERCENT)
+                    .coerceIn(
+                        AppSettings.WIDGET_PANEL_DIM_MIN_PERCENT,
+                        AppSettings.WIDGET_PANEL_DIM_MAX_PERCENT,
+                    ),
                 widgetPanelCloseOnClickMode = prefs[SettingsPreferenceKeys.WIDGET_PANEL_CLOSE_ON_CLICK] ?: 0,
                 widgetPanelShowLabels = prefs[SettingsPreferenceKeys.WIDGET_PANEL_SHOW_LABELS] ?: true,
                 widgetPanelIconShape = PanelIconShape.fromName(prefs[SettingsPreferenceKeys.WIDGET_PANEL_ICON_SHAPE]),

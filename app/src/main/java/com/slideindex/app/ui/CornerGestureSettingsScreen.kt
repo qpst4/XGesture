@@ -25,9 +25,6 @@ fun CornerGestureSettingsScreen(
     onRightEnabledChange: (Boolean) -> Unit,
     onOpenInteractionAppearance: () -> Unit,
     onOpenSlots: () -> Unit,
-    onBackgroundStyleChange: (Int) -> Unit,
-    onBlurWheelOnlyChange: (Boolean) -> Unit,
-    onFollowGlobalMaterialChange: (Boolean) -> Unit,
 ) {
     val corner = settings.cornerGestureSettings
     val subSettingsEnabled = serviceEnabled && corner.enabled
@@ -76,58 +73,6 @@ fun CornerGestureSettingsScreen(
                             checked = corner.rightEnabled,
                             enabled = serviceEnabled && corner.enabled,
                             onCheckedChange = onRightEnabledChange
-                        )
-                    }
-                )
-            }
-        )
-        groupedCardItems(
-            keyPrefix = "corner-background",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("corner-follow-global") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.corner_gesture_follow_global_title),
-                            subtitle = stringResource(R.string.corner_gesture_follow_global_desc),
-                            checked = corner.followGlobalMaterial,
-                            enabled = subSettingsEnabled,
-                            onCheckedChange = onFollowGlobalMaterialChange,
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("corner-background-style") {
-                        val styles = listOf(
-                            CornerGestureSettings.BACKGROUND_NONE,
-                            CornerGestureSettings.BACKGROUND_BLUR,
-                            CornerGestureSettings.BACKGROUND_BLACK,
-                        )
-                        SettingDropdownRow(
-                            title = stringResource(R.string.corner_gesture_background_style),
-                            items = listOf(
-                                stringResource(R.string.corner_gesture_background_none),
-                                stringResource(R.string.corner_gesture_background_blur),
-                                stringResource(R.string.corner_gesture_background_black),
-                            ),
-                            selectedIndex = styles.indexOf(corner.backgroundStyle).coerceAtLeast(0),
-                            // 跟随全局时背景由全局材质决定，这里置灰。
-                            enabled = subSettingsEnabled && !corner.followGlobalMaterial,
-                            onSelectedIndexChange = { index ->
-                                styles.getOrNull(index)?.let(onBackgroundStyleChange)
-                            },
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("corner-blur-wheel-only") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.corner_gesture_blur_wheel_only),
-                            subtitle = stringResource(R.string.corner_gesture_blur_wheel_only_desc),
-                            checked = corner.blurWheelOnly,
-                            enabled = subSettingsEnabled &&
-                                !corner.followGlobalMaterial &&
-                                corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR,
-                            onCheckedChange = onBlurWheelOnlyChange,
                         )
                     }
                 )

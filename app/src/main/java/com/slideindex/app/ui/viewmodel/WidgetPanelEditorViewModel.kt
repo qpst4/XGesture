@@ -21,6 +21,8 @@ data class WidgetPanelUiState(
     val selectedPageIndex: Int = 0,
     val blurEnabled: Boolean = false,
     val blurRadiusDp: Int = 16,
+    /** 面板自己的暗色遮罩浓度（0–60）；仅在关掉「跟随全局材质」后生效。 */
+    val dimPercent: Int = 22,
     val closeOnClickMode: Int = 0,
     /** 图标下方是否显示名称；关闭后只画图标（名称仍用于无障碍朗读）。 */
     val showLabels: Boolean = true,
@@ -56,6 +58,7 @@ class WidgetPanelEditorViewModel @Inject constructor(
             selectedPageIndex = safeIndex,
             blurEnabled = currentSettings.widgetPanelBlurEnabled,
             blurRadiusDp = currentSettings.widgetPanelBlurRadiusDp,
+            dimPercent = currentSettings.widgetPanelDimPercent,
             closeOnClickMode = currentSettings.widgetPanelCloseOnClickMode,
             showLabels = currentSettings.widgetPanelShowLabels,
             followGlobalMaterial = currentSettings.widgetPanelFollowGlobalMaterial,
@@ -97,6 +100,12 @@ class WidgetPanelEditorViewModel @Inject constructor(
     fun setBlurRadius(radiusDp: Int) {
         launchSettingsWrite {
             settingsRepository.setWidgetPanelBlurRadiusDp(radiusDp)
+        }
+    }
+
+    fun setDimPercent(percent: Int) {
+        launchSettingsWrite {
+            settingsRepository.setWidgetPanelDimPercent(percent)
         }
     }
 

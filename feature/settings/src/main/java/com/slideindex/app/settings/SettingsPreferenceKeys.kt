@@ -378,6 +378,9 @@ internal object SettingsPreferenceKeys {
     val WIDGET_PANEL_BLUR = booleanPreferencesKey("widget_panel_blur_enabled")
     val WIDGET_PANEL_BLUR_RADIUS_DP = intPreferencesKey("widget_panel_blur_radius_dp")
 
+    /** 面板自己的暗色遮罩浓度（0–60，仅在关掉「跟随全局材质」后生效）。 */
+    val WIDGET_PANEL_DIM_PERCENT = intPreferencesKey("widget_panel_dim_percent")
+
     /** 小组件面板是否跟随「悬浮窗材质」；false = 只用面板自己的模糊/透明度。 */
     val WIDGET_PANEL_FOLLOW_GLOBAL_MATERIAL = booleanPreferencesKey("widget_panel_follow_global_material")
     val WIDGET_PANEL_CLOSE_ON_CLICK = intPreferencesKey("widget_panel_close_on_click_mode")

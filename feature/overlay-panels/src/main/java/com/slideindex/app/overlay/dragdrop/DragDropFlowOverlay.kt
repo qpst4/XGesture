@@ -582,9 +582,16 @@ class DragDropFlowController(
 
                 // 系统原生 Drag & Drop 同样给「提取文字 / 转图片」：拖拽期间拿不到 ClipData，
                 // 但落格时能拿到，转换就在落格那一刻做（见 processDrop 的 CONVERT_* 分支）。
+                // 系统原生拖拽拿不到内容，但**自家源**（剪贴板 / 闪念 / 屏幕绘制 / 取词）在
+                // startDragAndDrop 之前把完整 ClipData 登记进了 DragFlowSession。取回来之后
+                // 「文字↔图片互转」才能像应用内拖拽一样工作；外部应用的拖拽仍然只能落格时处理。
                 cancelSourceWatchdog()
                 claimedSource = DragFlowSession.claim()
-                internalDragClip = null
+                internalDragClip = if (claimedSource != null) {
+                    DragFlowSession.peekClipData()
+                } else {
+                    null
+                }
                 conversionLockedUntilExit = false
                 conversionCooldownUntil = 0L
                 convertCellConsumedByTap = false
@@ -1266,6 +1273,15 @@ class DragDropFlowController(
     private fun processDrop(targetId: String, clipData: ClipData) {
         // 松手这一刻的手势语义：在同一坐标停住够久、且落的就是成立时那格 → 按"长按"处理（小窗）。
         val longPressed = holdArmed && targetId == holdTargetId
+        // 自家源有完整内容时，"落在转换格上"就是一次真正的转换（转换后流转栏继续可用），
+        // 不能走下面那条只给系统拖拽用的一次性副作用分支。
+        if (internalDragClip != null && DragConversionPolicy.isConversionTarget(targetId)) {
+            scope.launch(Dispatchers.Main) {
+                performContentConversion(targetId)
+                conversionCooldownUntil = android.os.SystemClock.uptimeMillis() + 650L
+            }
+            return
+        }
         scope.launch(Dispatchers.IO) {
             val item = clipData.getItemAt(0) ?: return@launch
             val uri = item.uri
@@ -1303,17 +1319,13 @@ class DragDropFlowController(
                         if (rendered == null) {
                             Toast.makeText(context, R.string.drag_drop_flow_toast_image_generate_failed, Toast.LENGTH_SHORT).show()
                         } else {
-                            val saved = com.slideindex.app.overlay.screenshot.DragFlowImageSaver
-                                .saveTemporarily(context, rendered)
+                            // 系统拖拽换不了拖拽载荷，转换只能做成「一次结果交付」：
+                            // 文字→图片必须把图放进剪贴板，否则只是存了个没人用的临时文件。
+                            com.slideindex.app.overlay.panels.PanelStashWriteHooks
+                                .copyImage?.invoke(context, rendered)
                             Toast.makeText(
                                 context,
-                                context.getString(
-                                    if (saved) {
-                                        R.string.drag_drop_flow_toast_converted_to_image
-                                    } else {
-                                        R.string.drag_drop_flow_toast_image_generate_failed
-                                    },
-                                ),
+                                R.string.drag_drop_flow_toast_converted_to_image,
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }

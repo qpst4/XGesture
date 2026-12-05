@@ -198,6 +198,7 @@ data class AppSettings(
     val widgetPanelBlurEnabled get() = widgetPanel.widgetPanelBlurEnabled
     val widgetPanelFollowGlobalMaterial get() = widgetPanel.widgetPanelFollowGlobalMaterial
     val widgetPanelBlurRadiusDp get() = widgetPanel.widgetPanelBlurRadiusDp
+    val widgetPanelDimPercent get() = widgetPanel.widgetPanelDimPercent
     val widgetPanelCloseOnClickMode get() = widgetPanel.widgetPanelCloseOnClickMode
     val widgetPanelShowLabels get() = widgetPanel.widgetPanelShowLabels
     val widgetPanelIconShape get() = widgetPanel.widgetPanelIconShape
@@ -606,6 +607,11 @@ data class AppSettings(
         const val WIDGET_PANEL_BLUR_RADIUS_MIN_DP = 10
         const val WIDGET_PANEL_BLUR_RADIUS_MAX_DP = 150
         const val WIDGET_PANEL_BLUR_RADIUS_DEFAULT_DP = 19
+
+        /** 小组件面板自己的暗色遮罩浓度（关掉「跟随全局材质」后生效）。 */
+        const val WIDGET_PANEL_DIM_MIN_PERCENT = 0
+        const val WIDGET_PANEL_DIM_MAX_PERCENT = 60
+        const val WIDGET_PANEL_DIM_DEFAULT_PERCENT = 22
         const val STASH_PANEL_BLUR_RADIUS_MIN_DP = HoneycombDisplaySettings.MIN_BLUR_DP
         const val STASH_PANEL_BLUR_RADIUS_MAX_DP = HoneycombDisplaySettings.MAX_BLUR_DP
         const val STASH_PANEL_BLUR_RADIUS_DEFAULT_DP = HoneycombDisplaySettings.DEFAULT_BLUR_DP

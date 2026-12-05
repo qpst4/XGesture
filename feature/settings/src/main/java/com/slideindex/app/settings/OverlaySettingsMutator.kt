@@ -1001,6 +1001,14 @@ class OverlaySettingsMutator @Inject constructor(
             radiusDp.coerceIn(AppSettings.WIDGET_PANEL_BLUR_RADIUS_MIN_DP, AppSettings.WIDGET_PANEL_BLUR_RADIUS_MAX_DP)
     }
 
+    /** 面板自己的暗色遮罩浓度。 */
+    suspend fun setWidgetPanelDimPercent(percent: Int) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.WIDGET_PANEL_DIM_PERCENT] = percent.coerceIn(
+            AppSettings.WIDGET_PANEL_DIM_MIN_PERCENT,
+            AppSettings.WIDGET_PANEL_DIM_MAX_PERCENT,
+        )
+    }
+
     suspend fun setWidgetPanelCloseOnClickMode(mode: Int) = editor.edit { prefs ->
         prefs[SettingsPreferenceKeys.WIDGET_PANEL_CLOSE_ON_CLICK] = mode.coerceIn(0, 2)
     }

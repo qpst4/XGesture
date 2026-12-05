@@ -149,6 +149,8 @@ fun SettingsCardScope.SettingExpandableSwitchRow(
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
+    /** false = 开关**关掉**时展开（例如「跟随全局」关闭后才出现自定义项）。 */
+    expandWhenChecked: Boolean = true,
     expandedContent: @Composable () -> Unit,
 ) {
     SettingsCardRow(key = title) { position ->
@@ -161,8 +163,9 @@ fun SettingsCardScope.SettingExpandableSwitchRow(
                 onCheckedChange = onCheckedChange,
                 startAction = icon?.let { { SettingIconContainer { it(title) } } },
             )
+            val expanded = if (expandWhenChecked) checked else !checked
             AnimatedVisibility(
-                visible = checked && enabled,
+                visible = expanded && enabled,
                 enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
                 exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
             ) {

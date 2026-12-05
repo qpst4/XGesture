@@ -1340,18 +1340,19 @@ class CornerGestureOverlayView(
         } else {
             cornerSettings.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR
         }
-        // 「仅轮盘区域模糊」：把整块遮罩裁到轮盘圆里，圆外保持完全透明。
-        // 窗口级 FLAG_BLUR_BEHIND 已被 controller 关掉（它只能整窗糊），所以边界就在这一层。
+        // 「仅轮盘区域模糊」的边界 = 交给系统的模糊矩形，而不是画布裁剪：
+        // 系统只按 drawable 的 bounds 合成模糊，canvas.clipPath 裁不到它。
         val wheelAnchor = activeAnchor
         val wheelOnly = cornerSettings.blurWheelOnly && wheelAnchor != null
-        val clipSave = if (wheelOnly) canvas.save() else -1
+        var wheelCenterX = 0f
+        var wheelCenterY = 0f
+        var wheelRadius = 0f
         if (wheelOnly && wheelAnchor != null) {
             val (cx, cy) = anchorCenter(wheelAnchor)
-            val radius = CornerWheelLayout.wheelOuterEdgeDp(cornerSettings) * density +
+            wheelCenterX = cx
+            wheelCenterY = cy
+            wheelRadius = CornerWheelLayout.wheelOuterEdgeDp(cornerSettings) * density +
                 12f * density
-            maskPath.reset()
-            maskPath.addCircle(cx, cy, radius, android.graphics.Path.Direction.CW)
-            canvas.clipPath(maskPath)
         }
         val blurRadiusPx = if (followGlobal) {
             spec.backdropBlurRadiusPx(density)
@@ -1367,13 +1368,21 @@ class CornerGestureOverlayView(
             )
         }
         val blurDrawn = if (blurEnabled) {
+            val blurBounds = if (wheelOnly) {
+                RectF(
+                    wheelCenterX - wheelRadius,
+                    wheelCenterY - wheelRadius,
+                    wheelCenterX + wheelRadius,
+                    wheelCenterY + wheelRadius,
+                )
+            } else {
+                fullScreenBounds
+            }
+            // 轮盘是圆的，用外接框 + 半径做圆角，近似成圆；这样系统只糊这一块。
             frostedGlassDrawable.draw(
                 canvas = canvas,
-                bounds = fullScreenBounds,
-                spec = spec,
-                density = density,
-                isDark = isDark,
-                cornerRadiusPx = 0f,
+                bounds = blurBounds,
+                cornerRadiusPx = if (wheelOnly) wheelRadius else 0f,
                 blurRadiusPx = blurRadiusPx,
                 tintColor = tintColor,
                 alpha = progress,
@@ -1386,12 +1395,27 @@ class CornerGestureOverlayView(
             val dimPercent = if (followGlobal) spec.backdropDimPercent else cornerSettings.dimPercent
             val alpha = (255f * dimPercent / 100f * progress).toInt().coerceIn(0, 255)
             if (alpha > 0) {
+                // 遮罩是我们自己画的，画布裁剪对它有效；仅轮盘时把暗色也收进圆里。
+                val clipSave = if (wheelOnly) {
+                    canvas.save()
+                    maskPath.reset()
+                    maskPath.addCircle(
+                        wheelCenterX,
+                        wheelCenterY,
+                        wheelRadius,
+                        android.graphics.Path.Direction.CW,
+                    )
+                    canvas.clipPath(maskPath)
+                    canvas.save()
+                } else {
+                    -1
+                }
                 dimPaint.color = Color.BLACK
                 dimPaint.alpha = alpha
                 canvas.drawRect(fullScreenBounds, dimPaint)
+                if (clipSave >= 0) canvas.restoreToCount(clipSave)
             }
         }
-        if (clipSave >= 0) canvas.restoreToCount(clipSave)
     }
 
     override fun onDraw(canvas: Canvas) {

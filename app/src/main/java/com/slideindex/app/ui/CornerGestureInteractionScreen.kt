@@ -1,16 +1,28 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.gesture.SelectedHintMetrics
 import com.slideindex.app.overlay.corner.CornerWheelLayout
@@ -19,6 +31,7 @@ import com.slideindex.app.overlay.layout.PanelIconShape
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.CornerGestureSettings
 import com.slideindex.app.settings.CornerRadialMenuCodec
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingExpandableSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -26,7 +39,9 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -65,6 +80,8 @@ fun CornerGestureInteractionScreen(
     onBackgroundStyleChange: (Int) -> Unit = {},
     onBlurDpChange: (Int) -> Unit = {},
     onDimPercentChange: (Int) -> Unit = {},
+    onFollowGlobalMaterialChange: (Boolean) -> Unit = {},
+    onBlurWheelOnlyChange: (Boolean) -> Unit = {},
 ) {
     val corner = settings.cornerGestureSettings
 
@@ -104,21 +121,58 @@ fun CornerGestureInteractionScreen(
     val zonePreviewHint = stringResource(R.string.corner_gesture_zone_preview_hint)
     val behaviorSectionTitle = stringResource(R.string.corner_gesture_behavior_section)
     val appearanceSectionTitle = stringResource(R.string.corner_gesture_appearance_section)
+    val wheelSectionTitle = stringResource(R.string.corner_gesture_wheel_section)
+
+    // 「分发与雷达行为」那种折叠控制台：默认折叠，标题行给当前状态摘要。
+    // rememberSaveable：转屏/进程重建后保留用户展开过的状态。
+    var triggerExpanded by rememberSaveable { mutableStateOf(false) }
+    var wheelExpanded by rememberSaveable { mutableStateOf(false) }
+    val triggerSummary = stringResource(
+        R.string.corner_gesture_trigger_summary,
+        if (corner.leftEnabled) 1 else 0,
+        if (corner.rightEnabled) 1 else 0,
+        corner.triggerSlopDp.roundToInt(),
+    )
+    val wheelSummary = stringResource(
+        R.string.corner_gesture_wheel_summary,
+        corner.innerDiameterDp.roundToInt(),
+        corner.ringSpacingDp.roundToInt(),
+        corner.bubbleSizeDp.roundToInt(),
+    )
 
     SettingsScreenScaffold(
         title = stringResource(R.string.corner_gesture_interaction_appearance_title),
         subtitle = stringResource(R.string.corner_gesture_interaction_appearance_desc),
         onBack = onBack
     ) {
-        settingsLazySmallTitle(
-            key = "corner-trigger-section",
-            title = triggerSectionTitle
-        )
         settingsLazyTipCard(key = "corner-zone-preview-hint",
             text = zonePreviewHint
         )
+        item(key = "corner-trigger-header") {
+            CardSegment(isFirst = true, isLast = !triggerExpanded, modifier = Modifier.animateItem(), outerHorizontalPadding = 12.dp) {
+                BasicComponent(
+                    title = triggerSectionTitle,
+                    summary = triggerSummary,
+                    onClick = { triggerExpanded = !triggerExpanded },
+                    endActions = {
+                        Icon(
+                            imageVector = if (triggerExpanded) {
+                                Icons.Filled.ExpandLess
+                            } else {
+                                Icons.Filled.ExpandMore
+                            },
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
+                )
+            }
+        }
+        if (triggerExpanded) {
         groupedCardItems(
             keyPrefix = "corner-trigger",
+            animateItems = true,
+            firstSegmentAttached = true,
             items = buildList {
                 add(
                     settingsCardScopeItem("vertical-edge-height") {
@@ -220,6 +274,35 @@ fun CornerGestureInteractionScreen(
                         )
                     }
                 )
+            }
+        )
+        }
+        item(key = "corner-wheel-header") {
+            CardSegment(isFirst = true, isLast = !wheelExpanded, modifier = Modifier.animateItem(), outerHorizontalPadding = 12.dp) {
+                BasicComponent(
+                    title = wheelSectionTitle,
+                    summary = wheelSummary,
+                    onClick = { wheelExpanded = !wheelExpanded },
+                    endActions = {
+                        Icon(
+                            imageVector = if (wheelExpanded) {
+                                Icons.Filled.ExpandLess
+                            } else {
+                                Icons.Filled.ExpandMore
+                            },
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
+                )
+            }
+        }
+        if (wheelExpanded) {
+        groupedCardItems(
+            keyPrefix = "corner-wheel",
+            animateItems = true,
+            firstSegmentAttached = true,
+            items = buildList {
                 add(
                     settingsCardScopeItem("inner-diameter") {
                         SettingsSliderRow(
@@ -315,12 +398,14 @@ fun CornerGestureInteractionScreen(
                 )
             }
         )
+        }
         settingsLazySmallTitle(
             key = "corner-behavior-section",
             title = behaviorSectionTitle
         )
         groupedCardItems(
             keyPrefix = "corner-behavior",
+            animateItems = true,
             items = buildList {
                 add(
                     settingsCardScopeItem("hide-landscape") {
@@ -374,7 +459,86 @@ fun CornerGestureInteractionScreen(
         )
         groupedCardItems(
             keyPrefix = "corner-appearance",
+            animateItems = true,
             items = buildList {
+                add(
+                    settingsCardScopeItem("corner-follow-global") {
+                        // 开关关掉时才需要自定义：用 expandWhenChecked = false 让四行跟着展开/收起。
+                        SettingExpandableSwitchRow(
+                            title = stringResource(R.string.corner_gesture_follow_global_title),
+                            subtitle = stringResource(R.string.corner_gesture_follow_global_desc),
+                            checked = corner.followGlobalMaterial,
+                            enabled = serviceEnabled && corner.enabled,
+                            onCheckedChange = onFollowGlobalMaterialChange,
+                            expandWhenChecked = false,
+                            expandedContent = {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    SettingDropdownRow(
+                                        title = stringResource(R.string.corner_gesture_background_style),
+                                        items = listOf(
+                                            stringResource(R.string.corner_gesture_background_none),
+                                            stringResource(R.string.corner_gesture_background_blur),
+                                            stringResource(R.string.corner_gesture_background_black),
+                                        ),
+                                        selectedIndex = listOf(
+                                            CornerGestureSettings.BACKGROUND_NONE,
+                                            CornerGestureSettings.BACKGROUND_BLUR,
+                                            CornerGestureSettings.BACKGROUND_BLACK,
+                                        ).indexOf(corner.backgroundStyle).coerceAtLeast(0),
+                                        enabled = serviceEnabled && corner.enabled,
+                                        onSelectedIndexChange = { index ->
+                                            listOf(
+                                                CornerGestureSettings.BACKGROUND_NONE,
+                                                CornerGestureSettings.BACKGROUND_BLUR,
+                                                CornerGestureSettings.BACKGROUND_BLACK,
+                                            ).getOrNull(index)?.let(onBackgroundStyleChange)
+                                        },
+                                    )
+                                    SettingsSliderRow(
+                                        title = stringResource(R.string.corner_gesture_blur_strength),
+                                        value = corner.blurDp.toFloat(),
+                                        valueRange = CornerGestureSettings.MIN_BLUR_DP.toFloat()..
+                                            CornerGestureSettings.MAX_BLUR_DP.toFloat(),
+                                        steps = CornerGestureSettings.MAX_BLUR_DP -
+                                            CornerGestureSettings.MIN_BLUR_DP - 1,
+                                        enabled = serviceEnabled && corner.enabled &&
+                                            corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR,
+                                        label = stringResource(
+                                            R.string.corner_gesture_zone_dp_value,
+                                            corner.blurDp,
+                                        ),
+                                        onValueChange = { onBlurDpChange(it.roundToInt()) },
+                                    )
+                                    SettingsSliderRow(
+                                        title = stringResource(R.string.corner_gesture_dim_percent),
+                                        value = corner.dimPercent.toFloat(),
+                                        valueRange = CornerGestureSettings.MIN_DIM_PERCENT.toFloat()..
+                                            CornerGestureSettings.MAX_DIM_PERCENT.toFloat(),
+                                        steps = CornerGestureSettings.MAX_DIM_PERCENT -
+                                            CornerGestureSettings.MIN_DIM_PERCENT - 1,
+                                        enabled = serviceEnabled && corner.enabled,
+                                        label = stringResource(
+                                            R.string.corner_gesture_percent_value,
+                                            corner.dimPercent,
+                                        ),
+                                        onValueChange = { onDimPercentChange(it.roundToInt()) },
+                                    )
+                                    SettingSwitchRow(
+                                        title = stringResource(R.string.corner_gesture_blur_wheel_only),
+                                        subtitle = stringResource(R.string.corner_gesture_blur_wheel_only_desc),
+                                        checked = corner.blurWheelOnly,
+                                        enabled = serviceEnabled && corner.enabled &&
+                                            corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR,
+                                        onCheckedChange = onBlurWheelOnlyChange,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                )
                 add(
                     settingsCardScopeItem("slot-icon-shape") {
                         val shapes = remember {

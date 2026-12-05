@@ -168,7 +168,8 @@ class SettingsModuleRegistryTest {
         //        流转栏内置动作顺序 `drag_drop_flow_action_order`（DRAG_DROP）。
         // 786 = 782 + 4：锁屏动画样式/时长 2 个键（GENERAL）、角轮盘「跟随全局材质」1 个（CORNER_WHEEL）、
         //        小组件面板「跟随全局材质」1 个（WIDGET_PANEL）。
-        const val EXPECTED_TOTAL_KEYS = 786
+        // 787 = 786 + 1：小组件面板「暗色遮罩」`widget_panel_dim_percent`（WIDGET_PANEL）。
+        const val EXPECTED_TOTAL_KEYS = 787
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -178,7 +179,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 97,
-            SettingsModule.WIDGET_PANEL to 11,
+            SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,

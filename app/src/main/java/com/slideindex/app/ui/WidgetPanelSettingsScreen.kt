@@ -60,6 +60,7 @@ import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingExpandableSwitchRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.slideindex.app.ui.widgetpanel.WidgetPanelPageManagementSection
 import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.SETTINGS_SLIDER_PERCENT_KEY_POINTS_01
@@ -102,6 +103,7 @@ fun WidgetPanelSettingsScreen(
     onSelectPage = viewModel::selectPage,
     onBlurEnabledChange = viewModel::setBlurEnabled,
     onFollowGlobalMaterialChange = viewModel::setFollowGlobalMaterial,
+    onDimPercentChange = viewModel::setDimPercent,
     onBlurRadiusChange = viewModel::setBlurRadius,
     onCloseOnClickModeChange = viewModel::setCloseOnClickMode,
     onShowLabelsChange = viewModel::setShowLabels,
@@ -124,6 +126,7 @@ fun WidgetPanelSettingsScreen(
   onBlurEnabledChange: (Boolean) -> Unit = {},
   onBlurRadiusChange: (Int) -> Unit = {},
   onFollowGlobalMaterialChange: (Boolean) -> Unit = {},
+  onDimPercentChange: (Int) -> Unit = {},
   onCloseOnClickModeChange: (Int) -> Unit = {},
   onShowLabelsChange: (Boolean) -> Unit = {},
   onWidthFractionChange: (Float) -> Unit,
@@ -137,6 +140,7 @@ fun WidgetPanelSettingsScreen(
     selectedPageIndex = safeIndex,
     blurEnabled = settings.widgetPanelBlurEnabled,
     blurRadiusDp = settings.widgetPanelBlurRadiusDp,
+    dimPercent = settings.widgetPanelDimPercent,
     closeOnClickMode = settings.widgetPanelCloseOnClickMode,
   )
   WidgetPanelSettingsContent(
@@ -167,6 +171,7 @@ fun WidgetPanelSettingsContent(
   onPreviewWidget: () -> Unit = {},
   onBlurRadiusChange: (Int) -> Unit = {},
   onFollowGlobalMaterialChange: (Boolean) -> Unit = {},
+  onDimPercentChange: (Int) -> Unit = {},
   onCloseOnClickModeChange: (Int) -> Unit = {},
   onShowLabelsChange: (Boolean) -> Unit = {},
   onGridInteractionActiveChange: (Boolean) -> Unit = {},
@@ -222,21 +227,53 @@ fun WidgetPanelSettingsContent(
       keyPrefix = "widget-panel-material",
       items = listOf(
         settingsCardScopeItem("widget-panel-follow-global") {
-          SettingSwitchRow(
+          // 关掉「跟随全局」后才需要自定义项：四行跟着开关展开/收起。
+          SettingExpandableSwitchRow(
             title = stringResource(R.string.widget_panel_follow_global_title),
             subtitle = stringResource(R.string.widget_panel_follow_global_desc),
             checked = uiState.followGlobalMaterial,
             enabled = true,
             onCheckedChange = onFollowGlobalMaterialChange,
-          )
-        },
-        settingsCardScopeItem("widget-panel-blur") {
-          SettingSwitchRow(
-            title = stringResource(R.string.widget_panel_blur_title),
-            subtitle = stringResource(R.string.widget_panel_blur_follow_desc),
-            checked = uiState.blurEnabled,
-            enabled = !uiState.followGlobalMaterial,
-            onCheckedChange = onBlurEnabledChange,
+            expandWhenChecked = false,
+            expandedContent = {
+              Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                SwitchPreference(
+                  title = stringResource(R.string.widget_panel_blur_title),
+                  summary = stringResource(R.string.widget_panel_blur_follow_desc),
+                  checked = uiState.blurEnabled,
+                  enabled = true,
+                  onCheckedChange = onBlurEnabledChange,
+                )
+                SettingsSliderRow(
+                  title = stringResource(R.string.widget_panel_blur_strength_title),
+                  value = uiState.blurRadiusDp.toFloat(),
+                  valueRange = AppSettings.WIDGET_PANEL_BLUR_RADIUS_MIN_DP.toFloat()..
+                    AppSettings.WIDGET_PANEL_BLUR_RADIUS_MAX_DP.toFloat(),
+                  steps = AppSettings.WIDGET_PANEL_BLUR_RADIUS_MAX_DP -
+                    AppSettings.WIDGET_PANEL_BLUR_RADIUS_MIN_DP - 1,
+                  enabled = uiState.blurEnabled,
+                  label = stringResource(
+                    R.string.widget_panel_blur_strength_value,
+                    uiState.blurRadiusDp,
+                  ),
+                  onValueChange = { onBlurRadiusChange(it.roundToInt()) },
+                )
+                SettingsSliderRow(
+                  title = stringResource(R.string.widget_panel_dim_title),
+                  value = uiState.dimPercent.toFloat(),
+                  valueRange = AppSettings.WIDGET_PANEL_DIM_MIN_PERCENT.toFloat()..
+                    AppSettings.WIDGET_PANEL_DIM_MAX_PERCENT.toFloat(),
+                  steps = AppSettings.WIDGET_PANEL_DIM_MAX_PERCENT -
+                    AppSettings.WIDGET_PANEL_DIM_MIN_PERCENT - 1,
+                  enabled = true,
+                  label = stringResource(R.string.widget_panel_dim_value, uiState.dimPercent),
+                  onValueChange = { onDimPercentChange(it.roundToInt()) },
+                )
+              }
+            },
           )
         },
       ),

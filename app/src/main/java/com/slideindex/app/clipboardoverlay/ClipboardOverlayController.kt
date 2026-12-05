@@ -31,7 +31,7 @@ internal class ClipboardOverlayController(
 ) : ClipboardOverlayView.ClipboardOverlayCallbacks {
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val bgExecutor = Executors.newSingleThreadExecutor()
+    private var bgExecutor = Executors.newSingleThreadExecutor()
     private val timeoutRunnable = Runnable { animateOut() }
 
     private var clipboardModel: ClipboardModel? = null
@@ -67,6 +67,9 @@ internal class ClipboardOverlayController(
     }
 
     fun setClipData(payload: ClipboardPayload) {
+        // 已经 hide 过的 controller 不能再干活：窗口的 doOnLayout 会晚于 hideImmediate 到达，
+        // 那时 bgExecutor 已 shutdown，execute 会直接 RejectedExecutionException 崩主线程。
+        if (removed) return
         val model = ClipboardModel.fromPayload(context, payload)
         clipboardPayload = payload
         val wasExiting = exitAnimator?.isRunning == true
@@ -124,7 +127,7 @@ internal class ClipboardOverlayController(
                     view.showImagePreview(null)
                     onViewReady()
                 } else {
-                    bgExecutor.execute {
+                    submitBackground {
                         val bitmap = model.loadThumbnail(context, view.previewSizePx)
                         view.post {
                             if (bitmap == null) {
@@ -182,9 +185,9 @@ internal class ClipboardOverlayController(
         if (model.isSensitive) return
         val text = model.text?.toString().orEmpty()
         if (text.isBlank()) return
-        bgExecutor.execute {
+        submitBackground {
             val spec = runCatching { ClipboardOverlaySmartActions.resolve(context, text) }.getOrNull()
-                ?: return@execute
+                ?: return@submitBackground
             if (model.dataMatches(clipboardModel)) {
                 view.post {
                     // post 出去之后内容/渲染代次可能已经变了，必须再校验，避免旧 chip 落到新内容上。
@@ -193,6 +196,20 @@ internal class ClipboardOverlayController(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * 后台任务统一入口。controller 被 hide 后 executor 已 shutdown，窗口的 doOnLayout 仍可能
+     * 迟到触发 `setClipData`；直接把任务吞掉、必要时重建 executor，绝不能在主线程抛
+     * RejectedExecutionException。
+     */
+    private fun submitBackground(task: () -> Unit) {
+        if (removed) return
+        val accepted = runCatching { bgExecutor.execute(task) }.isSuccess
+        if (!accepted) {
+            bgExecutor = Executors.newSingleThreadExecutor()
+            runCatching { bgExecutor.execute(task) }
         }
     }
 

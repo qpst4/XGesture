@@ -722,6 +722,8 @@ data class WidgetPanelSettings(
     /** 是否跟随「悬浮窗材质」；关掉后面板外观完全用自己的模糊/透明度设置。 */
     val widgetPanelFollowGlobalMaterial: Boolean = true,
     val widgetPanelBlurRadiusDp: Int = AppSettings.WIDGET_PANEL_BLUR_RADIUS_DEFAULT_DP,
+    /** 面板自己的暗色遮罩浓度（0–60）；仅在关掉「跟随全局材质」后生效。 */
+    val widgetPanelDimPercent: Int = AppSettings.WIDGET_PANEL_DIM_DEFAULT_PERCENT,
     /** 图标裁切形状规范；默认跟随全局。 */
     val widgetPanelIconShape: PanelIconShape = PanelIconShape.FOLLOW_GLOBAL,
     /** 点击小组件后收起面板的策略：0=仅外部 Activity，1=总是，2=从不。 */

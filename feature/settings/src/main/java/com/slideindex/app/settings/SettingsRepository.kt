@@ -643,6 +643,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setWidgetPanelFollowGlobalMaterial(enabled: Boolean) =
         overlay.setWidgetPanelFollowGlobalMaterial(enabled)
+
+    suspend fun setWidgetPanelDimPercent(percent: Int) = overlay.setWidgetPanelDimPercent(percent)
     suspend fun setWidgetPanelBlurRadiusDp(radiusDp: Int) = overlay.setWidgetPanelBlurRadiusDp(radiusDp)
     suspend fun setWidgetPanelCloseOnClickMode(mode: Int) = overlay.setWidgetPanelCloseOnClickMode(mode)
     suspend fun setWidgetPanelShowLabels(show: Boolean) = overlay.setWidgetPanelShowLabels(show)

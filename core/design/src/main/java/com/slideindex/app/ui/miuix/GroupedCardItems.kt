@@ -154,14 +154,20 @@ fun LazyListScope.groupedCardItems(
     outerHorizontalPadding: Dp = 12.dp,
     insidePadding: PaddingValues = PaddingValues(0.dp),
     selectableGroup: Boolean = false,
+    /** 折叠/展开这类会整组增删的场景：让每一段带 lazy item 动画（淡入淡出 + 位置过渡）。 */
+    animateItems: Boolean = false,
+    /** 首段是否接在上方同卡的另一段下面：顶部圆角为 0，避免两张卡各自收边产生接缝。 */
+    firstSegmentAttached: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val lastIndex = items.lastIndex
     items.forEachIndexed { index, cardItem ->
         item(key = "$keyPrefix:${cardItem.key}") {
             CardSegment(
-                isFirst = index == 0,
+                isFirst = index == 0 && !firstSegmentAttached,
                 isLast = index == lastIndex,
+                modifier = if (animateItems) Modifier.animateItem() else Modifier,
+                topCornerRadius = if (index == 0 && firstSegmentAttached) 0.dp else Dp.Unspecified,
                 // 不在这里兜底成 surfaceContainer：交给 CardSegment 决定是否走玻璃填充。
                 color = cardItem.segmentColor ?: Color.Unspecified,
                 contentColor = cardItem.segmentContentColor ?: Color.Unspecified,

@@ -725,6 +725,12 @@
     <string name="corner_gesture_background_black">Solid dim</string>
     <string name="corner_gesture_blur_wheel_only">Blur wheel area only</string>
     <string name="corner_gesture_blur_wheel_only_desc">Only blur the area covered by the wheel; everything outside stays sharp.</string>
+    <string name="corner_gesture_blur_strength">Blur strength</string>
+    <string name="corner_gesture_dim_percent">Dim overlay</string>
+    <string name="corner_gesture_percent_value">%1$d%%</string>
+    <string name="corner_gesture_wheel_section">Wheel</string>
+    <string name="corner_gesture_trigger_summary">Left %1$d · Right %2$d · Threshold %3$d dp</string>
+    <string name="corner_gesture_wheel_summary">Radius %1$d dp · Spacing %2$d dp · Icon %3$d dp</string>
     <string name="corner_gesture_follow_global_title">Follow global material</string>
     <string name="corner_gesture_follow_global_desc">Background and blur follow Overlay material → full-screen backdrop blur. Turn off to use the wheel\'s own settings below.</string>
     <string name="action_category_navigation">Navigation &amp; System</string>
@@ -3421,6 +3427,10 @@
     <string name="widget_panel_follow_global_desc">Blur and look follow Overlay material; turn off to use the panel\'s own settings.</string>
     <string name="widget_panel_blur_title">Panel blur</string>
     <string name="widget_panel_blur_follow_desc">Takes effect when "Follow global material" is off.</string>
+    <string name="widget_panel_dim_title">Dim overlay</string>
+    <string name="widget_panel_dim_value">%1$d%%</string>
+    <string name="widget_panel_blur_strength_title">Blur strength</string>
+    <string name="widget_panel_blur_strength_value">%1$d dp</string>
     <string name="widget_panel_list_item_count">%1$d widgets</string>
     <string name="widget_panel_settings_desc">Configure system widgets shown in the “Widget popup” gesture. Tap an empty cell to pick from the list; long-press an added widget to remove it.</string>
     <string name="widget_panel_entry_desc">Configure system widgets in the popup</string>
@@ -5052,6 +5062,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="fv_ring_launcher_circle_2">2 rings (13)</string>
     <string name="fv_ring_launcher_circle_3">3 rings (24)</string>
     <string name="fv_ring_launcher_circle_4">4 rings (38)</string>
+    <string name="widget_tab_widgets">Widgets</string>
     <string name="widget_tab_apps">Apps</string>
     <string name="widget_tab_shortcuts">Shortcuts</string>
     <string name="cd_view_all">View all</string>

@@ -281,6 +281,12 @@ class WidgetPopupCardLayout(
                 if (isDark) 20 else 235,
                 if (isDark) 22 else 237
             )
+        } else if (!followGlobal) {
+            // 关掉「跟随全局」后，面板自己的暗色遮罩说了算：不再借 spec 的 tint。
+            Color.argb(
+                (255f * settings.widgetPanelDimPercent / 100f).toInt().coerceIn(0, 255),
+                0, 0, 0,
+            )
         } else {
             spec.tintColor(isDark)
         }
