@@ -295,6 +295,20 @@ object LocalCrashHandler {
                 "- 触钮自愈: 巡检 ${runCatching { OverlayStatePort.healTickCount() }.getOrDefault(0)} 次 / " +
                     "跳过 ${runCatching { OverlayStatePort.healSkipCount() }.getOrDefault(0)} 次",
             )
+            // 「2 秒又被关」这类反馈卡在“说不清是谁改的”：这里把最近几次改写系统无障碍条目
+            // 的动作、前后条数、时间带出来。只记动作，不记用户内容。
+            val rebindTrace = runCatching {
+                com.slideindex.app.service.AccessibilityRebindLedger.trace(context)
+            }.getOrDefault(emptyList())
+            val rebindPending = runCatching {
+                com.slideindex.app.service.AccessibilityRebindLedger.isPending(context)
+            }.getOrDefault(false)
+            appendLine(
+                "- 条目改写: " +
+                    if (rebindPending) "⚠️ 有一次未完成的重绑（10 分钟内会自动补回）" else "无中断" +
+                    "；最近 ${rebindTrace.size} 次",
+            )
+            rebindTrace.takeLast(6).forEach { line -> appendLine("    · $line") }
             appendLine()
             if (crashReports.isEmpty()) {
                 appendLine("#### 崩溃日志记录")

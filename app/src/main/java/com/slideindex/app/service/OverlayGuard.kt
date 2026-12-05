@@ -48,6 +48,13 @@ object OverlayGuard {
     suspend fun run(context: Context, settings: AppSettings): GuardResult {
         val appContext = context.applicationContext
         if (!settings.serviceEnabled) return GuardResult.Disabled
+
+        // 上一轮「先删后写回」被进程死亡打断时，系统里已经没有我们的条目了，
+        // 下面的 NotEnabled 会直接返回、永远不补。这里先把这一种残局收拾掉。
+        if (SecureSettingsHelper.restorePendingRebindIfNeeded(appContext)) {
+            Log.w(TAG, "restored accessibility entry left over by an interrupted rebind")
+        }
+
         if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) return GuardResult.NotEnabled
 
         if (OverlayStatePort.isServiceConnected() && OverlayStatePort.isServiceStateFresh()) {

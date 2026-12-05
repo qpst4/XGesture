@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.provider.Settings
-import android.text.TextUtils
 import com.slideindex.app.overlay.OverlayStatePort
+import com.slideindex.app.service.AccessibilityEntryList
+import com.slideindex.app.service.AccessibilityRebindLedger
+import com.slideindex.app.service.RebindAction
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.service.decideRebind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,28 +50,15 @@ object SecureSettingsHelper {
         if (!hasWriteSecureSettings(context)) return false
         if (PermissionHelper.isAccessibilityServiceEnabled(context)) return true
 
-        val component = ComponentName(context, SlideIndexAccessibilityService::class.java)
-        val serviceId = component.flattenToString()
-        val shortId = component.flattenToShortString()
-
+        val serviceId = selfServiceId(context)
         val resolver = context.contentResolver
-        val enabledServices = Settings.Secure.getString(
-            resolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ).orEmpty()
-        val services = enabledServices.split(':')
-            .filter { it.isNotBlank() }
-            .toMutableSet()
-        val alreadyListed = services.any {
-            it.equals(serviceId, ignoreCase = true) ||
-                it.equals(shortId, ignoreCase = true)
-        }
-        if (!alreadyListed) {
-            services.add(serviceId)
+        val before = enabledServicesRaw(context)
+        val after = AccessibilityEntryList.withEntry(before, serviceId)
+        if (after != before) {
             Settings.Secure.putString(
                 resolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                TextUtils.join(":", services),
+                after,
             )
         }
         Settings.Secure.putInt(
@@ -77,6 +66,7 @@ object SecureSettingsHelper {
             Settings.Secure.ACCESSIBILITY_ENABLED,
             1,
         )
+        AccessibilityRebindLedger.record(context, "ensure", before, after)
         return PermissionHelper.isAccessibilityServiceEnabled(context)
     }
 
@@ -95,50 +85,113 @@ object SecureSettingsHelper {
         nudgeAccessibilityRebindBlocking(context, gapMs)
     }
 
-    private fun nudgeAccessibilityRebindBlocking(context: Context, gapMs: Long): Boolean {
-        if (!hasWriteSecureSettings(context)) return false
-        if (!PermissionHelper.isAccessibilityServiceEnabled(context)) return false
-        // 进程无关的连接判定：本文件也可能在非 overlay 进程被调用（那里 isConnected() 恒 false）。
-        if (OverlayStatePort.isServiceConnected()) return true
-
-        val component = ComponentName(context, SlideIndexAccessibilityService::class.java)
-        val serviceId = component.flattenToString()
-        val shortId = component.flattenToShortString()
-        val resolver = context.contentResolver
-        val enabledServices = Settings.Secure.getString(
-            resolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ).orEmpty()
-        val others = enabledServices.split(':')
-            .filter { it.isNotBlank() }
-            .filterNot {
-                it.equals(serviceId, ignoreCase = true) ||
-                    it.equals(shortId, ignoreCase = true)
-            }
-
-        // ⚠️ 只摘掉自己这一条，**不碰** ACCESSIBILITY_ENABLED 全局开关：
-        // 把它置 0 会顺手把用户开着的其它无障碍服务一起关掉，重绑失败时更是灾难。
-        Settings.Secure.putString(
-            resolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            TextUtils.join(":", others),
-        )
-
-        // 给系统留出观察到「解绑」的时间：间隔太短会被 ContentObserver 合并，服务不会重绑。
-        try {
-            Thread.sleep(gapMs.coerceAtLeast(MIN_REBIND_GAP_MS))
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
+    /**
+     * 上一轮「先删后写回」被进程死亡打断时，把条目补回来。
+     *
+     * 这是整条自愈链里唯一会“无条件下次写回”的路径，因此必须满足两个前提：
+     * 1. 写权限还在；
+     * 2. 落盘的中断标记仍在 TTL 内（[AccessibilityRebindLedger.PENDING_TTL_MS]）——
+     *    超时只清标记，不写回，避免把用户后来手动关掉的服务又打开。
+     *
+     * @return 补回后条目是否处于启用状态
+     */
+    fun restorePendingRebindIfNeeded(context: Context): Boolean {
+        val since = AccessibilityRebindLedger.pendingSince(context)
+        if (since <= 0L) return false
+        if (!AccessibilityRebindLedger.isPending(context)) {
+            // 标记过期：只清账，不写系统设置。
+            AccessibilityRebindLedger.record(context, "pending-expired")
+            AccessibilityRebindLedger.clear(context)
+            return false
         }
+        if (!hasWriteSecureSettings(context)) return false
 
-        val restored = others.toMutableSet()
-        restored.add(serviceId)
-        Settings.Secure.putString(
-            resolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            TextUtils.join(":", restored),
-        )
-        Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        val resolver = context.contentResolver
+        val serviceId = selfServiceId(context)
+        val before = enabledServicesRaw(context)
+        val after = AccessibilityEntryList.withEntry(before, serviceId)
+        if (after != before) {
+            Settings.Secure.putString(
+                resolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                after,
+            )
+            Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            AccessibilityRebindLedger.record(context, "restore-pending", before, after)
+        }
+        AccessibilityRebindLedger.clear(context)
         return PermissionHelper.isAccessibilityServiceEnabled(context)
     }
+
+    private fun nudgeAccessibilityRebindBlocking(context: Context, gapMs: Long): Boolean {
+        if (!hasWriteSecureSettings(context)) return false
+
+        val serviceId = selfServiceId(context)
+        val shortId = selfShortServiceId(context)
+        val selfIds = listOf(serviceId, shortId)
+        val resolver = context.contentResolver
+        val before = enabledServicesRaw(context)
+        val pending = AccessibilityRebindLedger.isPending(context)
+
+        when (decideRebind(before, selfIds, OverlayStatePort.isServiceConnected(), pending)) {
+            RebindAction.Noop -> return true
+            // 条目不是我们删的（用户关了 / 系统或安全中心删了）：写回等于和它对抗。
+            RebindAction.SkipExternalRemoval -> {
+                AccessibilityRebindLedger.record(context, "skip-external-removal")
+                return false
+            }
+            RebindAction.RestorePendingEntry -> return restorePendingRebindIfNeeded(context)
+            RebindAction.Nudge -> Unit
+        }
+
+        // ⚠️ 先落“中断标记”再删：进程如果死在下面这两次写之间，下一轮巡检能据此把条目补回来。
+        AccessibilityRebindLedger.markPending(context)
+        val others = AccessibilityEntryList.without(before, selfIds)
+
+        try {
+            // ⚠️ 只摘掉自己这一条，**不碰** ACCESSIBILITY_ENABLED 全局开关：
+            // 把它置 0 会顺手把用户开着的其它无障碍服务一起关掉，重绑失败时更是灾难。
+            Settings.Secure.putString(
+                resolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                others,
+            )
+            AccessibilityRebindLedger.record(context, "nudge.remove", before, others)
+
+            // 给系统留出观察到「解绑」的时间：间隔太短会被 ContentObserver 合并，服务不会重绑。
+            try {
+                Thread.sleep(gapMs.coerceAtLeast(MIN_REBIND_GAP_MS))
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+
+            val restored = AccessibilityEntryList.withEntry(others, serviceId)
+            Settings.Secure.putString(
+                resolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                restored,
+            )
+            Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            AccessibilityRebindLedger.record(context, "nudge.restore", others, restored)
+            AccessibilityRebindLedger.clear(context)
+        } catch (t: Throwable) {
+            // 写设置被拒（权限被撤 / 系统限制）时不要把异常抛给巡检协程：
+            // 保留中断标记，下一轮会走 RestorePendingEntry 把条目补回来。
+            AccessibilityRebindLedger.record(context, "nudge.failed: ${t.javaClass.simpleName}")
+            return false
+        }
+        return PermissionHelper.isAccessibilityServiceEnabled(context)
+    }
+
+    private fun selfServiceId(context: Context): String =
+        ComponentName(context, SlideIndexAccessibilityService::class.java).flattenToString()
+
+    private fun selfShortServiceId(context: Context): String =
+        ComponentName(context, SlideIndexAccessibilityService::class.java).flattenToShortString()
+
+    private fun enabledServicesRaw(context: Context): String =
+        Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
 }
