@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -277,6 +278,66 @@ class SettingsBackupCodecTest {
             2,
             prefs[SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION],
         )
+    }
+
+    // ---- 手写 JSON 分区：编解码 round-trip（不是整份 prefs 拷贝，字段漏了没人报错） ----
+
+    @Test
+    fun exportImport_roundTrip_preservesMultiTouchGestureSection() = runBlocking {
+        val gestureJson =
+            """{"enabled":true,"keyboardBehavior":"above","entries":[{"id":"g1","name":"捏合"}]}"""
+        val outStream = ByteArrayOutputStream()
+        repository.exportSettings(
+            "1.2.0",
+            SensitiveBackupSections(multiTouchGestureJson = gestureJson),
+            outStream,
+        ).getOrThrow()
+
+        val result = repository.importSettings(
+            ByteArrayInputStream(outStream.toByteArray()),
+        ).getOrThrow()
+
+        assertEquals(
+            "多指手势分区必须原样回来；它不在主 DataStore 里，漏了不会被任何穷举守卫发现",
+            gestureJson,
+            result.sensitive.multiTouchGestureJson,
+        )
+    }
+
+    @Test
+    fun exportWithModuleFilter_dropsUnselectedMultiTouchSection() = runBlocking {
+        // 只备份 Shell：先放一条 Shell 设置，否则导出会得到一份"什么都没有"的包，
+        // 导入时的 validate 会直接拒绝（那是另一条规则，不要混进本用例）。
+        repository.setShellCommands(listOf(ShellCommand(label = "backup", command = "echo backup")))
+        awaitSettings { it.shellCommands.singleOrNull()?.label == "backup" }
+
+        val outStream = ByteArrayOutputStream()
+        repository.exportSettings(
+            "1.2.0",
+            SensitiveBackupSections(multiTouchGestureJson = """{"enabled":true}"""),
+            outStream,
+            modules = setOf(SettingsModule.SHELL),
+        ).getOrThrow()
+
+        val result = repository.importSettings(
+            ByteArrayInputStream(outStream.toByteArray()),
+        ).getOrThrow()
+
+        // 只备份 Shell 时不能把手势分区一起带走，否则"选择性恢复"会改掉用户没选中的模块。
+        assertNull(result.sensitive.multiTouchGestureJson)
+    }
+
+    @Test
+    fun decode_legacyDocumentWithoutMultiTouchSectionYieldsNull() {
+        val legacy = """
+            {"formatVersion":1,"exportedAtEpochMs":0,"appVersionName":"1.10.0","preferences":[]}
+        """.trimIndent()
+
+        val document = SettingsBackupCodec.decode(legacy)
+
+        // 旧备份没有这个字段，解码不能失败，也不能被当成"空字符串分区"去覆盖本地。
+        assertNull(document.multiTouchGestureJson)
+        assertEquals(1, document.formatVersion)
     }
 }
 
