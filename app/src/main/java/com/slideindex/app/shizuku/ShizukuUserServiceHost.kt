@@ -88,8 +88,12 @@ object ShizukuUserServiceHost {
      *
      * 77：`ITaskManagerService` 新增 `startActivityInUser`（shell 身份 + ActivityOptions），
      *     用于主实例 / 分身的小窗启动；旧进程没有这个方法，必须换进程名。
+     *
+     * 78：root RPC 新增 45 号命令 `startActivityInUser`（ActivityOptions 用 Parcel 字节经
+     *     Base64 传输），root 模式的小窗也能带完整窗口参数；旧守护进程没有这条命令，
+     *     必须换进程名才能生效。
      */
-    const val SERVICE_BUILD = 77
+    const val SERVICE_BUILD = 78
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

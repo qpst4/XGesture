@@ -2,10 +2,12 @@ package com.slideindex.app.privilege.root
 
 
 
+import android.os.Bundle
+import android.os.Parcel
+import android.util.Base64
 import com.slideindex.app.shizuku.IOnMultiTouchGesture
 import com.slideindex.app.shizuku.IOnPhysicalKeyGesture
 import com.slideindex.app.shizuku.ITaskManagerService
-import android.os.Bundle
 
 
 
@@ -92,10 +94,26 @@ internal class TaskManagerRpcClient(
         (TaskManagerDaemonRpc.execute(port, 6, emptyList()) as RpcValue.I32).value
 
     /**
-     * root 守护进程目前没有 ActivityOptions 的 RPC 通道（现有 RPC 参数全是字符串），
-     * 返回 false 让上层回退普通启动；小窗 + 分身暂时只在 Shizuku 模式下生效。
+     * root 守护进程的 ActivityOptions 通道：Bundle 用 Parcel 序列化成字节，再 Base64 成字符串
+     * 走 RPC（协议参数只有字符串）；守护进程解包后同样调 ILauncherApps。
      */
-    override fun startActivityInUser(component: String?, userId: Int, options: Bundle?): Boolean = false
+    override fun startActivityInUser(component: String?, userId: Int, options: Bundle?): Boolean {
+        val encoded = encodeLaunchOptions(options) ?: return false
+        return rpcBool(45, listOf(component, userId.toString(), encoded))
+    }
+
+    private fun encodeLaunchOptions(options: Bundle?): String? {
+        if (options == null) return ""
+        return runCatching {
+            val parcel = Parcel.obtain()
+            try {
+                parcel.writeBundle(options)
+                Base64.encodeToString(parcel.marshall(), Base64.NO_WRAP)
+            } finally {
+                parcel.recycle()
+            }
+        }.getOrNull()
+    }
 
 
 

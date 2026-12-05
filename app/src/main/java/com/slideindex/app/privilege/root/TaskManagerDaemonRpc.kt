@@ -2,6 +2,12 @@ package com.slideindex.app.privilege.root
 
 
 
+import android.os.Bundle
+
+import android.os.Parcel
+
+import android.util.Base64
+
 import com.slideindex.app.shizuku.ITaskManagerService
 
 import java.io.DataInputStream
@@ -197,11 +203,49 @@ internal object TaskManagerDaemonRpc {
 
             31 -> RpcValue.Bool(service.setTetheringEnabled(args.boolean(0)))
 
+            45 -> {
+                val encoded = args.string(2)
+                if (encoded.isNullOrEmpty()) {
+                    RpcValue.Bool(service.startActivityInUser(args.string(0), args.int(1), null))
+                } else {
+                    val options = decodeLaunchOptions(encoded)
+                    if (options == null) {
+                        RpcValue.Bool(false)
+                    } else {
+                        RpcValue.Bool(service.startActivityInUser(args.string(0), args.int(1), options))
+                    }
+                }
+            }
+
             else -> throw IOException("unknown op=$op")
 
         }
 
     }
+
+    /** app 侧用 Parcel 序列化 ActivityOptions；这里还原成 Bundle。失败返回 null。 */
+
+    private fun decodeLaunchOptions(encoded: String): Bundle? = runCatching {
+
+        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+
+        val parcel = Parcel.obtain()
+
+        try {
+
+            parcel.unmarshall(bytes, 0, bytes.size)
+
+            parcel.setDataPosition(0)
+
+            parcel.readBundle()
+
+        } finally {
+
+            parcel.recycle()
+
+        }
+
+    }.getOrNull()
 
 
 

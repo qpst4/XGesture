@@ -60,6 +60,10 @@ internal object CloneAppLauncher {
         // 分身可能被单独冻在这个 user 里：启动前先尽力恢复，否则用户点一下只会失败。
         // 主实例（0）的冻结/暂停由冰箱链路先处理，这里不替用户改主实例状态。
         if (userId > 0) ensureEnabledInUser(context, packageName, userId, privileged)
+        // 优先 Binder 直调：shell 身份 + 一次事务，不启动 `am` 子进程。
+        if (privileged && launchViaPrivilegedApi(context, packageName, userId)) {
+            return true
+        }
         if (privileged && launchViaShell(context, packageName, userId)) {
             return true
         }
@@ -68,6 +72,25 @@ internal object CloneAppLauncher {
             return true
         }
         return launchViaLauncherApps(context, packageName, userId)
+    }
+
+    /**
+     * 全屏的 Binder 直调：`ILauncherApps.startActivityAsUser(component, user, null)`。
+     *
+     * 和小窗走同一个服务方法，只是不带 ActivityOptions。相比 `am start` 少一次子进程启动，
+     * 失败（旧服务 / root 模式 / 反射签名不匹配）再由调用方回退 shell。
+     */
+    private fun launchViaPrivilegedApi(
+        context: Context,
+        packageName: String,
+        userId: Int,
+    ): Boolean {
+        val component = resolveLaunchComponent(context, packageName, userId) ?: return false
+        val launched = TaskManagerUtil.startActivityInUser(component, userId, null)
+        if (launched) {
+            Log.i(TAG, "launch fullscreen via privileged start $packageName@$userId")
+        }
+        return launched
     }
 
     /**
@@ -98,9 +121,51 @@ internal object CloneAppLauncher {
         val launched = TaskManagerUtil.startActivityInUser(component, userId, options)
         if (launched) {
             Log.i(TAG, "launch free-window via privileged start $packageName@$userId mode=$mode")
+            return true
         }
-        return launched
+        // 旧服务 / root 旧守护进程 / 隐藏 API 不匹配：用 shell 的 --windowingMode 兜底，
+        // 至少不弹窗；Flyme 的 mini-window 本来不采用 bounds，其它模式会丢尺寸。
+        return launchViaShellWindowed(context, packageName, userId, mode.windowingMode)
     }
+
+    /**
+     * 小窗的 shell 兜底：`am start --user N --windowingMode M -n component`。
+     *
+     * 没有 bounds：Flyme 的 `flyme-mini-window` 不采用 bounds，其它模式会丢尺寸；
+     * 只用于直调不可用时的降级，不替代主路径。
+     */
+    private fun launchViaShellWindowed(
+        context: Context,
+        packageName: String,
+        userId: Int,
+        windowingMode: Int,
+    ): Boolean {
+        val component = resolveLaunchComponent(context, packageName, userId)
+            ?.flattenToShortString()
+            ?: resolveLaunchComponentViaShell(packageName, userId)
+            ?: return false
+        val result = runCatching {
+            TaskManagerUtil.runShellCommandOutput(
+                "am", "start",
+                "--user", userId.toString(),
+                "--windowingMode", windowingMode.toString(),
+                "-n", component,
+            )
+        }.getOrNull() ?: return false
+        Log.i(
+            TAG,
+            "launch free-window via shell $packageName@$userId mode=$windowingMode -> exit=${result.exitCode}",
+        )
+        return result.exitCode == 0
+    }
+
+    private fun resolveLaunchComponentViaShell(packageName: String, userId: Int): String? = runCatching {
+        TaskManagerUtil.runShellCommandOutput(
+            "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(), packageName,
+        ).output.lineSequence()
+            .map { it.trim() }
+            .lastOrNull { it.contains('/') && !it.startsWith("priority=") }
+    }.getOrNull()
 
     private fun resolveLaunchComponent(
         context: Context,
