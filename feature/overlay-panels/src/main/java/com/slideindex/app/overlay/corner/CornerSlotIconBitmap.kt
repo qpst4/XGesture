@@ -75,6 +75,26 @@ object CornerSlotIconBitmap {
                     return bitmap
                 }
         }
+        // 应用级覆盖（扩展 → 图标库 → 应用）：key 按**包名**存，上面只查了动作类型名，永远命中不了。
+        // 必须排在下面前，否则 `peekLaunchIconBitmap` 会先命中改图标之前缓存的旧应用图标，
+        // 轮盘就一直画原图标（提示气泡尺寸不同才碰巧绕过，见 2026-12 反馈）。
+        // 渲染交给 `:app` 的 AppIconOverride（和快速启动器 / 圆环 / 蜂窝的应用图标同一套，
+        // 不烘底板、文字图标跟随日夜反色），这里只判「有没有应用级覆盖」并缓存结果。
+        if (action is GestureAction.LaunchApp && action.packageName.isNotBlank()) {
+            val appOverrideKey = com.slideindex.app.overlay.panels.PanelRuntimeHooks.globalIconKey
+                ?.invoke(action.packageName)
+            if (!appOverrideKey.isNullOrBlank()) {
+                val appOverrideCacheKey =
+                    "appovr:${action.packageName}:${action.cloneUserId}:$sizePx:$appOverrideKey"
+                appIconCache.get(appOverrideCacheKey)?.let { return it }
+                com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconOverrideBitmap
+                    ?.invoke(context, action.packageName, sizePx)
+                    ?.let { bitmap ->
+                        appIconCache.put(appOverrideCacheKey, bitmap)
+                        return bitmap
+                    }
+            }
+        }
         if (action is GestureAction.LaunchApp) {
             val cacheKey = "app:${action.packageName}:${action.cloneUserId}:$sizePx"
             appIconCache.get(cacheKey)?.let { return it }

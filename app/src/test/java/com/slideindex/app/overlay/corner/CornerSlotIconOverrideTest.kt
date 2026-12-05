@@ -40,6 +40,68 @@ class CornerSlotIconOverrideTest {
         PanelRuntimeHooks.globalIconKey = null
         PanelRuntimeHooks.actionIconBitmapFull = null
         PanelRuntimeHooks.managedShortcutBitmap = null
+        PanelRuntimeHooks.iconOverrideBitmap = null
+    }
+
+    /**
+     * 应用级覆盖（图标库 → 应用）按**包名**存，必须靠包名维查到。
+     *
+     * 回归点：`globalIconKey` 只传 `action.type.name`（LAUNCH_APP）时永远匹配不到
+     * `app:<包名>`，轮盘会掉进下面的真实应用图标分支、命中改图标之前的旧缓存。
+     */
+    @Test
+    fun appLevelOverride_winsOverCachedRealAppIcon() {
+        var appIconLoads = 0
+        PanelRuntimeHooks.globalIconKey = { token ->
+            if (token == "com.example.target") "l:wechat" else null
+        }
+        PanelRuntimeHooks.iconOverrideBitmap = { _, pkg, size ->
+            assertEquals("com.example.target", pkg)
+            assertEquals(24, size)
+            appIconLoads++
+            overrideBitmap
+        }
+
+        val out = CornerSlotIconBitmap.get(
+            context = context,
+            action = GestureAction.LaunchApp("com.example.target"),
+            sizePx = 24,
+            tintArgb = Color.WHITE,
+        )
+        // 同一帧尺寸重复绘制命中本对象的 LRU，不能每帧重新解码
+        val again = CornerSlotIconBitmap.get(
+            context = context,
+            action = GestureAction.LaunchApp("com.example.target"),
+            sizePx = 24,
+            tintArgb = Color.WHITE,
+        )
+
+        assertSame("设了应用图标后，轮盘必须画自定义图标而不是原图标", overrideBitmap, out)
+        assertSame(overrideBitmap, again)
+        assertEquals("同一份应用覆盖图标只该渲染一次", 1, appIconLoads)
+    }
+
+    /** 主题（动作类型）覆盖优先于应用覆盖，与 ActionIconKeyResolver 的优先级一致。 */
+    @Test
+    fun actionTypeOverride_winsOverAppOverride() {
+        PanelRuntimeHooks.globalIconKey = { token ->
+            when (token) {
+                "LAUNCH_APP" -> "t:type"
+                "com.example.target" -> "l:wechat"
+                else -> null
+            }
+        }
+        PanelRuntimeHooks.actionIconBitmapFull = { _, _, _, _, _, _, _ -> overrideBitmap }
+        PanelRuntimeHooks.iconOverrideBitmap = { _, _, _ -> legacyBitmap }
+
+        val out = CornerSlotIconBitmap.get(
+            context = context,
+            action = GestureAction.LaunchApp("com.example.target"),
+            sizePx = 24,
+            tintArgb = Color.WHITE,
+        )
+
+        assertSame("动作类型覆盖优先，轮盘不能因为多了应用维就换成应用图标", overrideBitmap, out)
     }
 
     /** 覆盖必须排在「快捷方式自身图标」分支之前：图标库是按动作类型设的，快捷方式也是动作类型。 */
