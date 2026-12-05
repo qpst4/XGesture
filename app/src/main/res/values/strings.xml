@@ -3484,11 +3484,11 @@
     <string name="widget_panel_close_on_click_never">Never close</string>
     <string name="widget_panel_grid_section">Widget layout</string>
     <string name="widget_panel_opacity">Panel opacity</string>
-    <string name="widget_panel_add_widget">Add widget</string>
+    <string name="widget_panel_add_widget">Add to panel</string>
     <string name="widget_panel_add_widget_failed">Could not add widget: widget info unavailable</string>
     <string name="widget_panel_page_indicator">Page %1$d / %2$d</string>
-    <string name="widget_picker_title">Choose widget</string>
-    <string name="widget_picker_search_hint">Search widgets…</string>
+    <string name="widget_picker_title">Add to panel</string>
+    <string name="widget_picker_search_hint">Search…</string>
     <string name="widget_panel_edit_mode">Edit mode</string>
     <string name="widget_panel_edit_hint">Long-press empty space to edit</string>
     <string name="widget_loading">Loading…</string>
@@ -3661,7 +3661,7 @@
     <string name="quick_launcher_scan_apps">Scanning installed apps (%1$d/%2$d)…</string>
     <string name="quick_launcher_scan_finalizing">Organizing shortcut list…</string>
     <string name="notification_history_search_no_results">No matching notifications</string>
-    <string name="widget_picker_empty">No widgets available</string>
+    <string name="widget_picker_empty">Nothing to add</string>
     <string name="shell_panel_title">Shell command panel</string>
     <string name="cd_navigate_back">Navigate back</string>
     <string name="cd_navigate_forward">Navigate forward</string>

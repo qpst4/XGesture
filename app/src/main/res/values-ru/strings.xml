@@ -3365,11 +3365,11 @@
     <string name="widget_panel_close_on_click_never">Никогда не закрывать</string>
     <string name="widget_panel_grid_section">Расположение виджетов</string>
     <string name="widget_panel_opacity">Прозрачность панели</string>
-    <string name="widget_panel_add_widget">Добавить виджет</string>
+    <string name="widget_panel_add_widget">Добавить на панель</string>
     <string name="widget_panel_add_widget_failed">Не удалось добавить виджет: информация о виджете недоступна</string>
     <string name="widget_panel_page_indicator">Страница %1$d / %2$d</string>
-    <string name="widget_picker_title">Выберите виджет</string>
-    <string name="widget_picker_search_hint">Поиск виджетов…</string>
+    <string name="widget_picker_title">Добавить на панель</string>
+    <string name="widget_picker_search_hint">Поиск…</string>
     <string name="widget_panel_edit_mode">Режим редактирования</string>
     <string name="widget_panel_edit_hint">Долгое нажатие на пустом месте для редактирования</string>
     <string name="widget_loading">Загрузка…</string>
@@ -3542,7 +3542,7 @@
     <string name="quick_launcher_scan_apps">Сканирование установленных приложений (%1$d/%2$d)…</string>
     <string name="quick_launcher_scan_finalizing">Организация списка ярлыков…</string>
     <string name="notification_history_search_no_results">Нет подходящих уведомлений</string>
-    <string name="widget_picker_empty">Нет доступных виджетов</string>
+    <string name="widget_picker_empty">Нечего добавить</string>
     <string name="shell_panel_title">Панель shell-команд</string>
     <string name="cd_navigate_back">Перейти назад</string>
     <string name="cd_navigate_forward">Перейти вперёд</string>

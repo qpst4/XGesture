@@ -2946,11 +2946,11 @@
     <string name="widget_panel_close_on_click_never">閉じない</string>
     <string name="widget_panel_grid_section">ウィジェットレイアウト</string>
     <string name="widget_panel_opacity">パネルの不透明度</string>
-    <string name="widget_panel_add_widget">ウィジェットを追加</string>
+    <string name="widget_panel_add_widget">パネルに追加</string>
     <string name="widget_panel_page_indicator">%1$d / %2$d ページ</string>
-    <string name="widget_picker_title">ウィジェットを選択</string>
-    <string name="widget_picker_search_hint">ウィジェットを検索…</string>
-    <string name="widget_picker_empty">利用可能なウィジェットがありません</string>
+    <string name="widget_picker_title">パネルに追加</string>
+    <string name="widget_picker_search_hint">検索…</string>
+    <string name="widget_picker_empty">追加できる項目がありません</string>
     <string name="widget_panel_edit_mode">編集モード</string>
     <string name="widget_panel_edit_hint">空白部分を長押しして編集</string>
     <string name="widget_loading">読み込み中…</string>

@@ -3268,11 +3268,11 @@
     <string name="widget_panel_close_on_click_never">Nunca cierras</string>
     <string name="widget_panel_grid_section">Diseño de widgets</string>
     <string name="widget_panel_opacity">Opacidad del panel</string>
-    <string name="widget_panel_add_widget">Añadir widget</string>
+    <string name="widget_panel_add_widget">Añadir al panel</string>
     <string name="widget_panel_add_widget_failed">No se puede añadir widget: widget info no disponible</string>
     <string name="widget_panel_page_indicator">Página %1$d/%2$d</string>
-    <string name="widget_picker_title">Elija widget</string>
-    <string name="widget_picker_search_hint">Busca widgets...</string>
+    <string name="widget_picker_title">Añadir al panel</string>
+    <string name="widget_picker_search_hint">Buscar...</string>
     <string name="widget_panel_edit_mode">Modo de edición</string>
     <string name="widget_panel_edit_hint">Mantener presionadoespacio vacío para editar</string>
     <string name="widget_loading">Cargando…</string>
@@ -3444,7 +3444,7 @@
     <string name="quick_launcher_scan_apps">Escaneando aplicaciones instaladas (%1$d/%2$d)...</string>
     <string name="quick_launcher_scan_finalizing">Organizar lista de acceso directo...</string>
     <string name="notification_history_search_no_results">No hay notificaciones coincidentes</string>
-    <string name="widget_picker_empty">No hay widgets disponibles</string>
+    <string name="widget_picker_empty">No hay nada que añadir</string>
     <string name="shell_panel_title">Panel de mando de Shell</string>
     <string name="cd_navigate_back">Navigate de vuelta</string>
     <string name="cd_navigate_forward">Navegar hacia adelante</string>
