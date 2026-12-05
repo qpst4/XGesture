@@ -82,9 +82,9 @@ private fun readOptionalStates(context: Context): OptionalPermissionStates = Opt
 /**
  * 「后台与权限」：由原「特权执行方式」与「App 保活」两页合并而来。
  *
- * 分组顺序按「怎么拿到这项授权」排，而不是按功能重要性：
- * 提权通道（选一条通道）→ 核心授权（缺了就跑不动或功能残缺的七项）→ 安全与调试（ADB / Shizuku 授予）
- * → 厂商后台限制（系统读不到状态，只给入口）→ 按需权限（用到才给）→ 清单声明。
+ * 分组顺序：提权通道（选一条通道）→ 后台保活（其中的「辅助功能防被杀」依赖刚选的通道，紧跟其后，
+ * 拿到权限就能顺手配上；其余是厂商后台限制）→ 核心授权（缺了就跑不动或功能残缺的七项）
+ * → 安全与调试（ADB / Shizuku 授予）→ 按需权限（用到才给）→ 清单声明。
  *
  * 「读取应用列表」在 AOSP 上是安装期普通权限，但小米系 ROM 把它做成用户可撤销的隐私开关
  * （撤销后只能枚举到个位数应用，侧边栏 / 快速启动 / 应用索引一起残），所以它必须留在
@@ -218,6 +218,61 @@ fun BackgroundPermissionsScreen(
             },
         )
 
+        // ── 后台保活 ────────────────────────────────────────────
+        settingsLazySmallTitle(key = "bgperm-vendor-title", title = vendorSectionTitle)
+        groupedCardItems(
+            keyPrefix = "bgperm-vendor",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("vendor-auto-start") {
+                        SettingLinkRow(
+                            title = stringResource(R.string.auto_start_title),
+                            subtitle = stringResource(R.string.auto_start_desc),
+                            onClick = onRequestAutoStart,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("vendor-hide-recents") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.hide_from_recents_title),
+                            subtitle = stringResource(R.string.hide_from_recents_desc),
+                            checked = hideFromRecents,
+                            enabled = true,
+                            onCheckedChange = onHideFromRecentsChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("vendor-secure-settings") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.secure_settings_title),
+                            subtitle = stringResource(R.string.secure_settings_desc),
+                            checked = accessibilityKeepAliveEnabled,
+                            enabled = true,
+                            onCheckedChange = { enabled ->
+                                when {
+                                    !enabled -> onAccessibilityKeepAliveChange(false)
+                                    permissions.writeSecureSettingsGranted -> onAccessibilityKeepAliveChange(true)
+                                    onRequestSecureSettingsGrant() -> onAccessibilityKeepAliveChange(true)
+                                    else -> showAdbDialog = true
+                                }
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("vendor-background-popup") {
+                        SettingLinkRow(
+                            title = stringResource(R.string.permission_background_popup_title),
+                            subtitle = stringResource(R.string.permission_background_popup_desc),
+                            onClick = { PermissionHelper.requestAppListPermission(context) },
+                        )
+                    },
+                )
+            },
+        )
+
         // ── 核心授权 ────────────────────────────────────────────
         settingsLazySmallTitle(key = "bgperm-core-title", title = coreSectionTitle)
         groupedCardItems(
@@ -345,61 +400,6 @@ fun BackgroundPermissionsScreen(
                                     Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
                                 }
                             },
-                        )
-                    },
-                )
-            },
-        )
-
-        // ── 后台保活 ────────────────────────────────────────────
-        settingsLazySmallTitle(key = "bgperm-vendor-title", title = vendorSectionTitle)
-        groupedCardItems(
-            keyPrefix = "bgperm-vendor",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("vendor-auto-start") {
-                        SettingLinkRow(
-                            title = stringResource(R.string.auto_start_title),
-                            subtitle = stringResource(R.string.auto_start_desc),
-                            onClick = onRequestAutoStart,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("vendor-hide-recents") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.hide_from_recents_title),
-                            subtitle = stringResource(R.string.hide_from_recents_desc),
-                            checked = hideFromRecents,
-                            enabled = true,
-                            onCheckedChange = onHideFromRecentsChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("vendor-secure-settings") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.secure_settings_title),
-                            subtitle = stringResource(R.string.secure_settings_desc),
-                            checked = accessibilityKeepAliveEnabled,
-                            enabled = true,
-                            onCheckedChange = { enabled ->
-                                when {
-                                    !enabled -> onAccessibilityKeepAliveChange(false)
-                                    permissions.writeSecureSettingsGranted -> onAccessibilityKeepAliveChange(true)
-                                    onRequestSecureSettingsGrant() -> onAccessibilityKeepAliveChange(true)
-                                    else -> showAdbDialog = true
-                                }
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("vendor-background-popup") {
-                        SettingLinkRow(
-                            title = stringResource(R.string.permission_background_popup_title),
-                            subtitle = stringResource(R.string.permission_background_popup_desc),
-                            onClick = { PermissionHelper.requestAppListPermission(context) },
                         )
                     },
                 )
