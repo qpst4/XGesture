@@ -34,6 +34,16 @@ jobs:
       - name: Check dialog exit composition
         run: python scripts/check-dialog-exit.py
 
+      # 卡片体系（AGENTS 第 5 节）过去只写在文档里，靠人肉 review；脚本存在但没接 CI。
+      # check-cards 扫全树，存量白名单在脚本内维护，新增裸 Card 会直接红。
+      - name: Check card usage rules
+        run: python scripts/check-cards.py
+
+      # 运行时钩子台账（AGENTS 4.4）：槽位只许减不许增。没有这条门锁时，
+      # 新功能顺手加一个 @Volatile 槽位不会被任何人拦下。
+      - name: Check runtime hook budget
+        run: python scripts/check-runtime-hooks.py
+
   build-release:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
     name: Build (${{ matrix.variant }})

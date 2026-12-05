@@ -1,0 +1,16 @@
+# 运行时钩子槽位上限（由 scripts/check-runtime-hooks.py 生成）。
+# 数字只许改小：删掉槽位后重跑 --write-baseline。新增槽位必须先过评审。
+app/src/main/java/com/slideindex/app/clipboard/ClipboardAccess.kt=0
+app/src/main/java/com/slideindex/app/di/MessageGestureActionsAccess.kt=1
+app/src/main/java/com/slideindex/app/di/OverlayDependencyAccess.kt=0
+app/src/main/java/com/slideindex/app/search/ral/HiddenFrameworkAccess.kt=0
+app/src/main/java/com/slideindex/app/service/ShareImageOcrDependencyAccess.kt=0
+app/src/main/java/com/slideindex/app/shizuku/SystemRecentsAccess.kt=1
+core/common/src/main/java/com/slideindex/app/shell/ShellRuntimeHooks.kt=2
+core/overlay-host/src/main/java/com/slideindex/app/overlay/OverlayZOrderHooks.kt=6
+core/stash/src/main/java/com/slideindex/app/stash/StashAccess.kt=2
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserAccess.kt=0
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelFloatBallHooks.kt=5
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelRuntimeHooks.kt=112
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelStashWriteHooks.kt=23
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelVolumeHooks.kt=3

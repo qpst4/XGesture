@@ -41,3 +41,25 @@ if ! "$py" scripts/check-backup-coverage.py; then
     echo "  · 不备份的存储 → 加进 SettingsStorageAudit，写清可验证理由（设备相关 / 可重建 / 运行态）" >&2
     exit 1
 fi
+
+# UI 模式（裸 Card / AnimatedContent 冒充页面导航 / 空 summary / 只靠 remember(revision) 刷新）：
+# 只检查本次暂存的文件，存量噪声不进来。
+kt_staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt')
+if [ -n "$kt_staged" ]; then
+    printf '%s\n' "$kt_staged" | tr '\n' '\0' | xargs -0 "$py" scripts/check-ui-patterns.py --strict || {
+        echo "" >&2
+        echo "UI 模式检查未通过：对照 AGENTS.md 第 5 节与 docs/ui-page-review-checklist.md" >&2
+        exit 1
+    }
+fi
+
+# 钩子台账（AGENTS 4.4：槽位只许减不许增）。只有暂存里出现 Hooks/Access 文件时才跑，
+# 全仓扫描约 10s，没必要每次提交都付。
+if printf '%s\n' "$kt_staged" | grep -qE '(Hooks|Access)\.kt$'; then
+    if ! "$py" scripts/check-runtime-hooks.py; then
+        echo "" >&2
+        echo "运行时钩子检查未通过：AGENTS 4.4 规定槽位只许减不许增。" >&2
+        echo "  · 删了槽位 → python scripts/check-runtime-hooks.py --write-baseline" >&2
+        exit 1
+    fi
+fi
