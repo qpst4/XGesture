@@ -1213,6 +1213,7 @@
     <string name="screen_off_style_curtain">上下合拢</string>
     <string name="screen_off_style_blinds">百叶窗</string>
     <string name="screen_off_style_circle">圆窗收缩</string>
+    <string name="screen_off_style_power">电源键收拢</string>
     <string name="screen_off_duration_title">动画时长</string>
     <string name="screen_off_duration_summary">%1$.1f 秒</string>
     <string name="screen_off_preview_title">预览动画</string>

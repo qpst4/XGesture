@@ -479,7 +479,7 @@ class EdgeSettingsMutator @Inject constructor(
 
     /** 锁屏过渡动画样式。 */
     suspend fun setScreenOffAnimationStyle(style: Int) = editor.edit {
-        it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_STYLE] = style.coerceIn(0, 4)
+        it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_STYLE] = style.coerceIn(0, 5)
     }
 
     /** 锁屏过渡动画时长（1–3 秒）。 */

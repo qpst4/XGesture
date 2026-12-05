@@ -23,8 +23,8 @@ import kotlin.math.hypot
  * 系统熄屏动画在 SystemUI 进程里，第三方拿不到也控制不了；我们只能在锁屏**之前**
  * 铺一层自己的全屏窗。屏幕那时还亮着，浮层天然可见。
  *
- * 五种样式（索引与设置项一致）：
- * 0 四周收暗、1 自上而下扫描、2 上下合拢、3 百叶窗、4 圆窗收缩。
+ * 六种样式（索引与设置项一致）：
+ * 0 四周收暗、1 自上而下扫描、2 上下合拢、3 百叶窗、4 圆窗收缩、5 电源键收拢。
  */
 object LockScreenTransitionOverlay {
 
@@ -33,6 +33,9 @@ object LockScreenTransitionOverlay {
     const val STYLE_CURTAIN = 2
     const val STYLE_BLINDS = 3
     const val STYLE_CIRCLE_SHRINK = 4
+
+    /** 对齐 AOSP SystemUI 的 `PowerButtonReveal`：透明窗口从屏幕外侧收拢到电源键位置。 */
+    const val STYLE_POWER_BUTTON_REVEAL = 5
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -130,6 +133,13 @@ object LockScreenTransitionOverlay {
         private val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
         }
+        /** AOSP `Interpolators.FAST_OUT_SLOW_IN_REVERSE` 的等价三次曲线。 */
+        private val powerRevealInterpolator =
+            android.view.animation.PathInterpolator(0.8f, 0f, 0.6f, 1f)
+
+        /** 电源键在屏幕上的 Y 比例（拿不到真实位置，默认右侧竖直居中）。 */
+        private val powerButtonYFraction = 0.5f
+
         private var progress = 0f
 
         fun setProgress(value: Float) {
@@ -147,9 +157,63 @@ object LockScreenTransitionOverlay {
                 STYLE_CURTAIN -> drawCurtain(canvas, w, h)
                 STYLE_BLINDS -> drawBlinds(canvas, w, h)
                 STYLE_CIRCLE_SHRINK -> drawCircleShrink(canvas, w, h)
+                STYLE_POWER_BUTTON_REVEAL -> drawPowerButtonReveal(canvas, w, h)
                 else -> drawRadial(canvas, w, h)
             }
             drawSeal(canvas, w, h)
+        }
+
+        /**
+         * AOSP `PowerButtonReveal` 的移植：
+         *
+         * 全屏先铺黑，再在“电源键 Y + 右侧”的位置挖一个椭圆透明窗口；窗口按
+         * `amount = 1 - progress` 从屏幕外一路缩到电源键，于是画面从四周向电源键变黑。
+         *
+         * 几何与曲线沿用 AOSP 常量：
+         * - `OFF_SCREEN_START_AMOUNT = 0.05`：初始窗口在屏幕右侧外；
+         * - `INCREASE_MULTIPLIER = 1.25`；
+         * - 插值器 `FAST_OUT_SLOW_IN_REVERSE`；
+         * - `LIGHT_REVEAL_ANIMATION_DURATION = 750ms` 由调用方时长折算（这里只按 progress 走）。
+         */
+        private fun drawPowerButtonReveal(canvas: Canvas, w: Float, h: Float) {
+            val amount = (1f - progress).coerceIn(0f, 1f)
+            val interpolated = powerRevealInterpolator.getInterpolation(amount)
+            if (interpolated <= 0.002f) {
+                canvas.drawColor(Color.BLACK)
+                return
+            }
+            // 电源键位置拿不到：默认取右侧边缘、竖直居中；后续可换成可配置偏移。
+            val powerButtonY = h * powerButtonYFraction
+            val offScreenStart = 0.05f
+            val increaseMultiplier = 1.25f
+            val left = w * (1f + offScreenStart) - w * increaseMultiplier * interpolated
+            val top = powerButtonY - h * interpolated
+            val right = w * (1f + offScreenStart) + w * increaseMultiplier * interpolated
+            val bottom = powerButtonY + h * interpolated
+            val centerX = (left + right) / 2f
+            val centerY = (top + bottom) / 2f
+            val radiusX = (right - left) / 2f
+            val radiusY = (bottom - top) / 2f
+            if (radiusX <= 0f || radiusY <= 0f) {
+                canvas.drawColor(Color.BLACK)
+                return
+            }
+            val save = canvas.saveLayer(0f, 0f, w, h, null)
+            canvas.drawColor(Color.BLACK)
+            // 用 CLEAR + 径向透明渐变挖出椭圆窗口；边缘留一段渐变，避免硬边。
+            clearPaint.shader = RadialGradient(
+                0f, 0f, 1f,
+                intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
+                floatArrayOf(0f, 0.82f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.save()
+            canvas.translate(centerX, centerY)
+            canvas.scale(radiusX, radiusY)
+            canvas.drawCircle(0f, 0f, 1f, clearPaint)
+            canvas.restore()
+            clearPaint.shader = null
+            canvas.restoreToCount(save)
         }
 
         /**

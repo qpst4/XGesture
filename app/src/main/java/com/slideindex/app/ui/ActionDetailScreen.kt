@@ -671,6 +671,7 @@ fun ActionDetailScreen(
                                         stringResource(R.string.screen_off_style_curtain),
                                         stringResource(R.string.screen_off_style_blinds),
                                         stringResource(R.string.screen_off_style_circle),
+                                        stringResource(R.string.screen_off_style_power),
                                     )
                                     SettingDropdownRow(
                                         title = stringResource(R.string.screen_off_style_title),
