@@ -8,6 +8,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.settings.TopAppBarBlurStyle
 import com.slideindex.app.ui.mainAppPrefersWideContentLayout
@@ -37,6 +38,8 @@ fun AdaptiveTopAppBar(
     progressiveBlur: Boolean = LocalTopAppBarBlurStyle.current == TopAppBarBlurStyle.PROGRESSIVE,
     scrollBehavior: ScrollBehavior? = null,
     contentUnderBar: Boolean? = null,
+    /** 背景带向顶栏下方延伸的距离；默认 0 = 模糊带止于栏底，个别页面可加大。 */
+    bandOverhang: Dp = 0.dp,
     defaultWindowInsetsPadding: Boolean = true,
     titleAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit = {},
@@ -70,7 +73,7 @@ fun AdaptiveTopAppBar(
         progressiveBlur = progressiveBlur && backdrop != null,
         backdrop = backdrop,
         bandBrush = bandBrush,
-        bandOverhang = GlassTopAppBarDefaults.BandOverhang,
+        bandOverhang = bandOverhang,
         scrollBehavior = scrollBehavior,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         titleAlpha = titleAlpha,
