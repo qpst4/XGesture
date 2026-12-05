@@ -16,12 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -56,6 +53,8 @@ import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
@@ -613,22 +612,23 @@ fun ActionDetailScreen(
                                         showEditor = true
                                     },
                                 )
-                                if (showEditor) {
-                                    AlertDialog(
-                                        onDismissRequest = { showEditor = false },
-                                        title = { Text(stringResource(R.string.remind_presets_title)) },
-                                        text = {
-                                            Column {
-                                                Text(stringResource(R.string.remind_presets_desc))
-                                                OutlinedTextField(
-                                                    value = draft,
-                                                    onValueChange = { draft = it },
-                                                    singleLine = true,
-                                                )
-                                            }
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = {
+                                // 弹窗保持组合、靠 show 驱动进出场：写成 `if (showEditor)` 会直接摘掉，
+                                // 退场动画就没了（scripts/check-dialog-exit.py 会拦）。
+                                MiuixAdaptiveDialog(
+                                    show = showEditor,
+                                    title = stringResource(R.string.remind_presets_title),
+                                    summary = stringResource(R.string.remind_presets_desc),
+                                    onDismissRequest = { showEditor = false },
+                                    onDismissFinished = { draft = remindPresetMinutes.joinToString(",") },
+                                    actions = listOf(
+                                        MiuixDialogAction(
+                                            text = stringResource(R.string.cancel),
+                                            onClick = { showEditor = false },
+                                        ),
+                                        MiuixDialogAction(
+                                            text = stringResource(R.string.shell_panel_save),
+                                            primary = true,
+                                            onClick = {
                                                 val parsed = draft.split(',')
                                                     .mapNotNull { it.trim().toIntOrNull() }
                                                     .filter { it in 1..1440 }
@@ -636,15 +636,16 @@ fun ActionDetailScreen(
                                                     .sorted()
                                                 onRemindPresetMinutesChange?.invoke(parsed)
                                                 showEditor = false
-                                            }) {
-                                                Text(stringResource(R.string.shell_panel_save))
-                                            }
-                                        },
-                                        dismissButton = {
-                                            TextButton(onClick = { showEditor = false }) {
-                                                Text(stringResource(R.string.cancel))
-                                            }
-                                        },
+                                            },
+                                        ),
+                                    ),
+                                ) {
+                                    MiuixLabeledTextField(
+                                        value = draft,
+                                        onValueChange = { draft = it },
+                                        label = stringResource(R.string.gesture_remind_picker_minutes_label),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
                                     )
                                 }
                             },
