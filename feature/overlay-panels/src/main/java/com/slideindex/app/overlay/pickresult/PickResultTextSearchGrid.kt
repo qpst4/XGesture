@@ -289,32 +289,35 @@ private fun PickResultSearchEngineGridPage(
     iconShape: SearchEngineIconShape,
     globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        engines.chunked(columnCount).forEach { rowEngines ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                rowEngines.forEach { engine ->
-                    PickResultSearchEngineItem(
-                        engine = engine,
-                        enabled = query.isNotBlank(),
-                        showLabel = showLabels,
-                        iconSize = iconSize,
-                        longPressEnabled = longPressEnabled,
-                        onClick = { longPressTriggered ->
-                            onEngineClick(engine, longPressTriggered)
-                        },
-                        modifier = Modifier.weight(1f),
-                        iconShape = iconShape,
-                        globalIconShape = globalIconShape,
-                    )
-                }
-                repeat(columnCount - rowEngines.size) {
-                    Box(modifier = Modifier.weight(1f))
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // 格子宽度固定为「行宽 / 列数」，图标在格内居中；整行用 Center 对齐。
+        // 于是不满一行时整组图标也精确居中，而不是像以前那样把空位全补到右侧（大屏上尤其明显）。
+        // 满行时 n × cellWidth == 行宽，与原来的 weight(1f) 均分完全等价。
+        val cellWidth = maxWidth / columnCount
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            engines.chunked(columnCount).forEach { rowEngines ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    rowEngines.forEach { engine ->
+                        PickResultSearchEngineItem(
+                            engine = engine,
+                            enabled = query.isNotBlank(),
+                            showLabel = showLabels,
+                            iconSize = iconSize,
+                            longPressEnabled = longPressEnabled,
+                            onClick = { longPressTriggered ->
+                                onEngineClick(engine, longPressTriggered)
+                            },
+                            modifier = Modifier.width(cellWidth),
+                            iconShape = iconShape,
+                            globalIconShape = globalIconShape,
+                        )
+                    }
                 }
             }
         }

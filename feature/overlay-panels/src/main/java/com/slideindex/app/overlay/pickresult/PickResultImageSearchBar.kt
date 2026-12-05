@@ -105,16 +105,6 @@ private val ImageSearchBarHeight = 36.dp
 private val ImageSectionItemSpacing = 4.dp
 private val ImageSearchBarBottomPadding = 0.dp
 
-/** 图片区水平内容宽度（面板全宽减去左右 padding）。 */
-@Composable
-fun pickResultImageContentWidth(horizontalPadding: Dp = 40.dp): Dp {
-    val density = LocalDensity.current
-    val containerWidth = with(density) {
-        LocalWindowInfo.current.containerSize.width.toDp()
-    }
-    return (containerWidth - horizontalPadding).coerceAtLeast(0.dp)
-}
-
 /**
  * 图片区尺寸。
  *

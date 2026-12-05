@@ -86,28 +86,55 @@ fun overlayPickPanelMaxHeightFraction(placement: PickResultPanelPlacement): Floa
         overlayBottomPanelMaxHeightFraction()
     }
 
-/** 取词面板落位方式对应的最大宽度（null = 不限宽）。 */
-@Composable
-fun overlayPickPanelMaxWidth(placement: PickResultPanelPlacement): Dp? =
-    if (placement == PickResultPanelPlacement.CENTER) {
-        val maxCap = if (overlayIsLandscape()) LandscapePickPanelMaxWidth else LandscapePanelMaxWidth
-        minOf(overlayContainerWidthDp() * CenteredPortraitPanelWidthFraction, maxCap)
-    } else {
-        if (overlayIsLandscape()) {
-            val screenWidth = overlayContainerWidthDp()
-            minOf(LandscapePickPanelMaxWidth, screenWidth * LandscapePanelWidthFraction)
+/**
+ * 竖屏取词面板的宽度上限。
+ *
+ * 手机竖屏普遍 360–430dp，这个上限在手机上不生效（面板仍铺满）；平板与折叠屏内屏
+ * （≥600dp）会被收窄，避免同一份内容换到大屏就变成一张横跨整屏的巨卡。
+ *
+ * 480dp 与一墨那类窄卡的观感接近：正文行宽不至于拉得过长，引擎图标也不会被甩到两端。
+ */
+internal val PickPanelPortraitMaxWidth = 480.dp
+
+/**
+ * 取词面板宽度上限（纯函数，便于单测）。
+ *
+ * 横屏沿用旧规则：双栏布局需要更宽的画布（660dp / 72% 屏宽；居中时 660dp / 92% 屏宽）。
+ * 竖屏统一收窄到 [PickPanelPortraitMaxWidth]；居中样式再乘 0.92 留出两侧留白。
+ */
+fun pickPanelMaxWidthCap(
+    containerWidth: Dp,
+    placement: PickResultPanelPlacement,
+    isLandscape: Boolean,
+): Dp {
+    if (isLandscape) {
+        return if (placement == PickResultPanelPlacement.CENTER) {
+            minOf(containerWidth * CenteredPortraitPanelWidthFraction, LandscapePickPanelMaxWidth)
         } else {
-            overlayBottomPanelMaxWidth()
+            minOf(LandscapePickPanelMaxWidth, containerWidth * LandscapePanelWidthFraction)
         }
     }
+    val available = if (placement == PickResultPanelPlacement.CENTER) {
+        containerWidth * CenteredPortraitPanelWidthFraction
+    } else {
+        containerWidth
+    }
+    return minOf(available, PickPanelPortraitMaxWidth)
+}
 
-/** 取词面板落位方式对应的宽度约束：贴底铺满（横屏限宽），居中时两侧留白。 */
+/** 取词面板落位方式对应的最大宽度。 */
+@Composable
+fun overlayPickPanelMaxWidth(placement: PickResultPanelPlacement): Dp =
+    pickPanelMaxWidthCap(
+        containerWidth = overlayContainerWidthDp(),
+        placement = placement,
+        isLandscape = overlayIsLandscape(),
+    )
+
+/** 取词面板落位方式对应的宽度约束：不超过 [overlayPickPanelMaxWidth]，居中由外层对齐负责。 */
 @Composable
 fun Modifier.overlayPickPanelWidth(placement: PickResultPanelPlacement): Modifier {
     val maxWidth = overlayPickPanelMaxWidth(placement)
-    return if (maxWidth != null) {
-        widthIn(max = maxWidth).fillMaxWidth()
-    } else {
-        fillMaxWidth()
-    }
+    // 必须先夹上限再填满：反过来（fillMaxWidth().widthIn）会被已钉死的宽度约束夹回原值，限宽失效。
+    return widthIn(max = maxWidth).fillMaxWidth()
 }

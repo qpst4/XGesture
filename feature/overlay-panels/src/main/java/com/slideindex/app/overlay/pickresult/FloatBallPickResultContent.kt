@@ -190,7 +190,8 @@ fun FloatBallPickResultContent(
 
     val density = LocalDensity.current
     val displayMetrics = LocalContext.current.applicationContext.resources.displayMetrics
-    val landscapeDualColumn = overlayIsLandscape() &&
+    val isLandscape = overlayIsLandscape()
+    val landscapeDualColumn = isLandscape &&
         showImageSection &&
         showTextSection &&
         hasImageContent &&
@@ -221,18 +222,15 @@ fun FloatBallPickResultContent(
         // 顶边始终不超出屏幕顶部"的实现。
         (overlayContainerHeightDp() - customBottomInsetDp).coerceAtLeast(PANEL_MIN_TOTAL_HEIGHT)
     }
+    val containerWidth = overlayContainerWidthDp()
     val panelLayoutWidth = overlayPickPanelMaxWidth(appSettings.floatBallPickPanelPlacement)
-        ?: overlayContainerWidthDp()
+    // 竖屏大屏（平板 / 折叠内屏）上面板会被收窄并居中；手机上 panelLayoutWidth == 屏宽，观感不变。
+    val panelWidthLimited = panelLayoutWidth < containerWidth
     val imageContentWidth = if (landscapeDualColumn) {
         (panelLayoutWidth * LANDSCAPE_DUAL_COLUMN_AUX_WEIGHT - 40.dp).coerceAtLeast(80.dp)
     } else {
-        // 居中样式两侧有留白，图片区按面板实际宽度收窄，避免超出卡片被裁切。
-        val extraEdgePadding = if (centeredPanel) {
-            (overlayContainerWidthDp() - panelLayoutWidth).coerceAtLeast(0.dp)
-        } else {
-            0.dp
-        }
-        pickResultImageContentWidth(horizontalPadding = 40.dp + extraEdgePadding)
+        // 图片区按面板实际宽度收窄：面板一旦被限宽，图片就不能再按整屏宽算，否则会超出卡片被裁。
+        (panelLayoutWidth - 40.dp).coerceAtLeast(80.dp)
     }
 
     val dismissInteraction = remember { MutableInteractionSource() }
@@ -455,6 +453,7 @@ fun FloatBallPickResultContent(
         com.slideindex.app.diagnostic.EdgeDiag.log(
             "pickPanelMetrics",
             "placement=${appSettings.floatBallPickPanelPlacement} centered=$centeredPanel " +
+                "containerW=$containerWidth panelW=$panelLayoutWidth widthLimited=$panelWidthLimited " +
                 "containerH=$containerHeightForLog maxPanelH=$maxPanelHeight " +
                 "contentH=$panelContentHeight reservedGrid=$searchGridReservedHeight " +
                 "expandedGrid=$expandedSearchGridContentHeight gridVisible=${isSearchGridVisible.value} " +
@@ -579,7 +578,10 @@ fun FloatBallPickResultContent(
                 panelExitAnimationMs = appSettings.floatBallPickPanelExitAnimationMs,
                 // 自定义落位（间距 > 0）时面板是"浮起来"的，用四角圆角的卡片外观，
                 // 而不是贴底那种"下边两角是直角"的形状。
-                centered = centeredPanel || customBottomInsetDp > 0.dp,
+                // 竖屏被限宽后两侧已有留白，底部再贴边就成了"左右留白、下边直角"的怪形，同样改用卡片外观；
+                // 横屏本来就限宽，保持原来的底边直角贴边，不动既有观感。
+                centered = centeredPanel || customBottomInsetDp > 0.dp ||
+                    (panelWidthLimited && !isLandscape),
                 onPanelBoundsInRoot = { panelBoundsInRoot = it }
             ) { freezeCollapseAnimation ->
                 PickResultCollapsePanelColumn(
