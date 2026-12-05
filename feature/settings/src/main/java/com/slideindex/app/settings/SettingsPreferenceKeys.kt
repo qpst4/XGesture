@@ -94,6 +94,24 @@ internal object SettingsPreferenceKeys {
     val TASK_SWITCHER_CLOSE_MODE = intPreferencesKey("task_switcher_close_mode")
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val PREVIOUS_APP_MODE = intPreferencesKey("previous_app_mode")
+
+    /** 「截屏」动作：自取帧保存时是否裁掉状态栏。 */
+    val SCREENSHOT_TRIM_STATUS_BAR = booleanPreferencesKey("screenshot_trim_status_bar")
+
+    /** 「锁屏」动作：锁屏前是否先播 3 秒收暗过渡动画。 */
+    val SCREEN_OFF_ANIMATION_ENABLED = booleanPreferencesKey("screen_off_animation_enabled")
+
+    /** 锁屏过渡动画的样式（0 四周收暗 / 1 自上而下 / 2 上下合拢 / 3 百叶窗 / 4 圆窗收缩）。 */
+    val SCREEN_OFF_ANIMATION_STYLE = intPreferencesKey("screen_off_animation_style")
+
+    /** 锁屏过渡动画时长（毫秒，1–3 秒）。 */
+    val SCREEN_OFF_ANIMATION_DURATION_MS = intPreferencesKey("screen_off_animation_duration_ms")
+
+    /** 「N 分钟后闹钟提醒」的自定义预设（分钟，逗号分隔）。 */
+    val REMIND_PRESET_MINUTES = stringPreferencesKey("remind_preset_minutes")
+
+    /** 「N 分钟后闹钟提醒」：是否改为拉起系统自带的倒计时。 */
+    val REMIND_USE_SYSTEM_TIMER = booleanPreferencesKey("remind_use_system_timer")
     val FLOAT_BALL_EDGE_INSET_DP = intPreferencesKey("float_ball_edge_inset_dp")
     val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
     val HAPTIC_STRENGTH = intPreferencesKey("haptic_strength_level")
@@ -359,6 +377,9 @@ internal object SettingsPreferenceKeys {
     val WIDGET_PANEL_TOP = floatPreferencesKey("widget_panel_top_fraction")
     val WIDGET_PANEL_BLUR = booleanPreferencesKey("widget_panel_blur_enabled")
     val WIDGET_PANEL_BLUR_RADIUS_DP = intPreferencesKey("widget_panel_blur_radius_dp")
+
+    /** 小组件面板是否跟随「悬浮窗材质」；false = 只用面板自己的模糊/透明度。 */
+    val WIDGET_PANEL_FOLLOW_GLOBAL_MATERIAL = booleanPreferencesKey("widget_panel_follow_global_material")
     val WIDGET_PANEL_CLOSE_ON_CLICK = intPreferencesKey("widget_panel_close_on_click_mode")
     val WIDGET_PANEL_SHOW_LABELS = booleanPreferencesKey("widget_panel_show_labels")
     val FLOATING_POINTER_SENSITIVITY = floatPreferencesKey("floating_pointer_sensitivity_fraction")
@@ -1012,6 +1033,12 @@ internal object SettingsPreferenceKeys {
     val CORNER_GESTURE_WALLPAPER_BLUR_ENABLED =
         booleanPreferencesKey("corner_gesture_wallpaper_blur_enabled")
     val CORNER_GESTURE_BACKGROUND_STYLE = intPreferencesKey("corner_gesture_background_style")
+
+    /** 轮盘背景模糊是否只覆盖轮盘区域（false = 整屏）。 */
+    val CORNER_GESTURE_BLUR_WHEEL_ONLY = booleanPreferencesKey("corner_gesture_blur_wheel_only")
+
+    /** 角轮盘背景是否跟随全局「全屏背景虚化」；false = 只用角落自己的背景设置。 */
+    val CORNER_GESTURE_FOLLOW_GLOBAL_MATERIAL = booleanPreferencesKey("corner_gesture_follow_global_material")
     val CORNER_GESTURE_BLUR_DP = intPreferencesKey("corner_gesture_blur_dp")
     val CORNER_GESTURE_DIM_PERCENT = intPreferencesKey("corner_gesture_dim_percent")
     val CORNER_GESTURE_UNIFIED_SLOTS = booleanPreferencesKey("corner_gesture_unified_slots")
@@ -1043,6 +1070,9 @@ internal object SettingsPreferenceKeys {
     val DRAG_DROP_FLOW_RING_OFFSET_Y_DP =
         floatPreferencesKey("drag_drop_flow_ring_offset_y_dp")
     val DRAG_DROP_FLOW_HAPTIC = booleanPreferencesKey("drag_drop_flow_haptic")
+
+    /** 流转栏内置动作的展示顺序（逗号分隔的 action id，如 `segment_text,copy_text`）。 */
+    val DRAG_DROP_FLOW_ACTION_ORDER = stringPreferencesKey("drag_drop_flow_action_order")
 
     /** 内置动作是否直接平铺在流转栏上（关掉则收进「操作」枢纽）。 */
     val DRAG_DROP_FLOW_ACTIONS_INLINE = booleanPreferencesKey("drag_drop_flow_actions_inline")

@@ -325,6 +325,9 @@
     <string name="drag_drop_flow_action_pin">Pin to screen</string>
     <string name="drag_drop_flow_action_text_to_image">Convert to image</string>
     <string name="drag_drop_flow_target_copy_image">Copy image</string>
+    <string name="drag_drop_flow_action_save_image">Save image</string>
+    <string name="drag_drop_flow_toast_image_saved">Image saved</string>
+    <string name="drag_drop_flow_toast_image_saved_temporary">Saved; will be deleted in 5 minutes</string>
     <string name="drag_drop_flow_target_share_image">Share image</string>
     <string name="drag_drop_flow_target_share_file">Share file</string>
     <string name="drag_drop_flow_target_translate">Translate</string>

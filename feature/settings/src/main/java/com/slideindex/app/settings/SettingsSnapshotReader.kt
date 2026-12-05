@@ -257,6 +257,14 @@ internal object SettingsSnapshotReader {
                 ?.let { TaskSwitcherCloseMode.fromId(it) } ?: TaskSwitcherCloseMode.DISMISS_RECENTS,
             previousAppMode = prefs[SettingsPreferenceKeys.PREVIOUS_APP_MODE]
                 ?.let { PreviousAppMode.fromId(it) } ?: PreviousAppMode.AUTO,
+            screenshotTrimStatusBar = prefs[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] ?: false,
+            screenOffAnimationEnabled = prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_ENABLED] ?: false,
+            screenOffAnimationStyle = (prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_STYLE] ?: 0)
+                .coerceIn(0, 4),
+            screenOffAnimationDurationMs = (prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_DURATION_MS]
+                ?: 2600).coerceIn(1000, 3000),
+            remindPresetMinutes = RemindPresets.parse(prefs[SettingsPreferenceKeys.REMIND_PRESET_MINUTES]),
+            remindUseSystemTimer = prefs[SettingsPreferenceKeys.REMIND_USE_SYSTEM_TIMER] ?: false,
             floatBallEdgeInsetDp = resolveFloatBallEdgeInsetDp(prefs, context),
             hapticEnabled = prefs[SettingsPreferenceKeys.HAPTIC_ENABLED] ?: true,
             hapticStrengthLevel = prefs[SettingsPreferenceKeys.HAPTIC_STRENGTH] ?: HapticStrength.MEDIUM.level,
@@ -408,6 +416,7 @@ internal object SettingsSnapshotReader {
                 widgetPanelHeightFraction = prefs[SettingsPreferenceKeys.WIDGET_PANEL_HEIGHT] ?: 0.55f,
                 widgetPanelTopFraction = prefs[SettingsPreferenceKeys.WIDGET_PANEL_TOP] ?: 0.15f,
                 widgetPanelBlurEnabled = prefs[SettingsPreferenceKeys.WIDGET_PANEL_BLUR] ?: true,
+                widgetPanelFollowGlobalMaterial = prefs[SettingsPreferenceKeys.WIDGET_PANEL_FOLLOW_GLOBAL_MATERIAL] ?: true,
                 widgetPanelBlurRadiusDp = prefs[SettingsPreferenceKeys.WIDGET_PANEL_BLUR_RADIUS_DP]
                     ?: AppSettings.WIDGET_PANEL_BLUR_RADIUS_DEFAULT_DP,
                 widgetPanelCloseOnClickMode = prefs[SettingsPreferenceKeys.WIDGET_PANEL_CLOSE_ON_CLICK] ?: 0,
@@ -930,6 +939,10 @@ internal object SettingsSnapshotReader {
                 dragFlowTextEngines = SearchEngineStore.decodeOrEmpty(
                     prefs[SettingsPreferenceKeys.DRAG_FLOW_TEXT_ENGINES_JSON],
                 ),
+                dragDropFlowActionOrder = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ACTION_ORDER]
+                    ?.split(',')
+                    ?.mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+                    ?: emptyList(),
             ),
             independentAppGestureEnabled =
                 prefs[SettingsPreferenceKeys.INDEPENDENT_APP_GESTURE_ENABLED] ?: false,
@@ -1252,6 +1265,8 @@ internal object SettingsSnapshotReader {
                         CornerGestureSettings.BACKGROUND_NONE
                     },
             ),
+            blurWheelOnly = prefs[SettingsPreferenceKeys.CORNER_GESTURE_BLUR_WHEEL_ONLY] ?: false,
+            followGlobalMaterial = prefs[SettingsPreferenceKeys.CORNER_GESTURE_FOLLOW_GLOBAL_MATERIAL] ?: true,
             blurDp = CornerGestureSettings.clampBlurDp(
                 prefs[SettingsPreferenceKeys.CORNER_GESTURE_BLUR_DP] ?: CornerGestureSettings.DEFAULT_BLUR_DP,
             ),

@@ -66,6 +66,10 @@ data class CornerGestureSettings(
      * [BACKGROUND_BLACK] 纯色遮罩。
      */
     val backgroundStyle: Int = BACKGROUND_NONE,
+    /** 是否跟随「悬浮窗材质 → 全屏背景虚化」；关掉后角轮盘背景完全由下面几项决定。 */
+    val followGlobalMaterial: Boolean = true,
+    /** 模糊范围是否只覆盖轮盘区域（否则整屏模糊）。 */
+    val blurWheelOnly: Boolean = false,
     val blurDp: Int = DEFAULT_BLUR_DP,
     val dimPercent: Int = DEFAULT_DIM_PERCENT,
     /** 左右轮盘共用同一套槽位配置。关闭后可分别配置左/右轮盘。 */

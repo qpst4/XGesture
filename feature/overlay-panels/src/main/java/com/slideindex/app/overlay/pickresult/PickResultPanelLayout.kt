@@ -386,7 +386,7 @@ fun PickResultAuxiliaryImageBlock(
     /** 长按图片底栏的分享键 = 起系统拖拽；null 时不挂。 */
     onStartImageDrag: (() -> Unit)? = null,
     onImageSearch: () -> Unit,
-    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig) -> Unit,
+    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onPinImageToScreen: () -> Unit,
     onStashImage: () -> Unit,
     onImageClick: () -> Unit,
@@ -903,7 +903,7 @@ fun PickResultCollapsePanelColumn(
     /** 长按图片底栏的分享键 = 起系统拖拽；null 时不挂。 */
     onStartImageDrag: (() -> Unit)? = null,
     onImageSearch: () -> Unit,
-    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig) -> Unit,
+    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onPinImageToScreen: () -> Unit,
     onStashImage: () -> Unit,
     onImageClick: () -> Unit,

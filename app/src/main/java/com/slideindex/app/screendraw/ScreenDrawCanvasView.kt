@@ -271,7 +271,10 @@ internal class ScreenDrawCanvasView(
                     onRequestDragAndDrop?.invoke(RectF(box.rect))
                     return
                 }
-                if (hasContent && activeTransformMode == TransformTouchMode.NONE && activeBoxMode == BoxHitMode.NONE) {
+                // 空画布也要能拖：拖的是"底图 + 笔迹"合成的整屏图（ScreenDrawOverlay.startDragAndDropShare），
+                // 没笔迹只是少一层笔迹，不该把长按入口关掉。以前 hasContent 把空白画布档在门外，
+                // 表现为"必须先画一笔才能长按拖动"。
+                if (activeTransformMode == TransformTouchMode.NONE && activeBoxMode == BoxHitMode.NONE) {
                     performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                     onRequestDragAndDrop?.invoke(null)
                 }

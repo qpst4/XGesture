@@ -96,6 +96,7 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.PickResultImageToolbarPosition
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
+import com.slideindex.app.settings.effectiveLongPressDurationMs
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 import com.slideindex.app.util.HapticHelper
 import kotlin.math.roundToInt
@@ -292,7 +293,7 @@ val LocalPickImageEditAction = compositionLocalOf<(() -> Unit)?> { null }
 @Composable
 fun PickResultImageSearchBar(
     engines: List<SearchEngineConfig>,
-    onShareEngineClick: (SearchEngineConfig) -> Unit,
+    onShareEngineClick: (SearchEngineConfig, Boolean) -> Unit,
     onShare: () -> Unit,
     /** 点按分享键的直发入口（有默认目标时用）：返回 false 回退到 [onShare]（弹面板）。 */
     onShareToDefault: (() -> Boolean)? = null,
@@ -507,7 +508,7 @@ private fun rememberLastUsedImageShareEngine(
 @Composable
 private fun ImageShareEngineChip(
     engines: List<SearchEngineConfig>,
-    onShareEngineClick: (SearchEngineConfig) -> Unit,
+    onShareEngineClick: (SearchEngineConfig, Boolean) -> Unit,
     compact: Boolean = false,
     iconOnly: Boolean = false,
 ) {
@@ -520,7 +521,8 @@ private fun ImageShareEngineChip(
 
     fun shareWith(engine: SearchEngineConfig) {
         rememberEngine(engine)
-        onShareEngineClick(engine)
+        // 普通点击/滑选：不是"按住"语义，交给调用方按启动策略决定全屏/小窗。
+        onShareEngineClick(engine, false)
     }
 
     var anchorCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -778,7 +780,7 @@ private fun ImageShareEngineChip(
 private fun ImageSearchIconButton(
     engines: List<SearchEngineConfig>,
     onImageSearch: () -> Unit,
-    onShareEngineClick: (SearchEngineConfig) -> Unit,
+    onShareEngineClick: (SearchEngineConfig, Boolean) -> Unit,
     compact: Boolean = false,
 ) {
     val (displayEngine, rememberEngine) = rememberLastUsedImageShareEngine(engines)
@@ -853,6 +855,22 @@ private fun ImageSearchIconButton(
     val buttonSize = if (compact) 32.dp else 42.dp
     val iconSize = if (compact) 18.dp else 22.dp
 
+    // 「按住不动」= 这次用小窗：命中项不变且停满长按时长就置位并震动。
+    // 指针事件只在移动时来，所以计时放 LaunchedEffect，手指不动也能到点。
+    var armedSmallWindow by remember { mutableStateOf(false) }
+    LaunchedEffect(isDragging, hoveredIndex) {
+        if (!isDragging || hoveredIndex !in engines.indices) {
+            armedSmallWindow = false
+            return@LaunchedEffect
+        }
+        armedSmallWindow = false
+        kotlinx.coroutines.delay(appSettings.effectiveLongPressDurationMs().toLong())
+        if (isDragging && hoveredIndex in engines.indices) {
+            armedSmallWindow = true
+            HapticHelper.appTick(view, appSettings)
+        }
+    }
+
     Box(
         modifier = Modifier
             .size(buttonSize)
@@ -919,7 +937,7 @@ private fun ImageSearchIconButton(
                             if (released && confirmedIndex in engines.indices) {
                                 val engine = engines[confirmedIndex]
                                 rememberEngine(engine)
-                                onShareEngineClick(engine)
+                                onShareEngineClick(engine, armedSmallWindow)
                             }
                         }
                     }
@@ -968,7 +986,7 @@ private fun PickResultImageIconBar(
     order: List<String>,
     hidden: Set<String>,
     engines: List<SearchEngineConfig>,
-    onShareEngineClick: (SearchEngineConfig) -> Unit,
+    onShareEngineClick: (SearchEngineConfig, Boolean) -> Unit,
     onImageSearch: () -> Unit,
     onShare: () -> Unit,
     onShareClick: (() -> Unit)? = null,

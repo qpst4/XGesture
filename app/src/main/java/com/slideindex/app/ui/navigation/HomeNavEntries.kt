@@ -538,6 +538,9 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onRightEnabledChange = viewModel::setCornerGestureRightEnabled,
             onOpenInteractionAppearance = { ctx.navigate(AppNavKey.HomeCornerGestureInteraction) },
             onOpenSlots = { ctx.navigate(AppNavKey.HomeCornerGestureSlots) },
+            onBackgroundStyleChange = viewModel::setCornerGestureBackgroundStyle,
+            onBlurWheelOnlyChange = viewModel::setCornerGestureBlurWheelOnly,
+            onFollowGlobalMaterialChange = viewModel::setCornerGestureFollowGlobalMaterial,
         )
     }
 

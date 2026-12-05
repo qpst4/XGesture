@@ -85,6 +85,45 @@ object FreeWindowLauncher {
     }
 
     /**
+     * 分享类 Intent 的小窗启动。
+     *
+     * 与 [launch] 的唯一区别：**不加** `REORDER_TO_FRONT` / `SINGLE_TOP`。
+     * 这两个 flag 会把目标 App 已有的任务提到前台（微信本来就在后台全屏），
+     * 等于绕过小窗 —— 分享是"新建一次投递"，窗口形态必须交给系统新建。
+     */
+    fun launchShare(
+        context: Context,
+        intent: Intent,
+        settings: AppSettings,
+        fullscreen: Boolean,
+    ) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (fullscreen || !settings.freeWindowEnabled) {
+            context.startActivity(intent)
+            return
+        }
+
+        val mode = settings.resolvedFreeWindowMode()
+        if (mode.usesSunshineBroadcast() && launchSunshineFreeform(context, intent)) {
+            return
+        }
+        if (mode.usesNubiaFreeformIdentifier()) {
+            launchNubiaFreeform(context, intent)
+            return
+        }
+        if (mode == FreeWindowMode.ORIGINOS && launchOriginOsShareProxy(context, intent)) {
+            return
+        }
+
+        val bundle = launchOptionsBundle(context, settings) ?: Bundle()
+        runCatching {
+            context.startActivity(intent, bundle)
+        }.onFailure { error ->
+            android.util.Log.e("FreeWindowLauncher", "share startActivity failed", error)
+        }
+    }
+
+    /**
      * 以小窗启动某个应用（照搬 SideGesture「应用小窗(7.0+)」的做法）：
      * 解析该包的 launcher Activity → `Intent(ACTION_MAIN + CATEGORY_LAUNCHER)` → 一次
      * `startActivity(intent, ActivityOptions)`。

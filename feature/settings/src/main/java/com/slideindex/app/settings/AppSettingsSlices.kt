@@ -719,6 +719,8 @@ data class WidgetPanelSettings(
     val widgetPanelHeightFraction: Float = 0.55f,
     val widgetPanelTopFraction: Float = 0.15f,
     val widgetPanelBlurEnabled: Boolean = true,
+    /** 是否跟随「悬浮窗材质」；关掉后面板外观完全用自己的模糊/透明度设置。 */
+    val widgetPanelFollowGlobalMaterial: Boolean = true,
     val widgetPanelBlurRadiusDp: Int = AppSettings.WIDGET_PANEL_BLUR_RADIUS_DEFAULT_DP,
     /** 图标裁切形状规范；默认跟随全局。 */
     val widgetPanelIconShape: PanelIconShape = PanelIconShape.FOLLOW_GLOBAL,
@@ -853,5 +855,12 @@ data class DragDropFlowSettings(
      * 空列表 = 拖文字时只剩翻译 / 复制 / 分享三个内置动作。
      */
     val dragFlowTextEngines: List<SearchEngineConfig> = emptyList(),
+    /**
+     * 流转栏内置动作的展示顺序（action id 列表）。
+     *
+     * 空 = 代码里的默认顺序。用户在「流转栏预览」里上移/下移后写入；排序只影响显示，
+     * 不影响动作本身。
+     */
+    val dragDropFlowActionOrder: List<String> = emptyList(),
 )
 

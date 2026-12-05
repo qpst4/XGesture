@@ -15,8 +15,9 @@ import com.slideindex.app.R
 
 object RemindAlarmScheduler {
     const val MIN_MINUTES = 1
-    const val MAX_MINUTES = 120
-    val PRESET_MINUTES = listOf(1, 3, 5, 10, 15)
+    /** 上限 24 小时：与需求一致，也避免 PendingIntent 的分钟数身份溢出。 */
+    const val MAX_MINUTES = 24 * 60
+    val PRESET_MINUTES = com.slideindex.app.settings.RemindPresets.DEFAULT
 
     private const val REQUEST_CODE_BASE = 4000
 

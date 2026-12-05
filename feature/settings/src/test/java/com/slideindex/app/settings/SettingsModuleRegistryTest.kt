@@ -163,22 +163,27 @@ class SettingsModuleRegistryTest {
         //        （CLIPBOARD）、消息气泡毛玻璃 2 个键（MESSAGE）；同时删除 `honeycomb_mode`（QUICK_LAUNCHER）。
         // 775 = 774 + 1：交互与外观新增「页面转场」`page_transition_style`（THEME_UI，精确规则）。
         // 776 = 775 + 1：「上一个应用程序」切换方式 `previous_app_mode`（无匹配前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 776
+        // 782 = 776 + 6：截屏「去除状态栏」+ 锁屏过渡动画 + 提醒预设/系统倒计时 4 个键（落 GENERAL）、
+        //        角轮盘「仅轮盘区域模糊」`corner_gesture_blur_wheel_only`（CORNER_WHEEL）、
+        //        流转栏内置动作顺序 `drag_drop_flow_action_order`（DRAG_DROP）。
+        // 786 = 782 + 4：锁屏动画样式/时长 2 个键（GENERAL）、角轮盘「跟随全局材质」1 个（CORNER_WHEEL）、
+        //        小组件面板「跟随全局材质」1 个（WIDGET_PANEL）。
+        const val EXPECTED_TOTAL_KEYS = 786
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
-            SettingsModule.CORNER_WHEEL to 39,
+            SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
             SettingsModule.FLOAT_BALL to 81,
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 97,
-            SettingsModule.WIDGET_PANEL to 10,
+            SettingsModule.WIDGET_PANEL to 11,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
             SettingsModule.CLIPBOARD to 68,
-            SettingsModule.DRAG_DROP to 16,
+            SettingsModule.DRAG_DROP to 17,
             SettingsModule.STASH to 7,
             SettingsModule.SEARCH to 46,
             SettingsModule.FREE_WINDOW to 24,
@@ -186,7 +191,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 22,
-            SettingsModule.GENERAL to 52,
+            SettingsModule.GENERAL to 58,
         )
     }
 }

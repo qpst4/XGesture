@@ -24,6 +24,8 @@ data class WidgetPanelUiState(
     val closeOnClickMode: Int = 0,
     /** 图标下方是否显示名称；关闭后只画图标（名称仍用于无障碍朗读）。 */
     val showLabels: Boolean = true,
+    /** 外观是否跟随「悬浮窗材质」；关掉后模糊/半径只认面板自己的设置。 */
+    val followGlobalMaterial: Boolean = true,
     val isGridInteractionActive: Boolean = false,
     val isLoading: Boolean = false,
 ) {
@@ -56,6 +58,7 @@ class WidgetPanelEditorViewModel @Inject constructor(
             blurRadiusDp = currentSettings.widgetPanelBlurRadiusDp,
             closeOnClickMode = currentSettings.widgetPanelCloseOnClickMode,
             showLabels = currentSettings.widgetPanelShowLabels,
+            followGlobalMaterial = currentSettings.widgetPanelFollowGlobalMaterial,
             isGridInteractionActive = gridActive,
             isLoading = false,
         )
@@ -82,6 +85,12 @@ class WidgetPanelEditorViewModel @Inject constructor(
     fun setBlurEnabled(enabled: Boolean) {
         launchSettingsWrite {
             settingsRepository.setWidgetPanelBlurEnabled(enabled)
+        }
+    }
+
+    fun setFollowGlobalMaterial(enabled: Boolean) {
+        launchSettingsWrite {
+            settingsRepository.setWidgetPanelFollowGlobalMaterial(enabled)
         }
     }
 

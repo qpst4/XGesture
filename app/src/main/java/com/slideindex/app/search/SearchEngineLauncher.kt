@@ -36,6 +36,9 @@ object SearchEngineLauncher {
         engine: SearchEngineConfig,
         bitmap: Bitmap,
         engines: List<SearchEngineConfig> = emptyList(),
+        /** null = 调用方没有设置快照（老路径），按全屏处理，行为与改动前一致。 */
+        settings: AppSettings? = null,
+        fullscreen: Boolean = false,
     ): Boolean {
         if (engine.engineType == SearchEngineType.SEARCH_GROUP) {
             return SearchGroupLauncher.launchImage(context, engine, bitmap, engines)
@@ -46,11 +49,19 @@ object SearchEngineLauncher {
         return FloatBallTextPick.shareScreenshotTo(
             context,
             bitmap,
-            ComponentName(pkg, activity)
+            ComponentName(pkg, activity),
+            settings,
+            fullscreen,
         )
     }
 
-    fun launchTextShare(context: Context, engine: SearchEngineConfig, text: String): Boolean {
+    fun launchTextShare(
+        context: Context,
+        engine: SearchEngineConfig,
+        text: String,
+        settings: AppSettings,
+        fullscreen: Boolean,
+    ): Boolean {
         if (engine.engineType != SearchEngineType.SHARE_TO_APP) return false
         // 没有可用的分享入口时不能静默返回 false：调用方（尤其是流转栏）拿到的 false
         // 无法区分"没配置"和"用户取消"，不提示就又是一次"松手没反应"。
@@ -59,7 +70,9 @@ object SearchEngineLauncher {
         return FloatBallTextPick.shareTextTo(
             context,
             text,
-            ComponentName(pkg, activity)
+            ComponentName(pkg, activity),
+            settings,
+            fullscreen,
         )
     }
 
@@ -158,7 +171,15 @@ object SearchEngineLauncher {
             return false
         }
         return when (textLaunchKind(engine.engineType)) {
-            TextLaunchKind.SHARE_TEXT -> launchTextShare(context, engine, value)
+            // 分享也认窗口形态：形态由「应用启动方式」/ 长按决定（fullscreenOverride 优先）。
+            // 以前这里直接丢弃 fullscreen，于是"长按=小窗"在分享类引擎上完全不起作用。
+            TextLaunchKind.SHARE_TEXT -> launchTextShare(
+                context = context,
+                engine = engine,
+                text = value,
+                settings = settings,
+                fullscreen = fullscreenOverride ?: settings.shouldLaunchFullscreen(longPressTriggered),
+            )
             TextLaunchKind.GROUP -> SearchGroupLauncher.launchText(
                 context,
                 engine,

@@ -58,6 +58,8 @@ public final class HoneycombOverlayView extends View {
     private final RectF blurBounds = new RectF();
     private final Rect iconOldBounds = new Rect();
     private final Path clipPath = new Path();
+    /** 选中提示图标的裁剪路径（与主图标分开，避免 drawHintIcon 里覆盖主图的 clipPath）。 */
+    private final Path hintClipPath = new Path();
     private final ScaleGestureDetector scaleDetector;
     private final int touchSlop;
     private float[] visualX = new float[0];
@@ -782,6 +784,17 @@ public final class HoneycombOverlayView extends View {
         if (target == null || size <= 1f || alpha <= 0f) return;
         Drawable icon = target.icon;
         float top = centerY - size / 2f;
+        // 选中提示图标跟随「图标形状」：主图标在 drawIcon 里按 iconShape 裁过，这里以前是
+        // 裸 draw，于是圆形 / 圆角矩形下提示图标仍是方的、和主图对不上。
+        int hintSave = canvas.save();
+        boolean shaped = iconShape != FvIconShape.ORIGINAL;
+        if (shaped) {
+            Path hintPath = IconShapeNormalizer.createClipPath(iconShape,
+                    new RectF(left, top, left + size, top + size), hintClipPath);
+            if (hintPath != null) {
+                canvas.clipPath(hintPath);
+            }
+        }
         if (icon == null) {
             float cornerRadius = 6f * density;
             iconPlatePaint.setColor(Color.argb(140, 48, 48, 52));
@@ -799,13 +812,18 @@ public final class HoneycombOverlayView extends View {
             Paint.FontMetrics metrics = placeholderPaint.getFontMetrics();
             float baseline = centerY - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(initial, left + size / 2f, baseline, placeholderPaint);
+            canvas.restoreToCount(hintSave);
             return;
         }
-        int save = canvas.save();
         icon.copyBounds(iconOldBounds);
         int intrinsicWidth = Math.max(1, icon.getIntrinsicWidth());
         int intrinsicHeight = Math.max(1, icon.getIntrinsicHeight());
-        float scale = Math.min(size / intrinsicWidth, size / intrinsicHeight);
+        // 与主图标同一套缩放：裁剪形状时用 max() 让图标盖满裁剪路径，
+        // 否则圆形/圆角下四角会空出来（提示图标尤其明显）。
+        float targetSize = shaped ? size : size * 0.94f;
+        float scale = shaped
+                ? Math.max(targetSize / intrinsicWidth, targetSize / intrinsicHeight)
+                : Math.min(targetSize / intrinsicWidth, targetSize / intrinsicHeight);
         int drawWidth = Math.round(intrinsicWidth * scale);
         int drawHeight = Math.round(intrinsicHeight * scale);
         float drawLeft = left + (size - drawWidth) / 2f;
@@ -816,7 +834,7 @@ public final class HoneycombOverlayView extends View {
         icon.draw(canvas);
         icon.setAlpha(255);
         icon.setBounds(iconOldBounds);
-        canvas.restoreToCount(save);
+        canvas.restoreToCount(hintSave);
         if (target.isShortcut()) {
             ShortcutBadgeRenderer.draw(canvas, left + size / 2f, centerY, size, alpha, density);
         } else if (target.isShellCommandBadge()) {
@@ -861,8 +879,24 @@ public final class HoneycombOverlayView extends View {
         namePaint.setColor(0xDE000000);
         namePaint.setAlpha(Math.round(255f * alpha));
         float left = centerX - boxWidth / 2f;
+        // 气泡也跟随「图标形状」：圆形仍是胶囊；平滑方圆/圆角矩形的角收小；
+        // 方形直接给普通圆角。只裁图标不裁气泡时，视觉上会像“没生效”。
+        float pillRadius = boxHeight / 2f;
+        switch (iconShape) {
+            case SQUIRCLE:
+                pillRadius = Math.min(pillRadius, 16f * density);
+                break;
+            case ROUNDED_RECT:
+                pillRadius = Math.min(pillRadius, 10f * density);
+                break;
+            case SQUARE:
+                pillRadius = Math.min(pillRadius, 6f * density);
+                break;
+            default:
+                break;
+        }
         canvas.drawRoundRect(left, centerY - boxHeight / 2f, left + boxWidth,
-                centerY + boxHeight / 2f, boxHeight / 2f, boxHeight / 2f, namePillPaint);
+                centerY + boxHeight / 2f, pillRadius, pillRadius, namePillPaint);
         float iconLeft = left + paddingX;
         drawHintIcon(canvas, nameTarget, iconLeft, centerY, iconSize, alpha);
         Paint.FontMetrics metrics = namePaint.getFontMetrics();

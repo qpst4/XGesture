@@ -545,6 +545,12 @@
             android:name=".overlay.quickmenu.QuickMenuTimerAlarmReceiver"
             android:exported="false" />
 
+        <!-- 流转栏「保存」：临时保存的图片到点自动从相册删除。 -->
+        <receiver
+            android:name=".overlay.screenshot.SavedImageAutoDeleteReceiver"
+            android:exported="false" />
+
+
         <!--
           定时提醒到点：发一条通知（标题就是用户输入的提醒内容）。
           与倒计时分开的 request code（7302），互不干扰。

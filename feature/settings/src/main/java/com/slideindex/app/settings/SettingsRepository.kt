@@ -288,6 +288,19 @@ class SettingsRepository @Inject constructor(
     suspend fun setTaskSwitcherPanelWidthDp(value: Int) = edge.setTaskSwitcherPanelWidthDp(value)
     suspend fun setTaskSwitcherCloseMode(mode: TaskSwitcherCloseMode) = edge.setTaskSwitcherCloseMode(mode)
     suspend fun setPreviousAppMode(mode: PreviousAppMode) = edge.setPreviousAppMode(mode)
+
+    suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = edge.setScreenshotTrimStatusBar(enabled)
+
+    suspend fun setScreenOffAnimationEnabled(enabled: Boolean) = edge.setScreenOffAnimationEnabled(enabled)
+
+    suspend fun setScreenOffAnimationStyle(style: Int) = edge.setScreenOffAnimationStyle(style)
+
+    suspend fun setScreenOffAnimationDurationMs(durationMs: Int) =
+        edge.setScreenOffAnimationDurationMs(durationMs)
+
+    suspend fun setRemindPresetMinutes(minutes: List<Int>) = edge.setRemindPresetMinutes(minutes)
+
+    suspend fun setRemindUseSystemTimer(enabled: Boolean) = edge.setRemindUseSystemTimer(enabled)
     suspend fun setFloatBallEdgeInsetDp(value: Int) = edge.setFloatBallEdgeInsetDp(value)
     suspend fun setEdgeLongPressMs(value: Int) = edge.setEdgeLongPressMs(value)
     suspend fun setHapticEnabled(enabled: Boolean) = edge.setHapticEnabled(enabled)
@@ -627,6 +640,9 @@ class SettingsRepository @Inject constructor(
         overlay.setActivityShortcuts(items)
     suspend fun setWidgetPanelPages(pages: List<com.slideindex.app.widget.WidgetPanelPage>) = overlay.setWidgetPanelPages(pages)
     suspend fun setWidgetPanelBlurEnabled(enabled: Boolean) = overlay.setWidgetPanelBlurEnabled(enabled)
+
+    suspend fun setWidgetPanelFollowGlobalMaterial(enabled: Boolean) =
+        overlay.setWidgetPanelFollowGlobalMaterial(enabled)
     suspend fun setWidgetPanelBlurRadiusDp(radiusDp: Int) = overlay.setWidgetPanelBlurRadiusDp(radiusDp)
     suspend fun setWidgetPanelCloseOnClickMode(mode: Int) = overlay.setWidgetPanelCloseOnClickMode(mode)
     suspend fun setWidgetPanelShowLabels(show: Boolean) = overlay.setWidgetPanelShowLabels(show)
@@ -1363,6 +1379,12 @@ class SettingsRepository @Inject constructor(
         overlay.setCornerGestureBackgroundStyle(style)
     suspend fun setCornerGestureBlurDp(value: Int) =
         overlay.setCornerGestureBlurDp(value)
+
+    suspend fun setCornerGestureBlurWheelOnly(enabled: Boolean) =
+        overlay.setCornerGestureBlurWheelOnly(enabled)
+
+    suspend fun setCornerGestureFollowGlobalMaterial(enabled: Boolean) =
+        overlay.setCornerGestureFollowGlobalMaterial(enabled)
     suspend fun setCornerGestureDimPercent(value: Int) =
         overlay.setCornerGestureDimPercent(value)
     suspend fun setCornerGestureUnifiedSlots(enabled: Boolean) =
@@ -1519,6 +1541,9 @@ class SettingsRepository @Inject constructor(
         overlay.setDragDropFlowRingOffsetYDp(value)
     suspend fun setDragDropFlowHapticEnabled(enabled: Boolean) = overlay.setDragDropFlowHapticEnabled(enabled)
     suspend fun setDragDropFlowActionsInline(enabled: Boolean) = overlay.setDragDropFlowActionsInline(enabled)
+
+    suspend fun setDragDropFlowActionOrder(order: List<String>) =
+        overlay.setDragDropFlowActionOrder(order)
     suspend fun setDragDropFlowGlobalPressEnabled(enabled: Boolean) = overlay.setDragDropFlowGlobalPressEnabled(enabled)
     suspend fun setDragDropFlowGlobalPressTimeout(timeoutMs: Int) = overlay.setDragDropFlowGlobalPressTimeout(timeoutMs)
     suspend fun setDragDropFlowGlobalPressVibrate(vibrate: Boolean) = overlay.setDragDropFlowGlobalPressVibrate(vibrate)

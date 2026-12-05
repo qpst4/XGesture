@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -97,6 +100,18 @@ fun ActionDetailScreen(
     onTaskSwitcherCloseModeChange: ((TaskSwitcherCloseMode) -> Unit)? = null,
     previousAppMode: PreviousAppMode? = null,
     onPreviousAppModeChange: ((PreviousAppMode) -> Unit)? = null,
+    screenshotTrimStatusBar: Boolean = false,
+    onScreenshotTrimStatusBarChange: ((Boolean) -> Unit)? = null,
+    screenOffAnimationEnabled: Boolean = false,
+    onScreenOffAnimationEnabledChange: ((Boolean) -> Unit)? = null,
+    screenOffAnimationStyle: Int = 0,
+    onScreenOffAnimationStyleChange: ((Int) -> Unit)? = null,
+    screenOffAnimationDurationMs: Int = 2600,
+    onScreenOffAnimationDurationChange: ((Int) -> Unit)? = null,
+    remindPresetMinutes: List<Int> = emptyList(),
+    onRemindPresetMinutesChange: ((List<Int>) -> Unit)? = null,
+    remindUseSystemTimer: Boolean = false,
+    onRemindUseSystemTimerChange: ((Boolean) -> Unit)? = null,
     appCarouselSwitcher: AppCarouselSwitcherSettings? = null,
     onAppCarouselSwitcherChange: ((AppCarouselSwitcherSettings) -> Unit)? = null,
     freeWindowSwapExisting: Boolean = false,
@@ -551,6 +566,165 @@ fun ActionDetailScreen(
                                 )
                             },
                         )
+                    }
+                    entry.type == GestureActionType.SCREENSHOT -> {
+                        add(
+                            settingsCardScopeItem("screenshot-trim-status-bar") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.screenshot_trim_status_bar_title),
+                                    subtitle = stringResource(R.string.screenshot_trim_status_bar_desc),
+                                    checked = screenshotTrimStatusBar,
+                                    enabled = onScreenshotTrimStatusBarChange != null,
+                                    onCheckedChange = { onScreenshotTrimStatusBarChange?.invoke(it) },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.REMIND -> {
+                        add(
+                            settingsCardScopeItem("remind-system-timer") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.remind_use_system_timer_title),
+                                    subtitle = stringResource(R.string.remind_use_system_timer_desc),
+                                    checked = remindUseSystemTimer,
+                                    enabled = onRemindUseSystemTimerChange != null,
+                                    onCheckedChange = { onRemindUseSystemTimerChange?.invoke(it) },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("remind-presets") {
+                                var showEditor by remember { mutableStateOf(false) }
+                                var draft by remember {
+                                    mutableStateOf(remindPresetMinutes.joinToString(","))
+                                }
+                                SettingNavigationRow(
+                                    icon = { contentDescription ->
+                                        Icon(
+                                            imageVector = gestureActionTypeOutlinedIcon(entry.type),
+                                            contentDescription = contentDescription,
+                                        )
+                                    },
+                                    title = stringResource(R.string.remind_presets_title),
+                                    subtitle = remindPresetMinutes.joinToString(" / "),
+                                    enabled = onRemindPresetMinutesChange != null,
+                                    onClick = {
+                                        draft = remindPresetMinutes.joinToString(",")
+                                        showEditor = true
+                                    },
+                                )
+                                if (showEditor) {
+                                    AlertDialog(
+                                        onDismissRequest = { showEditor = false },
+                                        title = { Text(stringResource(R.string.remind_presets_title)) },
+                                        text = {
+                                            Column {
+                                                Text(stringResource(R.string.remind_presets_desc))
+                                                OutlinedTextField(
+                                                    value = draft,
+                                                    onValueChange = { draft = it },
+                                                    singleLine = true,
+                                                )
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = {
+                                                val parsed = draft.split(',')
+                                                    .mapNotNull { it.trim().toIntOrNull() }
+                                                    .filter { it in 1..1440 }
+                                                    .distinct()
+                                                    .sorted()
+                                                onRemindPresetMinutesChange?.invoke(parsed)
+                                                showEditor = false
+                                            }) {
+                                                Text(stringResource(R.string.shell_panel_save))
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(onClick = { showEditor = false }) {
+                                                Text(stringResource(R.string.cancel))
+                                            }
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.LOCK_SCREEN -> {
+                        add(
+                            settingsCardScopeItem("screen-off-animation") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.screen_off_animation_title),
+                                    subtitle = stringResource(R.string.screen_off_animation_desc),
+                                    checked = screenOffAnimationEnabled,
+                                    enabled = onScreenOffAnimationEnabledChange != null,
+                                    onCheckedChange = { onScreenOffAnimationEnabledChange?.invoke(it) },
+                                )
+                            },
+                        )
+                        if (screenOffAnimationEnabled) {
+                            add(
+                                settingsCardScopeItem("screen-off-animation-style") {
+                                    val styles = listOf(
+                                        stringResource(R.string.screen_off_style_radial),
+                                        stringResource(R.string.screen_off_style_scan),
+                                        stringResource(R.string.screen_off_style_curtain),
+                                        stringResource(R.string.screen_off_style_blinds),
+                                        stringResource(R.string.screen_off_style_circle),
+                                    )
+                                    SettingDropdownRow(
+                                        title = stringResource(R.string.screen_off_style_title),
+                                        items = styles,
+                                        selectedIndex = screenOffAnimationStyle.coerceIn(0, styles.lastIndex),
+                                        enabled = onScreenOffAnimationStyleChange != null,
+                                        onSelectedIndexChange = { onScreenOffAnimationStyleChange?.invoke(it) },
+                                    )
+                                },
+                            )
+                            add(
+                                settingsCardScopeItem("screen-off-animation-duration") {
+                                    SettingsSliderRow(
+                                        title = stringResource(R.string.screen_off_duration_title),
+                                        summary = stringResource(
+                                            R.string.screen_off_duration_summary,
+                                            screenOffAnimationDurationMs / 1000f,
+                                        ),
+                                        value = screenOffAnimationDurationMs.toFloat(),
+                                        valueRange = 1000f..3000f,
+                                        steps = 19,
+                                        enabled = onScreenOffAnimationDurationChange != null,
+                                        label = stringResource(
+                                            R.string.screen_off_duration_summary,
+                                            screenOffAnimationDurationMs / 1000f,
+                                        ),
+                                        onValueChange = {
+                                            onScreenOffAnimationDurationChange?.invoke((it / 100f).toInt() * 100)
+                                        },
+                                    )
+                                },
+                            )
+                            add(
+                                settingsCardScopeItem("screen-off-animation-preview") {
+                                    SettingNavigationRow(
+                                        icon = { label ->
+                                            Icon(
+                                                imageVector = gestureActionTypeOutlinedIcon(entry.type),
+                                                contentDescription = label,
+                                            )
+                                        },
+                                        title = stringResource(R.string.screen_off_preview_title),
+                                        subtitle = stringResource(R.string.screen_off_preview_desc),
+                                        onClick = {
+                                            com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
+                                                context = context,
+                                                style = screenOffAnimationStyle,
+                                                durationMs = screenOffAnimationDurationMs.toLong(),
+                                            ) { }
+                                        },
+                                    )
+                                },
+                            )
+                        }
                     }
                     entry.type == GestureActionType.PREVIOUS_APP -> {
                         add(

@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
+import com.slideindex.app.settings.shouldLaunchFullscreen
 import com.slideindex.app.clipboard.DragFileMirror
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorStartup
 import com.slideindex.app.di.AppDependencies
@@ -901,12 +902,16 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.showImageSearchPanel = { ctx, bmp ->
             com.slideindex.app.overlay.FloatBallImageSearchPanel.show(ctx, bmp)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchImageShareSearch = { ctx, engine, bmp, engines ->
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchImageShareSearch = { ctx, engine, bmp, engines, longPressTriggered ->
+            // 图片分享也走「应用启动方式」：分享分支以前是裸 startActivity，永远全屏。
+            val shareSettings = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(ctx)
             com.slideindex.app.search.SearchEngineLauncher.launchImageShare(
                 ctx,
                 engine as com.slideindex.app.settings.SearchEngineConfig,
                 bmp,
                 engines,
+                settings = shareSettings,
+                fullscreen = shareSettings?.shouldLaunchFullscreen(longPressTriggered) ?: true,
             )
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchTextSearch = { ctx, engine, text, settings ->

@@ -111,6 +111,9 @@ class CornerGestureOverlayView(
     private var highlightedShortcutIndex = -1
     /** 子菜单项按下起点：长按判定用（与父槽位按下时间无关）。 */
     private var shortcutPressIndex = -1
+    /** 二级菜单里“按住到点”是否成立；松手时用它决定本次是否按长按语义执行。 */
+    private var shortcutHoldArmed = false
+    private var shortcutHoldRunnable: Runnable? = null
     private var shortcutPressDownTime = 0L
     private var lastHapticHighlightedShortcutIndex = -1
     private var shortcutSubMenuRevealProgress = 0f
@@ -118,6 +121,8 @@ class CornerGestureOverlayView(
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
     private val frostedGlassDrawable = LocalFrostedGlassDrawable { this }
     private val fullScreenBounds = RectF()
+    /** 「仅轮盘区域模糊」的裁剪圆。 */
+    private val maskPath = android.graphics.Path()
     private var menuVisualActive = false
 
     init {
@@ -668,12 +673,11 @@ class CornerGestureOverlayView(
             }
             mode == SessionMode.NORMAL && isFingerOnShortcutSubMenu(rawX, rawY) -> {
                 resolveShortcutSubMenuRelease(anchor, rawX, rawY)?.let { (shortcut, index) ->
+                    // 长按语义由"按住期间到点"决定（shortcutHoldArmed），不再用松手时的时间差反推。
                     val longPress = settings.launchPolicyLongPressEligible() &&
                         shortcut.usesLaunchPolicy() &&
-                        shortcutPressIndex == index &&
-                        shortcutPressDownTime > 0L &&
-                        event.eventTime - shortcutPressDownTime >=
-                        settings.effectiveLongPressDurationMs()
+                        shortcutHoldArmed &&
+                        shortcutPressIndex == index
                     if (longPress) {
                         HapticHelper.confirmLaunch(this, settings)
                     }
@@ -753,6 +757,7 @@ class CornerGestureOverlayView(
     }
 
     private fun hideShortcutSubMenu() {
+        cancelShortcutHold(disarm = true)
         subMenuRevealAnimator?.cancel()
         subMenuRevealAnimator = null
         shortcutSubMenuVisible = false
@@ -765,8 +770,31 @@ class CornerGestureOverlayView(
         shortcutPressDownTime = 0L
     }
 
-    private fun showShortcutSubMenu(anchor: CornerAnchor, slot: Int) {
-        shortcutSubMenuVisible = true
+    /**
+     * 二级菜单内“按住不放”的判定：命中项不变、停满 [AppLaunchPolicy.effectiveLongPressDurationMs]
+     * 就置位并震一下。以前没有这个计时——只有松手时用按下时长反推，按住过程中毫无反馈。
+     */
+    private fun scheduleShortcutHold(index: Int) {
+        cancelShortcutHold(disarm = true)
+        if (index < 0) return
+        val runnable = Runnable {
+            if (shortcutSubMenuVisible && shortcutPressIndex == index) {
+                shortcutHoldArmed = true
+                HapticHelper.longPress(this, settings)
+                invalidate()
+            }
+        }
+        shortcutHoldRunnable = runnable
+        postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
+    }
+
+    private fun cancelShortcutHold(disarm: Boolean) {
+        shortcutHoldRunnable?.let { removeCallbacks(it) }
+        shortcutHoldRunnable = null
+        if (disarm) shortcutHoldArmed = false
+    }
+
+    private fun showShortcutSubMenu(anchor: CornerAnchor, slot: Int) {        shortcutSubMenuVisible = true
         shortcutSubMenuSlot = slot
         rebuildShortcutSubMenuLayout(anchor, slot)
         shortcutSubMenuRevealProgress = 0f
@@ -866,6 +894,15 @@ class CornerGestureOverlayView(
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     lastHapticHighlightedSlot = -1
+                    // 揭示动画期间 scheduleSlotLongPress 会直接返回（见 isMenuRevealing 判断）。
+                    // 手指按住不动时 ACTION_MOVE 不来，若不在这里补排，长按就一直不会成立
+                    // ——表现为"按住不放进不去二级菜单 / 长按小窗"。
+                    val pressingSlot = slotPressIndex
+                    if (menuActive && sessionMode == SessionMode.NORMAL &&
+                        pressingSlot >= 0 && slotLongPressRunnable == null
+                    ) {
+                        scheduleSlotLongPress(pressingSlot)
+                    }
                 }
             })
             start()
@@ -956,10 +993,12 @@ class CornerGestureOverlayView(
                     if (subIndex != shortcutPressIndex) {
                         shortcutPressIndex = subIndex
                         shortcutPressDownTime = eventTime
+                        scheduleShortcutHold(subIndex)
                     }
                 } else {
                     shortcutPressIndex = -1
                     shortcutPressDownTime = 0L
+                    cancelShortcutHold(disarm = true)
                 }
                 if (highlightedShortcutIndex >= 0) {
                     maybeHapticForShortcutChange(highlightedShortcutIndex)
@@ -1186,7 +1225,9 @@ class CornerGestureOverlayView(
             if (launchPolicyTrack) {
                 slotLongPressArmed = true
             }
-            HapticHelper.longThreshold(this, settings)
+            // 这是"按住到点"的提示，归「长按振动」；以前挂在 longThreshold 上，
+            // 结果是用户打开「长按振动」没反应、关掉「长滑距离振动」反而把它一起关了。
+            HapticHelper.longPress(this, settings)
             invalidate()
         }
         slotLongPressRunnable = runnable
@@ -1292,9 +1333,40 @@ class CornerGestureOverlayView(
         val spec = OverlayMaterialSpec.fromContext(context)
         val isDark = OverlayPanelTheme.isDarkTheme(context)
         fullScreenBounds.set(0f, 0f, width.toFloat(), height.toFloat())
-        val blurRadiusPx = spec.backdropBlurRadiusPx(density)
-        val tintColor = spec.backdropDimColor(alphaScale = 1f)
-        val blurDrawn = if (spec.backdropBlurEnabled) {
+        val followGlobal = cornerSettings.followGlobalMaterial
+        // 关掉「跟随全局」后，模糊与遮罩只认角落自己的设置：全屏虚化那层不能再漏进来。
+        val blurEnabled = if (followGlobal) {
+            spec.backdropBlurEnabled
+        } else {
+            cornerSettings.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR
+        }
+        // 「仅轮盘区域模糊」：把整块遮罩裁到轮盘圆里，圆外保持完全透明。
+        // 窗口级 FLAG_BLUR_BEHIND 已被 controller 关掉（它只能整窗糊），所以边界就在这一层。
+        val wheelAnchor = activeAnchor
+        val wheelOnly = cornerSettings.blurWheelOnly && wheelAnchor != null
+        val clipSave = if (wheelOnly) canvas.save() else -1
+        if (wheelOnly && wheelAnchor != null) {
+            val (cx, cy) = anchorCenter(wheelAnchor)
+            val radius = CornerWheelLayout.wheelOuterEdgeDp(cornerSettings) * density +
+                12f * density
+            maskPath.reset()
+            maskPath.addCircle(cx, cy, radius, android.graphics.Path.Direction.CW)
+            canvas.clipPath(maskPath)
+        }
+        val blurRadiusPx = if (followGlobal) {
+            spec.backdropBlurRadiusPx(density)
+        } else {
+            (cornerSettings.blurDp * density).toInt().coerceAtLeast(1)
+        }
+        val tintColor = if (followGlobal) {
+            spec.backdropDimColor(alphaScale = 1f)
+        } else {
+            Color.argb(
+                (255f * cornerSettings.dimPercent / 100f).toInt().coerceIn(0, 255),
+                0, 0, 0,
+            )
+        }
+        val blurDrawn = if (blurEnabled) {
             frostedGlassDrawable.draw(
                 canvas = canvas,
                 bounds = fullScreenBounds,
@@ -1311,13 +1383,15 @@ class CornerGestureOverlayView(
             false
         }
         if (!blurDrawn) {
-            val dimPercent = spec.backdropDimPercent
+            val dimPercent = if (followGlobal) spec.backdropDimPercent else cornerSettings.dimPercent
             val alpha = (255f * dimPercent / 100f * progress).toInt().coerceIn(0, 255)
-            if (alpha <= 0) return
-            dimPaint.color = Color.BLACK
-            dimPaint.alpha = alpha
-            canvas.drawRect(fullScreenBounds, dimPaint)
+            if (alpha > 0) {
+                dimPaint.color = Color.BLACK
+                dimPaint.alpha = alpha
+                canvas.drawRect(fullScreenBounds, dimPaint)
+            }
         }
+        if (clipSave >= 0) canvas.restoreToCount(clipSave)
     }
 
     override fun onDraw(canvas: Canvas) {

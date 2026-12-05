@@ -329,11 +329,17 @@ object ScreenDrawOverlay {
             startDragAndDropShare(cropRect)
         }
 
-        // 异步获取当前屏幕底图供马赛克打码使用
-        SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
-            if (outcome is ScreenshotCaptureOutcome.Success) {
-                drawCanvas.backgroundSnapshot = outcome.bitmap
-            }
+        // 底图必须"先收浮层、等一帧再截"：从快速启动器进绘制时面板还没退场，
+        // 直接截会把面板烘进底图，之后长按拖出的整屏图就带着它（用户实测踩过）。
+        suppressOtherOverlays()
+        android.view.Choreographer.getInstance().postFrameCallback {
+            mainHandler.postDelayed({
+                SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
+                    if (outcome is ScreenshotCaptureOutcome.Success) {
+                        drawCanvas.backgroundSnapshot = outcome.bitmap
+                    }
+                }
+            }, 200L)
         }
 
         // 独立的主工具栏窗口（尺寸永久固定，零抖动，零重排）

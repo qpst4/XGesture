@@ -35,6 +35,7 @@ import com.slideindex.app.overlay.layout.QuickWheelLayout
 import com.slideindex.app.overlay.layout.QuickWheelAdaptiveScreen
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelPlacedSlot
+import com.slideindex.app.overlay.layout.QuickWheelRectCorner
 import com.slideindex.app.overlay.layout.QuickWheelShape
 import com.slideindex.app.overlay.quickwheel.PlacedContainer
 import com.slideindex.app.overlay.quickwheel.QuickWheelAddContainer
@@ -98,17 +99,41 @@ fun buildQuickWheelLayout(
     val visible = wheel.slots
     val secondaryCount = previewSecondarySlots
         ?: (visible.getOrNull(expandedPrimaryIndex)?.subSlots?.size ?: 0)
+    // 矩形一级的基准角：真机由触发点求解（solveRectCornerForAnchor），预览以前恒用默认的
+    // CENTER_TOP，于是右下呼出时「第 0 格」预览在左上、实机在右下 —— 看着就是中心颠倒。
+    // 这里用同一把尺子从预览锚点求角，预览与真机的行列顺序就一致了。
+    val previewRectCorner = if (wheel.primaryShape == QuickWheelShape.RECT) {
+        QuickWheelLayoutEngine.solveRectCornerForAnchor(
+            anchorX = anchorX,
+            anchorY = anchorY,
+            screenWidthPx = (screenWidthPx - screenOriginX).coerceAtLeast(1f),
+            screenHeightPx = (screenHeightPx - screenOriginY).coerceAtLeast(1f),
+            marginPx = QuickWheelLayoutEngine.ADAPTIVE_MARGIN_DP * density,
+            style = wheel.primaryStyle,
+            slotCount = visible.size,
+            density = density,
+        )
+    } else {
+        QuickWheelRectCorner.CENTER_TOP
+    }
+    // 贴下角时网格从锚点向上铺，fitRectPrimaryAnchorY 那套"向下铺"的收拢公式不适用。
+    val growsUpward = previewRectCorner == QuickWheelRectCorner.BOTTOM_LEFT ||
+        previewRectCorner == QuickWheelRectCorner.BOTTOM_RIGHT
     // 矩形：把锚点往上收，保证整组网格（含末尾「+」）落在可视区内；圆形 / 二级不受影响。
-    val fittedAnchorY = fitRectPrimaryAnchorY(
-        wheel = wheel,
-        primaryCount = visible.size,
-        hasAppendAddSlot = appendPrimaryAddSlot,
-        anchorY = anchorY,
-        density = density,
-        visibleHeightPx = (screenHeightPx - screenOriginY).coerceAtLeast(1f),
-        topInsetPx = topInsetPx,
-        bottomInsetPx = bottomInsetPx,
-    )
+    val fittedAnchorY = if (growsUpward) {
+        anchorY
+    } else {
+        fitRectPrimaryAnchorY(
+            wheel = wheel,
+            primaryCount = visible.size,
+            hasAppendAddSlot = appendPrimaryAddSlot,
+            anchorY = anchorY,
+            density = density,
+            visibleHeightPx = (screenHeightPx - screenOriginY).coerceAtLeast(1f),
+            topInsetPx = topInsetPx,
+            bottomInsetPx = bottomInsetPx,
+        )
+    }
     return QuickWheelLayoutEngine.buildLayout(
         primaryCount = visible.size,
         secondaryCount = secondaryCount,
@@ -128,6 +153,7 @@ fun buildQuickWheelLayout(
             marginPx = QuickWheelLayoutEngine.ADAPTIVE_MARGIN_DP * density,
         ),
         sectorMask = wheel.sectorMask,
+        rectCorner = previewRectCorner,
         appendPrimaryAddSlot = appendPrimaryAddSlot,
         appendSecondaryAddSlot = appendSecondaryAddSlot,
     )

@@ -36,6 +36,8 @@
     <string name="drag_drop_flow_image_engines_summary">Reverse image search, shopping and social sharing targets offered when you drag an image.</string>
     <string name="drag_drop_flow_file_engines_title">File share engines</string>
     <string name="drag_drop_flow_file_engines_summary">Manage which apps receive dragged audio or files, and in what order.</string>
+    <string name="drag_drop_flow_action_order_title">Built-in action order</string>
+    <string name="drag_drop_flow_action_save_image">Save image</string>
     <string name="drag_drop_flow_guide">• Trigger: long-press and drag text or an image in an app that supports system drag, and the flow bar slides in from the screen edge. Not every app supports it — if a long-press only opens a menu, drag won\'t start.\n• Edge scrolling: with many targets on the bar, drag to either of its edges and it scrolls smoothly by itself.\n• Discard and cancel: release over “Cancel” to drop this flow without disturbing the source app; release over “Restore” to keep everything as it was.</string>
 
     <!-- 扩展中心入口状态副标题 -->

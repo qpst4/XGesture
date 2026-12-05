@@ -90,6 +90,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             selectedTargets = overlaySettings.searchPanelPinnedApps,
             onBack = { ctx.navigateBackTo(AppNavKey.SearchPanelPresentationLayout) },
             onSetSelection = viewModel::setSearchPanelPinnedApps,
+            columns = overlaySettings.searchEngineGridColumns,
         )
     }
 

@@ -651,11 +651,33 @@ class ActionExecutor(
                 VolumeControlHelper.applyRingerTarget(context, RingerMode.SILENT, action.mode)
             GestureAction.LockScreenAndSilenceRing -> {
                 SystemGestureActions.silenceRinger(context)
-                SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                if (settings.screenOffAnimationEnabled) {
+                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
+                        context = context,
+                        style = settings.screenOffAnimationStyle,
+                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
+                    ) {
+                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                    }
+                    true
+                } else {
+                    SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                }
             }
             GestureAction.LockScreenAndMuteAll -> {
                 SystemGestureActions.muteAllVolumes(context)
-                SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                if (settings.screenOffAnimationEnabled) {
+                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
+                        context = context,
+                        style = settings.screenOffAnimationStyle,
+                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
+                    ) {
+                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                    }
+                    true
+                } else {
+                    SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                }
             }
             GestureAction.MediaPlayPause -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             GestureAction.MediaPrevious -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
@@ -735,11 +757,30 @@ class ActionExecutor(
                     ?: false
             GestureAction.ClearNotifications ->
                 MessageGestureActionsAccess.get(context)?.clearNotifications(context) ?: false
+            GestureAction.Screenshot ->
+                // 「去掉状态栏」只能自取帧：系统截屏不返回位图，没有可裁的东西。
+                if (settings.screenshotTrimStatusBar) {
+                    SlideIndexAccessibilityService.captureScreenshotTrimmed(context)
+                } else {
+                    SlideIndexAccessibilityService.perform(action)
+                }
+            GestureAction.LockScreen ->
+                if (settings.screenOffAnimationEnabled) {
+                    // 系统熄屏动画在 SystemUI 里，第三方控制不到：只能在锁屏前铺自己的过渡窗。
+                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
+                        context = context,
+                        style = settings.screenOffAnimationStyle,
+                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
+                    ) {
+                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
+                    }
+                    true
+                } else {
+                    SlideIndexAccessibilityService.perform(action)
+                }
             GestureAction.PreviousApp,
             GestureAction.OpenNotifications,
             GestureAction.OpenQuickSettings,
-            GestureAction.LockScreen,
-            GestureAction.Screenshot,
             GestureAction.PowerMenu,
             GestureAction.KeepScreenOn,
             GestureAction.ScrollToTop,
@@ -778,7 +819,7 @@ class ActionExecutor(
             GestureAction.Remind10m,
             GestureAction.Remind15m,
             -> {
-                RemindDurationPickerOverlay.show(context)
+                RemindDurationPickerOverlay.show(context, settings)
                 true
             }
             GestureAction.UniversalCopy -> {

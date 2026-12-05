@@ -11,6 +11,17 @@ object WidgetPanelMutator {
     return effective
   }
 
+  /** 列表页拖动排序：只改顺序，页 id 不变，因此动作里的 panelId 引用不需要 remap。 */
+  fun movePage(pages: List<WidgetPanelPage>, fromIndex: Int, toIndex: Int): List<WidgetPanelPage> {
+    val effective = WidgetPanelDefaults.effectivePages(pages).toMutableList()
+    if (fromIndex !in effective.indices || toIndex !in effective.indices || fromIndex == toIndex) {
+      return effective
+    }
+    val moved = effective.removeAt(fromIndex)
+    effective.add(toIndex, moved)
+    return effective
+  }
+
   fun removePage(pages: List<WidgetPanelPage>, pageIndex: Int): List<WidgetPanelPage>? {
     val effective = WidgetPanelDefaults.effectivePages(pages).toMutableList()
     if (effective.size <= 1) return null

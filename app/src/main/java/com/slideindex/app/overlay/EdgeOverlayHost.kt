@@ -515,8 +515,7 @@ class EdgeOverlayHost(
         refreshOverlaySuppression()
     }
 
-    fun reloadApps() {
-        overlayManager?.reloadApps()
+    fun reloadApps() {        overlayManager?.reloadApps()
     }
 
     fun setPreviewMode(

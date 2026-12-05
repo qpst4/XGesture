@@ -556,6 +556,99 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             return true
         }
 
+        /**
+         * 「截屏」的"去掉状态栏"档：藏浮层 → 等一帧 → 延时取帧 → 裁状态栏 → 按截图落盘。
+         *
+         * 关键点（之前这版全错了）：
+         * - 取帧前必须先藏掉自家浮层并等 WM detach，否则会把角轮盘/触钮一起拍进去；
+         * - 落盘走 `DCIM/Screenshots` + `Screenshot_` 前缀（与取词面板保存按钮同一套），
+         *   系统与其它剪贴板 App（Gboard 等）才认得出这是一张系统截图；
+         * - 存完 ingest 进我们自己的历史，复制预览浮窗才会弹。
+         */
+        fun captureScreenshotTrimmed(context: Context): Boolean {
+            val service = instance ?: return false
+            val statusBarTop = runCatching {
+                val wm = service.getSystemService(android.view.WindowManager::class.java)
+                wm.currentWindowMetrics.windowInsets
+                    .getInsets(android.view.WindowInsets.Type.statusBars()).top
+            }.getOrDefault(0)
+            val appContext = context.applicationContext
+            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+            fun hideChrome() {
+                runCatching { com.slideindex.app.overlay.FloatingPointerOverlayWindow.suppressForScreenshotCapture() }
+                runCatching { com.slideindex.app.overlay.FloatBallOverlay.suppressForScreenshotCapture() }
+                runCatching { com.slideindex.app.overlay.FloatBallPickResultPanel.suppressForScreenshotCapture() }
+                runCatching { suppressEdgeChromeForCapture() }
+                runCatching { HistoryHandleCaptureVisibility.suppress() }
+            }
+
+            fun restoreChrome() {
+                runCatching { com.slideindex.app.overlay.FloatingPointerOverlayWindow.restoreAfterScreenshotCapture() }
+                runCatching { com.slideindex.app.overlay.FloatBallOverlay.restoreAfterScreenshotCapture() }
+                runCatching { com.slideindex.app.overlay.FloatBallPickResultPanel.restoreAfterScreenshotCapture() }
+                runCatching { restoreEdgeChromeAfterCapture() }
+                runCatching { HistoryHandleCaptureVisibility.restore() }
+            }
+
+            fun shoot() {
+                captureDisplayBitmap { outcome ->
+                    restoreChrome()
+                    if (outcome !is ScreenshotCaptureOutcome.Success) {
+                        android.widget.Toast.makeText(
+                            appContext,
+                            com.slideindex.app.R.string.float_ball_action_failed,
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                        return@captureDisplayBitmap
+                    }
+                    val source = outcome.bitmap
+                    Thread {
+                        val cropped = if (statusBarTop in 1 until source.height) {
+                            runCatching {
+                                android.graphics.Bitmap.createBitmap(
+                                    source,
+                                    0,
+                                    statusBarTop,
+                                    source.width,
+                                    source.height - statusBarTop,
+                                )
+                            }.getOrNull()
+                        } else {
+                            null
+                        }
+                        val target = cropped ?: source
+                        // 与取词面板「保存截图」完全同一条落盘路径：DCIM/Screenshots + Screenshot_ 前缀，
+                        // 并且内部已经 ingest 进剪贴板历史（showOverlay = true）。
+                        val uri = com.slideindex.app.overlay.FloatBallTextPick
+                            .saveScreenshotReturningUri(appContext, target)
+                        if (target !== source) target.recycle()
+                        source.recycle()
+                        mainHandler.post {
+                            android.widget.Toast.makeText(
+                                appContext,
+                                if (uri != null) {
+                                    com.slideindex.app.R.string.smart_screenshot_saved
+                                } else {
+                                    com.slideindex.app.R.string.float_ball_action_failed
+                                },
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }.start()
+                }
+            }
+
+            mainHandler.post {
+                hideChrome()
+                // 等一帧让 WM detach 生效，再留 400ms 给系统合成（与系统截屏路径同款）。
+                android.view.Choreographer.getInstance().postFrameCallback {
+                    mainHandler.postDelayed({ shoot() }, 400L)
+                }
+            }
+            return true
+        }
+
         fun performSmartScreenshot(): Boolean {
             val service = instance ?: return false
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {

@@ -30,6 +30,12 @@ import com.slideindex.app.remind.RemindAlarmScheduler
 import com.slideindex.app.ui.miuix.MiuixSliderRow
 import kotlin.math.roundToInt
 
+/**
+ * 「N 分钟后 / 定时勿扰」共用的时长选择卡。
+ *
+ * 现在是**小时 + 分钟两条滑条**：单条"1..1440 分钟"的滑条在 24 小时档位下几乎没法精确选。
+ * 预设按钮由调用方传入（提醒用用户在设置里改过的那份）。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MinutesDurationPickerCard(
@@ -43,10 +49,28 @@ fun MinutesDurationPickerCard(
     formatMinutes: (Int) -> String,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
+    presetMinutes: List<Int> = RemindAlarmScheduler.PRESET_MINUTES,
+    maxMinutes: Int = RemindAlarmScheduler.MAX_MINUTES,
 ) {
-    var selectedMinutes by remember { mutableIntStateOf(5) }
-    var sliderValue by remember { mutableFloatStateOf(5f) }
+    val safeMax = maxMinutes.coerceIn(RemindAlarmScheduler.MIN_MINUTES, RemindAlarmScheduler.MAX_MINUTES)
+    val maxHours = safeMax / 60
+    var selectedMinutes by remember {
+        mutableIntStateOf(
+            (presetMinutes.firstOrNull() ?: 5).coerceIn(RemindAlarmScheduler.MIN_MINUTES, safeMax),
+        )
+    }
+    var hours by remember { mutableFloatStateOf((selectedMinutes / 60).toFloat()) }
+    var minutes by remember { mutableFloatStateOf((selectedMinutes % 60).toFloat()) }
     val pendingMinutes = pendingMinutesForSelection(selectedMinutes)
+
+    fun applyValue(newHours: Int, newMinutes: Int) {
+        val total = (newHours * 60 + newMinutes)
+            .coerceIn(RemindAlarmScheduler.MIN_MINUTES, safeMax)
+        selectedMinutes = total
+        hours = (total / 60).toFloat()
+        minutes = (total % 60).toFloat()
+    }
+
     Card(
         modifier = Modifier
             .padding(16.dp)
@@ -72,12 +96,11 @@ fun MinutesDurationPickerCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                RemindAlarmScheduler.PRESET_MINUTES.forEach { preset ->
+                presetMinutes.forEach { preset ->
                     FilterChip(
                         selected = selectedMinutes == preset,
                         onClick = {
-                            selectedMinutes = preset
-                            sliderValue = preset.toFloat()
+                            applyValue(preset / 60, preset % 60)
                         },
                         label = {
                             Text(stringResource(presetMinutesRes, preset))
@@ -85,25 +108,36 @@ fun MinutesDurationPickerCard(
                     )
                 }
             }
+            // 小时滑条：0..maxHours；分钟滑条 0..59。两条合起来才是最终时长。
+            val hoursValueFormat = stringResource(R.string.gesture_remind_picker_hours_value)
             MiuixSliderRow(
-                title = stringResource(minutesLabelRes),
-                value = sliderValue,
-                valueRange = RemindAlarmScheduler.MIN_MINUTES.toFloat()..RemindAlarmScheduler.MAX_MINUTES.toFloat(),
-                steps = RemindAlarmScheduler.MAX_MINUTES - RemindAlarmScheduler.MIN_MINUTES - 1,
+                title = stringResource(R.string.gesture_remind_picker_hours_label),
+                value = hours,
+                valueRange = 0f..maxHours.toFloat(),
+                steps = (maxHours - 1).coerceAtLeast(0),
                 formatLabel = { value ->
-                    val minutes = value.roundToInt().coerceIn(
-                        RemindAlarmScheduler.MIN_MINUTES,
-                        RemindAlarmScheduler.MAX_MINUTES
-                    )
-                    formatMinutes(minutes)
+                    hoursValueFormat.format(value.roundToInt().coerceIn(0, maxHours))
                 },
                 onValueChange = { value ->
-                    sliderValue = value
-                    selectedMinutes = value.roundToInt().coerceIn(
-                        RemindAlarmScheduler.MIN_MINUTES,
-                        RemindAlarmScheduler.MAX_MINUTES
-                    )
+                    applyValue(value.roundToInt().coerceIn(0, maxHours), minutes.roundToInt())
                 }
+            )
+            MiuixSliderRow(
+                title = stringResource(minutesLabelRes),
+                value = minutes,
+                valueRange = 0f..59f,
+                steps = 58,
+                formatLabel = { value ->
+                    formatMinutes(value.roundToInt().coerceIn(0, 59))
+                },
+                onValueChange = { value ->
+                    applyValue(hours.roundToInt(), value.roundToInt().coerceIn(0, 59))
+                }
+            )
+            Text(
+                text = formatMinutes(selectedMinutes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = { onConfirm(pendingMinutes ?: selectedMinutes) },

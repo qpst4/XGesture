@@ -467,6 +467,36 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.PREVIOUS_APP_MODE] = mode.id
     }
 
+    /** 「截屏」动作：自取帧保存时是否裁掉状态栏。 */
+    suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] = enabled
+    }
+
+    /** 「锁屏」动作：锁屏前是否先播 3 秒收暗过渡动画。 */
+    suspend fun setScreenOffAnimationEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_ENABLED] = enabled
+    }
+
+    /** 锁屏过渡动画样式。 */
+    suspend fun setScreenOffAnimationStyle(style: Int) = editor.edit {
+        it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_STYLE] = style.coerceIn(0, 4)
+    }
+
+    /** 锁屏过渡动画时长（1–3 秒）。 */
+    suspend fun setScreenOffAnimationDurationMs(durationMs: Int) = editor.edit {
+        it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_DURATION_MS] = durationMs.coerceIn(1000, 3000)
+    }
+
+    /** 「N 分钟后闹钟提醒」的自定义预设（分钟）。 */
+    suspend fun setRemindPresetMinutes(minutes: List<Int>) = editor.edit {
+        it[SettingsPreferenceKeys.REMIND_PRESET_MINUTES] = RemindPresets.encode(minutes)
+    }
+
+    /** 「N 分钟后闹钟提醒」：是否改为拉起系统自带倒计时。 */
+    suspend fun setRemindUseSystemTimer(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.REMIND_USE_SYSTEM_TIMER] = enabled
+    }
+
     /** 触钮长按判定时长（毫秒）。 */
     suspend fun setEdgeLongPressMs(value: Int) = editor.edit {
         it[SettingsPreferenceKeys.EDGE_LONG_PRESS_MS] = value.coerceIn(200, 1200)

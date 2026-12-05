@@ -52,6 +52,7 @@ fun ExtensionHubScreen(
     onOpenIconLibrary: () -> Unit = {},
     onOpenIconTheme: () -> Unit = {},
     onOpenFreezer: () -> Unit = {},
+    onOpenWidgetPanel: () -> Unit = {},
     onOpenMacro: () -> Unit = {},
     onOpenCompositePresets: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
@@ -175,6 +176,16 @@ fun ExtensionHubScreen(
                 add(
                     settingsCardScopeItem("macro") {
                         MacroEntryCard(onClick = onOpenMacro)
+                    }
+                )
+                add(
+                    settingsCardScopeItem("widget-panel") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Widgets", contentDescription = label) },
+                            title = stringResource(R.string.widget_panel_settings_title),
+                            subtitle = stringResource(R.string.widget_panel_hub_subtitle),
+                            onClick = onOpenWidgetPanel,
+                        )
                     }
                 )
                 add(

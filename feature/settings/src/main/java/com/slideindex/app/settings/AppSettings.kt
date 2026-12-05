@@ -38,6 +38,22 @@ data class AppSettings(
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val previousAppMode: PreviousAppMode = PreviousAppMode.AUTO,
     /**
+     * 「截屏」动作是否裁掉状态栏。
+     *
+     * 只对"自取帧"路径有效（系统截屏不返回位图，见 `GestureAction.Screenshot` 的执行分支）。
+     */
+    val screenshotTrimStatusBar: Boolean = false,
+    /** 「锁屏」动作：锁屏前是否先播 3 秒收暗过渡动画。 */
+    val screenOffAnimationEnabled: Boolean = false,
+    /** 锁屏过渡动画样式：0 四周收暗 / 1 自上而下 / 2 上下合拢 / 3 百叶窗 / 4 圆窗收缩。 */
+    val screenOffAnimationStyle: Int = 0,
+    /** 锁屏过渡动画时长（毫秒，1000–3000）。 */
+    val screenOffAnimationDurationMs: Int = 2600,
+    /** 「N 分钟后闹钟提醒」的可编辑预设（分钟）。 */
+    val remindPresetMinutes: List<Int> = listOf(1, 3, 5, 10, 15, 30, 60),
+    /** 「N 分钟后闹钟提醒」：勾选后改为拉起系统自带倒计时。 */
+    val remindUseSystemTimer: Boolean = false,
+    /**
      * 悬浮球距屏幕边缘的距离（dp）。
      *
      * - 0 = 贴边（旧版 100% 显示）；
@@ -180,6 +196,7 @@ data class AppSettings(
     val widgetPanelHeightFraction get() = widgetPanel.widgetPanelHeightFraction
     val widgetPanelTopFraction get() = widgetPanel.widgetPanelTopFraction
     val widgetPanelBlurEnabled get() = widgetPanel.widgetPanelBlurEnabled
+    val widgetPanelFollowGlobalMaterial get() = widgetPanel.widgetPanelFollowGlobalMaterial
     val widgetPanelBlurRadiusDp get() = widgetPanel.widgetPanelBlurRadiusDp
     val widgetPanelCloseOnClickMode get() = widgetPanel.widgetPanelCloseOnClickMode
     val widgetPanelShowLabels get() = widgetPanel.widgetPanelShowLabels
@@ -563,6 +580,7 @@ data class AppSettings(
     val dragDropFlowRingOffsetYDp get() = dragDropFlow.dragDropFlowRingOffsetYDp
     val dragDropFlowHapticEnabled get() = dragDropFlow.dragDropFlowHapticEnabled
     val dragDropFlowActionsInline get() = dragDropFlow.dragDropFlowActionsInline
+    val dragDropFlowActionOrder: List<String> get() = dragDropFlow.dragDropFlowActionOrder
     val dragDropFlowGlobalPressEnabled get() = dragDropFlow.dragDropFlowGlobalPressEnabled
     val dragDropFlowGlobalPressTimeoutMs get() = dragDropFlow.dragDropFlowGlobalPressTimeoutMs
     val dragDropFlowGlobalPressVibrate get() = dragDropFlow.dragDropFlowGlobalPressVibrate

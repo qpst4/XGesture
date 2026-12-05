@@ -330,7 +330,18 @@ object FloatBallTextPick {
         dismissSource = dismissSource,
     )
 
-    fun shareTextTo(context: Context, text: String, target: ComponentName): Boolean {
+    /**
+     * @param fullscreen 本次是否强制全屏（由「应用启动方式」或长按语义决定）。
+     *   分享走 [com.slideindex.app.util.FreeWindowLauncher.launchShare]：它不叠 REORDER_TO_FRONT，
+     *   否则微信这类已在后台的任务会被直接提回全屏。
+     */
+    fun shareTextTo(
+        context: Context,
+        text: String,
+        target: ComponentName,
+        settings: com.slideindex.app.settings.AppSettings,
+        fullscreen: Boolean,
+    ): Boolean {
         return runCatching {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -338,7 +349,7 @@ object FloatBallTextPick {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 component = target
             }
-            context.startActivity(intent)
+            com.slideindex.app.util.FreeWindowLauncher.launchShare(context, intent, settings, fullscreen)
             true
         }.getOrElse {
             Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
@@ -552,7 +563,14 @@ object FloatBallTextPick {
         }
     }
 
-    fun shareScreenshotTo(context: Context, bitmap: Bitmap, target: ComponentName): Boolean {
+    fun shareScreenshotTo(
+        context: Context,
+        bitmap: Bitmap,
+        target: ComponentName,
+        /** null = 没有设置快照，按全屏直发（与改动前一致）。 */
+        settings: com.slideindex.app.settings.AppSettings?,
+        fullscreen: Boolean,
+    ): Boolean {
         val uri = createShareImageUri(context, bitmap)
             ?: run {
                 Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
@@ -566,7 +584,11 @@ object FloatBallTextPick {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 component = target
             }
-            context.startActivity(intent)
+            if (settings == null) {
+                context.startActivity(intent)
+            } else {
+                com.slideindex.app.util.FreeWindowLauncher.launchShare(context, intent, settings, fullscreen)
+            }
             true
         }.getOrElse {
             deleteShareImageUri(context, uri)

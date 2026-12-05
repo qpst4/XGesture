@@ -57,6 +57,7 @@ import com.slideindex.app.settings.AppThemeMode
 import com.slideindex.app.settings.PickPanelSlideAnimationDefaults
 import com.slideindex.app.settings.PickResultTextModeDefault
 import com.slideindex.app.settings.SearchEngineStore
+import com.slideindex.app.settings.shouldLaunchFullscreen
 import com.slideindex.app.stash.StashCoordinator
 import com.slideindex.app.stash.StashMetaRepository
 import com.slideindex.app.util.HapticHelper
@@ -1655,13 +1656,16 @@ object FloatBallPickResultPanel {
                             FloatBallTextPick.shareScreenshotToDefault(context, bitmap) { dismiss() }
                         }
                     },
-                    onImageShareEngineClick = { engine ->
+                    onImageShareEngineClick = { engine, smallWindow ->
                         val bitmap = screenshotHolder.value ?: return@FloatBallPickResultContent
+                        // 之前这里没传 settings/fullscreen，所以分页图片区与长按弹出的一行永远全屏。
                         val launched = SearchEngineLauncher.launchImageShare(
                             context,
                             engine,
                             bitmap,
                             settings.searchEngines,
+                            settings = settings,
+                            fullscreen = settings.shouldLaunchFullscreen(smallWindow),
                         )
                         if (launched) {
                             dismiss()

@@ -850,7 +850,7 @@ fun SearchPanelScreen(
                     ?.invoke(context, imageBitmap!!)
             } else {
                 com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchImageShareSearch
-                    ?.invoke(context, engine, imageBitmap!!, settings.searchEngines)
+                    ?.invoke(context, engine, imageBitmap!!, settings.searchEngines, longPressTriggered)
             }
             dismissPanel()
         }
@@ -1856,7 +1856,13 @@ fun SearchPanelScreen(
                             // 列数跟随引擎，行数按应用数量自适应，高度不再锁引擎网格。
                             val engineGridBlock: @Composable () -> Unit = {
                                 if (showPinnedAppsDock) {
-                                    SearchPanelEngineDockCard(modifier = Modifier.fillMaxWidth()) {
+                                    SearchPanelEngineDockCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        // 固定应用坞没有页码条：上下必须对称，否则关掉
+                                        // 「显示图标名称」后就是上 10dp / 下 2dp。
+                                        topPadding = SearchPanelEngineDockTopPadding,
+                                        bottomPadding = SearchPanelEngineDockTopPadding,
+                                    ) {
                                         SearchPanelPinnedAppsDock(
                                             apps = pinnedApps,
                                             settings = settings,

@@ -132,7 +132,13 @@ object ImageDecodeGuard {
         decoder.isMutableRequired = mutable
         val maxDim = max(info.size.width, info.size.height)
         if (maxDim > maxSidePx) {
-            decoder.setTargetSampleSize(sampleSize(info.size.width, info.size.height, maxSidePx))
+            // 精确缩放到 maxSidePx，而不是 setTargetSampleSize 的 2 的幂。
+            // 后者对 4032 宽的图会采到 126px（要 192 却只剩 126），图标/缩略图因此发糊。
+            val scale = maxSidePx.toFloat() / maxDim.toFloat()
+            decoder.setTargetSize(
+                (info.size.width * scale).roundToInt().coerceAtLeast(1),
+                (info.size.height * scale).roundToInt().coerceAtLeast(1),
+            )
         }
     }
 

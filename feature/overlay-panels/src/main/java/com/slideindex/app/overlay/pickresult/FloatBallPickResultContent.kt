@@ -123,7 +123,7 @@ fun FloatBallPickResultContent(
     onShareScreenshotToDefault: (() -> Boolean)? = null,
     /** 长按图片底栏的分享键 = 把当前这张图拖出去。 */
     onStartImageDrag: () -> Unit,
-    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig) -> Unit,
+    onImageShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onImageSearch: () -> Unit,
     onSearchEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onSearchQuickLaunch: (fullscreen: Boolean) -> Unit = {},

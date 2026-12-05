@@ -1007,6 +1007,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setDragDropFlowActionsInline(enabled)
     }
 
+    fun setDragDropFlowActionOrder(order: List<String>) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowActionOrder(order)
+    }
+
     fun setDragDropFlowGlobalPressEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setDragDropFlowGlobalPressEnabled(enabled)
     }

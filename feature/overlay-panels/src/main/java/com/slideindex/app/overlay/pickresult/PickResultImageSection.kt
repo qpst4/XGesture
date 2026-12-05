@@ -63,7 +63,7 @@ fun PickResultImageSection(
     /** 长按分享键 = 把当前这张图起成系统拖拽；null 时不挂。 */
     onStartDrag: (() -> Unit)? = null,
     onImageSearch: () -> Unit,
-    onShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig) -> Unit,
+    onShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onPinToScreen: () -> Unit,
     onStash: () -> Unit,
     onImageClick: () -> Unit,
@@ -132,7 +132,7 @@ fun PickResultImageSectionGallery(
     /** 长按分享键 = 把当前这张图起成系统拖拽；null 时不挂。 */
     onStartDrag: (() -> Unit)? = null,
     onImageSearch: () -> Unit,
-    onShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig) -> Unit,
+    onShareEngineClick: (com.slideindex.app.settings.SearchEngineConfig, Boolean) -> Unit,
     onPinToScreen: () -> Unit,
     onStash: () -> Unit,
     onImageClick: () -> Unit,
@@ -329,7 +329,7 @@ fun PickResultImageSectionGallery(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onShareEngineClick(engine) },
+                                    .clickable { onShareEngineClick(engine, false) },
                             )
                         }
                     }

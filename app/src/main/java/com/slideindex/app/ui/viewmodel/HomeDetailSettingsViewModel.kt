@@ -144,6 +144,30 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setPreviousAppMode(mode)
     }
 
+    fun setScreenshotTrimStatusBar(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setScreenshotTrimStatusBar(enabled)
+    }
+
+    fun setScreenOffAnimationEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setScreenOffAnimationEnabled(enabled)
+    }
+
+    fun setScreenOffAnimationStyle(style: Int) = launchSettingsWrite {
+        settingsRepository.setScreenOffAnimationStyle(style)
+    }
+
+    fun setScreenOffAnimationDurationMs(durationMs: Int) = launchSettingsWrite {
+        settingsRepository.setScreenOffAnimationDurationMs(durationMs)
+    }
+
+    fun setRemindPresetMinutes(minutes: List<Int>) = launchSettingsWrite {
+        settingsRepository.setRemindPresetMinutes(minutes)
+    }
+
+    fun setRemindUseSystemTimer(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setRemindUseSystemTimer(enabled)
+    }
+
     fun setHideEmptyIndexLetters(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setHideEmptyIndexLetters(enabled)
     }
@@ -562,6 +586,14 @@ class HomeDetailSettingsViewModel @Inject constructor(
 
     fun setCornerGestureBlurDp(value: Int) = launchSettingsWrite {
         settingsRepository.setCornerGestureBlurDp(value)
+    }
+
+    fun setCornerGestureBlurWheelOnly(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setCornerGestureBlurWheelOnly(enabled)
+    }
+
+    fun setCornerGestureFollowGlobalMaterial(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setCornerGestureFollowGlobalMaterial(enabled)
     }
 
     fun setCornerGestureDimPercent(value: Int) = launchSettingsWrite {

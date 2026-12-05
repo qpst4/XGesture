@@ -21,7 +21,14 @@ import java.io.FileOutputStream
 object ActionIconStorage {
 
     private const val DIR_NAME = "action_icons"
-    private const val MAX_SIZE_PX = 192
+    /**
+     * 落盘边长上限。
+     *
+     * 192 时，`ImageDecodeGuard` 的 2 的幂采样会把 4032 宽的原图采成 126×94，再被这里的
+     * scaleDown 原样存下 —— 于是"选原图"看起来仍然糊。512 覆盖 48dp@4x 的渲染需求，
+     * 单张 PNG 仍在 1MB 量级。
+     */
+    private const val MAX_SIZE_PX = 512
 
     private fun dir(context: Context): File =
         File(context.filesDir, DIR_NAME).apply { if (!exists()) mkdirs() }

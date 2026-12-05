@@ -732,7 +732,9 @@ private fun RingFlowContent(
         val computedCounts = mutableListOf<Int>()
         var remainingItems = items.size
         for (ring in 0 until maxRings) {
-            val ratio = if (maxRings <= 1) 1f else 0.64f + 0.36f * ring / (maxRings - 1)
+            // 内圈压到 0.5r：两圈时圈间距 = 66dp，正好容得下两块底板（多圈且圆心留空，
+            // 见下方"圆心"注释）。0.64 时内圈底板会和外圈底板在径向重叠。
+            val ratio = if (maxRings <= 1) 1f else 0.5f + 0.5f * ring / (maxRings - 1)
             val capacity = kotlin.math.max(
                 1,
                 (2f * Math.PI.toFloat() * radiusPx * ratio / spacingPx).toInt(),
@@ -752,16 +754,24 @@ private fun RingFlowContent(
         if (computedCounts.isEmpty()) computedCounts.add(items.size)
         val ringItemCounts = computedCounts
         val effectiveRingCount = ringItemCounts.size
-        // 单圈沿用原半径；多圈把第一圈压到 0.64r，给圆心状态/取消按钮留空间。
+        // 单圈沿用原半径；多圈把第一圈压到 0.5r（圆心留空，见下方"圆心"注释）。
         val ringRadiiPx = if (effectiveRingCount <= 1) {
             listOf(radiusPx)
         } else {
             List(effectiveRingCount) { index ->
-                radiusPx * (0.64f + 0.36f * index / (effectiveRingCount - 1))
+                radiusPx * (0.5f + 0.5f * index / (effectiveRingCount - 1))
             }
         }
         val outerRadiusPx = ringRadiiPx.lastOrNull() ?: radiusPx
         val bandHalfPx = with(density) { (if (effectiveRingCount > 1) 34.dp else 44.dp).toPx() }
+        // 多圈时底板按圈间距收：底板半高必须小于半间距，否则内圈底板上沿会伸进外圈底板。
+        val ringSpacingPx = ringRadiiPx.zipWithNext { a, b -> b - a }.minOrNull() ?: 0f
+        val multiRingPlateHeight = if (effectiveRingCount > 1) {
+            with(density) { (ringSpacingPx - 8.dp.toPx()).toDp().coerceAtLeast(40.dp) }
+        } else {
+            86.dp
+        }
+        val multiRingPlateWidth = multiRingPlateHeight * (52f / 64f)
         val bandOuterPx = outerRadiusPx + bandHalfPx
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -876,8 +886,8 @@ private fun RingFlowContent(
                     Box(
                         modifier = Modifier
                             .size(
-                                width = if (effectiveRingCount > 1) 52.dp else 66.dp,
-                                height = if (effectiveRingCount > 1) 64.dp else 86.dp,
+                                width = if (effectiveRingCount > 1) multiRingPlateWidth else 66.dp,
+                                height = if (effectiveRingCount > 1) multiRingPlateHeight else 86.dp,
                             )
                             .clip(plateShape)
                             .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)), plateShape),
@@ -904,13 +914,12 @@ private fun RingFlowContent(
         }
 
         // 圆心：当前瞄准的目标 +【恢复】/【取消】。指在圆心里不算命中任何目标。
-        Column(
-            modifier = Modifier.offset {
-                IntOffset(centerShiftX.roundToInt(), centerShiftY.roundToInt())
-            },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        //
+        // 两圈以上时圆心放不下任何东西：内圈被压到 0.5r（≈66dp），而"提示+恢复/取消"整列
+        // 至少 82dp 高、174dp 宽，画在中心必然压住内圈图标（且它是后绘制的，压在最上层，
+        // 命中判定又会先命中药丸）——这就是"图标挤到提示底下"的根因。
+        // 所以多圈改成：提示贴顶、恢复/取消贴底，圆心留空。
+        val titlePill: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .height(34.dp)
@@ -933,6 +942,8 @@ private fun RingFlowContent(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        val actionPills: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (canRestore) {
                     PillActionCapsule(
@@ -946,6 +957,33 @@ private fun RingFlowContent(
                     isHovered = hoveredId == "__cancel__",
                     onPositioned = onCancelPositioned,
                 )
+            }
+        }
+        if (effectiveRingCount <= 1) {
+            Column(
+                modifier = Modifier.offset {
+                    IntOffset(centerShiftX.roundToInt(), centerShiftY.roundToInt())
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                titlePill()
+                actionPills()
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp),
+            ) {
+                titlePill()
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp),
+            ) {
+                actionPills()
             }
         }
     }

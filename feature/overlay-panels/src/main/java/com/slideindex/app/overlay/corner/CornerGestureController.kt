@@ -788,8 +788,16 @@ class CornerGestureController(
         val corner = settings.cornerGestureSettings
         val spec = OverlayMaterialSpec.fromContext(context)
         val wantsBlur = active &&
-            corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR &&
-            spec.backdropBlurEnabled
+            (if (corner.followGlobalMaterial) {
+                corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR &&
+                    spec.backdropBlurEnabled
+            } else {
+                // 关掉「跟随全局」后，全局虚化开关不再参与；只看角落自己的背景风格。
+                corner.backgroundStyle == CornerGestureSettings.BACKGROUND_BLUR
+            }) &&
+            // 「仅轮盘区域」不能走窗口级模糊：FLAG_BLUR_BEHIND 只支持整窗，
+            // 边界交给画布层裁圆，这里必须关掉，否则整屏还是糊的。
+            !corner.blurWheelOnly
         val canNativeBlur = wantsBlur &&
             OverlayBlurGate.canBlur(windowManager, userEnabled = spec.backdropBlurEnabled)
         if (canNativeBlur) {

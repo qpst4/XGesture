@@ -306,9 +306,9 @@ object PanelRuntimeHooks {
     @Volatile
     var showImageSearchPanel: ((Context, android.graphics.Bitmap) -> Unit)? = null
 
-    /** 用搜索引擎打开图片。 */
+    /** 用搜索引擎打开图片。`longPressTriggered` = 这次是"长按"语义（决定全屏 / 小窗）。 */
     @Volatile
-    var launchImageShareSearch: ((Context, SearchEngineConfig, android.graphics.Bitmap, List<SearchEngineConfig>) -> Boolean)? = null
+    var launchImageShareSearch: ((Context, SearchEngineConfig, android.graphics.Bitmap, List<SearchEngineConfig>, Boolean) -> Boolean)? = null
 
     /** 用搜索引擎打开文本。 */
     @Volatile

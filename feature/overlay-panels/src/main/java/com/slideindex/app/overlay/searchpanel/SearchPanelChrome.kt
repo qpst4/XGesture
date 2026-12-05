@@ -50,6 +50,14 @@ val SearchPanelPageIndicatorBottomPadding = 3.dp
 @Composable
 fun SearchPanelEngineDockCard(
     modifier: Modifier = Modifier,
+    /**
+     * 卡片内容区的上下内边距。
+     *
+     * 引擎网格底部有页码条，默认 10/2 是给它让位的；「固定应用」坞没有页码条，
+     * 必须传对称值，否则关掉「显示图标名称」后会露出 10:2 的上下不对称。
+     */
+    topPadding: Dp = SearchPanelEngineDockTopPadding,
+    bottomPadding: Dp = SearchPanelEngineDockBottomPadding,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SearchPanelFrostedCard(
@@ -59,10 +67,7 @@ fun SearchPanelEngineDockCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        top = SearchPanelEngineDockTopPadding,
-                        bottom = SearchPanelEngineDockBottomPadding,
-                    ),
+                    .padding(top = topPadding, bottom = bottomPadding),
                 content = content,
             )
         },

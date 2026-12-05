@@ -84,19 +84,30 @@ fun WidgetPanelSettingsScreen(
   onBack: () -> Unit,
   onWidthFractionChange: (Float) -> Unit = {},
   onPreviewWidget: () -> Unit = {},
+  /** 从列表页点进来的面板 id：0 = 沿用上次选中（直接走页签入口的旧路径）。 */
+  initialPageId: Long = 0L,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  androidx.compose.runtime.LaunchedEffect(initialPageId, uiState.pages) {
+    if (initialPageId == 0L) return@LaunchedEffect
+    val index = uiState.pages.indexOfFirst { it.id == initialPageId }
+    if (index >= 0 && index != uiState.selectedPageIndex) {
+      viewModel.selectPage(index)
+    }
+  }
   WidgetPanelSettingsContent(
     uiState = uiState,
     onBack = onBack,
     onSavePages = viewModel::setPages,
     onSelectPage = viewModel::selectPage,
     onBlurEnabledChange = viewModel::setBlurEnabled,
+    onFollowGlobalMaterialChange = viewModel::setFollowGlobalMaterial,
     onBlurRadiusChange = viewModel::setBlurRadius,
     onCloseOnClickModeChange = viewModel::setCloseOnClickMode,
     onShowLabelsChange = viewModel::setShowLabels,
     onGridInteractionActiveChange = viewModel::setGridInteractionActive,
     onPreviewWidget = onPreviewWidget,
+    showPageManagement = initialPageId == 0L,
   )
 }
 
@@ -112,6 +123,7 @@ fun WidgetPanelSettingsScreen(
   onSavePages: (List<WidgetPanelPage>) -> Unit,
   onBlurEnabledChange: (Boolean) -> Unit = {},
   onBlurRadiusChange: (Int) -> Unit = {},
+  onFollowGlobalMaterialChange: (Boolean) -> Unit = {},
   onCloseOnClickModeChange: (Int) -> Unit = {},
   onShowLabelsChange: (Boolean) -> Unit = {},
   onWidthFractionChange: (Float) -> Unit,
@@ -154,9 +166,12 @@ fun WidgetPanelSettingsContent(
   onBlurEnabledChange: (Boolean) -> Unit,
   onPreviewWidget: () -> Unit = {},
   onBlurRadiusChange: (Int) -> Unit = {},
+  onFollowGlobalMaterialChange: (Boolean) -> Unit = {},
   onCloseOnClickModeChange: (Int) -> Unit = {},
   onShowLabelsChange: (Boolean) -> Unit = {},
   onGridInteractionActiveChange: (Boolean) -> Unit = {},
+  /** 从列表页进来时隐藏页签/新建/删除：那些已经在列表页做完。 */
+  showPageManagement: Boolean = true,
 ) {
   val settingsDesc = stringResource(R.string.widget_panel_settings_desc)
   val showLabelsTitle = stringResource(R.string.widget_panel_show_labels)
@@ -203,15 +218,42 @@ fun WidgetPanelSettingsContent(
         },
       ),
     )
+    groupedCardItems(
+      keyPrefix = "widget-panel-material",
+      items = listOf(
+        settingsCardScopeItem("widget-panel-follow-global") {
+          SettingSwitchRow(
+            title = stringResource(R.string.widget_panel_follow_global_title),
+            subtitle = stringResource(R.string.widget_panel_follow_global_desc),
+            checked = uiState.followGlobalMaterial,
+            enabled = true,
+            onCheckedChange = onFollowGlobalMaterialChange,
+          )
+        },
+        settingsCardScopeItem("widget-panel-blur") {
+          SettingSwitchRow(
+            title = stringResource(R.string.widget_panel_blur_title),
+            subtitle = stringResource(R.string.widget_panel_blur_follow_desc),
+            checked = uiState.blurEnabled,
+            enabled = !uiState.followGlobalMaterial,
+            onCheckedChange = onBlurEnabledChange,
+          )
+        },
+      ),
+    )
     item(key = "widget-panel-pages") {
       Column(modifier = Modifier.fillMaxWidth()) {
-        WidgetPanelPageManagementSection(
-          pages = uiState.pages,
-          selectedIndex = uiState.selectedPageIndex,
-          onPagesChange = onSavePages,
-          onSelectedIndexChange = onSelectPage,
-          modifier = Modifier.fillMaxWidth(),
-        )
+        if (showPageManagement) {
+          // 从列表页进来（initialPageId != 0）时不再显示页签/新建/删除：
+          // 新建、排序、选择已经在列表页做完了，这里只编辑当前面板。
+          WidgetPanelPageManagementSection(
+            pages = uiState.pages,
+            selectedIndex = uiState.selectedPageIndex,
+            onPagesChange = onSavePages,
+            onSelectedIndexChange = onSelectPage,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
         Box(
           modifier = Modifier.fillMaxWidth(),
           contentAlignment = Alignment.Center,
