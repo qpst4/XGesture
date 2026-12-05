@@ -3,6 +3,19 @@ package com.slideindex.app.settings
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
+/*
+ * 搜索入口的纯数据模型。
+ *
+ * 为什么放在 `:core:common` 而不是 `:feature:settings`：
+ * `:core:search` 的校验器与图片搜索映射需要这些类型，而 core 不允许反向依赖 feature
+ * （2026-12 之前 `:core:search` 的 build 脚本里挂着 `implementation(project(":feature:settings"))`，
+ * 形成 core→feature 的反向边）。这些类型只依赖 kotlinx.serialization，没有设置存储/DataStore
+ * 依赖，下沉到 common 即可断开环。
+ *
+ * 包名保持 `com.slideindex.app.settings`（split package）：仓库内已有 44 个文件 import 它，
+ * 换包名只会制造一次与收益无关的全仓改动。
+ */
+
 @Serializable
 enum class SearchEngineType {
     DIRECT_LINK,
@@ -50,7 +63,7 @@ data class SearchEngineConfig(
      * 「用应用图标」时跟随的应用包名。
      *
      * 非空时优先实时取该应用的当前图标（会走图标库的全局覆盖），不再依赖 [iconPath] 的快照；
-     * 只有在取不到（应用被卸载、换设备没装）时才回退到 [iconPath]。
+     * 只有在取不到（应用被卸载、换设备没装）时才会回退到 [iconPath]。
      */
     val iconSourcePackage: String? = null,
     val textIcon: String? = null,

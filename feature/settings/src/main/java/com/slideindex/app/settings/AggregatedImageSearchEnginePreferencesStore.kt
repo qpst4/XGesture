@@ -51,9 +51,13 @@ object AggregatedImageSearchEnginePreferencesStore {
         return mergedKnown + extras
     }
 
+    /**
+     * 纯投影已随模型下沉到 `:core:common`（`panelConfigs` / `preloadPanelConfigs` 扩展函数）。
+     * 这里保留同名 API 只是为了不动调用方；新代码直接用扩展函数。
+     */
     fun panelConfigs(configs: List<AggregatedImageSearchEngineConfig>): List<AggregatedImageSearchEngineConfig> =
-        configs.filter { it.showInPanel }.sortedBy { it.sortOrder }
+        configs.panelConfigs()
 
     fun preloadConfigs(configs: List<AggregatedImageSearchEngineConfig>): List<AggregatedImageSearchEngineConfig> =
-        panelConfigs(configs).filter { it.preloadOnOpen }
+        configs.preloadPanelConfigs()
 }

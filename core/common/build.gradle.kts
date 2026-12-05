@@ -1,5 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
+    // 搜索入口模型（SearchEngineConfig / AggregatedImageSearchEngineConfig）下沉到这里，
+    // 它们是 @Serializable；缺这个插件会在编译期报 "Serializer has not been found"。
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
