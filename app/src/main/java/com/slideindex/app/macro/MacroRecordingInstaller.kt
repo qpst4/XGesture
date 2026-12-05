@@ -71,11 +71,14 @@ object MacroRecordingInstaller {
                             )
                         }.onFailure { Log.w(TAG, "无法启动目标应用 $targetPackage", it) }
                     } else {
-                        val launchIntent = context.packageManager.getLaunchIntentForPackage(target.packageName)
-                        if (launchIntent != null) {
-                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(launchIntent) }
-                                .onFailure { Log.w(TAG, "无法启动目标应用 $targetPackage", it) }
+                        // 主实例也走统一启动链（shell / 前台跳板）；没走通再退回原来的 launchIntent。
+                        com.slideindex.app.util.CloneAppLauncher.launchMainAsync(context, target.packageName) {
+                            val launchIntent = context.packageManager.getLaunchIntentForPackage(target.packageName)
+                            if (launchIntent != null) {
+                                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                runCatching { context.startActivity(launchIntent) }
+                                    .onFailure { Log.w(TAG, "无法启动目标应用 $targetPackage", it) }
+                            }
                         }
                     }
 

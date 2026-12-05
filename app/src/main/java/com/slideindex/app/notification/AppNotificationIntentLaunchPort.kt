@@ -14,6 +14,7 @@ import com.slideindex.app.message.NotificationData
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FreeWindowMode
 import com.slideindex.app.settings.resolvedFreeWindowMode
+import com.slideindex.app.util.CloneAppLauncher
 import com.slideindex.app.util.FreeWindowLauncher
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,7 +31,10 @@ class AppNotificationIntentLaunchPort @Inject constructor(
             if (replayFromSbn(appContext, sbn)) return true
         }
         if (sendPendingIntent(appContext, data.contentIntent)) return true
-        return NotificationAppLauncher.open(appContext, data.packageName)
+        // 主实例也走统一启动链（shell / 前台跳板）；这条链没走通再退回原来的 launchIntent 路径。
+        return CloneAppLauncher.launchMainAsync(appContext, data.packageName) {
+            NotificationAppLauncher.open(appContext, data.packageName)
+        }
     }
 
     override fun openInSmallWindow(context: Context, data: NotificationData, settings: AppSettings): Boolean {

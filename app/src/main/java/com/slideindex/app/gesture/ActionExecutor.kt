@@ -93,8 +93,13 @@ class ActionExecutor(
     private val launchHelper = ActionExecutorLaunch(context, appRepository, mainHandler)
 
     /** 在指定 user 下启动应用（应用索引里的"分身"条目走这条路）。 */
-    fun launchAppInUser(packageName: String, userId: Int, settings: AppSettings): Boolean =
-        launchHelper.launchAppInUser(packageName, userId, settings)
+    fun launchAppInUser(
+        packageName: String,
+        userId: Int,
+        settings: AppSettings,
+        fullscreen: Boolean = true,
+    ): Boolean =
+        launchHelper.launchAppInUser(packageName, userId, settings, fullscreen)
 
     fun beginContinuousAdjust(mode: ContinuousAdjustController.Mode, rawY: Float): Boolean =
         mediaSystem.beginContinuousAdjust(mode, rawY)

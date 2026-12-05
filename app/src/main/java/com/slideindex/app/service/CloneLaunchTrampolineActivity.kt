@@ -10,9 +10,9 @@ import android.util.Log
 import android.view.WindowManager
 
 /**
- * 无特权时跨 user 启动的“前台跳板”。
+ * 无特权时启动应用的前台跳板：跨 user（分身 / 工作资料）和主实例（user 0）共用。
  *
- * 直接从浮层（后台）调 `LauncherApps.startMainActivity` 会被系统的
+ * 直接从浮层（后台）调 `startActivity` / `LauncherApps.startMainActivity` 会被系统的
  * `AppSwitchWarningActivity` 拦截，用户确认后仍可能返回 `START_CANCELED`（Flyme 实测 -93）。
  * 先把本 Activity 拉到前台，再由它发起启动：调用方从“后台窗口”变成“前台 Activity”，
  * 既不触发后台启动限制，也不会再被那条确认链路取消。
@@ -58,7 +58,7 @@ class CloneLaunchTrampolineActivity : Activity() {
     private fun readTarget(intent: Intent?) {
         packageName = intent?.getStringExtra(EXTRA_PACKAGE).orEmpty()
         userId = intent?.getIntExtra(EXTRA_USER_ID, 0) ?: 0
-        if (packageName.isBlank() || userId <= 0) finish()
+        if (packageName.isBlank() || userId < 0) finish()
     }
 
     override fun onResume() {
@@ -82,12 +82,17 @@ class CloneLaunchTrampolineActivity : Activity() {
     }
 
     private fun maybeLaunch() {
-        if (launched || packageName.isBlank() || userId <= 0) return
+        if (launched || packageName.isBlank() || userId < 0) return
         launched = true
-        // 必须等 Activity 真正回到前台再发起跨 user 启动：
+        // 必须等 Activity 真正回到前台再发起启动：
         // 这样系统判定调用方是前台 Activity，而不是后台浮层。
         val ok = runCatching { launchInUser(packageName, userId) }.getOrDefault(false)
         Log.i(TAG, "trampoline launch $packageName@$userId -> $ok")
+        if (userId == 0) {
+            // 主实例没有跨 user 选择器要等：启动后立刻收掉，别在后台挂 60s。
+            window.decorView.postDelayed(finishRunnable, MAIN_FINISH_DELAY_MS)
+            return
+        }
         // 不能立刻 finish：系统的「正在尝试打开」确认框/多开选择器会把结果回给发起 Activity，
         // 发起者提前销毁会让用户确认之后只拿到 START_CANCELED（Flyme 实测 -93）。
         // 窗口不可触摸，所以即使保活也不会挡住后续操作。
@@ -102,6 +107,13 @@ class CloneLaunchTrampolineActivity : Activity() {
     }
 
     private fun launchInUser(packageName: String, userId: Int): Boolean {
+        if (userId == 0) {
+            // 主实例：用原来的 launch intent，只是把发起方从浮层换成这个前台 Activity。
+            val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launchIntent)
+            return true
+        }
         val launcherApps = getSystemService(LauncherApps::class.java) ?: return false
         val user = UserHandle.getUserHandleForUid(userId * PER_USER_RANGE)
         val activity = launcherApps.getActivityList(packageName, user).firstOrNull() ?: return false
@@ -119,6 +131,7 @@ class CloneLaunchTrampolineActivity : Activity() {
         private const val PER_USER_RANGE = 100_000
         private const val FINISH_TIMEOUT_MS = 60_000L
         private const val NO_COVER_FINISH_MS = 3_000L
+        private const val MAIN_FINISH_DELAY_MS = 300L
         private const val EXTRA_PACKAGE = "clone_package"
         private const val EXTRA_USER_ID = "clone_user_id"
 

@@ -422,14 +422,17 @@ class WidgetCardContainer(
                 )
               }
             } else {
-              runCatching {
-                val pm = context.packageManager
-                val launchIntent = pm.getLaunchIntentForPackage(item.packageName)
-                  ?: android.content.Intent().apply {
-                    component = android.content.ComponentName(item.packageName, item.className)
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                  }
-                context.startActivity(launchIntent)
+              // 主实例也走与分身同一条链（shell / 前台跳板）；没走通再退回 launchIntent。
+              com.slideindex.app.util.CloneAppLauncher.launchMainAsync(context, item.packageName) {
+                runCatching {
+                  val pm = context.packageManager
+                  val launchIntent = pm.getLaunchIntentForPackage(item.packageName)
+                    ?: android.content.Intent().apply {
+                      component = android.content.ComponentName(item.packageName, item.className)
+                      addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                  context.startActivity(launchIntent)
+                }
               }
             }
           }

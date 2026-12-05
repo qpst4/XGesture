@@ -295,7 +295,30 @@ object FreezerOperations {
         // 分身是另一个 user 下的独立实例：`launchApp` 的 `getLaunchIntentForPackage` 只能启动
         // 当前 user，跨 user 统一交给 CloneAppLauncher（有特权走 shell，没有特权走透明跳板）。
         if (app.isClone) {
-            return@withContext CloneAppLauncher.launch(context, app.packageName, app.cloneUserId)
+            val launched = CloneAppLauncher.launch(
+                context,
+                app.packageName,
+                app.cloneUserId,
+                settings,
+                fullscreen,
+            )
+            if (launched) return@withContext true
+            // 分身小窗没走通（无特权 / OEM 三档）：回落全屏，至少能打开。
+            return@withContext CloneAppLauncher.launch(
+                context,
+                app.packageName,
+                app.cloneUserId,
+                null,
+                fullscreen = true,
+            )
+        }
+        // 主实例全屏与分身同一条链；小窗先走「特权 shell + ActivityOptions」，没走通回退旧路径。
+        if (fullscreen) {
+            if (CloneAppLauncher.launch(context, app.packageName, 0, null, true)) {
+                return@withContext true
+            }
+        } else if (CloneAppLauncher.launch(context, app.packageName, 0, settings, false)) {
+            return@withContext true
         }
         withContext(Dispatchers.Main) {
             launchApp(context, app, settings, appRepository, fullscreen)

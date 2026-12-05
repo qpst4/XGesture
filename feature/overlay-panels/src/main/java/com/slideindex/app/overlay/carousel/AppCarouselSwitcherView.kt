@@ -987,21 +987,20 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
     }
 
     private fun launchItem(item: AppCarouselItem) {
-        // 分身必须带 cloneUserId 走统一动作执行器；getLaunchIntentForPackage 只能开主实例。
-        if (item.isClone && item.userId > 0) {
-            val runner = com.slideindex.app.overlay.panels.PanelRuntimeHooks.gestureActionRunner
-            val settings = appSettings
-            if (runner != null && settings != null) {
-                runner.run(
-                    GestureAction.LaunchApp(item.packageName, cloneUserId = item.userId),
-                    settings,
-                    false,
-                    null,
-                    null,
-                    null,
-                )
-                return
-            }
+        // 主实例与分身都走统一动作执行器：分身要带 cloneUserId；主实例全屏会由执行器接到
+        // 与分身相同的启动链（shell / 前台跳板），避免浮层直接 startActivity 被系统弹确认。
+        val runner = com.slideindex.app.overlay.panels.PanelRuntimeHooks.gestureActionRunner
+        val settings = appSettings
+        if (runner != null && settings != null) {
+            runner.run(
+                GestureAction.LaunchApp(item.packageName, cloneUserId = item.userId),
+                settings,
+                false,
+                null,
+                null,
+                null,
+            )
+            return
         }
         launchPackage(item.packageName)
     }

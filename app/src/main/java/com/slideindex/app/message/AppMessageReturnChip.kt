@@ -515,7 +515,9 @@ class AppMessageReturnChip @Inject constructor(
         dismissInternal(reason = "tap")
         Thread {
             val opened = runCatching {
-                NotificationAppLauncher.open(appContext, source)
+                // 主实例也走统一启动链（shell / 前台跳板）；没走通再退回 NotificationAppLauncher。
+                com.slideindex.app.util.CloneAppLauncher.launch(appContext, source, 0) ||
+                    NotificationAppLauncher.open(appContext, source)
             }.getOrDefault(false)
             if (!opened) {
                 mainHandler.post {

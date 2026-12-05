@@ -93,7 +93,8 @@ class MacroEngine(private val context: Context) {
                     toast(R.string.macro_run_target_not_found)
                     return
                 }
-            } else {
+            } else if (!com.slideindex.app.util.CloneAppLauncher.launch(context, target.packageName, 0)) {
+                // 统一启动链没走通，再退回原来的 launchIntent 路径。
                 val launchIntent = context.packageManager.getLaunchIntentForPackage(target.packageName)
                 if (launchIntent == null) {
                     toast(R.string.macro_run_target_not_found)

@@ -1098,16 +1098,13 @@ class GestureSession(
         endSession()
         app?.let {
             callbacks.hapticConfirmLaunch()
-            if (it.isClone) {
-                // 分身实例：同包名但要在别的 user 下启动。
-                actionExecutor.launchAppInUser(it.packageName, it.cloneUserId, sessionSettings)
-            } else {
-                actionExecutor.execute(
-                    GestureAction.LaunchApp(it.packageName),
-                    sessionSettings,
-                    longPressArmed
-                )
-            }
+            // 主实例 / 分身走同一个动作入口：分身带 cloneUserId，长按的小窗形态和冰箱恢复
+            // 都由 ActionExecutorLaunch 统一处理。
+            actionExecutor.execute(
+                GestureAction.LaunchApp(it.packageName, cloneUserId = it.cloneUserId),
+                sessionSettings,
+                longPressArmed,
+            )
         }
     }
 

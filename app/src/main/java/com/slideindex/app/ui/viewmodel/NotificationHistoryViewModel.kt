@@ -207,7 +207,10 @@ class NotificationHistoryViewModel @Inject constructor(
     }
 
     fun openReplayTargetApp(packageName: String) {
-        notificationHistoryRepository.openTargetApp(packageName)
+        // 主实例也走统一启动链（shell / 前台跳板）；没走通再退回通知历史原来的打开方式。
+        com.slideindex.app.util.CloneAppLauncher.launchMainAsync(appContext, packageName) {
+            notificationHistoryRepository.openTargetApp(packageName)
+        }
         dismissReplayOpenAppDialog()
     }
 

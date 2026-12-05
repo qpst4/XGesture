@@ -138,22 +138,45 @@ internal class ActionExecutorLaunch(
         }
         // 分身/工作资料：主实例的冻结状态与 launchIntent 都不适用，直接跨 user 启动。
         if (cloneUserId > 0) {
-            launchAppInUser(packageName, cloneUserId, settings)
+            launchAppInUser(packageName, cloneUserId, settings, fullscreen)
             return true
         }
-        return appRepository.launchApp(app, settings, fullscreen)
+        // 主实例全屏启动也走与分身同一条链（有特权 shell / 无特权前台跳板）：浮层不是
+        // Activity，直接 startActivity 会被系统当成「后台第三方应用打开应用」拦下要确认。
+        if (fullscreen) {
+            CloneAppLauncher.launchMainAsync(context, packageName) {
+                appRepository.launchApp(app, settings, fullscreen = true)
+            }
+            return true
+        }
+        // 主实例小窗：先走「特权 shell + ActivityOptions」；没走通（无特权 / OEM 三档）回退旧路径。
+        CloneAppLauncher.launchWindowedAsync(context, packageName, settings) {
+            appRepository.launchApp(app, settings, fullscreen = false)
+        }
+        return true
     }
 
     /**
      * 在指定 user 下启动应用（应用分身 / 工作资料）。
      *
-     * 具体走 shell 还是 `LauncherApps` 由 [CloneAppLauncher] 决定：有特权时 shell 更稳
-     * （绕过后台启动限制），没有 Shizuku 时退回公开 API。
+     * [fullscreen] 为 false 时带小窗 ActivityOptions：特权走 UserService 的 shell 启动，
+     * 无特权回落全屏。具体走 shell 还是 `LauncherApps` 由 [CloneAppLauncher] 决定。
      */
-    fun launchAppInUser(packageName: String, userId: Int, settings: AppSettings): Boolean {
-        if (userId <= 0) return launchApp(packageName, settings, longPressArmed = false)
+    fun launchAppInUser(
+        packageName: String,
+        userId: Int,
+        settings: AppSettings,
+        fullscreen: Boolean = true,
+    ): Boolean {
+        if (userId < 0) return false
         Thread {
-            CloneAppLauncher.launch(context, packageName, userId)
+            val launched = runCatching {
+                CloneAppLauncher.launch(context, packageName, userId, settings, fullscreen)
+            }.getOrDefault(false)
+            if (!launched && !fullscreen) {
+                // 小窗没走通：回落全屏，至少能打开。
+                runCatching { CloneAppLauncher.launch(context, packageName, userId, null, true) }
+            }
         }.start()
         return true
     }
