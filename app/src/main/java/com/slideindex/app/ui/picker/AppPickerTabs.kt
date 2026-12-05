@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.miuix.MiuixTabRowContourHost
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import top.yukonga.miuix.kmp.basic.TabRowColors
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import com.slideindex.app.ui.miuix.miuixTabRowContourColors
 
 /**
@@ -36,8 +37,17 @@ fun AppPickerTabRow(
     verticalPadding: Dp = 4.dp,
     contourHost: MiuixTabRowContourHost = MiuixTabRowContourHost.AppScaffold,
     colors: TabRowColors = miuixTabRowContourColors(contourHost),
-    /** false = ??????(???????????,????????????)? */
+    /** false = 强制走轮廓 tab（个别要求完全不透明的页面用）。 */
     glass: Boolean = true,
+    /**
+     * true = 内容溢出时横向滚动（玻璃分段行是等宽布局，放不下只会把字挤成省略号，不会滚）。
+     * 开启后放弃玻璃胶囊，改走轮廓 tab：有玻璃栏时用半透明胶囊轨道，既能看到胶囊又保留一点模糊。
+     */
+    scrollable: Boolean = false,
+    /** 轮廓行高度（只有 [scrollable] 路径用）。 */
+    height: Dp = TabRowDefaults.TabRowWithContourHeight,
+    /** 轮廓行选中块圆角（只有 [scrollable] 路径用）；胶囊 = (height - 10dp) / 2。 */
+    cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
 ) {
     MiuixGlassSegmentedTabRow(
         tabs = tabs,
@@ -50,5 +60,8 @@ fun AppPickerTabRow(
         contourHost = contourHost,
         colors = colors,
         glass = glass,
+        scrollable = scrollable,
+        height = height,
+        cornerRadius = cornerRadius,
     )
 }

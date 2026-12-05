@@ -528,13 +528,21 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
           Column {
             AppPickerTabRow(
               tabs = listOf(
-                stringResource(R.string.widget_picker_title),
+                stringResource(R.string.widget_tab_widgets),
                 stringResource(R.string.widget_tab_apps),
                 stringResource(R.string.widget_tab_shortcuts),
                 stringResource(R.string.action_picker_tab_actions),
               ),
               selectedTabIndex = selectedTab,
               onTabSelected = { selectedTab = it },
+              // 4 个 tab 在玻璃分段行里会被挤成省略号（每槽 78dp、文字只剩 46dp），
+              // 且放不下时不能滚。这里改走轮廓行：等分铺满、溢出横向滚动；
+              // 玻璃栏上用 surfaceContainer 半透明轨道，胶囊可见且保留一点栏的模糊。
+              scrollable = true,
+              // 胶囊：40dp 行高、上下各 5dp 内边距 → 内块 30dp，半径 15 = 30/2；
+              // 外层轨道 15 + 5 = 20 = 40/2。
+              height = 40.dp,
+              cornerRadius = 15.dp,
             )
             if (showGroupTabs) {
               MiuixTabRowBottomContent(
