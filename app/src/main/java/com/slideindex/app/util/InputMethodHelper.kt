@@ -23,6 +23,7 @@ object InputMethodHelper {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var focusHostView: View? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("ime-focus-host")
 
     fun switchInputMethod(context: Context): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -73,34 +74,35 @@ object InputMethodHelper {
             y = 0
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        return runCatching {
-            wm.addView(view, params)
-            focusHostView = view
-            view.post {
-                view.requestFocus()
-                view.postDelayed({
-                    if (focusHostView !== view) return@postDelayed
-                    val ok = showInputMethodPicker(view.context)
-                    Log.i(TAG, "IME picker via focus overlay: ok=$ok hasFocus=${view.hasWindowFocus()}")
-                    view.postDelayed({ dismissFocusHost(wm) }, FOCUS_HOST_KEEP_MS)
-                }, FOCUS_SETTLE_MS)
-            }
-            true
-        }.getOrElse { error ->
-            Log.w(TAG, "focus overlay for IME picker failed", error)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+        if (!attached) {
+            Log.w(TAG, "focus overlay for IME picker failed")
             dismissFocusHost(wm)
-            false
+            return false
         }
+        focusHostView = view
+        view.post {
+            view.requestFocus()
+            view.postDelayed({
+                if (focusHostView !== view) return@postDelayed
+                val ok = showInputMethodPicker(view.context)
+                Log.i(TAG, "IME picker via focus overlay: ok=$ok hasFocus=${view.hasWindowFocus()}")
+                view.postDelayed({ dismissFocusHost(wm) }, FOCUS_HOST_KEEP_MS)
+            }, FOCUS_SETTLE_MS)
+        }
+        return true
     }
 
     private fun dismissFocusHost(wm: WindowManager) {
         val view = focusHostView ?: return
         focusHostView = null
-        runCatching {
-            if (view.isAttachedToWindow) {
-                wm.removeView(view)
-            }
-        }.onFailure { Log.w(TAG, "remove IME focus host failed", it) }
+        if (view.isAttachedToWindow) {
+            attachment.detach()
+        }
     }
 
     private fun launchPickerTrampoline(context: Context): Boolean {

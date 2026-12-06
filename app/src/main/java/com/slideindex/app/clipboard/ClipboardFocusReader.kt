@@ -88,7 +88,12 @@ object ClipboardFocusReader {
             x = 0
             y = 0
         }
-        val added = runCatching { windowManager.addView(probe, params) }.isSuccess
+        val attachment = com.slideindex.app.overlay.WindowAttachment("clipboard-focus-probe")
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            probe,
+            params,
+        )
         if (!added) {
             val payload = ClipboardReader.read(appContext)
             ClipboardReadTelemetry.onProbeUnavailable(payload != null)
@@ -114,7 +119,7 @@ object ClipboardFocusReader {
             // mView，会在 ViewRootImpl.handleWindowFocusChanged 里
             // mView.getLayoutParams()（该行未判空）抛 NPE 打崩进程（issue #17）。
             // removeView 走 die(false)，只 post MSG_DIE，拆除发生在本轮分发返回之后。
-            if (runCatching { windowManager.removeView(probe) }.isSuccess) removed = true
+            if (attachment.detach()) removed = true
         }
 
         fun finishAttempt() {

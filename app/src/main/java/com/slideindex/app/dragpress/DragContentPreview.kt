@@ -44,6 +44,7 @@ internal class DragContentPreview(
     private val scope: CoroutineScope,
 ) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("drag-content-preview")
     private val density = context.resources.displayMetrics.density
 
     private fun dp(dp: Float): Int = (dp * density).toInt()
@@ -173,10 +174,11 @@ internal class DragContentPreview(
             runCatching { windowManager.updateViewLayout(card, params) }
             true
         } else {
-            runCatching {
-                windowManager.addView(card, params)
-                true
-            }.getOrDefault(false)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+                card,
+                params,
+            )
         }
 
         if (!accepted) {
@@ -248,7 +250,7 @@ internal class DragContentPreview(
     fun clear() {
         resetContent()
         if (card.isAttachedToWindow) {
-            runCatching { windowManager.removeView(card) }
+            attachment.detach()
         }
     }
 
