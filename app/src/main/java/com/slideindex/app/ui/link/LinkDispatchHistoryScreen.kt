@@ -165,7 +165,12 @@ fun LinkDispatchHistoryScreen(
                                 }
                             } else null,
                             endActions = {
-                                if (item.isReDispatch) {
+                                val chipText = when {
+                                    item.steps.size > 1 -> "${item.steps.size} 跳"
+                                    item.isReDispatch -> "重分发"
+                                    else -> null
+                                }
+                                if (chipText != null) {
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
@@ -173,7 +178,7 @@ fun LinkDispatchHistoryScreen(
                                             .padding(horizontal = 6.dp, vertical = 2.dp),
                                     ) {
                                         MiuixText(
-                                            text = "重分发",
+                                            text = chipText,
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = MiuixTheme.colorScheme.primary,
                                         )
@@ -213,6 +218,39 @@ fun LinkDispatchHistoryScreen(
                             .padding(8.dp),
                     ) {
                         MiuixText(text = detail.rawUrl, style = MiuixTheme.textStyles.footnote1, fontFamily = FontFamily.Monospace)
+                    }
+                }
+
+                // 桥接链路：下一跳的输入就是上一跳的产物，末跳产物取 finalUrl
+                if (detail.steps.size > 1) {
+                    Column {
+                        MiuixText(text = "跳转链路", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                                .padding(8.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                detail.steps.forEachIndexed { index, step ->
+                                    val hopOutput = detail.steps.getOrNull(index + 1)?.fromUrl ?: detail.finalUrl
+                                    Column {
+                                        MiuixText(
+                                            text = "${index + 1}. ${step.ruleName}",
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        MiuixText(
+                                            text = hopOutput,
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

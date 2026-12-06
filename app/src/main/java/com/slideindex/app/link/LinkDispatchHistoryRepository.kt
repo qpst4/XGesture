@@ -28,6 +28,8 @@ data class LinkDispatchHistoryItem(
     val targetPackage: String? = null,
     val isSuccess: Boolean = true,
     val isReDispatch: Boolean = false,
+    /** 桥接链路的每一跳（老记录没有该字段，反序列化为空）。 */
+    val steps: List<LinkRouteStep> = emptyList(),
 )
 
 /**
@@ -64,6 +66,7 @@ object LinkDispatchHistoryRepository {
         targetPackage: String? = null,
         isSuccess: Boolean = true,
         isReDispatch: Boolean = false,
+        steps: List<LinkRouteStep> = emptyList(),
     ) {
         val item = LinkDispatchHistoryItem(
             rawUrl = rawUrl,
@@ -72,6 +75,7 @@ object LinkDispatchHistoryRepository {
             targetPackage = targetPackage,
             isSuccess = isSuccess,
             isReDispatch = isReDispatch,
+            steps = steps,
         )
         context.historyDataStore.edit { prefs ->
             val current = prefs[KEY_HISTORY]?.let {

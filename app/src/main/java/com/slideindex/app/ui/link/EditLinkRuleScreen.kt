@@ -1597,6 +1597,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                                     context = context,
                                     rawUrl = testUrl,
                                     result = finalResult,
+                                    steps = traceResult?.steps.orEmpty(),
                                 )
                             }
                         } else {

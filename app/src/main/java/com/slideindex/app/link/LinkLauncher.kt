@@ -64,20 +64,23 @@ object LinkLauncher {
         if (bypassRules) {
             return launch(context, rawUrl, "", false)
         }
-        val result = LinkDispatcher.route(context, rawUrl, sourcePackage, sourceText)
-        return openRouted(context, rawUrl, result)
+        val trace = LinkDispatcher.routeWithTrace(context, rawUrl, sourcePackage, sourceText)
+        return openRouted(context, rawUrl, trace.finalResult, trace.steps)
     }
 
     /**
      * 执行一次已经算好的分发结果。
+     *
+     * [steps] 是这次路由的完整链路，写进跳转记录后详情页才能看出「跑了几跳、每跳是谁」。
      */
     internal suspend fun openRouted(
         context: Context,
         rawUrl: String,
         result: LinkDispatchResult,
+        steps: List<LinkRouteStep> = emptyList(),
     ): Boolean {
         if (result is LinkDispatchResult.Routed) {
-            return openRoutedRule(context, rawUrl, result)
+            return openRoutedRule(context, rawUrl, result, steps)
         }
 
         val dispatched = when (result) {
@@ -107,9 +110,10 @@ object LinkLauncher {
                     else -> LinkDispatchHistoryRepository.record(
                         context = context,
                         rawUrl = rawUrl,
-                        finalUrl = rawUrl,
+                        finalUrl = (result as? LinkDispatchResult.SystemDefault)?.url ?: rawUrl,
                         matchedRuleName = null,
                         isSuccess = true,
+                        steps = steps,
                     )
                 }
             }
@@ -121,6 +125,7 @@ object LinkLauncher {
         context: Context,
         rawUrl: String,
         result: LinkDispatchResult.Routed,
+        steps: List<LinkRouteStep> = emptyList(),
     ): Boolean {
         val rule = result.rule.migrateLegacyShell()
         val needsShell = rule.action == LinkRuleAction.RUN_SHELL
@@ -163,6 +168,7 @@ object LinkLauncher {
                 targetPackage = rule.targetPackage,
                 isSuccess = success,
                 isReDispatch = rule.resolveStrategy == LinkResolveStrategy.REDISPATCH,
+                steps = steps,
             )
         }
         return success

@@ -48,7 +48,8 @@ class LinkDispatcherActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             val url = PickResultUrl.normalizeOpenableUrl(rawTarget) ?: rawTarget.trim()
-            val result = LinkDispatcher.route(this@LinkDispatcherActivity, url)
+            val trace = LinkDispatcher.routeWithTrace(this@LinkDispatcherActivity, url)
+            val result = trace.finalResult
 
             when (result) {
                 is LinkDispatchResult.Routed -> {
@@ -56,6 +57,7 @@ class LinkDispatcherActivity : ComponentActivity() {
                         context = this@LinkDispatcherActivity,
                         rawUrl = url,
                         result = result,
+                        steps = trace.steps,
                     )
                     finish()
                 }
