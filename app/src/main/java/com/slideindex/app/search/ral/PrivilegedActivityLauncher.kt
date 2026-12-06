@@ -20,20 +20,25 @@ object PrivilegedActivityLauncher {
         context: Context,
         packageName: String,
         activityName: String,
+        windowMode: Int? = null,
     ): LaunchArgs {
         val intent = Intent(Intent.ACTION_MAIN).apply {
             component = ComponentName(packageName, activityName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return createLaunchArgs(context, intent)
+        return createLaunchArgs(context, intent, windowMode)
     }
 
-    private fun createLaunchArgs(context: Context, intent: Intent): LaunchArgs {
+    private fun createLaunchArgs(
+        context: Context,
+        intent: Intent,
+        windowMode: Int? = null,
+    ): LaunchArgs {
         val prepared = Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val filters = prepared.component?.packageName
             ?.let { packageName -> context.packageManager.getAllIntentFiltersCompat(packageName) }
             .orEmpty()
-        return LaunchArgs(prepared, filters)
+        return LaunchArgs(prepared, filters, windowMode)
     }
 
     suspend fun launch(
@@ -41,9 +46,14 @@ object PrivilegedActivityLauncher {
         packageName: String,
         activityName: String,
         privilegedOnly: Boolean = false,
+        windowMode: Int? = null,
     ): List<Throwable> {
         val appContext = context.applicationContext
-        return launch(appContext, createLaunchArgs(appContext, packageName, activityName), privilegedOnly)
+        return launch(
+            appContext,
+            createLaunchArgs(appContext, packageName, activityName, windowMode),
+            privilegedOnly,
+        )
     }
 
     /**
@@ -54,9 +64,10 @@ object PrivilegedActivityLauncher {
         context: Context,
         intent: Intent,
         privilegedOnly: Boolean = true,
+        windowMode: Int? = null,
     ): List<Throwable> {
         val appContext = context.applicationContext
-        return launch(appContext, createLaunchArgs(appContext, intent), privilegedOnly)
+        return launch(appContext, createLaunchArgs(appContext, intent, windowMode), privilegedOnly)
     }
 
     private suspend fun launch(
@@ -67,14 +78,21 @@ object PrivilegedActivityLauncher {
         val errors = mutableListOf<Throwable>()
         val strategies = activityLaunchStrategies
             .filter { it.allowedForCurrentPrivilegeMode() }
+            .filter { strategy ->
+                !privilegedOnly ||
+                    (strategy !is ActivityLaunchStrategy.Normal &&
+                        strategy !is ActivityLaunchStrategy.Iterative)
+            }
             .let { candidates ->
-                if (privilegedOnly) {
-                    candidates.filter { strategy ->
-                        strategy !is ActivityLaunchStrategy.Normal &&
-                            strategy !is ActivityLaunchStrategy.Iterative
-                    }
-                } else {
+                if (args.windowMode == null) {
                     candidates
+                } else {
+                    // 指定小窗时先试能把 windowingMode 带进命令的策略；
+                    // 它们都失败后再退回普通策略，避免在没有 Root/VSync 的设备上直接失败。
+                    candidates.sortedWith(
+                        compareByDescending<ActivityLaunchStrategy> { it.supportsWindowMode }
+                            .thenByDescending { it.priority }
+                    )
                 }
             }
 

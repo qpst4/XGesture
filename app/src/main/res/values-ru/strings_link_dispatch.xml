@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">Точное совпадение</string>
     <string name="link_rule_resolve_direct">Разрешить и выполнить это правило</string>
     <string name="link_rule_resolve_redispatch">Разрешить и перенаправить</string>
+    <string name="link_dispatch_rule_action_section">Действие при совпадении</string>
+    <string name="link_dispatch_rule_action_label">Действие</string>
+    <string name="link_dispatch_rule_section_resolve">Разрешение коротких ссылок</string>
+    <string name="link_dispatch_rule_section_redispatch">Повторная отправка</string>
+    <string name="link_dispatch_rule_action_open">Открыть ссылку</string>
+    <string name="link_dispatch_rule_action_shell">Выполнить Shell</string>
+    <string name="link_dispatch_rule_action_open_and_shell">Открыть ссылку + Shell</string>
+    <string name="link_dispatch_rule_shell_command">Команда Shell (можно использовать переменные ссылки)</string>
+    <string name="link_dispatch_rule_shell_hint">Переменные раскрываются в итоговую команду.</string>
+    <string name="link_dispatch_rule_preheat">Предзапуск целевого приложения</string>
+    <string name="link_dispatch_rule_preheat_desc">Сначала открывает главный вход приложения, затем с задержкой целевую страницу. Принудительно для неэкспортированных целей в малом окне.</string>
+    <string name="link_dispatch_rule_preheat_delay">Задержка предзапуска (мс)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">Пусто или 0 — 300 мс</string>
+    <string name="link_dispatch_shell_missing_command">Команда Shell пуста</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Поведение рассылки и радара</string>

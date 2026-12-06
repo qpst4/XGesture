@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">مطابقة تامة</string>
     <string name="link_rule_resolve_direct">حل هذه القاعدة وتنفيذها</string>
     <string name="link_rule_resolve_redispatch">حل وإعادة إرسال</string>
+    <string name="link_dispatch_rule_action_section">الإجراء عند المطابقة</string>
+    <string name="link_dispatch_rule_action_label">الإجراء</string>
+    <string name="link_dispatch_rule_section_resolve">حل الروابط القصيرة</string>
+    <string name="link_dispatch_rule_section_redispatch">إعادة الإرسال</string>
+    <string name="link_dispatch_rule_action_open">فتح الرابط</string>
+    <string name="link_dispatch_rule_action_shell">تشغيل Shell</string>
+    <string name="link_dispatch_rule_action_open_and_shell">فتح الرابط + Shell</string>
+    <string name="link_dispatch_rule_shell_command">أمر Shell (مع متغيرات الرابط)</string>
+    <string name="link_dispatch_rule_shell_hint">تتوسّع المتغيّرات إلى الأمر النهائي.</string>
+    <string name="link_dispatch_rule_preheat">تسخين التطبيق الهدف</string>
+    <string name="link_dispatch_rule_preheat_desc">يفتح مدخل التطبيق الهدف أولًا، ثم ينتظر ويفتح الصفحة الهدف. يُفرَض للوجهات غير المصدَّرة في النافذة الصغيرة.</string>
+    <string name="link_dispatch_rule_preheat_delay">تأخير التسخين (مللي ثانية)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">فارغ أو 0 يعني 300 مللي ثانية</string>
+    <string name="link_dispatch_shell_missing_command">أمر Shell فارغ</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">سلوك التوزيع والرادار</string>

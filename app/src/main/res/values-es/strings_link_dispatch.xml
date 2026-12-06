@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">Exacto</string>
     <string name="link_rule_resolve_direct">Resolver y ejecutar esta regla</string>
     <string name="link_rule_resolve_redispatch">Resolver y reenviar</string>
+    <string name="link_dispatch_rule_action_section">Acción al coincidir</string>
+    <string name="link_dispatch_rule_action_label">Acción</string>
+    <string name="link_dispatch_rule_section_resolve">Resolución de enlaces cortos</string>
+    <string name="link_dispatch_rule_section_redispatch">Segundo despacho</string>
+    <string name="link_dispatch_rule_action_open">Abrir enlace</string>
+    <string name="link_dispatch_rule_action_shell">Ejecutar Shell</string>
+    <string name="link_dispatch_rule_action_open_and_shell">Abrir enlace + Shell</string>
+    <string name="link_dispatch_rule_shell_command">Comando Shell (admite variables del enlace)</string>
+    <string name="link_dispatch_rule_shell_hint">Las variables se expanden hasta formar el comando final.</string>
+    <string name="link_dispatch_rule_preheat">Precalentar app destino</string>
+    <string name="link_dispatch_rule_preheat_desc">Abre primero la entrada de la app destino, espera y luego abre la página. Se fuerza para destinos no exportados en ventana pequeña.</string>
+    <string name="link_dispatch_rule_preheat_delay">Retardo de precalentamiento (ms)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">Vacío o 0 usa 300 ms</string>
+    <string name="link_dispatch_shell_missing_command">El comando Shell está vacío</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Comportamiento de despacho y radar</string>

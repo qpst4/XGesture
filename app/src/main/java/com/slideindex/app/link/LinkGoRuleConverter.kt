@@ -30,7 +30,9 @@ object LinkGoRuleConverter {
         val isEnabled: Boolean = true,
         val resolveShortLink: Boolean = false,
         val resolveStrategy: String = "NONE",
-        val excludeFromRecents: Boolean = false
+        val excludeFromRecents: Boolean = false,
+        val isPreheatEnabled: Boolean = false,
+        val preheatDelayMillis: Long = 0L,
     )
 
     /** 解析导出的 LinkGo JSON 文本。 */
@@ -73,6 +75,8 @@ object LinkGoRuleConverter {
             resolveShortLink = rule.resolveShortLink || strategy != LinkResolveStrategy.NONE,
             resolveStrategy = strategy,
             excludeFromRecents = rule.excludeFromRecents,
+            isPreheatEnabled = rule.isPreheatEnabled,
+            preheatDelayMillis = rule.preheatDelayMillis.coerceAtLeast(0L),
             priority = index
         )
     }

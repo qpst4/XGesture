@@ -7,7 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.slideindex.app.search.ral.PrivilegedActivityLauncher
-import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,17 +28,16 @@ object NonExportedActivityLauncher {
         packageName: String,
         activityName: String,
         options: Bundle? = null,
+        windowMode: Int? = null,
         onComplete: ((Boolean) -> Unit)? = null
     ): Boolean {
         if (packageName.isBlank() || activityName.isBlank()) {
             onComplete?.let { mainHandler.post { it(false) } }
             return false
         }
-        if (!TaskManagerUtil.hasPermission()) {
-            Log.w(TAG, "privileged access missing for $packageName/$activityName")
-            onComplete?.let { mainHandler.post { it(false) } }
-            return false
-        }
+        // 不再在这里一刀切要求 TaskManager 权限：Assistant（WRITE_SECURE_SETTINGS）
+        // 和 Android 14/15 的 VSync 梯次都可能在未授权 Root/Shizuku 时工作。
+        // 具体能不能跑，交给 PrivilegedActivityLauncher 的策略链判断。
         if (options != null) {
             Log.d(TAG, "launch options ignored; RAL strategies do not accept activity options")
         }
@@ -50,7 +48,8 @@ object NonExportedActivityLauncher {
                 context = appContext,
                 packageName = packageName,
                 activityName = activityName,
-                privilegedOnly = true
+                privilegedOnly = true,
+                windowMode = windowMode,
             ).isEmpty()
             onComplete?.let { callback ->
                 mainHandler.post { callback(success) }
@@ -66,15 +65,11 @@ object NonExportedActivityLauncher {
     fun launch(
         context: Context,
         intent: Intent,
+        windowMode: Int? = null,
         onComplete: ((Boolean) -> Unit)? = null
     ): Boolean {
         val component = intent.component
         if (component == null) {
-            onComplete?.let { mainHandler.post { it(false) } }
-            return false
-        }
-        if (!TaskManagerUtil.hasPermission()) {
-            Log.w(TAG, "privileged access missing for ${component.flattenToShortString()}")
             onComplete?.let { mainHandler.post { it(false) } }
             return false
         }
@@ -83,7 +78,8 @@ object NonExportedActivityLauncher {
             val success = PrivilegedActivityLauncher.launch(
                 context = appContext,
                 intent = intent,
-                privilegedOnly = true
+                privilegedOnly = true,
+                windowMode = windowMode,
             ).isEmpty()
             onComplete?.let { callback ->
                 mainHandler.post { callback(success) }

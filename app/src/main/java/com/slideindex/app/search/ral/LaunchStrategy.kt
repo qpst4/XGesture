@@ -20,6 +20,10 @@ internal interface LaunchStrategy {
 
     suspend fun Context.canRun(args: LaunchArgs): Boolean = true
 
+    /** 该策略是否能把 windowMode 带进启动命令；不支持的策略在需要小窗时排到后面。 */
+    val supportsWindowMode: Boolean
+        get() = false
+
     suspend fun Context.tryLaunch(args: LaunchArgs): List<Throwable>
 }
 

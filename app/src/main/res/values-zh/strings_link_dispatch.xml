@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">精确</string>
     <string name="link_rule_resolve_direct">解析并执行本规则</string>
     <string name="link_rule_resolve_redispatch">解析后重新匹配规则</string>
+    <string name="link_dispatch_rule_action_section">命中后动作</string>
+    <string name="link_dispatch_rule_action_label">动作</string>
+    <string name="link_dispatch_rule_section_resolve">短链解析</string>
+    <string name="link_dispatch_rule_section_redispatch">二次规则分发</string>
+    <string name="link_dispatch_rule_action_open">打开链接</string>
+    <string name="link_dispatch_rule_action_shell">执行 Shell</string>
+    <string name="link_dispatch_rule_action_open_and_shell">打开链接并执行 Shell</string>
+    <string name="link_dispatch_rule_shell_command">Shell 命令（可使用链接变量）</string>
+    <string name="link_dispatch_rule_shell_hint">变量会按模板展开为最终命令。</string>
+    <string name="link_dispatch_rule_preheat">应用预热</string>
+    <string name="link_dispatch_rule_preheat_desc">先拉起目标应用主入口，延迟后再跳转。未导出目标 + 小窗会强制开启。</string>
+    <string name="link_dispatch_rule_preheat_delay">预热延迟 (ms)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">留空或 0 使用 300ms</string>
+    <string name="link_dispatch_shell_missing_command">Shell 命令为空</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">分发与雷达行为</string>

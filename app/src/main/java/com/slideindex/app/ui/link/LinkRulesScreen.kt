@@ -62,6 +62,7 @@ import com.slideindex.app.link.LinkConfigCodec
 import com.slideindex.app.link.LinkConfigTransfer
 import com.slideindex.app.link.LinkDispatchRule
 import com.slideindex.app.link.LinkMatchType
+import com.slideindex.app.link.LinkRuleAction
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.ui.components.reorderable.ReorderableCollectionItemScope
@@ -1018,6 +1019,22 @@ private fun LinkDispatchRuleItemRow(
                     ) {
                         MiuixText(
                             text = "改写",
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+
+                // Shell 动作特性
+                if (rule.action != LinkRuleAction.OPEN_URL) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        MiuixText(
+                            text = "Shell",
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )

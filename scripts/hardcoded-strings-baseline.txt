@@ -490,7 +490,6 @@ app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"规则已保
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"规则库"
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"规则测试"
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"解析"
-app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"解析、命中与高级"
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"解析并重分发"
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"解析短链"
 app/src/main/java/com/slideindex/app/ui/link/EditLinkRuleScreen.kt	"该应用未声明任何 Activity"

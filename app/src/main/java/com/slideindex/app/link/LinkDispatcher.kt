@@ -1,6 +1,7 @@
 package com.slideindex.app.link
 
 import android.content.Context
+import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import com.slideindex.app.overlay.pickresult.PickResultUrl
@@ -88,6 +89,7 @@ object LinkDispatcher {
         // 2. 确定有效捕获组：优先独立正则提取；若无独立提取则自动回退主正则捕获组（完全对齐 LinkGo 规范）
         val fallbackGroups = rulePatternMatch?.groupValues?.drop(1).orEmpty()
         val effectiveGroups = if (extractGroups.isNotEmpty()) extractGroups else fallbackGroups
+        val variables = buildLinkVariables(url, effectiveGroups)
 
         return TEMPLATE_PLACEHOLDER.replace(template) { match ->
             val backReference = match.groupValues[1]
@@ -96,31 +98,52 @@ object LinkDispatcher {
                 return@replace rulePatternMatch?.groupValues?.getOrNull(index) ?: match.value
             }
             val key = match.groupValues[2]
-            val raw = if (key == "url" || key == "0") {
-                url
-            } else {
-                val index = key.toIntOrNull()?.takeIf { it > 0 } ?: return@replace ""
-                effectiveGroups.getOrNull(index - 1) ?: return@replace ""
-            }
+            val raw = variables[key] ?: return@replace ""
             applyTransform(raw, match.groupValues[3].ifEmpty { null })
         }
     }
 
+    private fun buildLinkVariables(
+        url: String,
+        effectiveGroups: List<String>,
+    ): Map<String, String> {
+        val uri = runCatching { Uri.parse(url) }.getOrNull()
+        return buildMap {
+            put("url", url)
+            put("0", url)
+            put("scheme", uri?.scheme.orEmpty())
+            put("host", uri?.host ?: uri?.authority.orEmpty())
+            put("path", uri?.path.orEmpty())
+            put("query", uri?.query.orEmpty())
+            effectiveGroups.forEachIndexed { index, value ->
+                put((index + 1).toString(), value)
+            }
+        }
+    }
+
     private fun applyTransform(value: String, transformSuffix: String?): String {
-        if (transformSuffix.isNullOrBlank()) return value
+        val suffix = transformSuffix ?: return value
+        if (suffix.isBlank()) return value
         var current = value
-        // 将形如 "_url_enc"、"_url_dec_b64_dec" 等后缀按 '_' 切割依次流水线执行
-        val ops = transformSuffix.split('_').filter { it.isNotBlank() }
-        for (op in ops) {
-            current = when (op.lowercase()) {
-                "url_enc" -> runCatching { URLEncoder.encode(current, "UTF-8") }.getOrDefault(current)
-                "url_dec" -> runCatching { URLDecoder.decode(current, "UTF-8") }.getOrDefault(current)
+        var rest = suffix
+        // 按完整 token 顺序消费，不能按单个 '_' split：
+        // "_url_enc" 必须是一个 token，而不是 "url" + "enc"。
+        while (rest.isNotEmpty()) {
+            val token = TRANSFORM_TOKENS.firstOrNull { rest.startsWith("_$it") } ?: break
+            current = when (token) {
+                "url_enc", "encode" -> runCatching {
+                    URLEncoder.encode(current, "UTF-8")
+                }.getOrDefault(current)
+                "url_dec", "decode" -> runCatching {
+                    URLDecoder.decode(current, "UTF-8")
+                }.getOrDefault(current)
                 "b64_enc" -> Base64.encodeToString(current.toByteArray(), Base64.NO_WRAP)
                 "b64_dec" -> runCatching {
                     String(Base64.decode(current, Base64.DEFAULT))
                 }.getOrDefault(current)
                 else -> current
             }
+            rest = rest.removePrefix("_$token")
         }
         return current
     }
@@ -146,6 +169,7 @@ object LinkDispatcher {
         val enabled = rules.filter { rule ->
             if (!rule.isEnabled) return@filter false
             if (rule.targetPackage.isBlank() &&
+                rule.action == LinkRuleAction.OPEN_URL &&
                 !(rule.resolveStrategy == LinkResolveStrategy.REDISPATCH &&
                     (rule.resolveShortLink ||
                         !rule.template.isNullOrBlank() ||
@@ -293,7 +317,8 @@ object LinkDispatcher {
                 return@repeat
             }
 
-            if (rule.targetPackage.isBlank()) {
+            // Shell 动作可能没有目标应用：命中后由 LinkLauncher 执行命令。
+            if (rule.targetPackage.isBlank() && rule.action == LinkRuleAction.OPEN_URL) {
                 finalResult = LinkDispatchResult.SystemDefault(finalUrl, inputUrl = target)
                 finished = true
                 return@repeat
@@ -349,15 +374,19 @@ object LinkDispatcher {
                 }
                 target = resolved ?: target
             }
-            if (rule.targetPackage.isBlank()) return LinkDispatchResult.SystemDefault(target)
             val groups = rule.extractPattern?.let { pattern ->
                 val regex = compile(pattern)
                 val match = regex?.find(target) ?: sourceText?.let { regex?.find(it) }
                 match?.groupValues?.drop(1)
             }.orEmpty()
             val finalUrl = applyTemplate(target, rule, groups)
-            return if (finalUrl.isBlank()) LinkDispatchResult.Failed else
-                LinkDispatchResult.Routed(rule, finalUrl)
+            if (finalUrl.isBlank() && rule.action == LinkRuleAction.OPEN_URL) {
+                return LinkDispatchResult.Failed
+            }
+            if (rule.targetPackage.isBlank() && rule.action == LinkRuleAction.OPEN_URL) {
+                return LinkDispatchResult.SystemDefault(target)
+            }
+            return LinkDispatchResult.Routed(rule, finalUrl)
         }
         return LinkDispatchResult.Failed
     }
@@ -573,7 +602,14 @@ object LinkDispatcher {
     private const val NETWORK_TIMEOUT_MS = 5_000
     private val DOMAIN_SHAPE = Regex("^[A-Za-z0-9][A-Za-z0-9.-]*\\.[A-Za-z]{2,}$")
     private val INVALID_PATTERN = Regex("(?!)")
-    private val BACK_REFERENCE = Regex("""\$(\d)""")
     private val TEMPLATE_PLACEHOLDER =
-        Regex("""\$(\d)|\{(url|\d+)((?:_[a-zA-Z0-9]+)*)\}""")
+        Regex("""\$(\d+)|\{(url|scheme|host|path|query|\d+)((?:_[a-zA-Z0-9]+)*)\}""")
+    private val TRANSFORM_TOKENS = listOf(
+        "url_enc",
+        "url_dec",
+        "b64_enc",
+        "b64_dec",
+        "encode",
+        "decode",
+    )
 }

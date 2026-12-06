@@ -60,6 +60,7 @@ object LinkConfigCodec {
         }
         jsonNormal.decodeFromString<LinkConfigBackup>(json)
             .takeIf { it.version == LinkConfigBackup.CURRENT_VERSION }
+            ?.let { backup -> backup.copy(rules = backup.rules.migrateLegacyShell()) }
     }.getOrNull()
 
     /**

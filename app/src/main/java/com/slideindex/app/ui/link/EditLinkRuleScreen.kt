@@ -75,6 +75,7 @@ import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRouteTrace
+import com.slideindex.app.link.LinkRuleAction
 import com.slideindex.app.link.LinkRuleIconStorage
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.ui.SegmentedControl
@@ -126,6 +127,8 @@ fun EditLinkRuleScreen(
     val context = LocalContext.current
     // 资源查询必须走 LocalResources：LocalContext 在配置变化后可能拿到过期的 Resources。
     val resources = LocalResources.current
+    val resolveSectionTitle = stringResource(R.string.link_dispatch_rule_section_resolve)
+    val redispatchSectionTitle = stringResource(R.string.link_dispatch_rule_section_redispatch)
     val scope = rememberCoroutineScope()
 
     var rules by remember { mutableStateOf<List<LinkDispatchRule>>(emptyList()) }
@@ -155,6 +158,20 @@ fun EditLinkRuleScreen(
     }
     val template = templateState.text.toString()
     var extractPattern by remember(originalRule) { mutableStateOf(originalRule?.extractPattern.orEmpty()) }
+    var ruleAction by remember(originalRule) {
+        mutableStateOf(originalRule?.action ?: LinkRuleAction.OPEN_URL)
+    }
+    var preheatEnabled by remember(originalRule) {
+        mutableStateOf(originalRule?.isPreheatEnabled == true)
+    }
+    var preheatDelayText by remember(originalRule) {
+        mutableStateOf(
+            originalRule?.preheatDelayMillis
+                ?.takeIf { it > 0L }
+                ?.toString()
+                .orEmpty()
+        )
+    }
     var matchType by remember(originalRule) { mutableStateOf(originalRule?.matchType ?: LinkMatchType.CONTAINS) }
     var excludeFromRecents by remember(originalRule) { mutableStateOf(originalRule?.excludeFromRecents ?: false) }
 
@@ -254,7 +271,8 @@ fun EditLinkRuleScreen(
     val currentCandidateRule = remember(
         originalRule, name, pattern, targetPackage, component, template,
         extractPattern, matchType, excludeFromRecents, resolveShortLink,
-        resolveStrategy, isEnabled, iconType, iconValue,
+        resolveStrategy, isEnabled, iconType, iconValue, ruleAction,
+        preheatEnabled, preheatDelayText,
     ) {
         LinkDispatchRule(
             id = originalRule?.id ?: "draft_test",
@@ -271,6 +289,9 @@ fun EditLinkRuleScreen(
             isEnabled = isEnabled,
             iconType = iconType,
             iconValue = iconValue,
+            action = ruleAction,
+            isPreheatEnabled = preheatEnabled,
+            preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
         )
     }
 
@@ -282,7 +303,18 @@ fun EditLinkRuleScreen(
         }
         val trimmedPkg = targetPackage.trim()
         val effectiveStrategy = effectiveStrategyFor(resolveShortLink, resolveStrategy)
-        if (trimmedPkg.isEmpty() && effectiveStrategy != LinkResolveStrategy.REDISPATCH) {
+        if (ruleAction != LinkRuleAction.OPEN_URL && template.isBlank()) {
+            Toast.makeText(
+                context,
+                R.string.link_dispatch_shell_missing_command,
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        if (trimmedPkg.isEmpty() &&
+            effectiveStrategy != LinkResolveStrategy.REDISPATCH &&
+            ruleAction == LinkRuleAction.OPEN_URL
+        ) {
             Toast.makeText(context, "请选择目标应用", Toast.LENGTH_SHORT).show()
             return
         }
@@ -300,6 +332,9 @@ fun EditLinkRuleScreen(
             isEnabled = isEnabled,
             iconType = iconType,
             iconValue = iconValue,
+            action = ruleAction,
+            isPreheatEnabled = preheatEnabled,
+            preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
         )
         scope.launch {
             LinkRuleRepository.updateRules(context) { list ->
@@ -438,125 +473,43 @@ fun EditLinkRuleScreen(
             ),
         )
 
-        // 2. 打开目标
-        if (resolveStrategy != LinkResolveStrategy.REDISPATCH) {
+        // 2. 短链解析
         settingsLazySmallTitle(
-            key = "edit_rule_title_target",
-            title = "打开目标",
+            key = "edit_rule_title_resolve",
+            title = resolveSectionTitle,
         )
-
-        val targetCardItems = buildList {
-            add(
-                CardItem("target_app") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        MiuixLabeledTextField(
-                            value = targetPackage,
-                            onValueChange = { targetPackage = it },
-                            label = "目标应用包名",
-                            useLabelAsPlaceholder = false,
-                            singleLine = true,
-                            trailingIcon = {
-                                IconButton(onClick = { showAppPickerSheet = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Adjust,
-                                        contentDescription = "选择应用",
-                                        tint = MiuixTheme.colorScheme.primary,
-                                    )
-                                }
-                            },
-                        )
-                        MiuixText(
-                            text = if (targetPackage.isBlank() && resolveShortLink && resolveStrategy == LinkResolveStrategy.REDISPATCH) {
-                                "未指定目标应用：短链解析后将重新匹配后续规则库"
-                            } else {
-                                "留空为短链重分发或系统默认路由；点击右侧靶心图标可选取应用"
-                            },
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                },
-            )
-            add(
-                CardItem("target_component") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        MiuixLabeledTextField(
-                            value = component,
-                            onValueChange = { component = it },
-                            label = "目标活动 (Activity 类名，可选)",
-                            useLabelAsPlaceholder = false,
-                            singleLine = false,
-                            minLines = 1,
-                            maxLines = 4,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        if (targetPackage.isNotBlank()) {
-                                             showActivityPickerSheet = true
-                                        } else {
-                                             showAppPickerSheet = true
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Adjust,
-                                        contentDescription = "选择活动",
-                                        tint = MiuixTheme.colorScheme.primary,
-                                    )
-                                }
-                            },
-                        )
-                        MiuixText(
-                            text = "留空则由系统默认路由；点击右侧靶心图标可从活动列表中选取特定 Activity",
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                },
-            )
-        }
-
         groupedCardItems(
-            keyPrefix = "edit_rule_target",
-            items = targetCardItems,
+            keyPrefix = "edit_rule_resolve",
+            items = listOf(
+                CardItem("resolve_short_link") {
+                    BasicComponent(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = "解析短链",
+                        summary = "打开前先跟随重定向取得真实地址",
+                        onClick = {
+                            val next = !resolveShortLink
+                            resolveShortLink = next
+                            if (next && resolveStrategy == LinkResolveStrategy.NONE) {
+                                resolveStrategy = LinkResolveStrategy.DIRECT
+                            }
+                        },
+                        endActions = {
+                            Switch(
+                                checked = resolveShortLink,
+                                onCheckedChange = { checked ->
+                                    resolveShortLink = checked
+                                    if (checked && resolveStrategy == LinkResolveStrategy.NONE) {
+                                        resolveStrategy = LinkResolveStrategy.DIRECT
+                                    }
+                                },
+                            )
+                        },
+                    )
+                },
+            ),
         )
-        }
 
         // 3. 重构模板 (可选)
-
-        if (resolveStrategy == LinkResolveStrategy.REDISPATCH) {
-            settingsLazySmallTitle(
-                key = "edit_rule_title_bridge",
-                title = "桥接分发",
-            )
-            item(key = "edit_rule_bridge_note") {
-                CardSegment(
-                    isFirst = true,
-                    isLast = true,
-                    outerHorizontalPadding = 12.dp,
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                ) {
-                    MiuixText(
-                        text = "桥接模式：解析后将根据得到的新链接重新匹配库中规则，因此无需在此设置目标应用。",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
-        }
 
         settingsLazySmallTitle(
             key = "edit_rule_title_template",
@@ -583,17 +536,51 @@ fun EditLinkRuleScreen(
                             maxLines = 6,
                         )
 
-                        // 2. 重构链接输入框
+                        // 2. 动作：打开应用 / 执行 Shell
+                        MiuixText(
+                            text = stringResource(R.string.link_dispatch_rule_action_label),
+                            style = MiuixTheme.textStyles.footnote2,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        SegmentedControl(
+                            items = listOf(LinkRuleAction.OPEN_URL, LinkRuleAction.RUN_SHELL),
+                            selected = ruleAction,
+                            labelRes = { action ->
+                                when (action) {
+                                    LinkRuleAction.OPEN_URL ->
+                                        R.string.link_dispatch_rule_action_open
+                                    LinkRuleAction.RUN_SHELL ->
+                                        R.string.link_dispatch_rule_action_shell
+                                    LinkRuleAction.OPEN_URL_AND_RUN_SHELL ->
+                                        R.string.link_dispatch_rule_action_open_and_shell
+                                }
+                            },
+                            onSelect = { ruleAction = it },
+                        )
+
+                        // 3. 重构链接 / Shell 命令输入框：同一个 template
                         MiuixLabeledTextField(
                             state = templateState,
-                            label = "重构链接 (搭配变量使用)",
+                            label = if (ruleAction == LinkRuleAction.RUN_SHELL) {
+                                stringResource(R.string.link_dispatch_rule_shell_command)
+                            } else {
+                                "重构链接 (搭配变量使用)"
+                            },
                             useLabelAsPlaceholder = false,
                             singleLine = false,
                             minLines = 1,
                             maxLines = 8,
                         )
+                        if (ruleAction == LinkRuleAction.RUN_SHELL) {
+                            MiuixText(
+                                text = stringResource(R.string.link_dispatch_rule_shell_hint),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
 
-                        // 3. 变换后缀（LinkGo 原生规范）
+                        // 4. 变换后缀（LinkGo 原生规范）
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -752,41 +739,35 @@ fun EditLinkRuleScreen(
             items = templateCardItems,
         )
 
-        // 4. 处理方式与高级
+        // 4. 二次规则分发
         settingsLazySmallTitle(
-            key = "edit_rule_title_advanced",
-            title = "解析、命中与高级",
+            key = "edit_rule_title_redispatch",
+            title = redispatchSectionTitle,
         )
-
-        val advancedCardItems = buildList {
-            add(
-                CardItem("resolve_short_link") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
-                        title = "解析短链",
-                        summary = "打开前先跟随重定向取得真实地址",
-                        onClick = {
-                            val next = !resolveShortLink
-                            resolveShortLink = next
-                            if (next && resolveStrategy == LinkResolveStrategy.NONE) {
-                                resolveStrategy = LinkResolveStrategy.DIRECT
-                            }
-                        },
-                        endActions = {
-                            Switch(
-                                checked = resolveShortLink,
-                                onCheckedChange = { checked ->
-                                    resolveShortLink = checked
-                                    if (checked && resolveStrategy == LinkResolveStrategy.NONE) {
-                                        resolveStrategy = LinkResolveStrategy.DIRECT
-                                    }
-                                },
-                            )
-                        },
-                    )
-                },
+        if (resolveStrategy == LinkResolveStrategy.REDISPATCH) {
+            settingsLazySmallTitle(
+                key = "edit_rule_title_bridge",
+                title = "桥接分发",
             )
-            add(
+            item(key = "edit_rule_bridge_note") {
+                CardSegment(
+                    isFirst = true,
+                    isLast = true,
+                    outerHorizontalPadding = 12.dp,
+                    color = MiuixTheme.colorScheme.surfaceContainer,
+                ) {
+                    MiuixText(
+                        text = "桥接模式：解析后将根据得到的新链接重新匹配库中规则，因此无需在此设置目标应用。",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+        groupedCardItems(
+            keyPrefix = "edit_rule_redispatch",
+            items = listOf(
                 CardItem("redispatch") {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
@@ -815,6 +796,145 @@ fun EditLinkRuleScreen(
                         },
                     )
                 },
+            ),
+        )
+
+        // 6. 打开目标
+        if (resolveStrategy != LinkResolveStrategy.REDISPATCH && ruleAction != LinkRuleAction.RUN_SHELL) {
+        settingsLazySmallTitle(
+            key = "edit_rule_title_target",
+            title = "打开目标",
+        )
+
+        val targetCardItems = buildList {
+            add(
+                CardItem("target_app") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        MiuixLabeledTextField(
+                            value = targetPackage,
+                            onValueChange = { targetPackage = it },
+                            label = "目标应用包名",
+                            useLabelAsPlaceholder = false,
+                            singleLine = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showAppPickerSheet = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Adjust,
+                                        contentDescription = "选择应用",
+                                        tint = MiuixTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                        )
+                        MiuixText(
+                            text = if (targetPackage.isBlank() && resolveShortLink && resolveStrategy == LinkResolveStrategy.REDISPATCH) {
+                                "未指定目标应用：短链解析后将重新匹配后续规则库"
+                            } else {
+                                "留空为短链重分发或系统默认路由；点击右侧靶心图标可选取应用"
+                            },
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                },
+            )
+            add(
+                CardItem("target_component") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        MiuixLabeledTextField(
+                            value = component,
+                            onValueChange = { component = it },
+                            label = "目标活动 (Activity 类名，可选)",
+                            useLabelAsPlaceholder = false,
+                            singleLine = false,
+                            minLines = 1,
+                            maxLines = 4,
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        if (targetPackage.isNotBlank()) {
+                                             showActivityPickerSheet = true
+                                        } else {
+                                             showAppPickerSheet = true
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Adjust,
+                                        contentDescription = "选择活动",
+                                        tint = MiuixTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                        )
+                        MiuixText(
+                            text = "留空则由系统默认路由；点击右侧靶心图标可从活动列表中选取特定 Activity",
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                },
+            )
+            add(
+                CardItem("preheat") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                MiuixText(
+                                    text = stringResource(R.string.link_dispatch_rule_preheat),
+                                    style = MiuixTheme.textStyles.body1,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                MiuixText(
+                                    text = stringResource(R.string.link_dispatch_rule_preheat_desc),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            Switch(
+                                checked = preheatEnabled,
+                                onCheckedChange = { preheatEnabled = it },
+                            )
+                        }
+                        if (preheatEnabled) {
+                            MiuixLabeledTextField(
+                                value = preheatDelayText,
+                                onValueChange = { value ->
+                                    if (value.all { it.isDigit() }) preheatDelayText = value
+                                },
+                                label = stringResource(R.string.link_dispatch_rule_preheat_delay),
+                                useLabelAsPlaceholder = false,
+                                singleLine = true,
+                            )
+                            MiuixText(
+                                text = stringResource(R.string.link_dispatch_rule_preheat_delay_hint),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                },
             )
             add(
                 CardItem("exclude_from_recents") {
@@ -835,9 +955,12 @@ fun EditLinkRuleScreen(
         }
 
         groupedCardItems(
-            keyPrefix = "edit_rule_advanced",
-            items = advancedCardItems,
+            keyPrefix = "edit_rule_target",
+            items = targetCardItems,
         )
+        }
+
+
     }
 
     // 目标应用选择弹窗

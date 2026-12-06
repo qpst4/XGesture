@@ -7,18 +7,32 @@ import android.net.Uri
 import android.widget.Toast
 import com.slideindex.app.R
 import com.slideindex.app.overlay.pickresult.PickResultUrl
+import com.slideindex.app.search.NonExportedActivityLauncher
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SettingsFlowHolder
+import com.slideindex.app.settings.resolvedFreeWindowMode
+import com.slideindex.app.shell.ShellCommand
+import com.slideindex.app.shell.ShellCommandModeResolver
+import com.slideindex.app.shell.ShellCommandResultDelivery
+import com.slideindex.app.shell.ShellResultDisplay
 import com.slideindex.app.util.FreeWindowLauncher
+import com.slideindex.app.util.PackageActivityResolver
+import com.slideindex.app.util.ShellCommandRunner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 /**
  * 链接启动与小窗拉起调度器。
  */
 object LinkLauncher {
+
+    private const val DEFAULT_PREHEAT_DELAY_MS = 300L
 
     suspend fun openFromText(
         context: Context,
@@ -54,21 +68,19 @@ object LinkLauncher {
         return openRouted(context, rawUrl, result)
     }
 
-    private suspend fun openRouted(
+    /**
+     * 执行一次已经算好的分发结果。
+     */
+    internal suspend fun openRouted(
         context: Context,
         rawUrl: String,
-        result: LinkDispatchResult
+        result: LinkDispatchResult,
     ): Boolean {
-        val dispatched = when (result) {
-            is LinkDispatchResult.Routed ->
-                launch(
-                    context,
-                    result.url,
-                    result.rule.targetPackage,
-                    result.rule.excludeFromRecents,
-                    result.rule.component
-                )
+        if (result is LinkDispatchResult.Routed) {
+            return openRoutedRule(context, rawUrl, result)
+        }
 
+        val dispatched = when (result) {
             is LinkDispatchResult.Exempted -> launch(context, result.url, "", false)
             is LinkDispatchResult.SystemDefault -> launch(context, result.url, "", false)
             LinkDispatchResult.NoRule -> launch(context, rawUrl, "", false)
@@ -85,15 +97,6 @@ object LinkLauncher {
             recordRuleHit(context, result)
             runCatching {
                 when (result) {
-                    is LinkDispatchResult.Routed -> LinkDispatchHistoryRepository.record(
-                        context = context,
-                        rawUrl = rawUrl,
-                        finalUrl = result.url,
-                        matchedRuleName = result.rule.name,
-                        targetPackage = result.rule.targetPackage,
-                        isSuccess = true,
-                        isReDispatch = result.rule.resolveStrategy == LinkResolveStrategy.REDISPATCH,
-                    )
                     is LinkDispatchResult.Exempted -> LinkDispatchHistoryRepository.record(
                         context = context,
                         rawUrl = rawUrl,
@@ -112,6 +115,94 @@ object LinkLauncher {
             }
         }
         return dispatched
+    }
+
+    private suspend fun openRoutedRule(
+        context: Context,
+        rawUrl: String,
+        result: LinkDispatchResult.Routed,
+    ): Boolean {
+        val rule = result.rule.migrateLegacyShell()
+        val needsShell = rule.action == LinkRuleAction.RUN_SHELL
+        val needsOpen = rule.action != LinkRuleAction.RUN_SHELL
+
+        var opened = false
+        if (needsOpen) {
+            opened = launch(
+                context = context,
+                url = result.url,
+                targetPackage = rule.targetPackage,
+                excludeFromRecents = rule.excludeFromRecents,
+                component = rule.component,
+                preheatEnabled = rule.isPreheatEnabled,
+                preheatDelayMs = rule.preheatDelayMillis,
+            )
+        }
+
+        var shellOk = false
+        if (needsShell) {
+            shellOk = runShellAction(context, result.url)
+        }
+
+        val success = when (rule.action) {
+            LinkRuleAction.OPEN_URL -> opened
+            LinkRuleAction.RUN_SHELL -> shellOk
+            // 旧组合动作在 migrateLegacyShell() 里已经迁移；保留分支只为枚举穷尽。
+            LinkRuleAction.OPEN_URL_AND_RUN_SHELL -> opened
+        }
+
+        if (opened || shellOk) {
+            recordRuleHit(context, result)
+        }
+        runCatching {
+            LinkDispatchHistoryRepository.record(
+                context = context,
+                rawUrl = rawUrl,
+                finalUrl = result.url,
+                matchedRuleName = rule.name,
+                targetPackage = rule.targetPackage,
+                isSuccess = success,
+                isReDispatch = rule.resolveStrategy == LinkResolveStrategy.REDISPATCH,
+            )
+        }
+        return success
+    }
+
+    private suspend fun runShellAction(
+        context: Context,
+        command: String,
+    ): Boolean {
+        if (command.isBlank()) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    context,
+                    R.string.link_dispatch_shell_missing_command,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            return false
+        }
+        val label = ShellCommandResultDelivery.defaultLabel(command)
+        val mode = ShellCommandModeResolver.currentDefault()
+        val outcome = withContext(Dispatchers.IO) {
+            ShellCommandRunner.execute(
+                context = context.applicationContext,
+                command = ShellCommand(
+                    label = label,
+                    command = command,
+                    executionMode = mode,
+                ),
+            )
+        }
+        withContext(Dispatchers.Main) {
+            ShellCommandResultDelivery.deliver(
+                context = context,
+                label = label,
+                display = ShellResultDisplay.TOAST,
+                outcome = outcome,
+            )
+        }
+        return outcome.exitCode == 0
     }
 
     private suspend fun recordRuleHit(context: Context, result: LinkDispatchResult) {
@@ -139,6 +230,8 @@ object LinkLauncher {
         excludeFromRecents: Boolean,
         component: String? = null,
         forceWindowMode: Boolean? = null,
+        preheatEnabled: Boolean = false,
+        preheatDelayMs: Long = 0L,
     ): Boolean = withContext(Dispatchers.Main) {
         val intent = buildLaunchIntent(url, targetPackage, excludeFromRecents, component)
             ?: run {
@@ -151,6 +244,39 @@ object LinkLauncher {
             SettingsFlowHolder.settingsFlow(context.applicationContext)?.firstOrNull()
         }.getOrNull() ?: AppSettings(freeWindow = com.slideindex.app.settings.FreeWindowSettings(freeWindowEnabled = true))
         val targetSettings = appSettings.copy(freeWindow = appSettings.freeWindow.copy(freeWindowEnabled = true))
+        val windowMode = if (openInSmallWindow) {
+            targetSettings.resolvedFreeWindowMode().windowingMode
+        } else {
+            null
+        }
+
+        // 目标 Activity 未导出时不能走普通 startActivity / 小窗启动：
+        // 复用「应用内直达」已经在用的 Root / Shizuku / Assistant 提权链路。
+        val targetComponent = intent.component
+        val targetInstalled = targetComponent == null || runCatching {
+            context.packageManager.getApplicationInfo(targetComponent.packageName, 0)
+        }.isSuccess
+        // 未安装的目标不要误判成“未导出”：继续走普通启动/浏览器兜底，
+        // 否则会被提权链路吞掉并最终只弹一个“没有应用”。
+        val targetExported = targetComponent == null ||
+            !targetInstalled ||
+            PackageActivityResolver.isActivityExported(
+                context,
+                targetComponent.packageName,
+                targetComponent.className,
+            )
+        // 规则开关优先；未导出 + 小窗时和 LinkGo 一样强制预热一次。
+        val shouldPreheat = preheatEnabled || (!targetExported && windowMode != null)
+        if (shouldPreheat) {
+            preheatTarget(context, intent, preheatDelayMs)
+        }
+        if (!targetExported) {
+            val launched = launchPrivileged(context, intent, windowMode)
+            if (!launched) {
+                Toast.makeText(context, R.string.link_dispatch_no_app, Toast.LENGTH_SHORT).show()
+            }
+            return@withContext launched
+        }
 
         val success = runCatching {
             if (openInSmallWindow) {
@@ -201,6 +327,43 @@ object LinkLauncher {
             Toast.makeText(context, R.string.link_dispatch_no_app, Toast.LENGTH_SHORT).show()
         }
         systemSuccess
+    }
+
+    /**
+     * 目标应用预热：先拉起它的 launcher 入口，让进程/窗口系统先热起来。
+     *
+     * 必须在主线程调用；失败不影响后续真正的启动。
+     */
+    private suspend fun preheatTarget(context: Context, intent: Intent, delayMs: Long) {
+        val packageName = intent.component?.packageName ?: intent.`package` ?: return
+        val launchIntent = runCatching {
+            context.packageManager.getLaunchIntentForPackage(packageName)
+        }.getOrNull() ?: return
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(launchIntent) }
+        delay(delayMs.takeIf { it > 0L } ?: DEFAULT_PREHEAT_DELAY_MS)
+    }
+
+    private suspend fun launchPrivileged(
+        context: Context,
+        intent: Intent,
+        windowMode: Int?,
+    ): Boolean {
+        val result = withTimeoutOrNull(15_000L) {
+            suspendCancellableCoroutine { continuation ->
+                val accepted = NonExportedActivityLauncher.launch(
+                    context = context,
+                    intent = intent,
+                    windowMode = windowMode,
+                ) { success ->
+                    if (continuation.isActive) continuation.resume(success)
+                }
+                if (!accepted && continuation.isActive) {
+                    continuation.resume(false)
+                }
+            }
+        }
+        return result == true
     }
 
     fun buildLaunchIntent(

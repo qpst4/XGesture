@@ -20,6 +20,23 @@ enum class LinkResolveStrategy {
 }
 
 /**
+ * 规则命中后的动作。
+ *
+ * - [OPEN_URL]：把 template 的产物当 URL 打开（默认，保持旧规则行为）。
+ * - [RUN_SHELL]：把 template 的产物当 Shell 命令执行。
+ * - [OPEN_URL_AND_RUN_SHELL]：旧版组合动作，仅用于反序列化兼容，新规则不再产生。
+ *
+ * Shell 命令里的 `{url}` / `{1}` 等链接变量会先展开并做 shell 引号转义；
+ * 外部 VIEW 入口默认不执行 Shell，见 LinkLauncher。
+ */
+@Serializable
+enum class LinkRuleAction {
+    OPEN_URL,
+    RUN_SHELL,
+    OPEN_URL_AND_RUN_SHELL,
+}
+
+/**
  * 链接分发规则模型。
  */
 @Serializable
@@ -42,6 +59,19 @@ data class LinkDispatchRule(
     val component: String? = null,
     val iconType: String = ICON_TYPE_DEFAULT,
     val iconValue: String = "",
+    /** 命中后的动作；旧规则没有该字段时按 [LinkRuleAction.OPEN_URL] 处理。 */
+    val action: LinkRuleAction = LinkRuleAction.OPEN_URL,
+    /**
+     * 旧版独立的 Shell 命令字段。
+     *
+     * 新模型只认 `action + template`；该字段仅用于读取旧 JSON，读取后由
+     * [migrateLegacyShell] 搬进 template。新代码不得写入。
+     */
+    val shellCommand: String? = null,
+    /** 打开目标前是否先拉起目标应用主入口，等一会儿再跳转。 */
+    val isPreheatEnabled: Boolean = false,
+    /** 预热延迟（毫秒）；<=0 时执行端按 300ms 处理。 */
+    val preheatDelayMillis: Long = 0L,
 ) {
     companion object {
         const val ICON_TYPE_DEFAULT = "default"
@@ -49,6 +79,34 @@ data class LinkDispatchRule(
         const val ICON_TYPE_CUSTOM = "custom"
     }
 }
+
+/**
+ * 旧版把 Shell 命令放在独立的 [LinkDispatchRule.shellCommand] 字段。
+ *
+ * 新模型只认 `action + template`：RUN_SHELL 时 template 就是命令。
+ * 读取旧规则时把 shellCommand 迁移进 template；旧组合动作无法用一个 template
+ * 同时表达 URL 和命令，降级为 RUN_SHELL（有命令）或 OPEN_URL。
+ */
+fun LinkDispatchRule.migrateLegacyShell(): LinkDispatchRule {
+    val legacyCommand = shellCommand?.trim()?.takeIf { it.isNotEmpty() }
+    return when {
+        action == LinkRuleAction.OPEN_URL_AND_RUN_SHELL && legacyCommand != null ->
+            copy(
+                action = LinkRuleAction.RUN_SHELL,
+                template = legacyCommand,
+                shellCommand = null,
+            )
+        action == LinkRuleAction.OPEN_URL_AND_RUN_SHELL ->
+            copy(action = LinkRuleAction.OPEN_URL, shellCommand = null)
+        action == LinkRuleAction.RUN_SHELL && template.isNullOrBlank() && legacyCommand != null ->
+            copy(template = legacyCommand, shellCommand = null)
+        shellCommand != null -> copy(shellCommand = null)
+        else -> this
+    }
+}
+
+fun List<LinkDispatchRule>.migrateLegacyShell(): List<LinkDispatchRule> =
+    map { it.migrateLegacyShell() }
 
 /**
  * 用于从长文本中抽取目标链接的正则模式。

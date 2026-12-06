@@ -63,7 +63,9 @@ object LinkRuleRepository {
         if (json.isEmpty()) return emptyList()
         return runCatching {
             jsonSerializer.decodeFromString<List<LinkDispatchRule>>(json)
-        }.getOrDefault(emptyList()).sortedBy { it.priority }
+        }.getOrDefault(emptyList())
+            .migrateLegacyShell()
+            .sortedBy { it.priority }
     }
 
     fun observeRules(context: Context): Flow<List<LinkDispatchRule>> =
@@ -72,7 +74,9 @@ object LinkRuleRepository {
             if (json.isEmpty()) emptyList()
             else runCatching {
                 jsonSerializer.decodeFromString<List<LinkDispatchRule>>(json)
-            }.getOrDefault(emptyList()).sortedBy { it.priority }
+            }.getOrDefault(emptyList())
+                .migrateLegacyShell()
+                .sortedBy { it.priority }
         }
 
     suspend fun updateRules(context: Context, update: (List<LinkDispatchRule>) -> List<LinkDispatchRule>) {
@@ -148,7 +152,7 @@ object LinkRuleRepository {
         val prefs = context.linkDataStore.data.first()
         val rules = prefs[KEY_RULES]?.let {
             runCatching { jsonSerializer.decodeFromString<List<LinkDispatchRule>>(it) }.getOrNull()
-        }.orEmpty()
+        }.orEmpty().migrateLegacyShell()
         val exempts = prefs[KEY_EXEMPTS]?.let {
             runCatching { jsonSerializer.decodeFromString<List<LinkExemptDomain>>(it) }.getOrNull()
         }.orEmpty()
@@ -164,7 +168,7 @@ object LinkRuleRepository {
         context.linkDataStore.edit { prefs ->
             val curRules = prefs[KEY_RULES]?.let {
                 runCatching { jsonSerializer.decodeFromString<List<LinkDispatchRule>>(it) }.getOrNull()
-            }.orEmpty()
+            }.orEmpty().migrateLegacyShell()
             val curExempts = prefs[KEY_EXEMPTS]?.let {
                 runCatching { jsonSerializer.decodeFromString<List<LinkExemptDomain>>(it) }.getOrNull()
             }.orEmpty()

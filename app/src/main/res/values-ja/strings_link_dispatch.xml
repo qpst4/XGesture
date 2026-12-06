@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">完全一致</string>
     <string name="link_rule_resolve_direct">このルールを解決して実行</string>
     <string name="link_rule_resolve_redispatch">解決して再ディスパッチ</string>
+    <string name="link_dispatch_rule_action_section">一致時のアクション</string>
+    <string name="link_dispatch_rule_action_label">アクション</string>
+    <string name="link_dispatch_rule_section_resolve">短縮リンクの解決</string>
+    <string name="link_dispatch_rule_section_redispatch">再ディスパッチ</string>
+    <string name="link_dispatch_rule_action_open">リンクを開く</string>
+    <string name="link_dispatch_rule_action_shell">Shell を実行</string>
+    <string name="link_dispatch_rule_action_open_and_shell">リンクを開く + Shell</string>
+    <string name="link_dispatch_rule_shell_command">Shell コマンド（リンク変数可）</string>
+    <string name="link_dispatch_rule_shell_hint">変数は最終コマンドとして展開されます。</string>
+    <string name="link_dispatch_rule_preheat">対象アプリを事前起動</string>
+    <string name="link_dispatch_rule_preheat_desc">先に対象アプリのエントリを起動し、遅延してから対象ページを開きます。未エクスポート対象 + 小窓では強制です。</string>
+    <string name="link_dispatch_rule_preheat_delay">事前起動の遅延 (ms)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">空欄または 0 は 300ms</string>
+    <string name="link_dispatch_shell_missing_command">Shell コマンドが空です</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">振り分けとレーダーの動作</string>

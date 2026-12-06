@@ -48,6 +48,20 @@
     <string name="link_rule_match_exact">Exact</string>
     <string name="link_rule_resolve_direct">Resolve and execute this rule</string>
     <string name="link_rule_resolve_redispatch">Resolve and re-dispatch</string>
+    <string name="link_dispatch_rule_action_section">Action on match</string>
+    <string name="link_dispatch_rule_action_label">Action</string>
+    <string name="link_dispatch_rule_section_resolve">Short-link resolution</string>
+    <string name="link_dispatch_rule_section_redispatch">Second-pass dispatch</string>
+    <string name="link_dispatch_rule_action_open">Open link</string>
+    <string name="link_dispatch_rule_action_shell">Run Shell</string>
+    <string name="link_dispatch_rule_action_open_and_shell">Open link + Shell</string>
+    <string name="link_dispatch_rule_shell_command">Shell command (link variables allowed)</string>
+    <string name="link_dispatch_rule_shell_hint">Variables are expanded into the final command.</string>
+    <string name="link_dispatch_rule_preheat">Preheat target app</string>
+    <string name="link_dispatch_rule_preheat_desc">Launch the target app entry first, wait, then open the target page. Forced for non-exported targets in small windows.</string>
+    <string name="link_dispatch_rule_preheat_delay">Preheat delay (ms)</string>
+    <string name="link_dispatch_rule_preheat_delay_hint">Empty or 0 uses 300 ms</string>
+    <string name="link_dispatch_shell_missing_command">Shell command is empty</string>
 
     <!-- 链接分发：页面内各项标题（原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引） -->
     <string name="link_dispatch_behavior_title">Dispatch &amp; radar behavior</string>
