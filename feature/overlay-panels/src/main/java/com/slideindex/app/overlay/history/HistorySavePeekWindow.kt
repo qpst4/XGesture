@@ -58,6 +58,7 @@ class HistorySavePeekWindow(
     private val context: Context,
     private val windowManager: WindowManager,
 ) {
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("history-save-peek")
     private var composeView: ComposeView? = null
     private var owner: OverlayComposeOwner? = null
     private var layoutParams: WindowManager.LayoutParams? = null
@@ -124,7 +125,7 @@ class HistorySavePeekWindow(
         layoutParams = null
         owner = null
         if (view != null && params != null) {
-            runCatching { windowManager.removeView(view) }
+            attachment.detach()
         }
         OverlayCompose.teardownOverlayCompose(view, previousOwner)
     }
@@ -165,10 +166,13 @@ class HistorySavePeekWindow(
         ).apply {
             gravity = Gravity.TOP or Gravity.START
         }
-        val added = runCatching { windowManager.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             OverlayCompose.clearViewTreeOwners(view)
             composeOwner.destroy()
             return false

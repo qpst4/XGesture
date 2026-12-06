@@ -48,6 +48,7 @@ class HistoryHandleGlowWindow(
     private val context: Context,
     private val windowManager: WindowManager,
 ) {
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("history-handle-glow")
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
     private var layoutParams: WindowManager.LayoutParams? = null
@@ -123,7 +124,7 @@ class HistoryHandleGlowWindow(
         layoutParams = null
         glowActive.value = false
         if (view != null) {
-            runCatching { windowManager.removeView(view) }
+            attachment.detach()
         }
         OverlayCompose.teardownOverlayCompose(view, composeOwner)
         composeOwner = null
@@ -157,10 +158,13 @@ class HistoryHandleGlowWindow(
             gravity = Gravity.TOP or Gravity.START
             y = topPx
         }
-        val ok = runCatching { windowManager.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val ok = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            params,
+        )
         if (!ok) {
+            Log.e(TAG, "attach failed")
             OverlayCompose.clearViewTreeOwners(view)
             owner.destroy()
             return false

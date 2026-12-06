@@ -28,6 +28,7 @@ object AppCarouselSwitcherOverlay {
 
     private var activeViewRef: WeakReference<AppCarouselSwitcherView>? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("app-carousel-switcher")
     private var externalTracking = false
     /** 浏览模式在边滑会话结束后保持浮层。 */
     private var persistAfterSessionEnd = false
@@ -111,22 +112,25 @@ object AppCarouselSwitcherOverlay {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 
-        return try {
-            wm.addView(view, params)
-            activeViewRef = WeakReference(view)
-            this.externalTracking = externalTracking
-            persistAfterSessionEnd = !externalTracking
-            if (externalTracking) {
-                view.onExternalMove(anchorX, anchorY)
-            } else {
-                enableDirectTouch()
-            }
-            true
-        } catch (t: Throwable) {
-            Log.e(TAG, "show: addView failed", t)
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
+        ) {
+            Log.e(TAG, "show: attach failed")
             releaseOverlayState()
-            false
+            return false
         }
+        activeViewRef = WeakReference(view)
+        this.externalTracking = externalTracking
+        persistAfterSessionEnd = !externalTracking
+        if (externalTracking) {
+            view.onExternalMove(anchorX, anchorY)
+        } else {
+            enableDirectTouch()
+        }
+        return true
     }
 
     fun onExternalMove(rawX: Float, rawY: Float) {
@@ -174,9 +178,7 @@ object AppCarouselSwitcherOverlay {
         }
         val view = activeViewRef?.get()
         if (view != null && windowManager != null) {
-            runCatching {
-                windowManager?.removeViewImmediate(view)
-            }
+            attachment.detach(immediate = true)
         }
         releaseOverlayState()
     }
