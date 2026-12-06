@@ -121,6 +121,7 @@ object MoveScreenOverlay {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("move-screen")
     private var windowManager: WindowManager? = null
     private var hostContext: Context? = null
     private var composeView: ComposeView? = null
@@ -366,7 +367,11 @@ object MoveScreenOverlay {
         // 先把边缘绘制恢复（会重新挂回触钮视觉窗），再把截图窗加在它上面；
         // 反过来做会把恢复后的触钮窗顶到截图窗之上。
         restoreEdgeDrawing()
-        val added = runCatching { wm.addView(view, params) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
             OverlayCompose.teardownOverlayCompose(view, owner)
             newState.onDragCancel()
@@ -378,7 +383,6 @@ object MoveScreenOverlay {
         scope = newScope
         composeView = view
         composeOwner = owner
-        windowManager = wm
         screenshot = bitmap
         this.capturing = false
         this.shown = true
@@ -408,13 +412,11 @@ object MoveScreenOverlay {
 
         val view = composeView
         val owner = composeOwner
-        val wm = windowManager
         composeView = null
         composeOwner = null
         windowManager = null
+        attachment.detach(immediate = true)
         if (view != null) {
-            runCatching { wm?.removeViewImmediate(view) }
-                .onFailure { Log.w(TAG, "removeViewImmediate failed", it) }
             OverlayCompose.teardownOverlayCompose(view, owner)
         } else {
             owner?.destroy()

@@ -64,7 +64,7 @@ object ShakeMenuOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var composeOwner: OverlayComposeOwner? = null
     private var composeView: ComposeView? = null
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("shake-menu")
     private var attachFailedAt = 0L
 
     fun show(context: Context, menu: ShakeMenu) {
@@ -104,27 +104,30 @@ object ShakeMenuOverlay {
 
     fun detach() {
         mainHandler.post {
-            val wm = windowManager
             val view = composeView
-            if (wm != null && view != null) {
+            if (view != null) {
                 Log.d(TAG, "detach")
-                runCatching { wm.removeView(view) }
+                attachment.detach()
             }
             OverlayCompose.teardownOverlayCompose(view, composeOwner)
             composeOwner = null
             composeView = null
-            windowManager = null
             attachFailedAt = 0L
         }
     }
 
     private fun bringToFront() {
-        val wm = windowManager ?: return
         val view = composeView ?: return
         val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val wm = view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+        // 置顶只能靠「摘掉再挂」：detach 会把挂载器的状态清掉，随后 attach 重新排队。
+        attachment.detach()
         runCatching {
-            wm.removeView(view)
-            wm.addView(view, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
         }.onFailure { error ->
             Log.w(TAG, "bringToFront failed", error)
         }
@@ -157,20 +160,20 @@ object ShakeMenuOverlay {
             isFocusable = false
         }
 
-        val attached = runCatching { wm.addView(view, params) }
-            .onFailure { error ->
-                attachFailedAt = System.currentTimeMillis()
-                Log.e(TAG, "addView failed", error)
-            }
-            .isSuccess
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!attached) {
+            attachFailedAt = System.currentTimeMillis()
+            Log.e(TAG, "attach failed")
             owner.destroy()
             return false
         }
 
         composeOwner = owner
         composeView = view
-        windowManager = wm
         return true
     }
 

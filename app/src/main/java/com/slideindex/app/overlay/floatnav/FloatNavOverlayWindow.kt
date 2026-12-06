@@ -47,6 +47,7 @@ object FloatNavOverlayWindow {
 
     private var root: FloatNavView? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-nav")
     private var layoutParams: WindowManager.LayoutParams? = null
     private var hostContext: Context? = null
     private var settings: AppSettings? = null
@@ -172,7 +173,13 @@ object FloatNavOverlayWindow {
         )
         val lp = buildLayoutParams(host, position, barWidth, barHeight)
         return runCatching {
-            wm.addView(view, lp)
+            check(
+                attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                    view,
+                    lp,
+                ),
+            ) { "attach rejected" }
             root = view
             windowManager = wm
             layoutParams = lp
@@ -306,7 +313,6 @@ object FloatNavOverlayWindow {
             return
         }
         val view = root
-        val wm = windowManager
         toggleAnimator?.cancel()
         toggleAnimator = null
         view?.setAnimating(false)
@@ -318,9 +324,7 @@ object FloatNavOverlayWindow {
         tracking = false
         armed = false
         restoreCollapsedAfterSession = false
-        if (view != null && wm != null) {
-            runCatching { wm.removeViewImmediate(view) }
-        }
+        attachment.detach(immediate = true)
         Log.i(TAG, "dismissed")
     }
 
