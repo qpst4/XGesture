@@ -66,6 +66,7 @@ object FloatIconOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val items = mutableStateListOf<FloatIconEntry>()
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-icon")
     private var composeView: ComposeView? = null
     private var rootLayoutParams: WindowManager.LayoutParams? = null
     private var owner: OverlayComposeOwner? = null
@@ -291,10 +292,13 @@ object FloatIconOverlayWindow {
         placementSettings = settings
         view.post { installTouchableRegion(view, hostContext) }
         val params = MessageOverlayLayout.buildFloatIconLayoutParams(hostContext, settings)
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             dialogOwner.destroy()
             placementSettings = null
             return
@@ -419,10 +423,9 @@ object FloatIconOverlayWindow {
 
     /** 拆掉窗口但保留条目与 [appContext]，供解锁后重建。 */
     private fun detachWindow() {
-        val wm = windowManager
         val view = composeView
         val dialogOwner = owner
-        view?.let { v -> wm?.let { runCatching { it.removeView(v) } } }
+        attachment.detach()
         screenOffDismissReceiver.unregister()
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
         owner = null

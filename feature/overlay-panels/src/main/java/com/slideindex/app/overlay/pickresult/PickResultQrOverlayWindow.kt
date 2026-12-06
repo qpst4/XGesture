@@ -100,6 +100,7 @@ object PickResultQrOverlayWindow {
     private var owner: OverlayComposeOwner? = null
     private var composeView: ComposeView? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("pick-result-qr")
     private var layoutParams: WindowManager.LayoutParams? = null
     private var screenOffUnregister: (() -> Unit)? = null
     private var backHandler: OverlayViewBackHandler? = null
@@ -166,7 +167,6 @@ object PickResultQrOverlayWindow {
             dragSuspended = false
             generationToken++
             val view = composeView
-            val wm = windowManager
             val currentOwner = owner
             composeView = null
             windowManager = null
@@ -176,9 +176,7 @@ object PickResultQrOverlayWindow {
             bitmapState = null
             loadingState = null
             qrFileUri = null
-            if (view != null && wm != null) {
-                runCatching { wm.removeView(view) }
-            }
+            attachment.detach()
             screenOffUnregister?.invoke()
             screenOffUnregister = null
             backHandler?.detach()
@@ -241,7 +239,11 @@ object PickResultQrOverlayWindow {
                 return false
             }
         val params = buildLayoutParams(context)
-        val added = runCatching { wm.addView(compose, params) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            compose,
+            params,
+        )
         if (!added) {
             overlayOwner.destroy()
             Log.e(TAG, "failed to add QR overlay window")

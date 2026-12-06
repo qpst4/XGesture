@@ -48,6 +48,7 @@ object WidgetPopupOverlayWindow {
   private val overlayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
   private var windowManager: WindowManager? = null
+  private val attachment = com.slideindex.app.overlay.WindowAttachment("widget-popup")
   private var rootLayout: WidgetPopupRootLayout? = null
   private var cardLayout: WidgetPopupCardLayout? = null
   private var layoutParams: WindowManager.LayoutParams? = null
@@ -168,10 +169,13 @@ object WidgetPopupOverlayWindow {
     root.addView(card, cardLp)
 
     val params = buildLayoutParams(hostContext)
-    val added = runCatching { wm.addView(root, params) }
-      .onFailure { Log.e(TAG, "addView failed", it) }
-      .isSuccess
+    val added = attachment.attach(
+      com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+      root,
+      params,
+    )
     if (!added) {
+      Log.e(TAG, "attach failed")
       return false
     }
 
@@ -494,13 +498,7 @@ object WidgetPopupOverlayWindow {
     settingsCollectJob = null
     flushPendingPages()
     deactivateBackHandling()
-    val root = rootLayout
-    val wm = windowManager
-    if (root != null) {
-      if (wm != null) {
-        runCatching { wm.removeView(root) }
-      }
-    }
+    attachment.detach()
     appContext?.let { ctx ->
       if (!WidgetPickerOverlayWindow.isShowing &&
         !WidgetBindTrampolineActivity.isActive()
