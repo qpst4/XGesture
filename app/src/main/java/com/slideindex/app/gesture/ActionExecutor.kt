@@ -656,31 +656,13 @@ class ActionExecutor(
                 VolumeControlHelper.applyRingerTarget(context, RingerMode.SILENT, action.mode)
             GestureAction.LockScreenAndSilenceRing -> {
                 SystemGestureActions.silenceRinger(context)
-                if (settings.screenOffAnimationEnabled) {
-                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
-                        context = context,
-                        style = settings.screenOffAnimationStyle,
-                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
-                    ) {
-                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
-                    }
-                    true
-                } else {
+                lockWithTransition(context, settings) {
                     SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
                 }
             }
             GestureAction.LockScreenAndMuteAll -> {
                 SystemGestureActions.muteAllVolumes(context)
-                if (settings.screenOffAnimationEnabled) {
-                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
-                        context = context,
-                        style = settings.screenOffAnimationStyle,
-                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
-                    ) {
-                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
-                    }
-                    true
-                } else {
+                lockWithTransition(context, settings) {
                     SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
                 }
             }
@@ -770,17 +752,7 @@ class ActionExecutor(
                     SlideIndexAccessibilityService.perform(action)
                 }
             GestureAction.LockScreen ->
-                if (settings.screenOffAnimationEnabled) {
-                    // 系统熄屏动画在 SystemUI 里，第三方控制不到：只能在锁屏前铺自己的过渡窗。
-                    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
-                        context = context,
-                        style = settings.screenOffAnimationStyle,
-                        durationMs = settings.screenOffAnimationDurationMs.toLong(),
-                    ) {
-                        SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
-                    }
-                    true
-                } else {
+                lockWithTransition(context, settings) {
                     SlideIndexAccessibilityService.perform(action)
                 }
             GestureAction.PreviousApp,
@@ -1113,4 +1085,24 @@ class ActionExecutor(
     internal companion object {
         const val TAG = "ActionExecutor"
     }
+}
+
+/**
+ * 锁屏统一入口：开了过渡动画就「先播动画、播完再锁」，关着就直接锁。
+ *
+ * 三个锁屏动作（纯锁屏 / 锁屏+静音 / 锁屏+静音全部）共用这一处，
+ * 免得「随机样式」之类的改动要在三份复制里各改一遍。
+ */
+private fun lockWithTransition(
+    context: Context,
+    settings: AppSettings,
+    lock: () -> Boolean,
+): Boolean {
+    if (!settings.screenOffAnimationEnabled) return lock()
+    com.slideindex.app.overlay.LockScreenTransitionOverlay.show(
+        context = context,
+        style = settings.screenOffAnimationStyle,
+        durationMs = settings.screenOffAnimationDurationMs.toLong(),
+    ) { lock() }
+    return true
 }

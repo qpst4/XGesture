@@ -5640,6 +5640,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="screen_off_style_circle">Círculo que se encoge</string>
     <string name="screen_off_style_curtain">Cortina</string>
     <string name="screen_off_style_power">Contracción como el botón de encendido</string>
+    <string name="screen_off_style_mosaic">Mosaico</string>
+    <string name="screen_off_style_fire">Fuego ardiente</string>
+    <string name="screen_off_style_glass">Cristal roto</string>
+    <string name="screen_off_style_random">Aleatorio</string>
     <string name="screen_off_style_radial">Oscurecer desde los bordes</string>
     <string name="screen_off_style_scan">Barrido descendente</string>
     <string name="screen_off_style_title">Estilo de animación</string>

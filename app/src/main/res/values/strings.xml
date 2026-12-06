@@ -2814,6 +2814,10 @@
     <string name="screen_off_style_blinds">Blinds</string>
     <string name="screen_off_style_circle">Shrinking circle</string>
     <string name="screen_off_style_power">Power-button collapse</string>
+    <string name="screen_off_style_mosaic">Mosaic</string>
+    <string name="screen_off_style_fire">Burning fire</string>
+    <string name="screen_off_style_glass">Shattered glass</string>
+    <string name="screen_off_style_random">Random</string>
     <string name="screen_off_duration_title">Duration</string>
     <string name="screen_off_duration_summary">%1$.1f s</string>
     <string name="screen_off_preview_title">Preview animation</string>

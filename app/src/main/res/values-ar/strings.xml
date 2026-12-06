@@ -5632,6 +5632,10 @@
     <string name="screen_off_style_circle">دائرة متقلصة</string>
     <string name="screen_off_style_curtain">ستارة</string>
     <string name="screen_off_style_power">انطواء كما في زر الطاقة</string>
+    <string name="screen_off_style_mosaic">فسيفساء</string>
+    <string name="screen_off_style_fire">احتراق بنيران</string>
+    <string name="screen_off_style_glass">تكسّر الزجاج</string>
+    <string name="screen_off_style_random">عشوائي</string>
     <string name="screen_off_style_radial">تعتيم من الحواف</string>
     <string name="screen_off_style_scan">مسح من الأعلى إلى الأسفل</string>
     <string name="screen_off_style_title">نمط الحركة</string>

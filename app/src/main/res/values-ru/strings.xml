@@ -5660,6 +5660,10 @@
     <string name="screen_off_style_circle">Сжимающийся круг</string>
     <string name="screen_off_style_curtain">Занавес</string>
     <string name="screen_off_style_power">Сжатие как у кнопки питания</string>
+    <string name="screen_off_style_mosaic">Мозаика</string>
+    <string name="screen_off_style_fire">Огонь</string>
+    <string name="screen_off_style_glass">Разбитое стекло</string>
+    <string name="screen_off_style_random">Случайный</string>
     <string name="screen_off_style_radial">Затемнение от краёв</string>
     <string name="screen_off_style_scan">Сверху вниз</string>
     <string name="screen_off_style_title">Стиль анимации</string>

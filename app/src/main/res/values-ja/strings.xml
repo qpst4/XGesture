@@ -5628,6 +5628,10 @@
     <string name="screen_off_style_circle">縮む円</string>
     <string name="screen_off_style_curtain">カーテン</string>
     <string name="screen_off_style_power">電源ボタンの収束</string>
+    <string name="screen_off_style_mosaic">モザイク</string>
+    <string name="screen_off_style_fire">炎の燃焼</string>
+    <string name="screen_off_style_glass">ガラスの破砕</string>
+    <string name="screen_off_style_random">ランダム</string>
     <string name="screen_off_style_radial">周辺から暗くなる</string>
     <string name="screen_off_style_scan">上から下へ</string>
     <string name="screen_off_style_title">アニメーションのスタイル</string>
