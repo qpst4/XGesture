@@ -46,6 +46,7 @@ object ShakeFeedbackOverlay {
     private var composeOwner: OverlayComposeOwner? = null
     private var composeView: ComposeView? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("shake-feedback")
     private var attachFailedAt = 0L
     private var feedbackGeneration by mutableIntStateOf(0)
     private var activeGestureType by mutableStateOf<ShakeGestureType?>(null)
@@ -88,7 +89,7 @@ object ShakeFeedbackOverlay {
             val wm = windowManager
             val view = composeView
             if (wm != null && view != null) {
-                runCatching { wm.removeView(view) }
+                attachment.detach()
             }
             OverlayCompose.teardownOverlayCompose(view, composeOwner)
             composeOwner = null
@@ -104,9 +105,13 @@ object ShakeFeedbackOverlay {
         val wm = windowManager ?: return
         val view = composeView ?: return
         val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        attachment.detach()
         runCatching {
-            wm.removeView(view)
-            wm.addView(view, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
         }.onFailure { error ->
             Log.w(TAG, "bringToFront failed", error)
         }
@@ -139,13 +144,14 @@ object ShakeFeedbackOverlay {
             isFocusable = false
         }
 
-        val attached = runCatching { wm.addView(view, params) }
-            .onFailure { error ->
-                attachFailedAt = System.currentTimeMillis()
-                Log.e(TAG, "addView failed", error)
-            }
-            .isSuccess
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!attached) {
+            attachFailedAt = System.currentTimeMillis()
+            Log.e(TAG, "attach failed")
             owner.destroy()
             return false
         }

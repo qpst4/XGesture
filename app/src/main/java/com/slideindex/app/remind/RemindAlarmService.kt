@@ -37,6 +37,7 @@ class RemindAlarmService : Service() {
     private var ringtone: Ringtone? = null
     private var stopped = false
     private var overlayView: View? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("remind-alarm")
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoStopRunnable = Runnable { stopAlarm() }
 
@@ -131,7 +132,11 @@ class RemindAlarmService : Service() {
                 gravity = Gravity.CENTER
                 setPadding(0, 48, 0, 0)
             })
-            wm.addView(root, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                root,
+                params,
+            )
             overlayView = root
         }
     }
@@ -167,8 +172,8 @@ class RemindAlarmService : Service() {
         ringtone?.stop()
         ringtone = null
         runCatching { unregisterReceiver(screenOffReceiver) }
-        overlayView?.let { view ->
-            runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view) }
+        overlayView?.let { _ ->
+            attachment.detach()
             overlayView = null
         }
         stopForeground(STOP_FOREGROUND_REMOVE)

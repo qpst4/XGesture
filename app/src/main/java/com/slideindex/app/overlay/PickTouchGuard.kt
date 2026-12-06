@@ -59,7 +59,7 @@ internal object PickTouchGuard {
     private var owner: PickGuardSession? = null
     private var guardView: View? = null
     private var guardParams: WindowManager.LayoutParams? = null
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("pick-touch-guard")
     private var onExtraFinger: (() -> Unit)? = null
 
     private val autoDisarm = Runnable {
@@ -89,11 +89,18 @@ internal object PickTouchGuard {
     private fun reattachIfDetached() {
         val view = guardView ?: return
         if (view.isAttachedToWindow) return
-        val wm = windowManager ?: return
+        val wm = view.context.getSystemService(android.content.Context.WINDOW_SERVICE) as? WindowManager
+            ?: return
         val params = guardParams ?: return
         android.util.Log.w(TAG, "guard detached while session alive → re-attach")
-        runCatching { wm.addView(view, params) }
-            .onFailure { android.util.Log.w(TAG, "re-attach failed", it) }
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
+        ) {
+            android.util.Log.w(TAG, "re-attach failed")
+        }
     }
 
     fun isArmedBy(candidate: Any): Boolean = owner === candidate && guardView != null
@@ -160,16 +167,18 @@ internal object PickTouchGuard {
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
 
-        val added = runCatching { wm.addView(guard, params) }
-            .onFailure { android.util.Log.w(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            guard,
+            params,
+        )
         if (!added) {
+            android.util.Log.w(TAG, "attach failed")
             this.onExtraFinger = null
             return false
         }
         guardView = guard
         guardParams = params
-        windowManager = wm
         this.owner = owner
         scheduleLifetimeChecks()
         android.util.Log.i(
@@ -212,15 +221,10 @@ internal object PickTouchGuard {
         mainHandler.removeCallbacks(livenessCheck)
         mainHandler.removeCallbacks(autoDisarm)
         val view = guardView
-        val wm = windowManager
         guardView = null
         guardParams = null
-        windowManager = null
         onExtraFinger = null
         owner = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeViewImmediate(view) }
-                .onFailure { android.util.Log.w(TAG, "removeView failed", it) }
-        }
+        attachment.detach(immediate = true)
     }
 }
