@@ -39,7 +39,8 @@ object RingLauncherSlotIconBitmap {
             context,
             QuickLauncherItemCodec.parseActionPayload(item.payload),
         )
-        val cacheKey = "${item.type}:${item.payload}:${item.label}:$sizePx:${iconOverride?.iconPath}:${iconOverride?.textIcon}:${com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision?.invoke()}:${com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateModeKey?.invoke()}:$ringerKeyPart"
+        // 图标底板模式 / 明暗已经包含在 iconCacheRevision 里，不要再单独拼一段。
+        val cacheKey = "${item.type}:${item.payload}:${item.label}:$sizePx:${iconOverride?.iconPath}:${iconOverride?.textIcon}:${com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision?.invoke()}:$ringerKeyPart"
         cache.get(cacheKey)?.let { return it }
         val bitmap = resolveBitmap(
             context = context,

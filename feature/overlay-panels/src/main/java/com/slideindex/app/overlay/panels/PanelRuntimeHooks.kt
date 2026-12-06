@@ -343,14 +343,6 @@ object PanelRuntimeHooks {
     @Volatile
     var iconPlateCurrentDark: (() -> Boolean)? = null
 
-    /** 图标底板模式（用于缓存 key）。 */
-    @Volatile
-    var iconPlateModeKey: (() -> Any?)? = null
-
-    /** 快捷启动项图标解析（`:app` 的 QuickLauncherIconResolver.iconBitmap）。 */
-    @Volatile
-    var resolveQuickLauncherIcon:
-        ((com.slideindex.app.launcher.QuickLauncherItem, Int, Any?) -> android.graphics.Bitmap?)? = null
     /** OCR 模型是否已安装。 */
     @Volatile
     var isOcrModelInstalled: ((Context, String) -> Boolean)? = null
