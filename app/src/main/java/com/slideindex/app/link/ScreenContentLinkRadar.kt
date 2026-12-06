@@ -32,6 +32,7 @@ class ScreenContentLinkRadar(
     private var scope: CoroutineScope? = null
     private var radarView: LinkRadarView? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("screen-content-link-radar")
     private var isShowing = false
 
     fun start() {
@@ -101,8 +102,14 @@ class ScreenContentLinkRadar(
                 gravity = Gravity.TOP or Gravity.START
             }
             runCatching {
-                wm.addView(view, params)
-                isShowing = true
+                if (attachment.attach(
+                        com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                        view,
+                        params,
+                    )
+                ) {
+                    isShowing = true
+                }
             }
         }
 
@@ -149,8 +156,8 @@ class ScreenContentLinkRadar(
         if (view != null && isShowing) {
             if (container != null) {
                 runCatching { container.removeView(view) }
-            } else if (wm != null) {
-                runCatching { wm.removeView(view) }
+            } else {
+                attachment.detach()
             }
         }
         radarView = null

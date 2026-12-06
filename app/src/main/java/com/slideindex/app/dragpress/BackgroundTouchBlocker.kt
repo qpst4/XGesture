@@ -34,6 +34,7 @@ internal class BackgroundTouchBlocker(
     }
 
     private val windowManager = context.getSystemService(WindowManager::class.java)
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("background-touch-blocker")
     private val tapClassifier = ExtraTapClassifier(
         maxDurationMs = EXTRA_TAP_MAX_MS,
         maxDistancePx = EXTRA_TAP_MAX_DP * context.resources.displayMetrics.density,
@@ -64,10 +65,13 @@ internal class BackgroundTouchBlocker(
             gravity = Gravity.TOP or Gravity.START
             title = "SlideIndex drag touch shield"
         }
-        val accepted = runCatching {
-            windowManager.addView(view, params)
-            true
-        }.getOrDefault(false)
+        val accepted = windowManager?.let { manager ->
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                view,
+                params,
+            )
+        } ?: false
 
         if (accepted) {
             current = view
@@ -107,7 +111,7 @@ internal class BackgroundTouchBlocker(
         onExtraTap = null
         val view = current ?: return
         current = null
-        runCatching { windowManager.removeView(view) }
+        attachment.detach()
     }
 
     fun close() {

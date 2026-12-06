@@ -27,6 +27,7 @@ object ClipboardPasteTargetOverlay {
     private const val FILL_COLOR = 0x22E53935
 
     private val handler = Handler(Looper.getMainLooper())
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("clipboard-paste-target")
     private var overlayRef: WeakReference<View>? = null
     private var dismissRunnable: Runnable? = null
     private var pendingCallback: ((PasteResult?) -> Unit)? = null
@@ -129,7 +130,11 @@ object ClipboardPasteTargetOverlay {
                 PixelFormat.TRANSLUCENT
             )
             OverlayWindowTypes.applyFullScreen(params)
-            wm.addView(root, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                root,
+                params,
+            )
             overlayRef = WeakReference(root)
             val runnable = Runnable { dismissCancelled() }
             dismissRunnable = runnable
@@ -143,10 +148,7 @@ object ClipboardPasteTargetOverlay {
         val overlay = overlayRef?.get()
         overlayRef = null
         if (overlay != null) {
-            runCatching {
-                val wm = overlay.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                wm.removeViewImmediate(overlay)
-            }
+            runCatching { attachment.detach(immediate = true) }
         }
         pendingCallback = null
     }
@@ -157,10 +159,7 @@ object ClipboardPasteTargetOverlay {
         val overlay = overlayRef?.get()
         overlayRef = null
         if (overlay != null) {
-            runCatching {
-                val wm = overlay.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                wm.removeViewImmediate(overlay)
-            }
+            runCatching { attachment.detach(immediate = true) }
         }
         pendingCallback?.invoke(null)
         pendingCallback = null
@@ -172,10 +171,7 @@ object ClipboardPasteTargetOverlay {
         val overlay = overlayRef?.get()
         overlayRef = null
         if (overlay != null) {
-            runCatching {
-                val wm = overlay.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                wm.removeViewImmediate(overlay)
-            }
+            runCatching { attachment.detach(immediate = true) }
         }
     }
 
