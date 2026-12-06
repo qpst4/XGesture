@@ -57,6 +57,7 @@ internal object CNoticePeekBannerOverlayWindow {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("cnotice-peek-banner")
     private var composeView: ComposeView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var owner: OverlayComposeOwner? = null
@@ -121,14 +122,13 @@ internal object CNoticePeekBannerOverlayWindow {
         displayTextState.value = null
         lastAnchor = null
         lastBannerSize = IntSize.Zero
-        val wm = windowManager
         val view = composeView
         val dialogOwner = owner
         windowManager = null
         composeView = null
         layoutParams = null
         owner = null
-        view?.let { v -> wm?.let { runCatching { it.removeView(v) } } }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
     }
 
@@ -193,10 +193,13 @@ internal object CNoticePeekBannerOverlayWindow {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             OverlayCompose.clearViewTreeOwners(view)
             dialogOwner.destroy()
             return

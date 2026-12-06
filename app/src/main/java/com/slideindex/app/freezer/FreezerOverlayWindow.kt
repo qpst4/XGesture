@@ -66,7 +66,7 @@ object FreezerOverlayWindow {
     private const val TAG = "FreezerOverlayWindow"
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("freezer-overlay")
     private var composeViewRef = java.lang.ref.WeakReference<ComposeView>(null)
     private var composeView: ComposeView?
         get() = composeViewRef.get()
@@ -157,7 +157,6 @@ object FreezerOverlayWindow {
     private fun ensureWindow(context: Context) {
         if (composeView != null) return
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        windowManager = wm
         val visibilityState = MutableTransitionState(false)
         panelVisibilityState = visibilityState
         val overlayContext = OverlayCompose.themedContext(context)
@@ -200,25 +199,25 @@ object FreezerOverlayWindow {
             title = TAG
         }
         backHandler = OverlayViewBackHandler(view) { handleBack() }.also { it.attach() }
-        wm.addView(view, params)
+        if (!attachment.attach(com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm), view, params)) {
+            Log.w(TAG, "ensureWindow: attach rejected")
+            cleanup()
+        }
     }
 
     private fun cleanup() {
         if (panelVisibilityState?.targetState == true) return
         val view = composeView
-        val wm = windowManager
         backHandler?.detach()
         backHandler = null
         // 拦截图随窗口一起作废：不清的话下一次 show 之前会留着一个引用旧组合的闭包。
         panelBackInterceptor = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-        }
+        // 挂载器负责 removeView 与存活计数；拆卸失败会保留计数供诊断。
+        attachment.detach()
         val dialogOwner = owner
         owner = null
         composeView = null
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
-        windowManager = null
         panelVisibilityState = null
     }
 }

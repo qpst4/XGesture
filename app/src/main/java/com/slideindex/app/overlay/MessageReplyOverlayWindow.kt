@@ -57,7 +57,7 @@ object MessageReplyOverlayWindow {
     private const val TAG = "MessageReplyOverlay"
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("message-reply-overlay")
     private var composeViewRef = java.lang.ref.WeakReference<ComposeView>(null)
     private var composeView: ComposeView?
         get() = composeViewRef.get()
@@ -148,16 +148,18 @@ object MessageReplyOverlayWindow {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             dialogOwner.destroy()
             onCancelled()
             return
         }
 
-        windowManager = wm
         composeView = view
         owner = dialogOwner
         appContext = hostContext.applicationContext as android.app.Application
@@ -173,16 +175,12 @@ object MessageReplyOverlayWindow {
         }
         backHandler?.detach()
         backHandler = null
-        val wm = windowManager
         val view = composeView
         hideIme(view)
-        if (wm != null && view != null) {
-            runCatching { wm.removeView(view) }
-        }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(composeView, owner)
         owner = null
         composeView = null
-        windowManager = null
         appContext = null
     }
 
