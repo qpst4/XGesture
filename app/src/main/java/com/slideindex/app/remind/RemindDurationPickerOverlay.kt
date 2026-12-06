@@ -5,6 +5,7 @@ package com.slideindex.app.remind
  * Licensed under GPL-3.0. Modified for com.slideindex.app.
  */
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
@@ -19,6 +20,7 @@ import com.slideindex.app.ui.duration.MinutesDurationPickerCard
 import com.slideindex.app.util.PermissionHelper
 
 object RemindDurationPickerOverlay {
+    private const val TAG = "RemindDurationPicker"
     private var host: OverlayComposeDialogHost? = null
 
     fun show(context: Context, settings: AppSettings) {
@@ -58,6 +60,10 @@ object RemindDurationPickerOverlay {
      * 不能用 `resolveActivity(intent, MATCH_DEFAULT_ONLY)` 预判：`ACTION_SET_TIMER` 的
      * 时钟 App 过滤器未必带 CATEGORY_DEFAULT，一预判就会被过滤掉，然后静默回退内置闹钟
      * ——用户看到的就是"勾了也没反应"。直接 start，接不住才回退。
+     *
+     * 清单必须声明 `com.android.alarm.permission.SET_ALARM`：系统时钟的 SET_TIMER Activity
+     * 带 `android:permission`（AOSP / HyperOS 同源），缺权限时 `startActivity` 直接抛
+     * `SecurityException`。2026-12 反馈的「HyperOS 有倒计时但勾了不调用」就是这里被静默回退。
      */
     private fun openSystemTimer(context: Context, minutes: Int): Boolean {
         val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
@@ -65,16 +71,23 @@ object RemindDurationPickerOverlay {
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val started = runCatching {
+        return try {
             context.startActivity(intent)
             true
-        }.getOrElse { error ->
-            Log.w("RemindDurationPicker", "system timer not handled, fallback to built-in", error)
-            false
+        } catch (error: SecurityException) {
+            // 权限被 ROM 拒：必须明确告知 + 回退内置，不能静默——否则用户以为系统倒计时已生效。
+            Log.w(TAG, "system timer blocked by permission, fallback to built-in", error)
+            Toast.makeText(
+                context,
+                R.string.gesture_remind_system_timer_fallback,
+                Toast.LENGTH_SHORT,
+            ).show()
+            RemindAlarmScheduler.toggle(context, minutes)
+        } catch (error: ActivityNotFoundException) {
+            // 没有能处理 SET_TIMER 的时钟 App：静默回退内置闹钟（历史行为）。
+            Log.w(TAG, "system timer not handled, fallback to built-in", error)
+            RemindAlarmScheduler.toggle(context, minutes)
         }
-        if (started) return true
-        // 系统时钟接不住就静默回退内置闹钟；提示统一由调度器发（“已设置 N 分钟后闹钟”）。
-        return RemindAlarmScheduler.toggle(context, minutes)
     }
 }
 

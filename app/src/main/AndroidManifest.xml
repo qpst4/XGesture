@@ -35,6 +35,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 系统时钟的 SET_TIMER Activity 带 android:permission="com.android.alarm.permission.SET_ALARM"
+         （AOSP / HyperOS 同源）。缺这条时 startActivity 抛 SecurityException，系统倒计时永远调不起来。
+         普通权限，安装即授予，无运行时弹窗。 -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission
         android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"
