@@ -74,6 +74,9 @@ object ScreenDrawOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var windowManager: WindowManager? = null
+    private val canvasAttachment = com.slideindex.app.overlay.WindowAttachment("screen-draw-canvas")
+    private val toolbarAttachment = com.slideindex.app.overlay.WindowAttachment("screen-draw-toolbar")
+    private val ballAttachment = com.slideindex.app.overlay.WindowAttachment("screen-draw-ball")
     private var hostContext: Context? = null
     private var canvas: ScreenDrawCanvasView? = null
     private var canvasHost: FrameLayout? = null
@@ -306,10 +309,13 @@ object ScreenDrawOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        try {
-            wm.addView(canvasHost, canvasLayout)
-        } catch (error: Exception) {
-            Log.e(TAG, "add canvas failed", error)
+        if (!canvasAttachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                canvasHost,
+                canvasLayout,
+            )
+        ) {
+            Log.e(TAG, "add canvas failed")
             return false
         }
         this.canvasHost = canvasHost
@@ -399,12 +405,15 @@ object ScreenDrawOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        try {
-            drawToolbar.alpha = 0f
-            wm.addView(drawToolbar, toolbarLayout)
-        } catch (error: Exception) {
-            Log.e(TAG, "add toolbar failed", error)
-            wm.removeView(canvasHost)
+        drawToolbar.alpha = 0f
+        if (!toolbarAttachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                drawToolbar,
+                toolbarLayout,
+            )
+        ) {
+            Log.e(TAG, "add toolbar failed")
+            canvasAttachment.detach()
             canvas = null
             canvasParams = null
             return false
@@ -830,9 +839,16 @@ object ScreenDrawOverlay {
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
 
-        runCatching { wm.addView(ballContainer, params) }
-            .onSuccess { Log.i(TAG, "minimizeDraw: ballContainer added at ($targetX, $targetY)") }
-            .onFailure { Log.e(TAG, "minimizeDraw: wm.addView ball failed", it) }
+        val ballAttached = ballAttachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            ballContainer,
+            params,
+        )
+        if (ballAttached) {
+            Log.i(TAG, "minimizeDraw: ballContainer added at ($targetX, $targetY)")
+        } else {
+            Log.e(TAG, "minimizeDraw: ball attach failed")
+        }
         ballView = ballContainer
         ballParams = params
         ballOwner = owner
@@ -850,7 +866,7 @@ object ScreenDrawOverlay {
         val owner = ballOwner
         val compose = (view as? FrameLayout)?.getChildAt(0) as? ComposeView ?: view as? ComposeView
         view?.let { v ->
-            runCatching { windowManager?.removeView(v) }
+            ballAttachment.detach()
             OverlayCompose.clearViewTreeOwners(v)
         }
         OverlayCompose.teardownOverlayCompose(compose, owner)
@@ -1316,7 +1332,7 @@ object ScreenDrawOverlay {
         val bOwner = ballOwner
         val bCompose = (bView as? FrameLayout)?.getChildAt(0) as? ComposeView ?: bView as? ComposeView
         bView?.let { view ->
-            runCatching { wm?.removeView(view) }
+            ballAttachment.detach()
             OverlayCompose.clearViewTreeOwners(view)
         }
         OverlayCompose.teardownOverlayCompose(bCompose, bOwner)
@@ -1327,13 +1343,17 @@ object ScreenDrawOverlay {
         ballLastY = null
         minimized = false
         val toolbarView = toolbar
-        toolbarView?.let { view -> runCatching { wm?.removeView(view) } }
+        if (toolbarView != null) {
+            toolbarAttachment.detach()
+        }
         OverlayCompose.teardownOverlayCompose(toolbarView as? ComposeView, toolbarOwner)
         toolbar = null
         toolbarParams = null
         toolbarOwner = null
         val hostView = canvasHost
-        hostView?.let { view -> runCatching { wm?.removeView(view) } }
+        if (hostView != null) {
+            canvasAttachment.detach()
+        }
         hideOptionsPopup()
         OverlayCompose.teardownOverlayCompose(optionsPopupView as? ComposeView, optionsOwner)
         hostView?.let { OverlayCompose.clearViewTreeOwners(it) }
