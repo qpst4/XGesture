@@ -78,6 +78,9 @@ object VolumePanelOverlayWindow {
     private var bringAboveToken = 0
     private var dismissToken = 0
 
+    /** 窗口挂载状态统一交给它：重复 show 不叠窗，拆卸幂等，存活数可诊断。 */
+    private val attachment = com.slideindex.app.overlay.WindowAttachment(TAG)
+
     val isShowing: Boolean
         get() = composeView != null && (panelVisibilityState?.targetState == true)
 
@@ -224,18 +227,27 @@ object VolumePanelOverlayWindow {
             }
         }
         backHandler = OverlayViewBackHandler(view) { handleBack() }.also { it.attach() }
-        wm.addView(view, params)
+        if (!attachment.attach(com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm), view, params)) {
+            // 系统拒绝挂载（token 失效 / 已经在挂）：把刚建好的 Compose 与 owner 一起拆掉，
+            // 不留下"看起来显示中"的状态。
+            Log.w(TAG, "ensureWindow: attach rejected")
+            backHandler?.detach()
+            backHandler = null
+            composeView = null
+            owner = null
+            OverlayCompose.teardownOverlayCompose(view, composeOwner)
+            windowManager = null
+            panelVisibilityState = null
+        }
     }
 
     private fun cleanup() {
         if (panelVisibilityState?.targetState == true) return
         val view = composeView
-        val wm = windowManager
         backHandler?.detach()
         backHandler = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-        }
+        // 挂载器负责 removeView 与存活计数；拆卸失败会保留计数，供诊断暴露僵尸窗。
+        attachment.detach()
         val dialogOwner = owner
         owner = null
         composeView = null

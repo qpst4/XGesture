@@ -1,0 +1,131 @@
+package com.slideindex.app.overlay
+
+import android.view.View
+import android.view.WindowManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * 挂载器的三条不变量：
+ * 1. 同一个窗口不会被挂两次（重复 show 不叠窗、不抛系统异常）；
+ * 2. detach 幂等，计数最终归零（诊断里"挂着几份"必须可信）；
+ * 3. 系统拒绝挂载时不留下"看起来挂着"的状态。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [31])
+class WindowAttachmentTest {
+
+    private class FakeSink : WindowAttachment.WindowSink {
+        val added = mutableListOf<View>()
+        val removed = mutableListOf<View>()
+        var failAdd = false
+        var failRemove = false
+        override fun add(view: View, params: WindowManager.LayoutParams) {
+            if (failAdd) error("boom")
+            added += view
+        }
+
+        override fun remove(view: View) {
+            if (failRemove) error("boom")
+            removed += view
+        }
+    }
+
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    private fun params() = WindowManager.LayoutParams(0, 0)
+
+    @Before
+    fun resetCounters() {
+        WindowAttachment.resetForTest()
+    }
+
+    @Test
+    fun attachThenDetachTracksLiveCount() {
+        val attachment = WindowAttachment("test-window")
+        val view = View(context)
+        val sink = FakeSink()
+
+        assertTrue(attachment.attach(sink, view, params()))
+        assertTrue(attachment.isAttached)
+        assertSame(view, attachment.attachedView)
+        assertEquals(1, WindowAttachment.liveCount("test-window"))
+
+        assertTrue(attachment.detach())
+        assertFalse(attachment.isAttached)
+        assertEquals(0, WindowAttachment.liveCount("test-window"))
+        assertEquals(listOf(view), sink.removed)
+    }
+
+    @Test
+    fun duplicateAttachIsRejectedNotDuplicated() {
+        val attachment = WindowAttachment("dup-window")
+        val view1 = View(context)
+        val view2 = View(context)
+        val sink = FakeSink()
+
+        assertTrue(attachment.attach(sink, view1, params()))
+        assertFalse("第二次挂载必须被拒绝", attachment.attach(sink, view2, params()))
+        assertEquals("只应该真的挂一次", 1, sink.added.size)
+        assertSame(view1, attachment.attachedView)
+        assertEquals(1, WindowAttachment.duplicateAttachCount())
+        assertEquals(1, WindowAttachment.liveCount("dup-window"))
+    }
+
+    @Test
+    fun detachIsIdempotent() {
+        val attachment = WindowAttachment("idem-window")
+        val sink = FakeSink()
+        assertTrue(attachment.attach(sink, View(context), params()))
+
+        assertTrue(attachment.detach())
+        assertFalse("重复拆卸不应再删一次", attachment.detach())
+        assertEquals(0, WindowAttachment.liveCount("idem-window"))
+        assertEquals(1, sink.removed.size)
+    }
+
+    @Test
+    fun addFailureLeavesAttachmentDetached() {
+        val attachment = WindowAttachment("fail-add")
+        val sink = FakeSink().apply { failAdd = true }
+
+        assertFalse(attachment.attach(sink, View(context), params()))
+        assertFalse(attachment.isAttached)
+        assertEquals(0, WindowAttachment.liveCount("fail-add"))
+    }
+
+    @Test
+    fun removeFailureKeepsCountForDiagnostics() {
+        val attachment = WindowAttachment("fail-remove")
+        val sink = FakeSink()
+        assertTrue(attachment.attach(sink, View(context), params()))
+        sink.failRemove = true
+
+        assertFalse(attachment.detach())
+        // 拆卸失败：不假装摘掉了，计数保留，供诊断报告暴露"僵尸窗"。
+        assertEquals(1, WindowAttachment.liveCount("fail-remove"))
+        assertEquals(1, WindowAttachment.detachFailureCount())
+    }
+
+    @Test
+    fun differentWindowsAreCountedSeparately() {
+        val a = WindowAttachment("window-a")
+        val b = WindowAttachment("window-b")
+        a.attach(FakeSink(), View(context), params())
+        b.attach(FakeSink(), View(context), params())
+
+        assertEquals(1, WindowAttachment.liveCount("window-a"))
+        assertEquals(1, WindowAttachment.liveCount("window-b"))
+        val snapshot = WindowAttachment.liveSnapshot()
+        assertEquals(1, snapshot["window-a"])
+        assertEquals(1, snapshot["window-b"])
+    }
+}
