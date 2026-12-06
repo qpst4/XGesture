@@ -64,6 +64,27 @@ class OverlayService : LifecycleService() {
                     AccessibilityRecoverNotifier.clearOffline(this@OverlayService)
                     continue
                 }
+                // 条目被用户 / 系统 / 安全中心删掉时，下面的 recoverAccessibilityBinding 只会
+                // 返回 Failed，而 notifyOffline 又因为“未启用”直接 return —— 用户什么都收不到。
+                // 与 OverlayGuard 走同一套状态机：这种情况只通知，不写回。
+                if (!com.slideindex.app.util.PermissionHelper.isAccessibilityServiceEnabled(this@OverlayService)) {
+                    val decision = AccessibilityRecoveryPolicy.decide(
+                        AccessibilityObservation(
+                            nowMs = android.os.SystemClock.elapsedRealtime(),
+                            appEnabled = true,
+                            entryPresent = false,
+                            connected = false,
+                            stateFresh = false,
+                            hasWritePermission =
+                                com.slideindex.app.util.SecureSettingsHelper.hasWriteSecureSettings(this@OverlayService),
+                            pendingSelfRemoval = false,
+                        ),
+                    )
+                    if (decision.action == RecoveryAction.NotifyDisabled) {
+                        AccessibilityRecoverNotifier.notifyDisabled(this@OverlayService)
+                    }
+                    continue
+                }
                 val outcome = OverlayServiceLifecycle.recoverAccessibilityBinding(
                     this@OverlayService,
                     settings,
