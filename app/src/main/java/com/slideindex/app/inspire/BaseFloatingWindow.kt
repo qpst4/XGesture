@@ -24,6 +24,14 @@ abstract class BaseFloatingWindow(
     private val attachRequests = Collections.newSetFromMap(IdentityHashMap<View, Boolean>())
     private val attachRetryJobs = IdentityHashMap<View, Job>()
 
+    /** 基类可能同时挂多个 view：按 view 各建一个挂载器。 */
+    private val attachments = IdentityHashMap<View, com.slideindex.app.overlay.WindowAttachment>()
+
+    private fun attachmentFor(view: View): com.slideindex.app.overlay.WindowAttachment =
+        attachments.getOrPut(view) {
+            com.slideindex.app.overlay.WindowAttachment("base-floating-${view.javaClass.simpleName}")
+        }
+
     protected fun configureAccessibilityOverlay(
         params: WindowManager.LayoutParams,
         flags: Int = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -67,14 +75,18 @@ abstract class BaseFloatingWindow(
             onAttached()
             return true
         }
-        return try {
-            windowManager.addView(view, layoutParams)
-            onAttached()
-            true
-        } catch (error: Throwable) {
-            Log.d(logTag, "addView failed: $error")
-            false
+        val attachment = attachmentFor(view)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            layoutParams,
+        )
+        if (!attached) {
+            Log.d(logTag, "attach failed")
+            return false
         }
+        onAttached()
+        return true
     }
 
     protected fun updateViewLayoutSafely(
@@ -97,6 +109,15 @@ abstract class BaseFloatingWindow(
     ): Boolean {
         attachRequests.remove(view)
         attachRetryJobs.remove(view)?.cancel(CancellationException("detached"))
+        val attachment = attachments.remove(view)
+        if (attachment != null) {
+            if (attachment.detach()) {
+                onDetached()
+                return true
+            }
+            Log.d(logTag, "detach failed")
+            return false
+        }
         if (!view.isAttachedToWindow) {
             onDetached()
             return true
