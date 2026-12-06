@@ -85,6 +85,9 @@ object FloatBallPickResultPanel {
 
     /** 窗口挂载/拆卸统一走它（见 PickResultPanelWindow）。 */
     private val window = com.slideindex.app.overlay.pickresult.PickResultPanelWindow()
+
+    /** 临时状态转移（截图抑制 / 搜索面板隐藏 / 拖动挂起）走状态机。 */
+    private val lifecycle = com.slideindex.app.overlay.pickresult.PickResultSession(session)
     private val historyOcrScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** 「记住上次」写回用；独立于面板生命周期，避免 dismiss 后协程被取消。 */
@@ -282,12 +285,12 @@ object FloatBallPickResultPanel {
             mainHandler.post { suppressForScreenshotCapture() }
             return
         }
-        if (composeView == null || session.captureSuppressed) return
-        session.captureSuppressed = true
+        if (composeView == null) return
+        if (!lifecycle.beginCaptureSuppression()) return
         composeView?.let { view ->
             if (view.isAttachedToWindow) {
                 window.detach(immediate = true)
-                session.captureDetached = true
+                lifecycle.noteCaptureDetached()
             }
         }
     }
@@ -298,15 +301,13 @@ object FloatBallPickResultPanel {
             return
         }
         if (!session.captureSuppressed) return
-        session.captureSuppressed = false
-        if (session.captureDetached) {
+        if (lifecycle.endCaptureSuppression()) {
             val wm = session.windowManager
             val view = composeView
             val params = session.layoutParams
             if (wm != null && view != null && params != null && !view.isAttachedToWindow && session.pickPanelVisible) {
                 window.attach(wm, view, params)
             }
-            session.captureDetached = false
         } else if (session.pickPanelVisible) {
             composeView?.visibility = View.VISIBLE
         }
@@ -328,9 +329,8 @@ object FloatBallPickResultPanel {
         val view = composeView ?: return
         val params = session.layoutParams ?: return
         if (!session.pickPanelVisible || view.visibility != View.VISIBLE) return
-        session.hiddenBySearchPanel = true
-        session.flagsBeforeSearchHide = params.flags
-        params.flags = params.flags or
+        val restoreFlags = lifecycle.beginSearchHide(params.flags) ?: return
+        params.flags = restoreFlags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         view.clearFocus()
@@ -348,13 +348,12 @@ object FloatBallPickResultPanel {
             return
         }
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = null
-        if (!session.hiddenBySearchPanel) return
-        session.hiddenBySearchPanel = false
+        val restoreFlags = lifecycle.endSearchHide() ?: return
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
         // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
-        params.flags = session.flagsBeforeSearchHide
+        params.flags = restoreFlags
         view.visibility = View.VISIBLE
         window.updateLayout(wm, view, params)
         if ((params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) {
@@ -458,7 +457,7 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
-        session.dragSuspended = true
+        if (!lifecycle.beginDragSuspend()) return
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -478,10 +477,9 @@ object FloatBallPickResultPanel {
             mainHandler.post { resumeFromDrag() }
             return
         }
-        if (!session.dragSuspended) return
-        session.dragSuspended = false
+        val shouldRestore = lifecycle.endDragSuspend() ?: return
         val view = composeView ?: return
-        if (!session.pickPanelVisible || session.panelDismissing) {
+        if (!shouldRestore) {
             applyPanelShellPassive()
             return
         }
