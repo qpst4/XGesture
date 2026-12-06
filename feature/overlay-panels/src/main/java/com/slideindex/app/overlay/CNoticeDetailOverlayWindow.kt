@@ -78,7 +78,7 @@ object CNoticeDetailOverlayWindow {
     private const val TAG = "CNoticeDetail"
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("cnotice-detail")
     private var composeViewRef = java.lang.ref.WeakReference<ComposeView>(null)
     private var composeView: ComposeView?
         get() = composeViewRef.get()
@@ -205,15 +205,17 @@ object CNoticeDetailOverlayWindow {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             dialogOwner.destroy()
             return
         }
 
-        windowManager = wm
         composeView = view
         owner = dialogOwner
         backHandler = OverlayViewBackHandler(view, completeDismiss).also { it.attach() }
@@ -248,14 +250,12 @@ object CNoticeDetailOverlayWindow {
         hideIme(composeView)
         backHandler?.detach()
         backHandler = null
-        val wm = windowManager
         val view = composeView
         val dialogOwner = owner
-        view?.let { v -> wm?.let { runCatching { it.removeView(v) } } }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
         owner = null
         composeView = null
-        windowManager = null
         activeConversationKey = null
         messageHistoryState.clear()
         latestDataState.value = null

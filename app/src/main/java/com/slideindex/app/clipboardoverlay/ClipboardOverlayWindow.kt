@@ -51,6 +51,7 @@ object ClipboardOverlayWindow {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("clipboard-overlay")
     private var overlayView: ClipboardOverlayView? = null
     private var controller: ClipboardOverlayController? = null
     private var hostContext: Context? = null
@@ -199,10 +200,13 @@ object ClipboardOverlayWindow {
                 }
             }
         }
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             currentSettings = null
             return
         }
@@ -525,18 +529,10 @@ object ClipboardOverlayWindow {
     private fun removeImmediate() {
         cancelEnterFallback()
         cancelExitFallback()
-        val view = overlayView
-        val wm = windowManager
         // 先无条件尝试摘窗，再清状态。反过来的写法（先判 isAttachedToWindow、为假就跳过 removeView
         // 却照样清空状态）会留下"状态没了、窗还在"的僵尸窗：之后 dismiss() / 熄屏都找不到它，
         // 只能等窗口 token 自己死掉，而它在这期间一直吃触摸。
-        if (view != null && wm != null) {
-            runCatching { wm.removeViewImmediate(view) }
-                .onFailure {
-                    Log.w(TAG, "removeViewImmediate failed", it)
-                    runCatching { wm.removeView(view) }
-                }
-        }
+        attachment.detach(immediate = true)
         hostContext?.let { host ->
             componentCallbacks?.let { runCatching { host.unregisterComponentCallbacks(it) } }
             screenOffReceiver?.let { runCatching { host.unregisterReceiver(it) } }

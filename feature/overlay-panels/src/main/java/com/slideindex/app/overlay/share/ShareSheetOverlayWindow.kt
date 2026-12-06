@@ -108,7 +108,7 @@ object ShareSheetOverlayWindow {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("share-sheet")
     private var composeView: ComposeView? = null
     private var owner: OverlayComposeOwner? = null
     private var visibilityState: MutableTransitionState<Boolean>? = null
@@ -186,7 +186,6 @@ object ShareSheetOverlayWindow {
             Log.w(TAG, "ensureWindow: no WindowManager")
             return false
         }
-        windowManager = wm
         val visibility = MutableTransitionState(false).apply { targetState = true }
         visibilityState = visibility
         val overlayContext = OverlayCompose.themedContext(host)
@@ -222,31 +221,31 @@ object ShareSheetOverlayWindow {
         }
         backHandler = OverlayViewBackHandler(view) { handleBack() }.also { it.attach() }
         screenOffDismissReceiver = ScreenOffDismissReceiver { dismiss() }.also { it.register(host) }
-        return runCatching {
-            wm.addView(view, params)
-            composeView = view
-            OverlaySceneController.onContentPanelShown()
-            true
-        }.getOrElse { error ->
-            Log.w(TAG, "addView failed", error)
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
+        ) {
+            Log.w(TAG, "attach failed")
             cleanup()
-            false
+            return false
         }
+        composeView = view
+        OverlaySceneController.onContentPanelShown()
+        return true
     }
 
     private fun cleanup() {
         val view = composeView
-        val wm = windowManager
         val dialogOwner = owner
         backHandler?.detach()
         backHandler = null
         screenOffDismissReceiver?.unregister()
         screenOffDismissReceiver = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeViewImmediate(view) }
-        }
+        // 分享面板退场要立刻摘窗：用户紧接着要看到系统分享面板。
+        attachment.detach(immediate = true)
         composeView = null
-        windowManager = null
         owner = null
         visibilityState = null
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
