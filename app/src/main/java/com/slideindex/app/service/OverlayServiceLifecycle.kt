@@ -16,6 +16,19 @@ import kotlinx.coroutines.flow.first
 
 /** 根据 [serviceEnabled] 与权限状态启停 [OverlayService]（磁贴、快捷方式、开机恢复等场景复用）。 */
 object OverlayServiceLifecycle {
+    /** 「防被杀」自动写回外部删除的限频：避免和系统/安全中心反复拉锯。 */
+    private const val KEEP_ALIVE_RESTORE_INTERVAL_MS = 60_000L
+
+    @Volatile
+    private var lastKeepAliveRestoreAtMs = 0L
+
+    private fun allowKeepAliveRestore(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastKeepAliveRestoreAtMs < KEEP_ALIVE_RESTORE_INTERVAL_MS) return false
+        lastKeepAliveRestoreAtMs = now
+        return true
+    }
+
     /**
      * 进程最早期（`Application.onCreate`、首帧之前）就把常驻服务拉起来并前台化。
      *
@@ -110,9 +123,9 @@ object OverlayServiceLifecycle {
         if (!settings.serviceEnabled) return AccessibilityRecoverOutcome.NotNeeded
         val appContext = context.applicationContext
 
-        // 0. 条目被用户 / ROM / 安全中心删掉了：必须**先于**下面的 keep-alive 写回分支退出。
-        //    `ensureAccessibilityEnabled` 会把条目加回系统列表 —— 对“外部删除”来说那是和
-        //    用户/系统对打，也是“开了两秒又被关”的来源之一。只允许补回我们自己删掉的。
+        // 0. 条目被外部删掉：默认只通知、不写回（避免和系统/安全中心对打）。
+        //    例外：用户明确开了「辅助功能防被杀」，视为同意被摘掉后自动加回；限频避免拉锯。
+        //    （用户反馈：覆盖安装后 ROM 会摘掉条目，自动恢复被这里挡住，只能手动拨开关。）
         if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) {
             if (SecureSettingsHelper.restorePendingRebindIfNeeded(appContext)) {
                 awaitAccessibilityConnected()
@@ -120,6 +133,19 @@ object OverlayServiceLifecycle {
                     AccessibilityRecoverOutcome.Connected
                 } else {
                     AccessibilityRecoverOutcome.Failed
+                }
+            }
+            if (settings.accessibilityKeepAliveEnabled && allowKeepAliveRestore()) {
+                Log.i(TAG, "external-removal: keep-alive on, restoring accessibility entry")
+                if (!SecureSettingsHelper.hasWriteSecureSettings(appContext)) {
+                    SecureSettingsHelper.grantViaShizuku(appContext)
+                }
+                if (SecureSettingsHelper.hasWriteSecureSettings(appContext)) {
+                    SecureSettingsHelper.ensureAccessibilityEnabled(appContext)
+                    awaitAccessibilityConnected(timeoutMs = SYSTEM_REBIND_GRACE_MS)
+                    if (OverlayStatePort.isServiceConnected()) {
+                        return AccessibilityRecoverOutcome.Connected
+                    }
                 }
             }
             return AccessibilityRecoverOutcome.ExternalDisabled
