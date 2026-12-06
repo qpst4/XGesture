@@ -34,6 +34,7 @@ object LinkRadarOverlay {
 
     private var activeService: AccessibilityService? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("link-radar")
     private var overlayView: LinkRadarView? = null
     private var isAttached = false
 
@@ -139,7 +140,7 @@ object LinkRadarOverlay {
         val view = overlayView
         val wm = windowManager
         if (view != null && wm != null && isAttached) {
-            runCatching { wm.removeViewImmediate(view) }
+            attachment.detach(immediate = true)
         }
         view?.clear()
         overlayView = null
@@ -351,13 +352,17 @@ object LinkRadarOverlay {
             gravity = Gravity.TOP or Gravity.START
             title = "SlideIndex:LinkRadarOverlay"
         }
-        runCatching {
-            wm.addView(view, params)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+        if (attached) {
             windowManager = wm
             overlayView = view
             isAttached = true
-        }.onFailure {
-            Log.w(TAG, "Failed to attach LinkRadarOverlay", it)
+        } else {
+            Log.w(TAG, "Failed to attach LinkRadarOverlay")
         }
     }
 }

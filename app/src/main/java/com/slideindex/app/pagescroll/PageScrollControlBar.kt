@@ -60,6 +60,7 @@ internal class PageScrollControlBar(
     private val density = context.resources.displayMetrics.density
     private val windowManager: WindowManager? =
         context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("page-scroll-control-bar")
     private val handler = Handler(Looper.getMainLooper())
     private val night: Boolean
         get() = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -186,9 +187,13 @@ internal class PageScrollControlBar(
         val layoutParams = buildLayoutParams(side, anchorRawY)
         bar.layoutParams = layoutParams
 
-        val added = runCatching { manager.addView(bar, layoutParams) }
-        if (added.isFailure) {
-            Log.w(TAG, "控制条无法挂载", added.exceptionOrNull())
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+            bar,
+            layoutParams,
+        )
+        if (!added) {
+            Log.w(TAG, "控制条无法挂载")
             return false
         }
         container = bar
@@ -219,7 +224,7 @@ internal class PageScrollControlBar(
         stopRepeat()
         dimTask?.let { handler.removeCallbacks(it) }
         dimTask = null
-        runCatching { windowManager?.removeView(bar) }
+        attachment.detach()
     }
 
     /** 刷新方向、暂停态、档位与可用状态。 */

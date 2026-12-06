@@ -33,6 +33,7 @@ object FingertipRingOverlayWindow {
 
     private var overlayView: FingertipRingOverlayView? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("fingertip-ring")
     private var externalTracking = false
     private var persistAfterSessionEnd = false
     private var browseActionExecutor: com.slideindex.app.overlay.panels.GestureActionRunner? = null
@@ -111,30 +112,33 @@ object FingertipRingOverlayWindow {
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
 
-        return try {
-            wm.addView(view, params)
-            overlayView = view
-            windowManager = wm
-            this.externalTracking = externalTracking
-            persistAfterSessionEnd = !externalTracking
-            browseActionExecutor = if (externalTracking) null else executeGesture
-            browseSettings = if (externalTracking) null else settings
-            if (externalTracking) {
-                view.updatePointer(anchorRawX, anchorRawY)
-            } else {
-                enableDirectTouch(view, wm)
-                view.installBrowseTouchHandler(
-                    onMove = { rawX, rawY -> updatePointer(rawX, rawY) },
-                    onRelease = { rawX, rawY -> confirmBrowseSelection(rawX, rawY) },
-                    onCancel = { dismiss() },
-                )
-            }
-            true
-        } catch (t: Throwable) {
-            Log.e(TAG, "show failed", t)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+        if (!attached) {
+            Log.e(TAG, "attach failed")
             dismissInternal()
-            false
+            return false
         }
+        overlayView = view
+        windowManager = wm
+        this.externalTracking = externalTracking
+        persistAfterSessionEnd = !externalTracking
+        browseActionExecutor = if (externalTracking) null else executeGesture
+        browseSettings = if (externalTracking) null else settings
+        if (externalTracking) {
+            view.updatePointer(anchorRawX, anchorRawY)
+        } else {
+            enableDirectTouch(view, wm)
+            view.installBrowseTouchHandler(
+                onMove = { rawX, rawY -> updatePointer(rawX, rawY) },
+                onRelease = { rawX, rawY -> confirmBrowseSelection(rawX, rawY) },
+                onCancel = { dismiss() },
+            )
+        }
+        return true
     }
 
     fun updatePointer(rawX: Float, rawY: Float) {
@@ -237,7 +241,7 @@ object FingertipRingOverlayWindow {
         browseActionExecutor = null
         browseSettings = null
         if (view != null && wm != null) {
-            runCatching { wm.removeViewImmediate(view) }
+            attachment.detach(immediate = true)
         }
     }
 }
