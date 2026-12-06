@@ -521,13 +521,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             com.slideindex.app.overlay.FloatingPointerOverlayWindow.restoreAfterScreenshotCapture()
             com.slideindex.app.overlay.history.HistoryHandleCaptureVisibility.restore()
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.showFileBrowser = { ctx, settings, initialPath ->
-            com.slideindex.app.overlay.filebrowser.FileBrowserOverlayWindow.show(
-                context = ctx,
-                settings = settings,
-                initialPath = initialPath,
-            )
-        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsFlow = { ctx ->
             com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(ctx)
                 ?.settingsRepository?.settings
@@ -914,14 +907,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 fullscreen = shareSettings?.shouldLaunchFullscreen(longPressTriggered) ?: true,
             )
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchTextSearch = { ctx, engine, text, settings ->
-            com.slideindex.app.search.SearchEngineLauncher.launchText(
-                ctx,
-                engine as com.slideindex.app.settings.SearchEngineConfig,
-                text,
-                settings,
-            )
-        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.showSearchPanelWindow = { ctx ->
             com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.show(ctx)
         }
@@ -1287,48 +1272,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             "${com.slideindex.app.ui.GlobalIconStore.revision}:${com.slideindex.app.ui.IconPlateModeState.mode}:" +
                 com.slideindex.app.ui.IconPlateModeState.lastResolvedDark
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.swapRingLauncherSlots = { axis, from, to ->
-            hookScope.launch {
-                com.slideindex.app.di.OverlayDependencyAccess
-                    .overlayDependencies(this@SlideIndexApp)
-                    ?.settingsRepository
-                    ?.swapFvRingLauncherSlots(axis, from, to)
-            }
-        }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherCircleCount = { axis, count ->
-            hookScope.launch {
-                com.slideindex.app.di.OverlayDependencyAccess
-                    .overlayDependencies(this@SlideIndexApp)
-                    ?.settingsRepository
-                    ?.setFvRingLauncherCircleCount(axis, count)
-            }
-        }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSettings = { axis, settings ->
-            hookScope.launch {
-                com.slideindex.app.di.OverlayDependencyAccess
-                    .overlayDependencies(this@SlideIndexApp)
-                    ?.settingsRepository
-                    ?.setFvRingLauncherSettings(axis, settings)
-            }
-        }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherLinkAppearanceAxes =
-            { enabled, axis, mergeDirection ->
-                hookScope.launch {
-                    com.slideindex.app.di.OverlayDependencyAccess
-                        .overlayDependencies(this@SlideIndexApp)
-                        ?.settingsRepository
-                        ?.setFvRingLauncherLinkAppearanceAxes(enabled, axis, mergeDirection)
-                }
-            }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherLinkSlotAxes =
-            { enabled, axis, mergeDirection ->
-                hookScope.launch {
-                    com.slideindex.app.di.OverlayDependencyAccess
-                        .overlayDependencies(this@SlideIndexApp)
-                        ?.settingsRepository
-                        ?.setFvRingLauncherLinkSlotAxes(enabled, axis, mergeDirection)
-                }
-            }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSlot = { axis, slotIndex, item ->
             hookScope.launch {
                 val repository = com.slideindex.app.di.OverlayDependencyAccess
@@ -1418,14 +1361,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             com.slideindex.app.activity.ManagedShortcutIconResolver
                 .hostPackageForLaunchShortcut(payloadKey)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.managedShortcutDrawable = { ctx, action, catalog ->
-            com.slideindex.app.activity.ManagedShortcutIconResolver
-                .drawableForLaunchShortcut(ctx, action, catalog)
-        }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.managedQuickItemDrawable = { ctx, item, catalog ->
-            com.slideindex.app.activity.ManagedShortcutIconResolver
-                .drawableForQuickItem(ctx, item, catalog)
-        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconOverrideDrawable = { ctx, pkg, size ->
             com.slideindex.app.ui.AppIconOverride.drawable(ctx, pkg, size)
         }
@@ -1473,14 +1408,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     shellCommands = shellCommands,
                 )
             }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.captureBlurredWallpaper = { service, appCtx, radius, callback ->
-            com.slideindex.app.overlay.BlurredWallpaperCache.captureFromDisplay(
-                service,
-                appCtx,
-                radius,
-                com.slideindex.app.overlay.BlurredWallpaperCache.Callback { bitmap -> callback.onReady(bitmap) },
-            )
-        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.peekActivityIcon = { pkg, cls ->
             com.slideindex.app.util.PickerAppIconBitmap.peekActivity(pkg, cls)
         }

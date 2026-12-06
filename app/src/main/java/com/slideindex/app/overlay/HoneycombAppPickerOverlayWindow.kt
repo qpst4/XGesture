@@ -212,7 +212,6 @@ object HoneycombAppPickerOverlayWindow {
         controller = null
         appContext = null
         persistAfterSessionEnd = false
-        BlurredWallpaperCache.clear()
     }
 
     private fun resolveLaunchLongPressArmed(
