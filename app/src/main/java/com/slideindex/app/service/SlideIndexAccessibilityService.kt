@@ -656,6 +656,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             }
             mainHandler.post {
                 GlobalOverlayDismissHelper.dismissAllPanels()
+                // 扩展面板的 dismiss 是带动画的（窗口 380ms 后才摘），而这里只等一帧 + 120ms 就按快门：
+                // 从扩展面板槽位触发的智能截图会把面板本身截进去。抓屏路径必须立刻摘窗，不能等退场动画。
+                runCatching { com.slideindex.app.overlay.volumepanel.VolumePanelOverlayWindow.hideForCapture() }
                 PanelSide.entries.forEach { side ->
                     GestureAnimationOverlayRegistry.controller(side).hide()
                     BackPanelOverlayRegistry.controller(side).hide()

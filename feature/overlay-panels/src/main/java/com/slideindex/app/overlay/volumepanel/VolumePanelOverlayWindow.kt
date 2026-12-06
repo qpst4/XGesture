@@ -134,6 +134,27 @@ object VolumePanelOverlayWindow {
         }, VOLUME_PANEL_DISMISS_MS)
     }
 
+    /**
+     * 抓屏前把窗口立刻从屏上摘掉（**不播退场动画**）。
+     *
+     * [dismiss] 故意把窗口留到 [VOLUME_PANEL_DISMISS_MS]（等 220ms 退场动画播完），
+     * 而 `SlideIndexAccessibilityService.performSmartScreenshot` 收起浮层后只等一帧 + 120ms
+     * 就按快门 —— 从扩展面板槽位触发的智能截图会把面板本身拍进去。
+     *
+     * 语义仍是「面板已关闭」：调用方**不要**在截图后恢复，面板本来就在关闭途中。
+     */
+    fun hideForCapture() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { hideForCapture() }
+            return
+        }
+        if (composeView == null) return
+        dismiss()
+        // dismiss() 里排了 VOLUME_PANEL_DISMISS_MS 后的 cleanup，这里作废它并立即摘窗。
+        ++dismissToken
+        cleanup()
+    }
+
     fun handleBack(): Boolean {
         if (!isShowing) return false
         dismiss()
