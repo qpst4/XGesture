@@ -112,7 +112,7 @@ internal object ClipboardLinkPickerOverlay {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val launchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("clipboard-link-picker")
     private var composeView: ComposeView? = null
     private var owner: OverlayComposeOwner? = null
     private var backHandler: OverlayViewBackHandler? = null
@@ -216,15 +216,17 @@ internal object ClipboardLinkPickerOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             panelVisible = null
             dialogOwner.destroy()
             return
         }
-        windowManager = wm
         composeView = view
         owner = dialogOwner
         backHandler = OverlayViewBackHandler(view) { dismiss() }.also { it.attach() }
@@ -262,15 +264,10 @@ internal object ClipboardLinkPickerOverlay {
     private fun removeWindow() {
         backHandler?.detach()
         backHandler = null
-        val wm = windowManager
-        val view = composeView
-        if (wm != null && view != null) {
-            runCatching { wm.removeView(view) }
-        }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(composeView, owner)
         owner = null
         composeView = null
-        windowManager = null
         panelVisible = null
     }
 

@@ -80,6 +80,7 @@ object SideBubbleOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val items = mutableStateListOf<SideBubbleEntry>()
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("side-bubble")
     private var composeView: ComposeView? = null
     private var rootLayoutParams: WindowManager.LayoutParams? = null
     private var owner: OverlayComposeOwner? = null
@@ -269,10 +270,13 @@ object SideBubbleOverlayWindow {
         horizontalEdgeState.value = settings.sideBubbleHorizontalEdge
         sideBubbleYFraction = settings.sideBubbleYFraction
         val params = MessageOverlayLayout.buildSideBubbleLayoutParams(hostContext, settings)
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             dialogOwner.destroy()
             return
         }
@@ -558,10 +562,9 @@ object SideBubbleOverlayWindow {
     }
 
     private fun cleanupWindow() {
-        val wm = windowManager
         val view = composeView
         val dialogOwner = owner
-        view?.let { v -> wm?.let { runCatching { it.removeView(v) } } }
+        attachment.detach()
         screenOffDismissReceiver.unregister()
         userPresentReceiver?.let { receiver ->
             runCatching { appContext?.applicationContext?.unregisterReceiver(receiver) }
