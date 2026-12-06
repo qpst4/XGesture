@@ -45,7 +45,8 @@ object RootTaskManagerServiceHost {
     private const val POST_SPAWN_LOOKUP_TRIES_FULL = 12
 
     private const val POST_SPAWN_LOOKUP_TRIES_QUICK = 6
-
+    /** spawn 之后给 ART 冷启动留的窗口：60 × 120ms ≈ 7.2s（不超过 SPAWN_TIMEOUT_MS）。 */
+    private const val POST_SPAWN_LOOKUP_TRIES_AFTER_SPAWN = 60
     private const val RETRY_DELAY_MS = 120L
 
 
@@ -267,7 +268,13 @@ object RootTaskManagerServiceHost {
 
         val spawned = maybeSpawnDaemon(context, minApi)
 
-        val postTries = if (quick) POST_SPAWN_LOOKUP_TRIES_QUICK else POST_SPAWN_LOOKUP_TRIES_FULL
+        // 刚 spawn 时 ART 冷启动要 2~4 秒，比普通重连慢得多；这里单独给更长窗口，
+        // 否则会在 daemon 即将 ready 前判定失败（曾经的实现还会顺手把它杀掉）。
+        val postTries = when {
+            spawned -> POST_SPAWN_LOOKUP_TRIES_AFTER_SPAWN
+            quick -> POST_SPAWN_LOOKUP_TRIES_QUICK
+            else -> POST_SPAWN_LOOKUP_TRIES_FULL
+        }
 
         repeat(postTries) {
 
@@ -286,11 +293,9 @@ object RootTaskManagerServiceHost {
         }
 
         if (spawned) {
-            // 拉起后仍连不上：daemon 可能起来了但立刻挂了（例如 nsenter 分支 exec 失败）。
-            // 清掉半死进程和端口文件，下一次重试才会重新 spawn，而不是被“看似活着”的端口挡住。
-            Log.w(TAG, "spawn did not become ready, cleaning stale daemon before next retry")
-            killStaleDaemons(context)
-            drop(context)
+            // 等满仍然连不上：只记日志，不杀进程——daemon 可能只是启动得更慢，
+            // 下一次重试还能连上；杀掉反而永远等不到 ready。
+            Log.w(TAG, "spawned daemon not ready yet, will retry on next attempt")
         }
 
         Log.w(
