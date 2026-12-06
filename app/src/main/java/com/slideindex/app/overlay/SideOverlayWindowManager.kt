@@ -38,6 +38,15 @@ internal class SideOverlayWindowManager(
     private var capturePassthroughSuspended = false
     private val trackedWmViews = mutableListOf<View>()
 
+    /** 按 view 各建一个挂载器；实际 addView 仍由 [OverlayWindowGuard] 带诊断地执行。 */
+    private val attachments =
+        java.util.IdentityHashMap<View, com.slideindex.app.overlay.WindowAttachment>()
+
+    private fun attachmentFor(view: View): com.slideindex.app.overlay.WindowAttachment =
+        attachments.getOrPut(view) {
+            com.slideindex.app.overlay.WindowAttachment("side-${side}-${view.javaClass.simpleName}")
+        }
+
     internal fun trackOverlayView(view: View) {
         if (view !in trackedWmViews) {
             trackedWmViews += view
@@ -56,6 +65,11 @@ internal class SideOverlayWindowManager(
             params,
             "side-${side}-${view.javaClass.simpleName}",
         )
+        // guard 已经把它挂上了：这里只登记状态，供后续 detach 使用。
+        attachmentFor(view).adopt(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+        )
         com.slideindex.app.perf.OverlayDrawProbe.attach(
             view,
             "edge-${view.javaClass.simpleName}@${System.identityHashCode(view) % 1000}",
@@ -65,7 +79,14 @@ internal class SideOverlayWindowManager(
 
     private fun removeOverlayView(view: View) {
         untrackOverlayView(view)
-        runCatching { windowManager.removeView(view) }
+        val attachment = attachments.remove(view)
+        if (attachment != null) {
+            if (!attachment.detach()) {
+                Log.w(TAG, "removeOverlayView: detach 失败，窗口可能还挂着")
+            }
+        } else {
+            runCatching { windowManager.removeView(view) }
+        }
     }
 
     internal fun purgeAllTrackedOverlayViews() {
@@ -75,7 +96,11 @@ internal class SideOverlayWindowManager(
             // 快速启动器/任务切换器的全屏窗）也登记在 trackedWmViews 里，被这里静默删掉的表现就是
             // "挂窗日志全正常、屏幕上一个像素都没有"——真机查了很久就是这个。
             if (view === presentationContainer) return@forEach
-            runCatching { windowManager.removeView(view) }
+            attachments.remove(view)?.let { attachment ->
+                if (!attachment.detach()) {
+                    Log.w(TAG, "purge: detach 失败，窗口可能还挂着")
+                }
+            } ?: runCatching { windowManager.removeView(view) }
             trackedWmViews.remove(view)
         }
     }

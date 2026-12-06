@@ -66,6 +66,24 @@ class WindowAttachment(val windowTitle: String) {
     }
 
     /**
+     * 登记一个**已经挂在系统里**的窗口（例如由带 title 补全 / BadToken 诊断的
+     * `OverlayWindowGuard` 挂上）。只记录状态，不重复 `addView`；之后 [detach]
+     * 仍然负责把它摘掉。
+     *
+     * @return true = 登记成功；false = 已经登记过同一窗口（重复登记会被记账）
+     */
+    fun adopt(sink: WindowSink, view: View): Boolean {
+        if (this.view != null) {
+            duplicateAttempts.incrementAndGet()
+            return false
+        }
+        this.sink = sink
+        this.view = view
+        live.merge(windowTitle, 1, Int::plus)
+        return true
+    }
+
+    /**
      * 拆卸窗口；幂等。
      *
      * @param immediate 走 `removeViewImmediate`（sink 支持时）；锁屏遮罩这类窗口必须用，

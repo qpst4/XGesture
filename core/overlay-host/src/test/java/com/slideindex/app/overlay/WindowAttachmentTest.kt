@@ -172,4 +172,21 @@ class WindowAttachmentTest {
         assertEquals(1, snapshot["window-a"])
         assertEquals(1, snapshot["window-b"])
     }
+
+    @Test
+    fun adoptRegistersExistingWindowAndDetachStillRemovesIt() {
+        val attachment = WindowAttachment("adopted-window")
+        val view = View(context)
+        val sink = FakeSink()
+
+        assertTrue(attachment.adopt(sink, view))
+        assertTrue(attachment.isAttached)
+        assertSame(view, attachment.attachedView)
+        assertEquals(1, WindowAttachment.liveCount("adopted-window"))
+        assertFalse("重复登记应被拒绝", attachment.adopt(sink, view))
+
+        assertTrue(attachment.detach())
+        assertEquals(listOf(view), sink.removed)
+        assertEquals(0, WindowAttachment.liveCount("adopted-window"))
+    }
 }
