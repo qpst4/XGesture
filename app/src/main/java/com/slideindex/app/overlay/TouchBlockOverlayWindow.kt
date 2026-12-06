@@ -50,6 +50,7 @@ object TouchBlockOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("touch-block")
     private var windowParams: WindowManager.LayoutParams? = null
     private var overlayView: TouchBlockView? = null
     private var screenOffReceiver: ScreenOffDismissReceiver? = null
@@ -102,7 +103,14 @@ object TouchBlockOverlayWindow {
         }
 
         return try {
-            wm.addView(view, params)
+            if (!attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                    view,
+                    params,
+                )
+            ) {
+                error("attach rejected")
+            }
             windowManager = wm
             windowParams = params
             overlayView = view
@@ -166,11 +174,9 @@ object TouchBlockOverlayWindow {
             runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
         }
         try {
-            windowManager?.removeViewImmediate(view)
+            attachment.detach(immediate = true)
         } catch (_: Exception) {
-            try {
-                windowManager?.removeView(view)
-            } catch (_: Exception) {}
+            attachment.detach()
         }
         windowManager = null
         windowParams = null

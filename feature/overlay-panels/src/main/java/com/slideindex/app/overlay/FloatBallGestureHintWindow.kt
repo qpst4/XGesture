@@ -57,6 +57,7 @@ class FloatBallGestureHintWindow {
     }
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-ball-gesture-hint")
     private var hintView: ComposeView? = null
     private var hintParams: WindowManager.LayoutParams? = null
     private var owner: OverlayComposeOwner? = null
@@ -104,7 +105,14 @@ class FloatBallGestureHintWindow {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        wm.addView(composeView, params)
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                composeView,
+                params,
+            )
+        ) {
+            return
+        }
         windowManager = wm
         hintView = composeView
         hintParams = params
@@ -193,16 +201,19 @@ class FloatBallGestureHintWindow {
         val params = hintParams ?: return
         val wm = windowManager ?: return
         if (!view.isAttachedToWindow) return
+        attachment.detach()
         runCatching {
-            wm.removeView(view)
-            wm.addView(view, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
         }
     }
 
     fun detach() {
         hide()
-        val wm = windowManager
-        hintView?.let { view -> wm?.let { runCatching { it.removeView(view) } } }
+        attachment.detach()
         val dialogOwner = owner
         OverlayCompose.teardownOverlayCompose(hintView, dialogOwner)
         windowManager = null
