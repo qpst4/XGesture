@@ -59,6 +59,29 @@ class NotificationBootReceiver : BroadcastReceiver() {
                         Log.w(TAG, "Accessibility rebind exceeded ${'$'}REBIND_BUDGET_MS ms, deferred")
                     }
                 }
+                // 系统条目被外部删除时，上面的恢复会直接返回 ExternalDisabled 而不写回。
+                // 这里补一条通知：开机/覆盖安装后功能没了，用户至少知道去哪里重开。
+                val snapshot = deps.settingsRepository.readSnapshot()
+                if (snapshot.serviceEnabled &&
+                    !com.slideindex.app.util.PermissionHelper.isAccessibilityServiceEnabled(appContext)
+                ) {
+                    val decision = com.slideindex.app.service.AccessibilityRecoveryPolicy.decide(
+                        com.slideindex.app.service.AccessibilityObservation(
+                            nowMs = android.os.SystemClock.elapsedRealtime(),
+                            appEnabled = true,
+                            entryPresent = false,
+                            connected = false,
+                            stateFresh = false,
+                            hasWritePermission =
+                                com.slideindex.app.util.SecureSettingsHelper.hasWriteSecureSettings(appContext),
+                            pendingSelfRemoval =
+                                com.slideindex.app.service.AccessibilityRebindLedger.isPending(appContext),
+                        ),
+                    )
+                    if (decision.action == com.slideindex.app.service.RecoveryAction.NotifyDisabled) {
+                        com.slideindex.app.service.AccessibilityRecoverNotifier.notifyDisabled(appContext)
+                    }
+                }
                 Log.i(TAG, "Gesture boot recovery completed after $action")
             } catch (error: Exception) {
                 Log.w(TAG, "Gesture boot recovery failed after $action", error)

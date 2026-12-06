@@ -146,4 +146,12 @@ enum class AccessibilityRecoverOutcome {
     NotNeeded,
     Connected,
     Failed,
+
+    /**
+     * 系统无障碍条目被用户 / ROM / 安全中心删除了。
+     *
+     * 与 [Failed] 的区别：这种情况**不允许写回**（写回等于和系统或用户对打），
+     * 唯一正确的动作是通知用户自己处理（见 [notifyDisabled]）。
+     */
+    ExternalDisabled,
 }

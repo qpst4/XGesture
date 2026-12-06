@@ -110,6 +110,21 @@ object OverlayServiceLifecycle {
         if (!settings.serviceEnabled) return AccessibilityRecoverOutcome.NotNeeded
         val appContext = context.applicationContext
 
+        // 0. 条目被用户 / ROM / 安全中心删掉了：必须**先于**下面的 keep-alive 写回分支退出。
+        //    `ensureAccessibilityEnabled` 会把条目加回系统列表 —— 对“外部删除”来说那是和
+        //    用户/系统对打，也是“开了两秒又被关”的来源之一。只允许补回我们自己删掉的。
+        if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) {
+            if (SecureSettingsHelper.restorePendingRebindIfNeeded(appContext)) {
+                awaitAccessibilityConnected()
+                return if (OverlayStatePort.isServiceConnected()) {
+                    AccessibilityRecoverOutcome.Connected
+                } else {
+                    AccessibilityRecoverOutcome.Failed
+                }
+            }
+            return AccessibilityRecoverOutcome.ExternalDisabled
+        }
+
         // 1. 覆盖安装 / 被系统杀过之后，AMS 通常会**自己**把无障碍服务绑回来（几秒级）——
         //    先给系统这个时间，期间不动系统设置。
         //    （教训：之前这里"乐观地"立刻改写无障碍设置，等于强制解绑再重绑，

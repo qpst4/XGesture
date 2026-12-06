@@ -89,12 +89,17 @@ class OverlayService : LifecycleService() {
                     this@OverlayService,
                     settings,
                 )
-                if (outcome == AccessibilityRecoverOutcome.Failed) {
-                    // 设置里显示已开启、实际却连不上（覆盖安装或被系统杀掉后系统拒绝重绑）：
-                    // 静默重绑做不到时，得明确告诉用户点哪里恢复，不能只写日志。
-                    AccessibilityRecoverNotifier.notifyOffline(this@OverlayService)
-                } else {
-                    AccessibilityRecoverNotifier.clearOffline(this@OverlayService)
+                when (outcome) {
+                    AccessibilityRecoverOutcome.Failed ->
+                        // 设置里显示已开启、实际却连不上（覆盖安装或被系统杀掉后系统拒绝重绑）：
+                        // 静默重绑做不到时，得明确告诉用户点哪里恢复，不能只写日志。
+                        AccessibilityRecoverNotifier.notifyOffline(this@OverlayService)
+
+                    AccessibilityRecoverOutcome.ExternalDisabled ->
+                        // 条目被外部删除：只通知、不写回。
+                        AccessibilityRecoverNotifier.notifyDisabled(this@OverlayService)
+
+                    else -> AccessibilityRecoverNotifier.clearOffline(this@OverlayService)
                 }
             }
         }

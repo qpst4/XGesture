@@ -115,7 +115,22 @@ object OverlayGuard {
         }
 
         Log.e(TAG, "overlay recovery failed (nudged=$nudged)")
-        AccessibilityRecoverNotifier.notifyOffline(appContext)
+        // 条目可能在这轮中途被删掉：走状态机分流，别让 notifyOffline 的“未启用”守卫吞掉通知。
+        val decision = AccessibilityRecoveryPolicy.decide(
+            AccessibilityObservation(
+                nowMs = SystemClock.elapsedRealtime(),
+                appEnabled = true,
+                entryPresent = PermissionHelper.isAccessibilityServiceEnabled(appContext),
+                connected = OverlayStatePort.isServiceConnected(),
+                stateFresh = false,
+                hasWritePermission = SecureSettingsHelper.hasWriteSecureSettings(appContext),
+                pendingSelfRemoval = AccessibilityRebindLedger.isPending(appContext),
+            ),
+        )
+        when (decision.action) {
+            RecoveryAction.NotifyDisabled -> AccessibilityRecoverNotifier.notifyDisabled(appContext)
+            else -> AccessibilityRecoverNotifier.notifyOffline(appContext)
+        }
         return GuardResult.Failed
     }
 
