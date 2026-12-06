@@ -102,6 +102,7 @@ class AppMessageReturnChip @Inject constructor(
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("app-message-return-chip")
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
     private var chipLayoutParams: WindowManager.LayoutParams? = null
@@ -278,10 +279,13 @@ class AppMessageReturnChip @Inject constructor(
         }
         val params = buildLayoutParams(host)
         chipLayoutParams = params
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.w(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.w(TAG, "attach failed")
             chipLayoutParams = null
             OverlayCompose.disposeComposeView(view)
             owner.destroy()
@@ -558,8 +562,7 @@ class AppMessageReturnChip @Inject constructor(
         isDragging = false
         chipOnRightEdge.value = false
         if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-                .onFailure { Log.w(TAG, "removeView failed", it) }
+            attachment.detach()
         }
         if (view != null) {
             OverlayCompose.teardownOverlayCompose(view, owner)

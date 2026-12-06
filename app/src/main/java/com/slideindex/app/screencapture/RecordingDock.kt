@@ -49,6 +49,7 @@ internal class RecordingDock(
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("recording-dock")
     private var windowManager: WindowManager? = null
     private var dockView: DockView? = null
     private var params: WindowManager.LayoutParams? = null
@@ -101,14 +102,18 @@ internal class RecordingDock(
         }
         OverlayWindowTypes.ensureNoBrightnessOverride(lp)
 
-        val added = runCatching { wm.addView(view, lp) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            lp,
+        )
         if (!added) {
-            Log.w(TAG, "show: addView failed (no overlay permission?)")
+            Log.w(TAG, "show: attach failed (no overlay permission?)")
             return
         }
-        windowManager = wm
         dockView = view
         params = lp
+        windowManager = wm
         applyBlurForCurrentSetting()
         startBlurWatch()
     }
@@ -121,7 +126,7 @@ internal class RecordingDock(
         val view = dockView ?: return
         blurScope?.cancel()
         blurScope = null
-        windowManager?.let { wm -> runCatching { wm.removeView(view) } }
+        attachment.detach()
         dockView = null
         params = null
         windowManager = null

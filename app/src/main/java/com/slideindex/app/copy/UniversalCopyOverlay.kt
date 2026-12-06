@@ -84,6 +84,7 @@ object UniversalCopyOverlay {
     private var currentOverlay: WeakReference<View>? = null
     private var currentLayoutParams: WindowManager.LayoutParams? = null
     private var currentWindowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("universal-copy")
 
     /**
      * 本次长按拖拽的源会话。起拖时把浮层"藏起来但保留状态"，
@@ -242,8 +243,7 @@ object UniversalCopyOverlay {
 
     private fun removeOverlayImmediate(overlay: View) {
         runCatching {
-            val wm = overlay.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            wm.removeViewImmediate(overlay)
+            attachment.detach(immediate = true)
             currentOverlay = null
             currentLayoutParams = null
             currentWindowManager = null
@@ -317,7 +317,11 @@ object UniversalCopyOverlay {
         dock.alpha = 0f
         dock.translationY = dp(32).toFloat()
 
-        wm.addView(root, params)
+        attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            root,
+            params,
+        )
         currentOverlay = WeakReference(root)
         currentLayoutParams = params
         currentWindowManager = wm
