@@ -139,31 +139,11 @@ object FloatingPointerOverlayWindow {
     }
 
     private fun detachChromeWindows() {
-        val wm = windowManager ?: return
-        displayView?.let { view ->
-            if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
-            }
-        }
-        touchHost?.let { view ->
-            if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
-            }
-        }
+        windowLifecycle.detachChromeWindows()
     }
 
     private fun reattachChromeWindows() {
-        val wm = windowManager ?: return
-        val display = displayView
-        val touch = touchHost
-        val displayParams = displayLayoutParams
-        val touchParams = touchLayoutParams
-        if (display != null && displayParams != null && !display.isAttachedToWindow) {
-            runCatching { wm.addView(display, displayParams) }
-        }
-        if (touch != null && touchParams != null && !touch.isAttachedToWindow) {
-            runCatching { wm.addView(touch, touchParams) }
-        }
+        windowLifecycle.reattachChromeWindows()
     }
 
     fun show(

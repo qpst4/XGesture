@@ -117,6 +117,8 @@ class DragDropFlowController(
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
     private var composeView: ComposeView? = null
+    private val anchorAttachment = com.slideindex.app.overlay.WindowAttachment("drag-drop-anchor")
+    private val previewAttachment = com.slideindex.app.overlay.WindowAttachment("drag-drop-preview")
     private var composeOwner: OverlayComposeOwner? = null
     private var anchorParams: WindowManager.LayoutParams? = null
     private var fullParams: WindowManager.LayoutParams? = null
@@ -482,14 +484,14 @@ class DragDropFlowController(
             gravity = Gravity.BOTTOM or Gravity.END
         }
 
-        val added = runCatching { windowManager.addView(view, anchor) }
-            .onFailure {
-                Log.e(TAG, "addView failed", it)
-                EdgeDiag.log(DIAG_TAG, "anchor addView failed: ${it.message}")
-            }
-            .isSuccess
-
+        val added = anchorAttachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            anchor,
+        )
         if (!added) {
+            Log.e(TAG, "anchor attach failed")
+            EdgeDiag.log(DIAG_TAG, "anchor attach failed")
             OverlayCompose.clearViewTreeOwners(view)
             owner.destroy()
             return false
@@ -959,7 +961,11 @@ class DragDropFlowController(
                 }
             }
         }
-        val added = runCatching { windowManager.addView(view, params) }.isSuccess
+        val added = previewAttachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            params,
+        )
         if (!added) {
             OverlayCompose.clearViewTreeOwners(view)
             owner.destroy()
@@ -975,7 +981,7 @@ class DragDropFlowController(
         previewComposeView = null
         previewComposeOwner = null
         if (view != null) {
-            runCatching { windowManager.removeView(view) }
+            previewAttachment.detach()
             OverlayCompose.teardownOverlayCompose(view, owner)
         }
     }
@@ -1957,7 +1963,7 @@ class DragDropFlowController(
         isExpanded = false
 
         if (view != null) {
-            runCatching { windowManager.removeView(view) }
+            anchorAttachment.detach()
             OverlayCompose.teardownOverlayCompose(view, owner)
         }
     }
