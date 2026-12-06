@@ -133,6 +133,33 @@ object FloatBallOverlay : PickGuardSession {
     internal val dragSession = FloatBallDragSession()
 
     internal var windowManager: WindowManager? = null
+
+    /** 球的三扇窗（显示/触摸/线条）各一个挂载器；按 view 登记。 */
+    private val windowAttachments =
+        java.util.IdentityHashMap<View, com.slideindex.app.overlay.WindowAttachment>()
+
+    private fun attachmentFor(view: View): com.slideindex.app.overlay.WindowAttachment =
+        windowAttachments.getOrPut(view) {
+            com.slideindex.app.overlay.WindowAttachment("float-ball-${view.javaClass.simpleName}")
+        }
+
+    private fun attachWindow(
+        view: View,
+        params: WindowManager.LayoutParams,
+        manager: WindowManager? = windowManager,
+    ): Boolean {
+        val wm = manager ?: return false
+        return attachmentFor(view).attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+    }
+
+    private fun detachWindow(view: View, immediate: Boolean = false): Boolean {
+        val attachment = windowAttachments.remove(view) ?: return false
+        return attachment.detach(immediate)
+    }
     internal var displayView: FloatBallDisplayHost? = null
 
     /**
@@ -952,20 +979,20 @@ object FloatBallOverlay : PickGuardSession {
 
     internal fun detachChromeWindowsForCapture() {
         if (chromeDetachedForCapture) return
-        val wm = windowManager ?: return
+        if (windowManager == null) return
         displayView?.let { view ->
             if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
+                detachWindow(view, immediate = true)
             }
         }
         touchHost?.let { view ->
             if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
+                detachWindow(view, immediate = true)
             }
         }
         lineTouchHost?.let { view ->
             if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
+                detachWindow(view, immediate = true)
             }
         }
         chromeDetachedForCapture = true
@@ -981,15 +1008,15 @@ object FloatBallOverlay : PickGuardSession {
         val touchLp = touchLayoutParams
         val lineTouchLp = lineTouchLayoutParams
         if (display != null && displayLp != null && !display.isAttachedToWindow) {
-            runCatching { wm.addView(display, displayLp) }
+            attachWindow(display, displayLp, wm)
             com.slideindex.app.perf.OverlayDrawProbe.attach(display, "ball-display")
         }
         if (touch != null && touchLp != null && !touch.isAttachedToWindow) {
-            runCatching { wm.addView(touch, touchLp) }
+            attachWindow(touch, touchLp, wm)
             com.slideindex.app.perf.OverlayDrawProbe.attach(touch, "ball-touch")
         }
         if (lineTouch != null && lineTouchLp != null && !lineTouch.isAttachedToWindow) {
-            runCatching { wm.addView(lineTouch, lineTouchLp) }
+            attachWindow(lineTouch, lineTouchLp, wm)
             com.slideindex.app.perf.OverlayDrawProbe.attach(lineTouch, "ball-line-touch")
         }
         chromeDetachedForCapture = false
@@ -1291,13 +1318,12 @@ object FloatBallOverlay : PickGuardSession {
         val touchLp = buildTouchLayoutParams(hostContext, "XG:ball-touch", touchModal = true)
         val lineTouchLp = buildTouchLayoutParams(hostContext, "XG:ball-line")
 
-        val displayAdded = runCatching { wm.addView(displayHost, displayLp) }
-            .onFailure { Log.e(TAG, "failed to add display overlay", it) }
-            .isSuccess
+        val displayAdded = attachWindow(displayHost, displayLp, wm)
         if (displayAdded) {
             com.slideindex.app.perf.OverlayDrawProbe.attach(displayHost, "ball-display")
         }
         if (!displayAdded) {
+            Log.e(TAG, "failed to add display overlay")
             displayDialogOwner.destroy()
             return
         }
@@ -1308,14 +1334,13 @@ object FloatBallOverlay : PickGuardSession {
 
         // 【单窗】球图标直接挂进触摸窗：窗口既画球又是命中区，不再有第二个"球窗"要同步位置。
 
-        val touchAdded = runCatching { wm.addView(touchLayout, touchLp) }
-            .onFailure { Log.e(TAG, "failed to add ball touch overlay", it) }
-            .isSuccess
+        val touchAdded = attachWindow(touchLayout, touchLp, wm)
         if (touchAdded) {
             com.slideindex.app.perf.OverlayDrawProbe.attach(touchLayout, "ball-touch")
         }
         if (!touchAdded) {
-            runCatching { wm.removeView(displayHost) }
+            Log.e(TAG, "failed to add ball touch overlay")
+            detachWindow(displayHost)
             displayDialogOwner.destroy()
             return
         }
@@ -1332,15 +1357,14 @@ object FloatBallOverlay : PickGuardSession {
         }
         stripLineView = stripLine
 
-        val lineTouchAdded = runCatching { wm.addView(lineTouchLayout, lineTouchLp) }
-            .onFailure { Log.e(TAG, "failed to add line touch overlay", it) }
-            .isSuccess
+        val lineTouchAdded = attachWindow(lineTouchLayout, lineTouchLp, wm)
         if (lineTouchAdded) {
             com.slideindex.app.perf.OverlayDrawProbe.attach(lineTouchLayout, "ball-line-touch")
         }
         if (!lineTouchAdded) {
-            runCatching { wm.removeView(touchLayout) }
-            runCatching { wm.removeView(displayHost) }
+            Log.e(TAG, "failed to add line touch overlay")
+            detachWindow(touchLayout)
+            detachWindow(displayHost)
             displayDialogOwner.destroy()
             return
         }
@@ -2315,20 +2339,22 @@ object FloatBallOverlay : PickGuardSession {
         val wm = windowManager ?: return
         if (!view.isAttachedToWindow) {
             if (!forceReAdd) return
-            runCatching {
-                wm.addView(view, params)
+            detachWindow(view)
+            if (attachWindow(view, params, wm)) {
                 view.requestLayout()
                 view.invalidate()
-            }.onFailure { Log.w(TAG, "bringOverlayToFront re-add failed", it) }
+            } else {
+                Log.w(TAG, "bringOverlayToFront re-add failed")
+            }
             com.slideindex.app.perf.OverlayDrawProbe.attach(view, "ball-front")
             return
         }
         if (forceReAdd) {
             val startedAt = android.os.SystemClock.elapsedRealtime()
             runCatching {
-                wm.removeView(view)
+                detachWindow(view)
                 EdgeDiag.log("zorder", "窗口 remove+add: ${params.title} 开始")
-                wm.addView(view, params)
+                attachWindow(view, params, wm)
                 view.requestLayout()
                 view.invalidate()
             }.onFailure { Log.w(TAG, "bringOverlayToFront forceReAdd failed", it) }
