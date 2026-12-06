@@ -65,6 +65,7 @@ object YimoLinkConfigAdapter {
                 else -> LinkMatchType.CONTAINS
             },
             template = obj.text("template")?.takeIf { it.isNotBlank() },
+            extractPattern = obj.text("extract_pattern")?.takeIf { it.isNotBlank() },
             isEnabled = obj.bool("is_enabled") ?: true,
             resolveShortLink = obj.bool("resolve_short_link") ?: false,
             resolveStrategy = when (obj.text("resolve_strategy").orEmpty().uppercase()) {
@@ -75,6 +76,8 @@ object YimoLinkConfigAdapter {
             excludeFromRecents = obj.bool("exclude_from_recents") ?: false,
             component = component,
             action = if (isShell) LinkRuleAction.RUN_SHELL else LinkRuleAction.OPEN_URL,
+            isPreheatEnabled = obj.bool("is_preheat_enabled") ?: false,
+            preheatDelayMillis = obj.long("preheat_delay_millis") ?: 0L,
         )
     }
 
@@ -83,4 +86,7 @@ object YimoLinkConfigAdapter {
 
     private fun JsonObject.bool(key: String): Boolean? =
         this[key]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()
+
+    private fun JsonObject.long(key: String): Long? =
+        this[key]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
 }

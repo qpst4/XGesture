@@ -1593,12 +1593,10 @@ internal fun LinkRuleLiveTestBottomSheet(
                         val finalResult = traceResult?.finalResult
                         if (finalResult is LinkDispatchResult.Routed) {
                             scope.launch {
-                                LinkLauncher.launch(
+                                LinkLauncher.openRouted(
                                     context = context,
-                                    url = finalResult.url,
-                                    targetPackage = finalResult.rule.targetPackage,
-                                    excludeFromRecents = finalResult.rule.excludeFromRecents,
-                                    component = finalResult.rule.component,
+                                    rawUrl = testUrl,
+                                    result = finalResult,
                                 )
                             }
                         } else {

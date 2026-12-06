@@ -114,6 +114,35 @@ class LinkDispatcherTemplateTest {
     }
 
     @Test
+    fun yimoImportKeepsExtractPatternAndExpandsFullPath() {
+        val backup = YimoLinkConfigAdapter.parse(
+            """
+            {
+              "rules": [
+                {
+                  "action": "SHELL",
+                  "extract_pattern": "[^/]*(/(data|sdcard|storage|system)/.*)",
+                  "match_type": "REGEX",
+                  "pattern": "[^/]*/(data|sdcard|storage|system)/.*",
+                  "preheat_delay_millis": 190,
+                  "is_preheat_enabled": true,
+                  "template": "am start -n \"bin.mt.plus/.MainLightIcon\" -d \"file://{1}\""
+                }
+              ]
+            }
+            """.trimIndent(),
+        )
+        val rule = backup!!.rules.single()
+        assertEquals("[^/]*(/(data|sdcard|storage|system)/.*)", rule.extractPattern)
+        assertTrue(rule.isPreheatEnabled)
+        assertEquals(190L, rule.preheatDelayMillis)
+        assertEquals(
+            "am start -n \"bin.mt.plus/.MainLightIcon\" -d \"file:///storage/emulated/0/Download\"",
+            LinkDispatcher.applyTemplate("/storage/emulated/0/Download", rule),
+        )
+    }
+
+    @Test
     fun legacyShellCommandMigratesIntoTemplate() {
         val migrated = LinkDispatchRule(
             pattern = "example.com",

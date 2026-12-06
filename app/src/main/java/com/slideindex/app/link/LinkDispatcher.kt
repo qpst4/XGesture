@@ -86,9 +86,17 @@ object LinkDispatcher {
             regex?.find(url)
         } else null
 
-        // 2. 确定有效捕获组：优先独立正则提取；若无独立提取则自动回退主正则捕获组（完全对齐 LinkGo 规范）
+        // 2. 确定有效捕获组：优先调用方传入的提取组；其次规则自带的 extractPattern；
+        // 最后才回退主正则捕获组（完全对齐 LinkGo 规范）。
         val fallbackGroups = rulePatternMatch?.groupValues?.drop(1).orEmpty()
-        val effectiveGroups = if (extractGroups.isNotEmpty()) extractGroups else fallbackGroups
+        val ruleExtractGroups = if (extractGroups.isEmpty()) {
+            rule.extractPattern?.let { pattern ->
+                compile(pattern)?.find(url)?.groupValues?.drop(1)
+            }.orEmpty()
+        } else {
+            extractGroups
+        }
+        val effectiveGroups = ruleExtractGroups.ifEmpty { fallbackGroups }
         val variables = buildLinkVariables(url, effectiveGroups)
 
         return TEMPLATE_PLACEHOLDER.replace(template) { match ->
