@@ -64,30 +64,65 @@ def _is_assignment(text: str, index: int) -> bool:
     return i < len(text) and text[i] in "=:"
 
 
+def _is_comment_position(text: str, index: int) -> bool:
+    """判断某个位置是否落在注释里（KDoc 的 `见 [Foo.bar]` 不算读点）。
+
+    不用全局抹注释：源码字符串里可能出现 `/*`（本仓 `PickResultDrag.kt` 里就有一处
+    开闭数量不配对），一次朴素扫描会把整个文件后半段吞掉，反而制造误报。
+    这里只按行判断前缀，够用且不会越界。
+    """
+    line_start = text.rfind("\n", 0, index) + 1
+    prefix = text[line_start:index]
+    stripped = prefix.strip()
+    # `*`：多行 KDoc 的续行；`//`：行注释；`/**` / `/*`：单行 KDoc 或块注释开头。
+    if stripped.startswith(("*", "//", "/**", "/*")):
+        return True
+    # 行尾注释：`foo() // 这里提到 [PanelRuntimeHooks.bar]`。
+    # 引号内的 `//`（URL）不算注释，否则同一行后半段的真实调用会被吞掉。
+    comment_at = prefix.find("//")
+    if comment_at >= 0 and prefix[:comment_at].count('"') % 2 == 0:
+        return True
+    return False
+
+
 def _write_only_slots(hook_files: list[Path], files: list[Path]) -> dict[Path, list[str]]:
     """单遍扫描：一次正则找出所有槽位引用，判断哪些只有赋值、没有读取。
 
-    逐槽位去扫全仓是 O(槽位 × 文件)，155 个槽位会把脚本拖到分钟级；
+    逐槽位去扫全仓是 O(槽位 × 文件)，一百多个槽位会把脚本拖到分钟级；
     这里合并成一个交替正则，只读一遍文件。
+
+    ⚠️ 声明文件内的读点必须算数：`ShellRuntimeHooks.stringOf()` 就在自己文件里
+    `stringResolver?.invoke(...)`。早期版本把整个声明文件跳过，把它误报成写-only
+    —— 按那份报告删就会删掉活代码。
     """
-    slots_by_hook = {path: _slots(path) for path in hook_files}
+    texts = {path: _read_text(path) for path in files}
+    slots_by_hook = {path: SLOT_RE.findall(texts[path]) for path in hook_files}
     all_names: set[str] = set()
     for names in slots_by_hook.values():
         all_names.update(names)
     if not all_names:
         return {path: [] for path in hook_files}
 
+    # 每个槽位“声明处”的字符区间：只有那里可以跳过，其它位置的同名出现都算使用。
+    decl_spans: dict[Path, dict[str, list[tuple[int, int]]]] = {}
+    for path in hook_files:
+        spans: dict[str, list[tuple[int, int]]] = {}
+        for match in SLOT_RE.finditer(texts[path]):
+            spans.setdefault(match.group(1), []).append(match.span())
+        decl_spans[path] = spans
+
     pattern = re.compile(r"\b(" + "|".join(map(re.escape, sorted(all_names))) + r")\b")
     read_somewhere: set[str] = set()
-    for path in files:
-        text = _read_text(path)
+    for path, text in texts.items():
         if not pattern.search(text):
             continue
-        own = slots_by_hook.get(path, ())
+        spans_here = decl_spans.get(path, {})
         for match in pattern.finditer(text):
             name = match.group(1)
-            if name in own:
-                continue  # 声明与注释在自己的文件里，不算调用
+            if any(start <= match.start() < end for start, end in spans_here.get(name, ())):
+                continue  # 声明本身
+            if _is_comment_position(text, match.start()):
+                continue  # 文档引用，不是调用
             if not _is_assignment(text, match.end()):
                 read_somewhere.add(name)
 
@@ -118,7 +153,10 @@ def write_baseline(counts: dict[str, int]) -> None:
     ]
     for name in sorted(counts):
         lines.append(f"{name}={counts[name]}")
-    BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # 显式 newline="\n"：Windows 上默认 write_text 会把 LF 写成 CRLF，
+    # 仓库要求 LF，否则每次生成基线都会多出一条行尾假 diff。
+    with BASELINE.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines) + "\n")
     print(f"[check-runtime-hooks] 基线已写入 {BASELINE.relative_to(ROOT)}")
 
 
