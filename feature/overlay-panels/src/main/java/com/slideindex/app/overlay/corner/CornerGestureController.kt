@@ -56,6 +56,32 @@ class CornerGestureController(
     private var overlayView: CornerGestureOverlayView? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var overlayAttached = false
+    /** 按 view 登记挂载器：guard 负责挂，挂载器负责记住并拆卸。 */
+    private val attachments =
+        java.util.IdentityHashMap<View, com.slideindex.app.overlay.WindowAttachment>()
+
+    private fun attachmentFor(view: View): com.slideindex.app.overlay.WindowAttachment =
+        attachments.getOrPut(view) {
+            com.slideindex.app.overlay.WindowAttachment("corner-${view.javaClass.simpleName}")
+        }
+
+    private fun adoptAttached(view: View) {
+        attachmentFor(view).adopt(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+        )
+    }
+
+    private fun detachView(view: View) {
+        val attachment = attachments.remove(view)
+        if (attachment != null) {
+            if (!attachment.detach()) {
+                Log.w(TAG, "detach failed: ${view.javaClass.simpleName}")
+            }
+        } else {
+            runCatching { windowManager.removeView(view) }
+        }
+    }
     private var capturesAttached = false
     private var expandedCaptureAnchor: CornerAnchor? = null
     private var expandedCaptureStrip: CornerZoneStrip? = null
@@ -317,7 +343,10 @@ class CornerGestureController(
             runCatching {
                 OverlayWindowGuard.addView(windowManager, root, params, "corner-zone-preview")
             }
-                .onSuccess { previewAttached = true }
+                .onSuccess {
+                    previewAttached = true
+                    adoptAttached(root)
+                }
                 .onFailure { Log.e(TAG, "Failed to attach corner zone preview", it) }
         } else {
             previewView?.update(zoneLayout, corner, density)
@@ -327,7 +356,7 @@ class CornerGestureController(
     private fun detachPreview() {
         zonePreviewActive = false
         if (!previewAttached) return
-        previewRoot?.let { runCatching { windowManager.removeView(it) } }
+        previewRoot?.let { detachView(it) }
         previewAttached = false
     }
 
@@ -434,7 +463,7 @@ class CornerGestureController(
     private fun syncCaptureSlot(slot: CaptureSlot, enabled: Boolean) {
         if (!enabled) {
             if (slot.host.parent != null) {
-                runCatching { windowManager.removeView(slot.host) }
+                detachView(slot.host)
             }
             return
         }
@@ -444,14 +473,14 @@ class CornerGestureController(
                 applyFullScreenCapture(params)
             } else {
                 if (slot.host.parent != null) {
-                    runCatching { windowManager.removeView(slot.host) }
+                    detachView(slot.host)
                 }
                 return
             }
         } else {
             val rect = zoneLayout.stripRect(slot.anchor, slot.strip) ?: run {
                 if (slot.host.parent != null) {
-                    runCatching { windowManager.removeView(slot.host) }
+                    detachView(slot.host)
                 }
                 return
             }
@@ -462,6 +491,7 @@ class CornerGestureController(
             runCatching {
                 OverlayWindowGuard.addView(windowManager, slot.host, params, "corner-capture")
             }
+                .onSuccess { adoptAttached(slot.host) }
                 .onFailure { Log.e(TAG, "Failed to attach corner capture", it) }
         } else {
             OverlayWindowTypes.ensureNoBrightnessOverride(params)
@@ -469,7 +499,7 @@ class CornerGestureController(
                 .onFailure {
                     // 尺寸没改成功就绝不能留着一个可能还是整屏的窗口：先摘掉，下一次 sync 会重新挂小条。
                     Log.e(TAG, "Failed to update corner capture, drop window", it)
-                    runCatching { windowManager.removeView(slot.host) }
+                    detachView(slot.host)
                 }
         }
     }
@@ -507,7 +537,7 @@ class CornerGestureController(
             runCatching { windowManager.updateViewLayout(slot.host, slot.params) }
                 .onFailure {
                     Log.e(TAG, "collapseCaptureLayout: update failed, drop window", it)
-                    runCatching { windowManager.removeView(slot.host) }
+                    detachView(slot.host)
                 }
         }
     }
@@ -690,7 +720,7 @@ class CornerGestureController(
 
     private fun detachCaptures() {
         captureSlots.forEach { slot ->
-            runCatching { windowManager.removeView(slot.host) }
+            detachView(slot.host)
         }
         capturesAttached = false
     }
@@ -751,6 +781,7 @@ class CornerGestureController(
         }
             .onSuccess {
                 overlayAttached = true
+                adoptAttached(root)
                 view.applySettings(settings, density)
             }
             .onFailure { Log.e(TAG, "Failed to attach corner overlay", it) }
@@ -766,7 +797,7 @@ class CornerGestureController(
         syncOverlayBackgroundBlur(active = false)
         // 先清标志再摘窗：摘窗会触发 OnAttachStateChange 回调，避免那里重复走一遍收尾。
         overlayAttached = false
-        overlayRoot?.let { runCatching { windowManager.removeView(it) } }
+        overlayRoot?.let { detachView(it) }
         cancelCaptureGuard()
         collapseCaptureLayout()
     }
