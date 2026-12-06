@@ -169,7 +169,9 @@ class SettingsModuleRegistryTest {
         // 786 = 782 + 4：锁屏动画样式/时长 2 个键（GENERAL）、角轮盘「跟随全局材质」1 个（CORNER_WHEEL）、
         //        小组件面板「跟随全局材质」1 个（WIDGET_PANEL）。
         // 787 = 786 + 1：小组件面板「暗色遮罩」`widget_panel_dim_percent`（WIDGET_PANEL）。
-        const val EXPECTED_TOTAL_KEYS = 787
+        // 788 = 787 + 1：自动填充黑名单 `auto_fill_excluded_packages`（无匹配前缀，落 GENERAL，
+        //        角轮与圆环共用，暂不并入 QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 788
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -192,7 +194,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 22,
-            SettingsModule.GENERAL to 58,
+            SettingsModule.GENERAL to 59,
         )
     }
 }
