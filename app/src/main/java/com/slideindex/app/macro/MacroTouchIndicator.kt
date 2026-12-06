@@ -29,6 +29,7 @@ class MacroTouchIndicator(private val hostContext: Context) {
     private var windowManager: WindowManager? = null
     private var rootView: TouchDotView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("macro-touch-indicator")
     private var hideRunnable: Runnable? = null
 
     val isShowing: Boolean get() = rootView != null
@@ -122,7 +123,7 @@ class MacroTouchIndicator(private val hostContext: Context) {
         val view = rootView ?: return
         rootView = null
         layoutParams = null
-        runCatching { windowManager?.removeView(view) }
+        attachment.detach()
         windowManager = null
     }
 
@@ -132,13 +133,21 @@ class MacroTouchIndicator(private val hostContext: Context) {
         val view = TouchDotView(hostContext)
         val preferredType = OverlayWindowTypes.fullscreenLauncherWindowType(hostContext)
         var params = buildParams(preferredType, size)
-        var added = runCatching { manager.addView(view, params) }
-        if (added.isFailure && preferredType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+        var added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+            view,
+            params,
+        )
+        if (!added && preferredType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
             params = buildParams(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, size)
-            added = runCatching { manager.addView(view, params) }
+            added = attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                view,
+                params,
+            )
         }
-        if (added.isFailure) {
-            Log.w(TAG, "无法添加触摸指示器", added.exceptionOrNull())
+        if (!added) {
+            Log.w(TAG, "无法添加触摸指示器")
             return false
         }
         windowManager = manager

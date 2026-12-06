@@ -26,6 +26,7 @@ class MagnifierChipOverlay(
     private val density = context.resources.displayMetrics.density
     private var view: TextView? = null
     private var params: WindowManager.LayoutParams? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("magnifier-chip")
 
     fun show(scaleLabel: String) {
         if (view != null) {
@@ -66,7 +67,11 @@ class MagnifierChipOverlay(
             x = dp(16f)
             y = dp(16f)
         }
-        val added = runCatching { wm.addView(text, layout) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            text,
+            layout,
+        )
         if (added) {
             view = text
             params = layout
@@ -81,7 +86,7 @@ class MagnifierChipOverlay(
         val v = view ?: return
         view = null
         params = null
-        runCatching { context.getSystemService(WindowManager::class.java)?.removeView(v) }
+        attachment.detach()
     }
 
     private fun dp(value: Float): Int = (value * density).toInt().coerceAtLeast(1)

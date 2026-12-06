@@ -38,6 +38,7 @@ internal class PageScrollHoldHintOverlay(
 
     private var container: LinearLayout? = null
     private var params: WindowManager.LayoutParams? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("page-scroll-hold-hint")
     private var upIcon: ImageView? = null
     private var downIcon: ImageView? = null
     private var bars: List<View> = emptyList()
@@ -102,9 +103,13 @@ internal class PageScrollHoldHintOverlay(
             buttonBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
 
-        val added = runCatching { manager.addView(root, layoutParams) }
-        if (added.isFailure) {
-            Log.w(TAG, "提示无法挂载", added.exceptionOrNull())
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+            root,
+            layoutParams,
+        )
+        if (!added) {
+            Log.w(TAG, "提示无法挂载")
             return
         }
         container = root
@@ -144,7 +149,7 @@ internal class PageScrollHoldHintOverlay(
         downIcon = null
         bars = emptyList()
         view.animate().alpha(0f).setDuration(140L).withEndAction {
-            runCatching { windowManager?.removeView(view) }
+            attachment.detach()
         }.start()
     }
 
