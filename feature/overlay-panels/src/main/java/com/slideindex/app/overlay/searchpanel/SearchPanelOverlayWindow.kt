@@ -40,6 +40,7 @@ object SearchPanelOverlayWindow {
     /** 文本模式呼出期间为 true：窗口一拿到焦点就抢输入框焦点并请求输入法。 */
     private var imeOnWindowFocusEnabled = false
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("search-panel")
     private var composeViewRef = java.lang.ref.WeakReference<FrameLayout>(null)
     private var composeView: FrameLayout?
         get() = composeViewRef.get()
@@ -569,10 +570,17 @@ object SearchPanelOverlayWindow {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
-        try {
-            windowManager?.addView(composeView, layoutParams)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to add window", e)
+        val panelHost = windowManager
+        val panelView = composeView
+        val panelParams = layoutParams
+        if (panelHost == null || panelView == null || panelParams == null ||
+            !attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(panelHost),
+                panelView,
+                panelParams,
+            )
+        ) {
+            Log.e(TAG, "Failed to add window")
             destroyWindow()
             return
         }
@@ -602,11 +610,7 @@ object SearchPanelOverlayWindow {
                 .filterIsInstance<ComposeView>()
                 .firstOrNull()
         }
-        try {
-            frame?.let { windowManager?.removeView(it) }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error removing window", e)
-        }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(childCompose, dialogOwner)
         frame?.let { OverlayCompose.clearViewTreeOwners(it) }
         composeView = null

@@ -77,6 +77,7 @@ object CNoticePanelOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("cnotice-panel")
 
     private var composeViewRef = java.lang.ref.WeakReference<ComposeView>(null)
 
@@ -454,13 +455,15 @@ object CNoticePanelOverlayWindow {
 
         )
 
-        val added = runCatching { wm.addView(view, params) }
-
-            .onFailure { Log.e(TAG, "addView failed", it) }
-
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
 
         if (!added) {
+
+            Log.e(TAG, "attach failed")
 
             dialogOwner.destroy()
 
@@ -602,11 +605,7 @@ object CNoticePanelOverlayWindow {
 
         onPanelClosed = null
 
-        if (view != null && wm != null) {
-
-            runCatching { wm.removeView(view) }
-
-        }
+        attachment.detach()
 
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
 

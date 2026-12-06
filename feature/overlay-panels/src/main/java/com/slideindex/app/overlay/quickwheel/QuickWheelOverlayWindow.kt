@@ -44,7 +44,7 @@ object QuickWheelOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("quick-wheel")
     private var activeExecutor: com.slideindex.app.overlay.panels.GestureActionRunner? = null
     private var activeSettings: AppSettings = AppSettings()
 
@@ -380,18 +380,20 @@ object QuickWheelOverlayWindow {
                 "featherPx=$featherPx",
         )
 
-        return runCatching {
-            wm.addView(view, params)
-            composeView = view
-            composeOwner = owner
-            windowManager = wm
-            true
-        }.getOrElse {
-            Log.w(TAG, "show: addView 失败", it)
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                view,
+                params,
+            )
+        ) {
+            Log.w(TAG, "show: attach 失败")
             OverlayCompose.disposeComposeView(view)
             owner.destroy()
-            false
+            return false
         }
+        composeView = view
+        composeOwner = owner
+        return true
     }
 
     /** 持续触发：边滑会话喂入的移动坐标（跟手高亮）。 */
@@ -437,19 +439,15 @@ object QuickWheelOverlayWindow {
         session++
         val view = composeView
         val owner = composeOwner
-        val wm = windowManager
         composeView = null
         composeOwner = null
-        windowManager = null
         activeExecutor = null
         activeSettings = AppSettings()
         activeSelfPackage = ""
         externalTracking = false
         externalMoveHandler = null
         externalUpHandler = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-        }
+        attachment.detach()
         // ⚠️ 走仓库统一的拆除路径：它等 ComposeView 真正 detach 之后再 destroy owner，
         // 避免 layout 阶段 "ViewTreeLifecycleOwner not found"
         //（composition 本身由 DisposeOnDetachedFromWindow 释放）。
