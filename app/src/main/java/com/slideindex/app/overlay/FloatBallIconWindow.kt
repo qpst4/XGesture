@@ -19,6 +19,7 @@ internal class FloatBallIconWindow(
     private val iconView: FloatBallIconView,
 ) {
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-ball-icon")
     private var layoutParams: WindowManager.LayoutParams? = null
     private var attached = false
 
@@ -47,7 +48,11 @@ internal class FloatBallIconWindow(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        val added = runCatching { wm.addView(iconView, lp) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            iconView,
+            lp,
+        )
         if (!added) return
         windowManager = wm
         layoutParams = lp
@@ -85,8 +90,7 @@ internal class FloatBallIconWindow(
     fun dispose() {
         if (!attached) return
         attached = false
-        val wm = windowManager
-        runCatching { wm?.removeViewImmediate(iconView) }
+        attachment.detach(immediate = true)
         windowManager = null
         layoutParams = null
     }

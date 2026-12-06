@@ -22,6 +22,7 @@ class FloatBallLineWindow(
     }
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-ball-line")
     private var layoutParams: WindowManager.LayoutParams? = null
     private var attached = false
 
@@ -45,7 +46,11 @@ class FloatBallLineWindow(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        val added = runCatching { wm.addView(lineView, lp) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            lineView,
+            lp,
+        )
         if (!added) return
         windowManager = wm
         layoutParams = lp
@@ -96,7 +101,7 @@ class FloatBallLineWindow(
     fun dispose() {
         if (!attached) return
         attached = false
-        runCatching { windowManager?.removeViewImmediate(lineView) }
+        attachment.detach(immediate = true)
         windowManager = null
         layoutParams = null
     }

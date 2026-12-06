@@ -15,6 +15,7 @@ class HolographicLauncherOverlayController(
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private var view: HolographicLauncherOverlayView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("holographic-launcher")
 
     val isVisible: Boolean get() = view != null
 
@@ -60,25 +61,30 @@ class HolographicLauncherOverlayController(
             title = "SlideIndexHolographicLauncher"
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
-        return try {
-            windowManager.addView(overlayView, params)
-            view = overlayView
-            layoutParams = params
-            if (usesNativeWindowBlur) {
-                overlayView.post {
-                    val attachedView = view ?: return@post
-                    val attachedParams = layoutParams ?: return@post
-                    runCatching { windowManager.updateViewLayout(attachedView, attachedParams) }
-                    attachedView.refreshBackgroundBlur()
-                }
-            } else {
-                overlayView.post { view?.refreshBackgroundBlur() }
-            }
-            true
-        } catch (_: Throwable) {
+        val attached = windowManager?.let { manager ->
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                overlayView,
+                params,
+            )
+        } ?: false
+        if (!attached) {
             overlayView.release()
-            false
+            return false
         }
+        view = overlayView
+        layoutParams = params
+        if (usesNativeWindowBlur) {
+            overlayView.post {
+                val attachedView = view ?: return@post
+                val attachedParams = layoutParams ?: return@post
+                runCatching { windowManager.updateViewLayout(attachedView, attachedParams) }
+                attachedView.refreshBackgroundBlur()
+            }
+        } else {
+            overlayView.post { view?.refreshBackgroundBlur() }
+        }
+        return true
     }
 
     fun dismiss() {
@@ -94,9 +100,7 @@ class HolographicLauncherOverlayController(
         val current = view
         if (current == null) return
         current.release()
-        runCatching {
-            windowManager?.removeView(current)
-        }
+        attachment.detach()
         view = null
         layoutParams = null
     }
