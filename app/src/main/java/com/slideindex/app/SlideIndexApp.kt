@@ -1203,6 +1203,15 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelStashWriteHooks.showStashPanel = { ctx, side ->
             com.slideindex.app.overlay.FloatBallStashPanel.show(ctx, panelSide = side)
         }
+        // 「把手打开到剪贴板」这条路（HistoryFloatService.openPanelFromHandle）依赖它；
+        // 迁移时只接了 showStashPanel，漏了这一条，表现为拖把手完全没反应。
+        com.slideindex.app.overlay.panels.PanelStashWriteHooks.showClipboardPanel = { ctx, side ->
+            com.slideindex.app.overlay.FloatBallStashPanel.show(
+                ctx,
+                initialTab = com.slideindex.app.overlay.StashPanelInitialTab.Clipboard,
+                panelSide = side,
+            )
+        }
         com.slideindex.app.overlay.panels.PanelStashWriteHooks.pinText = { ctx, text ->
             com.slideindex.app.overlay.ScreenPinManager.pinText(ctx, text)
         }
@@ -1271,6 +1280,11 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision = {
             "${com.slideindex.app.ui.GlobalIconStore.revision}:${com.slideindex.app.ui.IconPlateModeState.mode}:" +
                 com.slideindex.app.ui.IconPlateModeState.lastResolvedDark
+        }
+        // 环形启动器工具栏按钮的底板配色（RingLauncherRenderer.drawToolbarButton）。
+        // 槽位一直是 null，深色主题下那几个按钮仍按浅色玻璃画。
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateCurrentDark = {
+            com.slideindex.app.ui.IconPlateModeState.currentDark()
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSlot = { axis, slotIndex, item ->
             hookScope.launch {
