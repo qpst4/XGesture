@@ -259,7 +259,7 @@ fun SearchPanelScreen(
         kotlinx.coroutines.flow.flowOf(emptyList<String>())
     }
     val searchHistoryEntries by (
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchHistoryQueries?.invoke()
+        com.slideindex.app.overlay.searchpanel.searchPanelDeps.searchHistoryQueries?.invoke()
             ?: emptySearchHistoryFlow
         ).collectAsState(initial = emptyList())
     val searchHistoryQueries = remember(searchHistoryEntries) {
@@ -415,7 +415,7 @@ fun SearchPanelScreen(
         val repository = appRepository ?: return@LaunchedEffect
         repository.loadAppsForSearch()
         withContext(Dispatchers.IO) {
-            com.slideindex.app.overlay.panels.PanelRuntimeHooks.ensureSystemSettingsIndex?.invoke(context)
+            com.slideindex.app.overlay.searchpanel.searchPanelDeps.ensureSystemSettingsIndex?.invoke(context)
         }
     }
 
@@ -426,7 +426,7 @@ fun SearchPanelScreen(
         SearchPanelCandidateCache.clear()
         // 快捷方式目录解析较慢（要读各 App 清单），在面板刚呼出、用户还没输入时先预热。
         withContext(Dispatchers.IO) {
-            com.slideindex.app.overlay.panels.PanelRuntimeHooks.ensureShortcutIndex
+            com.slideindex.app.overlay.searchpanel.searchPanelDeps.ensureShortcutIndex
                     ?.invoke(context, repository.getCachedAppsForSearch())
         }
     }
@@ -485,7 +485,7 @@ fun SearchPanelScreen(
         }
         val query = debouncedQuery
         val results = withContext(Dispatchers.IO) {
-            (com.slideindex.app.overlay.panels.PanelRuntimeHooks.webSuggestions?.invoke(query)
+            (com.slideindex.app.overlay.searchpanel.searchPanelDeps.webSuggestions?.invoke(query)
                     ?: emptyList())
                 .take(settings.searchPanelWebSuggestionsCount)
         }
@@ -569,7 +569,7 @@ fun SearchPanelScreen(
         coroutineScope {
             val settingsDeferred = async(Dispatchers.IO) {
                 if (fetchSettings) {
-                    com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchSystemSettings
+                    com.slideindex.app.overlay.searchpanel.searchPanelDeps.searchSystemSettings
                         ?.invoke(context, query, SETTINGS_CANDIDATE_LIMIT)
                     ?: emptyList()
                 } else {
@@ -611,7 +611,7 @@ fun SearchPanelScreen(
             }
             val shortcutsDeferred = async(Dispatchers.IO) {
                 if (fetchShortcuts) {
-                    com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchShortcuts
+                    com.slideindex.app.overlay.searchpanel.searchPanelDeps.searchShortcuts
                         ?.invoke(context, appsForSearch, query, SHORTCUT_CANDIDATE_LIMIT)
                         ?: emptyList()
                 } else {
@@ -620,7 +620,7 @@ fun SearchPanelScreen(
             }
             val clipboardDeferred = async(Dispatchers.IO) {
                 if (fetchClipboard) {
-                    com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchClipboardHistory
+                    com.slideindex.app.overlay.searchpanel.searchPanelDeps.searchClipboardHistory
                         ?.invoke(query, CLIPBOARD_CANDIDATE_LIMIT)
                     ?: emptyList()
                 } else {
@@ -837,7 +837,7 @@ fun SearchPanelScreen(
                 selection = TextRange(query.length),
             )
             SearchPanelSessionState.lastTextQuery = query
-            com.slideindex.app.overlay.panels.PanelRuntimeHooks.recordSearchHistory
+            com.slideindex.app.overlay.searchpanel.searchPanelDeps.recordSearchHistory
                 ?.invoke(context, query)
             showSearchHistory = false
             // 统一入口：分享到 App 的引擎由 launchText 转去系统分享，别在这里再判断一次类型。
@@ -858,7 +858,7 @@ fun SearchPanelScreen(
 
     fun openUrl(url: String, longPressTriggered: Boolean) {
         persistTextQuery()
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.recordSearchHistory
+        com.slideindex.app.overlay.searchpanel.searchPanelDeps.recordSearchHistory
             ?.invoke(context, url)
         showSearchHistory = false
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.openUrlWithLongPress
@@ -870,8 +870,8 @@ fun SearchPanelScreen(
         val repository = appRepository ?: return
         val fullscreen = settings.shouldLaunchFullscreen(longPressTriggered)
         coroutineScope.launch {
-            val wasInactive = com.slideindex.app.overlay.panels.PanelRuntimeHooks.freezerStateOfApp?.invoke(context, app)?.isActive != true
-            if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchAppFromSearch
+            val wasInactive = com.slideindex.app.overlay.searchpanel.searchPanelDeps.freezerStateOfApp?.invoke(context, app)?.isActive != true
+            if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.launchAppFromSearch
                 ?.invoke(context, app, fullscreen) == true) {
                 if (wasInactive) {
                     repository.loadAppsForSearch(force = true)
@@ -887,8 +887,8 @@ fun SearchPanelScreen(
             SearchPanelAppQuickAction.FREE_WINDOW -> {
                 val repository = appRepository ?: return
                 coroutineScope.launch {
-                    val wasInactive = com.slideindex.app.overlay.panels.PanelRuntimeHooks.freezerStateOfApp?.invoke(context, app)?.isActive != true
-                    if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchAppFromSearch
+                    val wasInactive = com.slideindex.app.overlay.searchpanel.searchPanelDeps.freezerStateOfApp?.invoke(context, app)?.isActive != true
+                    if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.launchAppFromSearch
                 ?.invoke(context, app, false) == true) {
                         if (wasInactive) {
                             repository.loadAppsForSearch(force = true)
@@ -917,8 +917,8 @@ fun SearchPanelScreen(
             }
             SearchPanelAppQuickAction.FREEZE -> {
                 coroutineScope.launch {
-                    val frozen = com.slideindex.app.overlay.panels.PanelRuntimeHooks.isAppFrozen?.invoke(context, app) == true
-                    val ok = com.slideindex.app.overlay.panels.PanelRuntimeHooks.setAppFrozen
+                    val frozen = com.slideindex.app.overlay.searchpanel.searchPanelDeps.isAppFrozen?.invoke(context, app) == true
+                    val ok = com.slideindex.app.overlay.searchpanel.searchPanelDeps.setAppFrozen
             ?.invoke(context, app, !frozen) == true
                     if (ok) {
                         appRepository?.loadAppsForSearch(force = true)
@@ -929,8 +929,8 @@ fun SearchPanelScreen(
             }
             SearchPanelAppQuickAction.PAUSE -> {
                 coroutineScope.launch {
-                    val paused = com.slideindex.app.overlay.panels.PanelRuntimeHooks.isAppPaused?.invoke(context, app) == true
-                    val ok = com.slideindex.app.overlay.panels.PanelRuntimeHooks.setAppPaused
+                    val paused = com.slideindex.app.overlay.searchpanel.searchPanelDeps.isAppPaused?.invoke(context, app) == true
+                    val ok = com.slideindex.app.overlay.searchpanel.searchPanelDeps.setAppPaused
             ?.invoke(context, app, !paused) == true
                     if (ok) {
                         appRepository?.loadAppsForSearch(force = true)
@@ -954,7 +954,7 @@ fun SearchPanelScreen(
     }
 
     fun launchSettingsCandidate(entry: SystemSettingsSearchEntry, longPressTriggered: Boolean) {
-        if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchSystemSetting
+        if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.launchSystemSetting
             ?.invoke(context, entry, settings, longPressTriggered) == true
         ) {
             dismissPanel()
@@ -970,7 +970,7 @@ fun SearchPanelScreen(
             kind = entry.kind,
         )
         hideSearchKeyboard()
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchTaskShortcut
+        com.slideindex.app.overlay.searchpanel.searchPanelDeps.launchTaskShortcut
             ?.invoke(context, entry.packageName, item)
         dismissPanel()
     }
@@ -1098,7 +1098,7 @@ fun SearchPanelScreen(
             previewVisibilityState.targetState = true
             return
         }
-        if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.openFileEntry
+        if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.openFileEntry
             ?.invoke(context, file) == true
         ) {
             dismissPanel()
@@ -1958,14 +1958,14 @@ fun SearchPanelScreen(
                 onDismissRequest = { dismissPreview() },
                 onOpen = {
                     clearPreviewState()
-                    if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.openFileEntry
+                    if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.openFileEntry
                         ?.invoke(context, previewTarget) == true
                     ) {
                         dismissPanel()
                     }
                 },
                 onShare = {
-                    if (com.slideindex.app.overlay.panels.PanelRuntimeHooks.shareFileEntry
+                    if (com.slideindex.app.overlay.searchpanel.searchPanelDeps.shareFileEntry
                         ?.invoke(context, previewTarget) { dismissPanel() } == true
                     ) {
                         clearPreviewState()

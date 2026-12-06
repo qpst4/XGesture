@@ -8,6 +8,6 @@ object SearchPanelQueryBridge {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
         SearchPanelSessionState.lastTextQuery = trimmed
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.recordSearchHistory?.invoke(context, trimmed)
+        com.slideindex.app.overlay.searchpanel.searchPanelDeps.recordSearchHistory?.invoke(context, trimmed)
     }
 }

@@ -549,12 +549,12 @@ internal fun SearchPanelAppIcon(
     val context = LocalContext.current
     var iconBitmap by remember(packageName) {
         mutableStateOf(
-            com.slideindex.app.overlay.panels.PanelRuntimeHooks.peekPickerIconBitmap?.invoke(packageName),
+            com.slideindex.app.overlay.searchpanel.searchPanelDeps.peekPickerIconBitmap?.invoke(packageName),
         )
     }
     LaunchedEffect(packageName) {
         if (iconBitmap == null) {
-            iconBitmap = com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickerIconBitmap
+            iconBitmap = com.slideindex.app.overlay.searchpanel.searchPanelDeps.pickerIconBitmap
                         ?.invoke(context, packageName)
         }
     }

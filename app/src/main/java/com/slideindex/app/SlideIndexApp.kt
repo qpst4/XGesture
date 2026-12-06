@@ -549,16 +549,19 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     )
                 }
             }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickerIconBitmap = { ctx: android.content.Context, pkg: String ->
+        // 搜索面板的宿主能力整体注入（见 SearchPanelDependencies）：20 个槽位收敛成一个对象。
+        val searchPanelDepsImpl = com.slideindex.app.overlay.searchpanel.SearchPanelDependencies()
+        com.slideindex.app.overlay.searchpanel.SearchPanelDependencyProvider.current = searchPanelDepsImpl
+        searchPanelDepsImpl.pickerIconBitmap = { ctx: android.content.Context, pkg: String ->
             com.slideindex.app.util.PickerAppIconBitmap.load(ctx, pkg)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.peekPickerIconBitmap = { pkg: String ->
+        searchPanelDepsImpl.peekPickerIconBitmap = { pkg: String ->
             com.slideindex.app.util.PickerAppIconBitmap.peek(pkg)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.freezerStateOfApp = { ctx, app ->
+        searchPanelDepsImpl.freezerStateOfApp = { ctx, app ->
             com.slideindex.app.freezer.FreezerOperations.stateOf(ctx, app)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchAppFromSearch = { ctx, app, fullscreen ->
+        searchPanelDepsImpl.launchAppFromSearch = { ctx, app, fullscreen ->
             com.slideindex.app.freezer.FreezerOperations.launchAndRestore(
                 ctx,
                 dagger.hilt.android.EntryPointAccessors.fromApplication(
@@ -570,30 +573,30 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 fullscreen,
             )
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.isAppFrozen = { ctx, app ->
+        searchPanelDepsImpl.isAppFrozen = { ctx, app ->
             com.slideindex.app.freezer.FreezerOperations.isFrozen(ctx, app)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.setAppFrozen = { ctx, app, frozen ->
+        searchPanelDepsImpl.setAppFrozen = { ctx, app, frozen ->
             com.slideindex.app.freezer.FreezerOperations.setFrozen(ctx, app, frozen)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.isAppPaused = { ctx, app ->
+        searchPanelDepsImpl.isAppPaused = { ctx, app ->
             com.slideindex.app.freezer.FreezerOperations.isPaused(ctx, app)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.setAppPaused = { ctx, app, paused ->
+        searchPanelDepsImpl.setAppPaused = { ctx, app, paused ->
             com.slideindex.app.freezer.FreezerOperations.setPaused(ctx, app, paused)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.ensureSystemSettingsIndex = { ctx ->
+        searchPanelDepsImpl.ensureSystemSettingsIndex = { ctx ->
             com.slideindex.app.search.settings.SystemSettingsSearchIndex.ensureLoaded(ctx)
             Unit
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.ensureShortcutIndex = { ctx, apps ->
+        searchPanelDepsImpl.ensureShortcutIndex = { ctx, apps ->
             com.slideindex.app.search.shortcuts.ShortcutSearchIndex.ensureLoaded(ctx, apps)
             Unit
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchSystemSettings = { ctx, query, limit ->
+        searchPanelDepsImpl.searchSystemSettings = { ctx, query, limit ->
             com.slideindex.app.search.settings.SystemSettingsSearchIndex.search(ctx, query, limit)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchShortcuts = { ctx, apps, query, limit ->
+        searchPanelDepsImpl.searchShortcuts = { ctx, apps, query, limit ->
             com.slideindex.app.search.shortcuts.ShortcutSearchIndex.search(
                 context = ctx,
                 apps = apps,
@@ -601,13 +604,13 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 limit = limit,
             )
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchClipboardHistory = { query, limit ->
+        searchPanelDepsImpl.searchClipboardHistory = { query, limit ->
             com.slideindex.app.search.clipboard.ClipboardSearchIndex.search(query, limit)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.webSuggestions = { query ->
+        searchPanelDepsImpl.webSuggestions = { query ->
             com.slideindex.app.search.websuggestions.WebSuggestionsUtils.getSuggestions(query)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchSystemSetting =
+        searchPanelDepsImpl.launchSystemSetting =
             { ctx, entry, settings, longPress ->
                 com.slideindex.app.search.settings.SystemSettingsSearchLauncher.launch(
                     ctx,
@@ -616,17 +619,17 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     longPress,
                 )
             }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.openFileEntry = { ctx, entry ->
+        searchPanelDepsImpl.openFileEntry = { ctx, entry ->
             com.slideindex.app.search.files.FileSearchLauncher.open(ctx, entry)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.shareFileEntry = { ctx, entry, onDismiss ->
+        searchPanelDepsImpl.shareFileEntry = { ctx, entry, onDismiss ->
             com.slideindex.app.search.files.FileSearchLauncher.share(ctx, entry, onDismiss)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchHistoryQueries = {
+        searchPanelDepsImpl.searchHistoryQueries = {
             com.slideindex.app.search.SearchHistoryAccess.repository?.entries
                 ?.map { entries -> entries.map { it.query } }
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.recordSearchHistory = { ctx, q ->
+        searchPanelDepsImpl.recordSearchHistory = { ctx, q ->
             com.slideindex.app.search.SearchHistoryRecorder.record(ctx, q)
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.openUrlWithLongPress = { ctx, url, settings, longPress ->
@@ -642,7 +645,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     longPress,
                 )
             }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchTaskShortcut = { ctx, pkg, item ->
+        searchPanelDepsImpl.launchTaskShortcut = { ctx, pkg, item ->
             com.slideindex.app.util.AppShortcutLoader.launchShortcut(
                 ctx,
                 pkg,
