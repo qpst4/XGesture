@@ -111,6 +111,22 @@ data class DragDropFlowItem(
 )
 
 /**
+ * 环形流转栏当前真正接收拖放的区域。
+ *
+ * 窗口仍是全屏（圆心要能落在任意触发点），但触摸/拖放命中只允许：
+ * - 环带（环半径 ± bandHalf）；
+ * - 恢复 / 取消药丸。
+ *
+ * 圆心空洞和环外必须透传给下层 app。
+ */
+data class DragFlowRingTouchArea(
+    val center: Offset,
+    val innerRadiusPx: Float,
+    val outerRadiusPx: Float,
+    val pillRects: List<Rect>,
+)
+
+/**
  * 「操作」枢纽项的固定 id：它是收起态列表的第一项，按住它会展开动作菜单。
  */
 const val DRAG_DROP_FLOW_HUB_ID = "hub"
@@ -154,6 +170,7 @@ fun DragDropFlowBarLayout(
     onHubHoverChanged: (Boolean) -> Unit,
     onLeavePanel: () -> Unit,
     onSelectTarget: (String) -> Unit,
+    onRingTouchAreaChanged: (DragFlowRingTouchArea?) -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -291,6 +308,29 @@ fun DragDropFlowBarLayout(
     LaunchedEffect(hubExpanded) {
         if (hubExpanded && hapticEnabled) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
+    // 环形窗口是全屏的；只把环带和恢复/取消药丸声明为可触摸区域，
+    // 其余位置交给系统透传给下层 app。标题胶囊不是目标，故意不纳入，
+    // 否则那块会变成「drop 被吃掉但不触发任何目标」的死区。
+    LaunchedEffect(position, visible, ringGeometry, restoreBounds, cancelBounds) {
+        val ring = ringGeometry
+        if (position == DragDropFlowPosition.RING && visible && ring != null) {
+            val inner = (ring.ringRadiiPx.minOrNull() ?: 0f) - ring.bandHalfPx
+            val outer = (ring.ringRadiiPx.maxOrNull() ?: 0f) + ring.bandHalfPx
+            val pills = listOfNotNull(restoreBounds, cancelBounds)
+                .filter { it.width > 0f && it.height > 0f }
+            onRingTouchAreaChanged(
+                DragFlowRingTouchArea(
+                    center = ring.center,
+                    innerRadiusPx = inner.coerceAtLeast(0f),
+                    outerRadiusPx = outer,
+                    pillRects = pills,
+                )
+            )
+        } else {
+            onRingTouchAreaChanged(null)
         }
     }
 

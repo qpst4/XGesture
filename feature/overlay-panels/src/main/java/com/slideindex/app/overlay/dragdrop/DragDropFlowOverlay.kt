@@ -9,7 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect as AndroidRect
+import android.graphics.Region
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -49,6 +52,7 @@ import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.overlay.filebrowser.FileBrowserMediaPermissionActivity
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
+import com.slideindex.app.overlay.OverlayTouchableRegion
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.PickResultContentOrigin
 import com.slideindex.app.overlay.PickResultTextSource
@@ -76,6 +80,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * 全局拖拽流转（Drag & Drop Flow）悬浮窗控制器：
@@ -127,6 +133,9 @@ class DragDropFlowController(
     private val dragPositionState = mutableStateOf<Offset?>(null)
     /** 本次拖拽第一次进入浮层的坐标：环形以此为圆心展开。 */
     private val dragAnchorState = mutableStateOf<Offset?>(null)
+    /** 环形模式当前允许接收触摸/拖放的区域；null = 不限制（全窗口）。 */
+    @Volatile
+    private var ringTouchArea: DragFlowRingTouchArea? = null
     private val hoveredIdState = mutableStateOf<String?>(null)
     private var currentHoveredId: String? = null
         set(value) {
@@ -448,6 +457,7 @@ class DragDropFlowController(
                         onHubHoverChanged = { active -> handleHubHover(active) },
                         onLeavePanel = { collapseHub() },
                         onSelectTarget = { /* handled on drop */ },
+                        onRingTouchAreaChanged = { area -> ringTouchArea = area },
                     )
                 }
             }
@@ -490,9 +500,107 @@ class DragDropFlowController(
         this.anchorParams = anchor
         this.isExpanded = false
 
+        // 环形窗口是全屏的；只把环带和药丸声明为可触摸区域，
+        // 其余位置交给系统透传给下层 app（否则 drop 永远到不了输入框）。
+        view.post {
+            OverlayTouchableRegion.installRegion(view) { buildRingTouchableRegion() }
+        }
+
         Log.d(TAG, "DragDropFlow anchor window attached (1px idle)")
         EdgeDiag.log(DIAG_TAG, "anchor attached")
         return true
+    }
+
+    /**
+     * 环形窗口的可触摸区域：环带 + 恢复/取消药丸。
+     *
+     * 注意这里是**窗口坐标**，不是屏幕坐标；全屏 RING 窗口原点为 (0,0)，
+     * 两者一致，但不要拿它去和 bar 窗口的局部坐标混用。
+     */
+    private fun buildRingTouchableRegion(): Region? {
+        val area = ringTouchArea ?: return null
+        val view = composeView ?: return null
+        if (view.width <= 0 || view.height <= 0) return null
+        if (area.outerRadiusPx <= area.innerRadiusPx) return null
+
+        val clip = Region(0, 0, view.width, view.height)
+        val region = Region()
+        region.setPath(
+            Path().apply {
+                addCircle(
+                    area.center.x,
+                    area.center.y,
+                    area.outerRadiusPx,
+                    Path.Direction.CW,
+                )
+            },
+            clip,
+        )
+        if (area.innerRadiusPx > 0f) {
+            val innerRegion = Region()
+            innerRegion.setPath(
+                Path().apply {
+                    addCircle(
+                        area.center.x,
+                        area.center.y,
+                        area.innerRadiusPx,
+                        Path.Direction.CW,
+                    )
+                },
+                clip,
+            )
+            region.op(innerRegion, Region.Op.DIFFERENCE)
+        }
+
+        // 少数 ROM / API 对 Path→Region 支持不完整：环带为空时退回扇区矩形并集。
+        if (region.isEmpty) {
+            addAnnulusSectorRects(region, area)
+        }
+
+        area.pillRects.forEach { pill ->
+            region.union(
+                AndroidRect(
+                    pill.left.toInt(),
+                    pill.top.toInt(),
+                    pill.right.toInt(),
+                    pill.bottom.toInt(),
+                )
+            )
+        }
+        return region.takeIf { !it.isEmpty }
+    }
+
+    /** 把圆环近似成若干扇区的包围盒并集，作为 [Region.setPath] 的兜底。 */
+    private fun addAnnulusSectorRects(region: Region, area: DragFlowRingTouchArea) {
+        val steps = 72
+        val inner = area.innerRadiusPx.coerceAtLeast(0f)
+        val outer = area.outerRadiusPx
+        for (i in 0 until steps) {
+            val a0 = 2.0 * Math.PI * i / steps
+            val a1 = 2.0 * Math.PI * (i + 1) / steps
+            val points = floatArrayOf(
+                (area.center.x + inner * cos(a0)).toFloat(),
+                (area.center.y + inner * sin(a0)).toFloat(),
+                (area.center.x + outer * cos(a0)).toFloat(),
+                (area.center.y + outer * sin(a0)).toFloat(),
+                (area.center.x + inner * cos(a1)).toFloat(),
+                (area.center.y + inner * sin(a1)).toFloat(),
+                (area.center.x + outer * cos(a1)).toFloat(),
+                (area.center.y + outer * sin(a1)).toFloat(),
+            )
+            val minX = points.filterIndexed { index, _ -> index % 2 == 0 }.minOrNull() ?: continue
+            val maxX = points.filterIndexed { index, _ -> index % 2 == 0 }.maxOrNull() ?: continue
+            val minY = points.filterIndexed { index, _ -> index % 2 == 1 }.minOrNull() ?: continue
+            val maxY = points.filterIndexed { index, _ -> index % 2 == 1 }.maxOrNull() ?: continue
+            region.union(
+                AndroidRect(
+                    kotlin.math.floor(minX).toInt(),
+                    kotlin.math.floor(minY).toInt(),
+                    kotlin.math.ceil(maxX).toInt(),
+                    kotlin.math.ceil(maxY).toInt(),
+                )
+            )
+        }
     }
 
     private fun getActiveLayoutParams(position: DragDropFlowPosition): WindowManager.LayoutParams {
@@ -1845,6 +1953,7 @@ class DragDropFlowController(
         composeOwner = null
         anchorParams = null
         fullParams = null
+        ringTouchArea = null
         isExpanded = false
 
         if (view != null) {
