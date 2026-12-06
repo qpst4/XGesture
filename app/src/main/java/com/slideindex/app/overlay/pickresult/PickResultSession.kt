@@ -92,6 +92,60 @@ class PickResultSession(private val state: PickResultPanelSession) {
         return state.pickPanelVisible && !state.panelDismissing
     }
 
+    // ---------------------------------------------------------------- 展示与关闭
+
+    /**
+     * 开始一次**带内容的展示**：标记可见、清掉关闭/抑制/拖拽标志，并让 show token 自增
+     * （之前发起的异步结果从此失效）。
+     */
+    fun beginShow(): Int {
+        markVisible()
+        state.panelShowTokenState?.let { it.intValue++ }
+        return currentShowToken()
+    }
+
+    /** 只标记可见（加载态这类"先开面板、内容稍后到"的路径用，不推进 token）。 */
+    fun markVisible() {
+        state.pickPanelVisible = true
+        state.panelDismissing = false
+        state.captureSuppressed = false
+        state.captureDetached = false
+        state.dragSuspended = false
+    }
+
+    fun currentShowToken(): Int = state.panelShowTokenState?.intValue ?: 0
+
+    /** 异步回调校验：面板还开着，且仍是发起该任务的那一次展示。 */
+    fun isCurrentShow(showToken: Int): Boolean =
+        state.pickPanelVisible && showToken == (state.panelShowTokenState?.intValue ?: -1)
+
+    /**
+     * 开始关闭：置"关闭中"并清掉可见。
+     *
+     * @return false = 已经在关闭中（调用方不应重复触发退场）
+     */
+    fun beginDismiss(): Boolean {
+        if (state.panelDismissing) return false
+        state.panelDismissing = true
+        state.pickPanelVisible = false
+        return true
+    }
+
+    /**
+     * 退场动画结束后调用。
+     *
+     * @return true = 仍处于隐藏态，解除"关闭中"并继续拆除；
+     *         false = 期间已被重新打开（同时解除"关闭中"，让新会话正常使用）
+     */
+    fun finishDismissIfStillHidden(): Boolean {
+        if (state.pickPanelVisible) {
+            state.panelDismissing = false
+            return false
+        }
+        state.panelDismissing = false
+        return true
+    }
+
     // ---------------------------------------------------------------- 只读查询
 
     val isCaptureSuppressed: Boolean get() = state.captureSuppressed

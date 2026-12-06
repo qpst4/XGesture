@@ -141,11 +141,10 @@ object FloatBallPickResultPanel {
      * 后台识码等异步任务用 [isStillShowing] 判断结果是否还属于发起它的那次展示，
      * 避免"上一次的结果落到下一次面板上"。
      */
-    val showToken: Int get() = session.panelShowTokenState?.intValue ?: 0
+    val showToken: Int get() = lifecycle.currentShowToken()
 
     /** 面板还开着，且仍是发起异步任务的那一次展示。 */
-    fun isStillShowing(showToken: Int): Boolean =
-        session.pickPanelVisible && showToken == (session.panelShowTokenState?.intValue ?: -1)
+    fun isStillShowing(showToken: Int): Boolean = lifecycle.isCurrentShow(showToken)
 
     private fun readPanelSettings(context: Context): AppSettings =
         OverlayDependencyAccess.overlayDependencies(context)
@@ -538,13 +537,9 @@ object FloatBallPickResultPanel {
         FloatBallPickEvents.publish(result)
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
-        session.captureSuppressed = false
-        session.captureDetached = false
-        session.panelDismissing = false
-        session.dragSuspended = false
+        lifecycle.beginShow()
         session.imageViewerVisibleState?.value = false
         clearDragImageCache()
-        session.pickPanelVisible = true
         composeView?.visibility = View.VISIBLE
         val resolvedImages = result.resolvedImages()
         // ⚠️ 不要用"没有图"来推断延后截图：截图彻底失败时同样没有图，而那时候没有人在等，
@@ -588,7 +583,6 @@ object FloatBallPickResultPanel {
         val enterTextMode = initialTextMode ?: defaultTextModeFor(result.text)
         session.textModeState?.value = enterTextMode
         updateWindowFocusableForMode(enterTextMode)
-        session.panelShowTokenState?.let { it.intValue++ }
         when {
             // 「先开面板、延后截图」这一支：快门在 showResult 之后才按，现在就把面板滑上来，
             // 那张静帧里会多一块面板自己。等图落地（updatePickScreenshot）再 reveal。
@@ -691,10 +685,7 @@ object FloatBallPickResultPanel {
         }
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
-        session.captureSuppressed = false
-        session.captureDetached = false
-        session.panelDismissing = false
-        session.pickPanelVisible = true
+        lifecycle.markVisible()
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
@@ -1008,8 +999,7 @@ object FloatBallPickResultPanel {
             releaseWarmUpShell()
             return
         }
-        session.panelDismissing = true
-        session.pickPanelVisible = false
+        lifecycle.beginDismiss()
         // 正在等延后截图的面板被关掉：兜底定时器和 pending 标记一起清，图回来会被丢弃。
         cancelDeferredReveal()
         // 关面板时把图片查看器一起收掉，下次打开不残留全屏层。
@@ -1031,14 +1021,12 @@ object FloatBallPickResultPanel {
                 ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
             currentOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 kotlinx.coroutines.delay(exitAnimationMs.toLong())
-                if (session.pickPanelVisible) {
-                    session.panelDismissing = false
+                if (!lifecycle.finishDismissIfStillHidden()) {
                     return@launch // Abort if re-shown
                 }
 
                 session.panelVisibilityState?.targetState = false
-                if (session.pickPanelVisible) {
-                    session.panelDismissing = false
+                if (!lifecycle.finishDismissIfStillHidden()) {
                     return@launch // Abort if re-shown
                 }
 
