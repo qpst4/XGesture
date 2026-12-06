@@ -170,15 +170,24 @@ class MultiTouchGestureSettingsStore @Inject constructor(
     /**
      * 修改某个手势的生效区域。
      *
-     * 同一「类型 + 接触点数 + 区域」只保留一条：改成和另一条完全相同时，优先保留当前这条，
-     * 另一条移除（否则两条都命中，结果取决于顺序）。
+     * 预设类型（非 PATH）按「类型 + 接触点数 + 区域」唯一：改成和另一条完全相同时，优先保留
+     * 当前这条，另一条移除（否则两条都命中，结果取决于顺序）。
+     *
+     * **绘制手势（PATH）不做这个去重**：它们靠录制的轨迹区分，`kind` 恒为 PATH、
+     * 单指录制时 `fingerCount` 恒为 1，用「类型 + 手指数 + 区域」当唯一键会把用户录好的
+     * 其他手势当成重复项删掉（反馈：改一条的区域，其余单指手势全不见了）。这也与
+     * [applyEntry]「绘制手势允许同触点数多条」的规则对齐。
      */
     fun setEntryArea(entryId: String, area: MultiTouchTriggerArea) {
         val current = _state.value
         val target = current.entries.firstOrNull { it.id == entryId } ?: return
-        val kept = current.entries.filterNot { other ->
-            other.id != entryId && other.kind == target.kind &&
-                other.fingerCount == target.fingerCount && other.triggerArea == area
+        val kept = if (target.isPath) {
+            current.entries
+        } else {
+            current.entries.filterNot { other ->
+                other.id != entryId && other.kind == target.kind &&
+                    other.fingerCount == target.fingerCount && other.triggerArea == area
+            }
         }
         val updated = kept.map { entry ->
             if (entry.id == entryId) entry.copy(triggerArea = area) else entry
