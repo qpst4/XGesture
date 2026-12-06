@@ -4,6 +4,8 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,16 +13,20 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import com.slideindex.app.service.ScreenshotCaptureOutcome
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.ScreenOffAnimationStyles
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -118,7 +124,10 @@ object LockScreenTransitionOverlay {
         }
 
         var finished = false
+        var started = false
         var animator: ValueAnimator? = null
+        /** 抓屏那一帧：火焰/玻璃拿它"处理真实画面"，抓不到就回退到纯合成版。 */
+        var screenBitmap: Bitmap? = null
         val attachment = com.slideindex.app.overlay.WindowAttachment("lock-screen-transition")
         val view = LockScreenScrimView(hostContext, style)
         val params = WindowManager.LayoutParams(
@@ -141,32 +150,50 @@ object LockScreenTransitionOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 
+        fun releaseContent() {
+            val bitmap = screenBitmap ?: return
+            screenBitmap = null
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
+
         fun finish() {
             if (finished) return
             finished = true
             animator?.cancel()
+            view.endPriming()
             // 顺序不能反：先摘遮罩再锁屏，中间会露出亮着的界面（用户看到的"亮一下"）。
             // 先把锁屏发下去，遮罩留 500ms 再摘——那时屏幕已经灭了，摘掉也看不见。
             onFinished()
             mainHandler.postDelayed(
-                { attachment.detach() },
+                {
+                    attachment.detach()
+                    releaseContent()
+                },
                 500L,
             )
         }
 
-        animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = durationMs
-            // 收尾要“稳稳落到全黑”，不能最后一帧还是半暗就被系统锁屏切走。
-            // 加速曲线中段仍然快，但尾段减速；最后 15% 另有一层纯黑封口（见 onDraw）。
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            addUpdateListener { view.setProgress(it.animatedValue as Float) }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    // 等最后一帧（progress=1，全黑）真的画出来，再发锁屏，避免"亮一下"。
-                    view.postOnAnimation { finish() }
-                }
-            })
+        fun start() {
+            if (started || finished) return
+            started = true
+            view.endPriming()
+            animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = durationMs
+                // 收尾要“稳稳落到全黑”，不能最后一帧还是半暗就被系统锁屏切走。
+                // 加速曲线中段仍然快，但尾段减速；最后 15% 另有一层纯黑封口（见 onDraw）。
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener { view.setProgress(it.animatedValue as Float) }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        // 等最后一帧（progress=1，全黑）真的画出来，再发锁屏，避免"亮一下"。
+                        view.postOnAnimation { finish() }
+                    }
+                })
+            }
+            view.setProgress(0f)
+            animator?.start()
         }
+
         view.onTap = { finish() }
 
         val attached = attachment.attach(
@@ -176,10 +203,32 @@ object LockScreenTransitionOverlay {
         )
         if (!attached) {
             onFinished()
+            releaseContent()
             return
         }
         view.setProgress(0f)
-        animator?.start()
+        if (style == STYLE_FIRE || style == STYLE_GLASS) {
+            // 动画要等"当前画面"到手再开播（开头的冲击闪光/火苗都在前 10%，不能白跑）。
+            // 等帧期间窗口保持透明、什么都不画，最多等 [PRIME_WAIT_MS]；抓不到就回退纯合成版。
+            view.beginPriming()
+            mainHandler.postDelayed({ start() }, PRIME_WAIT_MS)
+            val requested = SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
+                val bitmap = (outcome as? ScreenshotCaptureOutcome.Success)?.bitmap
+                if (bitmap != null) {
+                    if (!finished && view.isPriming()) {
+                        screenBitmap = bitmap
+                        view.setContentBitmap(bitmap)
+                    } else if (!bitmap.isRecycled) {
+                        // 已经超时/已经收尾：这一帧用不上，别留着占十几 MB。
+                        bitmap.recycle()
+                    }
+                }
+                start()
+            }
+            if (!requested) start()
+        } else {
+            start()
+        }
     }
 
     /** 各种收暗样式的绘制。progress 从 0 到 1。 */
@@ -226,6 +275,42 @@ object LockScreenTransitionOverlay {
         /** 玻璃的裂缝与碎片（只在玻璃样式用到，按需构建）。 */
         private val glassField: GlassField by lazy { buildGlassField() }
 
+        /** 抓屏那一帧；非 null 时火焰/玻璃处理的是**真实画面**，而不是纯色遮罩。 */
+        private var contentBitmap: Bitmap? = null
+        private val contentPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        private val contentDst = RectF()
+
+        /**
+         * 抓屏等帧期间的"空白期"：这几十到两百毫秒里什么都**不画**，屏幕保持原样。
+         *
+         * 为什么不铺压暗：截图会把我们自己这层窗一起拍进去，铺了压暗，抓到的画面就是暗的，
+         * 动画一开播会明显"跳暗一下"。所以宁可让画面静默一小会儿。
+         */
+        private var priming = false
+
+        /** 抓屏版玻璃的碎片（随尺寸重建）。 */
+        private var contentShardWidth = 0
+        private var contentShardHeight = 0
+        private var contentShards: List<GlassPiece> = emptyList()
+
+        fun setContentBitmap(bitmap: Bitmap?) {
+            contentBitmap = bitmap
+            invalidate()
+        }
+
+        fun beginPriming() {
+            priming = true
+            invalidate()
+        }
+
+        fun endPriming() {
+            if (!priming) return
+            priming = false
+            invalidate()
+        }
+
+        fun isPriming(): Boolean = priming
+
         fun setProgress(value: Float) {
             progress = value.coerceIn(0f, 1f)
             invalidate()
@@ -236,6 +321,12 @@ object LockScreenTransitionOverlay {
             val w = width.toFloat()
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
+            if (priming) {
+                // 抓屏还没回来：这一帧什么都不画（窗口透明 = 画面保持原样），
+                // 动画时间轴照常走，画面一到就直接从当前进度开始画。
+                postInvalidateOnAnimation()
+                return
+            }
             when (style) {
                 STYLE_SCAN_DOWN -> drawScanDown(canvas, w, h)
                 STYLE_CURTAIN -> drawCurtain(canvas, w, h)
@@ -243,8 +334,17 @@ object LockScreenTransitionOverlay {
                 STYLE_CIRCLE_SHRINK -> drawCircleShrink(canvas, w, h)
                 STYLE_POWER_BUTTON_REVEAL -> drawPowerButtonReveal(canvas, w, h)
                 STYLE_MOSAIC -> drawMosaic(canvas, w, h)
-                STYLE_FIRE -> drawFire(canvas, w, h)
-                STYLE_GLASS -> drawGlass(canvas, w, h)
+                // 有抓屏帧就把"当前画面"烧掉/碎掉；没有（或没连无障碍）退回纯合成版。
+                STYLE_FIRE -> if (contentBitmap != null) {
+                    drawFireOnContent(canvas, w, h)
+                } else {
+                    drawFire(canvas, w, h)
+                }
+                STYLE_GLASS -> if (contentBitmap != null) {
+                    drawGlassOnContent(canvas, w, h)
+                } else {
+                    drawGlass(canvas, w, h)
+                }
                 else -> drawRadial(canvas, w, h)
             }
             drawSeal(canvas, w, h)
@@ -469,6 +569,129 @@ object LockScreenTransitionOverlay {
         }
 
         /**
+         * 火焰（有真实画面）：把**当前屏幕内容**从中心烧掉。
+         *
+         * 与纯合成版的区别：被烧掉的是你看到的界面本身。火线用多倍频噪声 + 向上偏置做出舌状，
+         * 闪烁在 10 Hz 量级，火线外有烤焦带、贴着火线有上升的火星。
+         */
+        private fun drawFireOnContent(canvas: Canvas, w: Float, h: Float) {
+            val bitmap = contentBitmap ?: return drawFire(canvas, w, h)
+            contentDst.set(0f, 0f, w, h)
+            canvas.drawBitmap(bitmap, null, contentDst, contentPaint)
+
+            val cx = w / 2f
+            val cy = h * 0.54f
+            val maxRadius = hypot(w, h) / 2f
+            val burn = (progress / 0.88f).coerceIn(0f, 1f)
+            val eased = burn * burn * (3f - 2f * burn)
+            val front = maxRadius * FIRE_REACH * eased
+            if (front <= 2f) return
+            val flicker = 0.76f + 0.24f * fireFlicker()
+
+            // 1) 烤焦带：火线外一圈暗橙，别让"黑边"和画面硬碰硬。
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.blendMode = BlendMode.SRC_OVER
+            paint.strokeWidth = w * 0.05f
+            paint.color = Color.argb(
+                (130f * (0.35f + 0.65f * flicker)).toInt().coerceIn(0, 255),
+                26,
+                10,
+                2,
+            )
+            canvas.drawPath(flameBoundary(cx, cy, front * 1.03f, burn), paint)
+
+            // 2) 烧毁区：这一片画面已经没了。
+            paint.style = Paint.Style.FILL
+            paint.color = Color.BLACK
+            canvas.drawPath(flameBoundary(cx, cy, front, burn), paint)
+
+            // 3) 火线：三层叠加，PLUS 混合出过曝的暖色芯。
+            paint.style = Paint.Style.STROKE
+            paint.blendMode = BlendMode.PLUS
+            for (layer in FIRE_RIM_LAYERS) {
+                paint.strokeWidth = w * layer.widthFraction
+                paint.color = Color.argb(
+                    (255f * layer.alpha * flicker).toInt().coerceIn(0, 255),
+                    layer.red,
+                    layer.green,
+                    layer.blue,
+                )
+                canvas.drawPath(
+                    flameBoundary(cx, cy, front * layer.radiusScale, burn),
+                    paint,
+                )
+            }
+            paint.blendMode = BlendMode.SRC_OVER
+            paint.strokeCap = Paint.Cap.BUTT
+            paint.strokeWidth = 0f
+
+            // 4) 火星：贴着火线往上飘。
+            drawFireEmbers(canvas, cx, cy, front, w, h)
+            paint.style = Paint.Style.FILL
+            paint.alpha = 255
+        }
+
+        /**
+         * 10 Hz 量级的火焰闪烁：单正弦看起来像"呼吸"，三条不同频率叠起来才像"在烧"。
+         */
+        private fun fireFlicker(): Float =
+            sin(progress * FIRE_FLICKER_A) * 0.58f +
+                sin(progress * FIRE_FLICKER_B + 1.7f) * 0.30f +
+                sin(progress * FIRE_FLICKER_C + 0.4f) * 0.12f
+
+        /**
+         * 火线边界：低频固定噪点 + 随进度滚动的高频波 + 向上偏置（上半圈扩得更快 → 火舌）。
+         */
+        private fun flameBoundary(cx: Float, cy: Float, radius: Float, burn: Float): Path {
+            val time = progress * 42f
+            val tongueBoost = 0.10f + 0.07f * burn
+            val path = Path()
+            for (i in 0 until FIRE_SEGMENTS) {
+                val angle = i * (TWO_PI / FIRE_SEGMENTS)
+                val low = flameNoise[i]
+                val high = sin(angle * 5f + time) * 0.055f +
+                    sin(angle * 11f - time * 1.6f) * 0.03f
+                val up = (-sin(angle)).coerceAtLeast(0f)
+                val tongue = 1f + up * tongueBoost +
+                    up * up * sin(angle * 3f + time * 0.7f) * 0.06f
+                val r = radius * tongue * (1f + low * 1.4f + high)
+                val x = cx + cos(angle) * r
+                val y = cy + sin(angle) * r
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            return path
+        }
+
+        /** 火星：沿当前火线生成，生命周期内一边上升一边变暗。 */
+        private fun drawFireEmbers(canvas: Canvas, cx: Float, cy: Float, front: Float, w: Float, h: Float) {
+            paint.style = Paint.Style.FILL
+            paint.blendMode = BlendMode.PLUS
+            for (index in 0 until FIRE_EMBER_COUNT) {
+                val seed = index * 131 + 17
+                val spawnAt = 0.10f + (seed % 73) / 100f * 0.75f
+                if (progress < spawnAt) continue
+                val life = ((progress - spawnAt) / 0.38f).coerceIn(0f, 1f)
+                if (life >= 1f) continue
+                val angle = (seed % 628) / 100f
+                val radius = front * (0.96f + (seed % 13) * 0.012f)
+                val x = cx + cos(angle) * radius
+                val y = cy + sin(angle) * radius - life * h * 0.09f
+                val size = w * 0.0045f * (1f - life * 0.5f)
+                paint.color = Color.argb(
+                    (200f * (1f - life)).toInt().coerceIn(0, 255),
+                    255,
+                    150 + seed % 90,
+                    60,
+                )
+                canvas.drawCircle(x, y, size, paint)
+            }
+            paint.blendMode = BlendMode.SRC_OVER
+        }
+
+        /**
          * 玻璃碎裂：先炸出放射状裂缝，再让裂缝围出的碎片逐块变黑并向外微移。
          *
          * 碎片是"环带 × 扇区"切出来的四边形（不是真 Voronoi），成本可控且裂缝走向自然。
@@ -580,6 +803,204 @@ object LockScreenTransitionOverlay {
             return GlassField(shards = shards, angles = angles, radii = radii)
         }
 
+        /**
+         * 玻璃（有真实画面）：把**当前屏幕内容**切成一堆不规则碎片，裂开后飞散。
+         *
+         * 碎片带的是真实画面（`clipPath` + `drawBitmap`），所以"碎掉的是你的屏幕"；
+         * 缝隙里的黑随碎片飞散加深，最后整屏变黑。
+         */
+        private fun drawGlassOnContent(canvas: Canvas, w: Float, h: Float) {
+            val bitmap = contentBitmap ?: return drawGlass(canvas, w, h)
+            ensureContentShards(w, h)
+            val impactX = w * GLASS_IMPACT_X_FRACTION
+            val impactY = h * GLASS_IMPACT_Y_FRACTION
+            val crackT = (progress / 0.12f).coerceIn(0f, 1f)
+            val shardT = ((progress - 0.12f) / 0.88f).coerceIn(0f, 1f)
+
+            // 0) 冲击闪光放在最后画：碎片会整块盖住底下的东西，画早了就看不见。
+            val flash = (1f - progress / 0.09f).coerceIn(0f, 1f)
+
+            // 1) 底：碎片飞走后露出的黑；同时保证最后一帧本来就是黑的。
+            paint.shader = null
+            paint.style = Paint.Style.FILL
+            paint.color = Color.BLACK
+            paint.alpha = (255f * (shardT / 0.62f).coerceAtMost(1f)).toInt().coerceIn(0, 255)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.alpha = 255
+
+            // 2) 裂缝：先亮线炸开，碎片一动就淡出。
+            if (crackT > 0f) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = w * 0.0018f
+                paint.color = Color.argb(
+                    (190f * crackT * (1f - shardT * 1.15f)).toInt().coerceIn(0, 255),
+                    255,
+                    255,
+                    255,
+                )
+                for (piece in contentShards) {
+                    canvas.drawPath(piece.path, paint)
+                }
+            }
+
+            // 3) 碎片：各自平移/旋转，带真画面；越往后越暗，最后融进黑里。
+            contentDst.set(0f, 0f, w, h)
+            for (piece in contentShards) {
+                val local = ((shardT - piece.delay) / (1f - piece.delay)).coerceIn(0f, 1f)
+                val motion = local * local * (3f - 2f * local)
+                val dx = piece.driftX * motion
+                val dy = piece.driftY * motion + h * 0.05f * motion * motion
+                val rotation = piece.rotation * motion
+                canvas.save()
+                canvas.translate(dx, dy)
+                canvas.rotate(rotation, piece.centerX, piece.centerY)
+                canvas.clipPath(piece.path)
+                contentPaint.alpha = (255f * (1f - local)).toInt().coerceIn(0, 255)
+                canvas.drawBitmap(bitmap, null, contentDst, contentPaint)
+                canvas.restore()
+                contentPaint.alpha = 255
+                if (local > 0f) {
+                    // 玻璃厚边：亮线，越飞越淡。
+                    canvas.save()
+                    canvas.translate(dx, dy)
+                    canvas.rotate(rotation, piece.centerX, piece.centerY)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = w * 0.0022f
+                    paint.color = Color.argb(
+                        (150f * (1f - local)).toInt().coerceIn(0, 255),
+                        255,
+                        252,
+                        245,
+                    )
+                    canvas.drawPath(piece.path, paint)
+                    canvas.restore()
+                }
+            }
+            // 4) 冲击闪光（前 9% ≈ 0.2 秒）：画在碎片之上，才不会被整块画面盖掉。
+            if (flash > 0f) {
+                paint.style = Paint.Style.FILL
+                paint.shader = RadialGradient(
+                    impactX,
+                    impactY,
+                    w * 0.55f,
+                    intArrayOf(
+                        Color.argb((210f * flash).toInt().coerceIn(0, 255), 255, 255, 255),
+                        Color.argb((70f * flash).toInt().coerceIn(0, 255), 200, 225, 255),
+                        Color.TRANSPARENT,
+                    ),
+                    floatArrayOf(0f, 0.35f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(impactX, impactY, w * 0.55f, paint)
+                paint.shader = null
+            }
+            paint.style = Paint.Style.FILL
+            paint.strokeWidth = 0f
+        }
+
+        private fun ensureContentShards(w: Float, h: Float) {
+            val width = w.toInt()
+            val height = h.toInt()
+            if (contentShards.isNotEmpty() &&
+                width == contentShardWidth &&
+                height == contentShardHeight
+            ) {
+                return
+            }
+            contentShardWidth = width
+            contentShardHeight = height
+            contentShards = buildContentShards(w, h)
+        }
+
+        /**
+         * 不规则碎片：扇区角度带抖动，每条环带的半径**按角度各自抖动**，
+         * 所以缝隙不会连成规整的同心圆 / 放射线（那正是"饼图感"的来源）。
+         */
+        private fun buildContentShards(w: Float, h: Float): List<GlassPiece> {
+            val random = Random(0x5EED + w.toInt() + h.toInt() * 31)
+            val impactX = w * GLASS_IMPACT_X_FRACTION
+            val impactY = h * GLASS_IMPACT_Y_FRACTION
+            val maxRadius = max(hypot(impactX, impactY), hypot(w - impactX, h - impactY)) * 1.12f
+            val sectors = GLASS_CONTENT_SECTORS
+            val ringRatios = GLASS_CONTENT_RING_RATIOS
+            val rings = ringRatios.size
+            val angles = FloatArray(sectors + 1)
+            for (index in 0..sectors) {
+                angles[index] = index * (TWO_PI / sectors) +
+                    if (index == 0 || index == sectors) 0f else (random.nextFloat() - 0.5f) * 0.42f
+            }
+            angles[sectors] = angles[0] + TWO_PI
+            val radii = Array(rings) { ring ->
+                FloatArray(sectors + 1) { index ->
+                    maxRadius * ringRatios[ring] * (0.86f + random.nextFloat() * 0.26f)
+                }
+            }
+            for (ring in 0 until rings) {
+                radii[ring][sectors] = radii[ring][0]
+            }
+
+            fun vertexX(ring: Int, index: Int): Float =
+                impactX + cos(angles[index]) * radii[ring][index]
+
+            fun vertexY(ring: Int, index: Int): Float =
+                impactY + sin(angles[index]) * radii[ring][index]
+
+            val pieces = ArrayList<GlassPiece>(sectors * rings + 1)
+
+            // 冲击点：中心一小块（多边形，不是外圈那种环带）
+            run {
+                val path = Path()
+                for (index in 0..sectors) {
+                    val x = vertexX(0, index)
+                    val y = vertexY(0, index)
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                pieces += GlassPiece(
+                    path = path,
+                    centerX = impactX,
+                    centerY = impactY,
+                    delay = 0.04f,
+                    driftX = (random.nextFloat() - 0.5f) * w * 0.02f,
+                    driftY = (random.nextFloat() - 0.5f) * h * 0.02f,
+                    rotation = (random.nextFloat() - 0.5f) * 10f,
+                )
+            }
+
+            for (ring in 0 until rings - 1) {
+                for (sector in 0 until sectors) {
+                    val ax = vertexX(ring, sector)
+                    val ay = vertexY(ring, sector)
+                    val bx = vertexX(ring, sector + 1)
+                    val by = vertexY(ring, sector + 1)
+                    val cx = vertexX(ring + 1, sector + 1)
+                    val cy = vertexY(ring + 1, sector + 1)
+                    val dx = vertexX(ring + 1, sector)
+                    val dy = vertexY(ring + 1, sector)
+                    val path = Path().apply {
+                        moveTo(ax, ay)
+                        lineTo(bx, by)
+                        lineTo(cx, cy)
+                        lineTo(dx, dy)
+                        close()
+                    }
+                    val midAngle = (angles[sector] + angles[sector + 1]) / 2f
+                    val push = maxRadius * (0.03f + random.nextFloat() * 0.06f)
+                    pieces += GlassPiece(
+                        path = path,
+                        centerX = (ax + bx + cx + dx) / 4f,
+                        centerY = (ay + by + cy + dy) / 4f,
+                        delay = (0.06f + 0.42f * ringRatios[ring] + random.nextFloat() * 0.16f)
+                            .coerceAtMost(0.9f),
+                        driftX = cos(midAngle) * push,
+                        driftY = sin(midAngle) * push,
+                        rotation = (random.nextFloat() - 0.5f) * 16f,
+                    )
+                }
+            }
+            return pieces
+        }
+
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 onTap?.invoke()
@@ -589,6 +1010,17 @@ object LockScreenTransitionOverlay {
     }
 
     private class GlassShard(val path: Path, val delay: Float, val angle: Float)
+
+    /** 抓屏版玻璃的一块碎片：带真实画面，到 [delay] 之后开始平移/旋转。 */
+    private class GlassPiece(
+        val path: Path,
+        val centerX: Float,
+        val centerY: Float,
+        val delay: Float,
+        val driftX: Float,
+        val driftY: Float,
+        val rotation: Float,
+    )
 
     private class GlassField(
         val shards: List<GlassShard>,
@@ -647,3 +1079,40 @@ private const val GLASS_RINGS = 5
 
 /** 玻璃最外环半径（相对屏幕对角线一半）；>1 才能盖住四角。 */
 private const val GLASS_OUTER_RADIUS = 1.45f
+
+/** 抓屏最多等这么久；超时就用纯合成版，别让锁屏卡住。 */
+private const val PRIME_WAIT_MS = 420L
+
+/** 火焰闪烁的三个频率（弧度/整场动画）；折算约 10–17 Hz，肉眼才像"在烧"。 */
+private const val FIRE_FLICKER_A = 163f
+private const val FIRE_FLICKER_B = 271f
+private const val FIRE_FLICKER_C = 97f
+
+/** 火星数量。 */
+private const val FIRE_EMBER_COUNT = 34
+
+/** 抓屏版玻璃的扇区数。 */
+private const val GLASS_CONTENT_SECTORS = 11
+
+/** 玻璃冲击点位置（相对屏幕宽高）：略偏上，像被边框/手指砸中。 */
+private const val GLASS_IMPACT_X_FRACTION = 0.52f
+private const val GLASS_IMPACT_Y_FRACTION = 0.40f
+
+/** 抓屏版玻璃的环带半径比例（第一项是冲击点中心那块的内边界）。 */
+private val GLASS_CONTENT_RING_RATIOS = floatArrayOf(0.16f, 0.42f, 0.72f, 1f)
+
+/** 火线的一层：外圈暗红 → 中圈橙 → 内圈黄白，PLUS 叠出过曝的芯。 */
+private class FireRimLayer(
+    val radiusScale: Float,
+    val widthFraction: Float,
+    val alpha: Float,
+    val red: Int,
+    val green: Int,
+    val blue: Int,
+)
+
+private val FIRE_RIM_LAYERS = arrayOf(
+    FireRimLayer(1.055f, 0.030f, 0.42f, 255, 70, 10),
+    FireRimLayer(1.020f, 0.018f, 0.72f, 255, 130, 30),
+    FireRimLayer(0.996f, 0.010f, 0.95f, 255, 225, 150),
+)
