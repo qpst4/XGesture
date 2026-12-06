@@ -3424,6 +3424,10 @@
     <string name="shell_panel_copy">Reproducción</string>
     <string name="shell_panel_close">Cerrar</string>
     <string name="pin_rotate">Girar</string>
+    <string name="pin_paste">Pegar</string>
+    <string name="pin_edit">Editar texto</string>
+    <string name="pin_edit_done">Listo</string>
+    <string name="pin_copy_to_clipboard">Copiado al portapapeles. Mantén pulsado un campo de entrada para pegar.</string>
     <string name="shell_panel_overlay_empty">Aún no hay comandos: pulsa “Añadir comando” abajo</string>
     <string name="shell_panel_result_section_output">Producto</string>
     <string name="shell_panel_copied">Copiado para el portapapeles</string>

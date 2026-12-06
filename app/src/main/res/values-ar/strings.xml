@@ -3134,6 +3134,10 @@
     <string name="shell_panel_copy">نسخ المخرجات</string>
     <string name="shell_panel_close">إغلاق</string>
     <string name="pin_rotate">تدوير</string>
+    <string name="pin_paste">لصق</string>
+    <string name="pin_edit">تحرير النص</string>
+    <string name="pin_edit_done">تم</string>
+    <string name="pin_copy_to_clipboard">نُسخ إلى الحافظة. اضغط مطولًا على حقل الإدخال للصق.</string>
     <string name="shell_panel_overlay_empty">لا توجد أوامر، انقر على «إضافة أمر» أدناه</string>
     <string name="shell_panel_result_section_output">المخرجات</string>
     <string name="shell_panel_copied">تم النسخ إلى الحافظة</string>

@@ -21,9 +21,12 @@ import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -50,9 +53,13 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,8 +81,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -91,13 +102,19 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardBlockKind
 import com.slideindex.app.clipboard.ClipboardEntry
+import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardImageStore
+import com.slideindex.app.clipboard.ClipboardWriter
 import com.slideindex.app.clipboard.resolvedContentBlocks
+import com.slideindex.app.clipboardfloat.ClipboardPasteHelper
+import com.slideindex.app.clipboardfloat.PasteFailureReason
+import com.slideindex.app.clipboardfloat.PasteResult
 import com.slideindex.app.util.ImageDecodeGuard
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.ocr.OcrDependencyAccess
@@ -105,6 +122,7 @@ import com.slideindex.app.ocr.OcrEngines
 import com.slideindex.app.overlay.history.HistoryCardSnapshot
 import com.slideindex.app.overlay.history.recordHistoryCardSnapshot
 import com.slideindex.app.overlay.history.rememberHistoryCardSnapshot
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.stash.PinNotificationSnapshot
 import com.slideindex.app.stash.StashAccess
 import com.slideindex.app.stash.StashCoordinator
@@ -117,6 +135,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -144,7 +163,7 @@ private const val RICH_PIN_IMAGE_MAX_HEIGHT_DP = 220f
 private const val PIN_CONTROL_ALPHA_MIN = 0.1f
 private const val EDGE_DOCK_SIZE_DP = 50f
 private const val EDGE_SNAP_ANIM_MS = 200L
-private const val PIN_CONTROL_BAR_MIN_WIDTH_DP = 188f
+private const val PIN_CONTROL_BAR_MIN_WIDTH_DP = 240f
 private const val PIN_CONTROL_BAR_SLOT_HEIGHT_DP = 56f
 /** 命中容错：只在贴边标签的**内侧**外扩这么多；值越大越容易和贴边吸附抢手势。 */
 private const val DROP_TARGET_HIT_SLOP_DP = 4f
@@ -159,7 +178,14 @@ private const val DROP_TARGET_NOTIFY_HEIGHT_DP = 64f
 private const val DROP_TARGET_STASH_WIDTH_DP = 136f
 private const val DROP_TARGET_STASH_HEIGHT_DP = 104f
 private const val DROP_TARGET_DELETE_WIDTH_DP = 176f
-private const val DROP_TARGET_DELETE_HEIGHT_DP = 64f
+
+/**
+ * 「删除」比另外两个高：它半隐在屏幕底边外，露出的高度正好是一半。
+ *
+ * 64 时只露 32（=通知的可见高度被透明状态栏"撑"成 64 的一半），实测太矮；
+ * 96 → 露出 48，和另外两个视觉厚度对齐（反馈：删除区域矮了）。
+ */
+private const val DROP_TARGET_DELETE_HEIGHT_DP = 96f
 /** 静止态半透明、被手指压住才完全不透明；武装后再放大 —— 两级反馈。 */
 private const val DROP_TARGET_IDLE_ALPHA = 0.6f
 private const val DROP_TARGET_ARMED_SCALE = 1.1f
@@ -208,6 +234,15 @@ private data class PinInitialPlacement(
 private class PinUiState {
     val showControls: MutableState<Boolean> = mutableStateOf(false)
     val contentAlpha: MutableFloatState = mutableFloatStateOf(1f)
+
+    /** 文字钉图正在就地编辑：编辑期间窗口临时可获焦，会弹输入法。 */
+    val editing: MutableState<Boolean> = mutableStateOf(false)
+
+    /** 编辑中的草稿；点「完成」才写回 [PinInstance.content]。 */
+    val editText: MutableState<String> = mutableStateOf("")
+
+    /** 进编辑前窗口的 y；退出编辑时还原，避免钉图被"挪到上半屏"永久改位。 */
+    var preEditY: Int = -1
     var initialWidthPx: Int = 0
     var initialHeightPx: Int = 0
     var expandedWidthPx: Int = 0
@@ -382,6 +417,9 @@ object ScreenPinManager {
 
     /** 通知标题的补 OCR（不阻塞发通知）。 */
     private val ocrScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** 粘贴链路（图片落盘 + 无障碍 PASTE）放后台，别卡主线程。 */
+    private val pasteScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun pinText(context: Context, text: String) {
         val trimmed = text.trim()
@@ -599,7 +637,7 @@ object ScreenPinManager {
             return
         }
         pins.keys.toList().forEach { removePin(it) }
-        hidePinToolbar()
+        editingPinId = null
         destroyDropOverlay()
     }
 
@@ -789,8 +827,36 @@ object ScreenPinManager {
                     onAlphaChange = { instance.uiState.contentAlpha.floatValue = it },
                     canRotate = instance.content is PinContent.Image,
                     onRotate = { rotatePinImage(instance.id) },
+                    onPaste = { pastePinToFocusedInput(instance) },
+                    onEditToggle = {
+                        if (instance.uiState.editing.value) {
+                            commitPinEdit(instance)
+                        } else {
+                            startPinEdit(instance)
+                        }
+                    },
+                    onEditTextChange = { instance.uiState.editText.value = it },
                     snapshot = dragSnapshot,
                 )
+            }
+        }
+        // 编辑态的两个退出路径：点窗外（需要 FLAG_WATCH_OUTSIDE_TOUCH，只在编辑时挂）与返回键。
+        // 正常态这两个监听器不会被触发：窗口不可获焦，外面也碰不到 ACTION_OUTSIDE。
+        instance.composeView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE && instance.uiState.editing.value) {
+                commitPinEdit(instance)
+                true
+            } else {
+                false
+            }
+        }
+        instance.composeView.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK && instance.uiState.editing.value) {
+                // 与 OverlayViewBackHandler 同一套语义：DOWN 直接消费（不漏给下面的 App），UP 才落定。
+                if (event.action == KeyEvent.ACTION_UP) commitPinEdit(instance)
+                true
+            } else {
+                false
             }
         }
     }
@@ -905,94 +971,222 @@ object ScreenPinManager {
 
     private fun onPinTap(pinId: String) {
         val instance = pins[pinId] ?: return
+        // 点了另一张钉图：先把正在编辑的那张落定，避免两个草稿同时活着。
+        editingPinId?.let { other -> if (other != pinId) pins[other]?.let(::commitPinEdit) }
+        if (instance.uiState.editing.value) return
         if (instance.uiState.isEdgeDocked.value) {
             restoreFromEdge(instance)
             return
         }
         instance.uiState.showControls.value = !instance.uiState.showControls.value
-        // 反馈 #8：控制条改成屏幕底部的固定横条（比卡片里那条更好按，也不改变卡片尺寸）。
-        if (instance.uiState.showControls.value) {
-            showPinToolbar(instance)
-        } else {
-            hidePinToolbar()
-        }
     }
 
-    // ---- 底部常驻工具条（反馈 #8） -------------------------------------------
+    // ---- 工具条动作：粘贴 / 就地编辑 -----------------------------------------
 
-    private var toolbarView: ComposeView? = null
-    private var toolbarOwner: OverlayComposeOwner? = null
-    private var toolbarParams: WindowManager.LayoutParams? = null
-    private val toolbarPinId = mutableStateOf<String?>(null)
-    private val toolbarAlphaState = mutableFloatStateOf(1f)
-    private val toolbarCanRotateState = mutableStateOf(false)
+    /** 当前正在就地编辑的钉图 id；同一时刻只允许一个。 */
+    private var editingPinId: String? = null
 
-    private fun showPinToolbar(instance: PinInstance) {
-        toolbarPinId.value = instance.id
-        toolbarAlphaState.floatValue = instance.uiState.contentAlpha.floatValue
-        toolbarCanRotateState.value = instance.content is PinContent.Image
-        ensureToolbarWindow()
-    }
-
-    private fun hidePinToolbar() {
-        toolbarPinId.value = null
-        val view = toolbarView ?: return
-        runCatching { windowManager?.removeView(view) }
-        toolbarOwner?.destroy()
-        toolbarView = null
-        toolbarOwner = null
-        toolbarParams = null
-    }
-
-    private fun ensureToolbarWindow() {
-        val wm = windowManager ?: return
-        val host = appContext ?: return
-        if (toolbarView != null) return
-        val owner = OverlayComposeOwner()
-        val view = OverlayCompose.createComposeView(host, owner)
-        val metrics = host.resources.displayMetrics
-        val width = (metrics.widthPixels * 0.72f).toInt()
-            .coerceAtLeast((220 * metrics.density).toInt())
-        val params = WindowManager.LayoutParams(
-            width,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            OverlayWindowTypes.overlayWindowType(host),
-            pinOverlayFlags(),
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = (96 * metrics.density).toInt()
-        }
-        view.setContent {
-            OverlayAwareModuleTheme {
-                PinBottomToolbar(
-                    alpha = toolbarAlphaState.floatValue,
-                    canRotate = toolbarCanRotateState.value,
-                    onAlphaChange = { value ->
-                        toolbarAlphaState.floatValue = value
-                        toolbarPinId.value?.let { id ->
-                            pins[id]?.uiState?.contentAlpha?.floatValue = value
-                        }
-                    },
-                    onRotate = {
-                        val id = toolbarPinId.value ?: return@PinBottomToolbar
-                        rotatePinImage(id)
-                        toolbarCanRotateState.value = pins[id]?.content is PinContent.Image
-                    },
-                    onClose = {
-                        val id = toolbarPinId.value
-                        hidePinToolbar()
-                        if (id != null) removePin(id)
-                    },
-                )
+    /**
+     * 把钉图内容贴进「当前有焦点的输入框」。
+     *
+     * 走剪贴板浮窗那条现成链路（[ClipboardPasteHelper]）：按内容造一条 [ClipboardEntry]，
+     * 再让无障碍服务对聚焦节点执行 PASTE / SET_TEXT。
+     * 贴不进去（没有聚焦输入框、宿主不支持、无障碍没开）就退化成「写到剪贴板 + 提示长按粘贴」。
+     *
+     * 图片要落盘、无障碍粘贴内部还有几十毫秒的 settle sleep，所以整条链路放后台。
+     */
+    private fun pastePinToFocusedInput(instance: PinInstance) {
+        val context = appContext ?: return
+        val content = instance.content
+        pasteScope.launch {
+            val entry = buildPasteEntry(context, content)
+            if (entry == null) {
+                toastOnMain(context, R.string.pin_copy_to_clipboard)
+                return@launch
+            }
+            val service = SlideIndexAccessibilityService.accessibilityInstance()
+            val result = if (service == null) {
+                PasteResult.Failure(PasteFailureReason.NO_EDITABLE_FOCUS)
+            } else {
+                runCatching { ClipboardPasteHelper.pasteEntryToFocusedField(service, context, entry) }
+                    .getOrElse { PasteResult.Failure(PasteFailureReason.PASTE_AND_INSERT_FAILED) }
+            }
+            if (result is PasteResult.Failure) {
+                runCatching { ClipboardWriter.writeForPaste(context, entry) }
+                toastOnMain(context, R.string.pin_copy_to_clipboard)
             }
         }
-        if (runCatching { wm.addView(view, params) }.isSuccess) {
-            toolbarView = view
-            toolbarOwner = owner
-            toolbarParams = params
+    }
+
+    private fun toastOnMain(context: Context, messageRes: Int) {
+        mainHandler.post {
+            runCatching { Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    /** 钉图内容 → 一条临时剪贴板条目（图片落到剪贴板图片目录，供 FileProvider 读）。 */
+    private fun buildPasteEntry(context: Context, content: PinContent): ClipboardEntry? {
+        val entryId = UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
+        return when (content) {
+            is PinContent.Text -> ClipboardEntry(
+                id = entryId,
+                type = ClipboardEntryType.TEXT,
+                text = content.body,
+                createdAtEpochMs = now,
+            )
+            is PinContent.Image -> {
+                val fileName = ClipboardImageStore.persistFromBitmap(context, entryId, content.bitmap)
+                    ?: return null
+                ClipboardEntry(
+                    id = entryId,
+                    text = "",
+                    imageFileName = fileName,
+                    imageFileNames = listOf(fileName),
+                    createdAtEpochMs = now,
+                )
+            }
+            is PinContent.Rich -> {
+                val text = content.blocks
+                    .filterIsInstance<PinDisplayBlock.Text>()
+                    .joinToString("\n") { it.body }
+                    .trim()
+                if (text.isEmpty()) {
+                    null
+                } else {
+                    ClipboardEntry(
+                        id = entryId,
+                        type = ClipboardEntryType.TEXT,
+                        text = text,
+                        createdAtEpochMs = now,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * 进入文字就地编辑：窗口临时可获焦（否则输入法不弹、点也点不动），并把钉图挪到键盘区上方。
+     *
+     * 和收纳面板（`HistoryPanelHeader`）同一套节奏：**先让窗口可获焦，再由 Compose 侧延时
+     * `requestFocus`** —— 在点击回调里同步抢焦点，真机拿不到。
+     */
+    private fun startPinEdit(instance: PinInstance) {
+        val content = instance.content as? PinContent.Text ?: return
+        if (instance.uiState.editing.value) return
+        if (instance.uiState.isEdgeDocked.value) restoreFromEdge(instance)
+        editingPinId?.let { other -> if (other != instance.id) pins[other]?.let(::commitPinEdit) }
+        editingPinId = instance.id
+        instance.uiState.preEditY = instance.params.y
+        instance.uiState.editText.value = content.body
+        instance.uiState.showControls.value = true
+        instance.uiState.editing.value = true
+        movePinForEditing(instance)
+        setPinWindowFocusable(instance, true)
+    }
+
+    /** 提交编辑：换内容 → 重新测量 → 窗口跟着长/缩 → 回到不可获焦。 */
+    private fun commitPinEdit(instance: PinInstance) {
+        if (!instance.uiState.editing.value) return
+        if (editingPinId == instance.id) editingPinId = null
+        instance.uiState.editing.value = false
+        setPinWindowFocusable(instance, false)
+        val text = instance.uiState.editText.value.trim()
+        val old = (instance.content as? PinContent.Text)?.body.orEmpty()
+        if (text.isNotEmpty() && text != old) {
+            instance.content = PinContent.Text(text)
+            remeasureTextPin(instance, text)
+        }
+        restorePinPositionAfterEdit(instance)
+        applyPinWindowLayout(instance)
+        clampPinIntoScreen(instance)
+        runCatching { windowManager?.updateViewLayout(instance.composeView, instance.params) }
+    }
+
+    /** 取消编辑：文字没写回去，只退出编辑态并还原位置。 */
+    private fun cancelPinEdit(instance: PinInstance) {
+        if (!instance.uiState.editing.value) return
+        if (editingPinId == instance.id) editingPinId = null
+        instance.uiState.editing.value = false
+        setPinWindowFocusable(instance, false)
+        restorePinPositionAfterEdit(instance)
+        runCatching { windowManager?.updateViewLayout(instance.composeView, instance.params) }
+    }
+
+    private fun remeasureTextPin(instance: PinInstance, text: String) {
+        val context = appContext ?: return
+        val metrics = context.resources.displayMetrics
+        val (width, height) = measureTextPinSizePx(
+            text = text,
+            screenWidthPx = metrics.widthPixels,
+            screenHeightPx = metrics.heightPixels,
+            density = metrics.density,
+            scaledDensity = metrics.density * context.resources.configuration.fontScale,
+        )
+        instance.uiState.expandedWidthPx = width
+        instance.uiState.expandedHeightPx = height
+        instance.uiState.displayWidthPx.intValue = width
+        instance.uiState.displayHeightPx.intValue = height
+    }
+
+    /**
+     * 编辑时把钉图挪到屏幕上半部：输入法窗在浮窗之上，钉图留在下半屏会被整个盖住。
+     * 只往上挪、不会挪出屏幕；退出编辑时按 [PinUiState.preEditY] 还原。
+     */
+    private fun movePinForEditing(instance: PinInstance) {
+        val metrics = appContext?.resources?.displayMetrics ?: return
+        val limit = ((metrics.heightPixels * 0.55f).toInt() - currentPanelHeight(instance))
+            .coerceAtLeast(0)
+        if (instance.params.y <= limit) return
+        instance.params.y = limit
+        instance.offsetY = limit
+        runCatching { windowManager?.updateViewLayout(instance.composeView, instance.params) }
+    }
+
+    private fun restorePinPositionAfterEdit(instance: PinInstance) {
+        val preY = instance.uiState.preEditY
+        instance.uiState.preEditY = -1
+        if (preY < 0) return
+        instance.params.y = preY
+        instance.offsetY = preY
+    }
+
+    private fun clampPinIntoScreen(instance: PinInstance) {
+        val metrics = appContext?.resources?.displayMetrics ?: return
+        val maxX = (metrics.widthPixels - currentPanelWidth(instance)).coerceAtLeast(0)
+        val maxY = (metrics.heightPixels - currentPanelHeight(instance)).coerceAtLeast(0)
+        instance.params.x = instance.params.x.coerceIn(0, maxX)
+        instance.params.y = instance.params.y.coerceIn(0, maxY)
+        instance.offsetX = instance.params.x
+        instance.offsetY = instance.params.y
+    }
+
+    /**
+     * 编辑期间把钉图窗口切成可获焦（输入法要焦点），退出时还原不可获焦。
+     *
+     * ⚠️ 只摘 `FLAG_NOT_FOCUSABLE`，**不要**加 `FLAG_ALT_FOCUSABLE_IM`：后者在窗口不可获焦时
+     * 等于"请求成为输入法目标"，会把键盘挡掉（见 `ClipboardFloatWindowFlags`）。
+     */
+    private fun setPinWindowFocusable(instance: PinInstance, focusable: Boolean) {
+        val params = instance.params
+        params.flags = if (focusable) {
+            (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()) or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         } else {
-            owner.destroy()
+            (params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) and
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH.inv()
+        }
+        // 浮窗不参与 Activity 的 adjustResize（API 30 起这套 softInputMode 常量已废弃，
+        // 而且对 overlay 窗本来就无效）：位置由 movePinForEditing 主动避让键盘。
+        params.softInputMode = if (focusable) {
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        } else {
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+        }
+        runCatching { windowManager?.updateViewLayout(instance.composeView, params) }
+        if (!focusable) {
+            val imm = appContext?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            runCatching { imm?.hideSoftInputFromWindow(instance.composeView.windowToken, 0) }
         }
     }
 
@@ -1008,7 +1202,7 @@ object ScreenPinManager {
         // 先给触感反馈，再做内容落盘，避免长按判定被编码耗时拖后。
         instance.composeView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         instance.uiState.showControls.value = false
-        if (toolbarPinId.value == instance.id) hidePinToolbar()
+        if (instance.uiState.editing.value) cancelPinEdit(instance)
         val items = PinDragHelper.itemsOf(instance.content, instance.id)
         val clip = PinDragHelper.buildClip(context, items) ?: return
         PinDragHelper.startDrag(
@@ -1020,7 +1214,7 @@ object ScreenPinManager {
     }
 
     private fun removePin(pinId: String) {
-        if (toolbarPinId.value == pinId) hidePinToolbar()
+        if (editingPinId == pinId) editingPinId = null
         val instance = pins.remove(pinId) ?: return
         instance.uiState.animator?.cancel()
         val wm = windowManager
@@ -1752,6 +1946,7 @@ object ScreenPinManager {
     }
 }
 
+@Suppress("DEPRECATION") // BasicTextField 的 value/onValueChange 重载：解析到的 foundation 里没有 state 版
 @Composable
 private fun ScreenPinContent(
     instance: PinInstance,
@@ -1767,17 +1962,33 @@ private fun ScreenPinContent(
     /** 当前是图片内容时才显示旋转按钮（反馈 #392）。 */
     canRotate: Boolean = false,
     onRotate: () -> Unit = {},
+    /** 把钉图内容贴到当前聚焦的输入框。 */
+    onPaste: () -> Unit = {},
+    /** 文字钉图：进入 / 退出就地编辑。 */
+    onEditToggle: () -> Unit = {},
+    onEditTextChange: (String) -> Unit = {},
     /** 长按拖拽用的"钉图本身"快照入口；null = 拖影退回旧画法（手绘文字/缩略图）。 */
     snapshot: HistoryCardSnapshot? = null
 ) {
     val showControls by instance.uiState.showControls
     val alpha by instance.uiState.contentAlpha
     val isDocked by instance.uiState.isEdgeDocked
+    val editing by instance.uiState.editing
+    val editText by instance.uiState.editText
     val displayW = instance.uiState.displayWidthPx.intValue
     val displayH = instance.uiState.displayHeightPx.intValue
     val density = LocalDensity.current
     val slotHeight = PIN_CONTROL_BAR_SLOT_HEIGHT_DP.dp
     val barMinWidth = PIN_CONTROL_BAR_MIN_WIDTH_DP.dp
+    val editFocusRequester = remember { FocusRequester() }
+
+    // 与收纳面板（HistoryPanelHeader）同一条节奏：窗口先切可获焦，**延时**再抢焦点；
+    // 在点击回调里同步 requestFocus 真机拿不到（日志实测 onFocusChanged 一直是 false）。
+    androidx.compose.runtime.LaunchedEffect(editing) {
+        if (!editing) return@LaunchedEffect
+        delay(180)
+        runCatching { editFocusRequester.requestFocus() }
+    }
 
     var appeared by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -1819,7 +2030,9 @@ private fun ScreenPinContent(
                 scaleY = scale
                 this.alpha = entryAlpha
             }
-            .pointerInput(instance.id, isDocked, scrollEnabled) {
+            .pointerInput(instance.id, isDocked, scrollEnabled, editing) {
+                // 编辑态：这块区域归 BasicTextField（光标/选词），别再抢去拖窗口。
+                if (editing) return@pointerInput
                 detectPinDragAndTap(
                     onDragStart = onDragStart,
                     onDrag = onDrag,
@@ -1849,14 +2062,30 @@ private fun ScreenPinContent(
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(12.dp)
                 ) {
-                    Text(
-                        text = content.body,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState, enabled = scrollEnabled)
-                    )
+                    if (editing) {
+                        // 就地编辑：同一个方框里换成输入框，光标直接落在钉图上。
+                        BasicTextField(
+                            value = editText,
+                            onValueChange = onEditTextChange,
+                            textStyle = TextStyle(
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .focusRequester(editFocusRequester),
+                        )
+                    } else {
+                        Text(
+                            text = content.body,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scrollState, enabled = scrollEnabled)
+                        )
+                    }
                 }
             }
             is PinContent.Image -> {
@@ -1936,8 +2165,8 @@ private fun ScreenPinContent(
             }
         }
         if (!isDocked) {
-            // 反馈 #8：控制条已挪到屏幕底部的固定横条（独立窗口），这里只保留原高度占位，
-            // 避免卡片尺寸/贴边逻辑整体改动。
+            // 撤销「固定到屏幕底部」：控制条回到钉图内容正下方（同一条 Column 里），
+            // 高度占位不变，所以卡片尺寸 / 贴边 / 缩放的算法完全不用动。
             Box(
                 modifier = Modifier
                     .widthIn(min = barMinWidth)
@@ -1945,25 +2174,49 @@ private fun ScreenPinContent(
                     .padding(top = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (showControls) {
+                    PinControlBar(
+                        alpha = alpha,
+                        editing = editing,
+                        canRotate = canRotate && !editing,
+                        canEdit = instance.content is PinContent.Text && !editing,
+                        onAlphaChange = onAlphaChange,
+                        onPaste = onPaste,
+                        onEditToggle = onEditToggle,
+                        onRotate = onRotate,
+                        onClose = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
 }
 
+/**
+ * 钉图控制条（反馈：撤销「固定到屏幕底部」，回到钉图内容正下方）。
+ *
+ * 宽度由 [PIN_CONTROL_BAR_MIN_WIDTH_DP] 兜底：钉图再小，滑条也留得下手指。
+ * 「编辑」只对文字钉图出现、「旋转」只对图片出现，两者互斥，所以最多同时三个按钮。
+ */
 @Composable
-private fun PinBottomToolbar(
+private fun PinControlBar(
     alpha: Float,
+    editing: Boolean,
     canRotate: Boolean,
+    canEdit: Boolean,
     onAlphaChange: (Float) -> Unit,
+    onPaste: () -> Unit,
+    onEditToggle: () -> Unit,
     onRotate: () -> Unit,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pillShape = RoundedCornerShape(18.dp)
     val surfaceColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
     val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .shadow(4.dp, pillShape, clip = false)
             .clip(pillShape)
             .border(0.5.dp, outlineColor, pillShape)
@@ -1985,39 +2238,65 @@ private fun PinBottomToolbar(
             )
         )
         Spacer(modifier = Modifier.width(6.dp))
-        if (canRotate) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
-                    .clickable(onClick = onRotate),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
+        if (editing) {
+            PinBarIconButton(
+                imageVector = Icons.Default.Check,
+                contentDescription = stringResource(R.string.pin_edit_done),
+                onClick = onEditToggle,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        } else {
+            PinBarIconButton(
+                imageVector = Icons.Default.ContentPaste,
+                contentDescription = stringResource(R.string.pin_paste),
+                onClick = onPaste,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            if (canRotate) {
+                PinBarIconButton(
                     imageVector = Icons.Default.Rotate90DegreesCw,
                     contentDescription = stringResource(R.string.pin_rotate),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    onClick = onRotate,
                 )
+                Spacer(modifier = Modifier.width(6.dp))
             }
-            Spacer(modifier = Modifier.width(6.dp))
+            if (canEdit) {
+                PinBarIconButton(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.pin_edit),
+                    onClick = onEditToggle,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
         }
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.shell_panel_close),
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        PinBarIconButton(
+            imageVector = Icons.Default.Close,
+            contentDescription = stringResource(R.string.shell_panel_close),
+            onClick = onClose,
+        )
+    }
+}
+
+@Composable
+private fun PinBarIconButton(
+    imageVector: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -2072,6 +2351,9 @@ private suspend fun PointerInputScope.detectPinDragAndTap(
     var lastTapTime = 0L
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        // 手指落在工具条上（滑条 / 按钮已经消化了 down）：这不是点钉图，也不是拖钉图。
+        // 不拦的话会同时触发"点钉图 → 收工具条"和按钮自己的点击。
+        if (down.isConsumed) return@awaitEachGesture
         val pointerId = down.id
         val touchSlop = viewConfiguration.touchSlop
         var dragged = false
@@ -2135,6 +2417,11 @@ private suspend fun PointerInputScope.detectPinDragAndTap(
             }
 
             val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+            // 拖到一半被子控件接手（例如手指滑进滑条）：按"拖动结束"收尾，别把投放层留在屏上。
+            if (change.isConsumed) {
+                if (dragged) onDragEnd(change.position.x, change.position.y)
+                break
+            }
             if (!change.pressed) {
                 if (dragged) {
                     onDragEnd(change.position.x, change.position.y)
