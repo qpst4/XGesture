@@ -443,7 +443,24 @@ class EdgeOverlayHost(
             } else {
                 Log.w(TAG, "accessibility recovery failed (outcome=$outcome), notifying user")
                 AccessibilityLink.noteRecoveryResult("failed($outcome)")
-                runCatching { AccessibilityRecoverNotifier.notifyOffline(context) }
+                // 条目被外部删除时 notifyOffline 会因为“未启用”直接 return，用户什么都收不到；
+                // 这里与 OverlayGuard / 看门狗共用同一套状态机分流。
+                val decision = com.slideindex.app.service.AccessibilityRecoveryPolicy.decide(
+                    com.slideindex.app.service.AccessibilityObservation(
+                        nowMs = android.os.SystemClock.elapsedRealtime(),
+                        appEnabled = true,
+                        entryPresent = com.slideindex.app.util.PermissionHelper.isAccessibilityServiceEnabled(context),
+                        connected = false,
+                        stateFresh = false,
+                        hasWritePermission = com.slideindex.app.util.SecureSettingsHelper.hasWriteSecureSettings(context),
+                        pendingSelfRemoval = com.slideindex.app.service.AccessibilityRebindLedger.isPending(context),
+                    ),
+                )
+                when (decision.action) {
+                    com.slideindex.app.service.RecoveryAction.NotifyDisabled ->
+                        runCatching { AccessibilityRecoverNotifier.notifyDisabled(context) }
+                    else -> runCatching { AccessibilityRecoverNotifier.notifyOffline(context) }
+                }
             }
         }
     }
