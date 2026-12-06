@@ -335,7 +335,7 @@ object FloatBallPickResultPanel {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         view.clearFocus()
         view.visibility = View.INVISIBLE
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
         // 搜索面板的 dismiss / 系统返回 / Home / 熄屏都会走 destroyWindow()，恢复收敛到那一处。
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = {
             restoreAfterSearchPanel()
@@ -356,7 +356,7 @@ object FloatBallPickResultPanel {
         // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
         params.flags = session.flagsBeforeSearchHide
         view.visibility = View.VISIBLE
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
         if ((params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) {
             view.requestFocus()
         }
@@ -374,7 +374,7 @@ object FloatBallPickResultPanel {
         val params = session.layoutParams ?: return
         @Suppress("DEPRECATION")
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
     }
 
     private fun isPanelImeVisible(): Boolean {
@@ -464,7 +464,7 @@ object FloatBallPickResultPanel {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         view.clearFocus()
         view.visibility = View.INVISIBLE
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
     }
 
     /**
@@ -1157,7 +1157,7 @@ object FloatBallPickResultPanel {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         view.clearFocus()
         view.visibility = View.GONE
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
     }
 
     private fun applyPanelShellActive(focusable: Boolean = true) {
@@ -1170,7 +1170,7 @@ object FloatBallPickResultPanel {
         } else {
             params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         }
-        runCatching { wm.updateViewLayout(view, params) }
+        window.updateLayout(wm, view, params)
         if (focusable) {
             view.isFocusable = true
             view.isFocusableInTouchMode = true
