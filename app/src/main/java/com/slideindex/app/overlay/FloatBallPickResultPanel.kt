@@ -83,17 +83,13 @@ object FloatBallPickResultPanel {
     /** 会话级状态（显示/关闭/抑制/拖动）；字段含义见 [PickResultPanelSession]。 */
     private val session = com.slideindex.app.overlay.pickresult.PickResultPanelSession()
     private val historyOcrScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var historyOcrJob: Job? = null
-    private var historyOcrRequestId = 0
 
     /** 「记住上次」写回用；独立于面板生命周期，避免 dismiss 后协程被取消。 */
     private val textModePersistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** 本进程内最近一次「点词」状态：DataStore 回流有延迟，重开面板时以它为准。 */
-    private var rememberedTextMode: PickResultTextMode? = null
 
     /** 已交给 DataStore 的值，避免同一状态重复写盘。 */
-    private var persistedTextMode: PickResultTextMode? = null
 
     private var composeViewRef = java.lang.ref.WeakReference<ComposeView>(null)
     private var composeView: ComposeView?
@@ -113,35 +109,9 @@ object FloatBallPickResultPanel {
         }
     private var appContext: android.app.Application? = null
 
-    private var textState: MutableState<String?>? = null
-    private var screenshotState: MutableState<Bitmap?>? = null
-    private var panelImagesState: MutableState<List<Bitmap>>? = null
-    private var currentImageIndexState: MutableState<Int>? = null
-    private var contentOriginState: MutableState<PickResultContentOrigin>? = null
-    private var ownsPanelImagesState: MutableState<Boolean>? = null
-    private var ocrTextsByImageIndexState: MutableState<Map<Int, String>>? = null
-    private var activeTextState: MutableState<String>? = null
-    private var textModeState: MutableState<PickResultTextMode>? = null
-    private var a11yTextState: MutableState<String?>? = null
-    private var ocrTextState: MutableState<String?>? = null
-    private var textSourceState: MutableState<PickResultTextSource>? = null
-    private var ocrAvailableState: MutableState<Boolean>? = null
-    private var ocrLoadingState: MutableState<Boolean>? = null
-    private var a11ySourceEnabledState: MutableState<Boolean>? = null
-    private var isShareImageOcrState: MutableState<Boolean>? = null
-    private var screenRectState: MutableState<Rect?>? = null
-    private var layoutMetaState: MutableState<ScreenshotLayoutMeta?>? = null
-    private var barcodeResultsState: MutableState<List<BarcodeScanResult>>? = null
-    private var showingTranslationState: MutableState<Boolean>? = null
-    private var translateLoadingState: MutableState<Boolean>? = null
     /** 因「搜图」把面板临时藏起来（搜索面板窗口层级比取词面板低，见 hideForSearchPanel 注释）。 */
     /** hide 之前的窗口 flags，恢复时按原样还原（点词/图片模式本来就是 NOT_FOCUSABLE）。 */
-    private var panelVisibilityState: androidx.compose.animation.core.MutableTransitionState<Boolean>? = null
-    private var panelShowTokenState: androidx.compose.runtime.MutableIntState? = null
-    private var settingsState: MutableState<AppSettings>? = null
-    private var panelRevealedState: MutableState<Boolean>? = null
     /** 图片全屏查看器是否展开：返回键要先关它，再关面板。 */
-    private var imageViewerVisibleState: MutableState<Boolean>? = null
 
     /**
      * 面板已经 `showResult`、但「延后截图」还没落地的这段：**先不 reveal**。
@@ -151,7 +121,6 @@ object FloatBallPickResultPanel {
      * 「取词面板里截到了取词面板」。图落地（[updatePickScreenshot]）或明确失败
      * （[finishDeferredScreenshot]）时再 reveal；两头都没等到就由 [DEFERRED_REVEAL_TIMEOUT_MS] 兜底。
      */
-    private var deferredRevealFallback: Runnable? = null
 
     /**
      * 长按分享键起拖期间，面板会藏起来但**不销毁**。
@@ -162,8 +131,6 @@ object FloatBallPickResultPanel {
      * 图片拖拽用的 PNG 缓存：同一张位图只压一次，重复长按不再卡主线程；换图后重建。
      * 面板被关掉时只清引用，文件交给 `PickResultDrag` 的过期清理 / 系统缓存回收。
      */
-    private var dragImageUri: Uri? = null
-    private var dragImageSource: Bitmap? = null
 
     val isShowing: Boolean get() = session.pickPanelVisible
 
@@ -172,11 +139,11 @@ object FloatBallPickResultPanel {
      * 后台识码等异步任务用 [isStillShowing] 判断结果是否还属于发起它的那次展示，
      * 避免"上一次的结果落到下一次面板上"。
      */
-    val showToken: Int get() = panelShowTokenState?.intValue ?: 0
+    val showToken: Int get() = session.panelShowTokenState?.intValue ?: 0
 
     /** 面板还开着，且仍是发起异步任务的那一次展示。 */
     fun isStillShowing(showToken: Int): Boolean =
-        session.pickPanelVisible && showToken == (panelShowTokenState?.intValue ?: -1)
+        session.pickPanelVisible && showToken == (session.panelShowTokenState?.intValue ?: -1)
 
     private fun readPanelSettings(context: Context): AppSettings =
         OverlayDependencyAccess.overlayDependencies(context)
@@ -186,7 +153,7 @@ object FloatBallPickResultPanel {
 
     private fun preparePanelReveal(context: Context, onReady: () -> Unit) {
         val settings = readPanelSettings(context)
-        settingsState?.value = settings
+        session.settingsState?.value = settings
         val engines = SearchEngineStore.textPickPanelEngines(settings.searchEngines)
         if (engines.isEmpty()) {
             onReady()
@@ -200,8 +167,8 @@ object FloatBallPickResultPanel {
     }
 
     private fun preparePanelWhileLoading(context: Context) {
-        panelVisibilityState?.targetState = false
-        panelRevealedState?.value = false
+        session.panelVisibilityState?.targetState = false
+        session.panelRevealedState?.value = false
         preparePanelReveal(context) { }
     }
 
@@ -209,11 +176,11 @@ object FloatBallPickResultPanel {
         session.panelRevealGeneration++
         val generation = session.panelRevealGeneration
         // ⚠️ 这里**不要**把 `targetState = true` 挪进 `view.post`（试过，真机反而闪更多次）。
-        // 原因：`panelVisibilityState` 是 `MutableTransitionState`，它带着启动退场动画；把它推到 post
+        // 原因：`session.panelVisibilityState` 是 `MutableTransitionState`，它带着启动退场动画；把它推到 post
         // 里延后一帧，会让"数据已到"和"内容开始组合"这一帧里 `currentState/targetState` 组合出中间态，
         // 于是同一轮取词里出现多次可见变化。保持原来的同步赋值。
-        panelVisibilityState?.targetState = true
-        panelRevealedState?.value = false
+        session.panelVisibilityState?.targetState = true
+        session.panelRevealedState?.value = false
         val view = composeView ?: return
         view.post {
             if (generation != session.panelRevealGeneration) return@post
@@ -221,7 +188,7 @@ object FloatBallPickResultPanel {
                 if (generation != session.panelRevealGeneration) return@post
                 preparePanelReveal(context) {
                     if (generation != session.panelRevealGeneration) return@preparePanelReveal
-                    panelRevealedState?.value = true
+                    session.panelRevealedState?.value = true
                 }
             }
         }
@@ -234,36 +201,36 @@ object FloatBallPickResultPanel {
     private fun armDeferredReveal(context: Context) {
         cancelDeferredReveal()
         session.deferredRevealPending = true
-        panelVisibilityState?.targetState = true
-        panelRevealedState?.value = false
+        session.panelVisibilityState?.targetState = true
+        session.panelRevealedState?.value = false
         val hostContext = appContext ?: context.applicationContext
         val fallback = Runnable {
-            deferredRevealFallback = null
+            session.deferredRevealFallback = null
             if (!session.deferredRevealPending || !session.pickPanelVisible) return@Runnable
             session.deferredRevealPending = false
             PickPerf.mark("panel_deferred_reveal_timeout")
             revealPanelAnimated(hostContext)
         }
-        deferredRevealFallback = fallback
+        session.deferredRevealFallback = fallback
         mainHandler.postDelayed(fallback, DEFERRED_REVEAL_TIMEOUT_MS)
     }
 
     private fun cancelDeferredReveal() {
         session.deferredRevealPending = false
-        deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
-        deferredRevealFallback = null
+        session.deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
+        session.deferredRevealFallback = null
     }
 
     private fun revealDeferredNow() {
         if (!session.deferredRevealPending) return
         session.deferredRevealPending = false
-        deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
-        deferredRevealFallback = null
+        session.deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
+        session.deferredRevealFallback = null
         val hostContext = appContext
         if (hostContext != null) {
             revealPanelAnimated(hostContext)
         } else {
-            panelRevealedState?.value = true
+            session.panelRevealedState?.value = true
         }
     }
 
@@ -428,17 +395,17 @@ object FloatBallPickResultPanel {
 
     private fun exitEditModeFromBack() {
         hidePanelKeyboard()
-        textModeState?.value = PickResultTextMode.WORD_TAP
+        session.textModeState?.value = PickResultTextMode.WORD_TAP
         rememberTextModeForNextOpen(PickResultTextMode.WORD_TAP)
     }
 
     private fun handlePanelBack() {
         // 全屏查看器在最上层：返回键先关它，不能直接把整个取词面板关掉。
-        if (imageViewerVisibleState?.value == true) {
-            imageViewerVisibleState?.value = false
+        if (session.imageViewerVisibleState?.value == true) {
+            session.imageViewerVisibleState?.value = false
             return
         }
-        if (textModeState?.value == PickResultTextMode.EDIT) {
+        if (session.textModeState?.value == PickResultTextMode.EDIT) {
             if (isPanelImeVisible()) {
                 hidePanelKeyboard()
                 return
@@ -521,7 +488,7 @@ object FloatBallPickResultPanel {
             return
         }
         view.visibility = View.VISIBLE
-        updateWindowFocusableForMode(textModeState?.value ?: PickResultTextMode.WORD_TAP)
+        updateWindowFocusableForMode(session.textModeState?.value ?: PickResultTextMode.WORD_TAP)
         requestPanelFocus()
     }
 
@@ -530,17 +497,17 @@ object FloatBallPickResultPanel {
      * PNG 压缩在这条路径上是同步的（系统拖拽只能「手指按着」时起），所以只压一次。
      */
     private fun dragImageUriFor(context: Context, bitmap: Bitmap): Uri? {
-        val cached = dragImageUri
-        if (cached != null && dragImageSource === bitmap) return cached
+        val cached = session.dragImageUri
+        if (cached != null && session.dragImageSource === bitmap) return cached
         val uri = PickResultDrag.writeImageUri(context, bitmap) ?: return null
-        dragImageUri = uri
-        dragImageSource = bitmap
+        session.dragImageUri = uri
+        session.dragImageSource = bitmap
         return uri
     }
 
     private fun clearDragImageCache() {
-        dragImageUri = null
-        dragImageSource = null
+        session.dragImageUri = null
+        session.dragImageSource = null
     }
 
     /**
@@ -548,7 +515,7 @@ object FloatBallPickResultPanel {
      * 用设置里的主题模式 + 系统夜间位算，和 `SlideIndexTheme` 同一套规则。
      */
     private fun isDarkTheme(): Boolean {
-        val settings = settingsState?.value ?: return false
+        val settings = session.settingsState?.value ?: return false
         val context = appContext ?: return false
         val systemDark = (context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -579,7 +546,7 @@ object FloatBallPickResultPanel {
         session.captureDetached = false
         session.panelDismissing = false
         session.dragSuspended = false
-        imageViewerVisibleState?.value = false
+        session.imageViewerVisibleState?.value = false
         clearDragImageCache()
         session.pickPanelVisible = true
         composeView?.visibility = View.VISIBLE
@@ -596,43 +563,43 @@ object FloatBallPickResultPanel {
         OverlaySceneController.onContentPanelShown()
         OverlayCompositor.bringAboveContentPanels()
         composeView?.requestFocus()
-        a11yTextState?.value = result.a11yText
-        ocrTextState?.value = result.ocrText
-        textSourceState?.value = result.activeSource
-        ocrAvailableState?.value = result.ocrAvailable
-        ocrLoadingState?.value = result.ocrPending
-        a11ySourceEnabledState?.value = result.a11ySourceEnabled
-        isShareImageOcrState?.value = result.isShareImageOcr
+        session.a11yTextState?.value = result.a11yText
+        session.ocrTextState?.value = result.ocrText
+        session.textSourceState?.value = result.activeSource
+        session.ocrAvailableState?.value = result.ocrAvailable
+        session.ocrLoadingState?.value = result.ocrPending
+        session.a11ySourceEnabledState?.value = result.a11ySourceEnabled
+        session.isShareImageOcrState?.value = result.isShareImageOcr
         session.ocrSwitchOnComplete = result.ocrPreferSwitchOnComplete
         val safeImageIndex = result.initialImageIndex.coerceIn(0, (resolvedImages.size - 1).coerceAtLeast(0))
-        panelImagesState?.value = resolvedImages
-        currentImageIndexState?.value = safeImageIndex
-        contentOriginState?.value = result.contentOrigin
-        ownsPanelImagesState?.value = result.ownsImages
-        ocrTextsByImageIndexState?.value = ocrTextsByImageIndex
+        session.panelImagesState?.value = resolvedImages
+        session.currentImageIndexState?.value = safeImageIndex
+        session.contentOriginState?.value = result.contentOrigin
+        session.ownsPanelImagesState?.value = result.ownsImages
+        session.ocrTextsByImageIndexState?.value = ocrTextsByImageIndex
             ?: result.ocrText
                 ?.takeIf { it.isNotBlank() }
                 ?.let { mapOf(safeImageIndex to it) }
             ?: emptyMap()
-        textState?.value = result.text
-        activeTextState?.value = result.text.orEmpty()
-        screenshotState?.value?.takeIf { it !in resolvedImages }?.recycle()
-        screenshotState?.value = resolvedImages.getOrNull(safeImageIndex) ?: result.screenshot
-        screenRectState?.value = result.screenRect?.let { Rect(it) }
-        layoutMetaState?.value = result.layoutMeta
-        barcodeResultsState?.value = result.barcodeResults
+        session.textState?.value = result.text
+        session.activeTextState?.value = result.text.orEmpty()
+        session.screenshotState?.value?.takeIf { it !in resolvedImages }?.recycle()
+        session.screenshotState?.value = resolvedImages.getOrNull(safeImageIndex) ?: result.screenshot
+        session.screenRectState?.value = result.screenRect?.let { Rect(it) }
+        session.layoutMetaState?.value = result.layoutMeta
+        session.barcodeResultsState?.value = result.barcodeResults
         clearTranslateState()
         val enterTextMode = initialTextMode ?: defaultTextModeFor(result.text)
-        textModeState?.value = enterTextMode
+        session.textModeState?.value = enterTextMode
         updateWindowFocusableForMode(enterTextMode)
-        panelShowTokenState?.let { it.intValue++ }
+        session.panelShowTokenState?.let { it.intValue++ }
         when {
             // 「先开面板、延后截图」这一支：快门在 showResult 之后才按，现在就把面板滑上来，
             // 那张静帧里会多一块面板自己。等图落地（updatePickScreenshot）再 reveal。
             awaitingDeferredScreenshot -> armDeferredReveal(hostContext)
-            panelRevealedState?.value == true -> {
+            session.panelRevealedState?.value == true -> {
                 cancelDeferredReveal()
-                panelVisibilityState?.targetState = true
+                session.panelVisibilityState?.targetState = true
             }
             else -> {
                 cancelDeferredReveal()
@@ -648,30 +615,30 @@ object FloatBallPickResultPanel {
 
     fun capturePickReturnContextForEditor(): ImageEditorPickReturnContext? {
         if (!session.pickPanelVisible) return null
-        val images = panelImagesState?.value.orEmpty().ifEmpty { listOfNotNull(screenshotState?.value) }
+        val images = session.panelImagesState?.value.orEmpty().ifEmpty { listOfNotNull(session.screenshotState?.value) }
         if (images.isEmpty()) return null
-        val index = (currentImageIndexState?.value ?: 0).coerceIn(0, images.lastIndex)
+        val index = (session.currentImageIndexState?.value ?: 0).coerceIn(0, images.lastIndex)
         val copies = images.mapNotNull { bitmap ->
             if (bitmap.isRecycled) null else bitmap.copy(Bitmap.Config.ARGB_8888, false)
         }
         if (copies.isEmpty()) return null
         val safeIndex = index.coerceIn(0, copies.lastIndex)
         return ImageEditorPickReturnContext(
-            a11yText = a11yTextState?.value,
-            ocrText = ocrTextState?.value,
-            activeSource = textSourceState?.value ?: PickResultTextSource.A11Y,
-            ocrAvailable = ocrAvailableState?.value == true,
-            ocrPending = ocrLoadingState?.value == true,
+            a11yText = session.a11yTextState?.value,
+            ocrText = session.ocrTextState?.value,
+            activeSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
+            ocrAvailable = session.ocrAvailableState?.value == true,
+            ocrPending = session.ocrLoadingState?.value == true,
             ocrPreferSwitchOnComplete = session.ocrSwitchOnComplete,
-            a11ySourceEnabled = a11ySourceEnabledState?.value != false,
-            isShareImageOcr = isShareImageOcrState?.value == true,
-            barcodeResults = barcodeResultsState?.value.orEmpty(),
-            contentOrigin = contentOriginState?.value ?: PickResultContentOrigin.SCREEN_PICK,
+            a11ySourceEnabled = session.a11ySourceEnabledState?.value != false,
+            isShareImageOcr = session.isShareImageOcrState?.value == true,
+            barcodeResults = session.barcodeResultsState?.value.orEmpty(),
+            contentOrigin = session.contentOriginState?.value ?: PickResultContentOrigin.SCREEN_PICK,
             contentKind = null,
             imageCopies = copies,
             editedImageIndex = safeIndex,
-            ocrTextsByImageIndex = ocrTextsByImageIndexState?.value.orEmpty(),
-            textMode = textModeState?.value,
+            ocrTextsByImageIndex = session.ocrTextsByImageIndexState?.value.orEmpty(),
+            textMode = session.textModeState?.value,
         )
     }
 
@@ -696,20 +663,20 @@ object FloatBallPickResultPanel {
             bitmap.recycle()
             return
         }
-        screenshotState?.value?.let { current ->
-            val owned = panelImagesState?.value.orEmpty()
+        session.screenshotState?.value?.let { current ->
+            val owned = session.panelImagesState?.value.orEmpty()
             if (current !in owned) {
                 current.recycle()
             }
         }
         recycleOwnedPanelImages()
-        ownsPanelImagesState?.value = true
-        panelImagesState?.value = listOf(bitmap)
-        currentImageIndexState?.value = 0
-        screenshotState?.value = bitmap
+        session.ownsPanelImagesState?.value = true
+        session.panelImagesState?.value = listOf(bitmap)
+        session.currentImageIndexState?.value = 0
+        session.screenshotState?.value = bitmap
         clearDragImageCache()
-        screenRectState?.value = screenRect?.let { Rect(it) }
-        layoutMetaState?.value = layoutMeta
+        session.screenRectState?.value = screenRect?.let { Rect(it) }
+        session.layoutMetaState?.value = layoutMeta
         PickPerf.mark("panel_screenshot_updated")
         // 图已就位：现在才把面板滑上来（此前一直留在屏幕外，避开自己的快门）。
         revealDeferredNow()
@@ -735,49 +702,49 @@ object FloatBallPickResultPanel {
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
-        a11yTextState?.value = null
-        ocrTextState?.value = null
-        textSourceState?.value = loadingSource
-        isShareImageOcrState?.value = false
-        textState?.value = null
-        activeTextState?.value = ""
-        screenshotState?.value?.let { current ->
-            val owned = panelImagesState?.value.orEmpty()
+        session.a11yTextState?.value = null
+        session.ocrTextState?.value = null
+        session.textSourceState?.value = loadingSource
+        session.isShareImageOcrState?.value = false
+        session.textState?.value = null
+        session.activeTextState?.value = ""
+        session.screenshotState?.value?.let { current ->
+            val owned = session.panelImagesState?.value.orEmpty()
             if (current !in owned) {
                 current.recycle()
             }
         }
-        screenshotState?.value = null
+        session.screenshotState?.value = null
         recycleOwnedPanelImages()
-        historyOcrJob?.cancel()
-        historyOcrRequestId++
-        ocrTextsByImageIndexState?.value = emptyMap()
-        contentOriginState?.value = PickResultContentOrigin.SCREEN_PICK
-        currentImageIndexState?.value = 0
-        screenRectState?.value = null
-        layoutMetaState?.value = null
-        barcodeResultsState?.value = emptyList()
+        session.historyOcrJob?.cancel()
+        session.historyOcrRequestId++
+        session.ocrTextsByImageIndexState?.value = emptyMap()
+        session.contentOriginState?.value = PickResultContentOrigin.SCREEN_PICK
+        session.currentImageIndexState?.value = 0
+        session.screenRectState?.value = null
+        session.layoutMetaState?.value = null
+        session.barcodeResultsState?.value = emptyList()
         clearTranslateState()
         // 加载态先按设置的默认模式占位：OCR 完成时若未显式指定模式（updateOcrText 的 initialTextMode
         // 为 null），这里就是用户实际看到/使用的模式。
-        textModeState?.value = defaultTextModeFor(null)
+        session.textModeState?.value = defaultTextModeFor(null)
         when (loadingSource) {
             PickResultTextSource.A11Y -> {
-                a11ySourceEnabledState?.value = true
-                ocrAvailableState?.value = false
-                ocrLoadingState?.value = false
+                session.a11ySourceEnabledState?.value = true
+                session.ocrAvailableState?.value = false
+                session.ocrLoadingState?.value = false
                 session.ocrSwitchOnComplete = false
             }
             PickResultTextSource.OCR -> {
-                a11ySourceEnabledState?.value = false
-                ocrAvailableState?.value = false
-                ocrLoadingState?.value = true
+                session.a11ySourceEnabledState?.value = false
+                session.ocrAvailableState?.value = false
+                session.ocrLoadingState?.value = true
                 session.ocrSwitchOnComplete = true
             }
             PickResultTextSource.BARCODE -> {
-                a11ySourceEnabledState?.value = false
-                ocrAvailableState?.value = false
-                ocrLoadingState?.value = false
+                session.a11ySourceEnabledState?.value = false
+                session.ocrAvailableState?.value = false
+                session.ocrLoadingState?.value = false
                 session.ocrSwitchOnComplete = false
             }
         }
@@ -795,17 +762,17 @@ object FloatBallPickResultPanel {
             mainHandler.post { updateOcrText(ocrText, switchToOcr, initialTextMode) }
             return
         }
-        ocrLoadingState?.value = false
-        ocrTextState?.value = ocrText
-        ocrAvailableState?.value = true
-        if (switchToOcr || textSourceState?.value == PickResultTextSource.OCR) {
+        session.ocrLoadingState?.value = false
+        session.ocrTextState?.value = ocrText
+        session.ocrAvailableState?.value = true
+        if (switchToOcr || session.textSourceState?.value == PickResultTextSource.OCR) {
             clearTranslateState()
-            textSourceState?.value = PickResultTextSource.OCR
-            textState?.value = ocrText
-            activeTextState?.value = ocrText
+            session.textSourceState?.value = PickResultTextSource.OCR
+            session.textState?.value = ocrText
+            session.activeTextState?.value = ocrText
         }
         initialTextMode?.let { mode ->
-            textModeState?.value = mode
+            session.textModeState?.value = mode
             updateWindowFocusableForMode(mode)
         }
         PickPerf.mark("panel_ocr_updated", "len=${ocrText.length}")
@@ -822,11 +789,11 @@ object FloatBallPickResultPanel {
         if (!isShowing || barcodeResults.isEmpty()) return
         // 扫描是异步的：结果回来时面板可能已经被关掉、或换成了下一次取词，直接丢弃。
         if (panelShowToken != null && !isStillShowing(panelShowToken)) return
-        barcodeResultsState?.value = barcodeResults
+        session.barcodeResultsState?.value = barcodeResults
         PickPerf.mark("panel_barcode_updated", "count=${barcodeResults.size}")
     }
 
-    fun isShowingTranslation(): Boolean = showingTranslationState?.value == true
+    fun isShowingTranslation(): Boolean = session.showingTranslationState?.value == true
 
     fun showTranslateLoading() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -834,8 +801,8 @@ object FloatBallPickResultPanel {
             return
         }
         if (!isShowing) return
-        showingTranslationState?.value = false
-        translateLoadingState?.value = true
+        session.showingTranslationState?.value = false
+        session.translateLoadingState?.value = true
     }
 
     fun showTranslateResult(translatedText: String) {
@@ -844,11 +811,11 @@ object FloatBallPickResultPanel {
             return
         }
         if (!isShowing) return
-        translateLoadingState?.value = false
-        showingTranslationState?.value = true
-        textState?.value = translatedText
-        activeTextState?.value = translatedText
-        updateWindowFocusableForMode(textModeState?.value ?: PickResultTextMode.WORD_TAP)
+        session.translateLoadingState?.value = false
+        session.showingTranslationState?.value = true
+        session.textState?.value = translatedText
+        session.activeTextState?.value = translatedText
+        updateWindowFocusableForMode(session.textModeState?.value ?: PickResultTextMode.WORD_TAP)
     }
 
     fun showTranslateError(context: Context, message: String) {
@@ -857,15 +824,15 @@ object FloatBallPickResultPanel {
             return
         }
         if (!isShowing) return
-        translateLoadingState?.value = false
-        showingTranslationState?.value = false
+        session.translateLoadingState?.value = false
+        session.showingTranslationState?.value = false
         val hostContext = appContext ?: context.applicationContext
         Toast.makeText(
             hostContext,
             translateErrorMessage(hostContext, message),
             Toast.LENGTH_SHORT
         ).show()
-        updateWindowFocusableForMode(textModeState?.value ?: PickResultTextMode.WORD_TAP)
+        updateWindowFocusableForMode(session.textModeState?.value ?: PickResultTextMode.WORD_TAP)
     }
 
     fun restoreFromTranslation() {
@@ -874,22 +841,22 @@ object FloatBallPickResultPanel {
             return
         }
         if (!isShowing) return
-        showingTranslationState?.value = false
-        translateLoadingState?.value = false
+        session.showingTranslationState?.value = false
+        session.translateLoadingState?.value = false
         applyTextForCurrentSource()
-        updateWindowFocusableForMode(textModeState?.value ?: PickResultTextMode.WORD_TAP)
+        updateWindowFocusableForMode(session.textModeState?.value ?: PickResultTextMode.WORD_TAP)
     }
 
     private fun applyTextForCurrentSource() {
-        val source = textSourceState?.value ?: PickResultTextSource.A11Y
+        val source = session.textSourceState?.value ?: PickResultTextSource.A11Y
         val text = textForSource(
             source = source,
-            a11yText = a11yTextState?.value,
-            ocrText = ocrTextState?.value,
-            barcodeResults = barcodeResultsState?.value.orEmpty()
+            a11yText = session.a11yTextState?.value,
+            ocrText = session.ocrTextState?.value,
+            barcodeResults = session.barcodeResultsState?.value.orEmpty()
         )
-        textState?.value = text
-        activeTextState?.value = text
+        session.textState?.value = text
+        session.activeTextState?.value = text
     }
 
     private fun textForSource(
@@ -904,8 +871,8 @@ object FloatBallPickResultPanel {
     }
 
     private fun clearTranslateState() {
-        showingTranslationState?.value = false
-        translateLoadingState?.value = false
+        session.showingTranslationState?.value = false
+        session.translateLoadingState?.value = false
     }
 
     fun finishOcrPending() {
@@ -913,7 +880,7 @@ object FloatBallPickResultPanel {
             mainHandler.post { finishOcrPending() }
             return
         }
-        ocrLoadingState?.value = false
+        session.ocrLoadingState?.value = false
         PickPerf.mark("panel_ocr_pending_done", "empty=true")
     }
 
@@ -922,7 +889,7 @@ object FloatBallPickResultPanel {
             mainHandler.post { showOcrError(context, message) }
             return
         }
-        ocrLoadingState?.value = false
+        session.ocrLoadingState?.value = false
         val hostContext = appContext ?: context.applicationContext
         Toast.makeText(hostContext, message, Toast.LENGTH_SHORT).show()
     }
@@ -932,7 +899,7 @@ object FloatBallPickResultPanel {
             mainHandler.post { requestHistoryImageOcr(context) }
             return
         }
-        requestOcrForImageIndex(context, currentImageIndexState?.value ?: 0)
+        requestOcrForImageIndex(context, session.currentImageIndexState?.value ?: 0)
     }
 
     internal fun setCurrentImageIndex(context: Context, index: Int) {
@@ -940,38 +907,38 @@ object FloatBallPickResultPanel {
             mainHandler.post { setCurrentImageIndex(context, index) }
             return
         }
-        val images = panelImagesState?.value.orEmpty()
+        val images = session.panelImagesState?.value.orEmpty()
         if (images.isEmpty()) return
         val safeIndex = index.coerceIn(0, images.lastIndex)
-        if (currentImageIndexState?.value == safeIndex && screenshotState?.value === images[safeIndex]) {
+        if (session.currentImageIndexState?.value == safeIndex && session.screenshotState?.value === images[safeIndex]) {
             return
         }
-        currentImageIndexState?.value = safeIndex
-        screenshotState?.value = images[safeIndex]
+        session.currentImageIndexState?.value = safeIndex
+        session.screenshotState?.value = images[safeIndex]
         clearDragImageCache()
-        if (contentOriginState?.value == PickResultContentOrigin.STASH_CLIPBOARD &&
-            textSourceState?.value == PickResultTextSource.OCR
+        if (session.contentOriginState?.value == PickResultContentOrigin.STASH_CLIPBOARD &&
+            session.textSourceState?.value == PickResultTextSource.OCR
         ) {
             applyHistoryOcrForIndex(context, safeIndex)
         }
     }
 
     private fun requestOcrForImageIndex(context: Context, index: Int) {
-        if (contentOriginState?.value != PickResultContentOrigin.STASH_CLIPBOARD) return
+        if (session.contentOriginState?.value != PickResultContentOrigin.STASH_CLIPBOARD) return
         applyHistoryOcrForIndex(context, index)
     }
 
     private fun applyHistoryOcrForIndex(context: Context, index: Int) {
-        val images = panelImagesState?.value.orEmpty()
+        val images = session.panelImagesState?.value.orEmpty()
         val bitmap = images.getOrNull(index) ?: return
-        ocrTextsByImageIndexState?.value?.get(index)?.let { cached ->
-            ocrLoadingState?.value = false
-            ocrAvailableState?.value = true
-            ocrTextState?.value = cached
-            if (textSourceState?.value == PickResultTextSource.OCR) {
+        session.ocrTextsByImageIndexState?.value?.get(index)?.let { cached ->
+            session.ocrLoadingState?.value = false
+            session.ocrAvailableState?.value = true
+            session.ocrTextState?.value = cached
+            if (session.textSourceState?.value == PickResultTextSource.OCR) {
                 clearTranslateState()
-                textState?.value = cached
-                activeTextState?.value = cached
+                session.textState?.value = cached
+                session.activeTextState?.value = cached
             }
             return
         }
@@ -984,10 +951,10 @@ object FloatBallPickResultPanel {
         if (modelId.isBlank() || !settings.floatBallOcrFallbackEnabled) return
         if (OcrDependencyAccess.modelRepository(appContext)?.isInstalled(modelId) != true) return
 
-        val requestId = ++historyOcrRequestId
-        historyOcrJob?.cancel()
-        ocrLoadingState?.value = true
-        historyOcrJob = historyOcrScope.launch(Dispatchers.IO) {
+        val requestId = ++session.historyOcrRequestId
+        session.historyOcrJob?.cancel()
+        session.ocrLoadingState?.value = true
+        session.historyOcrJob = historyOcrScope.launch(Dispatchers.IO) {
             val result = runCatching {
                 RegionalScreenshotOcr.recognizeBitmapPublic(appContext, modelId, bitmap)
             }.getOrElse {
@@ -999,23 +966,23 @@ object FloatBallPickResultPanel {
                 )
             }
             withContext(Dispatchers.Main.immediate) {
-                if (requestId != historyOcrRequestId) return@withContext
+                if (requestId != session.historyOcrRequestId) return@withContext
                 when (result) {
                     is com.slideindex.app.ocr.OcrRecognizeResult.Success -> {
                         val recognized = result.text.trim()
-                        ocrLoadingState?.value = false
-                        ocrTextsByImageIndexState?.value =
-                            (ocrTextsByImageIndexState?.value ?: emptyMap()) + (index to recognized)
-                        ocrAvailableState?.value = true
-                        ocrTextState?.value = recognized
-                        if (textSourceState?.value == PickResultTextSource.OCR) {
+                        session.ocrLoadingState?.value = false
+                        session.ocrTextsByImageIndexState?.value =
+                            (session.ocrTextsByImageIndexState?.value ?: emptyMap()) + (index to recognized)
+                        session.ocrAvailableState?.value = true
+                        session.ocrTextState?.value = recognized
+                        if (session.textSourceState?.value == PickResultTextSource.OCR) {
                             clearTranslateState()
-                            textState?.value = recognized
-                            activeTextState?.value = recognized
+                            session.textState?.value = recognized
+                            session.activeTextState?.value = recognized
                         }
                     }
                     is com.slideindex.app.ocr.OcrRecognizeResult.Failure -> {
-                        ocrLoadingState?.value = false
+                        session.ocrLoadingState?.value = false
                         showOcrError(context, result.reason)
                     }
                 }
@@ -1024,15 +991,15 @@ object FloatBallPickResultPanel {
     }
 
     private fun recycleOwnedPanelImages() {
-        if (ownsPanelImagesState?.value != true) return
-        val images = panelImagesState?.value.orEmpty()
+        if (session.ownsPanelImagesState?.value != true) return
+        val images = session.panelImagesState?.value.orEmpty()
         images.forEach { bitmap ->
             if (!bitmap.isRecycled) {
                 bitmap.recycle()
             }
         }
-        panelImagesState?.value = emptyList()
-        ownsPanelImagesState?.value = false
+        session.panelImagesState?.value = emptyList()
+        session.ownsPanelImagesState?.value = false
     }
 
     fun dismiss() {
@@ -1050,21 +1017,21 @@ object FloatBallPickResultPanel {
         // 正在等延后截图的面板被关掉：兜底定时器和 pending 标记一起清，图回来会被丢弃。
         cancelDeferredReveal()
         // 关面板时把图片查看器一起收掉，下次打开不残留全屏层。
-        imageViewerVisibleState?.value = false
+        session.imageViewerVisibleState?.value = false
         session.dragSuspended = false
         clearDragImageCache()
         // 「记住上次」：面板隐藏时记录当前模式，下次进入按它还原。
-        textModeState?.value?.let { rememberTextModeForNextOpen(it) }
+        session.textModeState?.value?.let { rememberTextModeForNextOpen(it) }
         FloatBallOverlay.cancelPickPanelChromeRaiseDeferred()
         OverlaySceneController.onContentPanelHidden()
         session.panelRevealGeneration++
-        panelRevealedState?.value = false
+        session.panelRevealedState?.value = false
 
         val currentOwner = owner
         val view = composeView
         val wm = windowManager
         if (currentOwner != null && view != null && wm != null) {
-            val exitAnimationMs = settingsState?.value?.floatBallPickPanelExitAnimationMs
+            val exitAnimationMs = session.settingsState?.value?.floatBallPickPanelExitAnimationMs
                 ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
             currentOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 kotlinx.coroutines.delay(exitAnimationMs.toLong())
@@ -1073,24 +1040,24 @@ object FloatBallPickResultPanel {
                     return@launch // Abort if re-shown
                 }
 
-                panelVisibilityState?.targetState = false
+                session.panelVisibilityState?.targetState = false
                 if (session.pickPanelVisible) {
                     session.panelDismissing = false
                     return@launch // Abort if re-shown
                 }
 
-                screenshotState?.value?.let { current ->
-                    val owned = panelImagesState?.value.orEmpty()
+                session.screenshotState?.value?.let { current ->
+                    val owned = session.panelImagesState?.value.orEmpty()
                     if (current !in owned) {
                         current.recycle()
                     }
                 }
-                screenshotState?.value = null
+                session.screenshotState?.value = null
                 recycleOwnedPanelImages()
-                historyOcrJob?.cancel()
-                historyOcrRequestId++
-                ocrTextsByImageIndexState?.value = emptyMap()
-                contentOriginState?.value = PickResultContentOrigin.SCREEN_PICK
+                session.historyOcrJob?.cancel()
+                session.historyOcrRequestId++
+                session.ocrTextsByImageIndexState?.value = emptyMap()
+                session.contentOriginState?.value = PickResultContentOrigin.SCREEN_PICK
                 view.visibility = View.GONE
                 if (FloatBallImageSearchPanel.isShowing) {
                     FloatBallImageSearchPanel.dismiss()
@@ -1133,34 +1100,34 @@ object FloatBallPickResultPanel {
             composeView = null
             layoutParams = null
             windowManager = null
-            textState = null
+            session.textState = null
             recycleOwnedPanelImages()
-            screenshotState = null
-            panelImagesState = null
-            currentImageIndexState = null
-            contentOriginState = null
-            ownsPanelImagesState = null
-            ocrTextsByImageIndexState = null
-            historyOcrJob?.cancel()
-            historyOcrRequestId = 0
-            activeTextState = null
-            textModeState = null
-            a11yTextState = null
-            ocrTextState = null
-            textSourceState = null
-            ocrAvailableState = null
-            ocrLoadingState = null
-            a11ySourceEnabledState = null
-            isShareImageOcrState = null
-            screenRectState = null
-            layoutMetaState = null
-            barcodeResultsState = null
-            showingTranslationState = null
-            translateLoadingState = null
-            panelVisibilityState = null
-            panelShowTokenState = null
-            settingsState = null
-            panelRevealedState = null
+            session.screenshotState = null
+            session.panelImagesState = null
+            session.currentImageIndexState = null
+            session.contentOriginState = null
+            session.ownsPanelImagesState = null
+            session.ocrTextsByImageIndexState = null
+            session.historyOcrJob?.cancel()
+            session.historyOcrRequestId = 0
+            session.activeTextState = null
+            session.textModeState = null
+            session.a11yTextState = null
+            session.ocrTextState = null
+            session.textSourceState = null
+            session.ocrAvailableState = null
+            session.ocrLoadingState = null
+            session.a11ySourceEnabledState = null
+            session.isShareImageOcrState = null
+            session.screenRectState = null
+            session.layoutMetaState = null
+            session.barcodeResultsState = null
+            session.showingTranslationState = null
+            session.translateLoadingState = null
+            session.panelVisibilityState = null
+            session.panelShowTokenState = null
+            session.settingsState = null
+            session.panelRevealedState = null
             session.dragSuspended = false
             clearDragImageCache()
             session.ocrSwitchOnComplete = false
@@ -1251,44 +1218,44 @@ object FloatBallPickResultPanel {
         val barcodeResultsHolder = mutableStateOf<List<BarcodeScanResult>>(emptyList())
         val showingTranslationHolder = mutableStateOf(false)
         val translateLoadingHolder = mutableStateOf(false)
-        textState = textHolder
-        screenshotState = screenshotHolder
-        panelImagesState = panelImagesHolder
-        currentImageIndexState = currentImageIndexHolder
-        contentOriginState = contentOriginHolder
-        ownsPanelImagesState = ownsPanelImagesHolder
-        ocrTextsByImageIndexState = ocrTextsByImageIndexHolder
-        activeTextState = activeTextHolder
-        textModeState = textModeHolder
-        a11yTextState = a11yTextHolder
-        ocrTextState = ocrTextHolder
-        textSourceState = textSourceHolder
-        ocrAvailableState = ocrAvailableHolder
-        ocrLoadingState = ocrLoadingHolder
-        a11ySourceEnabledState = a11ySourceEnabledHolder
-        isShareImageOcrState = isShareImageOcrHolder
-        screenRectState = screenRectHolder
-        layoutMetaState = layoutMetaHolder
-        barcodeResultsState = barcodeResultsHolder
-        showingTranslationState = showingTranslationHolder
-        translateLoadingState = translateLoadingHolder
+        session.textState = textHolder
+        session.screenshotState = screenshotHolder
+        session.panelImagesState = panelImagesHolder
+        session.currentImageIndexState = currentImageIndexHolder
+        session.contentOriginState = contentOriginHolder
+        session.ownsPanelImagesState = ownsPanelImagesHolder
+        session.ocrTextsByImageIndexState = ocrTextsByImageIndexHolder
+        session.activeTextState = activeTextHolder
+        session.textModeState = textModeHolder
+        session.a11yTextState = a11yTextHolder
+        session.ocrTextState = ocrTextHolder
+        session.textSourceState = textSourceHolder
+        session.ocrAvailableState = ocrAvailableHolder
+        session.ocrLoadingState = ocrLoadingHolder
+        session.a11ySourceEnabledState = a11ySourceEnabledHolder
+        session.isShareImageOcrState = isShareImageOcrHolder
+        session.screenRectState = screenRectHolder
+        session.layoutMetaState = layoutMetaHolder
+        session.barcodeResultsState = barcodeResultsHolder
+        session.showingTranslationState = showingTranslationHolder
+        session.translateLoadingState = translateLoadingHolder
         val initialSettings = readPanelSettings(context)
         val settingsHolder = mutableStateOf(initialSettings)
-        settingsState = settingsHolder
+        session.settingsState = settingsHolder
         val panelRevealedHolder = mutableStateOf(false)
-        panelRevealedState = panelRevealedHolder
+        session.panelRevealedState = panelRevealedHolder
         val imageViewerVisibleHolder = mutableStateOf(false)
-        imageViewerVisibleState = imageViewerVisibleHolder
+        session.imageViewerVisibleState = imageViewerVisibleHolder
 
-        panelVisibilityState = androidx.compose.animation.core.MutableTransitionState(false)
+        session.panelVisibilityState = androidx.compose.animation.core.MutableTransitionState(false)
         val panelShowTokenHolder = mutableIntStateOf(0)
-        panelShowTokenState = panelShowTokenHolder
+        session.panelShowTokenState = panelShowTokenHolder
         
         val dialogOwner = OverlayComposeOwner()
         val overlayContext = OverlayCompose.themedContext(context)
         val compose = OverlayCompose.createComposeView(overlayContext, dialogOwner).apply {
             setContent {
-                val visibleState = panelVisibilityState ?: return@setContent
+                val visibleState = session.panelVisibilityState ?: return@setContent
                 if (!visibleState.currentState && !visibleState.targetState) return@setContent
                 OverlayTextToolbarProvider {
                 val localView = LocalView.current
@@ -1897,11 +1864,11 @@ object FloatBallPickResultPanel {
      * （记住上次 / 始终开启 / 始终关闭），显式入口不受影响。
      */
     private fun defaultTextModeFor(@Suppress("UNUSED_PARAMETER") text: String?): PickResultTextMode {
-        val settings = settingsState?.value
+        val settings = session.settingsState?.value
         return resolvePickResultEnterTextMode(
             explicit = null,
             defaultState = settings?.floatBallPickTextModeDefault ?: PickResultTextModeDefault.ALWAYS_ON,
-            lastStoredMode = rememberedTextMode?.let(PickResultTextModeStore::toStorageKey)
+            lastStoredMode = session.rememberedTextMode?.let(PickResultTextModeStore::toStorageKey)
                 ?: settings?.floatBallPickTextModeLastMode,
         )
     }
@@ -1913,11 +1880,11 @@ object FloatBallPickResultPanel {
      * 同时异步写盘（跨进程/重启后仍能读到）。
      */
     private fun rememberTextModeForNextOpen(mode: PickResultTextMode) {
-        rememberedTextMode = mode
-        if (persistedTextMode == mode) return
+        session.rememberedTextMode = mode
+        if (session.persistedTextMode == mode) return
         val context = appContext ?: return
         val repository = OverlayDependencyAccess.overlayDependencies(context)?.settingsRepository ?: return
-        persistedTextMode = mode
+        session.persistedTextMode = mode
         val storageKey = PickResultTextModeStore.toStorageKey(mode)
         textModePersistScope.launch {
             runCatching { repository.setFloatBallPickTextModeLastMode(storageKey) }
