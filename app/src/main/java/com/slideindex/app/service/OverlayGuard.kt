@@ -55,7 +55,26 @@ object OverlayGuard {
             Log.w(TAG, "restored accessibility entry left over by an interrupted rebind")
         }
 
-        if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) return GuardResult.NotEnabled
+        if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) {
+            // 条目已经不在系统列表里。以前这里直接 return NotEnabled —— 用户什么都收不到。
+            // 现在由状态机区分“我们删的没补回（上面已处理）”和“别人删的（只通知）”。
+            val decision = AccessibilityRecoveryPolicy.decide(
+                AccessibilityObservation(
+                    nowMs = SystemClock.elapsedRealtime(),
+                    appEnabled = true,
+                    entryPresent = false,
+                    connected = false,
+                    stateFresh = false,
+                    hasWritePermission = SecureSettingsHelper.hasWriteSecureSettings(appContext),
+                    pendingSelfRemoval = false,
+                ),
+            )
+            if (decision.action == RecoveryAction.NotifyDisabled) {
+                Log.w(TAG, "accessibility entry missing (${decision.reason}); notifying without writing back")
+                AccessibilityRecoverNotifier.notifyDisabled(appContext)
+            }
+            return GuardResult.NotEnabled
+        }
 
         if (OverlayStatePort.isServiceConnected() && OverlayStatePort.isServiceStateFresh()) {
             AccessibilityRecoverNotifier.clearOffline(appContext)

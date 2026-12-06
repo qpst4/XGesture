@@ -62,9 +62,21 @@ object AccessibilityRecoverNotifier {
     // 发送前已用 areNotificationsEnabled() 确认通知开关（含 POST_NOTIFICATIONS），
     // 但 lint 的 MissingPermission 不认这条守卫；与本仓库 RemindAlarmScheduler / ForegroundAppTracker 同款做法。
     @SuppressLint("MissingPermission")
-    fun notifyOffline(context: Context) {
+    fun notifyOffline(context: Context) = notify(context, requireEnabled = true)
+
+    /**
+     * 系统条目被用户 / ROM / 安全中心删掉时用。
+     *
+     * ⚠️ 这种情况 [PermissionHelper.isAccessibilityServiceEnabled] 必然为 false；
+     * 老实现把它写在 `notifyOffline` 第一行，于是“最需要提示用户”的场景反而完全静默。
+     * 条目不在时我们只发通知、绝不写回（见 `AccessibilityRecoveryPolicy` 的 ExternalDisabled）。
+     */
+    fun notifyDisabled(context: Context) = notify(context, requireEnabled = false)
+
+    @SuppressLint("MissingPermission")
+    private fun notify(context: Context, requireEnabled: Boolean) {
         val appContext = context.applicationContext
-        if (!PermissionHelper.isAccessibilityServiceEnabled(appContext)) return
+        if (requireEnabled && !PermissionHelper.isAccessibilityServiceEnabled(appContext)) return
         // 先确认通知开关（含 POST_NOTIFICATIONS）再直接发送：与 StashPinNotificationHelper 同款写法。
         if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
         val now = SystemClock.elapsedRealtime()
