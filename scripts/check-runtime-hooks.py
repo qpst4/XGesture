@@ -5,11 +5,14 @@
 - `@Volatile` 槽位数量**只许减不许增**，新增即违规；
 - 零引用槽位发现即删。
 
-本脚本做两件事：
+本脚本做三件事：
 1. 把每个钩子对象的槽位数与 `scripts/runtime-hooks-baseline.txt` 对比，**变多就红**；
    变少时提示把基线更新到更小的值（否则"只许减"就没人真正执行）。
 2. 报告"只有赋值点、没有调用点"的槽位（写-only）。这类槽位要么是死代码，要么是
    功能没接上——两种都需要人看一眼，所以默认只告警，不阻断。
+3. **零赋值槽位直接失败**：非 private 槽位必须有至少一个 `<对象>.<槽位> =` 赋值点。
+   这类缺口编译不报、运行不崩，只会让功能静默降级（2026-12 就因此漏接了剪贴板面板
+   与图标底板明暗两个钩子）。private 槽位是对象内部缓存（如 `cached` / `plan`），不参与。
 
 用法:
     python scripts/check-runtime-hooks.py
@@ -26,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "runtime-hooks-baseline.txt"
 SOURCE_ROOTS = ("app/src", "core", "feature")
 HOOK_NAME_RE = re.compile(r"(?:Hooks|Access)\.kt$")
-SLOT_RE = re.compile(r"@Volatile\s+(?:private\s+)?var\s+(\w+)\s*:")
+SLOT_RE = re.compile(r"@Volatile\s+(private\s+)?var\s+(\w+)\s*:")
 
 
 def _source_files() -> list[Path]:
@@ -52,8 +55,13 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
+def _slot_decls(text: str) -> list[tuple[str, bool]]:
+    """返回 (槽位名, 是否 private)。private 槽位是对象内部缓存，不要求外部赋值。"""
+    return [(m.group(2), bool(m.group(1))) for m in SLOT_RE.finditer(text)]
+
+
 def _slots(path: Path) -> list[str]:
-    return SLOT_RE.findall(_read_text(path))
+    return [name for name, _ in _slot_decls(_read_text(path))]
 
 
 def _is_assignment(text: str, index: int) -> bool:
@@ -96,7 +104,7 @@ def _write_only_slots(hook_files: list[Path], files: list[Path]) -> dict[Path, l
     —— 按那份报告删就会删掉活代码。
     """
     texts = {path: _read_text(path) for path in files}
-    slots_by_hook = {path: SLOT_RE.findall(texts[path]) for path in hook_files}
+    slots_by_hook = {path: [name for name, _ in _slot_decls(texts[path])] for path in hook_files}
     all_names: set[str] = set()
     for names in slots_by_hook.values():
         all_names.update(names)
@@ -108,7 +116,7 @@ def _write_only_slots(hook_files: list[Path], files: list[Path]) -> dict[Path, l
     for path in hook_files:
         spans: dict[str, list[tuple[int, int]]] = {}
         for match in SLOT_RE.finditer(texts[path]):
-            spans.setdefault(match.group(1), []).append(match.span())
+            spans.setdefault(match.group(2), []).append(match.span())
         decl_spans[path] = spans
 
     pattern = re.compile(r"\b(" + "|".join(map(re.escape, sorted(all_names))) + r")\b")
@@ -130,6 +138,37 @@ def _write_only_slots(hook_files: list[Path], files: list[Path]) -> dict[Path, l
         path: [slot for slot in names if slot not in read_somewhere]
         for path, names in slots_by_hook.items()
     }
+
+
+def _assignment_counts(files: list[Path], hook_files: list[Path]) -> dict[tuple[str, str], int]:
+    """统计每个 `<钩子对象>.<槽位> =` 的赋值点数量。"""
+    objects = sorted({path.stem for path in hook_files})
+    pattern = re.compile(r"\b(" + "|".join(map(re.escape, objects)) + r")\.(\w+)\s*=")
+    counts: dict[tuple[str, str], int] = {}
+    for path in files:
+        text = _read_text(path)
+        if not pattern.search(text):
+            continue
+        for match in pattern.finditer(text):
+            key = (match.group(1), match.group(2))
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _missing_assignments(
+    hook_files: list[Path],
+    assignments: dict[tuple[str, str], int],
+) -> list[str]:
+    """非 private 槽位里，从未出现过赋值点的那些（编译不报、运行静默降级）。"""
+    missing: list[str] = []
+    for path in hook_files:
+        obj = path.stem
+        for name, is_private in _slot_decls(_read_text(path)):
+            if is_private:
+                continue
+            if assignments.get((obj, name), 0) == 0:
+                missing.append(f"{obj}.{name}")
+    return missing
 
 
 def load_baseline() -> dict[str, int]:
@@ -199,6 +238,15 @@ def main() -> int:
             print(f"⚠️  {name}: {len(write_only)} 个槽位没有调用点（死代码或功能没接上）：")
             for slot in write_only:
                 print(f"      - {slot}")
+
+    assignments = _assignment_counts(files, hook_files)
+    missing = _missing_assignments(hook_files, assignments)
+    if missing:
+        print(f"❌ {len(missing)} 个槽位从未被赋值（功能会静默降级，编译与运行都不报）：")
+        for item in missing:
+            print(f"      - {item}")
+        print("  接线到 :app 的 onCreate，或确认是死代码后删除。")
+        failed = True
 
     if failed:
         return 1
