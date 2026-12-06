@@ -28,6 +28,10 @@ internal class ClipboardOverlayController(
     private val onWindowDragStart: () -> Unit = {},
     private val onWindowDrag: (Float, Float) -> Unit = { _, _ -> },
     private val onWindowDragEnd: () -> Unit = {},
+    /** 入场动画结束：卡片已经真的可见，可以放开触摸了。 */
+    private val onEntered: () -> Unit = {},
+    /** 开始退场（淡出 / 左滑关闭）：立刻停止吃触摸，并挂强制摘窗兜底。 */
+    private val onExitStarted: () -> Unit = {},
 ) : ClipboardOverlayView.ClipboardOverlayCallbacks {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -286,6 +290,8 @@ internal class ClipboardOverlayController(
                     animateFromMinimized()
                 }
                 resetTimeout()
+                // 卡片现在是可见态，放开触摸（挂窗时默认带 NOT_TOUCHABLE，见 ClipboardOverlayWindow）。
+                onEntered()
             }
         })
         enterAnimator?.start()
@@ -293,6 +299,8 @@ internal class ClipboardOverlayController(
 
     fun animateOut() {
         if (exitAnimator?.isRunning == true) return
+        // 退场一开始就不再吃触摸：动画最长约 400ms，期间那块区域不该继续拦点击。
+        onExitStarted()
         exitAnimator = view.getExitAnimation()
         exitAnimator?.addListener(object : AnimatorListenerAdapter() {
             private var cancelled = false
@@ -380,6 +388,9 @@ internal class ClipboardOverlayController(
         if (exitAnimator?.isRunning == true) exitAnimator?.cancel()
         exitAnimator = animator
         mainHandler.removeCallbacks(timeoutRunnable)
+        // 左滑关闭不再走 animateOut()，触摸禁用与摘窗兜底要在这里补上：
+        // 超时已被摘掉，动画若没走到 onDismissComplete，窗口就再没人收。
+        onExitStarted()
     }
 
     override fun onDismissComplete() {

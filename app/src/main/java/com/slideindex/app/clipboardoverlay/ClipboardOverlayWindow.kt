@@ -43,6 +43,12 @@ import kotlin.math.roundToInt
 object ClipboardOverlayWindow {
     private const val TAG = "ClipboardOverlayWindow"
 
+    /** 左滑关闭动画最长约 1.1s；退场兜底要留足余量，超过这个时间还没收窗就强制摘。 */
+    private const val EXIT_FALLBACK_MS = 1_800L
+
+    /** 挂窗后迟迟没入场（入场动画没跑起来）：窗会一直透明，直接摘掉，别留一块看不见的窗。 */
+    private const val ENTER_FALLBACK_MS = 8_000L
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
     private var overlayView: ClipboardOverlayView? = null
@@ -51,6 +57,12 @@ object ClipboardOverlayWindow {
     private var layoutParams: WindowManager.LayoutParams? = null
     private var componentCallbacks: ComponentCallbacks? = null
     private var screenOffReceiver: BroadcastReceiver? = null
+    /** 退场兜底：动画回调没来（取消 / 丢帧 / 冻结恢复后不再续）也要把窗摘掉。 */
+    private var exitFallback: Runnable? = null
+    /** 入场兜底：挂窗后一直没变可见就把窗摘掉。 */
+    private var enterFallback: Runnable? = null
+    /** 本次挂窗的卡片是否已经走完入场；只有入场完成后才允许接收触摸。 */
+    private var chipEntered = false
 
     /** 拖动结束后要把位置写回设置；拿不到依赖时只是不记忆位置。 */
     private var settingsRepository: SettingsRepository? = null
@@ -140,7 +152,10 @@ object ClipboardOverlayWindow {
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM,
+                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
+                // 挂窗到"入场动画结束"之间卡片是 alpha=0 的透明态：这段时间不许吃触摸。
+                // 只在 onChipEntered() 里去掉这个位，见下方说明。
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
             // 坐标自己算（默认落右下/左下），这样才能拖动；BOTTOM 重力的 y 语义是反的，不用它。
@@ -161,6 +176,8 @@ object ClipboardOverlayWindow {
             },
             onWindowDrag = ::handleWindowDrag,
             onWindowDragEnd = ::handleWindowDragEnd,
+            onEntered = ::onChipEntered,
+            onExitStarted = ::onChipExitStarted,
         )
         // 先把窗口量出来、把坐标算好，再 addView。
         // 否则窗口第一帧会落在 (0,0)（屏幕左上角），入场动画先开始、定位后到，
@@ -198,6 +215,8 @@ object ClipboardOverlayWindow {
         currentSettings = settings
         draggingWindow = false
         positionPinned = false
+        chipEntered = false
+        scheduleEnterFallback()
         // 入场动画（以及内容渲染）必须等定位落地之后再开始，否则会先在左上角淡入再被挪走。
         view.doOnLayout {
             applySavedPosition()
@@ -426,11 +445,97 @@ object ClipboardOverlayWindow {
         screenOffReceiver = receiver
     }
 
+    /**
+     * 入场动画结束、卡片真的可见之后才允许吃触摸。
+     *
+     * `clipboard_overlay.xml` 根布局是 `alpha=0`，从挂窗到入场动画跑完之间这块窗是"纯透明"的。
+     * 此时若就可触摸，一旦入场动画没跑起来（进程被冻结、动画被取消、代码提前 return），
+     * 就会留下一块**看不见、却把所有触摸都吞掉**的窗（实测现场：左下角 224×142dp 点不动）。
+     */
+    private fun onChipEntered() {
+        chipEntered = true
+        cancelEnterFallback()
+        cancelExitFallback()
+        setWindowTouchable(true)
+    }
+
+    /**
+     * 开始退场（淡出 / 左滑关闭）：立刻停止吃触摸，并挂一个"到点一定摘窗"的兜底。
+     *
+     * 退场动画只有约 400ms，但动画回调可能因取消 / 丢帧 / 进程冻结而永远不来；
+     * 只要窗口还挂着，那块区域就点不动。摘窗不能只交给回调的可靠性。
+     */
+    private fun onChipExitStarted() {
+        chipEntered = false
+        setWindowTouchable(false)
+        scheduleExitFallback()
+    }
+
+    /** 只按需增删 [WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE]，保留其它位。 */
+    private fun setWindowTouchable(touchable: Boolean) {
+        val view = overlayView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        val currentlyTouchable = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE == 0
+        if (touchable == currentlyTouchable) return
+        params.flags = if (touchable) {
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        } else {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        runCatching { wm.updateViewLayout(view, params) }
+            .onFailure { Log.w(TAG, "updateViewLayout(touchable=$touchable) failed", it) }
+    }
+
+    private fun scheduleExitFallback() {
+        cancelExitFallback()
+        val handle = Runnable {
+            exitFallback = null
+            Log.w(TAG, "exit fallback: force remove")
+            controller?.hideImmediate()
+            removeImmediate()
+        }
+        exitFallback = handle
+        mainHandler.postDelayed(handle, EXIT_FALLBACK_MS)
+    }
+
+    private fun cancelExitFallback() {
+        exitFallback?.let { mainHandler.removeCallbacks(it) }
+        exitFallback = null
+    }
+
+    private fun scheduleEnterFallback() {
+        cancelEnterFallback()
+        val handle = Runnable {
+            enterFallback = null
+            if (chipEntered) return@Runnable
+            Log.w(TAG, "enter fallback: chip never became visible, remove window")
+            controller?.hideImmediate()
+            removeImmediate()
+        }
+        enterFallback = handle
+        mainHandler.postDelayed(handle, ENTER_FALLBACK_MS)
+    }
+
+    private fun cancelEnterFallback() {
+        enterFallback?.let { mainHandler.removeCallbacks(it) }
+        enterFallback = null
+    }
+
     private fun removeImmediate() {
+        cancelEnterFallback()
+        cancelExitFallback()
         val view = overlayView
         val wm = windowManager
-        if (view != null && wm != null && view.isAttachedToWindow) {
+        // 先无条件尝试摘窗，再清状态。反过来的写法（先判 isAttachedToWindow、为假就跳过 removeView
+        // 却照样清空状态）会留下"状态没了、窗还在"的僵尸窗：之后 dismiss() / 熄屏都找不到它，
+        // 只能等窗口 token 自己死掉，而它在这期间一直吃触摸。
+        if (view != null && wm != null) {
             runCatching { wm.removeViewImmediate(view) }
+                .onFailure {
+                    Log.w(TAG, "removeViewImmediate failed", it)
+                    runCatching { wm.removeView(view) }
+                }
         }
         hostContext?.let { host ->
             componentCallbacks?.let { runCatching { host.unregisterComponentCallbacks(it) } }
@@ -447,6 +552,7 @@ object ClipboardOverlayWindow {
         currentSettings = null
         mirrored = false
         draggingWindow = false
+        chipEntered = false
         positionPinned = false
     }
 }
