@@ -1,6 +1,7 @@
 package com.slideindex.app.overlay.screenshot
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -58,11 +59,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +81,7 @@ import com.slideindex.app.ui.miuix.at
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Edit
@@ -95,6 +99,8 @@ fun SmartScreenshotEditor(
     onPin: () -> Unit,
     onWordSegmentation: () -> Unit,
     onEdit: () -> Unit,
+    /** 长按已提交的选区：交给浮层把裁好的图拖出去（系统拖拽 + 流转栏）。 */
+    onDragOut: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     // 框选阶段与编辑阶段拆成两套独立 UI：编辑阶段的手势与工具栏完全保持原样，
@@ -117,6 +123,7 @@ fun SmartScreenshotEditor(
             onPin = onPin,
             onWordSegmentation = onWordSegmentation,
             onEdit = onEdit,
+            onDragOut = onDragOut,
             modifier = modifier
         )
     }
@@ -134,12 +141,14 @@ private fun SmartScreenshotEditorEditing(
     onPin: () -> Unit,
     onWordSegmentation: () -> Unit,
     onEdit: () -> Unit,
+    onDragOut: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
     var interaction by remember { mutableStateOf<SelectionInteraction?>(null) }
+    val haptic = LocalHapticFeedback.current
 
     BoxWithConstraints(
         modifier = modifier
@@ -369,8 +378,31 @@ private fun SmartScreenshotEditorEditing(
                         var strokeStarted = false
                         var moved = false
                         var pointerCountMax = 1
-                        var event = awaitPointerEvent(pass = PointerEventPass.Main)
-                        while (event.changes.any { it.pressed && !it.changedToUpIgnoreConsumed() }) {
+                        // 只有「按在选区内」才可能是长按拖出；手柄缩放 / 点暗区取消都不参与。
+                        val canDragOut = onDragOut != null && interaction == SelectionInteraction.Move
+                        var dragOutFired = false
+                        while (true) {
+                            val awaited = if (canDragOut && !dragOutFired && !moved) {
+                                val remaining = (DRAG_OUT_LONG_PRESS_MS -
+                                    (SystemClock.uptimeMillis() - down.uptimeMillis)).coerceAtLeast(1L)
+                                withTimeoutOrNull(remaining) {
+                                    awaitPointerEvent(pass = PointerEventPass.Main)
+                                }
+                            } else {
+                                awaitPointerEvent(pass = PointerEventPass.Main)
+                            }
+                            if (awaited == null) {
+                                // 按住不动到阈值：交给浮层发起系统拖拽，并结束本次手势；
+                                // 否则同一次按压会继续按 Move 挪动选区。
+                                dragOutFired = true
+                                down.consume()
+                                runCatching { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                                onDragOut?.invoke()
+                                interaction = null
+                                return@awaitEachGesture
+                            }
+                            val event = awaited
+                            if (!event.changes.any { it.pressed && !it.changedToUpIgnoreConsumed() }) break
                             pointerCountMax = maxOf(pointerCountMax, event.changes.size)
                             val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
                             val current = change.position
@@ -420,7 +452,6 @@ private fun SmartScreenshotEditorEditing(
                             if (interaction != null || isDimTapCandidate) {
                                 event.changes.forEach { if (it.pressed) it.consume() }
                             }
-                            event = awaitPointerEvent(pass = PointerEventPass.Main)
                         }
                         if (interaction == SelectionInteraction.Draw && strokeStarted) {
                             state.commitFreeformStroke()
@@ -882,9 +913,11 @@ private fun Rect?.containsPoint(point: Offset): Boolean {
 
 /** 自由形状提示的停留时长：只做入口说明，不做常驻标签。 */
 private const val FREEFORM_HINT_DURATION_MS = 2_200L
-
 /** 框选过小提示的停留时长。 */
 private const val FREE_SELECTION_HINT_DURATION_MS = 1_800L
+
+/** 编辑态「长按选区拖出」的判定时长：按住不动超过它才起拖，先移动则仍是移动选区。 */
+private const val DRAG_OUT_LONG_PRESS_MS = 400L
 
 /**
  * 自由框选阶段：整屏压暗、不画任何预设框，用户按下并拖动来定义矩形选区。

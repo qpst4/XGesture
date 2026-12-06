@@ -766,4 +766,6 @@
     <string name="clipboard_float_select_all">Select all</string>
     <string name="clipboard_float_delete_selected">Delete</string>
     <string name="clipboard_float_selection_done">Done</string>
+    <string name="smart_screenshot_saved_failed">Couldn\'t create the image</string>
+    <string name="smart_screenshot_drag_unavailable">Drag isn\'t available right now</string>
 </resources>

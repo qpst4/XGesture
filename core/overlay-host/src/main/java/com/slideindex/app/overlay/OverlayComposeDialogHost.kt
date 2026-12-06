@@ -17,6 +17,8 @@ import android.view.Gravity
 
 import android.view.KeyEvent
 
+import android.view.View
+
 import android.view.WindowManager
 
 import androidx.compose.runtime.Composable
@@ -164,6 +166,40 @@ class OverlayComposeDialogHost(
         if (!added) return
 
         view.requestFocus()
+    }
+
+    /** 透出根 View，供需要发起系统拖拽的调用方（智能截图的「长按拖出」）使用。 */
+    val rootView: View? get() = composeView
+
+    /**
+     * 拖拽期间让出触摸：隐藏整屏浮层并置 `FLAG_NOT_TOUCHABLE`。
+     *
+     * 整屏可触摸的浮层如果还在，系统拖拽的落点会被自己接住，手指下面的 App 永远收不到投放
+     * （全局复制 `hideForDragFlow` 的注释记录过同一个坑）。
+     *
+     * 不能改用 [suspendFromWindow]：它会把 View 从 WindowManager 摘掉，可能直接终止拖拽会话。
+     * 恢复时只还原可见性与触摸标志，Compose 组合保持不变。
+     */
+    fun setDragHidden(hidden: Boolean) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { setDragHidden(hidden) }
+            return
+        }
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        val windowManager = windowManager() ?: return
+        if (detachedFromWindow) return
+        runCatching {
+            if (hidden) {
+                view.visibility = View.INVISIBLE
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                view.visibility = View.VISIBLE
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            }
+            windowManager.updateViewLayout(view, params)
+            if (!hidden) view.requestFocus()
+        }.onFailure { error -> Log.e(TAG, "setDragHidden($hidden) failed", error) }
     }
 
     /** Keep the dialog layout updated without destroying ComposeView hierarchy. */

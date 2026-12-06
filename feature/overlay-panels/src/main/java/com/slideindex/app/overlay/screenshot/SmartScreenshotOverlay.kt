@@ -3,11 +3,16 @@ package com.slideindex.app.overlay.screenshot
 import com.slideindex.app.overlay.overlayHostContext
 
 import android.annotation.SuppressLint
+import android.content.ClipData
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import com.slideindex.app.overlay.history.HistoryDragPreview
+import com.slideindex.app.overlay.history.HistoryEntryDragHelper
+import com.slideindex.app.overlay.dragdrop.DragFlowSession
+import com.slideindex.app.overlay.dragdrop.DragFlowSource
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.overlay.buildScreenshotLayoutMeta
@@ -20,6 +25,8 @@ object SmartScreenshotOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var dialogHost: OverlayComposeDialogHost? = null
     private val state = SmartScreenshotState()
+    private var overlayContext: Context? = null
+    private var screenshotBitmap: Bitmap? = null
 
     val isShowing: Boolean get() = dialogHost != null && state.visible
 
@@ -45,6 +52,8 @@ object SmartScreenshotOverlay {
         }
 
         val hostContext = overlayHostContext() ?: context.applicationContext
+        overlayContext = hostContext
+        screenshotBitmap = screenshot
         val minSelectionPx = (48 * hostContext.resources.displayMetrics.density).toInt()
         state.show(screenshot, minSelectionPx, freeSelection)
         if (selectAll) state.selectFullImage()
@@ -144,9 +153,69 @@ object SmartScreenshotOverlay {
                         if (opened) {
                             dismiss()
                         }
-                    }
+                    },
+                    onDragOut = { startDragOut() },
                 )
             }
+        }
+    }
+
+    /**
+     * 长按已提交的选区 → 把裁好的图交给系统拖拽。
+     *
+     * 关键点：整屏浮层必须先隐藏并置 `FLAG_NOT_TOUCHABLE`，否则 drop 永远落回自己身上
+     * （屏幕绘制 / 全局复制都踩过同一个坑）。拖拽结束后：
+     * - 被流转栏认领 → 由它按落点 restore / discard；
+     * - 没有被认领且投放被接住 → 关掉浮层（截图动作完成）；
+     * - 投放被拒 / 取消 → 恢复浮层，用户可以继续编辑。
+     */
+    private fun startDragOut() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { startDragOut() }
+            return
+        }
+        val host = dialogHost ?: return
+        val context = overlayContext ?: return
+        val view = host.rootView ?: return
+        val screenshot = screenshotBitmap ?: return
+        val cropped = ScreenshotCropper.crop(
+            screenshot,
+            state.selectionRect,
+            state.shape,
+            state.freeformPath,
+        )
+        val uri = ScreenshotStorage.createShareUri(context, cropped)
+        if (uri == null) {
+            Toast.makeText(context, R.string.smart_screenshot_saved_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipData = ClipData.newUri(context.contentResolver, "Screenshot", uri)
+        var rejected = false
+        val source = DragFlowSource(
+            onRestore = { host.setDragHidden(false) },
+            onDiscard = { dismiss() },
+        )
+        val started = HistoryEntryDragHelper.startDrag(
+            view = view,
+            clipData = clipData,
+            preview = HistoryDragPreview(bitmap = cropped),
+            onDragStart = {},
+            onDragEnd = {
+                // 流转栏没认领时由源自己收尾：投放成功就关，被拒/取消恢复浮层。
+                if (!rejected && !source.claimed) dismiss()
+            },
+            onDropRejected = {
+                rejected = true
+                host.setDragHidden(false)
+            },
+            dragFlowSource = source,
+        )
+        if (started) {
+            // 起拖成功后再让出触摸：拖影已经交给系统，此时隐藏不会中断会话。
+            host.setDragHidden(true)
+        } else {
+            runCatching { DragFlowSession.end(source) }
+            Toast.makeText(context, R.string.smart_screenshot_drag_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -158,5 +227,7 @@ object SmartScreenshotOverlay {
         state.dismiss()
         dialogHost?.dismiss()
         dialogHost = null
+        overlayContext = null
+        screenshotBitmap = null
     }
 }
