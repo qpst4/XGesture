@@ -79,6 +79,9 @@ object FloatBallPickResultPanel {
     private const val DEFERRED_REVEAL_TIMEOUT_MS = 1_200L
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** 会话级状态（显示/关闭/抑制/拖动）；字段含义见 [PickResultPanelSession]。 */
+    private val session = com.slideindex.app.overlay.pickresult.PickResultPanelSession()
     private val historyOcrScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var historyOcrJob: Job? = null
     private var historyOcrRequestId = 0
@@ -131,22 +134,14 @@ object FloatBallPickResultPanel {
     private var barcodeResultsState: MutableState<List<BarcodeScanResult>>? = null
     private var showingTranslationState: MutableState<Boolean>? = null
     private var translateLoadingState: MutableState<Boolean>? = null
-    private var ocrSwitchOnComplete = false
-    private var captureSuppressed = false
-    private var captureDetached = false
     /** 因「搜图」把面板临时藏起来（搜索面板窗口层级比取词面板低，见 hideForSearchPanel 注释）。 */
-    private var hiddenBySearchPanel = false
     /** hide 之前的窗口 flags，恢复时按原样还原（点词/图片模式本来就是 NOT_FOCUSABLE）。 */
-    private var flagsBeforeSearchHide = 0
-    private var pickPanelVisible = false
-    private var panelDismissing = false
     private var panelVisibilityState: androidx.compose.animation.core.MutableTransitionState<Boolean>? = null
     private var panelShowTokenState: androidx.compose.runtime.MutableIntState? = null
     private var settingsState: MutableState<AppSettings>? = null
     private var panelRevealedState: MutableState<Boolean>? = null
     /** 图片全屏查看器是否展开：返回键要先关它，再关面板。 */
     private var imageViewerVisibleState: MutableState<Boolean>? = null
-    private var panelRevealGeneration = 0
 
     /**
      * 面板已经 `showResult`、但「延后截图」还没落地的这段：**先不 reveal**。
@@ -156,14 +151,12 @@ object FloatBallPickResultPanel {
      * 「取词面板里截到了取词面板」。图落地（[updatePickScreenshot]）或明确失败
      * （[finishDeferredScreenshot]）时再 reveal；两头都没等到就由 [DEFERRED_REVEAL_TIMEOUT_MS] 兜底。
      */
-    private var deferredRevealPending = false
     private var deferredRevealFallback: Runnable? = null
 
     /**
      * 长按分享键起拖期间，面板会藏起来但**不销毁**。
      * 拖拽结束后由流转栏（恢复 / 取消）或兜底逻辑把它放回来。
      */
-    private var dragSuspended = false
 
     /**
      * 图片拖拽用的 PNG 缓存：同一张位图只压一次，重复长按不再卡主线程；换图后重建。
@@ -172,7 +165,7 @@ object FloatBallPickResultPanel {
     private var dragImageUri: Uri? = null
     private var dragImageSource: Bitmap? = null
 
-    val isShowing: Boolean get() = pickPanelVisible
+    val isShowing: Boolean get() = session.pickPanelVisible
 
     /**
      * 当前展示会话的令牌：每次 [showResult] 自增。
@@ -183,7 +176,7 @@ object FloatBallPickResultPanel {
 
     /** 面板还开着，且仍是发起异步任务的那一次展示。 */
     fun isStillShowing(showToken: Int): Boolean =
-        pickPanelVisible && showToken == (panelShowTokenState?.intValue ?: -1)
+        session.pickPanelVisible && showToken == (panelShowTokenState?.intValue ?: -1)
 
     private fun readPanelSettings(context: Context): AppSettings =
         OverlayDependencyAccess.overlayDependencies(context)
@@ -213,8 +206,8 @@ object FloatBallPickResultPanel {
     }
 
     private fun revealPanelAnimated(context: Context) {
-        panelRevealGeneration++
-        val generation = panelRevealGeneration
+        session.panelRevealGeneration++
+        val generation = session.panelRevealGeneration
         // ⚠️ 这里**不要**把 `targetState = true` 挪进 `view.post`（试过，真机反而闪更多次）。
         // 原因：`panelVisibilityState` 是 `MutableTransitionState`，它带着启动退场动画；把它推到 post
         // 里延后一帧，会让"数据已到"和"内容开始组合"这一帧里 `currentState/targetState` 组合出中间态，
@@ -223,11 +216,11 @@ object FloatBallPickResultPanel {
         panelRevealedState?.value = false
         val view = composeView ?: return
         view.post {
-            if (generation != panelRevealGeneration) return@post
+            if (generation != session.panelRevealGeneration) return@post
             view.post {
-                if (generation != panelRevealGeneration) return@post
+                if (generation != session.panelRevealGeneration) return@post
                 preparePanelReveal(context) {
-                    if (generation != panelRevealGeneration) return@preparePanelReveal
+                    if (generation != session.panelRevealGeneration) return@preparePanelReveal
                     panelRevealedState?.value = true
                 }
             }
@@ -235,19 +228,19 @@ object FloatBallPickResultPanel {
     }
 
     /**
-     * 延后截图期间先把面板留在屏幕外（见 [deferredRevealPending]）。
+     * 延后截图期间先把面板留在屏幕外（见 [session.deferredRevealPending]）。
      * 内容照常组合，只是整块被 `translationY` 推到屏幕下沿之外，所以静帧里不会出现它。
      */
     private fun armDeferredReveal(context: Context) {
         cancelDeferredReveal()
-        deferredRevealPending = true
+        session.deferredRevealPending = true
         panelVisibilityState?.targetState = true
         panelRevealedState?.value = false
         val hostContext = appContext ?: context.applicationContext
         val fallback = Runnable {
             deferredRevealFallback = null
-            if (!deferredRevealPending || !pickPanelVisible) return@Runnable
-            deferredRevealPending = false
+            if (!session.deferredRevealPending || !session.pickPanelVisible) return@Runnable
+            session.deferredRevealPending = false
             PickPerf.mark("panel_deferred_reveal_timeout")
             revealPanelAnimated(hostContext)
         }
@@ -256,14 +249,14 @@ object FloatBallPickResultPanel {
     }
 
     private fun cancelDeferredReveal() {
-        deferredRevealPending = false
+        session.deferredRevealPending = false
         deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
         deferredRevealFallback = null
     }
 
     private fun revealDeferredNow() {
-        if (!deferredRevealPending) return
-        deferredRevealPending = false
+        if (!session.deferredRevealPending) return
+        session.deferredRevealPending = false
         deferredRevealFallback?.let { mainHandler.removeCallbacks(it) }
         deferredRevealFallback = null
         val hostContext = appContext
@@ -293,7 +286,7 @@ object FloatBallPickResultPanel {
         }
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
-        if (!pickPanelVisible) {
+        if (!session.pickPanelVisible) {
             applyPanelShellPassive()
         }
         preparePanelReveal(hostContext) { }
@@ -305,7 +298,7 @@ object FloatBallPickResultPanel {
             mainHandler.post { releaseWarmUpShell() }
             return
         }
-        if (pickPanelVisible || panelDismissing) return
+        if (session.pickPanelVisible || session.panelDismissing) return
         applyPanelShellPassive()
     }
 
@@ -323,13 +316,13 @@ object FloatBallPickResultPanel {
             mainHandler.post { suppressForScreenshotCapture() }
             return
         }
-        if (composeView == null || captureSuppressed) return
-        captureSuppressed = true
+        if (composeView == null || session.captureSuppressed) return
+        session.captureSuppressed = true
         val wm = windowManager ?: return
         composeView?.let { view ->
             if (view.isAttachedToWindow) {
                 runCatching { wm.removeViewImmediate(view) }
-                captureDetached = true
+                session.captureDetached = true
             }
         }
     }
@@ -339,17 +332,17 @@ object FloatBallPickResultPanel {
             mainHandler.post { restoreAfterScreenshotCapture() }
             return
         }
-        if (!captureSuppressed) return
-        captureSuppressed = false
-        if (captureDetached) {
+        if (!session.captureSuppressed) return
+        session.captureSuppressed = false
+        if (session.captureDetached) {
             val wm = windowManager
             val view = composeView
             val params = layoutParams
-            if (wm != null && view != null && params != null && !view.isAttachedToWindow && pickPanelVisible) {
+            if (wm != null && view != null && params != null && !view.isAttachedToWindow && session.pickPanelVisible) {
                 runCatching { wm.addView(view, params) }
             }
-            captureDetached = false
-        } else if (pickPanelVisible) {
+            session.captureDetached = false
+        } else if (session.pickPanelVisible) {
             composeView?.visibility = View.VISIBLE
         }
     }
@@ -369,9 +362,9 @@ object FloatBallPickResultPanel {
         val wm = windowManager ?: return
         val view = composeView ?: return
         val params = layoutParams ?: return
-        if (!pickPanelVisible || view.visibility != View.VISIBLE) return
-        hiddenBySearchPanel = true
-        flagsBeforeSearchHide = params.flags
+        if (!session.pickPanelVisible || view.visibility != View.VISIBLE) return
+        session.hiddenBySearchPanel = true
+        session.flagsBeforeSearchHide = params.flags
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -390,13 +383,13 @@ object FloatBallPickResultPanel {
             return
         }
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = null
-        if (!hiddenBySearchPanel) return
-        hiddenBySearchPanel = false
+        if (!session.hiddenBySearchPanel) return
+        session.hiddenBySearchPanel = false
         val wm = windowManager ?: return
         val view = composeView ?: return
         val params = layoutParams ?: return
         // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
-        params.flags = flagsBeforeSearchHide
+        params.flags = session.flagsBeforeSearchHide
         view.visibility = View.VISIBLE
         runCatching { wm.updateViewLayout(view, params) }
         if ((params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) {
@@ -472,7 +465,7 @@ object FloatBallPickResultPanel {
             mainHandler.post { refreshBackHandlingIfShowing() }
             return
         }
-        if (!pickPanelVisible || composeView?.visibility != View.VISIBLE) return
+        if (!session.pickPanelVisible || composeView?.visibility != View.VISIBLE) return
         activatePanelBackHandling()
     }
 
@@ -496,11 +489,11 @@ object FloatBallPickResultPanel {
             mainHandler.post { suspendForDrag() }
             return
         }
-        if (dragSuspended || !pickPanelVisible || panelDismissing) return
+        if (session.dragSuspended || !session.pickPanelVisible || session.panelDismissing) return
         val wm = windowManager ?: return
         val view = composeView ?: return
         val params = layoutParams ?: return
-        dragSuspended = true
+        session.dragSuspended = true
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -520,10 +513,10 @@ object FloatBallPickResultPanel {
             mainHandler.post { resumeFromDrag() }
             return
         }
-        if (!dragSuspended) return
-        dragSuspended = false
+        if (!session.dragSuspended) return
+        session.dragSuspended = false
         val view = composeView ?: return
-        if (!pickPanelVisible || panelDismissing) {
+        if (!session.pickPanelVisible || session.panelDismissing) {
             applyPanelShellPassive()
             return
         }
@@ -582,13 +575,13 @@ object FloatBallPickResultPanel {
         FloatBallPickEvents.publish(result)
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
-        captureSuppressed = false
-        captureDetached = false
-        panelDismissing = false
-        dragSuspended = false
+        session.captureSuppressed = false
+        session.captureDetached = false
+        session.panelDismissing = false
+        session.dragSuspended = false
         imageViewerVisibleState?.value = false
         clearDragImageCache()
-        pickPanelVisible = true
+        session.pickPanelVisible = true
         composeView?.visibility = View.VISIBLE
         val resolvedImages = result.resolvedImages()
         // ⚠️ 不要用"没有图"来推断延后截图：截图彻底失败时同样没有图，而那时候没有人在等，
@@ -610,7 +603,7 @@ object FloatBallPickResultPanel {
         ocrLoadingState?.value = result.ocrPending
         a11ySourceEnabledState?.value = result.a11ySourceEnabled
         isShareImageOcrState?.value = result.isShareImageOcr
-        ocrSwitchOnComplete = result.ocrPreferSwitchOnComplete
+        session.ocrSwitchOnComplete = result.ocrPreferSwitchOnComplete
         val safeImageIndex = result.initialImageIndex.coerceIn(0, (resolvedImages.size - 1).coerceAtLeast(0))
         panelImagesState?.value = resolvedImages
         currentImageIndexState?.value = safeImageIndex
@@ -654,7 +647,7 @@ object FloatBallPickResultPanel {
     }
 
     fun capturePickReturnContextForEditor(): ImageEditorPickReturnContext? {
-        if (!pickPanelVisible) return null
+        if (!session.pickPanelVisible) return null
         val images = panelImagesState?.value.orEmpty().ifEmpty { listOfNotNull(screenshotState?.value) }
         if (images.isEmpty()) return null
         val index = (currentImageIndexState?.value ?: 0).coerceIn(0, images.lastIndex)
@@ -669,7 +662,7 @@ object FloatBallPickResultPanel {
             activeSource = textSourceState?.value ?: PickResultTextSource.A11Y,
             ocrAvailable = ocrAvailableState?.value == true,
             ocrPending = ocrLoadingState?.value == true,
-            ocrPreferSwitchOnComplete = ocrSwitchOnComplete,
+            ocrPreferSwitchOnComplete = session.ocrSwitchOnComplete,
             a11ySourceEnabled = a11ySourceEnabledState?.value != false,
             isShareImageOcr = isShareImageOcrState?.value == true,
             barcodeResults = barcodeResultsState?.value.orEmpty(),
@@ -698,7 +691,7 @@ object FloatBallPickResultPanel {
         // 只有「正等着这张延后截图」的面板收图：
         // - 兜底已经把面板放上来了（图迟到了）：丢掉，否则它盖上去又是一张带面板的图；
         // - 已经换了新一轮取词：上一轮的图绝不能落到这一轮面板上。
-        if (!deferredRevealPending) {
+        if (!session.deferredRevealPending) {
             PickPerf.mark("panel_screenshot_dropped", "reason=no_deferred_pick_pending")
             bitmap.recycle()
             return
@@ -735,10 +728,10 @@ object FloatBallPickResultPanel {
         }
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
-        captureSuppressed = false
-        captureDetached = false
-        panelDismissing = false
-        pickPanelVisible = true
+        session.captureSuppressed = false
+        session.captureDetached = false
+        session.panelDismissing = false
+        session.pickPanelVisible = true
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
@@ -773,19 +766,19 @@ object FloatBallPickResultPanel {
                 a11ySourceEnabledState?.value = true
                 ocrAvailableState?.value = false
                 ocrLoadingState?.value = false
-                ocrSwitchOnComplete = false
+                session.ocrSwitchOnComplete = false
             }
             PickResultTextSource.OCR -> {
                 a11ySourceEnabledState?.value = false
                 ocrAvailableState?.value = false
                 ocrLoadingState?.value = true
-                ocrSwitchOnComplete = true
+                session.ocrSwitchOnComplete = true
             }
             PickResultTextSource.BARCODE -> {
                 a11ySourceEnabledState?.value = false
                 ocrAvailableState?.value = false
                 ocrLoadingState?.value = false
-                ocrSwitchOnComplete = false
+                session.ocrSwitchOnComplete = false
             }
         }
         applyPanelShellPassive()
@@ -795,7 +788,7 @@ object FloatBallPickResultPanel {
 
     fun updateOcrText(
         ocrText: String,
-        switchToOcr: Boolean = ocrSwitchOnComplete,
+        switchToOcr: Boolean = session.ocrSwitchOnComplete,
         initialTextMode: PickResultTextMode? = null
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -1047,24 +1040,24 @@ object FloatBallPickResultPanel {
             mainHandler.post { dismiss() }
             return
         }
-        if (panelDismissing) return
-        if (!pickPanelVisible) {
+        if (session.panelDismissing) return
+        if (!session.pickPanelVisible) {
             releaseWarmUpShell()
             return
         }
-        panelDismissing = true
-        pickPanelVisible = false
+        session.panelDismissing = true
+        session.pickPanelVisible = false
         // 正在等延后截图的面板被关掉：兜底定时器和 pending 标记一起清，图回来会被丢弃。
         cancelDeferredReveal()
         // 关面板时把图片查看器一起收掉，下次打开不残留全屏层。
         imageViewerVisibleState?.value = false
-        dragSuspended = false
+        session.dragSuspended = false
         clearDragImageCache()
         // 「记住上次」：面板隐藏时记录当前模式，下次进入按它还原。
         textModeState?.value?.let { rememberTextModeForNextOpen(it) }
         FloatBallOverlay.cancelPickPanelChromeRaiseDeferred()
         OverlaySceneController.onContentPanelHidden()
-        panelRevealGeneration++
+        session.panelRevealGeneration++
         panelRevealedState?.value = false
 
         val currentOwner = owner
@@ -1075,14 +1068,14 @@ object FloatBallPickResultPanel {
                 ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
             currentOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 kotlinx.coroutines.delay(exitAnimationMs.toLong())
-                if (pickPanelVisible) {
-                    panelDismissing = false
+                if (session.pickPanelVisible) {
+                    session.panelDismissing = false
                     return@launch // Abort if re-shown
                 }
 
                 panelVisibilityState?.targetState = false
-                if (pickPanelVisible) {
-                    panelDismissing = false
+                if (session.pickPanelVisible) {
+                    session.panelDismissing = false
                     return@launch // Abort if re-shown
                 }
 
@@ -1105,12 +1098,12 @@ object FloatBallPickResultPanel {
                 clearTranslateState()
                 applyPanelShellPassive()
                 destroy()
-                panelDismissing = false
+                session.panelDismissing = false
                 com.slideindex.app.service.SlideIndexAccessibilityService.recoverTriggerInteraction(forceReAddChrome = true)
                 com.slideindex.app.service.SlideIndexAccessibilityService.refreshOverlaySuppression()
             }
         } else {
-            panelDismissing = false
+            session.panelDismissing = false
         }
     }
 
@@ -1119,10 +1112,10 @@ object FloatBallPickResultPanel {
             mainHandler.post { destroy() }
             return
         }
-        Log.i(TAG, "destroy invoked pickPanelVisible=$pickPanelVisible")
+        Log.i(TAG, "destroy invoked pickPanelVisible=$session.pickPanelVisible")
         // 窗口都要摘了：等的图不再有意义，兜底定时器必须一起清（Runnable 里还握着 Context）。
         cancelDeferredReveal()
-        hiddenBySearchPanel = false
+        session.hiddenBySearchPanel = false
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = null
         val currentOwner = owner
         val view = composeView
@@ -1168,15 +1161,15 @@ object FloatBallPickResultPanel {
             panelShowTokenState = null
             settingsState = null
             panelRevealedState = null
-            dragSuspended = false
+            session.dragSuspended = false
             clearDragImageCache()
-            ocrSwitchOnComplete = false
+            session.ocrSwitchOnComplete = false
             screenOffReceiver = null
             appContext = null
-            pickPanelVisible = false
-            panelDismissing = false
-            captureSuppressed = false
-            captureDetached = false
+            session.pickPanelVisible = false
+            session.panelDismissing = false
+            session.captureSuppressed = false
+            session.captureDetached = false
         }
     }
 
