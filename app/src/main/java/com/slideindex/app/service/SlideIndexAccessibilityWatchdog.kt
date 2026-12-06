@@ -6,13 +6,17 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.PowerManager
+import android.app.PendingIntent
 import android.view.Choreographer
+import com.slideindex.app.R
+import com.slideindex.app.notification.CountdownNotification
 import com.slideindex.app.overlay.EdgeOverlayHost
 import com.slideindex.app.overlay.FloatBallOverlay
 import com.slideindex.app.overlay.FloatBallPickResultPanel
 import com.slideindex.app.overlay.FloatingPointerOverlayWindow
 import com.slideindex.app.overlay.GlobalOverlayDismissHelper
 import com.slideindex.app.overlay.history.HistoryHandleCaptureVisibility
+import com.slideindex.app.receiver.KeepScreenOnNotificationReceiver
 import com.slideindex.app.util.LockScreenState
 import com.slideindex.app.util.TriggerEnvironmentState
 import java.util.concurrent.atomic.AtomicInteger
@@ -22,6 +26,7 @@ internal class SlideIndexAccessibilityWatchdog(
     private val overlayHost: () -> EdgeOverlayHost?
 ) {
     private var wakeLock: PowerManager.WakeLock? = null
+    private var keepScreenOnDeadlineMs = 0L
     private var screenLockReceiverRegistered = false
 
     /** 截屏请求序号：每次 [takeScreenshotDelayed] 递增；旧请求的截图与恢复都会被丢弃。 */
@@ -91,26 +96,89 @@ internal class SlideIndexAccessibilityWatchdog(
     }
 
     fun toggleKeepScreenOn(): Boolean {
-        if (wakeLock != null) {
-            wakeLock?.release()
-            wakeLock = null
+        // 判据必须是 isHeld：10 分钟超时后系统已经释放，但字段还指着旧锁。
+        if (wakeLock?.isHeld == true) {
+            disableKeepScreenOn()
             return true
         }
+        wakeLock = null
         val powerManager = service.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
         @Suppress("DEPRECATION")
-        wakeLock = powerManager.newWakeLock(
+        val lock = powerManager.newWakeLock(
             PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ON_AFTER_RELEASE,
             "SlideIndex:KeepScreenOn"
-        )
-        return runCatching {
-            wakeLock?.acquire(10 * 60 * 1000L)
+        ).apply {
+            setReferenceCounted(false)
+        }
+        val acquired = runCatching {
+            lock.acquire(KEEP_SCREEN_ON_TIMEOUT_MS)
             true
         }.getOrDefault(false)
+        if (!acquired) return false
+        wakeLock = lock
+        keepScreenOnDeadlineMs = System.currentTimeMillis() + KEEP_SCREEN_ON_TIMEOUT_MS
+        postKeepScreenOnNotification()
+        return true
+    }
+
+    /** 释放常亮（含通知）。返回是否真的释放了一把还持有的锁。 */
+    fun disableKeepScreenOn(): Boolean {
+        val heldLock = wakeLock?.takeIf { it.isHeld }
+        wakeLock = null
+        // 未持有的锁 release 会抛 "WakeLock under-locked"（10 分钟超时后就是这种状态）。
+        if (heldLock != null) runCatching { heldLock.release() }
+        keepScreenOnDeadlineMs = 0L
+        CountdownNotification.cancel(service, KEEP_SCREEN_ON_NOTIFICATION_ID)
+        return heldLock != null
     }
 
     fun releaseWakeLock() {
-        wakeLock?.release()
-        wakeLock = null
+        disableKeepScreenOn()
+    }
+
+    /**
+     * 进程重启 / 服务重连后对账：锁没持有却还挂着「常亮中」通知时撤掉。
+     * 普通通知不会随进程消失，不清理会留下假状态。
+     */
+    fun reconcileKeepScreenOnNotification() {
+        if (wakeLock?.isHeld != true) {
+            keepScreenOnDeadlineMs = 0L
+            CountdownNotification.cancel(service, KEEP_SCREEN_ON_NOTIFICATION_ID)
+        }
+    }
+
+    private fun postKeepScreenOnNotification() {
+        val deadline = keepScreenOnDeadlineMs
+        if (deadline <= 0L) return
+        val cancelIntent = Intent(service, KeepScreenOnNotificationReceiver::class.java).apply {
+            action = KeepScreenOnNotificationReceiver.ACTION_DISABLE
+        }
+        val cancelPendingIntent = PendingIntent.getBroadcast(
+            service,
+            0,
+            cancelIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        CountdownNotification.post(
+            context = service,
+            id = KEEP_SCREEN_ON_NOTIFICATION_ID,
+            channelId = KEEP_SCREEN_ON_CHANNEL_ID,
+            channelName = service.getString(R.string.countdown_keep_screen_on_channel),
+            title = service.getString(R.string.countdown_keep_screen_on_title),
+            text = service.getString(
+                R.string.countdown_keep_screen_on_text,
+                (KEEP_SCREEN_ON_TIMEOUT_MS / 60_000L).toInt(),
+            ),
+            deadlineMs = deadline,
+            actions = listOf(
+                CountdownNotification.Action(
+                    iconRes = android.R.drawable.ic_menu_close_clear_cancel,
+                    title = service.getString(R.string.countdown_keep_screen_on_disable),
+                    pendingIntent = cancelPendingIntent,
+                ),
+            ),
+            timeoutAfterMs = KEEP_SCREEN_ON_TIMEOUT_MS,
+        )
     }
 
     fun takeScreenshotDelayed(mainHandler: Handler) {
@@ -164,5 +232,13 @@ internal class SlideIndexAccessibilityWatchdog(
          * 隐藏总时长 = [SCREENSHOT_DELAY_MS] + 本值（约 1.9s）。
          */
         private const val SCREENSHOT_RESTORE_DELAY_MS = 1_500L
+
+        /** 屏幕常亮上限：到点由 WakeLock 超时自动释放，通知也同时超时消失。 */
+        const val KEEP_SCREEN_ON_TIMEOUT_MS = 10 * 60 * 1000L
+
+        /** 屏幕常亮通知 id（1001 浮层服务 / 1002 无障碍掉线，避开）。 */
+        const val KEEP_SCREEN_ON_NOTIFICATION_ID = 1003
+
+        private const val KEEP_SCREEN_ON_CHANNEL_ID = "keep_screen_on"
     }
 }

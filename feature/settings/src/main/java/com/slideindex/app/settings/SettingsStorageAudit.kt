@@ -54,6 +54,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("stash_remind_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒闹钟镜像：提醒本身在 stash_meta 里，恢复后重排"),
         SettingsStorageEntry("stash_remind_snooze_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒稍后提醒镜像：运行态，恢复后由 stash_meta 重排"),
         SettingsStorageEntry("stash_remind_notified_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒已通知镜像：运行态，恢复后由 stash_meta 重排"),
+        SettingsStorageEntry("remind_pending", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "提醒排程镜像：分钟数→触发时间，到点/取消/开机补排后清空，可由用户重新设置"),
         SettingsStorageEntry("drag_file_mirror_records", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "拖放文件临时镜像：每次拖放重建，不是用户设置"),
         SettingsStorageEntry("media_projection_store", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "屏幕录制授权是一次性系统状态，恢复后必须重新授权"),
         SettingsStorageEntry("module_bridge_status", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "LSPosed 模块探测结果：运行时重新探测，跨设备无意义"),

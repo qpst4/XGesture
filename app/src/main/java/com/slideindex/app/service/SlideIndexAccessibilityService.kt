@@ -452,6 +452,10 @@ class SlideIndexAccessibilityService : AccessibilityService() {
 
         fun accessibilityInstance(): SlideIndexAccessibilityService? = instance
 
+        /** 通知栏「解除屏幕常亮」按钮。服务不在时返回 false（锁也随实例消失）。 */
+        fun disableKeepScreenOnFromNotification(): Boolean =
+            instance?.watchdogDisableKeepScreenOn() ?: false
+
         fun currentForegroundPackageName(): String? =
             instance?.foregroundTracker?.currPackageName
 
@@ -1232,6 +1236,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         startOverlayHostLease()
         com.slideindex.app.overlay.OverlayStatePort.publish(this, "onServiceConnected")
         watchdog = SlideIndexAccessibilityWatchdog(this) { edgeOverlayHost }
+        // 进程重启后普通通知仍在：锁没持有就撤掉「常亮中」，避免假状态。
+        watchdog.reconcileKeepScreenOnNotification()
         foregroundTracker = SlideIndexAccessibilityForegroundTracker(
             service = this,
             overlayHost = { edgeOverlayHost },
@@ -1477,6 +1483,15 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         if (::foregroundTracker.isInitialized) foregroundTracker.currPackageName else null
 
     internal fun toggleKeepScreenOn(): Boolean = watchdog.toggleKeepScreenOn()
+
+    /**
+     * 通知栏「解除」按钮的入口。服务还没连上或看门狗未初始化时返回 false，
+     * 由通知接收方负责清理残留通知。
+     */
+    internal fun watchdogDisableKeepScreenOn(): Boolean {
+        if (!::watchdog.isInitialized) return false
+        return watchdog.disableKeepScreenOn()
+    }
 
     internal fun syncMonitoring() {
         syncClipboardMonitoring()

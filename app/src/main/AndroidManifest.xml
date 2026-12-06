@@ -1064,6 +1064,29 @@
             android:exported="false" />
 
         <receiver
+            android:name=".remind.RemindCancelReceiver"
+            android:exported="false" />
+
+        <!--
+          提醒补排：AlarmManager 的闹钟重启即丢，按 remind_pending 镜像重新排上。
+          数据源是 SharedPreferences，所以不需要 Hilt 就绪。
+        -->
+        <receiver
+            android:name=".remind.RemindBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.KeepScreenOnNotificationReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".stash.StashReminderReceiver"
             android:exported="false" />
 

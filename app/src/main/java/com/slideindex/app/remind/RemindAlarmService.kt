@@ -49,6 +49,8 @@ class RemindAlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val minutes = intent?.getIntExtra(RemindAlarmReceiver.EXTRA_MINUTES, 1) ?: 1
+        // 兜底：广播路径已经清过；这里再清一次，避免进程被杀在两步之间留下 stale PendingIntent。
+        RemindAlarmScheduler.clearFiredPending(this, minutes)
         startAlarm(minutes)
         return START_NOT_STICKY
     }

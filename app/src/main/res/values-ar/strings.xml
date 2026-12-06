@@ -1815,7 +1815,7 @@
     <string name="quick_launcher_editor_title">المشغل السريع</string>
     <string name="quick_launcher_editor_slow_hint">لم تُحمَّل اللوحة بعد. ارجع وافتحها من جديد.</string>
     <string name="honeycomb_launcher_editor_title">مشغل خلية النحل</string>
-    <string name="honeycomb_launcher_add">مشغل قرص العسل · إضافة عنصر سريع</string>
+    <string name="honeycomb_launcher_add">إضافة عنصر سريع</string>
     <string name="honeycomb_launcher_editor_desc">تكوين التطبيقات والاختصارات المعروضة في مشغل خلية النحل. يُنصح بتعيين وضع تشغيل الإيماءة على «التشغيل المستمر»، اضغط واسحب للاختيار، أفلت للتشغيل.</string>
     <string name="honeycomb_launcher_entry_desc">تكوين قائمة التطبيقات لمشغل خلية النحل</string>
     <string name="fv_ring_launcher_entry_title">مشغّل الحلقة</string>
@@ -5666,4 +5666,24 @@
     <string name="widget_panel_list_item_count">%1$d عناصر واجهة</string>
     <string name="widget_panel_list_subtitle">اختر لوحة لتحريرها أو أنشئ لوحة جديدة</string>
     <string name="widget_tab_widgets">عناصر واجهة</string>
+    <string name="countdown_keep_screen_on_channel">إبقاء الشاشة مضاءة</string>
+    <string name="countdown_keep_screen_on_title">الشاشة مضاءة</string>
+    <string name="countdown_keep_screen_on_text">ستنطفئ تلقائيًا بعد %1$d دقيقة؛ اضغط إيقاف لإطفائها الآن</string>
+    <string name="countdown_keep_screen_on_disable">إيقاف</string>
+    <string name="countdown_remind_title">تذكير</string>
+    <string name="countdown_remind_text">تذكير بعد %1$d دقيقة</string>
+    <string name="countdown_remind_cancel">إلغاء</string>
+    <string name="auto_fill_blacklist_entry_title">قائمة الحظر للتعبئة التلقائية</string>
+    <string name="auto_fill_blacklist_entry_desc">تخطَّ هذه التطبيقات عند ملء الفتحات الفارغة</string>
+    <string name="auto_fill_blacklist_title">قائمة الحظر للتعبئة التلقائية</string>
+    <string name="auto_fill_blacklist_desc">تتخطى الفتحات الفارغة هذه التطبيقات في عجلة الزوايا ومشغّل الحلقة؛ الفتحات المثبّتة يدويًا لا تتأثر</string>
+    <string name="auto_fill_blacklist_section_blocked">مستثناة</string>
+    <string name="auto_fill_blacklist_section_add">إضافة تطبيق</string>
+    <string name="auto_fill_blacklist_section_add_desc">اختر التطبيقات التي تُتخطى عند التعبئة التلقائية</string>
+    <string name="auto_fill_blacklist_empty">لا توجد تطبيقات مستثناة</string>
+    <string name="auto_fill_blacklist_remove">إزالة</string>
+    <string name="ring_slot_add_title">إضافة عنصر سريع</string>
+    <string name="ring_slot_add_subtitle">مشغل الحلقة · الفتحة %1$d · %2$s</string>
+    <string name="smart_screenshot_saved_failed">تعذّر إنشاء الصورة</string>
+    <string name="smart_screenshot_drag_unavailable">السحب غير متاح الآن</string>
 </resources>

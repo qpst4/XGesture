@@ -1826,7 +1826,7 @@
     <string name="quick_launcher_editor_title">クイックランチャー</string>
     <string name="quick_launcher_editor_slow_hint">パネルがまだ読み込まれていません。戻ってからもう一度開いてください。</string>
     <string name="honeycomb_launcher_editor_title">ハニカムランチャー</string>
-    <string name="honeycomb_launcher_add">ハニカムランチャー · ショートカットを追加</string>
+    <string name="honeycomb_launcher_add">ショートカットを追加</string>
     <string name="honeycomb_launcher_editor_desc">ハニカムランチャー用のアプリとショートカットを選択します。連続トリガーモード：長押ししてスライドで選択、離して起動。</string>
     <string name="honeycomb_launcher_entry_desc">ハニカムランチャー用のアプリを設定</string>
     <string name="fv_ring_launcher_entry_title">リングランチャー</string>
@@ -5662,4 +5662,24 @@
     <string name="widget_panel_list_item_count">ウィジェット %1$d 個</string>
     <string name="widget_panel_list_subtitle">編集するパネルを選ぶか、新規作成します</string>
     <string name="widget_tab_widgets">ウィジェット</string>
+    <string name="countdown_keep_screen_on_channel">画面オン</string>
+    <string name="countdown_keep_screen_on_title">画面オンのまま</string>
+    <string name="countdown_keep_screen_on_text">%1$d 分後に自動でオフになります。「解除」で今すぐオフ</string>
+    <string name="countdown_keep_screen_on_disable">解除</string>
+    <string name="countdown_remind_title">リマインダー</string>
+    <string name="countdown_remind_text">%1$d 分後に通知</string>
+    <string name="countdown_remind_cancel">キャンセル</string>
+    <string name="auto_fill_blacklist_entry_title">自動入力のブラックリスト</string>
+    <string name="auto_fill_blacklist_entry_desc">空きスロットを埋めるときにこれらのアプリを除外</string>
+    <string name="auto_fill_blacklist_title">自動入力のブラックリスト</string>
+    <string name="auto_fill_blacklist_desc">コーナーホイールとリングランチャーの空きスロットでこれらのアプリを除外します。手動で固定したスロットは対象外です</string>
+    <string name="auto_fill_blacklist_section_blocked">除外済み</string>
+    <string name="auto_fill_blacklist_section_add">アプリを追加</string>
+    <string name="auto_fill_blacklist_section_add_desc">自動入力時に除外するアプリを選択</string>
+    <string name="auto_fill_blacklist_empty">除外したアプリはありません</string>
+    <string name="auto_fill_blacklist_remove">削除</string>
+    <string name="ring_slot_add_title">ショートカットを追加</string>
+    <string name="ring_slot_add_subtitle">リングランチャー · スロット %1$d · %2$s</string>
+    <string name="smart_screenshot_saved_failed">画像を作成できませんでした</string>
+    <string name="smart_screenshot_drag_unavailable">現在ドラッグできません</string>
 </resources>

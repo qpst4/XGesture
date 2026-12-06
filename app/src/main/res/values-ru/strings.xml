@@ -3104,7 +3104,7 @@
     <string name="quick_launcher_editor_title">Быстрый лаунчер</string>
     <string name="quick_launcher_editor_slow_hint">Панель ещё не загрузилась. Вернитесь назад и откройте её снова.</string>
     <string name="honeycomb_launcher_editor_title">Сотовый лаунчер</string>
-    <string name="honeycomb_launcher_add">Сотовый лаунчер · Добавить ярлык</string>
+    <string name="honeycomb_launcher_add">Добавить ярлык</string>
     <string name="honeycomb_launcher_editor_desc">Выберите приложения и ярлыки для сотового лаунчера. Используйте непрерывный режим срабатывания: удерживайте и ведите для выбора, отпустите для запуска.</string>
     <string name="honeycomb_launcher_entry_desc">Настройте приложения для сотового лаунчера</string>
     <string name="fv_ring_launcher_entry_title">Кольцевой лаунчер</string>
@@ -5694,4 +5694,24 @@
     <string name="widget_panel_list_item_count">Виджетов: %1$d</string>
     <string name="widget_panel_list_subtitle">Выберите панель для редактирования или создайте новую</string>
     <string name="widget_tab_widgets">Виджеты</string>
+    <string name="countdown_keep_screen_on_channel">Экран включён</string>
+    <string name="countdown_keep_screen_on_title">Экран остаётся включённым</string>
+    <string name="countdown_keep_screen_on_text">Отключится через %1$d мин. Нажмите «Отключить», чтобы выключить сейчас</string>
+    <string name="countdown_keep_screen_on_disable">Отключить</string>
+    <string name="countdown_remind_title">Напоминание</string>
+    <string name="countdown_remind_text">Напоминание через %1$d мин</string>
+    <string name="countdown_remind_cancel">Отмена</string>
+    <string name="auto_fill_blacklist_entry_title">Чёрный список автозаполнения</string>
+    <string name="auto_fill_blacklist_entry_desc">Пропускать эти приложения при заполнении пустых слотов</string>
+    <string name="auto_fill_blacklist_title">Чёрный список автозаполнения</string>
+    <string name="auto_fill_blacklist_desc">Пустые слоты пропускают эти приложения и в угловом колесе, и в кольцевом лаунчере; вручную закреплённые слоты не затрагиваются</string>
+    <string name="auto_fill_blacklist_section_blocked">Исключены</string>
+    <string name="auto_fill_blacklist_section_add">Добавить приложение</string>
+    <string name="auto_fill_blacklist_section_add_desc">Выберите приложения, которые нужно пропускать при автозаполнении</string>
+    <string name="auto_fill_blacklist_empty">Нет исключённых приложений</string>
+    <string name="auto_fill_blacklist_remove">Убрать</string>
+    <string name="ring_slot_add_title">Добавить ярлык</string>
+    <string name="ring_slot_add_subtitle">Кольцевой лаунчер · Слот %1$d · %2$s</string>
+    <string name="smart_screenshot_saved_failed">Не удалось создать изображение</string>
+    <string name="smart_screenshot_drag_unavailable">Перетаскивание сейчас недоступно</string>
 </resources>
