@@ -19,6 +19,7 @@ import android.content.pm.PackageManager
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.WindowManager
+import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.overlay.OverlayScreenMetrics
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.service.FreeWindowShareProxyActivity
@@ -314,7 +315,13 @@ object FreeWindowLauncher {
         if (mode == FreeWindowMode.MAGICOS) {
             applyStackId(options, HUAWEI_FREEFORM_STACK_ID)
         }
-        options.setLaunchBounds(launchBounds(context, settings))
+        val bounds = launchBounds(context, settings)
+        options.setLaunchBounds(bounds)
+        EdgeDiag.log(
+            TAG,
+            "options mode=$mode follow=${settings.freeWindowFollowTriggerSide} " +
+                "anchor=${FreeWindowTriggerAnchor.peek()} bounds=$bounds",
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val backgroundStartMode = when {
                 Build.VERSION.SDK_INT >= 36 -> ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS

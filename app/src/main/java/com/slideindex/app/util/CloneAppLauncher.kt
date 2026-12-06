@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
 import android.util.Log
+import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.service.CloneLaunchTrampolineActivity
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FreeWindowMode
@@ -42,6 +43,11 @@ internal object CloneAppLauncher {
     ): Boolean {
         if (userId < 0) return false
         val privileged = TaskManagerUtil.hasPrivilegedAccess()
+        EdgeDiag.log(
+            TAG,
+            "launch pkg=$packageName user=$userId fullscreen=$fullscreen settings=${settings != null} " +
+                "privileged=$privileged",
+        )
         // 小窗：主实例失败时返回 false，让调用方回退旧的 FreeWindowLauncher（保留 OEM 三档）；
         // 分身失败则回落全屏（跨 user 没有别的窗口参数通道）。
         if (!fullscreen && settings != null) {
@@ -100,6 +106,9 @@ internal object CloneAppLauncher {
      * 但第三方身份会过 Flyme 的「选择应用（主/分身）」；`am start` 又只有 `--windowingMode`、
      * 没有 bounds。所以这里走 UserService 里的 `ILauncherApps.startActivityAsUser`：
      * 调用方是 shell，不会被拦，options 原样带上。
+     *
+     * 失败时的回退契约见函数末尾：主实例交回上层走旧 FreeWindowLauncher（带 bounds），
+     * 分身才允许降级到不带 bounds 的 `am start --windowingMode`。
      */
     private fun launchFreeWindow(
         context: Context,
@@ -108,31 +117,56 @@ internal object CloneAppLauncher {
         settings: AppSettings,
         privileged: Boolean,
     ): Boolean {
-        if (!settings.freeWindowEnabled || !privileged) return false
         val mode = settings.resolvedFreeWindowMode()
+        EdgeDiag.log(
+            TAG,
+            "freeWindow pkg=$packageName user=$userId mode=$mode enabled=${settings.freeWindowEnabled} " +
+                "privileged=$privileged",
+        )
+        if (!settings.freeWindowEnabled || !privileged) {
+            EdgeDiag.log(TAG, "freeWindow bail: enabled=${settings.freeWindowEnabled} privileged=$privileged")
+            return false
+        }
         if (mode.usesSunshineBroadcast() || mode.usesNubiaFreeformIdentifier() || mode == FreeWindowMode.ORIGINOS) {
             // 这三档的开窗动作不在 ActivityOptions 里（广播 / _WindowReply / 分享代理），
             // 主实例交给调用方的旧 FreeWindowLauncher；分身这三档不支持小窗。
+            EdgeDiag.log(TAG, "freeWindow bail: OEM channel mode=$mode")
             return false
         }
-        val options = FreeWindowLauncher.launchOptionsBundle(context, settings) ?: return false
+        val options = FreeWindowLauncher.launchOptionsBundle(context, settings)
+        if (options == null) {
+            EdgeDiag.log(TAG, "freeWindow bail: no options")
+            return false
+        }
         if (userId > 0) ensureEnabledInUser(context, packageName, userId, privileged = true)
-        val component = resolveLaunchComponent(context, packageName, userId) ?: return false
+        val component = resolveLaunchComponent(context, packageName, userId)
+        if (component == null) {
+            EdgeDiag.log(TAG, "freeWindow bail: component unresolved pkg=$packageName user=$userId")
+            return false
+        }
         val launched = TaskManagerUtil.startActivityInUser(component, userId, options)
+        EdgeDiag.log(TAG, "freeWindow direct result=$launched pkg=$packageName user=$userId mode=$mode")
         if (launched) {
             Log.i(TAG, "launch free-window via privileged start $packageName@$userId mode=$mode")
             return true
         }
-        // 旧服务 / root 旧守护进程 / 隐藏 API 不匹配：用 shell 的 --windowingMode 兜底，
-        // 至少不弹窗；Flyme 的 mini-window 本来不采用 bounds，其它模式会丢尺寸。
+        // 主实例：直调失败就交回上层，让调用方回退旧的 FreeWindowLauncher（带 bounds）。
+        // 不能降级到 `am start --windowingMode`：它没有 bounds，位置和大小会回系统默认；
+        // 更糟的是 exit 0 会被当成成功，把本来能用的旧路径也挡掉（1.90 真机回归）。
+        if (userId == 0) {
+            EdgeDiag.log(TAG, "freeWindow direct failed -> old FreeWindowLauncher pkg=$packageName")
+            return false
+        }
+        // 分身没有旧路径可回退：用 shell 的 --windowingMode 兜底，至少能开成小窗。
+        EdgeDiag.log(TAG, "freeWindow direct failed -> am fallback pkg=$packageName user=$userId mode=$mode")
         return launchViaShellWindowed(context, packageName, userId, mode.windowingMode)
     }
 
     /**
-     * 小窗的 shell 兜底：`am start --user N --windowingMode M -n component`。
+     * 分身的 shell 兜底：`am start --user N --windowingMode M -n component`。
      *
-     * 没有 bounds：Flyme 的 `flyme-mini-window` 不采用 bounds，其它模式会丢尺寸；
-     * 只用于直调不可用时的降级，不替代主路径。
+     * 没有 bounds，只能决定窗口模式、决定不了位置与大小；主实例**不允许**走这里
+     * （要保留旧 FreeWindowLauncher 的带 bounds 路径），只有没有旧路径可回退的分身才用。
      */
     private fun launchViaShellWindowed(
         context: Context,
@@ -143,7 +177,14 @@ internal object CloneAppLauncher {
         val component = resolveLaunchComponent(context, packageName, userId)
             ?.flattenToShortString()
             ?: resolveLaunchComponentViaShell(packageName, userId)
-            ?: return false
+        if (component == null) {
+            EdgeDiag.log(TAG, "am fallback: component unresolved pkg=$packageName user=$userId")
+            return false
+        }
+        EdgeDiag.log(
+            TAG,
+            "am fallback cmd=am start --user $userId --windowingMode $windowingMode -n $component",
+        )
         val result = runCatching {
             TaskManagerUtil.runShellCommandOutput(
                 "am", "start",
@@ -151,11 +192,16 @@ internal object CloneAppLauncher {
                 "--windowingMode", windowingMode.toString(),
                 "-n", component,
             )
-        }.getOrNull() ?: return false
+        }.getOrNull()
+        if (result == null) {
+            EdgeDiag.log(TAG, "am fallback: command failed to run")
+            return false
+        }
         Log.i(
             TAG,
             "launch free-window via shell $packageName@$userId mode=$windowingMode -> exit=${result.exitCode}",
         )
+        EdgeDiag.log(TAG, "am fallback exit=${result.exitCode} out=${result.output.take(300)}")
         return result.exitCode == 0
     }
 
@@ -202,6 +248,7 @@ internal object CloneAppLauncher {
                 launch(context, packageName, 0, settings, fullscreen = false)
             }.getOrDefault(false)
             if (!launched) {
+                EdgeDiag.log(TAG, "launchWindowedAsync fallback pkg=$packageName")
                 Handler(Looper.getMainLooper()).post { fallback() }
             }
         }.start()

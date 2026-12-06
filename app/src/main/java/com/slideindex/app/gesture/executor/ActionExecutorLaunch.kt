@@ -12,6 +12,7 @@ import com.slideindex.app.activity.ShortcutFileLaunchActivity
 import com.slideindex.app.activity.ShortcutImagePreviewActivity
 import com.slideindex.app.activity.ActivityShortcutShellSupport
 import com.slideindex.app.data.AppRepository
+import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.freezer.FreezerOperations
 import com.slideindex.app.gesture.ActionExecutor
 import com.slideindex.app.gesture.GestureAction
@@ -123,6 +124,11 @@ internal class ActionExecutorLaunch(
             baseApp
         }
         val fullscreen = settings.shouldLaunchFullscreen(windowMode, longPressArmed)
+        EdgeDiag.log(
+            "Launch",
+            "pkg=$packageName fullscreen=$fullscreen windowMode=$windowMode longPress=$longPressArmed " +
+                "clone=$cloneUserId",
+        )
         if (targetKey in settings.freezerAppPackages) {
             // 冰箱成员（主实例或分身）：先按记录的档位解冻/恢复，再启动。直接 startActivity 对 disabled 包必失败。
             CoroutineScope(Dispatchers.IO).launch {
