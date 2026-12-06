@@ -297,16 +297,12 @@ internal object FloatBallDragFinish {
         val view = FloatBallOverlay.displayView ?: return null
         val settings = FloatBallOverlay.settingsState?.value ?: return null
         val metrics = view.resources.displayMetrics
-        val density = metrics.density
-        val ballSize = FloatBallLayout.ballSize(settings, density)
         val (screenWidthPx, screenHeightPx) = FloatBallScreenMetrics.sizePx(view.context, FloatBallOverlay.windowManager)
         // ⚠ 拖动中必须以**手指带动的真实球心**为准：FloatBallOverlay.dragSession 记着"手指↔球心"的偏移并做了边界钳制。
         // 若这里去问 FloatBallLayout.ballCenterPx(settings)，自由位置模式下读到的还是**旧的自定义分数**，
         // 结果就是"拖到哪、松手又弹回哪"（自由位置模式的移动一直是坏的）。
         val center: Pair<Float, Float> = if (FloatBallOverlay.isDraggingNow()) {
             val clamped = FloatBallOverlay.dragSession.clampedBallCenter(
-                ballSize = ballSize,
-                marginPx = FloatBallLayout.marginPx(density),
                 screenWidth = screenWidthPx,
                 screenHeight = screenHeightPx
             )

@@ -320,11 +320,12 @@ fun FloatBallAppearanceSettingsScreen(
                             SettingsSliderRow(
                                 title = stringResource(R.string.float_ball_position_x),
                                 value = settings.floatBallCustomCenterXFraction,
-                                // 与旧版一致：横向 5%–95%，留出球被布局边距夹住的两端。
-                                valueRange = 0.05f..0.95f,
+                                // 球心可到屏幕左右边缘（两端各半只球探出屏幕），0–100% 全程有效。
+                                valueRange = 0f..1f,
                                 enabled = true,
                                 label = fractionPercentLabel(settings.floatBallCustomCenterXFraction),
                                 formatLabel = ::fractionPercentLabel,
+                                keyPoints = SETTINGS_SLIDER_PERCENT_KEY_POINTS_01,
                                 triggersLayoutPreview = true,
                                 onLayoutPreviewStart = onPositionXPreviewStart,
                                 // 松手只是"提交"：写入是异步的，这里还原会看到"先回原位、再跳到新位置"。
@@ -364,7 +365,7 @@ fun FloatBallAppearanceSettingsScreen(
             }
         )
         if (positionMode == FloatBallPositionMode.CUSTOM) {
-            // 自由位置的横坐标没有滑条：告诉用户怎么把球挪走。
+            // 自由位置：提示滑条与长按拖动两种调整方式。
             settingsLazyHint(key = "position_custom_hint", text = positionCustomHint)
         }
 

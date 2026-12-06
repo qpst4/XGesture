@@ -2010,7 +2010,7 @@
     <string name="float_ball_free_move_hint">移動モード：フローティングボールを好きな位置までドラッグして離すと、その位置に留まり保存されます</string>
     <string name="float_ball_position_y">縦位置</string>
     <string name="float_ball_visible_fraction">表示量</string>
-    <string name="float_ball_position_xy_hint">パーセンテージは、ドック時にボールのどれだけが画面内に残るかを示します</string>
+    <string name="float_ball_position_xy_hint" formatted="false">パーセンテージはボールの位置です。0% が左端/上端、100% が右端/下端（両端ではボールの半分が画面外に出ます）</string>
     <string name="float_ball_line_height">ラインの高さ</string>
     <string name="float_ball_line_width">トリガー幅</string>
     <string name="float_ball_line_width_value">%1$.0f dp</string>

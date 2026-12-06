@@ -27,7 +27,6 @@ internal object FloatBallEdgePickReplay {
         session.reset()
         val ballSize = FloatBallLayout.ballSize(settings, density)
         val ballWidthPx = ballSize.widthPx.toFloat()
-        val ballHeightPx = ballSize.heightPx.toFloat()
         val dockLeft = FloatBallLayout.dockedBallLeftPx(
             activeSide = edgeSide,
             ballWidthPx = ballSize.widthPx,
@@ -35,9 +34,7 @@ internal object FloatBallEdgePickReplay {
             edgeOffsetPx = FloatBallLayout.edgeInsetPx(settings, density),
         )
         val ballCenterX = dockLeft + ballWidthPx / 2f
-        val minCenterY = marginPx + ballHeightPx / 2f
-        val maxCenterY = screenHeight - marginPx - ballHeightPx / 2f
-        val ballCenterY = gestureStartRawY.coerceIn(minCenterY, maxCenterY.coerceAtLeast(minCenterY))
+        val ballCenterY = FloatBallLayout.clampBallCenterY(gestureStartRawY, screenHeight.roundToInt())
 
         session.armAtTouch(
             settings = settings,

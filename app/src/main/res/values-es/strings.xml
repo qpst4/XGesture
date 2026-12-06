@@ -814,7 +814,7 @@
     <string name="float_ball_free_move_hint">Modo de movimiento: arrastra la bola flotante donde quieras y suéltala; se quedará ahí y la posición se guardará</string>
     <string name="float_ball_position_y">Posición vertical</string>
     <string name="float_ball_visible_fraction">Cantidad visible</string>
-    <string name="float_ball_position_xy_hint">El porcentaje muestra cuánto de la bola permanece en la pantalla cuando está dotada</string>
+    <string name="float_ball_position_xy_hint" formatted="false">El porcentaje indica la posición de la bola: 0% en el borde izquierdo/superior y 100% en el derecho/inferior (en los extremos sale media bola de la pantalla)</string>
     <string name="float_ball_line_height">Altura de la línea</string>
     <string name="float_ball_line_width">Ancho delgado</string>
     <string name="float_ball_line_width_value">%1$.0f dp</string>

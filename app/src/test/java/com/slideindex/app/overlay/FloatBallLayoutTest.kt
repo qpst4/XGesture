@@ -277,7 +277,7 @@ class FloatBallLayoutTest {
     assertEquals(144, FloatBallLayout.ballSize(otherStyle, metrics.density).widthPx)
   }
 
-  // —— 自由位置（长按挪球落点）：按存下来的比例摆球，并夹在屏内 ——
+  // —— 自由位置（长按挪球落点）：按存下来的比例摆球，球心留在屏内 ——
 
   @Test
   fun custom_position_places_ball_center_at_stored_fraction() {
@@ -297,26 +297,70 @@ class FloatBallLayoutTest {
   }
 
   @Test
-  fun custom_position_is_clamped_inside_screen_margins() {
-    val leftEdge = testSettings(
+  fun custom_position_lets_half_ball_go_off_screen() {
+    val topLeft = testSettings(
       FloatBallSettings(
         floatBallPositionMode = FloatBallPositionMode.CUSTOM,
         floatBallSizeDp = 48f,
         floatBallCustomCenterXFraction = 0f,
-        floatBallPositionYFraction = 0.5f,
+        floatBallPositionYFraction = 0f,
       ),
     )
-    val rightEdge = leftEdge.copy(
-      floatBall = leftEdge.floatBall.copy(floatBallCustomCenterXFraction = 1f),
-    )
-    val size = FloatBallLayout.ballSize(leftEdge, metrics.density)
-    val margin = FloatBallLayout.marginPx(metrics.density)
+    val size = FloatBallLayout.ballSize(topLeft, metrics.density)
 
-    // 落点允许拖到半只球出屏，但存下来的位置再摆出来时必须整只在屏内。
-    assertEquals(margin, FloatBallLayout.ballTopLeft(leftEdge, metrics, FloatBallSide.LEFT).first)
-    assertEquals(
-      metrics.widthPixels - size.widthPx - margin,
-      FloatBallLayout.ballTopLeft(rightEdge, metrics, FloatBallSide.RIGHT).first,
+    // 0%：球心贴左/上边缘 → 窗口一半在屏幕外，露出的那半永远点得到。
+    val (left, top) = FloatBallLayout.ballTopLeft(topLeft, metrics, FloatBallSide.LEFT)
+    assertEquals(-size.widthPx / 2, left)
+    assertEquals(-size.heightPx / 2, top)
+
+    // 100%：球心贴右/下边缘 → 窗口一半在屏幕外。
+    val bottomRight = topLeft.copy(
+      floatBall = topLeft.floatBall.copy(
+        floatBallCustomCenterXFraction = 1f,
+        floatBallPositionYFraction = 1f,
+      ),
     )
+    val (farLeft, farTop) = FloatBallLayout.ballTopLeft(bottomRight, metrics, FloatBallSide.RIGHT)
+    assertEquals(metrics.widthPixels - size.widthPx / 2, farLeft)
+    assertEquals(metrics.heightPixels - size.heightPx / 2, farTop)
+  }
+
+  @Test
+  fun strip_window_origin_allows_half_ball_off_screen_vertically() {
+    val settings = testSettings(
+      FloatBallSettings(
+        floatBallPositionMode = FloatBallPositionMode.LEFT,
+        floatBallSizeDp = 48f,
+      ),
+    )
+    val heightPx = FloatBallLayout.ballSize(settings, metrics.density).heightPx
+
+    // 贴边模式的二次 Y 夹取不能把 0% 拉回屏内，否则垂直滑条在贴边模式下仍是死区。
+    val (_, windowY) = FloatBallLayout.stripWindowOriginForBallCenter(
+      settings = settings,
+      metrics = metrics,
+      activeSide = FloatBallSide.LEFT,
+      ballCenterX = 72f,
+      ballCenterY = 0f,
+    )
+    assertEquals(-heightPx / 2, windowY)
+  }
+
+  @Test
+  fun drag_clamp_matches_render_clamp_at_screen_edges() {
+    val session = FloatBallDragSession()
+    val widthPx = metrics.widthPixels
+    val heightPx = metrics.heightPixels
+
+    // 拖动时的夹取必须和渲染同一条规则（球心 ∈ [0, 屏宽/高]），否则松手瞬间会跳。
+    session.updateFingerPosition(-500f, -500f)
+    val topLeft = session.clampedBallCenter(screenWidth = widthPx, screenHeight = heightPx)
+    assertEquals(0f, topLeft.x, 0.001f)
+    assertEquals(0f, topLeft.y, 0.001f)
+
+    session.updateFingerPosition(widthPx + 500f, heightPx + 500f)
+    val bottomRight = session.clampedBallCenter(screenWidth = widthPx, screenHeight = heightPx)
+    assertEquals(widthPx.toFloat(), bottomRight.x, 0.001f)
+    assertEquals(heightPx.toFloat(), bottomRight.y, 0.001f)
   }
 }

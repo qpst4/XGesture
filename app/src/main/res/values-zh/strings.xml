@@ -2208,7 +2208,7 @@
     <string name="message_side_bubble_lock_screen_desc">锁屏期间气泡保留、自动关闭暂停；解锁后重新计时</string>
     <string name="float_ball_edge_inset">距边缘距离</string>
     <string name="float_ball_visible_fraction">显示百分比</string>
-    <string name="float_ball_position_xy_hint">显示百分比表示贴边时球体留在屏幕内的比例</string>
+    <string name="float_ball_position_xy_hint" formatted="false">百分比表示球的位置：0% 贴左/贴顶，100% 贴右/贴底（两端各半只球移出屏幕）</string>
     <string name="float_ball_line_height">线高度</string>
     <string name="float_ball_line_width">触发区宽度</string>
     <string name="float_ball_line_width_value">%1$.0f dp</string>

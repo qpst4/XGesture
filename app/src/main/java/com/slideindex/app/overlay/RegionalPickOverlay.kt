@@ -626,8 +626,6 @@ object RegionalPickOverlay : PickGuardSession {
             marginPx = marginPx
         )
         ballCenter = dragSession.clampedBallCenter(
-            ballSize = ballSize,
-            marginPx = marginPx,
             screenWidth = screenWidth.roundToInt(),
             screenHeight = screenHeight.roundToInt()
         )

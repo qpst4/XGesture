@@ -28,7 +28,6 @@ internal data class FloatBallSize(val widthPx: Int, val heightPx: Int) {
 }
 
 internal object FloatBallLayout {
-    private const val EDGE_MARGIN_DP = 8f
     private const val MIN_STRIP_HEIGHT_DP = 48f
     private const val MIN_POSITION_Y_FRACTION = FloatBallPositionFractions.MIN_Y
     private const val MAX_POSITION_Y_FRACTION = FloatBallPositionFractions.MAX_Y
@@ -105,8 +104,6 @@ internal object FloatBallLayout {
         return FloatBallSize(widthPx, heightPx)
     }
 
-    fun marginPx(density: Float): Int = (EDGE_MARGIN_DP * density).roundToInt()
-
     /**
      * 触发带宽度（px）。
      *
@@ -127,6 +124,27 @@ internal object FloatBallLayout {
         return max(fractionHeight, minHeight)
     }
 
+    /**
+     * 球心可动范围：`centerX ∈ [0, 屏宽]`、`centerY ∈ [0, 屏高]`。
+     *
+     * 规则是「**球心留在屏内**」，不是「整球必须完整显示」：球最多半只探出屏幕，
+     * 露出的那半边永远看得见、点得到。渲染（[ballTopLeft] / [keyboardAdjustedBallTopLeft]）、
+     * 拖动（[FloatBallDragSession.clampedBallCenter]）与落盘（`球心 / 屏宽`）共用这一条，
+     * 否则「拖出去 → 松手被拽回屏内」会跳，滑条两端也会出现不动的死区。
+     */
+    fun clampBallCenterX(centerX: Float, screenWidthPx: Int): Float =
+        centerX.coerceIn(0f, screenWidthPx.toFloat())
+
+    fun clampBallCenterY(centerY: Float, screenHeightPx: Int): Float =
+        centerY.coerceIn(0f, screenHeightPx.toFloat())
+
+    /** 球窗口左边缘：球心先夹到屏内再换算，负值 = 半只球探出左/上边缘。 */
+    fun ballWindowLeftForCenter(centerX: Float, ballWidthPx: Int, screenWidthPx: Int): Int =
+        (clampBallCenterX(centerX, screenWidthPx) - ballWidthPx / 2f).roundToInt()
+
+    fun ballWindowTopForCenter(centerY: Float, ballHeightPx: Int, screenHeightPx: Int): Int =
+        (clampBallCenterY(centerY, screenHeightPx) - ballHeightPx / 2f).roundToInt()
+
     fun ballTopLeft(
         settings: AppSettings,
         metrics: DisplayMetrics,
@@ -136,18 +154,12 @@ internal object FloatBallLayout {
     ): Pair<Int, Int> {
         val density = metrics.density
         val ballSize = ballSize(settings, density)
-        val marginPx = marginPx(density)
         val centerY = dockCenterY(settings, screenHeightPx)
         val left = when (settings.floatBallPositionMode) {
             FloatBallPositionMode.CUSTOM -> {
                 val centerX = coerceCustomCenterXFraction(settings.floatBallCustomCenterXFraction) * screenWidthPx
-                // 自由位置：按存下来的球心还原，但窗口必须留在屏内（长按挪球允许拖到半只球出屏，
-                // 不夹取的话松手后球可能大半在屏幕外，用户再也摸不到它）。
-                (centerX - ballSize.widthPx / 2f).roundToInt()
-                    .coerceIn(
-                        marginPx,
-                        (screenWidthPx - ballSize.widthPx - marginPx).coerceAtLeast(marginPx),
-                    )
+                // 自由位置：按存下来的球心还原；球心留在屏内，最多半只球探出屏幕。
+                ballWindowLeftForCenter(centerX, ballSize.widthPx, screenWidthPx)
             }
             else -> dockedBallLeftPx(
                 activeSide = activeSide,
@@ -156,8 +168,7 @@ internal object FloatBallLayout {
                 edgeOffsetPx = edgeInsetPx(settings, density),
             )
         }
-        val top = (centerY - ballSize.heightPx / 2f).roundToInt()
-            .coerceIn(marginPx, (screenHeightPx - ballSize.heightPx - marginPx).coerceAtLeast(marginPx))
+        val top = ballWindowTopForCenter(centerY, ballSize.heightPx, screenHeightPx)
         return left to top
     }
 
@@ -219,9 +230,8 @@ internal object FloatBallLayout {
     ): Pair<Int, Int> {
         val ballSize = ballSize(settings, metrics.density)
         val windowX = (ballCenterX - ballSize.widthPx / 2f).roundToInt()
-        val windowY = (ballCenterY - ballSize.heightPx / 2f).roundToInt()
-        val maxY = (screenHeightPx - ballSize.heightPx).coerceAtLeast(0)
-        return windowX to windowY.coerceIn(0, maxY)
+        val windowY = ballWindowTopForCenter(ballCenterY, ballSize.heightPx, screenHeightPx)
+        return windowX to windowY
     }
 
     /**
@@ -296,7 +306,6 @@ internal object FloatBallLayout {
     ): Pair<Int, Int> {
         val density = metrics.density
         val ballSize = ballSize(settings, density)
-        val marginPx = marginPx(density)
         val centerY = dockCenterY(settings, screenHeightPx)
         val edgeOffsetPx = keyboardAdjustedEdgeOffsetPx(
             settings = settings,
@@ -307,11 +316,7 @@ internal object FloatBallLayout {
         val left = when (settings.floatBallPositionMode) {
             FloatBallPositionMode.CUSTOM -> {
                 val centerX = coerceCustomCenterXFraction(settings.floatBallCustomCenterXFraction) * screenWidthPx
-                (centerX - ballSize.widthPx / 2f).roundToInt()
-                    .coerceIn(
-                        marginPx,
-                        (screenWidthPx - ballSize.widthPx - marginPx).coerceAtLeast(marginPx),
-                    )
+                ballWindowLeftForCenter(centerX, ballSize.widthPx, screenWidthPx)
             }
             else -> dockedBallLeftPx(
                 activeSide = activeSide,
@@ -320,8 +325,7 @@ internal object FloatBallLayout {
                 edgeOffsetPx = edgeOffsetPx,
             )
         }
-        var top = (centerY - ballSize.heightPx / 2f).roundToInt()
-            .coerceIn(marginPx, (screenHeightPx - ballSize.heightPx - marginPx).coerceAtLeast(marginPx))
+        var top = ballWindowTopForCenter(centerY, ballSize.heightPx, screenHeightPx)
         val behavior = settings.keyboardTriggerBehavior(isLandscape)
         val imeTop = KeyboardTriggerImeState.imeTopOrNull()
         if (imeTop != null && behavior != KeyboardTriggerBehavior.OVERLAY) {

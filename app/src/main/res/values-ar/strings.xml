@@ -1999,7 +1999,7 @@
     <string name="float_ball_free_move_hint">وضع التحريك: اسحب الكرة العائمة إلى الموضع المطلوب وأفلتها — ستبقى هناك ويُحفظ الموضع</string>
     <string name="float_ball_position_y">الموضع العمودي</string>
     <string name="float_ball_visible_fraction">النسبة المئوية للعرض</string>
-    <string name="float_ball_position_xy_hint">النسبة المئوية المعروضة تمثل نسبة بقاء الكرة العائمة داخل الشاشة عند اللصق بالحافة</string>
+    <string name="float_ball_position_xy_hint" formatted="false">النسبة المئوية تمثل موضع الكرة: 0% عند الحافة اليسرى/العليا، و100% عند الحافة اليمنى/السفلية (يخرج نصف الكرة خارج الشاشة عند الطرفين)</string>
     <string name="float_ball_line_height">ارتفاع الخط</string>
     <string name="float_ball_line_width">عرض منطقة التشغيل</string>
     <string name="float_ball_line_width_value">%1$.0f dp</string>

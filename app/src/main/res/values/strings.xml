@@ -838,7 +838,7 @@
     <string name="message_side_bubble_lock_screen_desc">Keep bubbles visible while locked; auto-dismiss pauses until you unlock</string>
     <string name="float_ball_edge_inset">Distance from edge</string>
     <string name="float_ball_visible_fraction">Visible amount</string>
-    <string name="float_ball_position_xy_hint">The percentage shows how much of the ball stays on screen when docked</string>
+    <string name="float_ball_position_xy_hint" formatted="false">The percentage is the ball\'s position: 0% at the left/top edge, 100% at the right/bottom edge (half the ball goes off-screen at either end)</string>
     <string name="float_ball_line_height">Line height</string>
     <string name="float_ball_line_width">Trigger width</string>
     <string name="float_ball_line_width_value">%1$.0f dp</string>

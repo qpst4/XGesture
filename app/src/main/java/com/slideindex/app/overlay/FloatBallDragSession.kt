@@ -136,34 +136,28 @@ internal class FloatBallDragSession {
   fun ballCenter(): Offset =
     Offset(dragFingerX + dragJoystickOffsetX, dragFingerY + dragJoystickOffsetY)
 
+  /**
+   * 拖动中的球心夹取：与渲染同一个规则（球心留在屏内，最多半只球出屏）。
+   *
+   * 见 [FloatBallLayout.clampBallCenterX] / [FloatBallLayout.clampBallCenterY]。
+   */
   fun clampedBallCenter(
-    ballSize: FloatBallSize,
-    marginPx: Int,
     screenWidth: Int,
     screenHeight: Int
   ): Offset {
     val center = ballCenter()
-    val halfWidth = ballSize.widthPx / 2f
-    val halfHeight = ballSize.heightPx / 2f
-    val minCenterX = -halfWidth
-    val maxCenterX = screenWidth + halfWidth
-    val minCenterY = marginPx + halfHeight
-    val maxCenterY = screenHeight - marginPx - halfHeight
     return Offset(
-      x = center.x.coerceIn(minCenterX, maxCenterX),
-      y = center.y.coerceIn(minCenterY, maxCenterY.coerceAtLeast(minCenterY))
+      x = FloatBallLayout.clampBallCenterX(center.x, screenWidth),
+      y = FloatBallLayout.clampBallCenterY(center.y, screenHeight)
     )
   }
 
   fun ballTopLeft(
     ballSize: FloatBallSize,
-    marginPx: Int,
     screenWidth: Int,
     screenHeight: Int
   ): Pair<Int, Int> {
     val center = clampedBallCenter(
-      ballSize = ballSize,
-      marginPx = marginPx,
       screenWidth = screenWidth,
       screenHeight = screenHeight
     )

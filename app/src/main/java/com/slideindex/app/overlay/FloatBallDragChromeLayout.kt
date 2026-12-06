@@ -87,14 +87,9 @@ internal object FloatBallDragChromeLayout {
 
     fun applyDragBallLayout(settings: AppSettings) {
         val view = FloatBallOverlay.displayView ?: return
-        val metrics = view.resources.displayMetrics
-        val ballSize = FloatBallLayout.ballSize(settings, metrics.density)
-        val marginPx = FloatBallLayout.marginPx(metrics.density)
         val screenBounds = FloatBallOverlay.dragScreenBounds ?: FloatBallScreenMetrics.bounds(view.context, FloatBallOverlay.windowManager)
             .also { FloatBallOverlay.dragScreenBounds = it }
         val center = FloatBallOverlay.dragSession.clampedBallCenter(
-            ballSize = ballSize,
-            marginPx = marginPx,
             screenWidth = screenBounds.width.roundToInt(),
             screenHeight = screenBounds.height.roundToInt()
         )

@@ -2584,10 +2584,7 @@ object FloatBallOverlay : PickGuardSession {
         fingerX: Float,
         fingerY: Float,
         fromEdgeGesture: Boolean,
-        ballHeightPx: Int,
-        marginPx: Int,
         screenWidth: Float,
-        screenHeight: Float,
         screenWidthPx: Int,
         screenHeightPx: Int
     ): Pair<Float, Float> {
@@ -2596,12 +2593,9 @@ object FloatBallOverlay : PickGuardSession {
         } else {
             effectiveActiveSide(settings)
         }
-        val halfHeight = ballHeightPx / 2f
-        val minCenterY = marginPx + halfHeight
-        val maxCenterY = screenHeight - marginPx - halfHeight
         return when {
             dragOriginatedFromLine -> {
-                touchDownX to touchDownY.coerceIn(minCenterY, maxCenterY)
+                touchDownX to FloatBallLayout.clampBallCenterY(touchDownY, screenHeightPx)
             }
             fromEdgeGesture -> fingerX to fingerY
             else -> FloatBallLayout.ballCenterPx(
@@ -2626,7 +2620,6 @@ object FloatBallOverlay : PickGuardSession {
         val density = metrics.density
         val bounds = FloatBallScreenMetrics.bounds(displayView!!.context, windowManager)
         val ballSize = FloatBallLayout.ballSize(settings, density)
-        val marginPx = (EDGE_MARGIN_DP * density).roundToInt()
         val screenWidth = bounds.width
         val screenHeight = bounds.height
         val (screenWidthPx, screenHeightPx) = FloatBallScreenMetrics.sizePx(displayView!!.context, windowManager)
@@ -2638,10 +2631,7 @@ object FloatBallOverlay : PickGuardSession {
             fingerX = fingerX,
             fingerY = fingerY,
             fromEdgeGesture = fromEdgeGesture,
-            ballHeightPx = ballSize.heightPx,
-            marginPx = marginPx,
             screenWidth = screenWidth,
-            screenHeight = screenHeight,
             screenWidthPx = screenWidthPx,
             screenHeightPx = screenHeightPx
         )
