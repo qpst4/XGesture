@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 object WidgetPickerOverlayWindow {
   private const val TAG = "WidgetPickerOverlay"
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var windowManager: WindowManager? = null
+  private val attachment = com.slideindex.app.overlay.WindowAttachment("widget-picker")
   private var composeView: ComposeView? = null
   private var owner: OverlayComposeOwner? = null
   private var layoutParams: WindowManager.LayoutParams? = null
@@ -156,16 +156,18 @@ object WidgetPickerOverlayWindow {
         focusable = true
       )
 
-      val added = runCatching { wm.addView(view, params) }
-        .onFailure { Log.e(TAG, "addView failed", it) }
-        .isSuccess
+      val added = attachment.attach(
+        com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+        view,
+        params,
+      )
       if (!added) {
+        Log.e(TAG, "attach failed")
         abortPickerShow(wm, view, dialogOwner)
         WidgetPickerTrampoline.deliverCancel()
         return false
       }
 
-      windowManager = wm
       composeView = view
       owner = dialogOwner
       layoutParams = params
@@ -184,7 +186,6 @@ object WidgetPickerOverlayWindow {
       Log.e(TAG, "show failed", t)
       abortPickerShow(wm, pendingView, dialogOwner)
       composeView = null
-      windowManager = null
       owner = null
       layoutParams = null
       appContext = null
@@ -197,10 +198,8 @@ object WidgetPickerOverlayWindow {
 
   private fun forceCleanupStalePicker() {
     val view = composeView
-    val wm = windowManager
     val dialogOwner = owner
     composeView = null
-    windowManager = null
     layoutParams = null
     owner = null
     appContext = null
@@ -208,8 +207,8 @@ object WidgetPickerOverlayWindow {
     backHandler = null
     requestAnimatedDismiss = null
     screenOffDismissReceiver.unregister()
-    if (view != null && wm != null) {
-      runCatching { wm.removeView(view) }
+    if (view != null) {
+      attachment.detach()
       OverlayCompose.teardownOverlayCompose(view, dialogOwner)
     } else {
       OverlayCompose.teardownOverlayCompose(view, dialogOwner)
@@ -227,7 +226,7 @@ object WidgetPickerOverlayWindow {
     backHandler = null
     requestAnimatedDismiss = null
     if (view != null && wm != null) {
-      runCatching { wm.removeView(view) }
+      attachment.detach()
       if (view is ComposeView) {
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
       } else {
@@ -283,15 +282,13 @@ object WidgetPickerOverlayWindow {
     requestAnimatedDismiss = null
     screenOffDismissReceiver.unregister()
     val view = composeView
-    val wm = windowManager
     val dialogOwner = owner
     composeView = null
-    windowManager = null
     layoutParams = null
     owner = null
     appContext = null
-    if (view != null && wm != null) {
-      runCatching { wm.removeView(view) }
+    if (view != null) {
+      attachment.detach()
       OverlayCompose.teardownOverlayCompose(view, dialogOwner)
       dismissing = false
       OverlaySceneController.onContentPanelHidden()

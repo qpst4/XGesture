@@ -60,6 +60,8 @@ object ScreenControlOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var windowManager: WindowManager? = null
+    private val shadowAttachment = com.slideindex.app.overlay.WindowAttachment("screen-control-shadow")
+    private val pointerAttachment = com.slideindex.app.overlay.WindowAttachment("screen-control-pointer")
     private var hostContext: Context? = null
     private var panelView: ScreenControlPanelView? = null
     private var shadowHost: ScreenControlShadowHost? = null
@@ -182,10 +184,13 @@ object ScreenControlOverlay {
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
 
-        try {
-            wm.addView(shadowHost, params)
-        } catch (error: Exception) {
-            Log.e(TAG, "add panel failed", error)
+        if (!shadowAttachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                shadowHost,
+                params,
+            )
+        ) {
+            Log.e(TAG, "add panel failed")
             return false
         }
         panelView = panel
@@ -218,11 +223,14 @@ object ScreenControlOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        try {
-            wm.addView(pointer, pointerLayout)
-        } catch (error: Exception) {
-            Log.e(TAG, "add pointer failed", error)
-            wm.removeView(shadowHost)
+        if (!pointerAttachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                pointer,
+                pointerLayout,
+            )
+        ) {
+            Log.e(TAG, "add pointer failed")
+            shadowAttachment.detach()
             panelView = null
             this.shadowHost = null
             panelParams = null
@@ -679,14 +687,13 @@ object ScreenControlOverlay {
         realtimeGesture = null
         saveGeometry()
 
-        val wm = windowManager
-        pointerView?.let { view -> runCatching { wm?.removeView(view) } }
+        pointerView?.let { _ -> pointerAttachment.detach() }
         OverlayCompose.teardownOverlayCompose(pointerView, pointerOwner)
         pointerView = null
         pointerOwner = null
         pointerState?.clearTrail()
         pointerState = null
-        shadowHost?.let { view -> runCatching { wm?.removeView(view) } }
+        shadowAttachment.detach()
         panelView = null
         shadowHost = null
         panelParams = null

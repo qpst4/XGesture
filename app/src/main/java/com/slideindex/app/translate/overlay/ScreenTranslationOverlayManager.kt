@@ -59,6 +59,8 @@ class ScreenTranslationOverlayManager {
             ?: error("accessibility service not connected")
     private val windowManager: WindowManager
         get() = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("screen-translation")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var rootViewRef = java.lang.ref.WeakReference<FrameLayout>(null)
@@ -119,7 +121,7 @@ class ScreenTranslationOverlayManager {
 
     private fun removeWindow(root: View) {
         runCatching {
-            if (root.windowToken != null) windowManager.removeView(root)
+            if (root.windowToken != null) attachment.detach()
         }
     }
 
@@ -328,7 +330,11 @@ class ScreenTranslationOverlayManager {
         OverlayWindowTypes.applyFullScreen(params)
         OverlayWindowTypes.ensureNoBrightnessOverride(params)
         backHandler = OverlayViewBackHandler(root) { dismiss() }.also { it.attach() }
-        windowManager.addView(root, params)
+        attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            root,
+            params,
+        )
         rootView = root
         OverlaySceneController.onContentPanelShown()
         FloatBallOverlay.scheduleChromeAbovePanels()
