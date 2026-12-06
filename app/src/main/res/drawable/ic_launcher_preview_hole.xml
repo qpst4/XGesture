@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「圆孔」变体的预览图：底板 + 墨迹 1:1，不套 0.92 缩放。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#DDF6A5"
+        android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,34L74,74M74,34L34,74"
+        android:strokeColor="#20251C"
+        android:strokeLineCap="round"
+        android:strokeWidth="14" />
+
+    <path
+        android:fillColor="#DDF6A5"
+        android:pathData="M49,54A5,5 0 1,1 59,54A5,5 0 1,1 49,54Z" />
+</vector>

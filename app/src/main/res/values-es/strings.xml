@@ -3849,6 +3849,12 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="about_replay_onboarding_title">Replay la guía de configuración</string>
     <string name="about_replay_onboarding_subtitle">Revisit edge trigger,puntero flotanteybola flotante</string>
     <string name="app_icon_theme_title">App icono estilo</string>
+    <string name="app_icon_lime">Lima</string>
+    <string name="app_icon_lime_desc">Plano y audaz · nuevo predeterminado</string>
+    <string name="app_icon_hole">Agujero redondo</string>
+    <string name="app_icon_hole_desc">X sólida · un orificio en el cruce</string>
+    <string name="app_icon_arm">Brazos cortos</string>
+    <string name="app_icon_arm_desc">Un trazo largo · dos brazos cortos</string>
     <string name="app_icon_violet">Violeta tech</string>
     <string name="app_icon_violet_desc">Vibrant &amp;quot; default</string>
     <string name="app_icon_blue">Azul océano</string>

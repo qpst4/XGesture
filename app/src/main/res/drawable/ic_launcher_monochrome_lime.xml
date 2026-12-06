@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 13 主题图标（Monet）用的单色层：系统只取 alpha 再自行着色，
+  所以这里与前景同几何、同缩放，只是不写品牌色。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M60.718,47.282L74.011,33.989M47.282,47.282L33.989,33.989M47.282,60.718L33.989,74.011M60.718,60.718L74.011,74.011"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="14" />
+    </group>
+</vector>

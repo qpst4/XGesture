@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  青柠底板：满格纯色，无渐变。
+  取自对 Nudge 图标的拆解——它的整体感来自「同一色相族的亮/暗两级」，
+  所以这里只保留一个纯色层，把层次交给前景墨色去承担。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#DDF6A5"
+        android:pathData="M0,0H108V108H0Z" />
+</vector>

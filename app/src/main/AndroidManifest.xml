@@ -149,11 +149,11 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_violet"
+            android:icon="@mipmap/ic_launcher_lime"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:launchMode="singleTop"
             tools:targetApi="33"
-            android:theme="@style/Theme.SlideIndex"
+            android:theme="@style/Theme.SlideIndex.Icon.Lime"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -200,47 +200,120 @@
             android:taskAffinity="com.slideindex.app.freezer.launch"
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
-        <!-- 动态图标别名：深海湛蓝 -->
-        <activity-alias
+        <!--
+          图标主题的桌面入口：每个主题一个真 Activity（继承 MainActivity 的空子类），各挂各的图标和 theme。
+          为什么不用 activity-alias —— 别名启动时系统解析到目标 Activity，用的是目标 Activity 的 theme，
+          别名上挂的 windowSplashScreenAnimatedIcon 不会被读，开屏就分不开。
+          这几个入口只负责「从桌面点开」，深链接仍然只挂在 MainActivity 上。
+        -->
+
+        <!-- 图标主题：圆孔 -->
+        <activity
+            android:name=".MainActivityHole"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_hole"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Hole"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 图标主题：短臂 -->
+        <activity
+            android:name=".MainActivityArm"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_arm"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Arm"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 图标主题：科技紫罗兰 -->
+        <activity
+            android:name=".MainActivityViolet"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_violet"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Violet"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 图标主题：深海湛蓝 -->
+        <activity
             android:name=".MainActivityBlue"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_blue"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Blue"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
-        <!-- 动态图标别名：极客青绿 -->
-        <activity-alias
+        <!-- 图标主题：极客青绿 -->
+        <activity
             android:name=".MainActivityGreen"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_green"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Green"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
-        <!-- 动态图标别名：Material 莫奈 -->
-        <activity-alias
+        <!-- 图标主题：Material 莫奈 -->
+        <activity
             android:name=".MainActivityMonet"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_monet"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Monet"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 <activity
             android:name=".service.InputMethodPickerTrampolineActivity"
             android:excludeFromRecents="true"

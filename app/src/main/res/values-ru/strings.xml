@@ -3956,6 +3956,12 @@
     <string name="about_replay_onboarding_title">Повторить руководство по настройке</string>
     <string name="about_replay_onboarding_subtitle">Ещё раз пройти краевой триггер, плавающий указатель и выделение текста шариком</string>
     <string name="app_icon_theme_title">Стиль значка приложения</string>
+    <string name="app_icon_lime">Лайм</string>
+    <string name="app_icon_lime_desc">Плоский и смелый · новый по умолчанию</string>
+    <string name="app_icon_hole">Круглое отверстие</string>
+    <string name="app_icon_hole_desc">Сплошной X · круг в перекрестии</string>
+    <string name="app_icon_arm">Короткие плечи</string>
+    <string name="app_icon_arm_desc">Один длинный штрих + два коротких</string>
     <string name="app_icon_violet">Технологичный фиолетовый</string>
     <string name="app_icon_violet_desc">Яркий и по умолчанию</string>
     <string name="app_icon_blue">Океанский синий</string>

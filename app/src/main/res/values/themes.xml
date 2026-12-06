@@ -12,6 +12,55 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 
+    <!--
+      开屏按图标主题分套。系统在进程起来之前就按「入口组件」的 theme 把开屏画好，
+      运行时的图标偏好它看不到，所以只能挂在 manifest 里各入口自己的 theme 上。
+
+      两个注意点：
+      1. 别名不写 theme 时会继承目标 Activity 的 theme，所以每个图标别名都必须显式指定，
+         否则会跟着 MainActivity 用上青柠那套开屏。
+      2. 这里只覆盖 Splash 图标相关的三项，其余（窗口底色、状态栏等）全部继承
+         Theme.SlideIndex，深色下自动走 values-night 的那一份，不用再复制一套。
+    -->
+    <style name="Theme.SlideIndex.Icon.Lime" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_lime</item>
+        <item name="android:windowSplashScreenAnimationDuration">480</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SlideIndex.Icon.Hole" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_hole</item>
+        <item name="android:windowSplashScreenAnimationDuration">480</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SlideIndex.Icon.Arm" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_arm</item>
+        <item name="android:windowSplashScreenAnimationDuration">480</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <!-- 旧主题没有动画，开屏就是它自己的图标，静态摆着（取景和动画版一致） -->
+    <style name="Theme.SlideIndex.Icon.Violet" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_still_violet</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SlideIndex.Icon.Blue" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_still_blue</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SlideIndex.Icon.Green" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_still_green</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SlideIndex.Icon.Monet" parent="Theme.SlideIndex">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launch_still_monet</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.SlideIndex.Transparent" parent="Theme.SlideIndex">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

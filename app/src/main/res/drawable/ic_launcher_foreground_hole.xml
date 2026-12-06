@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「圆孔」变体：两笔实心 X，中心一颗圆孔。
+
+  孔不是真的镂空——圆孔整个落在交叉处的菱形里（菱形半对角 9.9，孔半径 5），
+  而底板是纯色 #DDF6A5，所以叠一个同色圆盘在视觉上与打孔完全等价。
+  真镂空需要 evenOdd 填出 X 的外轮廓（两笔的并集多边形），不值得为这一枚图标去做。
+  代价：单色层（主题图标）不带孔，那里系统自己着色，圆盘会变成实心。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M34,34L74,74M74,34L34,74"
+            android:strokeColor="#20251C"
+            android:strokeLineCap="round"
+            android:strokeWidth="14" />
+        <path
+            android:fillColor="#DDF6A5"
+            android:pathData="M49,54A5,5 0 1,1 59,54A5,5 0 1,1 49,54Z" />
+    </group>
+</vector>

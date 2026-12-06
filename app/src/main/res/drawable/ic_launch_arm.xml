@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「短臂」变体的开屏动画，三拍共 620ms：
+  1. 0–200ms   一根竖线从中心向两端长出来；
+  2. 155–375ms  整根旋 45°，落成那根连写的长斜笔；
+  3. 290–480ms 两段短臂各从内端向外长出来（trimPathEnd 0→1）。
+
+  第 3 拍的起点比第 2 拍收尾早 85ms，短臂是在斜笔还在落位时就「分」出去的，
+  这样不会出现「先定住、再补两笔」的两段式停顿。
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="432dp"
+            android:height="432dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:scaleX="0.5"
+                android:scaleY="0.5"
+                android:translateX="27"
+                android:translateY="27">
+
+                <path
+                    android:fillColor="#DDF6A5"
+                    android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+                <group
+                    android:name="main_bar"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="main_bar_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,25.7L54,82.3"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0.5"
+                        android:trimPathStart="0.5" />
+                </group>
+
+                <path
+                    android:name="stub_ur"
+                    android:fillColor="@android:color/transparent"
+                    android:pathData="M66.02,41.98L74.01,33.99"
+                    android:strokeColor="#20251C"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="14"
+                    android:trimPathEnd="0"
+                    android:trimPathStart="0" />
+
+                <path
+                    android:name="stub_dl"
+                    android:fillColor="@android:color/transparent"
+                    android:pathData="M41.98,66.02L33.99,74.01"
+                    android:strokeColor="#20251C"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="14"
+                    android:trimPathEnd="0"
+                    android:trimPathStart="0" />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="main_bar_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:valueFrom="0.5"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0.5"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="main_bar">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="-45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="stub_ur">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="190"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:startOffset="290"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="stub_dl">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="190"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:startOffset="290"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

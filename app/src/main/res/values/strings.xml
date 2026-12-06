@@ -4079,6 +4079,12 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="about_replay_onboarding_title">Replay the setup guide</string>
     <string name="about_replay_onboarding_subtitle">Revisit edge trigger, floating pointer and float-ball text pick</string>
     <string name="app_icon_theme_title">App icon style</string>
+    <string name="app_icon_lime">Lime</string>
+    <string name="app_icon_lime_desc">Flat &amp; bold · new default</string>
+    <string name="app_icon_hole">Round Hole</string>
+    <string name="app_icon_hole_desc">Solid X · a hole at the crossing</string>
+    <string name="app_icon_arm">Short Arm</string>
+    <string name="app_icon_arm_desc">One long stroke · two short arms</string>
     <string name="app_icon_violet">Tech Violet</string>
     <string name="app_icon_violet_desc">Vibrant &amp; default</string>
     <string name="app_icon_blue">Ocean Blue</string>

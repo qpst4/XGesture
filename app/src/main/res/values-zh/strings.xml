@@ -4114,6 +4114,12 @@
     <string name="about_replay_onboarding_title">重看新手引导</string>
     <string name="about_replay_onboarding_subtitle">重新走一遍边缘触钮、悬浮指针与悬浮球取词</string>
     <string name="app_icon_theme_title">应用图标风格</string>
+    <string name="app_icon_lime">青柠</string>
+    <string name="app_icon_lime_desc">纯色扁平 · 全新默认</string>
+    <string name="app_icon_hole">圆孔</string>
+    <string name="app_icon_hole_desc">实心 X · 交叉处一颗圆孔</string>
+    <string name="app_icon_arm">短臂</string>
+    <string name="app_icon_arm_desc">一长两短 · 最接近 N 的骨架</string>
     <string name="app_icon_violet">科技紫罗兰</string>
     <string name="app_icon_violet_desc">灵动流光 · 经典默认</string>
     <string name="app_icon_blue">深海湛蓝</string>

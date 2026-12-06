@@ -1,67 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App 内「关于」页用的大图标（单色线稿，由调用方 tint 着色）。
+  与桌面图标同一套几何：squircle 轮廓 + 中心带孔的 X，
+  只是这里没有底板填充，改成描边，方便跟随主题前景色。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 1. 底层微晶视窗基座 (柔光半透明深浅自适应背景) -->
     <path
-        android:fillAlpha="0.14"
-        android:fillColor="#FFFFFF"
-        android:pathData="M 38,14 L 70,14 C 84,14 94,24 94,38 L 94,70 C 94,84 84,94 70,94 L 38,94 C 24,94 14,84 14,70 L 14,38 C 14,24 24,14 38,14 Z" />
-
-    <!-- 2. 外层微晶视窗柔和边框 -->
-    <path
-        android:pathData="M 38,14 L 70,14 C 84,14 94,24 94,38 L 94,70 C 94,84 84,94 70,94 L 38,94 C 24,94 14,84 14,70 L 14,38 C 14,24 24,14 38,14 Z"
-        android:strokeWidth="2.6"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z"
+        android:strokeAlpha="0.45"
         android:strokeColor="#FFFFFF"
-        android:strokeAlpha="0.55"
-        android:strokeLineJoin="round" />
+        android:strokeWidth="2.6" />
 
-    <!-- 3. 左侧动态内容骨架线 (平衡左右视觉重量) -->
-    <path
-        android:pathData="M 23,32 L 40,32"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeAlpha="0.45" />
-    <path
-        android:pathData="M 23,46 L 36,46"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeAlpha="0.45" />
-    <path
-        android:pathData="M 23,60 L 42,60"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeAlpha="0.45" />
-    <path
-        android:pathData="M 23,74 L 33,74"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeAlpha="0.35" />
-
-    <!-- 4. 右侧悬浮功能面板 (黄金分割高亮层 + 3 胶囊镂空) -->
-    <path
-        android:fillAlpha="0.9"
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M 62,20 L 74,20 C 82,20 88,26 88,34 L 88,74 C 88,82 82,88 74,88 L 62,88 C 54,88 48,82 48,74 L 48,34 C 48,26 54,20 62,20 Z
-            M 57,34 L 79,34 C 81.2,34 83,35.8 83,38 C 83,40.2 81.2,42 79,42 L 57,42 C 54.8,42 53,40.2 53,38 C 53,35.8 54.8,34 57,34 Z
-            M 57,50 L 79,50 C 81.2,50 83,51.8 83,54 C 83,56.2 81.2,58 79,58 L 57,58 C 54.8,58 53,56.2 53,54 C 53,51.8 54.8,50 57,50 Z
-            M 57,66 L 79,66 C 81.2,66 83,67.8 83,70 C 83,72.2 81.2,74 79,74 L 57,74 C 54.8,74 53,72.2 53,70 C 53,67.8 54.8,66 57,66 Z" />
-
-    <!-- 5. 侧边栏交互手柄 (悬浮微凸指示器) -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M 44,43 C 47.5,43 49.5,45.5 49.5,49 L 49.5,59 C 49.5,62.5 47.5,65 44,65 C 40.5,65 38.5,62.5 38.5,59 L 38.5,49 C 38.5,45.5 40.5,43 44,43 Z" />
-    <path
-        android:pathData="M 44,49 L 44,59"
-        android:strokeWidth="1.8"
-        android:strokeColor="#000000"
-        android:strokeLineCap="round" />
-
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.15"
+        android:scaleY="1.15">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M60.718,47.282L74.011,33.989M47.282,47.282L33.989,33.989M47.282,60.718L33.989,74.011M60.718,60.718L74.011,74.011"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="14" />
+    </group>
 </vector>

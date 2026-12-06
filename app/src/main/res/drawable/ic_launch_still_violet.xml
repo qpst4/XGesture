@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  旧主题（紫罗兰）的开屏静态图：把预览图缩到画布 50%，和动画版的取景一致，
+  系统圆形遮罩不会削到 squircle 的四个角。
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_preview_violet"
+    android:inset="54dp" />

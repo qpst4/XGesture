@@ -3744,6 +3744,12 @@
     <string name="about_replay_onboarding_title">إعادة عرض دليل الإعداد</string>
     <string name="about_replay_onboarding_subtitle">راجع زر الحافة والمؤشر العائم والتقاط النص بالكرة العائمة</string>
     <string name="app_icon_theme_title">نمط أيقونة التطبيق</string>
+    <string name="app_icon_lime">ليموني</string>
+    <string name="app_icon_lime_desc">مسطّح وجريء · الافتراضي الجديد</string>
+    <string name="app_icon_hole">ثقب دائري</string>
+    <string name="app_icon_hole_desc">X مصمت · ثقب عند التقاطع</string>
+    <string name="app_icon_arm">أذرع قصيرة</string>
+    <string name="app_icon_arm_desc">خط طويل · ذراعان قصيران</string>
     <string name="app_icon_violet">بنفسجي تكنولوجي</string>
     <string name="app_icon_violet_desc">تدفق رشيق · افتراضي كلاسيكي</string>
     <string name="app_icon_blue">أزرق محيطي عميق</string>

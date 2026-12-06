@@ -84,7 +84,7 @@ import rikka.shizuku.Shizuku
 import androidx.core.content.pm.ShortcutManagerCompat
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     @Inject lateinit var deps: AppDependencies
 
     override fun attachBaseContext(newBase: Context) {

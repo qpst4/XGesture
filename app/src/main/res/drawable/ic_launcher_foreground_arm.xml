@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「短臂」变体：一根连写长斜笔 + 两段离体的短臂，缝隙 10 个单位。
+  这是最接近 Nudge 那套「一长两短、在交汇处断开」结构的版本。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M34,34L74,74M66.02,41.98L74.01,33.99M41.98,66.02L33.99,74.01"
+            android:strokeColor="#20251C"
+            android:strokeLineCap="round"
+            android:strokeWidth="14" />
+    </group>
+</vector>

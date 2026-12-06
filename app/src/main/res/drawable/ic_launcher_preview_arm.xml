@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「短臂」变体的预览图：底板 + 墨迹 1:1。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#DDF6A5"
+        android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,34L74,74M66.02,41.98L74.01,33.99M41.98,66.02L33.99,74.01"
+        android:strokeColor="#20251C"
+        android:strokeLineCap="round"
+        android:strokeWidth="14" />
+</vector>

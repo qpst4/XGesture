@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「圆孔」变体的开屏动画，三拍共 620ms：
+  1. 0–200ms   一根竖线从中心向两端长出来（trim 的起止都从 0.5 出发）；
+  2. 155–375ms  两根竖线各绕中心 ±45° 旋开，交叉成 X；
+  3. 310–480ms 中心那颗圆盘从 0 放大到 1。
+
+  第 3 拍是「假装挖孔」：圆盘用的是底板同色 #DDF6A5，底板本身是纯色，
+  所以画一个同色圆盘和真镂空在视觉上完全等价（静态图标那边也是这个做法）。
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="432dp"
+            android:height="432dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:scaleX="0.5"
+                android:scaleY="0.5"
+                android:translateX="27"
+                android:translateY="27">
+
+                <path
+                    android:fillColor="#DDF6A5"
+                    android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+                <group
+                    android:name="bar_a"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="bar_a_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,25.7L54,82.3"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0.5"
+                        android:trimPathStart="0.5" />
+                </group>
+
+                <group
+                    android:name="bar_b"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="bar_b_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,25.7L54,82.3"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0.5"
+                        android:trimPathStart="0.5" />
+                </group>
+
+                <group
+                    android:name="hole"
+                    android:pivotX="54"
+                    android:pivotY="54"
+                    android:scaleX="0"
+                    android:scaleY="0">
+                    <path
+                        android:fillColor="#DDF6A5"
+                        android:pathData="M49,54A5,5 0 1,1 59,54A5,5 0 1,1 49,54Z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="bar_a_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:valueFrom="0.5"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0.5"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="bar_b_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:valueFrom="0.5"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0.5"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="bar_a">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="bar_b">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="-45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="hole">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleY"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

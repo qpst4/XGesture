@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  图标主题选择页的预览图：底板 + 墨迹按 1:1 摆放（和 art/logo.svg 完全一致），
+  不套 0.92 缩放——那一层只是为了适配系统遮罩，预览里不需要。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#DDF6A5"
+        android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M60.718,47.282L74.011,33.989M47.282,47.282L33.989,33.989M47.282,60.718L33.989,74.011M60.718,60.718L74.011,74.011"
+        android:strokeColor="#20251C"
+        android:strokeLineCap="round"
+        android:strokeWidth="14" />
+</vector>

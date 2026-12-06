@@ -3767,6 +3767,12 @@
     <string name="about_replay_onboarding_title">セットアップガイドをもう一度</string>
     <string name="about_replay_onboarding_subtitle">エッジトリガー、フローティングポインター、ボールのテキスト取得を再確認</string>
     <string name="app_icon_theme_title">アプリアイコンスタイル</string>
+    <string name="app_icon_lime">ライム</string>
+    <string name="app_icon_lime_desc">フラットで大胆 · 新しいデフォルト</string>
+    <string name="app_icon_hole">ラウンドホール</string>
+    <string name="app_icon_hole_desc">ソリッド X · 中心に円い孔</string>
+    <string name="app_icon_arm">ショートアーム</string>
+    <string name="app_icon_arm_desc">長い一筆 + 短い二筆</string>
     <string name="app_icon_violet">テックバイオレット</string>
     <string name="app_icon_violet_desc">鮮やか · デフォルト</string>
     <string name="app_icon_blue">オーシャンブルー</string>

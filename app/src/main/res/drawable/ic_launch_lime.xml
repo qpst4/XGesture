@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ 系统开屏（SplashScreen API）。
+
+  三拍，共 480ms（系统首帧即关窗，热启动可能只看到前 2/3）：
+  1. 0–200ms   一根竖线从中心向两端长出来（四段臂的 trimPathEnd 同步 0→1，
+               两两共线，视觉上就是一条连续竖线）；
+  2. 155–375ms  四段臂各自绕中心 ±45° 旋开，竖线张开成 X；
+  3. 310–480ms 四段臂的内端沿自身轴线回缩 9.5 个单位，中心让出一颗孔。
+
+  末帧 = 静态图标几何（内端 9.5、外端 28.3、笔宽 14），落地不会跳帧。
+  内端的 9.5 与笔宽 14 是绑死的：那一段的 0.3357 = 9.5 / 28.3。
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="432dp"
+            android:height="432dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <!-- 系统把这份 drawable 塞进圆形开屏区，减半摆放才不会被裁到圆角 -->
+            <group
+                android:scaleX="0.5"
+                android:scaleY="0.5"
+                android:translateX="27"
+                android:translateY="27">
+
+                <path
+                    android:fillColor="#DDF6A5"
+                    android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z" />
+
+                <group
+                    android:name="arm_ur"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="arm_ur_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,54L54,25.7"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0"
+                        android:trimPathStart="0" />
+                </group>
+
+                <group
+                    android:name="arm_ul"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="arm_ul_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,54L54,25.7"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0"
+                        android:trimPathStart="0" />
+                </group>
+
+                <group
+                    android:name="arm_dl"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="arm_dl_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,54L54,82.3"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0"
+                        android:trimPathStart="0" />
+                </group>
+
+                <group
+                    android:name="arm_dr"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="arm_dr_p"
+                        android:fillColor="@android:color/transparent"
+                        android:pathData="M54,54L54,82.3"
+                        android:strokeColor="#20251C"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="14"
+                        android:trimPathEnd="0"
+                        android:trimPathStart="0" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="arm_ur_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="0.3357"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_ul_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="0.3357"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_dl_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="0.3357"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_dr_p">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="200"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="170"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathStart"
+                    android:startOffset="310"
+                    android:valueFrom="0"
+                    android:valueTo="0.3357"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_ur">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_ul">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="-45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_dl">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="arm_dr">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="220"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:startOffset="155"
+                android:valueFrom="0"
+                android:valueTo="-45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

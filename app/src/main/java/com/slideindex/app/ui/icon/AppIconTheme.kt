@@ -13,12 +13,35 @@ enum class AppIconTheme(
     val iconRes: Int,
     val componentSimpleName: String,
 ) {
+    // 默认主题挂在本体 MainActivity 上（见 AndroidManifest 里 android:icon 指向 ic_launcher_lime）。
+    // id 取 4 而不是 0：0 是老用户已经存进 SharedPreferences 的紫罗兰，换掉会让他们的图标被动变色。
+    LIME(
+        id = 4,
+        titleRes = R.string.app_icon_lime,
+        descRes = R.string.app_icon_lime_desc,
+        iconRes = R.drawable.ic_launcher_preview_lime,
+        componentSimpleName = "MainActivity",
+    ),
+    HOLE(
+        id = 5,
+        titleRes = R.string.app_icon_hole,
+        descRes = R.string.app_icon_hole_desc,
+        iconRes = R.drawable.ic_launcher_preview_hole,
+        componentSimpleName = "MainActivityHole",
+    ),
+    ARM(
+        id = 6,
+        titleRes = R.string.app_icon_arm,
+        descRes = R.string.app_icon_arm_desc,
+        iconRes = R.drawable.ic_launcher_preview_arm,
+        componentSimpleName = "MainActivityArm",
+    ),
     VIOLET(
         id = 0,
         titleRes = R.string.app_icon_violet,
         descRes = R.string.app_icon_violet_desc,
         iconRes = R.drawable.ic_launcher_preview_violet,
-        componentSimpleName = "MainActivity",
+        componentSimpleName = "MainActivityViolet",
     ),
     OCEAN_BLUE(
         id = 1,
@@ -46,11 +69,11 @@ enum class AppIconTheme(
         internal const val PREFS_NAME = "app_icon_theme_prefs"
         private const val KEY_ICON_THEME_ID = "selected_icon_theme_id"
 
-        fun fromId(id: Int): AppIconTheme = entries.firstOrNull { it.id == id } ?: VIOLET
+        fun fromId(id: Int): AppIconTheme = entries.firstOrNull { it.id == id } ?: LIME
 
         fun getSelected(context: Context): AppIconTheme {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val savedId = prefs.getInt(KEY_ICON_THEME_ID, VIOLET.id)
+            val savedId = prefs.getInt(KEY_ICON_THEME_ID, LIME.id)
             return fromId(savedId)
         }
 
