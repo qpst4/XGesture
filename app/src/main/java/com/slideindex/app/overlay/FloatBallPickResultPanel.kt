@@ -82,6 +82,9 @@ object FloatBallPickResultPanel {
 
     /** 会话级状态（显示/关闭/抑制/拖动）；字段含义见 [PickResultPanelSession]。 */
     private val session = com.slideindex.app.overlay.pickresult.PickResultPanelSession()
+
+    /** 窗口挂载/拆卸统一走它（见 PickResultPanelWindow）。 */
+    private val window = com.slideindex.app.overlay.pickresult.PickResultPanelWindow()
     private val historyOcrScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** 「记住上次」写回用；独立于面板生命周期，避免 dismiss 后协程被取消。 */
@@ -281,10 +284,9 @@ object FloatBallPickResultPanel {
         }
         if (composeView == null || session.captureSuppressed) return
         session.captureSuppressed = true
-        val wm = session.windowManager ?: return
         composeView?.let { view ->
             if (view.isAttachedToWindow) {
-                runCatching { wm.removeViewImmediate(view) }
+                window.detach(immediate = true)
                 session.captureDetached = true
             }
         }
@@ -302,7 +304,7 @@ object FloatBallPickResultPanel {
             val view = composeView
             val params = session.layoutParams
             if (wm != null && view != null && params != null && !view.isAttachedToWindow && session.pickPanelVisible) {
-                runCatching { wm.addView(view, params) }
+                window.attach(wm, view, params)
             }
             session.captureDetached = false
         } else if (session.pickPanelVisible) {
@@ -1084,7 +1086,7 @@ object FloatBallPickResultPanel {
         val view = composeView
         val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
-            runCatching { wm.removeView(view) }
+            window.detach()
             session.screenOffReceiver?.let { receiver ->
                 appContext?.let { ctx -> runCatching { ctx.unregisterReceiver(receiver) } }
             }
@@ -1809,7 +1811,7 @@ object FloatBallPickResultPanel {
                 return
             }
         val params = buildLayoutParams(context)
-        val added = runCatching { wm.addView(compose, params) }.isSuccess
+        val added = window.attach(wm, compose, params)
         if (!added) {
             dialogOwner.destroy()
             Log.e(TAG, "failed to add pick result panel")
