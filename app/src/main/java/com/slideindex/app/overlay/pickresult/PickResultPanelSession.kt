@@ -1,12 +1,15 @@
 package com.slideindex.app.overlay.pickresult
 
+import android.content.BroadcastReceiver
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
+import android.view.WindowManager
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import com.slideindex.app.barcode.BarcodeScanResult
+import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.PickResultContentOrigin
 import com.slideindex.app.overlay.PickResultTextSource
 import com.slideindex.app.overlay.ScreenshotLayoutMeta
@@ -113,6 +116,20 @@ class PickResultPanelSession {
 
     var dragImageUri: Uri? = null
     var dragImageSource: Bitmap? = null
+
+    // ---------------------------------------------------------------- 窗口与组合生命周期
+
+    /** Compose 内容宿主（窗口 attach 时创建，拆卸时 destroy）。 */
+    var owner: OverlayComposeOwner? = null
+
+    /** 当前窗口的 WindowManager（挂载与 updateViewLayout 用）。 */
+    var windowManager: WindowManager? = null
+
+    /** 当前窗口的 LayoutParams（重建 / 更新 flags 用）。 */
+    var layoutParams: WindowManager.LayoutParams? = null
+
+    /** 熄屏一次性回调；拆卸时要反注册。 */
+    var screenOffReceiver: BroadcastReceiver? = null
 
     /** 清掉"关闭中/挂起"类状态；显示/抑制状态由各自流程维护。 */
     fun clearTransientState() {

@@ -97,10 +97,6 @@ object FloatBallPickResultPanel {
         set(value) {
             composeViewRef = java.lang.ref.WeakReference(value)
         }
-    private var owner: OverlayComposeOwner? = null
-    private var windowManager: WindowManager? = null
-    private var layoutParams: WindowManager.LayoutParams? = null
-    private var screenOffReceiver: BroadcastReceiver? = null
     private var backHandlerRef = java.lang.ref.WeakReference<OverlayViewBackHandler>(null)
     private var backHandler: OverlayViewBackHandler?
         get() = backHandlerRef.get()
@@ -285,7 +281,7 @@ object FloatBallPickResultPanel {
         }
         if (composeView == null || session.captureSuppressed) return
         session.captureSuppressed = true
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         composeView?.let { view ->
             if (view.isAttachedToWindow) {
                 runCatching { wm.removeViewImmediate(view) }
@@ -302,9 +298,9 @@ object FloatBallPickResultPanel {
         if (!session.captureSuppressed) return
         session.captureSuppressed = false
         if (session.captureDetached) {
-            val wm = windowManager
+            val wm = session.windowManager
             val view = composeView
-            val params = layoutParams
+            val params = session.layoutParams
             if (wm != null && view != null && params != null && !view.isAttachedToWindow && session.pickPanelVisible) {
                 runCatching { wm.addView(view, params) }
             }
@@ -326,9 +322,9 @@ object FloatBallPickResultPanel {
             mainHandler.post { hideForSearchPanel() }
             return
         }
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         if (!session.pickPanelVisible || view.visibility != View.VISIBLE) return
         session.hiddenBySearchPanel = true
         session.flagsBeforeSearchHide = params.flags
@@ -352,9 +348,9 @@ object FloatBallPickResultPanel {
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = null
         if (!session.hiddenBySearchPanel) return
         session.hiddenBySearchPanel = false
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
         params.flags = session.flagsBeforeSearchHide
         view.visibility = View.VISIBLE
@@ -371,9 +367,9 @@ object FloatBallPickResultPanel {
 
     private fun updateWindowFocusableForMode(mode: PickResultTextMode) {
         updateWindowFocusable(focusable = true)
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         @Suppress("DEPRECATION")
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         runCatching { wm.updateViewLayout(view, params) }
@@ -457,9 +453,9 @@ object FloatBallPickResultPanel {
             return
         }
         if (session.dragSuspended || !session.pickPanelVisible || session.panelDismissing) return
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         session.dragSuspended = true
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -1027,9 +1023,9 @@ object FloatBallPickResultPanel {
         session.panelRevealGeneration++
         session.panelRevealedState?.value = false
 
-        val currentOwner = owner
+        val currentOwner = session.owner
         val view = composeView
-        val wm = windowManager
+        val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             val exitAnimationMs = session.settingsState?.value?.floatBallPickPanelExitAnimationMs
                 ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
@@ -1084,22 +1080,22 @@ object FloatBallPickResultPanel {
         cancelDeferredReveal()
         session.hiddenBySearchPanel = false
         com.slideindex.app.overlay.searchpanel.SearchPanelSessionState.onPanelClosed = null
-        val currentOwner = owner
+        val currentOwner = session.owner
         val view = composeView
-        val wm = windowManager
+        val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             runCatching { wm.removeView(view) }
-            screenOffReceiver?.let { receiver ->
+            session.screenOffReceiver?.let { receiver ->
                 appContext?.let { ctx -> runCatching { ctx.unregisterReceiver(receiver) } }
             }
             runCatching { currentOwner.destroy() }
 
             backHandler?.detach()
             backHandler = null
-            owner = null
+            session.owner = null
             composeView = null
-            layoutParams = null
-            windowManager = null
+            session.layoutParams = null
+            session.windowManager = null
             session.textState = null
             recycleOwnedPanelImages()
             session.screenshotState = null
@@ -1131,7 +1127,7 @@ object FloatBallPickResultPanel {
             session.dragSuspended = false
             clearDragImageCache()
             session.ocrSwitchOnComplete = false
-            screenOffReceiver = null
+            session.screenOffReceiver = null
             appContext = null
             session.pickPanelVisible = false
             session.panelDismissing = false
@@ -1151,9 +1147,9 @@ object FloatBallPickResultPanel {
     /** Invisible prefetch shell: must not intercept touches beneath float-ball chrome. */
     private fun applyPanelShellPassive() {
         deactivatePanelBackHandling()
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -1163,9 +1159,9 @@ object FloatBallPickResultPanel {
     }
 
     private fun applyPanelShellActive(focusable: Boolean = true) {
-        val wm = windowManager ?: return
+        val wm = session.windowManager ?: return
         val view = composeView ?: return
-        val params = layoutParams ?: return
+        val params = session.layoutParams ?: return
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         params.flags = if (focusable) {
             params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
@@ -1825,10 +1821,10 @@ object FloatBallPickResultPanel {
         OverlayPanelSystemGestureExclusion.attach(compose)
         OverlaySceneController.onContentPanelShown()
 
-        windowManager = wm
+        session.windowManager = wm
         composeView = compose
-        owner = dialogOwner
-        layoutParams = params
+        session.owner = dialogOwner
+        session.layoutParams = params
         appContext = context.applicationContext as android.app.Application
         registerScreenOffReceiver(context)
         applyPanelShellPassive()
@@ -1849,13 +1845,13 @@ object FloatBallPickResultPanel {
     }
 
     private fun registerScreenOffReceiver(context: Context) {
-        if (screenOffReceiver != null) return
+        if (session.screenOffReceiver != null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF) dismiss()
             }
         }
-        screenOffReceiver = receiver
+        session.screenOffReceiver = receiver
         runCatching { context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF)) }
     }
 
