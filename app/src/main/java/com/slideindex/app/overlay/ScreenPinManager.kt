@@ -388,6 +388,30 @@ object ScreenPinManager {
     private var appContext: Context? = null
     private var screenOffReceiver: BroadcastReceiver? = null
     private val pins = linkedMapOf<String, PinInstance>()
+    /** 每张钉图 + 拖拽投放口各一个挂载器；按 view 登记。 */
+    private val windowAttachments =
+        java.util.IdentityHashMap<View, com.slideindex.app.overlay.WindowAttachment>()
+
+    private fun attachmentFor(view: View): com.slideindex.app.overlay.WindowAttachment =
+        windowAttachments.getOrPut(view) {
+            com.slideindex.app.overlay.WindowAttachment("screen-pin-${view.javaClass.simpleName}")
+        }
+
+    private fun attachWindow(
+        view: View,
+        params: WindowManager.LayoutParams,
+        manager: WindowManager? = windowManager,
+    ): Boolean {
+        val wm = manager ?: return false
+        return attachmentFor(view).attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+    }
+
+    private fun detachWindow(view: View): Boolean =
+        windowAttachments.remove(view)?.detach() ?: false
     private var dropOverlay: DropOverlayState? = null
     private var dropComposeView: ComposeView? = null
     private var dropOwner: OverlayComposeOwner? = null
@@ -758,7 +782,7 @@ object ScreenPinManager {
         )
         pins[id] = instance
         bindPinContent(instance)
-        val added = runCatching { wm.addView(composeView, params) }.isSuccess
+        val added = attachWindow(composeView, params, wm)
         if (!added) {
             pins.remove(id)
             owner.destroy()
@@ -1217,10 +1241,7 @@ object ScreenPinManager {
         if (editingPinId == pinId) editingPinId = null
         val instance = pins.remove(pinId) ?: return
         instance.uiState.animator?.cancel()
-        val wm = windowManager
-        if (wm != null) {
-            runCatching { wm.removeView(instance.composeView) }
-        }
+        detachWindow(instance.composeView)
         instance.owner.destroy()
         recyclePinBitmaps(instance.content)
         appContext?.let { PinDragHelper.releaseCache(it, pinId) }
@@ -1854,7 +1875,7 @@ object ScreenPinManager {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        val added = runCatching { wm.addView(composeView, params) }.isSuccess
+        val added = attachWindow(composeView, params, wm)
         if (!added) {
             owner.destroy()
             return null
@@ -1920,7 +1941,7 @@ object ScreenPinManager {
         val view = dropComposeView
         val owner = dropOwner
         if (view != null) {
-            runCatching { windowManager?.removeView(view) }
+            detachWindow(view)
         }
         owner?.destroy()
         dropComposeView = null

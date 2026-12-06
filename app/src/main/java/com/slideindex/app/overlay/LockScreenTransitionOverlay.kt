@@ -119,6 +119,7 @@ object LockScreenTransitionOverlay {
 
         var finished = false
         var animator: ValueAnimator? = null
+        val attachment = com.slideindex.app.overlay.WindowAttachment("lock-screen-transition")
         val view = LockScreenScrimView(hostContext, style)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -148,7 +149,7 @@ object LockScreenTransitionOverlay {
             // 先把锁屏发下去，遮罩留 500ms 再摘——那时屏幕已经灭了，摘掉也看不见。
             onFinished()
             mainHandler.postDelayed(
-                { runCatching { windowManager.removeView(view) } },
+                { attachment.detach() },
                 500L,
             )
         }
@@ -168,10 +169,11 @@ object LockScreenTransitionOverlay {
         }
         view.onTap = { finish() }
 
-        val attached = runCatching {
-            windowManager.addView(view, params)
-            true
-        }.getOrDefault(false)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            view,
+            params,
+        )
         if (!attached) {
             onFinished()
             return
