@@ -285,6 +285,14 @@ object RootTaskManagerServiceHost {
 
         }
 
+        if (spawned) {
+            // 拉起后仍连不上：daemon 可能起来了但立刻挂了（例如 nsenter 分支 exec 失败）。
+            // 清掉半死进程和端口文件，下一次重试才会重新 spawn，而不是被“看似活着”的端口挡住。
+            Log.w(TAG, "spawn did not become ready, cleaning stale daemon before next retry")
+            killStaleDaemons(context)
+            drop(context)
+        }
+
         Log.w(
 
             TAG,
@@ -417,8 +425,18 @@ object RootTaskManagerServiceHost {
 
         if (daemonPortFileLooksLive(context)) {
 
-            return false
-
+            // 端口能连 != daemon 可用：可能是旧版本 daemon（api < minApi）或半死状态。
+            // 旧逻辑在这里直接 return false，于是 ensure 永远返回 null（按键助手/全局触控
+            // 双双失效），直到用户重启或手动杀进程。必须杀掉重拉。
+            val liveApi = runCatching {
+                bindFromRemote(context, minApi = 0)?.let { readApi(it) } ?: 0
+            }.getOrDefault(0)
+            if (liveApi > 0 && liveApi >= minApi) {
+                return false
+            }
+            Log.w(TAG, "live port holds stale daemon api=$liveApi need=$minApi, killing & respawning")
+            killStaleDaemons(context)
+            drop(context)
         }
 
         synchronized(spawnLock) {

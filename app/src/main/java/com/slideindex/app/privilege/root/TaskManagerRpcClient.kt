@@ -91,7 +91,10 @@ internal class TaskManagerRpcClient(
 
     override fun getApiVersion(): Int =
 
-        (TaskManagerDaemonRpc.execute(port, 6, emptyList()) as RpcValue.I32).value
+        // daemon 掉线时会抛 ConnectException；这个方法被当作“存活探测”用，
+        // 未捕获会直接崩主进程（2026-12-06 20:09 的崩溃即此）。返回 0 让上层丢弃客户端。
+        runCatching { (TaskManagerDaemonRpc.execute(port, 6, emptyList()) as RpcValue.I32).value }
+            .getOrDefault(0)
 
     /**
      * root 守护进程的 ActivityOptions 通道：Bundle 用 Parcel 序列化成字节，再 Base64 成字符串
@@ -200,25 +203,30 @@ internal class TaskManagerRpcClient(
 
     override fun getShortcutIconBytes(packageName: String?, shortcutId: String?, userId: Int): ByteArray? =
 
-        (TaskManagerDaemonRpc.execute(port, 19, listOf(packageName, shortcutId, userId.toString())) as RpcValue.Bytes).value
+        runCatching {
+            (TaskManagerDaemonRpc.execute(port, 19, listOf(packageName, shortcutId, userId.toString())) as RpcValue.Bytes).value
+        }.getOrNull()
 
 
 
     private fun rpcBool(op: Int, args: List<String?>): Boolean =
 
-        (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.Bool).value
+        runCatching { (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.Bool).value }
+            .getOrDefault(false)
 
 
 
     private fun rpcString(op: Int, args: List<String?>): String? =
 
-        (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.Str).value
+        runCatching { (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.Str).value }
+            .getOrNull()
 
 
 
     private fun rpcStringArray(op: Int, args: List<String?>): Array<String> =
 
-        (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.StrArr).value
+        runCatching { (TaskManagerDaemonRpc.execute(port, op, args) as RpcValue.StrArr).value }
+            .getOrDefault(emptyArray())
 
     // 多指手势观察只由 Shizuku 用户服务实现；root 模式走下面的轮询接口。
     override fun startMultiTouchObservation(
@@ -243,33 +251,41 @@ internal class TaskManagerRpcClient(
 
     /** 横屏方向补偿：把显示状态推给守护进程里的观察器（旧守护进程没有 103，调用会失败，app 侧回退）。 */
     override fun setMultiTouchDisplay(rotation: Int, screenWidthPx: Int, screenHeightPx: Int) {
-        TaskManagerDaemonRpc.execute(
-            port,
-            103,
-            listOf(rotation.toString(), screenWidthPx.toString(), screenHeightPx.toString()),
-        )
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                103,
+                listOf(rotation.toString(), screenWidthPx.toString(), screenHeightPx.toString()),
+            )
+        }
     }
 
     /** 手动协议/设备覆盖（旧守护进程没有 104，调用会失败，保持 auto）。 */
     override fun setMultiTouchConfig(protocol: String?, devicePath: String?) {
-        TaskManagerDaemonRpc.execute(port, 104, listOf(protocol, devicePath))
+        runCatching { TaskManagerDaemonRpc.execute(port, 104, listOf(protocol, devicePath)) }
     }
 
     /** 触摸诊断信息（旧守护进程没有 105，返回空串）。 */
     override fun getMultiTouchDiagnostics(): String =
-        (TaskManagerDaemonRpc.execute(port, 105, emptyList()) as RpcValue.Str).value ?: ""
+        runCatching {
+            (TaskManagerDaemonRpc.execute(port, 105, emptyList()) as RpcValue.Str).value ?: ""
+        }.getOrDefault("")
 
     /** 触摸设备候选（旧守护进程没有 106，返回空数组）。 */
     override fun getTouchDevices(): Array<String> =
-        (TaskManagerDaemonRpc.execute(port, 106, emptyList()) as RpcValue.StrArr).value
+        runCatching {
+            (TaskManagerDaemonRpc.execute(port, 106, emptyList()) as RpcValue.StrArr).value
+        }.getOrDefault(emptyArray())
 
     /** 全局触发条件（旧守护进程没有 107，调用失败，行为退化为「任何地方 + 不判键盘」）。 */
     override fun setMultiTouchTrigger(area: Int, keyboardBehavior: Int, borderPx: Int) {
-        TaskManagerDaemonRpc.execute(
-            port,
-            107,
-            listOf(area.toString(), keyboardBehavior.toString(), borderPx.toString()),
-        )
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                107,
+                listOf(area.toString(), keyboardBehavior.toString(), borderPx.toString()),
+            )
+        }
     }
 
     override fun startPhysicalKeyObservation(callback: IOnPhysicalKeyGesture?): Boolean = false
@@ -290,7 +306,9 @@ internal class TaskManagerRpcClient(
     }
 
     override fun getPhysicalKeyDiagnostics(): String =
-        (TaskManagerDaemonRpc.execute(port, 114, emptyList()) as? RpcValue.Str)?.value ?: ""
+        runCatching {
+            (TaskManagerDaemonRpc.execute(port, 114, emptyList()) as? RpcValue.Str)?.value ?: ""
+        }.getOrDefault("")
 
     override fun updatePhysicalKeyTargets(mappedKeyCodes: IntArray?, doublePressKeyCodes: IntArray?) {
         updatePhysicalKeyCustomTargets(mappedKeyCodes, doublePressKeyCodes, intArrayOf())
