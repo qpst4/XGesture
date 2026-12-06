@@ -260,6 +260,7 @@ object CNoticeOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val items = mutableStateListOf<CNoticeEntry>()
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("cnotice-overlay")
     private var touchHost: CNoticeTouchHost? = null
     private var composeView: ComposeView? = null
     private var rootLayoutParams: WindowManager.LayoutParams? = null
@@ -721,10 +722,15 @@ object CNoticeOverlayWindow {
             placementSettings = null
             return
         }
-        fun tryAdd(windowManager: WindowManager): Boolean =
-            runCatching { windowManager.addView(host, params) }
-                .onFailure { Log.e(TAG, "addView failed", it) }
-                .isSuccess
+        fun tryAdd(manager: WindowManager): Boolean {
+            val ok = attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                host,
+                params,
+            )
+            if (!ok) Log.e(TAG, "attach failed")
+            return ok
+        }
         var added = tryAdd(wm)
         if (!added &&
             params.type != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY &&
@@ -1355,7 +1361,7 @@ object CNoticeOverlayWindow {
         horizontalDragOffsetPxState.intValue = 0
         verticalDragOffsetPxState.intValue = 0
         listPhaseState.value = CNoticeListPhase.ExpandedActive
-        host?.let { h -> wm?.let { runCatching { it.removeView(h) } } }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
     }
 }

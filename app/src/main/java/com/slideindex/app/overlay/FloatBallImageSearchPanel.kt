@@ -199,6 +199,7 @@ object FloatBallImageSearchPanel {
         }
     private var owner: OverlayComposeOwner? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("float-ball-image-search")
     private var layoutParams: WindowManager.LayoutParams? = null
     private val screenOffDismissReceiver = ScreenOffDismissReceiver { dismiss() }
     private var backHandlerRef = WeakReference<OverlayViewBackHandler>(null)
@@ -281,11 +282,8 @@ object FloatBallImageSearchPanel {
         ownedBitmap?.recycle()
         ownedBitmap = null
         val view = composeView
-        val wm = windowManager
         composeView = null
-        if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-        }
+        attachment.detach()
         screenOffDismissReceiver.unregister()
         val currentOwner = owner
         OverlayCompose.teardownOverlayCompose(view, currentOwner)
@@ -378,7 +376,11 @@ object FloatBallImageSearchPanel {
                 return
             }
         val params = buildLayoutParams(context)
-        val added = runCatching { wm.addView(compose, params) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            compose,
+            params,
+        )
         if (!added) {
             dialogOwner.destroy()
             Log.e(WEBVIEW_LOG_TAG, "failed to add image search panel")

@@ -56,6 +56,7 @@ object RegionalPickOverlay : PickGuardSession {
     private val overlayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val dragSession = FloatBallDragSession()
 
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("regional-pick")
     private var windowManager: WindowManager? = null
     private var displayHost: FrameLayout? = null
     private var displayWindowGeneration = -1
@@ -333,7 +334,11 @@ object RegionalPickOverlay : PickGuardSession {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
-        val added = runCatching { wm.addView(display, params) }.isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            display,
+            params,
+        )
         if (!added) return false
 
         windowManager = wm
@@ -347,7 +352,7 @@ object RegionalPickOverlay : PickGuardSession {
     }
 
     private fun discardDisplayWindow(display: FrameLayout) {
-        runCatching { windowManager?.removeViewImmediate(display) }
+        attachment.detach(immediate = true)
         ballDragVisualView?.release()
         screenOffDismissReceiver.unregister()
         windowManager = null
