@@ -78,6 +78,7 @@ class MacroRecordOverlay(
     private val density = hostContext.resources.displayMetrics.density
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("macro-record-overlay")
     private var rootView: FrameLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
@@ -106,16 +107,24 @@ class MacroRecordOverlay(
         windowManager = manager
         rootView = content
         layoutParams = params
-        var added = runCatching { manager.addView(content, params) }
-        if (added.isFailure) {
+        var added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+            content,
+            params,
+        )
+        if (!added) {
             // 应用层悬浮窗不可用（没授权/被 ROM 拒）→ 回退无障碍浮层，别让录制条直接消失。
-            Log.w(TAG, "应用层悬浮窗不可用，回退无障碍浮层", added.exceptionOrNull())
+            Log.w(TAG, "应用层悬浮窗不可用，回退无障碍浮层")
             params.type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             layoutParams = params
-            added = runCatching { manager.addView(content, params) }
+            added = attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                content,
+                params,
+            )
         }
-        if (added.isFailure) {
-            Log.w(TAG, "无法添加录制浮动条", added.exceptionOrNull())
+        if (!added) {
+            Log.w(TAG, "无法添加录制浮动条")
             windowManager = null
             rootView = null
             layoutParams = null
@@ -195,7 +204,7 @@ class MacroRecordOverlay(
         recorder.onStepsChanged = null
         val view = rootView ?: return
         rootView = null
-        runCatching { windowManager?.removeView(view) }
+        attachment.detach()
         windowManager = null
         layoutParams = null
         confirming = false

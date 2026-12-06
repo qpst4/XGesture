@@ -44,6 +44,7 @@ object DanmakuOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var overlayContext: Context? = null
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("danmaku")
     private var rootView: FrameLayout? = null
     private var rootLayoutParams: WindowManager.LayoutParams? = null
     private var attachFailedAt = 0L
@@ -98,7 +99,7 @@ object DanmakuOverlayWindow {
             val wm = windowManager
             val root = rootView
             if (wm != null && root != null) {
-                runCatching { wm.removeView(root) }
+                attachment.detach()
             }
             windowManager = null
             rootView = null
@@ -114,7 +115,7 @@ object DanmakuOverlayWindow {
         if (rootView == null) return
         val dm = context.resources.displayMetrics
         if (dm.widthPixels == screenWidth && dm.heightPixels == screenHeight) return
-        runCatching { windowManager?.removeView(rootView) }
+        attachment.detach()
         rootView = null
         windowManager = null
         rootLayoutParams = null
@@ -126,9 +127,13 @@ object DanmakuOverlayWindow {
         val root = rootView ?: return
         val params = rootLayoutParams ?: return
         if (!root.isAttachedToWindow) return
+        attachment.detach()
         runCatching {
-            wm.removeView(root)
-            wm.addView(root, params)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                root,
+                params,
+            )
         }.onFailure { error ->
             Log.w(TAG, "bringToFront failed", error)
         }
@@ -174,13 +179,16 @@ object DanmakuOverlayWindow {
             clipChildren = false
             clipToPadding = false
         }
-        val attached = runCatching { wm.addView(root, params) }
-            .onFailure { error ->
-                attachFailedAt = System.currentTimeMillis()
-                Log.e(TAG, "addView failed", error)
-            }
-            .isSuccess
-        if (!attached) return false
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            root,
+            params,
+        )
+        if (!attached) {
+            attachFailedAt = System.currentTimeMillis()
+            Log.e(TAG, "attach failed")
+            return false
+        }
 
         overlayContext = hostContext
         windowManager = wm

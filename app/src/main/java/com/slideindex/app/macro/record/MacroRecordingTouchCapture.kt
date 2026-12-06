@@ -51,7 +51,9 @@ class MacroRecordingTouchCapture(
     private class Pane(
         val view: FrameLayout,
         val params: WindowManager.LayoutParams,
-    )
+    ) {
+        val attachment = com.slideindex.app.overlay.WindowAttachment("macro-capture-pane")
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
@@ -122,12 +124,18 @@ class MacroRecordingTouchCapture(
                 }
             }
             val params = buildParams(type, rect)
-            runCatching { manager.addView(view, params) }
-                .onSuccess {
-                    panes += Pane(view, params)
-                    added++
-                }
-                .onFailure { Log.w(TAG, "无法添加捕获窗 $rect", it) }
+            val pane = Pane(view, params)
+            if (pane.attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                    view,
+                    params,
+                )
+            ) {
+                panes += pane
+                added++
+            } else {
+                Log.w(TAG, "无法添加捕获窗 $rect")
+            }
         }
         if (added == 0) {
             Log.w(TAG, "无法添加录制捕获层")
@@ -174,7 +182,7 @@ class MacroRecordingTouchCapture(
         injectionFailures = 0
         val manager = windowManager
         if (attached) {
-            panes.forEach { pane -> runCatching { manager?.removeView(pane.view) } }
+            panes.forEach { pane -> pane.attachment.detach() }
         }
         panes.clear()
         attached = false
@@ -427,7 +435,7 @@ class MacroRecordingTouchCapture(
         if (!attached) return
         val manager = windowManager ?: return
         attached = false
-        panes.forEach { pane -> runCatching { manager.removeView(pane.view) } }
+        panes.forEach { pane -> pane.attachment.detach() }
         Log.i(TAG, "捕获层已摘除（准备注入）")
     }
 
@@ -439,11 +447,15 @@ class MacroRecordingTouchCapture(
         attached = true
         var failed = false
         panes.forEach { pane ->
-            runCatching { manager.addView(pane.view, pane.params) }
-                .onFailure {
-                    Log.w(TAG, "装回捕获窗失败", it)
-                    failed = true
-                }
+            if (!pane.attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(manager),
+                    pane.view,
+                    pane.params,
+                )
+            ) {
+                Log.w(TAG, "装回捕获窗失败")
+                failed = true
+            }
         }
         if (failed) attached = false
         Log.i(TAG, "捕获层已装回")
