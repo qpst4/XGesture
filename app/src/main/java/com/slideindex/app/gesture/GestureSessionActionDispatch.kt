@@ -18,15 +18,49 @@ internal fun GestureSession.dispatchMoveTimeGesture(
     rawX: Float,
     rawY: Float,
     localX: Float,
-    localY: Float
+    localY: Float,
+    /**
+     * 手指是否还按着。UP 兜底派发时为 false：此后不会再有 MOVE/UP 事件流，
+     * 不能再进入需要跟手的连续拾取。
+     */
+    fingerDown: Boolean = true,
 ) {
     val action = sessionSettings.actionFor(sessionSide, classification.trigger, sessionActiveHandleId)
 
     if (action == GestureAction.None || action is GestureAction.ClickPassthrough) return
 
-    sessionMoveTimeActionFired = true
     sessionCallbacks.cancelDelayed(sessionLongPressCheckRunnable)
     sessionPathRecognizer.disqualifyLongPress()
+
+    if (action is GestureAction.QuickWheel && !fingerDown) {
+        // 手指已经抬起（UP 兜底派发）：没有后续 MOVE/UP 事件流，只能按普通浮层呼出。
+        // 不能先置 sessionMoveTimeActionFired —— 通用 execute() 用它会切成
+        // externalTracking = true，窗口建好就立刻被 onGestureSessionEnd() 收掉，
+        // 表现就是“直接触发完全没反应”。
+        handleClassifiedGesture(
+            classification = classification,
+            rawX = rawX,
+            rawY = rawY,
+            localX = localX,
+            localY = localY,
+            gestureStartRawY = sessionPathRecognizer.gestureStartRawY()
+        )
+        return
+    }
+
+    sessionMoveTimeActionFired = true
+
+    if (action is GestureAction.QuickWheel &&
+        action.supportsContinuousTracking(classification.trigger)
+    ) {
+        // 快捷轮盘是「呼出后必须继续跟手」的浮层：直接触发若走通用 execute()，会以
+        // externalTracking = true 呼出，紧接着 endSession() 又被 onGestureSessionEnd()
+        // 收掉（同一帧加窗拆窗 = 用户看到“完全没反应”）。
+        // 按住期间改走连续拾取：阈值处呼出、MOVE 由 onTouchMove 的 quickWheel 分支转发、
+        // UP 时由 onTouchUp 的 quickWheel 分支确认。
+        trackContinuousGesture(classification, rawX, rawY, localX, localY)
+        return
+    }
 
     handleClassifiedGesture(
         classification = classification,

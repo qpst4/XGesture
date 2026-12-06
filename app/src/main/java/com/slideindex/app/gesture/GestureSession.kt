@@ -667,7 +667,15 @@ class GestureSession(
                 val mode = sessionSettings.resolvedTriggerMode(side, classification.trigger, sessionActiveHandleId)
                 if (mode == GestureTriggerMode.IMMEDIATE) {
                     if (!sessionMoveTimeActionFired) {
-                        dispatchMoveTimeGesture(classification, rawX, rawY, localX, localY)
+                        // 手指已经抬起：没有后续事件流，快捷轮盘按普通浮层呼出（见 dispatch 内注释）。
+                        dispatchMoveTimeGesture(
+                            classification,
+                            rawX,
+                            rawY,
+                            localX,
+                            localY,
+                            fingerDown = false,
+                        )
                     }
                     endSession()
                     return
