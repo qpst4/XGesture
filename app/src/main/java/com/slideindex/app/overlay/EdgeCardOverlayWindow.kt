@@ -319,9 +319,9 @@ object EdgeCardOverlayWindow {
             cancelAutoCollapse(entry)
             entry.spring?.cancel()
             entry.spring = null
-            entry.view?.let { view ->
-                runCatching { windowManager?.removeView(view) }
-                    .onFailure { Log.w(TAG, "removeView failed on lock", it) }
+            entry.view?.let { _ ->
+                entry.attachment.detach()
+                    .let { ok -> if (!ok) Log.w(TAG, "removeView failed on lock") }
             }
             entry.view = null
             entry.params = null
@@ -431,8 +431,9 @@ object EdgeCardOverlayWindow {
                 entry.view = null
                 entry.params = null
                 if (view != null) {
-                    runCatching { windowManager?.removeView(view) }
-                        .onFailure { Log.w(TAG, "removeView on host change failed key=${entry.key}", it) }
+                    if (!entry.attachment.detach()) {
+                        Log.w(TAG, "removeView on host change failed key=${entry.key}")
+                    }
                 }
             }
             Log.d(
@@ -753,10 +754,13 @@ object EdgeCardOverlayWindow {
             Log.d(TAG, "ensureWindow skipped: windowManager null key=${entry.key}")
             return false
         }
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed key=${entry.key}", it) }
-            .isSuccess
+        val added = entry.attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed key=${entry.key}")
             entry.view = null
             entry.params = null
             return false
@@ -842,8 +846,9 @@ object EdgeCardOverlayWindow {
         entry.dismissCallback = null
         entry.actionCallback = null
         if (view != null) {
-            runCatching { windowManager?.removeView(view) }
-                .onFailure { Log.w(TAG, "removeView failed", it) }
+            if (!entry.attachment.detach()) {
+                Log.w(TAG, "removeView failed")
+            }
         }
         if (notifyDismiss) callback?.invoke()
         relayout()
@@ -1082,6 +1087,8 @@ private class EdgeCardEntry(
     val key: String,
     val preview: Boolean = false,
 ) {
+    /** 每张卡片一个窗口，因此也各有一个挂载器。 */
+    val attachment = com.slideindex.app.overlay.WindowAttachment("edge-card-$key")
     var plan: MessageDisplayPlan = placeholderPlan()
     var state: EdgeCardUiState = EdgeCardUiState()
     var view: EdgeCardView? = null

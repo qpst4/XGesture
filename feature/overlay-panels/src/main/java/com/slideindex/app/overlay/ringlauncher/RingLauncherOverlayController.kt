@@ -22,6 +22,7 @@ class RingLauncherOverlayController(
     private val context: Context,
     private val mainHandler: Handler,
 ) {
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("ring-launcher")
     interface Listener {
         fun onLaunch(target: HoneycombRuntimeTarget, longPressArmed: Boolean)
         fun onClosed()
@@ -134,7 +135,14 @@ class RingLauncherOverlayController(
         next.alpha = 1.0f
 
         return try {
-            windowManager.addView(next, params)
+            if (!attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+                    next,
+                    params,
+                )
+            ) {
+                error("attach rejected")
+            }
             view = next
             layoutParams = params
             attached = true
@@ -251,8 +259,12 @@ class RingLauncherOverlayController(
         val wm = windowManager ?: return
         if (!attached || view !== current) return
         runCatching {
-            wm.removeViewImmediate(current)
-            wm.addView(current, params)
+            attachment.detach(immediate = true)
+            attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                current,
+                params,
+            )
             current.requestFocus()
         }
     }
@@ -306,7 +318,7 @@ class RingLauncherOverlayController(
         layoutParams = null
         windowTop = 0
         val removal: () -> Unit = {
-            runCatching { windowManager.removeViewImmediate(current) }
+            attachment.detach(immediate = true)
         }
         val owner = current.handler
         if (owner != null && owner.looper != Looper.myLooper()) {
