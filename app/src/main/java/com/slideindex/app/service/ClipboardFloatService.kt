@@ -78,6 +78,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private lateinit var windowManager: WindowManager
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("clipboard-float")
     private lateinit var params: WindowManager.LayoutParams
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
@@ -254,7 +255,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
             persistGeometryOnClose(blocking = false)
         }
         if (viewAdded) {
-            composeView?.let { runCatching { windowManager.removeView(it) } }
+            attachment.detach()
             viewAdded = false
         }
         OverlayCompose.teardownOverlayCompose(composeView, composeOwner)
@@ -544,28 +545,32 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
         }.also { it.attach() }
         composeView = contentView
         applyWindowGeometry(forceDefaultPosition = forceDefaultPositionForMode())
-        try {
-            windowManager.addView(composeView, params)
+        val attached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+            contentView,
+            params,
+        )
+        if (attached) {
             viewAdded = true
             lifecycleRegistry.currentState = Lifecycle.State.RESUMED
-        } catch (e: WindowManager.BadTokenException) {
-            if (params.type != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY &&
-                PermissionHelper.canDrawOverlays(this)
+        } else if (params.type != WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY &&
+            PermissionHelper.canDrawOverlays(this)
+        ) {
+            params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            val appWm = applicationContext.getSystemService(WINDOW_SERVICE) as WindowManager
+            windowManager = appWm
+            if (attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(appWm),
+                    contentView,
+                    params,
+                )
             ) {
-                params.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                try {
-                    val appWm = applicationContext.getSystemService(WINDOW_SERVICE) as WindowManager
-                    windowManager = appWm
-                    appWm.addView(composeView, params)
-                    viewAdded = true
-                    lifecycleRegistry.currentState = Lifecycle.State.RESUMED
-                } catch (t: Throwable) {
-                    stopSelf()
-                }
+                viewAdded = true
+                lifecycleRegistry.currentState = Lifecycle.State.RESUMED
             } else {
                 stopSelf()
             }
-        } catch (t: Throwable) {
+        } else {
             stopSelf()
         }
     }
@@ -814,7 +819,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
         clearSearchState()
         persistGeometryOnClose(blocking = false)
         if (viewAdded) {
-            composeView?.let { runCatching { windowManager.removeView(it) } }
+            attachment.detach()
             viewAdded = false
         }
         stopSelf()
@@ -825,7 +830,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
         val host = MessageOverlayHost.resolveHostContext(this) ?: return
         backHandler?.detach()
         backHandler = null
-        composeView?.let { runCatching { windowManager.removeView(it) } }
+        composeView?.let { runCatching { attachment.detach() } }
         OverlayCompose.teardownOverlayCompose(composeView, composeOwner)
         composeOwner = null
         composeView = null

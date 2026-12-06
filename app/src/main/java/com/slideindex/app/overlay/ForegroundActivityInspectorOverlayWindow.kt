@@ -64,6 +64,7 @@ object ForegroundActivityInspectorOverlayWindow {
         SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(timestamp)
 
     private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("foreground-inspector")
     private var rootView: FrameLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var appContext: Context? = null
@@ -146,9 +147,12 @@ object ForegroundActivityInspectorOverlayWindow {
         // 绑定平滑拖拽
         setupDraggable(root, wm, params)
 
-        try {
-            wm.addView(root, params)
-        } catch (e: Exception) {
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                root,
+                params,
+            )
+        ) {
             rootView = null
             return
         }
@@ -745,7 +749,7 @@ object ForegroundActivityInspectorOverlayWindow {
         scope?.cancel()
         scope = null
         rootView?.let { root ->
-            runCatching { windowManager?.removeView(root) }
+            attachment.detach()
             rootView = null
         }
         appIconView = null

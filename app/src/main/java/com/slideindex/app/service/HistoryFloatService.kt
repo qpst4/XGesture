@@ -69,6 +69,7 @@ class HistoryFloatService : Service() {
     @Inject lateinit var deps: AppDependencies
 
     private lateinit var windowManager: WindowManager
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("history-float")
     private lateinit var mainParams: LayoutParams
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
@@ -284,7 +285,7 @@ class HistoryFloatService : Service() {
         glowWindow?.destroy()
         glowWindow = null
         if (viewAdded) {
-            composeView?.let { runCatching { windowManager.removeView(it) } }
+            attachment.detach()
             viewAdded = false
         }
         OverlayCompose.teardownOverlayCompose(composeView, composeOwner)
@@ -318,7 +319,14 @@ class HistoryFloatService : Service() {
         applyHandleGravity()
         OverlayWindowTypes.ensureNoBrightnessOverride(mainParams)
         applyHandlePosition()
-        windowManager.addView(view, mainParams)
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
+                view,
+                mainParams,
+            )
+        ) {
+            return
+        }
         viewAdded = true
         // 把手落在贴边那一侧的系统返回手势区里，必须为**自己这块足迹**申请排除区，
         // 否则用户想从把手位置返回时会滑不动（其上下方的返回手势照常可用）。
