@@ -34,8 +34,8 @@ object PseudoScreenOffOverlayWindow {
     private const val TAG = "PseudoScreenOffOverlay"
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var windowManager: WindowManager? = null
     private var overlayView: PseudoScreenOffView? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("pseudo-screen-off")
     private var screenOffReceiver: BroadcastReceiver? = null
     private var appContext: Context? = null
 
@@ -61,7 +61,6 @@ object PseudoScreenOffOverlayWindow {
         val applicationContext = context.applicationContext
         appContext = applicationContext
         val wm = applicationContext.getSystemService(WindowManager::class.java) ?: return false
-        windowManager = wm
 
         val view = PseudoScreenOffView(applicationContext) {
             dismiss()
@@ -96,10 +95,18 @@ object PseudoScreenOffOverlayWindow {
         }
 
         return try {
-            wm.addView(view, params)
-            overlayView = view
-            registerScreenOffReceiver(applicationContext)
-            true
+            if (!attachment.attach(
+                    com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                    view,
+                    params,
+                )
+            ) {
+                false
+            } else {
+                overlayView = view
+                registerScreenOffReceiver(applicationContext)
+                true
+            }
         } catch (e: Exception) {
             overlayView = null
             false
@@ -112,19 +119,10 @@ object PseudoScreenOffOverlayWindow {
             return
         }
 
-        val view = overlayView ?: return
-        val wm = windowManager
         overlayView = null
-
         unregisterScreenOffReceiver()
-
-        try {
-            wm?.removeViewImmediate(view)
-        } catch (_: Exception) {
-            try {
-                wm?.removeView(view)
-            } catch (_: Exception) {}
-        }
+        // 锁屏遮罩必须立即摘除，否则会有一帧可见的残留。
+        attachment.detach(immediate = true)
     }
 
     private fun registerScreenOffReceiver(context: Context) {

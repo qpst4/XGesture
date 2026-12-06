@@ -45,7 +45,7 @@ object FloatingPointerAreaPreviewOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val overlayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("floating-pointer-area-preview")
     private var displayView: ComposeView? = null
     private var displayOwner: OverlayComposeOwner? = null
     private var settingsState: androidx.compose.runtime.MutableState<AppSettings>? = null
@@ -112,14 +112,17 @@ object FloatingPointerAreaPreviewOverlay {
 
         val displayParams = buildDisplayParams(hostContext)
 
-        val displayAdded = runCatching { wm.addView(composeView, displayParams) }.isSuccess
+        val displayAdded = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            composeView,
+            displayParams,
+        )
         if (!displayAdded || token != showToken) {
-            runCatching { wm.removeView(composeView) }
+            attachment.detach()
             OverlayCompose.teardownOverlayCompose(composeView, owner)
             return
         }
 
-        windowManager = wm
         displayView = composeView
         displayOwner = owner
         settingsState = settingsHolder
@@ -142,16 +145,14 @@ object FloatingPointerAreaPreviewOverlay {
         showToken++
         settingsCollectJob?.cancel()
         settingsCollectJob = null
-        val wm = windowManager
         val view = displayView
         val owner = displayOwner
         displayView = null
         displayOwner = null
-        windowManager = null
         settingsState = null
         triggerPositionState = null
         sensitivityPreviewState = null
-        view?.let { runCatching { wm?.removeView(it) } }
+        attachment.detach()
         OverlayCompose.teardownOverlayCompose(view, owner)
     }
 

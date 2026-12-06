@@ -54,7 +54,7 @@ import com.slideindex.app.util.SystemGestureActions
 object OhoQuickToolsOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var windowManager: WindowManager? = null
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("oho-quick-tools")
     private var composeView: ComposeView? = null
     private var owner: OverlayComposeOwner? = null
     private var panelState: OhoQuickToolsPanelState? = null
@@ -129,15 +129,17 @@ object OhoQuickToolsOverlayWindow {
         }
 
         val params = buildLayoutParams(hostContext)
-        val added = runCatching { wm.addView(view, params) }
-            .onFailure { Log.e(TAG, "addView failed", it) }
-            .isSuccess
+        val added = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
         if (!added) {
+            Log.e(TAG, "attach failed")
             dialogOwner.destroy()
             return false
         }
 
-        windowManager = wm
         composeView = view
         owner = dialogOwner
         panelState = state
@@ -228,17 +230,14 @@ object OhoQuickToolsOverlayWindow {
 
     private fun cleanup() {
         val view = composeView
-        val wm = windowManager
-        if (view != null && wm != null) {
-            runCatching { wm.removeView(view) }
-        }
+        // 挂载器负责 removeView 与存活计数；拆卸失败会保留计数供诊断。
+        attachment.detach()
         screenOffDismissReceiver.unregister()
         panelState?.stopLiveSync()
         val dialogOwner = owner
         owner = null
         composeView = null
         OverlayCompose.teardownOverlayCompose(view, dialogOwner)
-        windowManager = null
         panelState = null
         visibleState = null
         blockingTouchesState = null

@@ -28,6 +28,11 @@ class WindowAttachment(val windowTitle: String) {
         fun remove(view: View)
     }
 
+    /** 支持"立即摘除"的 sink（锁屏遮罩这类不能等下一帧的窗口用）。 */
+    interface ImmediateWindowSink : WindowSink {
+        fun removeImmediate(view: View)
+    }
+
     private var sink: WindowSink? = null
     private var view: View? = null
 
@@ -63,14 +68,21 @@ class WindowAttachment(val windowTitle: String) {
     /**
      * 拆卸窗口；幂等。
      *
+     * @param immediate 走 `removeViewImmediate`（sink 支持时）；锁屏遮罩这类窗口必须用，
+     *   否则会有一帧可见的残留。
      * @return true = 这次真的摘了一个窗口
      */
-    fun detach(): Boolean {
+    fun detach(immediate: Boolean = false): Boolean {
         val currentView = view ?: return false
         val currentSink = sink
         view = null
         sink = null
-        val removed = runCatching { currentSink?.remove(currentView) }.isSuccess
+        val removed = runCatching {
+            when {
+                immediate && currentSink is ImmediateWindowSink -> currentSink.removeImmediate(currentView)
+                else -> currentSink?.remove(currentView)
+            }
+        }.isSuccess
         if (removed) {
             live.merge(windowTitle, -1, Int::plus)
         } else {
@@ -104,14 +116,18 @@ class WindowAttachment(val windowTitle: String) {
             detachFailures = AtomicInteger(0)
         }
 
-        /** 生产用：把 `WindowManager` 包成 sink。 */
-        fun fromWindowManager(manager: WindowManager): WindowSink = object : WindowSink {
+        /** 生产用：把 `WindowManager` 包成 sink（支持立即摘除）。 */
+        fun fromWindowManager(manager: WindowManager): WindowSink = object : ImmediateWindowSink {
             override fun add(view: View, params: WindowManager.LayoutParams) {
                 manager.addView(view, params)
             }
 
             override fun remove(view: View) {
                 manager.removeView(view)
+            }
+
+            override fun removeImmediate(view: View) {
+                manager.removeViewImmediate(view)
             }
         }
     }

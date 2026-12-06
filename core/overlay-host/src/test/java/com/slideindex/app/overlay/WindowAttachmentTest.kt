@@ -39,6 +39,50 @@ class WindowAttachmentTest {
         }
     }
 
+    private class FakeImmediateSink : WindowAttachment.ImmediateWindowSink {
+        val added = mutableListOf<View>()
+        val removed = mutableListOf<View>()
+        val immediateRemoved = mutableListOf<View>()
+        override fun add(view: View, params: WindowManager.LayoutParams) {
+            added += view
+        }
+
+        override fun remove(view: View) {
+            removed += view
+        }
+
+        override fun removeImmediate(view: View) {
+            immediateRemoved += view
+        }
+    }
+
+    @Test
+    fun immediateDetachUsesRemoveImmediateWhenSupported() {
+        val attachment = WindowAttachment("immediate-window")
+        val view = View(context)
+        val sink = FakeImmediateSink()
+
+        assertTrue(attachment.attach(sink, view, params()))
+        assertTrue(attachment.detach(immediate = true))
+
+        assertEquals(listOf(view), sink.immediateRemoved)
+        assertTrue("支持立即摘除时不应走普通 remove", sink.removed.isEmpty())
+        assertEquals(0, WindowAttachment.liveCount("immediate-window"))
+    }
+
+    @Test
+    fun immediateDetachFallsBackToNormalRemove() {
+        val attachment = WindowAttachment("fallback-window")
+        val view = View(context)
+        val sink = FakeSink()
+
+        assertTrue(attachment.attach(sink, view, params()))
+        assertTrue(attachment.detach(immediate = true))
+
+        assertEquals(listOf(view), sink.removed)
+        assertEquals(0, WindowAttachment.liveCount("fallback-window"))
+    }
+
     private val context get() = RuntimeEnvironment.getApplication()
 
     private fun params() = WindowManager.LayoutParams(0, 0)
