@@ -517,7 +517,15 @@ class CornerGestureOverlayView(
             .map { it.app.packageName }
             .filter { it in cached }
             .forEach { result.add(it) }
-        return result.toList()
+        // 黑名单 / 隐藏应用 / 自身：只在「候选」这一层排除，显式绑定到槽位的不受影响。
+        return result.filterNot { pkg ->
+            com.slideindex.app.overlay.panels.isAutoFillExcluded(
+                packageName = pkg,
+                selfPackageName = context.packageName,
+                excludedPackages = settings.autoFillExcludedPackages,
+                hiddenPackages = settings.hiddenAppPackages,
+            )
+        }
     }
 
     private fun clearOverride() {

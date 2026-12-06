@@ -17,6 +17,10 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object HomeHiddenApps : AppNavKey
     @Serializable data object HomePreviousAppBlacklist : AppNavKey
     @Serializable data object HomePreviousAppBlacklistPick : AppNavKey
+
+    /** 启动器空槽自动填充黑名单（角轮/圆环共用）。 */
+    @Serializable data object LauncherAutoFillBlacklist : AppNavKey
+    @Serializable data object LauncherAutoFillBlacklistPick : AppNavKey
     @Serializable data object HomeExcludedApps : AppNavKey
     @Serializable data object HomeExcludedAppsPick : AppNavKey
     @Serializable data object HomeFreeWindow : AppNavKey

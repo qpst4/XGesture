@@ -349,6 +349,8 @@ internal object SettingsSnapshotReader {
             expandPanelSlotActions = readExpandPanelSlotActions(prefs),
             previousAppExcludedPackages =
                 prefs[SettingsPreferenceKeys.PREVIOUS_APP_EXCLUDED_PACKAGES] ?: emptySet(),
+            autoFillExcludedPackages =
+                prefs[SettingsPreferenceKeys.AUTO_FILL_EXCLUDED_PACKAGES] ?: emptySet(),
             excludedAppScopes = readExcludedAppScopes(prefs),
             excludedAppDefaultScopes = readExcludedAppDefaultScopes(prefs),
             gestureRules = readGestureRules(prefs),

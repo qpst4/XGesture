@@ -23,6 +23,8 @@ data class HomeMainSettings(
     val gestureHintStyleId: Int = GestureHintStyle.BUBBLE.id,
     val excludedAppScopes: Map<String, ExcludedAppScopes> = emptyMap(),
     val previousAppExcludedPackages: Set<String> = emptySet(),
+    /** 启动器空槽自动填充的排除名单（角轮/圆环共用）。 */
+    val autoFillExcludedPackages: Set<String> = emptySet(),
     val hideTriggerInLandscape: Boolean = false,
     val hideTriggerOnLockScreen: Boolean = false,
     val hideTriggerOnLauncher: Boolean = false,
@@ -100,6 +102,7 @@ data class HomeMainSettings(
             gestureHintStyleId = settings.gestureHintStyleId,
             excludedAppScopes = settings.excludedAppScopes,
             previousAppExcludedPackages = settings.previousAppExcludedPackages,
+            autoFillExcludedPackages = settings.autoFillExcludedPackages,
             hideTriggerInLandscape = settings.hideTriggerInLandscape,
             hideTriggerOnLockScreen = settings.hideTriggerOnLockScreen,
             hideTriggerOnLauncher = settings.hideTriggerOnLauncher,

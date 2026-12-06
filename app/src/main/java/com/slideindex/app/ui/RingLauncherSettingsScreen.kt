@@ -35,6 +35,7 @@ import com.slideindex.app.settings.fvRingLauncherFor
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingLinkRow
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -57,6 +58,7 @@ fun RingLauncherSettingsScreen(
     onSettingsChange: (FvRingLauncherAxis, FvRingLauncherSettings) -> Unit,
     onLinkAppearanceAxesChange: (Boolean, FvRingLauncherAxis, FvRingLauncherAxisMergeDirection?) -> Unit,
     onLinkSlotAxesChange: (Boolean, FvRingLauncherAxis, FvRingLauncherAxisMergeDirection?) -> Unit,
+    onOpenAutoFillBlacklist: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var selectedAxis by remember { mutableStateOf(FvRingLauncherAxis.HORIZONTAL) }
@@ -74,6 +76,7 @@ fun RingLauncherSettingsScreen(
     val launchSectionTitle = stringResource(R.string.fv_ring_launcher_open_overlay)
     val syncSectionTitle = stringResource(R.string.fv_ring_launcher_link_merge_title)
     val appearanceSectionTitle = stringResource(R.string.fv_ring_launcher_appearance_title)
+    val autoFillSectionTitle = stringResource(R.string.auto_fill_blacklist_entry_title)
 
     SettingsScreenScaffold(
         title = stringResource(R.string.fv_ring_launcher_entry_title),
@@ -141,6 +144,27 @@ fun RingLauncherSettingsScreen(
                                     )
                                 }
                             },
+                        )
+                    },
+                )
+            },
+        )
+
+        // 空槽自动填充：未配置的槽位会用最近应用补齐，这里排除不想看到的应用。
+        settingsLazySmallTitle(
+            key = "section-auto-fill",
+            title = autoFillSectionTitle,
+        )
+        groupedCardItems(
+            keyPrefix = "app-switcher-auto-fill",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("auto-fill-blacklist") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Block", contentDescription = label) },
+                            title = stringResource(R.string.auto_fill_blacklist_entry_title),
+                            subtitle = stringResource(R.string.auto_fill_blacklist_entry_desc),
+                            onClick = onOpenAutoFillBlacklist,
                         )
                     },
                 )

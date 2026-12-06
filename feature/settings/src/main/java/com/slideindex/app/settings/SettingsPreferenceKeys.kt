@@ -170,6 +170,8 @@ internal object SettingsPreferenceKeys {
     val EXCLUDED_APP_DEFAULT_SCOPES = stringPreferencesKey("excluded_app_default_scopes")
     /** “切换上一应用”动作需要忽略的包名（输入法之外的用户自定义黑名单）。 */
     val PREVIOUS_APP_EXCLUDED_PACKAGES = stringSetPreferencesKey("previous_app_excluded_packages")
+    /** 启动器空槽自动填充的排除名单（角轮/圆环共用）。 */
+    val AUTO_FILL_EXCLUDED_PACKAGES = stringSetPreferencesKey("auto_fill_excluded_packages")
     val GESTURE_RULES = stringSetPreferencesKey("gesture_rules")
     val QUICK_LAUNCHER = stringSetPreferencesKey("quick_launcher")
     val QUICK_LAUNCHER_PANELS = stringSetPreferencesKey("quick_launcher_panels")

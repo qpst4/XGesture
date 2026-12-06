@@ -65,3 +65,39 @@ fun AppPickerTabRow(
         cornerRadius = cornerRadius,
     )
 }
+
+/**
+ * **页面级**选择器 tab 行：与小组件添加页一致的「可滚胶囊」。
+ *
+ * 为什么单独收一个预设：页面级选择器（选择操作类型、蜂窝/圆环/快速启动器/文件夹添加、小组件）
+ * 原本各写一遍 [AppPickerTabRow]，只有小组件页传了可滚参数，于是出现「这页能滚、那页截断」。
+ * 这里把 40dp 行高 / 15dp 半径 / 溢出可滚固定成一处，后续新增页面直接用它，不会再漏。
+ *
+ * **浮层内**的添加页（`QuickLauncherAddOverlaySheet`）继续用紧凑的 [AppPickerTabRow]：
+ * 浮层高度有限，40dp 的页面胶囊会显得过大。
+ */
+@Composable
+fun AppPickerPageTabRow(
+    tabs: List<String>,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState? = null,
+    contentHorizontalPadding: Dp = 0.dp,
+    contourHost: MiuixTabRowContourHost = MiuixTabRowContourHost.AppScaffold,
+) {
+    AppPickerTabRow(
+        tabs = tabs,
+        selectedTabIndex = selectedTabIndex,
+        onTabSelected = onTabSelected,
+        modifier = modifier,
+        listState = listState,
+        contentHorizontalPadding = contentHorizontalPadding,
+        contourHost = contourHost,
+        // 胶囊：40dp 行高、上下各 5dp 内边距 → 内块 30dp，半径 15 = 30/2；
+        // 外层轨道 15 + 5 = 20 = 40/2。与 WidgetPickerScreen 的既有参数一致。
+        scrollable = true,
+        height = 40.dp,
+        cornerRadius = 15.dp,
+    )
+}

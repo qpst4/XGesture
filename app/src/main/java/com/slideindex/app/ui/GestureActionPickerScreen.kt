@@ -95,7 +95,7 @@ import com.slideindex.app.ui.gesturepicker.ShakeMenuPickDialog
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredActions
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredApps
 import com.slideindex.app.ui.picker.GestureActionCatalog
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
@@ -438,7 +438,7 @@ fun GestureActionPickerScreen(
                     hintResId = searchHintResId,
                     tabContent = {
                         Column {
-                            AppPickerTabRow(
+                            AppPickerPageTabRow(
                                 tabs = listOf(
                                     stringResource(R.string.action_picker_tab_actions),
                                     stringResource(R.string.action_picker_tab_apps),

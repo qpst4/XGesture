@@ -37,6 +37,7 @@ fun CornerGestureSlotsSettingsScreen(
     onOpenLeftSlotActionPick: (Int) -> Unit,
     onOpenRightSlotActionPick: (Int) -> Unit,
     onEmptySlotBehaviorChange: (com.slideindex.app.settings.CornerEmptySlotBehavior) -> Unit = {},
+    onOpenAutoFillBlacklist: () -> Unit = {},
 ) {
     val corner = settings.cornerGestureSettings
     val slotsEnabled = serviceEnabled && corner.enabled
@@ -130,6 +131,17 @@ fun CornerGestureSlotsSettingsScreen(
                             onSelectedIndexChange = { index ->
                                 onEmptySlotBehaviorChange(behaviors[index])
                             },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("auto-fill-blacklist") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Block", contentDescription = label) },
+                            title = stringResource(R.string.auto_fill_blacklist_entry_title),
+                            subtitle = stringResource(R.string.auto_fill_blacklist_entry_desc),
+                            enabled = serviceEnabled && corner.enabled,
+                            onClick = onOpenAutoFillBlacklist,
                         )
                     },
                 )

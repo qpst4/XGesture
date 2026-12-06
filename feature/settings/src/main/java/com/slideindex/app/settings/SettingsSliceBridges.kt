@@ -80,6 +80,7 @@ fun GestureSettings.toMinimalAppSettings(): AppSettings = AppSettings(
     launcher = LauncherSettings(
         hiddenAppPackages = hiddenAppPackages,
         previousAppExcludedPackages = previousAppExcludedPackages,
+        autoFillExcludedPackages = autoFillExcludedPackages,
         excludedAppScopes = excludedAppScopes,
         excludedAppDefaultScopes = excludedAppDefaultScopes,
         gestureRules = gestureRules,

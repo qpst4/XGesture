@@ -74,6 +74,7 @@ _FLOW_PAGES = (
     "HomeCornerGestureInnerZonePresetShortcuts",
     "HomeExcludedAppsPick",
     "HomePreviousAppBlacklistPick",
+    "LauncherAutoFillBlacklistPick",
     "HoneycombLauncherAdd",
     "HoneycombLauncherMyShortcuts",
     "HoneycombLauncherPickApp",

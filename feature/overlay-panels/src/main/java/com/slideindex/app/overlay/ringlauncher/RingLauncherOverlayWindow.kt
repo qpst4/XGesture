@@ -811,9 +811,22 @@ object RingLauncherOverlayWindow {
             usedPackages.add(app.packageName)
         }
 
+        // 黑名单 / 隐藏应用 / 自身：四段候选统一在这里过滤，显式绑定槽位不受影响。
+        val autoFillCandidates = ArrayDeque(
+            autoFillQueue.filterNot { app ->
+                com.slideindex.app.overlay.panels.isAutoFillExcluded(
+                    packageName = app.packageName,
+                    selfPackageName = context.packageName,
+                    excludedPackages = settings.autoFillExcludedPackages,
+                    hiddenPackages = settings.hiddenAppPackages,
+                )
+            },
+        )
+
         return List(slotCount) { index ->
             selectRingLauncherSlot(fvSettings, index, explicitSlots[index], autoFill) {
-                val autoApp = autoFillQueue.removeFirstOrNull() ?: return@selectRingLauncherSlot null
+                val autoApp = autoFillCandidates.removeFirstOrNull()
+                    ?: return@selectRingLauncherSlot null
                 val item = QuickLauncherItem(
                     type = QuickLauncherItemType.APP,
                     payload = autoApp.packageName,

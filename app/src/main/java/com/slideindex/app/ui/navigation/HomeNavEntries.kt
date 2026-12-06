@@ -609,6 +609,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                 ctx.navigate(AppNavKey.HomeCornerGestureSlotEditor("right", slotIndex))
             },
             onEmptySlotBehaviorChange = viewModel::setCornerGestureEmptySlotBehavior,
+            onOpenAutoFillBlacklist = { ctx.navigate(AppNavKey.LauncherAutoFillBlacklist) },
         )
     }
 
@@ -1814,6 +1815,44 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             removeActionDescriptionRes = R.string.previous_app_blacklist_remove,
             addSectionTitleRes = R.string.previous_app_blacklist_section_add,
             addSectionSubtitleRes = R.string.previous_app_blacklist_section_add_desc,
+        )
+    }
+
+    hiltEntry<AppNavKey.LauncherAutoFillBlacklist> {
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
+        val settings = gestureSettings.toMinimalAppSettings()
+        ShakeGestureBlacklistScreen(
+            blacklistedPackages = settings.autoFillExcludedPackages,
+            onBack = { ctx.navigateBack() },
+            onOpenAddApp = { ctx.navigate(AppNavKey.LauncherAutoFillBlacklistPick) },
+            onRemoveBlacklistedApp = { packageName ->
+                viewModel.removeAutoFillExcludedApp(packageName)
+            },
+            titleRes = R.string.auto_fill_blacklist_title,
+            descriptionRes = R.string.auto_fill_blacklist_desc,
+            blockedSectionTitleRes = R.string.auto_fill_blacklist_section_blocked,
+            emptyRes = R.string.auto_fill_blacklist_empty,
+            removeActionDescriptionRes = R.string.auto_fill_blacklist_remove,
+            addSectionTitleRes = R.string.auto_fill_blacklist_section_add,
+            addSectionSubtitleRes = R.string.auto_fill_blacklist_section_add_desc,
+        )
+    }
+
+    hiltEntry<AppNavKey.LauncherAutoFillBlacklistPick> {
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
+        val settings = gestureSettings.toMinimalAppSettings()
+        ActivityShortcutPickAppScreen(
+            titleResId = R.string.auto_fill_blacklist_section_add,
+            excludePackageNames = settings.autoFillExcludedPackages,
+            // 自动填充按包名匹配，无法区分分身：显示但不可选。
+            cloneMode = com.slideindex.app.ui.picker.AppClonePickMode.DISABLED,
+            onBack = { ctx.navigateBackTo(AppNavKey.LauncherAutoFillBlacklist) },
+            onSelectApp = { app ->
+                viewModel.addAutoFillExcludedApp(app.packageName)
+                ctx.navigateBackTo(AppNavKey.LauncherAutoFillBlacklist)
+            },
         )
     }
 

@@ -28,7 +28,7 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.compose.collectLaunchableAppsWithClonesAsState
 import com.slideindex.app.ui.compose.rememberAppRepository
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
@@ -149,6 +149,7 @@ fun HoneycombLauncherAddPickerScreen(
 
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.honeycomb_launcher_add),
+        subtitle = stringResource(R.string.honeycomb_launcher_editor_title),
         onBack = addPickerBack,
         modifier = Modifier.fillMaxSize(),
         actions = {
@@ -166,7 +167,7 @@ fun HoneycombLauncherAddPickerScreen(
                 onSearchQueryChange = { searchQuery = it },
                 focusRequester = searchFocusRequester,
                 tabContent = {
-                    AppPickerTabRow(
+                    AppPickerPageTabRow(
                         tabs = HoneycombAddPickerTabs.map { tab ->
                             stringResource(
                                 when (tab) {

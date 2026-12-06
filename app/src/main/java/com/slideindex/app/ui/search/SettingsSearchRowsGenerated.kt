@@ -275,6 +275,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.HomeCornerGestureSlots to listOf(
         R.string.corner_gesture_unified_slots,
         R.string.corner_gesture_empty_slot_behavior,
+        R.string.auto_fill_blacklist_entry_title,
         R.string.corner_gesture_layer_count,
         R.string.corner_gesture_inner_zone_action,
     ),
@@ -746,6 +747,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.RingLauncherSettings to listOf(
         R.string.fv_ring_launcher_open_overlay,
+        R.string.auto_fill_blacklist_entry_title,
         R.string.fv_ring_launcher_link_appearance_axes_title,
         R.string.fv_ring_launcher_link_slot_axes_title,
         R.string.fv_ring_launcher_icon_shape_title,

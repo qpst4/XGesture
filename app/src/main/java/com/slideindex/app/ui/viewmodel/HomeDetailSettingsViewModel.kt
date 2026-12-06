@@ -192,6 +192,14 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.removePreviousAppExcludedPackage(packageName)
     }
 
+    fun addAutoFillExcludedApp(packageName: String) = launchSettingsWrite {
+        settingsRepository.addAutoFillExcludedPackage(packageName)
+    }
+
+    fun removeAutoFillExcludedApp(packageName: String) = launchSettingsWrite {
+        settingsRepository.removeAutoFillExcludedPackage(packageName)
+    }
+
     fun addExcludedTriggerApp(packageName: String) = launchSettingsWrite {
         settingsRepository.addExcludedTriggerApp(packageName)
     }

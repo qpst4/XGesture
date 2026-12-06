@@ -349,6 +349,10 @@ class SettingsRepository @Inject constructor(
         edge.addPreviousAppExcludedPackage(packageName)
     suspend fun removePreviousAppExcludedPackage(packageName: String) =
         edge.removePreviousAppExcludedPackage(packageName)
+    suspend fun addAutoFillExcludedPackage(packageName: String) =
+        edge.addAutoFillExcludedPackage(packageName)
+    suspend fun removeAutoFillExcludedPackage(packageName: String) =
+        edge.removeAutoFillExcludedPackage(packageName)
     suspend fun addExcludedTriggerApp(packageName: String) = edge.addExcludedTriggerApp(packageName)
     suspend fun removeExcludedTriggerApp(packageName: String) = edge.removeExcludedTriggerApp(packageName)
     suspend fun setExcludedAppSuppressTriggers(enabled: Boolean) = edge.setExcludedAppDefaultSuppressTriggers(enabled)

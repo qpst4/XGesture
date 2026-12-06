@@ -54,7 +54,7 @@ import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.picker.GestureActionCatalog
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
 import com.slideindex.app.ui.picker.PresetShortcutsFolderScreen
@@ -261,13 +261,14 @@ fun RingSlotPickScreen(
         QuickLauncherEditorAddTab.ACTIONS -> R.string.search_actions_hint
         else -> R.string.search_hint
     }
-    val slotTitle = stringResource(R.string.ring_launcher_slot_title, slotIndex + 1)
+    val slotTitle = stringResource(R.string.ring_slot_add_title)
     val boundLabel = currentItem?.label?.ifBlank { currentItem.payload }.orEmpty()
-    val subtitle = when (currentItem.ringSlotNoneMode()) {
+    val slotState = when (currentItem.ringSlotNoneMode()) {
         RingSlotNoneMode.TRANSPARENT -> stringResource(R.string.ring_slot_none_transparent)
         RingSlotNoneMode.AUTO_FILL -> stringResource(R.string.ring_slot_none_auto_fill)
         null -> stringResource(R.string.ring_launcher_slot_bound, boundLabel)
     }
+    val subtitle = stringResource(R.string.ring_slot_add_subtitle, slotIndex + 1, slotState)
 
     val currentPage = page
     when (currentPage) {
@@ -296,7 +297,7 @@ fun RingSlotPickScreen(
                         focusRequester = searchFocusRequester,
                         hintResId = searchHintResId,
                         tabContent = {
-                            AppPickerTabRow(
+                            AppPickerPageTabRow(
                                 tabs = tabs.map { tab ->
                                     stringResource(
                                         when (tab) {

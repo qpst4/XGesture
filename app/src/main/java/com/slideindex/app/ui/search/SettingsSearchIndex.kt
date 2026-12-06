@@ -86,6 +86,7 @@ internal object SettingsSearchIndex {
         page(R.string.overlay_advanced_shimmer_title, MainBottomNavDestination.Home, AppNavKey.HomeOverlayAdvancedShimmer, parent = AppNavKey.HomeOverlayMaterial)
         page(R.string.overlay_material_settings_title, MainBottomNavDestination.Home, AppNavKey.HomeOverlayMaterial, parent = AppNavKey.HomeInteractionAppearance)
         page(R.string.previous_app_blacklist_title, MainBottomNavDestination.Home, AppNavKey.HomePreviousAppBlacklist)
+        page(R.string.auto_fill_blacklist_title, MainBottomNavDestination.Home, AppNavKey.LauncherAutoFillBlacklist)
         page(R.string.system_back_gesture_width_title, MainBottomNavDestination.Home, AppNavKey.HomeSystemBackGestureWidth)
         page(R.string.trigger_collection_title, MainBottomNavDestination.Home, AppNavKey.HomeTriggerCollection)
         page(R.string.trigger_collection_title, MainBottomNavDestination.Home, AppNavKey.HomeTriggerCollectionLandscape)

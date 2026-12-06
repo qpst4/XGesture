@@ -108,6 +108,8 @@ data class LauncherSettings(
     val expandPanelSlotActions: List<com.slideindex.app.gesture.GestureAction?> = List(8) { null },
     /** “切换上一应用”动作忽略的包名黑名单。 */
     val previousAppExcludedPackages: Set<String> = emptySet(),
+    /** 启动器空槽自动填充「最近应用」时排除的包名（角轮/圆环共用）。 */
+    val autoFillExcludedPackages: Set<String> = emptySet(),
     val excludedAppScopes: Map<String, ExcludedAppScopes> = emptyMap(),
     val excludedAppDefaultScopes: ExcludedAppScopes = ExcludedAppScopes.ALL,
     val gestureRules: List<GestureRule> = SideGestureDefaults.defaultRules(),

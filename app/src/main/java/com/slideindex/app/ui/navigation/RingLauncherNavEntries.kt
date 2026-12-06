@@ -23,6 +23,7 @@ fun NavEntryBuilder.ringLauncherNavEntries(ctx: MainNavContext) {
             onLinkSlotAxesChange = { enabled, axis, mergeDirection ->
                 viewModel.setFvRingLauncherLinkSlotAxes(enabled, axis, mergeDirection)
             },
+            onOpenAutoFillBlacklist = { ctx.navigate(AppNavKey.LauncherAutoFillBlacklist) },
         )
     }
 }

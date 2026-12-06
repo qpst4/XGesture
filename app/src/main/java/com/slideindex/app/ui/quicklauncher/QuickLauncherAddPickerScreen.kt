@@ -50,7 +50,7 @@ import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
-import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
 import com.slideindex.app.ui.rememberSystemRingerMode
@@ -226,7 +226,7 @@ fun QuickLauncherAddPickerScreen(
                 hintResId = searchHintResId,
                 tabContent = {
                     Column {
-                        AppPickerTabRow(
+                        AppPickerPageTabRow(
                             tabs = tabs.map { tab ->
                                 stringResource(
                                     when (tab) {
@@ -489,7 +489,7 @@ fun QuickLauncherCreateFolderScreen(
                 hintResId = searchHintResId,
                 tabContent = {
                     Column {
-                        AppPickerTabRow(
+                        AppPickerPageTabRow(
                             tabs = tabs.map { tab ->
                                 stringResource(
                                     when (tab) {

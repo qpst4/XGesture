@@ -692,6 +692,18 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.PREVIOUS_APP_EXCLUDED_PACKAGES] = current
     }
 
+    suspend fun addAutoFillExcludedPackage(packageName: String) = editor.edit {
+        val current = it[SettingsPreferenceKeys.AUTO_FILL_EXCLUDED_PACKAGES]?.toMutableSet() ?: mutableSetOf()
+        current.add(packageName)
+        it[SettingsPreferenceKeys.AUTO_FILL_EXCLUDED_PACKAGES] = current
+    }
+
+    suspend fun removeAutoFillExcludedPackage(packageName: String) = editor.edit {
+        val current = it[SettingsPreferenceKeys.AUTO_FILL_EXCLUDED_PACKAGES]?.toMutableSet() ?: return@edit
+        current.remove(packageName)
+        it[SettingsPreferenceKeys.AUTO_FILL_EXCLUDED_PACKAGES] = current
+    }
+
     suspend fun addExcludedTriggerApp(packageName: String) = editor.edit { prefs ->
         val defaults = readExcludedAppDefaultScopes(prefs)
         val current = ExcludedAppScopesCodec.decode(prefs[SettingsPreferenceKeys.EXCLUDED_APP_SCOPES]).toMutableMap()

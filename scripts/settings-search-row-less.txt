@@ -27,6 +27,7 @@ HolographicLauncherApps         # 全息球应用列表
 HomeFreeWindowMode              # 启动模式单选页
 HomeHiddenApps                  # 隐藏应用列表
 HomePreviousAppBlacklist        # 上一应用黑名单列表
+LauncherAutoFillBlacklist       # 自动填充黑名单列表
 IconThemeSettings               # 图标包列表
 LinkDispatchHistory             # 跳转记录流水
 LinkExtractionRules             # 提取规则卡片列表
