@@ -20,8 +20,8 @@ import android.widget.TextView
 object MultiTouchGestureFeedback {
     private val handler = Handler(Looper.getMainLooper())
 
-    private var view: View? = null
-    private var windowManager: WindowManager? = null
+    /** 挂载状态交给挂载器：重复 show 不叠窗，拆卸幂等。 */
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("multitouch-feedback")
 
     fun show(context: Context, text: String) {
         handler.post {
@@ -58,19 +58,21 @@ object MultiTouchGestureFeedback {
                     gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                     y = (64 * density).toInt()
                 }
-                wm.addView(label, params)
-                view = label
-                windowManager = wm
+                if (!attachment.attach(
+                        com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                        label,
+                        params,
+                    )
+                ) {
+                    return@runCatching
+                }
                 handler.postDelayed({ dismiss() }, SHOW_DURATION_MS)
             }
         }
     }
 
     fun dismiss() {
-        val current = view ?: return
-        view = null
-        runCatching { windowManager?.removeView(current) }
-        windowManager = null
+        attachment.detach()
     }
 
     private const val SHOW_DURATION_MS = 1_400L

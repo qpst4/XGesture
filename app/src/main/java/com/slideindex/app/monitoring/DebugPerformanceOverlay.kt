@@ -15,9 +15,11 @@ import com.slideindex.app.BuildConfig
 object DebugPerformanceOverlay {
     private const val REFRESH_MS = 500L
 
-    private var windowManager: WindowManager? = null
     private var label: TextView? = null
     private var visible = false
+
+    /** 挂载状态交给挂载器：重复 show 不叠窗，拆卸幂等，存活数可诊断。 */
+    private val attachment = com.slideindex.app.overlay.WindowAttachment("debug-perf-overlay")
     private val handler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -64,8 +66,14 @@ object DebugPerformanceOverlay {
             x = 24
             y = 120
         }
-        wm.addView(tv, params)
-        windowManager = wm
+        if (!attachment.attach(
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+                tv,
+                params,
+            )
+        ) {
+            return
+        }
         label = tv
         visible = true
         handler.removeCallbacks(refreshRunnable)
@@ -75,12 +83,7 @@ object DebugPerformanceOverlay {
     private fun hide() {
         if (!visible) return
         handler.removeCallbacks(refreshRunnable)
-        val wm = windowManager
-        val tv = label
-        if (wm != null && tv != null) {
-            runCatching { wm.removeView(tv) }
-        }
-        windowManager = null
+        attachment.detach()
         label = null
         visible = false
     }
