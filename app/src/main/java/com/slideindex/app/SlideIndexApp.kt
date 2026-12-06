@@ -162,6 +162,24 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
             )
         }
+        // 系统跨窗模糊会随省电模式/ROM 策略变化，而 isCrossWindowBlurEnabled 没有回调。
+        // 这里只注册一个进程级监听：变化时 bump 一次（Compose 快照状态），让浮层在下次组合时
+        // 重新求值，不必重启 App。（诊断见 OverlayBlurGate / LocalCrashHandler。）
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                object : android.content.BroadcastReceiver() {
+                    override fun onReceive(
+                        context: android.content.Context?,
+                        intent: android.content.Intent?,
+                    ) {
+                        com.slideindex.app.overlay.OverlayBlurGate.bumpSystemBlurRevision()
+                    }
+                },
+                android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
         // perf 包已下沉到 :core:common，构建标记由这里注入。
         com.slideindex.app.perf.PerfBuildFlags.debugBuild = com.slideindex.app.BuildConfig.DEBUG
         com.slideindex.app.perf.PerfBuildFlags.appVersionName = com.slideindex.app.BuildConfig.VERSION_NAME

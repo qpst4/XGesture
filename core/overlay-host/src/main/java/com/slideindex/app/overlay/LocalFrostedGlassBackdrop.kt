@@ -213,6 +213,14 @@ fun canBlurInOverlay(): Boolean {
     return OverlayBlurGate.isSystemBlurEnabled(windowManager)
 }
 
+/**
+ * View 背景模糊对应的 ViewRootImpl 记录（弱引用，随 View 回收）。
+ *
+ * 系统把浮层窗口整片摘掉再重挂时，`ViewRootImpl` 会换一个；旧 `BackgroundBlurDrawable`
+ * 绑在旧的上面已经失效，必须据此重建，不能只按类名复用。
+ */
+private val blurViewRoots = java.util.WeakHashMap<View, Any>()
+
 fun setupBackgroundBlur(
     view: View,
     cornerRadiusPx: Float,
@@ -232,13 +240,23 @@ fun setupBackgroundBlur(
         // 已经挂上的 blur 背景必须摘掉：窗口转软件渲染后它仍会走 drawRenderNode 崩掉。
         if (view.background?.javaClass?.name?.contains("BackgroundBlurDrawable") == true) {
             view.background = null
+            blurViewRoots.remove(view)
         }
         return
     }
     runCatching {
-        val blurDrawable = view.background?.takeIf {
+        val currentViewRootImpl = LocalFrostedGlassDrawable.viewRootImplOf(view)
+        val existing = view.background?.takeIf {
             it.javaClass.name.contains("BackgroundBlurDrawable")
-        } ?: run {
+        }
+        // 复用前必须校验 ViewRootImpl：窗口被系统摘掉再重挂后，旧 BackgroundBlurDrawable 已经
+        // 绑在死掉的 ViewRootImpl 上，只按类名复用会让这扇窗整个生命周期都没有模糊。
+        val reusable = existing != null &&
+            currentViewRootImpl != null &&
+            blurViewRoots[view] === currentViewRootImpl
+        val blurDrawable: Drawable = if (reusable && existing != null) {
+            existing
+        } else run {
             val created = LocalFrostedGlassDrawable.createBlurDrawable(view)
             if (created == null) {
                 // 窗口刚 add、`ViewRootImpl` 还没就绪时只能拿到 null。update 只在重组时跑，
@@ -253,7 +271,13 @@ fun setupBackgroundBlur(
                 }
                 return
             }
+            if (existing != null) view.background = null
             view.background = created
+            if (currentViewRootImpl != null) {
+                blurViewRoots[view] = currentViewRootImpl
+            } else {
+                blurViewRoots.remove(view)
+            }
             created
         }
         val setBlurRadius = blurDrawable.javaClass.getMethod("setBlurRadius", java.lang.Integer.TYPE)
@@ -435,11 +459,18 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
     }
 
     companion object {
-        fun createBlurDrawable(view: View): Drawable? {
+        /** 当前 View 绑定的 ViewRootImpl（反射，失败返回 null）。 */
+        fun viewRootImplOf(view: View): Any? {
             return runCatching {
                 val getViewRootImplMethod = View::class.java.getDeclaredMethod("getViewRootImpl")
                 getViewRootImplMethod.isAccessible = true
-                val viewRootImpl = getViewRootImplMethod.invoke(view) ?: return null
+                getViewRootImplMethod.invoke(view)
+            }.getOrNull()
+        }
+
+        fun createBlurDrawable(view: View): Drawable? {
+            return runCatching {
+                val viewRootImpl = viewRootImplOf(view) ?: return null
                 val createMethod = viewRootImpl.javaClass.getMethod("createBackgroundBlurDrawable")
                 createMethod.invoke(viewRootImpl) as? Drawable
             }.getOrNull()

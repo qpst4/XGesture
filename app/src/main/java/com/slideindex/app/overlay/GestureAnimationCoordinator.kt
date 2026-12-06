@@ -2,6 +2,9 @@ package com.slideindex.app.overlay
 
 
 
+import android.os.SystemClock
+
+import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.gesture.GestureAction
 
 import com.slideindex.app.gesture.GestureSession
@@ -47,6 +50,18 @@ class GestureAnimationCoordinator(
 
     private var animationStarted = false
 
+    /**
+     * 「等组合就绪」的重试令牌。
+     *
+     * 以前 `post { startAnimationIfReady() }` 没有上限也没有取消：窗口被系统摘掉但
+     * `isAttached` 仍为 true 时，它会以每帧一次的速度永远重试，把主线程拖住（卡顿），
+     * 同时动画永远出不来。这里改成有令牌、有次数/时长上限，并记录放弃次数供诊断。
+     */
+    private var retryToken = 0
+    private var retryAttempts = 0
+    private var retryStartedAtMs = 0L
+    private var retryGaveUp = false
+
 
 
 
@@ -59,6 +74,7 @@ class GestureAnimationCoordinator(
 
     fun hide() {
         animationStarted = false
+        clearRetry()
         overlay.hide()
         androidBack.hide()
     }
@@ -71,6 +87,7 @@ class GestureAnimationCoordinator(
         pendingDownRawX = rawX
         pendingDownRawY = rawY
         animationStarted = false
+        clearRetry()
         val settings = settingsProvider()
         val handleId = gestureSessionProvider().activeHandleId()
         overlay.applySettings(settings, handleId)
@@ -113,7 +130,8 @@ class GestureAnimationCoordinator(
         val state = overlay.animationState
         if (state == null) {
             if (overlay.isAttached && shouldShowGestureAnimation()) {
-                post { onTouchMove(rawX, rawY) }
+                // 组合还没就绪：交给有上限的重试，避免每帧无限 post。
+                scheduleRetry { onTouchMove(rawX, rawY) }
             }
             return
         }
@@ -138,17 +156,20 @@ class GestureAnimationCoordinator(
             recognizer.tapDisqualifyMovementPx(classifyOptions())
         if (!animationStarted || stillTap || !shouldShowGestureAnimation()) {
             animationStarted = false
+            clearRetry()
             overlay.hide()
             OverlaySceneController.onEdgeGestureEnded()
             return
         }
         overlay.animationState?.let { finishIfNeeded(it) }
         animationStarted = false
+        clearRetry()
         OverlaySceneController.onEdgeGestureEnded()
     }
 
     fun onTouchCanceled() {
         animationStarted = false
+        clearRetry()
         overlay.hide()
         androidBack.onCancel()
         OverlaySceneController.onEdgeGestureEnded()
@@ -164,7 +185,7 @@ class GestureAnimationCoordinator(
 
             if (overlay.isAttached) {
 
-                post { startAnimationIfReady() }
+                scheduleRetry { startAnimationIfReady() }
 
             }
 
@@ -180,6 +201,44 @@ class GestureAnimationCoordinator(
         state.onDragStart(pendingDownRawX, pendingDownRawY)
 
 
+    }
+
+    /**
+     * 有上限的重试：同一代令牌最多 [MAX_ANIMATION_RETRY_ATTEMPTS] 次、[MAX_ANIMATION_WAIT_MS] 毫秒。
+     *
+     * 放弃时只记一次诊断，不抛异常、不再 post。手指抬起/取消/隐藏会 [clearRetry] 让已排队的
+     * 回调变成空操作（本类只拿到 post，没有 removeCallbacks）。
+     */
+    private fun scheduleRetry(action: () -> Unit) {
+        val now = SystemClock.elapsedRealtime()
+        if (retryAttempts == 0) retryStartedAtMs = now
+        if (retryAttempts >= MAX_ANIMATION_RETRY_ATTEMPTS ||
+            now - retryStartedAtMs > MAX_ANIMATION_WAIT_MS
+        ) {
+            if (!retryGaveUp) {
+                retryGaveUp = true
+                retryGiveUpCount++
+                EdgeDiag.log(
+                    "animation",
+                    "give up waiting for composition side=$side attempts=$retryAttempts " +
+                        "waited=${now - retryStartedAtMs}ms attached=${overlay.isAttached}",
+                )
+            }
+            return
+        }
+        retryAttempts++
+        val token = ++retryToken
+        post {
+            if (token != retryToken) return@post
+            action()
+        }
+    }
+
+    private fun clearRetry() {
+        retryToken++
+        retryAttempts = 0
+        retryStartedAtMs = 0L
+        retryGaveUp = false
     }
 
 
@@ -277,6 +336,7 @@ class GestureAnimationCoordinator(
         overlay.animationState?.let { finishIfNeeded(it) }
         androidBack.hide()
         animationStarted = false
+        clearRetry()
 
     }
 
@@ -292,6 +352,7 @@ class GestureAnimationCoordinator(
         overlay.hide()
         androidBack.hide()
         animationStarted = false
+        clearRetry()
     }
 
 
@@ -326,6 +387,18 @@ class GestureAnimationCoordinator(
         // 顶/底边也走系统箭头（BackPanel 旋转 90° 复用），四个方向观感统一。
         return settings.gestureHintEnabled &&
             settings.gestureHintStyle() == GestureHintStyle.ANDROID
+    }
+
+    internal companion object {
+        /** 等组合就绪的最大重试次数（≈ 20 帧 / 300ms 量级）。 */
+        private const val MAX_ANIMATION_RETRY_ATTEMPTS = 20
+
+        /** 等组合就绪的最大时长：超过就放弃，避免窗口半死时无限重试。 */
+        private const val MAX_ANIMATION_WAIT_MS = 350L
+
+        /** 诊断用：进程内累计「等组合就绪最终放弃」的次数。 */
+        @Volatile
+        var retryGiveUpCount: Int = 0
     }
 }
 

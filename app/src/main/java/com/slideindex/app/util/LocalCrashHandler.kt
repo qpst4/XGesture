@@ -310,6 +310,36 @@ object LocalCrashHandler {
             )
             rebindTrace.takeLast(6).forEach { line -> appendLine("    · $line") }
             appendLine()
+
+            // 「用一段时间后模糊/动画消失」这类反馈需要三个事实：系统模糊是否还开着、
+            // 这份浮层挂在哪一代无障碍实例上、动画等组合就绪有没有放弃过。
+            appendLine("#### 浮层与渲染")
+            val windowManager = context.getSystemService(android.content.Context.WINDOW_SERVICE)
+                as? android.view.WindowManager
+            val systemBlurEnabled = runCatching {
+                com.slideindex.app.overlay.OverlayBlurGate.isSystemBlurEnabled(windowManager)
+            }.getOrDefault(false)
+            val powerSaveMode = runCatching {
+                (context.getSystemService(android.content.Context.POWER_SERVICE)
+                    as? android.os.PowerManager)?.isPowerSaveMode == true
+            }.getOrDefault(false)
+            appendLine(
+                "- 系统跨窗模糊: " + if (systemBlurEnabled) "✅ 可用" else "❌ 不可用" +
+                    " / 省电模式: " + if (powerSaveMode) "✅ 开启" else "未开启",
+            )
+            appendLine(
+                "- 无障碍实例代次: " +
+                    runCatching {
+                        com.slideindex.app.service.SlideIndexAccessibilityService.overlayHostGeneration()
+                    }.getOrDefault(-1),
+            )
+            appendLine(
+                "- 手势动画等待组合放弃: " +
+                    runCatching {
+                        com.slideindex.app.overlay.GestureAnimationCoordinator.retryGiveUpCount
+                    }.getOrDefault(0) + " 次",
+            )
+            appendLine()
             if (crashReports.isEmpty()) {
                 appendLine("#### 崩溃日志记录")
                 appendLine("✅ 暂无未捕获异常崩溃记录（运行稳定）")

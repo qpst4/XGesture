@@ -4,7 +4,9 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,13 +28,31 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 object OverlayBlurGate {
 
+    /**
+     * 系统模糊能力的「代次」。
+     *
+     * `WindowManager.isCrossWindowBlurEnabled` 没有监听接口，而省电模式 / ROM 策略会中途改变它。
+     * 这里用一个 Compose 快照状态记录代次：读取 [isSystemBlurEnabled] 的组合会订阅它，
+     * 外部（省电模式广播）调 [bumpSystemBlurRevision] 后，相关浮层会在下次组合时重新求值。
+     */
+    private var systemBlurRevision by mutableLongStateOf(0L)
+
+    /** 系统模糊能力可能变了（省电模式切换等）。只能在主线程调用。 */
+    fun bumpSystemBlurRevision() {
+        systemBlurRevision++
+    }
+
     /** 纯决策：用户总开关关掉、或系统不支持跨窗模糊，都不许糊。 */
     fun isBlurAllowed(userEnabled: Boolean, systemBlurEnabled: Boolean): Boolean =
         userEnabled && systemBlurEnabled
 
     /** 系统此刻是否支持跨窗模糊（部分 ROM / 省电模式会返回 false）。 */
-    fun isSystemBlurEnabled(windowManager: WindowManager?): Boolean =
-        runCatching { windowManager?.isCrossWindowBlurEnabled == true }.getOrDefault(false)
+    fun isSystemBlurEnabled(windowManager: WindowManager?): Boolean {
+        // 读取快照状态：让调用方的组合在代次变化时重组（不要挪进 remember）。
+        @Suppress("UNUSED_VARIABLE")
+        val revision = systemBlurRevision
+        return runCatching { windowManager?.isCrossWindowBlurEnabled == true }.getOrDefault(false)
+    }
 
     fun canBlur(windowManager: WindowManager?, userEnabled: Boolean): Boolean =
         isBlurAllowed(userEnabled, isSystemBlurEnabled(windowManager))
