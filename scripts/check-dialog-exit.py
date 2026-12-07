@@ -6,9 +6,12 @@ animation finishes. Wrapping the call in `if (visible) { ... }` (or
 `state?.let { ... }`) removes it immediately and kills the exit motion.
 
 This is a heuristic: a dialog call is reported when the nearest preceding
-non-blank line opens an `if (...)`/`let {` block and the call itself does not
-pass a `show =` argument. Wrapper files that implement the glass/window
-selection themselves are skipped.
+code line opens an `if (...)`/`let {` block and the call does not pass a
+**non-constant** `show =` argument. `show = true` / `show = false` literals do
+not count: the real switch is the `if`, so closing it still tears the dialog
+out of the composition (regression: 2026-12 屏幕绘制「文字背景色」弹窗无退场).
+Comment-only lines are skipped when looking back for the `if`.
+Wrapper files that implement the glass/window selection themselves are skipped.
 
 Legacy call sites live in `dialog-exit-baseline.txt` (keyed by file + symbol,
 not line number). Regenerate it only when intentionally accepting a new
@@ -47,6 +50,31 @@ def call_name(line: str) -> str:
     return match.group(1) if match else line.strip()
 
 
+def previous_code_line(lines: list[str], index: int) -> str:
+    """最近的上一行「代码」（跳过空行与纯注释行；最多向上 6 行）。"""
+    for back in range(index - 1, max(-1, index - 7), -1):
+        stripped = lines[back].strip()
+        if not stripped:
+            continue
+        if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        return stripped
+    return ""
+
+
+def show_drives_visibility(window: str) -> bool:
+    """调用里是否传了**非常量**的 `show = ...`。
+
+    `show = true` 是常见误写：真正的开关在外层 `if` 上，关闭时整个弹窗被摘出组合，
+    退场动画不会播。只有变量/表达式才算由 `show` 驱动。
+    """
+    for match in re.finditer(r"\bshow\s*=\s*([^,\n)]+)", window):
+        value = match.group(1).strip()
+        if value not in {"true", "false"}:
+            return True
+    return False
+
+
 def find_hits(path: Path) -> list[tuple[int, str]]:
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -56,15 +84,11 @@ def find_hits(path: Path) -> list[tuple[int, str]]:
     for index, line in enumerate(lines):
         if not DIALOG_CALL.match(line):
             continue
-        previous = ""
-        for back in range(index - 1, max(-1, index - 4), -1):
-            if lines[back].strip():
-                previous = lines[back].strip()
-                break
+        previous = previous_code_line(lines, index)
         if not CONDITION.match(previous):
             continue
         window = "\n".join(lines[index:index + 16])
-        if re.search(r"\bshow\s*=", window):
+        if show_drives_visibility(window):
             continue
         hits.append((index + 1, call_name(line)))
     return hits
@@ -111,7 +135,7 @@ def main() -> int:
         print(f"[ok] no new conditionally-composed dialogs ({len(findings)} baselined)")
         return 0
 
-    print("[warn] new dialogs composed inside a condition without `show =`:")
+    print("[warn] new dialogs composed inside a condition without a driving `show =`:")
     for path, line_no, _symbol, _key in new:
         print(f"  {path.relative_to(REPO_ROOT)}:{line_no}")
     print(
