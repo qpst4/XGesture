@@ -118,11 +118,13 @@ internal class QuickLauncherTouchHandler(
                     return true
                 }
                 if (ctrl.quickLauncherPanelController.editMode) {
-                    // 点面板外 = 退出编辑态，而不是把整屏的触摸都吞掉。
+                    // 面板外：点一下直接退出编辑态；面板内空白：长按退出（与"长按空白进编辑"互为开关）。
                     // 以前这里什么都不做：编辑态下点哪儿都没反应，用户会觉得"整个屏幕都变成了面板"；
                     // 顶栏被藏（例如添加页标志残留）时更是连 ✓ 都没有，只剩返回键一条路。
                     if (!panelRect.contains(touchX, localY)) {
                         ctrl.quickLauncherPanelController.setEditMode(false)
+                    } else {
+                        ctrl.scheduleBlankLongPress(event.eventTime, enterEditMode = false)
                     }
                     host.invalidate()
                     return true

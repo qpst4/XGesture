@@ -374,24 +374,28 @@ internal class QuickLauncherOverlayController(
     }
 
     /**
-     * 非编辑态在**面板空白处**按下：起一个长按计时，到点就进编辑态。
+     * 在**面板空白处**按下：起一个长按计时，到点切换编辑态。
+     *
+     * 两个方向共用同一套计时（[enterEditMode] = 进 / 退）：非编辑态长按空白进编辑态，
+     * 编辑态长按空白退编辑态 —— 后者是用户要的"再长按一次收回"，也省得去点那枚 ✓。
      *
      * 空白处原本没有任何长按语义（短按松手是"关闭面板"，见 [QuickLauncherTouchHandler]），
      * 所以这里不会和「长按图标 = 启动形态切换」「长按文件夹 = 展开」「编辑态长按 = 拖拽排序」
      * 三处既有长按打架。时长沿用设置里的 `effectiveLongPressDurationMs()`，与其它长按一致。
      */
-    fun scheduleBlankLongPress(eventTime: Long) {
+    fun scheduleBlankLongPress(eventTime: Long, enterEditMode: Boolean = true) {
         cancelBlankLongPress()
-        if (quickLauncherPanelController.editMode) return
+        // 已经处在目标态就不用再计时（编辑态里长按空白/非编辑态里长按空白各只对应一个方向）。
+        if (quickLauncherPanelController.editMode == enterEditMode) return
         val holdMs = host.settings().effectiveLongPressDurationMs().toLong()
         quickLauncherBlankPressDownTime = eventTime
         val runnable = Runnable {
             if (quickLauncherBlankPressDownTime <= 0L) return@Runnable
-            if (quickLauncherPanelController.editMode) return@Runnable
+            if (quickLauncherPanelController.editMode == enterEditMode) return@Runnable
             quickLauncherBlankLongPressConsumed = true
             quickLauncherBlankPressDownTime = 0L
-            quickLauncherPanelController.setEditMode(true)
-            host.hapticConfirmLaunch()
+            quickLauncherPanelController.setEditMode(enterEditMode)
+            if (enterEditMode) host.hapticConfirmLaunch() else host.hapticTick()
             host.invalidate()
         }
         quickLauncherBlankLongPressRunnable = runnable
