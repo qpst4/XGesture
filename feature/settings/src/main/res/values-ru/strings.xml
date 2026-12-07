@@ -59,8 +59,6 @@
 <string name="preset_se_market_desc">Поиск в магазине приложений Xiaomi/системы</string>
 <string name="preset_se_meituan_name">Meituan</string>
 <string name="preset_se_meituan_desc">Поиск доставки еды, ресторанов и скидок Meituan</string>
-<string name="preset_se_missav_name">MissAV</string>
-<string name="preset_se_missav_desc">Поиск фильмов и сериалов MissAV</string>
 <string name="preset_se_netease_music_name">NetEase Cloud Music</string>
 <string name="preset_se_netease_music_desc">Поиск песен и плейлистов NetEase Cloud Music</string>
 <string name="preset_se_pdd_name">Pinduoduo</string>

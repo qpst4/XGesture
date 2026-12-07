@@ -98,8 +98,6 @@
     <string name="preset_se_appshare_desc">Search in the AppShare app market</string>
     <string name="preset_se_github_name">GitHub</string>
     <string name="preset_se_github_desc">Search open-source projects and code repositories on GitHub</string>
-    <string name="preset_se_missav_name">MissAV</string>
-    <string name="preset_se_missav_desc">MissAV video search</string>
     <string name="preset_se_tel_name">Phone Dialer</string>
     <string name="preset_se_tel_desc">Dial a selected phone number with one tap</string>
 </resources>

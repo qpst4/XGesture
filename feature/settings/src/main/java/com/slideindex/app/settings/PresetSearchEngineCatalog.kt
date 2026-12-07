@@ -497,15 +497,6 @@ object PresetSearchEngineCatalog {
             iconAssetFileName = "github.png",
         ),
         PresetSearchEngine(
-            presetId = "preset-missav",
-            nameRes = R.string.preset_se_missav_name,
-            category = PresetSearchCategory.ToolsDev,
-            descriptionRes = R.string.preset_se_missav_desc,
-            engineType = SearchEngineType.DIRECT_LINK,
-            searchLink = "https://missav.ai/cn/search/%s",
-            iconAssetFileName = "missav.png",
-        ),
-        PresetSearchEngine(
             presetId = "preset-tel",
             nameRes = R.string.preset_se_tel_name,
             category = PresetSearchCategory.ToolsDev,

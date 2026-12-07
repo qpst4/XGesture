@@ -484,17 +484,6 @@
     "ja_desc": "GitHub でオープンソースプロジェクトとコードリポジトリを検索"
   },
   {
-    "presetId": "preset-missav",
-    "nameKey": "preset_se_missav_name",
-    "descKey": "preset_se_missav_desc",
-    "zh_name": "MissAV",
-    "zh_desc": "MissAV 影视搜索",
-    "en_name": "MissAV",
-    "en_desc": "MissAV video search",
-    "ja_name": "MissAV",
-    "ja_desc": "MissAV で動画を検索"
-  },
-  {
     "presetId": "preset-tel",
     "nameKey": "preset_se_tel_name",
     "descKey": "preset_se_tel_desc",

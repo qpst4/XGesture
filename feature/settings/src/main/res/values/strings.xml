@@ -98,8 +98,6 @@
     <string name="preset_se_appshare_desc">AppShare 应用市场搜索</string>
     <string name="preset_se_github_name">GitHub</string>
     <string name="preset_se_github_desc">GitHub 开源项目与代码仓库搜索</string>
-    <string name="preset_se_missav_name">MissAV</string>
-    <string name="preset_se_missav_desc">MissAV 影视搜索</string>
     <string name="preset_se_tel_name">电话拨号</string>
     <string name="preset_se_tel_desc">选中电话号码一键调起系统拨号盘</string>
 </resources>

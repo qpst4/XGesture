@@ -98,8 +98,6 @@
     <string name="preset_se_appshare_desc">AppShare アプリマーケットで検索</string>
     <string name="preset_se_github_name">GitHub</string>
     <string name="preset_se_github_desc">GitHub でオープンソースプロジェクトとコードリポジトリを検索</string>
-    <string name="preset_se_missav_name">MissAV</string>
-    <string name="preset_se_missav_desc">MissAV で動画を検索</string>
     <string name="preset_se_tel_name">電話発信</string>
     <string name="preset_se_tel_desc">選択した電話番号でワンタップ発信</string>
 </resources>

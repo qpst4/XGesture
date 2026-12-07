@@ -98,8 +98,6 @@
     <string name="preset_se_appshare_desc">بحث تطبيقات AppShare</string>
     <string name="preset_se_github_name">GitHub</string>
     <string name="preset_se_github_desc">بحث مشاريع مفتوحة المصدر ومستودعات الكود على GitHub</string>
-    <string name="preset_se_missav_name">MissAV</string>
-    <string name="preset_se_missav_desc">بحث أفلام على MissAV</string>
     <string name="preset_se_tel_name">الاتصال الهاتفي</string>
     <string name="preset_se_tel_desc">الاتصال الفوري برقم هاتف محدد عبر لوحة الاتصال</string>
 </resources>
