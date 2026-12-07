@@ -1105,33 +1105,33 @@ fun QuickWheelConfigScreen(
                 )
             }
 
-            if (showLeaveDialog) {
-                // 居中弹窗：带未保存改动返回时询问「保存后退出 / 直接退出」。
-                MiuixAdaptiveDialog(
-                    onDismissRequest = { showLeaveDialog = false },
-                    title = stringResource(R.string.quick_wheel_unsaved_title),
-                    summary = stringResource(R.string.quick_wheel_unsaved_message),
-                    actions = listOf(
-                        MiuixDialogAction(
-                            text = stringResource(R.string.quick_wheel_exit_without_save),
-                            onClick = {
-                                showLeaveDialog = false
-                                // 直接退出：草稿不落盘，设置里的值保持原样。
-                                onBack()
-                            },
-                        ),
-                        MiuixDialogAction(
-                            text = stringResource(R.string.quick_wheel_save_and_exit),
-                            onClick = {
-                                showLeaveDialog = false
-                                saveDraft()
-                                onBack()
-                            },
-                            primary = true,
-                        ),
+            // 居中弹窗：带未保存改动返回时询问「保存后退出 / 直接退出」。
+            // 保持组合、由 show 驱动：写成 `if (showLeaveDialog) { ... }` 会丢退场动画。
+            MiuixAdaptiveDialog(
+                show = showLeaveDialog,
+                onDismissRequest = { showLeaveDialog = false },
+                title = stringResource(R.string.quick_wheel_unsaved_title),
+                summary = stringResource(R.string.quick_wheel_unsaved_message),
+                actions = listOf(
+                    MiuixDialogAction(
+                        text = stringResource(R.string.quick_wheel_exit_without_save),
+                        onClick = {
+                            showLeaveDialog = false
+                            // 直接退出：草稿不落盘，设置里的值保持原样。
+                            onBack()
+                        },
                     ),
-                ) {}
-            }
+                    MiuixDialogAction(
+                        text = stringResource(R.string.quick_wheel_save_and_exit),
+                        onClick = {
+                            showLeaveDialog = false
+                            saveDraft()
+                            onBack()
+                        },
+                        primary = true,
+                    ),
+                ),
+            ) {}
         }
     }
 }

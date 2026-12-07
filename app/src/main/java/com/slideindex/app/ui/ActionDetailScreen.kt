@@ -1284,17 +1284,16 @@ fun ActionDetailScreen(
         }
     }
 
-    if (showScreenDrawTextBackgroundPicker) {
-        AnimationStyleColorPickerDialog(
-            show = true,
-            initialColor = screenDrawTextBackgroundColor,
-            onDismissRequest = { showScreenDrawTextBackgroundPicker = false },
-            onColorPicked = { color ->
-                screenDrawTextBackgroundColor = color
-                ScreenDrawPrefs.writeTextBackgroundColor(context, color)
-            },
-        )
-    }
+    // 弹窗保持组合、只把 show 传下去：写成 `if (show) { ... }` 会直接摘掉组合，退场动画就没了。
+    AnimationStyleColorPickerDialog(
+        show = showScreenDrawTextBackgroundPicker,
+        initialColor = screenDrawTextBackgroundColor,
+        onDismissRequest = { showScreenDrawTextBackgroundPicker = false },
+        onColorPicked = { color ->
+            screenDrawTextBackgroundColor = color
+            ScreenDrawPrefs.writeTextBackgroundColor(context, color)
+        },
+    )
 }
 
 @Composable
