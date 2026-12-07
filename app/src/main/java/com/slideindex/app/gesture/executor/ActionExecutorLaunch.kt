@@ -32,14 +32,13 @@ import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.CloneAppLauncher
 import com.slideindex.app.util.ShellCommandRunner
 import com.slideindex.app.util.ForegroundHostPackageResolver
+import com.slideindex.app.util.FreeWindowBootstrap
 import com.slideindex.app.util.FreeWindowLauncher
 import com.slideindex.app.util.RecentTasksLoader
 import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-private const val HOST_FREE_WINDOW_BOOTSTRAP_DELAY_MS = 480L
 
 internal class ActionExecutorLaunch(
     private val context: Context,
@@ -454,15 +453,13 @@ internal class ActionExecutorLaunch(
         settings: AppSettings,
     ) {
         // 约定顺序：先宿主 app 小窗建任务，再执行快捷方式。
-        val hostStarted = FreeWindowLauncher.launchPackageInFreeWindow(context, packageName, settings)
-        if (!hostStarted) {
-            AppShortcutLoader.launchShortcut(context, packageName, item)
+        if (FreeWindowBootstrap.run(context, packageName, settings) {
+                AppShortcutLoader.launchShortcut(context, packageName, item)
+            }
+        ) {
             return
         }
-        mainHandler.postDelayed(
-            { AppShortcutLoader.launchShortcut(context, packageName, item) },
-            HOST_FREE_WINDOW_BOOTSTRAP_DELAY_MS,
-        )
+        AppShortcutLoader.launchShortcut(context, packageName, item)
     }
 
     private fun launchIntentShortcut(

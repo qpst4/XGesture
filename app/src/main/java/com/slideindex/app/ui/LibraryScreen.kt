@@ -1,8 +1,12 @@
 package com.slideindex.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -15,6 +19,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
+import com.slideindex.app.ui.navigation.MainTabFabSpec
 
 /**
  * 库 tab 的容器：顶栏分段切换「动作 / 快捷方式 / 应用内直达」。
@@ -25,6 +30,7 @@ import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
  */
 @Composable
 fun LibraryScreen(
+    mainTabFab: MutableState<MainTabFabSpec?>,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
     // 动作
@@ -43,6 +49,24 @@ fun LibraryScreen(
     onEditDirectShortcut: (ActivityShortcut) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    // FAB 由宿主 Scaffold 渲染（miuix 要求 FAB 与 bottomBar 同层）；这里只负责「是否显示 +
+    // 点击后打开应用内直达页的添加入口」。离开本页或切到动作/快捷方式格时清空。
+    var showActivityShortcutAddSheet by rememberSaveable { mutableStateOf(false) }
+    val activityShortcutAddDescription = stringResource(R.string.activity_shortcut_add)
+    LaunchedEffect(selectedTab, activityShortcutAddDescription) {
+        if (selectedTab != 2) showActivityShortcutAddSheet = false
+        mainTabFab.value = if (selectedTab == 2) {
+            MainTabFabSpec(
+                contentDescription = activityShortcutAddDescription,
+                onClick = { showActivityShortcutAddSheet = true },
+            )
+        } else {
+            null
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { mainTabFab.value = null }
+    }
     val title = stringResource(R.string.main_nav_library)
     val tabs = listOf(
         stringResource(R.string.extension_section_actions),
@@ -77,6 +101,7 @@ fun LibraryScreen(
             onBack = null,
             title = title,
             extraBottomContent = paddedSegmentedRow,
+            bottomContentPadding = bottomContentPadding,
         )
         else -> ActivityShortcutScreen(
             settings = activityShortcutSettings,
@@ -91,6 +116,9 @@ fun LibraryScreen(
             onEdit = onEditDirectShortcut,
             title = title,
             bottomContent = paddedSegmentedRow,
+            bottomContentPadding = bottomContentPadding,
+            showAddSheet = showActivityShortcutAddSheet,
+            onShowAddSheetChange = { showActivityShortcutAddSheet = it },
         )
     }
 }

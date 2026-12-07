@@ -46,6 +46,8 @@ class MainNavContext(
     val permissionStates: NavPermissionStates,
     val floatingPointerAreaPreviewEnabledState: MutableState<Boolean>,
     val rootBottomContentPadding: Dp,
+    /** 当前 tab 的宿主 FAB 槽；页面写入，宿主 Scaffold 渲染。 */
+    val mainTabFab: MutableState<MainTabFabSpec?>,
     val bottomNavReselectCount: Int = 0,
     val onBottomNavBlurPreviewChange: (Float) -> Unit = {},
     val onBottomNavBlurPreviewStop: () -> Unit = {},

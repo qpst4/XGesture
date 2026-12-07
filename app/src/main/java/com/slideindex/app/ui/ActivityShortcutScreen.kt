@@ -3,8 +3,11 @@ package com.slideindex.app.ui
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Launch
 import androidx.compose.material.icons.automirrored.filled.Shortcut
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,10 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.slideindex.app.R
@@ -52,7 +57,6 @@ import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
-import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.slideindex.app.ui.miuix.groupedCardItems
@@ -68,7 +72,6 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import com.slideindex.app.ui.miuix.MiuixGlassIconDropdown
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -92,6 +95,11 @@ fun ActivityShortcutScreen(
     title: String? = null,
     /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
     bottomContent: (@Composable () -> Unit)? = null,
+    /** 宿主底栏高度（不含系统导航条）；用于给列表尾部、宿主 FAB 让位。 */
+    bottomContentPadding: Dp = 0.dp,
+    /** 添加弹窗显隐由库容器持有：FAB 在宿主 Scaffold 里，点击只上提这个状态。 */
+    showAddSheet: Boolean = false,
+    onShowAddSheetChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -99,7 +107,6 @@ fun ActivityShortcutScreen(
     var shortcuts by remember(settings.activityShortcuts) { mutableStateOf(settings.activityShortcuts) }
     var pendingDelete by remember { mutableStateOf<ActivityShortcut?>(null) }
     var changingIconShortcut by remember { mutableStateOf<ActivityShortcut?>(null) }
-    var showAddSheet by remember { mutableStateOf(false) }
 
     fun persist(items: List<ActivityShortcut>) {
         shortcuts = items
@@ -160,8 +167,8 @@ fun ActivityShortcutScreen(
         }
     }
 
-    fun launchShortcut(shortcut: ActivityShortcut) {
-        ActivityShortcutLauncher.launch(context, shortcut, settings)
+    fun launchShortcut(shortcut: ActivityShortcut, longPressTriggered: Boolean = false) {
+        ActivityShortcutLauncher.launch(context, shortcut, settings, longPressTriggered)
     }
 
     ActivityShortcutDeleteDialog(
@@ -176,29 +183,29 @@ fun ActivityShortcutScreen(
 
     ActivityShortcutAddBottomSheet(
         show = showAddSheet,
-        onDismiss = { showAddSheet = false },
+        onDismiss = { onShowAddSheetChange(false) },
         onOpenPresets = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onOpenPresets()
         },
         onBrowseActivity = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onAdd()
         },
         onAddAppShortcut = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onAddAppShortcut()
         },
         onAddShellCommand = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onAddShellCommand()
         },
         onAddImage = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onAddImage()
         },
         onAddFile = {
-            showAddSheet = false
+            onShowAddSheetChange(false)
             onAddFile()
         },
     )
@@ -210,14 +217,9 @@ fun ActivityShortcutScreen(
         pageHint = stringResource(R.string.activity_shortcut_entry_desc),
         onBack = onBack,
         bottomContent = { bottomContent?.invoke() },
-        floatingActionButton = {
-            MiuixSettingsFab(
-                onClick = { showAddSheet = true },
-                icon = Icons.Default.Add,
-                contentDescription = stringResource(R.string.activity_shortcut_add)
-            )
-        },
-        fabInset = MiuixSettingsFabInset
+        // FAB 现在由宿主 Scaffold 渲染（与底栏同层），页面只给列表尾部预留出
+        // 「宿主底栏 + 栏上方 68dp FAB」的总高度，避免最后一行被压。
+        fabInset = bottomContentPadding + MiuixSettingsFabInset,
     ) {
         settingsLazyTipCard(key = "hint", text = shortcutHint)
 
@@ -233,7 +235,8 @@ fun ActivityShortcutScreen(
         activityShortcutMineListItems(
             context = context,
             shortcuts = shortcuts,
-            onLaunch = ::launchShortcut,
+            onLaunch = { launchShortcut(it) },
+            onLaunchLongPress = { launchShortcut(it, longPressTriggered = true) },
             onEdit = onEdit,
             onChangeIcon = {
                 changingIconShortcut = it
@@ -345,6 +348,7 @@ private fun LazyListScope.activityShortcutMineListItems(
     context: android.content.Context,
     shortcuts: List<ActivityShortcut>,
     onLaunch: (ActivityShortcut) -> Unit,
+    onLaunchLongPress: (ActivityShortcut) -> Unit,
     onEdit: (ActivityShortcut) -> Unit,
     onChangeIcon: (ActivityShortcut) -> Unit,
     onChangeIconFromPack: (ActivityShortcut) -> Unit,
@@ -399,6 +403,7 @@ private fun LazyListScope.activityShortcutMineListItems(
                     appLabel = appLabel,
                     exported = exported,
                     onLaunch = { onLaunch(shortcut) },
+                    onLaunchLongPress = { onLaunchLongPress(shortcut) },
                     onEdit = { onEdit(shortcut) },
                     onChangeIcon = { onChangeIcon(shortcut) },
                     onChangeIconFromPack = { onChangeIconFromPack(shortcut) },
@@ -455,12 +460,14 @@ private fun ActivityShortcutPresetRowContent(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ActivityShortcutSavedRowContent(
     shortcut: ActivityShortcut,
     appLabel: String,
     exported: Boolean,
     onLaunch: () -> Unit,
+    onLaunchLongPress: () -> Unit,
     onEdit: () -> Unit,
     onChangeIcon: () -> Unit,
     onChangeIconFromPack: () -> Unit,
@@ -530,7 +537,19 @@ private fun ActivityShortcutSavedRowContent(
             }
         },
         endActions = {
-            IconButton(onClick = onLaunch) {
+            // 长按播放键 = 「长按触发小窗」策略的入口；短按仍按启动策略走。
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .combinedClickable(
+                        onClickLabel = openText,
+                        role = Role.Button,
+                        onLongClickLabel = openText,
+                        onLongClick = onLaunchLongPress,
+                        onClick = onLaunch,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 MiuixIcon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = openText,

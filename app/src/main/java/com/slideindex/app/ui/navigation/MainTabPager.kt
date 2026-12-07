@@ -65,6 +65,7 @@ internal fun MainTabPagerHost(
     navigateToSettingsPage: (MainBottomNavDestination, AppNavKey) -> Unit,
     bottomNavStyle: BottomNavStyle,
     currentTab: MainBottomNavDestination,
+    mainTabFab: MutableState<MainTabFabSpec?>,
     visitedTabs: SnapshotStateSet<MainBottomNavDestination>,
     backStacks: Map<MainBottomNavDestination, NavBackStack>,
     activity: MainActivity,
@@ -205,6 +206,12 @@ internal fun MainTabPagerHost(
                 }
             }
         },
+        floatingActionButton = {
+            // 底栏在同一个 Scaffold 的 bottomBar 槽里，miuix 会把 FAB 自动摆到栏上方。
+            if (isRootDestination && currentTab == MainBottomNavDestination.Library) {
+                MainTabFab(state = mainTabFab, backdrop = activeBackdrop)
+            }
+        },
     ) { innerPadding ->
         // 底栏是 Scaffold 的 bottomBar：存在 bottomBar 时 `innerPadding.bottom` 就是它的**实测高度**
         // （MiuixScaffold 不再叠加 contentWindowInsets，见 Scaffold KDoc：topBar/bottomBar 自己负责 insets）。
@@ -248,6 +255,7 @@ internal fun MainTabPagerHost(
                     pageTransitionStyleId = pageTransitionStyleId,
                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                     rootBottomContentPadding = barClearance,
+                    mainTabFab = mainTabFab,
                     bottomNavReselectCount = bottomNavReselectCounts[destination] ?: 0,
                     hazeState = hazeState,
                     bottomNavUsesHaze = bottomNavUsesHaze,

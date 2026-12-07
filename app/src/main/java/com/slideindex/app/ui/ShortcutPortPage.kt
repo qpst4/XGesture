@@ -163,6 +163,8 @@ fun ShortcutPortPage(
     title: String? = null,
     /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
     extraBottomContent: (@Composable () -> Unit)? = null,
+    /** 宿主底栏高度（不含系统导航条）；列表尾部要让开，最后一行才不会被底栏压住。 */
+    bottomContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -924,7 +926,13 @@ fun ShortcutPortPage(
         }
 
         item(key = "shortcut-port-bottom") {
-            Spacer(Modifier.navigationBarsPadding())
+            // 底栏是库 tab 的宿主浮层，页面自己拿不到它的实测高度；用宿主回传的
+            // bottomContentPadding（已扣掉系统导航条）+ 12dp 呼吸，避免最后一行被压。
+            Spacer(
+                Modifier
+                    .navigationBarsPadding()
+                    .height(bottomContentPadding + 12.dp),
+            )
         }
     }
 

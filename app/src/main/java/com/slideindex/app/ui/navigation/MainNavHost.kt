@@ -11,11 +11,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import androidx.compose.animation.core.animateFloatAsState
@@ -307,6 +310,8 @@ fun MainNavHost(
     } else {
         fallbackBottomContentPadding
     }
+    // 宿主 FAB 槽：当前 tab 页面写入，持有底栏的 Scaffold 渲染（miuix 的 FAB 必须与 bottomBar 同层）。
+    val mainTabFab = remember { mutableStateOf<MainTabFabSpec?>(null) }
 
     SideEffect {
         if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true) {
@@ -538,6 +543,7 @@ fun MainNavHost(
                                 MainTabPagerHost(
                                     bottomNavStyle = pagerStyle,
                                     currentTab = currentTab,
+                                    mainTabFab = mainTabFab,
                                     visitedTabs = visitedTabs,
                                     backStacks = backStacks,
                                     activity = activity,
@@ -572,6 +578,7 @@ fun MainNavHost(
                                 MainTabNavStacks(
                                     navigateToSettingsPage = navigateToSettingsPage,
                                     currentTab = currentTab,
+                                    mainTabFab = mainTabFab,
                                     visitedTabs = visitedTabs,
                                     backStacks = backStacks,
                                     activity = activity,
@@ -619,6 +626,16 @@ fun MainNavHost(
                                     onDestinationSelected = onTabSelected,
                                     modifier = Modifier.align(Alignment.CenterStart),
                                 )
+                                if (isRootDestination && currentTab == MainBottomNavDestination.Library) {
+                                    MainTabFab(
+                                        state = mainTabFab,
+                                        backdrop = null,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .navigationBarsPadding()
+                                            .padding(24.dp),
+                                    )
+                                }
                             }
                         }
                         showMiuixSideNavRail -> {
@@ -655,29 +672,68 @@ fun MainNavHost(
                                     state = glassRailState,
                                     modifier = Modifier.align(Alignment.TopStart),
                                 )
+                                if (isRootDestination && currentTab == MainBottomNavDestination.Library) {
+                                    MainTabFab(
+                                        state = mainTabFab,
+                                        backdrop = railBackdrop,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .navigationBarsPadding()
+                                            .padding(24.dp),
+                                    )
+                                }
                             }
                         }
                     }
-                } else {
+                } else if (usePagerBottomNav) {
                     MiuixPageBackdropBox {
                         Box(modifier = navContentModifier) {
                             mainTabNavContent()
                         }
                     }
-                    if (isRootDestination && !usePagerBottomNav) {
-                        FloatingBottomNavBar(
-                            hazeState = hazeState,
-                            glassEnabled = bottomNavUsesHaze,
-                            selected = bottomNavSelectedTab,
-                            blurRadiusDp = bottomNavBlurRadiusDp,
-                            showLabels = showBottomNavLabels,
-                            onDestinationSelected = onTabSelected,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(horizontal = MainBottomNavHorizontalPadding)
-                                .padding(bottom = MainBottomNavOuterPadding),
-                        )
+                } else {
+                    // CLASSIC：底栏交给宿主 Scaffold 的 bottomBar，FAB 才会按 miuix 规则落在
+                    // 栏上方 12dp。整页采样层只录内容区——底栏/FAB 在 Scaffold 槽里，不进录制，
+                    // 避免玻璃 FAB 自采样。
+                    val classicPageBackdrop = rememberMiuixBlurBackdrop()
+                    CompositionLocalProvider(LocalMiuixPageBackdrop provides classicPageBackdrop) {
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            bottomBar = {
+                                if (isRootDestination) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .navigationBarsPadding()
+                                            .padding(horizontal = MainBottomNavHorizontalPadding)
+                                            .padding(bottom = MainBottomNavOuterPadding),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        FloatingBottomNavBar(
+                                            hazeState = hazeState,
+                                            glassEnabled = bottomNavUsesHaze,
+                                            selected = bottomNavSelectedTab,
+                                            blurRadiusDp = bottomNavBlurRadiusDp,
+                                            showLabels = showBottomNavLabels,
+                                            onDestinationSelected = onTabSelected,
+                                        )
+                                    }
+                                }
+                            },
+                            floatingActionButton = {
+                                if (isRootDestination && currentTab == MainBottomNavDestination.Library) {
+                                    MainTabFab(state = mainTabFab, backdrop = classicPageBackdrop)
+                                }
+                            },
+                        ) { _ ->
+                            Box(
+                                modifier = navContentModifier
+                                    .then(classicPageBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier),
+                            ) {
+                                mainTabNavContent()
+                            }
+                        }
                     }
                 }
                 if (!usePagerBottomNav) {
@@ -703,6 +759,7 @@ fun MainNavHost(
                         permissionStates = permissionStates,
                         floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                         rootBottomContentPadding = rootBottomContentPadding,
+                        mainTabFab = mainTabFab,
                         bottomNavReselectCount = bottomNavReselectCounts[currentTab] ?: 0,
                         navigateToSettingsPage = navigateToSettingsPage,
                     )
@@ -731,6 +788,7 @@ fun MainNavHost(
 private fun MainTabNavStacks(
     navigateToSettingsPage: (MainBottomNavDestination, AppNavKey) -> Unit,
     currentTab: MainBottomNavDestination,
+    mainTabFab: MutableState<MainTabFabSpec?>,
     visitedTabs: SnapshotStateSet<MainBottomNavDestination>,
     backStacks: Map<MainBottomNavDestination, NavBackStack>,
     activity: MainActivity,
@@ -836,6 +894,7 @@ private fun MainTabNavStacks(
                     pageTransitionStyleId = pageTransitionStyleId,
                     floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
                     rootBottomContentPadding = rootBottomContentPadding,
+                    mainTabFab = mainTabFab,
                     bottomNavReselectCount = bottomNavReselectCounts[destination] ?: 0,
                     hazeState = null,
                     bottomNavUsesHaze = bottomNavUsesHaze,
@@ -860,6 +919,7 @@ internal fun MainTabNavStackSingle(
     pageTransitionStyleId: Int,
     floatingPointerAreaPreviewEnabledState: MutableState<Boolean>,
     rootBottomContentPadding: Dp,
+    mainTabFab: MutableState<MainTabFabSpec?>,
     bottomNavReselectCount: Int,
     hazeState: HazeState?,
     bottomNavUsesHaze: Boolean,
@@ -871,6 +931,7 @@ internal fun MainTabNavStackSingle(
         destination,
         backStack,
         rootBottomContentPadding,
+        mainTabFab,
         bottomNavReselectCount,
         navigateToSettingsPage,
     ) {
@@ -881,6 +942,7 @@ internal fun MainTabNavStackSingle(
             permissionStates = permissionStates,
             floatingPointerAreaPreviewEnabledState = floatingPointerAreaPreviewEnabledState,
             rootBottomContentPadding = rootBottomContentPadding,
+            mainTabFab = mainTabFab,
             bottomNavReselectCount = bottomNavReselectCount,
             onBottomNavBlurPreviewChange = onBottomNavBlurPreviewChange,
             onBottomNavBlurPreviewStop = onBottomNavBlurPreviewStop,

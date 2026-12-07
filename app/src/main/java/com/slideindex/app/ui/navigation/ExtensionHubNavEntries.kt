@@ -193,6 +193,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val settings = gestureSettings.toMinimalAppSettings()
         LibraryScreen(
+            mainTabFab = ctx.mainTabFab,
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
             onOpenActionDetail = { action ->

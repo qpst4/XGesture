@@ -29,6 +29,7 @@ object ShortcutLaunchDispatcher {
         exportedLaunch: (Intent) -> Boolean,
         onResult: ((Boolean) -> Unit)? = null,
         onFailure: ((Failure) -> Unit)? = null,
+        windowMode: Int? = null,
     ): Boolean {
         val component = intent.component
         val exported = component == null ||
@@ -46,7 +47,7 @@ object ShortcutLaunchDispatcher {
 
         // 不在入口处硬卡 TaskManager 权限：Assistant 与 VSync 梯次可能在没有
         // Root/Shizuku 授权时也能工作；让策略链自己决定，失败再由调用方提示。
-        val accepted = NonExportedActivityLauncher.launch(context, intent) { success ->
+        val accepted = NonExportedActivityLauncher.launch(context, intent, windowMode) { success ->
             onResult?.invoke(success)
             if (!success) onFailure?.invoke(Failure.NOT_EXPORTED)
         }
