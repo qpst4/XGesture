@@ -439,6 +439,11 @@ fun FloatBallPickResultContent(
     }
 
     val overlayImeBottom = rememberOverlayImeBottomHeight()
+    // 让位只认「面板自己的键盘」：只有编辑态由本窗拉起输入法。点词 / 图片模式下如果底层 App 的
+    // 键盘正开着（用户先开输入法再指针取词），面板这次显示会因抢焦点把它收掉，而 IME 高度是打开
+    // 瞬间采的、收起后不保证刷新 —— 直接拿来落位就会把面板永久顶在上方、不再回中（用户反馈）。
+    // 判据与取舍见 pickResultPanelImeBottom。
+    val panelImeBottom = pickResultPanelImeBottom(overlayImeBottom, isEditMode)
     val overlayStatusTopPx = WindowInsets.statusBars.getTop(density)
     val overlayImeBottomPx = with(density) { overlayImeBottom.toPx() }
     val hasAuxiliaryCollapse = showImageSection || hasSearchGrid
@@ -458,7 +463,8 @@ fun FloatBallPickResultContent(
                 "contentH=$panelContentHeight reservedGrid=$searchGridReservedHeight " +
                 "expandedGrid=$expandedSearchGridContentHeight gridVisible=${isSearchGridVisible.value} " +
                 "hasGrid=$hasSearchGrid textFirst=$textFirstPanelEnabled " +
-                "showText=$showTextSection showImage=$showImageSection ime=$overlayImeBottom",
+                "showText=$showTextSection showImage=$showImageSection ime=$overlayImeBottom " +
+                "imeApplied=$panelImeBottom",
         )
     }
 
@@ -563,8 +569,8 @@ fun FloatBallPickResultContent(
                     .onSizeChanged { panelHeightPx = it.height }
                     .then(
                         when {
-                            // 居中样式：把居中山区域抬到输入法之上，避免被键盘遮住。
-                            centeredPanel -> Modifier.padding(bottom = overlayImeBottom)
+                            // 居中样式：把居中区域抬到输入法之上，避免被键盘遮住（仅编辑态，见 panelImeBottom）。
+                            centeredPanel -> Modifier.padding(bottom = panelImeBottom)
                             // 自定义落位：整块面板按设定值上浮（面板高度上限已在上面扣过同样的值）。
                             customBottomInsetDp > 0.dp -> Modifier.padding(bottom = customBottomInsetDp)
                             else -> Modifier
@@ -587,7 +593,7 @@ fun FloatBallPickResultContent(
                 PickResultCollapsePanelColumn(
                 controller = scopedCollapseController,
                 panelContentHeight = panelContentHeight,
-                overlayImeBottom = overlayImeBottom,
+                overlayImeBottom = panelImeBottom,
                 pickPanelAlpha = pickPanelAlpha,
                 imageSearchVisible = imageSearchVisible,
                 dismissInteraction = dismissInteraction,

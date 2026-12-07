@@ -1126,6 +1126,8 @@ fun PickResultCollapsePanelColumn(
     // 把整块卡片抬到键盘之上（卡片底边 = 键盘顶边），内层再让一次就等于在卡片里白留一整个键盘高度：
     // 真机实测 530dp 的卡片里有 320dp 是空白，正文被挤到最小、动作栏顶到正文下面而不是贴卡片底边。
     // 贴底落位没有外层让位，这一层必须保留。
+    // ⚠️ 传进来的 `overlayImeBottom` 已被 [pickResultPanelImeBottom] 收口成「只有编辑态才非零」：
+    // 非编辑态下若底层 App 的键盘正开着，面板自己会把它收掉，拿那次采样落位会让面板永久偏高。
     val innerImeBottom =
         if (appSettings.floatBallPickPanelPlacement ==
             com.slideindex.app.settings.PickResultPanelPlacement.CENTER
