@@ -328,6 +328,7 @@ open class MainActivity : ComponentActivity() {
         super.onResume()
         setupDynamicShortcuts()
         refreshPermissionState()
+        overlayServiceController.refreshRootAccessAsync()
         schedulePermissionRefreshRetries()
         refreshServiceState()
         ClipboardMonitorStartup.runOnMainWhenReady {

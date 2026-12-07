@@ -154,6 +154,27 @@ object TaskManagerShellExecutor {
         }
     }
 
+    /**
+     * 一次性 root 探测：直接 `su -c id -u`，不开常驻 shell，正常 200~300ms。
+     *
+     * 返回 null 表示超时/异常（状态未知）。调用方**不要**把 null 当成“没有 root”：
+     * 启动期 `pm list users` 这类重命令会把特权线程占住，旧实现因此把“排队超时”写成了未授权。
+     */
+    fun probeRootAvailableOneShot(timeoutMs: Long = 2_000L): Boolean? {
+        if (Process.myUid() == 0) return true
+        val sh = resolveShPath()
+        val su = resolveSuInvocation()
+        val result = shellCommandWithOutput(
+            timeoutMs,
+            sh,
+            "-c",
+            "$su -c ${shellQuote("id -u")}",
+        )
+        if (result.output.startsWith("Command timed out")) return null
+        if (result.exitCode != 0) return false
+        return parseNumericUid(result.output) == 0
+    }
+
     fun formatShellOutput(exitCode: Int, output: String): String =
         "$exitCode\n---\n$output"
 

@@ -93,6 +93,19 @@ object TaskManagerUtil {
         Thread(runnable, "PrivilegedTaskOps").apply { isDaemon = true }
     }
 
+    /**
+     * root 探测专用线程，**不能**和 [privilegedOpsExecutor] 共用。
+     *
+     * 启动期建搜索索引会跑 `pm list users` 这类特权命令，单线程队列被它占住后，
+     * 探测排到后面只能等 8 秒超时，被误判成“没有 root”（首页 Root 未就绪卡片的根因）。
+     */
+    private val rootProbeExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "RootProbe").apply { isDaemon = true }
+    }
+
+    @Volatile
+    private var rootProbeInFlight = false
+
     private const val PRIVILEGED_OPS_TIMEOUT_MS = 8_000L
 
     private const val MAIN_THREAD_SKIP_LOG_INTERVAL_MS = 5_000L
@@ -221,13 +234,23 @@ object TaskManagerUtil {
     private var cachedRootAccessAtMs = 0L
 
     fun invalidatePrivilegedAccessCache() {
+        invalidatePrivilegeProbeCache()
+        runCatching {
+            applicationContext?.let { RootTaskManagerServiceHost.drop(it) }
+        }
+    }
+
+    /**
+     * 只清「提权是否可用」的探测缓存，不动 root 守护进程。
+     *
+     * 回前台 / 从 KernelSU 授权回来时用它：下一次 [hasPrivilegedAccess] 会重新探测，
+     * 但不会把 [RootTaskManagerServiceHost] 拆掉（那会连带重启特权服务）。
+     */
+    fun invalidatePrivilegeProbeCache() {
         cachedRootAccess = null
         cachedRootAccessAtMs = 0L
         cachedDirectRootAccess = null
         cachedDirectRootAccessAtMs = 0L
-        runCatching {
-            applicationContext?.let { RootTaskManagerServiceHost.drop(it) }
-        }
     }
 
     fun hasPrivilegedAccess(): Boolean =
@@ -264,21 +287,32 @@ object TaskManagerUtil {
             scheduleRootAccessProbe()
             return cachedRootAccess ?: true
         }
-        val live = runPrivilegedOpsBlocking { RootPrivilegedOperations.probeRootAvailable() }
-        cachedRootAccess = live
-        cachedRootAccessAtMs = now
-        return live
+        // 不走 PrivilegedTaskOps：那条队列会被启动期的重命令堵住，探测超时会被误判成未授权。
+        return recordRootProbe(
+            com.slideindex.app.shizuku.TaskManagerShellExecutor.probeRootAvailableOneShot(),
+        )
+    }
+
+    /** 记录一次探测结果；[live] 为 null（超时/异常）时保留上次已知值。 */
+    private fun recordRootProbe(live: Boolean?): Boolean {
+        if (live != null) {
+            cachedRootAccess = live
+            cachedRootAccessAtMs = SystemClock.elapsedRealtime()
+            return live
+        }
+        return cachedRootAccess ?: false
     }
 
     private fun scheduleRootAccessProbe() {
-        privilegedOpsExecutor.execute {
-            onPrivilegedOpsThread.set(true)
+        if (rootProbeInFlight) return
+        rootProbeInFlight = true
+        rootProbeExecutor.execute {
             try {
-                val live = RootPrivilegedOperations.probeRootAvailable()
-                cachedRootAccess = live
-                cachedRootAccessAtMs = SystemClock.elapsedRealtime()
+                recordRootProbe(
+                    com.slideindex.app.shizuku.TaskManagerShellExecutor.probeRootAvailableOneShot(),
+                )
             } finally {
-                onPrivilegedOpsThread.set(false)
+                rootProbeInFlight = false
             }
         }
     }

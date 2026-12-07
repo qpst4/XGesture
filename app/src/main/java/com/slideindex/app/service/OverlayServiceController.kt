@@ -14,13 +14,16 @@ import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.overlay.WidgetPopupOverlayWindow
 import com.slideindex.app.overlay.preview.AccessibilityOverlayPreviewPort
 import com.slideindex.app.overlay.preview.OverlayPreviewPort
+import com.slideindex.app.privilege.PrivilegeGateway
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.ui.navigation.NavPermissionStates
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.util.SecureSettingsHelper
 import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 设置页里所有"实时预览浮层"的入口，全部同进程直连浮层宿主。
@@ -301,6 +304,24 @@ class OverlayServiceController(
         }
         if (TaskManagerUtil.hasPrivilegedAccess()) {
             TaskManagerUtil.warmUpPrivilegedBackend()
+        }
+    }
+
+    /**
+     * 回前台时重新判定 root。
+     *
+     * 从 KernelSU / Magisk 授权回来时，缓存里可能还是启动期排队超时写下的 false。
+     * 这里只清探测缓存、不动 root 守护进程，探测放到 IO，结果写回 [permissionStates]，
+     * 首页与权限页订阅同一份状态即可刷新。
+     */
+    fun refreshRootAccessAsync() {
+        if (!PrivilegeGateway.isRootMode()) return
+        TaskManagerUtil.invalidatePrivilegeProbeCache()
+        scope.launch {
+            val granted = withContext(Dispatchers.IO) {
+                TaskManagerUtil.hasPrivilegedAccess()
+            }
+            permissionStates.shizukuGranted.value = granted
         }
     }
 

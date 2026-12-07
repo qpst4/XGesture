@@ -8,14 +8,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import com.slideindex.app.R
@@ -377,15 +380,22 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
         val permissions = ctx.collectPermissions()
         var rootAvailable by remember { mutableStateOf(false) }
         var shizukuReady by remember { mutableStateOf(false) }
-        LaunchedEffect(appSettings.privilegeMode) {
-            withContext(Dispatchers.IO) {
-                shizukuReady = com.slideindex.app.util.TaskManagerUtil.hasShizukuPermission()
-                rootAvailable = if (appSettings.privilegeMode == com.slideindex.app.settings.PrivilegeMode.ROOT) {
-                    com.slideindex.app.util.TaskManagerUtil.hasPrivilegedAccess()
-                } else {
-                    false
+        val privilegeScope = rememberCoroutineScope()
+        // 用 LifecycleResumeEffect 而不是 LaunchedEffect：从 KernelSU / Magisk 授权回来时
+        // 页面仍在组合里，LaunchedEffect 的 key 不变就不会重跑，状态会一直停在“未就绪”。
+        LifecycleResumeEffect(appSettings.privilegeMode) {
+            privilegeScope.launch {
+                withContext(Dispatchers.IO) {
+                    shizukuReady = com.slideindex.app.util.TaskManagerUtil.hasShizukuPermission()
+                    rootAvailable =
+                        if (appSettings.privilegeMode == com.slideindex.app.settings.PrivilegeMode.ROOT) {
+                            com.slideindex.app.util.TaskManagerUtil.hasPrivilegedAccess()
+                        } else {
+                            false
+                        }
                 }
             }
+            onPauseOrDispose { }
         }
         BackgroundPermissionsScreen(
             privilegeMode = appSettings.privilegeMode,
