@@ -400,6 +400,7 @@ data class AppSettings(
     val floatBallLineWidthDp get() = floatBall.floatBallLineWidthDp
     val floatBallLineOpacity get() = floatBall.floatBallLineOpacity
     val floatBallGestureActions get() = floatBall.floatBallGestureActions
+    val floatBallAppGestureActions get() = floatBall.floatBallAppGestureActions
     val floatBallStyleType get() = floatBall.floatBallStyleType
     val floatBallCustomImageUri get() = floatBall.floatBallCustomImageUri
     val floatBallCustomImageNoCrop get() = floatBall.floatBallCustomImageNoCrop

@@ -1,6 +1,7 @@
 package com.slideindex.app.ui.navigation
 
 import android.app.Activity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,11 +19,15 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.ActionPickerCatalogPolicy
 import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.SlotPickerKind
+import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.SearchGroupKind
+import com.slideindex.app.settings.materializeFloatBallAppGestures
 import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.search.SearchEngineShare
+import com.slideindex.app.ui.AppPackageEntry
 import com.slideindex.app.ui.FloatBallAppearanceSettingsScreen
+import com.slideindex.app.ui.FloatBallGestureAppsScreen
 import com.slideindex.app.ui.FloatBallGestureSettingsScreen
 import com.slideindex.app.ui.FloatBallGestureTuningScreen
 import com.slideindex.app.ui.floatBallGestureLabel
@@ -59,6 +64,7 @@ import com.slideindex.app.ui.picker.ShareImageTargetPickScreen
 import com.slideindex.app.ui.picker.ShareTargetBatchPickScreen
 import com.slideindex.app.ui.picker.TranslateAppPickScreen
 import com.slideindex.app.ui.picker.ShareTargetPickScreen
+import com.slideindex.app.ui.rememberAppPackageEntries
 import com.slideindex.app.ui.resolveImageSearchEngine
 import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 import com.slideindex.app.ui.viewmodel.FloatBallPickSettingsViewModel
@@ -389,6 +395,8 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
         FloatBallGestureSettingsScreen(
             settings = settings,
             accessibilityGranted = permissions.accessibilityGranted,
+            appGestureCount = settings.floatBallAppGestureActions.size,
+            onOpenAppGestures = { ctx.navigate(AppNavKey.FloatBallGestureApps) },
             onBack = { ctx.navigateBackTo(AppNavKey.FloatBall) },
             onOpenActionPick = { type ->
                 ctx.navigate(AppNavKey.FloatBallGestureActionPick(type.id))
@@ -402,6 +410,69 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onOpenTuning = { ctx.navigate(AppNavKey.FloatBallGestureTuning) },
             // FooView「自定义手势」列表页（由 fvCustomGestureNavEntries 注册）
             onOpenCustomGesture = { ctx.navigate(AppNavKey.FvCustomGesture) },
+        )
+    }
+
+    hiltEntry<AppNavKey.FloatBallGestureApps> {
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
+        val settings = overlaySettings.toMinimalAppSettings()
+        FloatBallGestureAppsScreen(
+            packages = settings.floatBallAppGestureActions.keys,
+            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallGesture) },
+            onAddApp = { ctx.navigate(AppNavKey.FloatBallGestureAppPick) },
+            onRemoveApp = viewModel::removeFloatBallAppGestureOverride,
+            onOpenApp = { packageName ->
+                ctx.navigate(AppNavKey.FloatBallGestureAppEdit(packageName))
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.FloatBallGestureAppPick> {
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
+        val settings = overlaySettings.toMinimalAppSettings()
+        ActivityShortcutPickAppScreen(
+            titleResId = R.string.float_ball_gesture_apps_add,
+            excludePackageNames = settings.floatBallAppGestureActions.keys,
+            // 按包名匹配前台，无法区分分身：显示但不可选。
+            cloneMode = com.slideindex.app.ui.picker.AppClonePickMode.DISABLED,
+            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallGestureApps) },
+            onSelectApp = { app ->
+                viewModel.addFloatBallAppGestureOverride(app.packageName)
+                // 先把选择页从返回栈里弹掉，再进编辑页：系统返回时回到列表，而不是又回到选择页。
+                ctx.navigateBackTo(AppNavKey.FloatBallGestureApps)
+                ctx.navigate(AppNavKey.FloatBallGestureAppEdit(app.packageName))
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.FloatBallGestureAppEdit> { key ->
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val allSettings by viewModel.settings.collectAsStateWithLifecycle()
+        val settings = remember(allSettings, key.packageName) {
+            allSettings.materializeFloatBallAppGestures(key.packageName)
+        }
+        val appLabel = rememberAppPackageEntryLabel(key.packageName)
+        val permissions = ctx.collectPermissions()
+        FloatBallGestureSettingsScreen(
+            settings = settings,
+            accessibilityGranted = permissions.accessibilityGranted,
+            scopeName = appLabel,
+            showGlobalOnlyEntries = false,
+            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallGestureApps) },
+            onOpenActionPick = { type ->
+                ctx.navigate(AppNavKey.FloatBallGestureActionPick(type.id, key.packageName))
+            },
+            onOpenShellCommand = { type, command ->
+                ctx.navigate(AppNavKey.FloatBallGestureShellCommand(type.id, command, key.packageName))
+            },
+            onOpenQuickLauncherPanel = { type, panelId ->
+                ctx.navigate(AppNavKey.FloatBallGestureQuickLauncherPanel(type.id, panelId, key.packageName))
+            },
+            // 识别与定位 / 自定义手势是全局设置，按 App 编辑时不展示。
+            onOpenTuning = {},
+            onOpenCustomGesture = {},
         )
     }
 
@@ -425,76 +496,106 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.FloatBallGestureActionPick> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
-        val settings = overlaySettings.toMinimalAppSettings()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val returnKey = AppNavKey.FloatBallGesture
-        GestureActionPickerScreen(
-            trigger = GestureTriggerType.SHORT_SINGLE_TAP,
+        val appPackage = key.appPackage
+        val settings = if (appPackage == null) {
+            val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
+            overlaySettings.toMinimalAppSettings()
+        } else {
+            rememberAppGestureSettings(appPackage)
+        }
+        val returnKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
+        FloatBallGestureActionPickRoute(
+            ctx = ctx,
+            gestureTypeId = key.gestureTypeId,
+            appPackage = appPackage,
             current = settings.floatBallGestureActions[gestureType] ?: GestureAction.None,
-            catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.OverlayTap),
-            onDismiss = { ctx.navigateBackTo(returnKey) },
+            returnKey = returnKey,
             onSelect = { action ->
-                viewModel.setFloatBallGestureAction(gestureType, action)
-                ctx.navigateBackTo(returnKey)
-            },
-            onOpenMyShortcuts = { ctx.navigate(AppNavKey.FloatBallGestureMyShortcuts(key.gestureTypeId)) },
-            onOpenPresetShortcuts = { ctx.navigate(AppNavKey.FloatBallGesturePresetShortcuts(key.gestureTypeId)) },
-            onOpenPickApp = { ctx.navigate(AppNavKey.FloatBallGesturePickApp(key.gestureTypeId)) },
-            onOpenExecuteShellCommand = { cmd -> ctx.navigate(AppNavKey.FloatBallGestureShellCommand(key.gestureTypeId, cmd)) },
-            onOpenSimulateKeyEvent = { keyEvent ->
-                ctx.navigate(
-                    AppNavKey.FloatBallGestureSimulateKeyEvent(
-                        key.gestureTypeId,
-                        keyEvent.keyCode,
-                        keyEvent.keyName,
-                        keyEvent.isLongPress,
-                    ),
-                )
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
             },
         )
     }
 
     hiltEntry<AppNavKey.FloatBallGestureMyShortcuts> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val appSettings by viewModel.settings.collectAsStateWithLifecycle()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val currentAction = appSettings.floatBallGestureActions[gestureType] ?: GestureAction.None
-        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId)
+        val appPackage = key.appPackage
+        val settings = if (appPackage == null) {
+            val appSettings by viewModel.settings.collectAsStateWithLifecycle()
+            appSettings
+        } else {
+            rememberAppGestureSettings(appPackage)
+        }
+        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId, appPackage)
+        val backKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
         MyShortcutsFolderScreen(
-            activityShortcuts = appSettings.activityShortcuts,
+            activityShortcuts = settings.activityShortcuts,
             onBack = { ctx.navigateBackTo(returnKey) },
-            onBrowseNewShortcut = { ctx.navigate(AppNavKey.FloatBallGesturePickApp(key.gestureTypeId)) },
-            currentAction = currentAction,
+            onBrowseNewShortcut = {
+                ctx.navigate(AppNavKey.FloatBallGesturePickApp(key.gestureTypeId, appPackage))
+            },
+            currentAction = settings.floatBallGestureActions[gestureType] ?: GestureAction.None,
             onSelectRadio = { action ->
-                viewModel.setFloatBallGestureAction(gestureType, action)
-                ctx.navigateBackTo(AppNavKey.FloatBallGesture)
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
+                ctx.navigateBackTo(backKey)
             },
         )
     }
 
     hiltEntry<AppNavKey.FloatBallGesturePresetShortcuts> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val appSettings by viewModel.settings.collectAsStateWithLifecycle()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val currentAction = appSettings.floatBallGestureActions[gestureType] ?: GestureAction.None
-        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId)
+        val appPackage = key.appPackage
+        val settings = if (appPackage == null) {
+            val appSettings by viewModel.settings.collectAsStateWithLifecycle()
+            appSettings
+        } else {
+            rememberAppGestureSettings(appPackage)
+        }
+        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId, appPackage)
+        val backKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
         PresetShortcutsFolderScreen(
             onBack = { ctx.navigateBackTo(returnKey) },
-            currentAction = currentAction,
+            currentAction = settings.floatBallGestureActions[gestureType] ?: GestureAction.None,
             onSelectRadio = { action ->
-                viewModel.setFloatBallGestureAction(gestureType, action)
-                ctx.navigateBackTo(AppNavKey.FloatBallGesture)
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
+                ctx.navigateBackTo(backKey)
             },
         )
     }
 
     hiltEntry<AppNavKey.FloatBallGesturePickApp> { key ->
-        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId)
+        val appPackage = key.appPackage
+        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId, appPackage)
         ActivityShortcutPickAppScreen(
             onBack = { ctx.navigateBackTo(returnKey) },
             onSelectApp = { app ->
-                ctx.navigate(AppNavKey.FloatBallGesturePickActivity(key.gestureTypeId, app.packageName))
+                ctx.navigate(AppNavKey.FloatBallGesturePickActivity(key.gestureTypeId, app.packageName, appPackage))
             },
         )
     }
@@ -502,36 +603,56 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.FloatBallGesturePickActivity> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
+        val appPackage = key.appPackage
+        val returnKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
         ActivityShortcutPickActivityScreen(
             packageName = key.packageName,
             onBack = { ctx.backStack.removeLastOrNull() },
             onSelectActivity = { activity ->
-                viewModel.setFloatBallGestureAction(
-                    gestureType,
-                    GestureAction.LaunchShortcut.component(
-                        "${activity.packageName}/${activity.className}",
-                        activity.label,
-                    ),
+                val action = GestureAction.LaunchShortcut.component(
+                    "${activity.packageName}/${activity.className}",
+                    activity.label,
                 )
-                ctx.navigateBackTo(AppNavKey.FloatBallGesture)
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
+                ctx.navigateBackTo(returnKey)
             },
         )
     }
 
     hiltEntry<AppNavKey.FloatBallGestureShellCommand> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val appSettings by viewModel.settings.collectAsStateWithLifecycle()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val returnKey = AppNavKey.FloatBallGesture
+        val appPackage = key.appPackage
+        val settings = if (appPackage == null) {
+            val appSettings by viewModel.settings.collectAsStateWithLifecycle()
+            appSettings
+        } else {
+            rememberAppGestureSettings(appPackage)
+        }
+        val returnKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
         GestureExecuteShellCommandScreen(
             initialCommand = key.initialCommand,
-            shellCommands = appSettings.shellCommands,
+            shellCommands = settings.shellCommands,
             onBack = { ctx.backStack.removeLastOrNull() },
             onConfirm = { command ->
-                viewModel.setFloatBallGestureAction(
-                    gestureType,
-                    GestureAction.ExecuteShellCommand(command),
-                )
+                val action = GestureAction.ExecuteShellCommand(command)
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
                 ctx.navigateBackTo(returnKey)
             },
         )
@@ -543,22 +664,34 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
      */
     hiltEntry<AppNavKey.FloatBallGestureQuickLauncherPanel> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
+        val appPackage = key.appPackage
+        val returnKey = if (appPackage == null) {
+            AppNavKey.FloatBallGesture
+        } else {
+            AppNavKey.FloatBallGestureAppEdit(appPackage)
+        }
         // 面板列表只随**手势切片**投影出来：`OverlaySettings` 里没有 `quickLauncherPanels`，
         // 用它会让选择页的 `effectivePanels(emptyList())` 恒等于一个兜底默认面板
         // （真机上表现为「建了两个面板，这里只列出一个」），选中还会写进不存在的面板 id。
-        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
-        val settings = gestureSettings.toMinimalAppSettings()
-        val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val returnKey = AppNavKey.FloatBallGesture
+        // 按 App 编辑时用全量设置 materialize（同样包含 `quickLauncherPanels`）。
+        val settings = if (appPackage == null) {
+            val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
+            gestureSettings.toMinimalAppSettings()
+        } else {
+            rememberAppGestureSettings(appPackage)
+        }
         QuickLauncherPanelPickScreen(
             settings = settings,
             currentPanelId = key.panelId,
             onBack = { ctx.backStack.removeLastOrNull() },
             onSelect = { panel ->
-                viewModel.setFloatBallGestureAction(
-                    gestureType,
-                    GestureAction.QuickLauncher(panel.id),
-                )
+                val action = GestureAction.QuickLauncher(panel.id)
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, action)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, action)
+                }
                 ctx.navigateBackTo(returnKey)
             },
         )
@@ -567,7 +700,12 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.FloatBallGestureSimulateKeyEvent> { key ->
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val gestureType = FloatBallGestureType.fromId(key.gestureTypeId) ?: FloatBallGestureType.SINGLE_TAP
-        val returnKey = AppNavKey.FloatBallGestureActionPick(key.gestureTypeId)
+        val appPackage = key.appPackage
+        val returnKey = if (appPackage == null) {
+            AppNavKey.FloatBallGestureActionPick(key.gestureTypeId)
+        } else {
+            AppNavKey.FloatBallGestureActionPick(key.gestureTypeId, appPackage)
+        }
         GestureSimulateKeyEventScreen(
             initialAction = GestureAction.SimulateKeyEvent(
                 keyCode = key.initialKeyCode,
@@ -576,10 +714,11 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             ),
             onBack = { ctx.backStack.removeLastOrNull() },
             onConfirm = { keyEventAction ->
-                viewModel.setFloatBallGestureAction(
-                    gestureType,
-                    keyEventAction,
-                )
+                if (appPackage == null) {
+                    viewModel.setFloatBallGestureAction(gestureType, keyEventAction)
+                } else {
+                    viewModel.setFloatBallAppGestureAction(appPackage, gestureType, keyEventAction)
+                }
                 ctx.navigateBackTo(returnKey)
             },
         )
@@ -1037,6 +1176,75 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             },
             onNotifyWarning = viewModel::showWarning,
         )
+    }
+}
+
+/**
+ * 按 App 编辑球手势时：把**全量**设置 materialize 成「全局 + 该 App 覆盖」。
+ *
+ * 不能用手势切片：切片里 `floatBall` 是默认值，动作会显示成出厂表。
+ */
+@Composable
+private fun rememberAppGestureSettings(packageName: String): AppSettings {
+    val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+    val allSettings by viewModel.settings.collectAsStateWithLifecycle()
+    return remember(allSettings, packageName) {
+        allSettings.materializeFloatBallAppGestures(packageName)
+    }
+}
+
+/** 悬浮球手势的动作选择页：全局与按 App 编辑共用，只把「当前动作 / 返回键 / 写入口」参数化。 */
+@Composable
+private fun FloatBallGestureActionPickRoute(
+    ctx: MainNavContext,
+    gestureTypeId: Int,
+    appPackage: String?,
+    current: GestureAction,
+    returnKey: AppNavKey,
+    onSelect: (GestureAction) -> Unit,
+) {
+    GestureActionPickerScreen(
+        trigger = GestureTriggerType.SHORT_SINGLE_TAP,
+        current = current,
+        catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.OverlayTap),
+        onDismiss = { ctx.navigateBackTo(returnKey) },
+        onSelect = { action ->
+            onSelect(action)
+            ctx.navigateBackTo(returnKey)
+        },
+        onOpenMyShortcuts = {
+            ctx.navigate(AppNavKey.FloatBallGestureMyShortcuts(gestureTypeId, appPackage))
+        },
+        onOpenPresetShortcuts = {
+            ctx.navigate(AppNavKey.FloatBallGesturePresetShortcuts(gestureTypeId, appPackage))
+        },
+        onOpenPickApp = {
+            ctx.navigate(AppNavKey.FloatBallGesturePickApp(gestureTypeId, appPackage))
+        },
+        onOpenExecuteShellCommand = { cmd ->
+            ctx.navigate(AppNavKey.FloatBallGestureShellCommand(gestureTypeId, cmd, appPackage))
+        },
+        onOpenSimulateKeyEvent = { keyEvent ->
+            ctx.navigate(
+                AppNavKey.FloatBallGestureSimulateKeyEvent(
+                    gestureTypeId,
+                    keyEvent.keyCode,
+                    keyEvent.keyName,
+                    keyEvent.isLongPress,
+                    appPackage,
+                ),
+            )
+        },
+    )
+}
+
+@Composable
+private fun rememberAppPackageEntryLabel(packageName: String): String {
+    val entry = rememberAppPackageEntries(listOf(packageName)).firstOrNull()
+    return when (entry) {
+        is AppPackageEntry.Installed -> entry.app.label
+        is AppPackageEntry.Missing -> entry.packageName
+        null -> packageName
     }
 }
 

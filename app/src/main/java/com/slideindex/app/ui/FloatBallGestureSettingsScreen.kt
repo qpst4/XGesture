@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 
 import androidx.compose.material.icons.filled.Edit
 
+import androidx.compose.material.icons.outlined.Apps
+
 import androidx.compose.material.icons.outlined.Tune
 
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,7 +76,23 @@ fun FloatBallGestureSettingsScreen(
     onOpenTuning: () -> Unit,
 
     /** 进入「自定义手势」列表（FV 里这一行叫 `v_setting_custom_gesture`） */
-    onOpenCustomGesture: () -> Unit
+    onOpenCustomGesture: () -> Unit,
+
+    /** 非 null = 正在编辑某个 App 的独立手势；用于页面提示。 */
+
+    scopeName: String? = null,
+
+    /** 按 App 编辑时隐藏「自定义手势」「识别与定位」这两个全局入口。 */
+
+    showGlobalOnlyEntries: Boolean = true,
+
+    /** 已配置按应用手势的 App 数（仅全局页入口副标题用）。 */
+
+    appGestureCount: Int = 0,
+
+    /** 打开「按应用手势」列表。 */
+
+    onOpenAppGestures: () -> Unit = {}
 
 ) {
 
@@ -84,6 +102,8 @@ fun FloatBallGestureSettingsScreen(
     val customGestureSectionTitle = stringResource(R.string.fv_custom_gesture_section)
     val customGestureEntryTitle = stringResource(R.string.fv_custom_gesture_title)
     val customGestureEntrySummary = stringResource(R.string.fv_custom_gesture_summary)
+    val appGestureSectionTitle = stringResource(R.string.float_ball_gesture_app_section)
+    val appGestureEntryTitle = stringResource(R.string.float_ball_gesture_app_title)
     // 分组小标题必须在 Lazy 作用域外解析（settingsLazySmallTitle 的 title 是普通 String）。
     val gestureGroupTitles = FloatBallGestureGroup.displayOrder.map { group ->
         group to floatBallGestureGroupTitle(group)
@@ -91,9 +111,48 @@ fun FloatBallGestureSettingsScreen(
 
     SettingsScreenScaffold(
         title = stringResource(R.string.float_ball_gesture_settings_title),
-        pageHint = stringResource(R.string.float_ball_gesture_settings_summary),
+        pageHint = if (scopeName != null) {
+
+            stringResource(R.string.float_ball_gesture_app_scope_hint, scopeName)
+
+        } else {
+
+            stringResource(R.string.float_ball_gesture_settings_summary)
+
+        },
         onBack = onBack
     ) {
+
+        // 「按应用手势」只属于全局页：按 App 编辑时不再展示，避免"套娃"。
+        if (showGlobalOnlyEntries) {
+            settingsLazySmallTitle(
+                key = "section-app-gestures",
+                title = appGestureSectionTitle,
+            )
+            groupedCardItems(
+                keyPrefix = "float-ball-app-gestures",
+                items = listOf(
+                    settingsCardScopeItem("entry") {
+                        SettingNavigationRow(
+                            icon = { label ->
+                                Icon(
+                                    Icons.Outlined.Apps,
+                                    contentDescription = label,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            },
+                            title = appGestureEntryTitle,
+                            subtitle = if (appGestureCount > 0) {
+                                stringResource(R.string.float_ball_gesture_app_count, appGestureCount)
+                            } else {
+                                stringResource(R.string.float_ball_gesture_app_summary)
+                            },
+                            onClick = onOpenAppGestures,
+                        )
+                    },
+                ),
+            )
+        }
 
         gestureGroupTitles.forEach { (group, groupTitle) ->
             settingsLazySmallTitle(
@@ -138,11 +197,11 @@ fun FloatBallGestureSettingsScreen(
 
         // 与 FV 一致：自定义手势入口（v_setting_custom_gesture）紧跟在 8 个方向手势之后。
         // 手势本身在列表页里增删改（FV 的 FooSettingCustomGuesture），这里只做一个导航行。
-        settingsLazySmallTitle(
+        if (showGlobalOnlyEntries) settingsLazySmallTitle(
             key = "section-custom-gesture",
             title = customGestureSectionTitle,
         )
-        groupedCardItems(
+        if (showGlobalOnlyEntries) groupedCardItems(
             keyPrefix = "float-ball-custom-gesture",
             items = listOf(
                 settingsCardScopeItem("custom-gesture-entry") {
@@ -166,11 +225,11 @@ fun FloatBallGestureSettingsScreen(
         // 滑动距离 / 长按触发时长 / 启动器位置属于低频参数，收进「识别与定位」子页；
         // 入口放在页面最底下，这样 8 个方向手势能直接顶到页面最上面。副标题带当前值摘要，
         // 不进入子页也能确认参数现状（排查“滑不动”时不用盲找）。
-        settingsLazySmallTitle(
+        if (showGlobalOnlyEntries) settingsLazySmallTitle(
             key = "section-tuning",
             title = tuningSectionTitle,
         )
-        groupedCardItems(
+        if (showGlobalOnlyEntries) groupedCardItems(
             keyPrefix = "float-ball-gesture-tuning",
             items = listOf(
                 settingsCardScopeItem("tuning-entry") {

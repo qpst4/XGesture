@@ -52,6 +52,7 @@ internal object SettingsSearchIndex {
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall)
         page(R.string.float_ball_gesture_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallGesture, parent = AppNavKey.FloatBall)
+        page(R.string.float_ball_gesture_apps_title, MainBottomNavDestination.Home, AppNavKey.FloatBallGestureApps, parent = AppNavKey.FloatBallGesture)
         page(R.string.float_ball_gesture_tuning_title, MainBottomNavDestination.Home, AppNavKey.FloatBallGestureTuning, parent = AppNavKey.FloatBallGesture)
         page(R.string.image_search_engine_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallImageSearchEngine, parent = AppNavKey.FloatBallPick)
         page(R.string.float_ball_pick_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPick)

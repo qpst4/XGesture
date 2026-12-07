@@ -219,6 +219,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         floatBallLineWidthDp = floatBallLineWidthDp,
         floatBallLineOpacity = floatBallLineOpacity,
         floatBallGestureActions = floatBallGestureActions,
+        floatBallAppGestureActions = floatBallAppGestureActions,
         floatBallStyleType = floatBallStyleType,
         floatBallCustomImageUri = floatBallCustomImageUri,
         floatBallCustomImageNoCrop = floatBallCustomImageNoCrop,

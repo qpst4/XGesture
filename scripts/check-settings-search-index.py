@@ -67,6 +67,7 @@ _FLOW_PAGES = (
     "ExtensionBackTapActionPickApp",
     "ExtensionBackTapActionPresetShortcuts",
     "FileSharePickApp",
+    "FloatBallGestureAppPick",
     "FloatBallSearchEnginePresetPicker",
     "HomeCornerGestureInnerZoneActionPick",
     "HomeCornerGestureInnerZoneMyShortcuts",

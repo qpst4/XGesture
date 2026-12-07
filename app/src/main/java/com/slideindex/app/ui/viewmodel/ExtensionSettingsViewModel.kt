@@ -711,6 +711,25 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallGestureAction(type, action)
     }
 
+    /** 某个 App 的独立球手势：改一项（没有覆盖时先整份复制全局）。 */
+    fun setFloatBallAppGestureAction(
+        packageName: String,
+        type: FloatBallGestureType,
+        action: GestureAction,
+    ) = launchSettingsWrite {
+        settingsRepository.setFloatBallAppGestureAction(packageName, type, action)
+    }
+
+    /** 第一次给某个 App 配球手势：复制当前全局，之后该 App 不跟随全局。 */
+    fun addFloatBallAppGestureOverride(packageName: String) = launchSettingsWrite {
+        settingsRepository.addFloatBallAppGestureOverride(packageName)
+    }
+
+    /** 删除该 App 的覆盖 = 恢复跟随全局。 */
+    fun removeFloatBallAppGestureOverride(packageName: String) = launchSettingsWrite {
+        settingsRepository.removeFloatBallAppGestureOverride(packageName)
+    }
+
     fun setFloatBallStyleType(type: FloatBallStyleType) = launchSettingsWrite {
         settingsRepository.setFloatBallStyleType(type)
     }

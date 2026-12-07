@@ -288,6 +288,14 @@ data class FloatBallSettings(
     /** 悬浮球手势 → 动作绑定。 */
     val floatBallGestureActions: Map<FloatBallGestureType, GestureAction> =
         FloatBallGestureCodec.defaultActions(),
+    /**
+     * 按 App 独立的悬浮球手势：包名 → 该 App 的整套动作绑定。
+     *
+     * 没有记录的 App 跟随全局 [floatBallGestureActions]；一旦有记录就整份独立、不跟随全局
+     * （首次配置时复制当前全局，可在列表里删除以恢复跟随）。
+     * 只收动作绑定，位置 / 外观 / 显隐 / 取词面板仍是全局设置。
+     */
+    val floatBallAppGestureActions: Map<String, Map<FloatBallGestureType, GestureAction>> = emptyMap(),
     /** 悬浮球外观样式。 */
     val floatBallStyleType: FloatBallStyleType = FloatBallStyleType.DEFAULT,
     /** 自定义图片 URI（[floatBallStyleType] 为 CUSTOM_IMAGE 时使用）。 */

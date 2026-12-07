@@ -67,6 +67,8 @@ data class OverlaySettings(
     val floatBallLineWidthDp: Float = FloatBallSettings.DEFAULT_LINE_WIDTH_DP,
     val floatBallLineOpacity: Float = 0.9f,
     val floatBallGestureActions: Map<FloatBallGestureType, GestureAction> = FloatBallGestureCodec.defaultActions(),
+    /** 按 App 独立的悬浮球手势：包名 → 整套动作绑定（空 = 全部跟随全局）。 */
+    val floatBallAppGestureActions: Map<String, Map<FloatBallGestureType, GestureAction>> = emptyMap(),
     val floatBallStyleType: FloatBallStyleType = FloatBallStyleType.DEFAULT,
     val floatBallCustomImageUri: String = "",
     val floatBallCustomImageNoCrop: Boolean = false,
@@ -352,6 +354,7 @@ data class OverlaySettings(
             floatBallLineWidthDp = settings.floatBallLineWidthDp,
             floatBallLineOpacity = settings.floatBallLineOpacity,
             floatBallGestureActions = settings.floatBallGestureActions,
+            floatBallAppGestureActions = settings.floatBallAppGestureActions,
             floatBallStyleType = settings.floatBallStyleType,
             floatBallCustomImageUri = settings.floatBallCustomImageUri,
             floatBallCustomImageNoCrop = settings.floatBallCustomImageNoCrop,

@@ -695,6 +695,8 @@ internal object SettingsPreferenceKeys {
     val FLOAT_BALL_LINE_WIDTH_FRACTION = floatPreferencesKey("float_ball_line_width_fraction")
     val FLOAT_BALL_LINE_OPACITY = floatPreferencesKey("float_ball_line_opacity")
     val FLOAT_BALL_GESTURE_ACTIONS = stringSetPreferencesKey("float_ball_gesture_actions")
+    /** 按 App 独立的悬浮球手势：包名 + 动作（见 `FloatBallAppGestureOverridesCodec`）。 */
+    val FLOAT_BALL_APP_GESTURE_ACTIONS = stringSetPreferencesKey("float_ball_app_gesture_actions")
     val FLOAT_BALL_GESTURE_TRIGGER_MODES = stringSetPreferencesKey("float_ball_gesture_trigger_modes")
     val FLOAT_BALL_STYLE_TYPE = stringPreferencesKey("float_ball_style_type")
     val FLOAT_BALL_CUSTOM_IMAGE_URI = stringPreferencesKey("float_ball_custom_image_uri")

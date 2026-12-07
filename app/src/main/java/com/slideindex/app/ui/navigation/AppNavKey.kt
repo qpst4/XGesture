@@ -639,6 +639,10 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object FloatBallAppearance : AppNavKey
     @Serializable data object FloatBallStyle : AppNavKey
     @Serializable data object FloatBallGesture : AppNavKey
+    /** 悬浮球手势的「按应用」覆盖：列表 / 单个 App 编辑 / 选择 App。 */
+    @Serializable data object FloatBallGestureApps : AppNavKey
+    @Serializable data class FloatBallGestureAppEdit(val packageName: String) : AppNavKey
+    @Serializable data object FloatBallGestureAppPick : AppNavKey
     /**
      * 悬浮球手势页的「识别与定位」子页：滑动距离、长按触发时长、启动器位置。
      *
@@ -653,20 +657,39 @@ sealed interface AppNavKey : NavKey {
      * 按阶段切换（原因见 `ui/FvCustomGestureScreen.kt` 的文件头注释）。
      */
     @Serializable data object FvCustomGesture : AppNavKey
-    @Serializable data class FloatBallGestureActionPick(val gestureTypeId: Int) : AppNavKey
-    @Serializable data class FloatBallGestureMyShortcuts(val gestureTypeId: Int) : AppNavKey
-    @Serializable data class FloatBallGesturePresetShortcuts(val gestureTypeId: Int) : AppNavKey
-    @Serializable data class FloatBallGesturePickApp(val gestureTypeId: Int) : AppNavKey
-    @Serializable data class FloatBallGesturePickActivity(val gestureTypeId: Int, val packageName: String) : AppNavKey
+    @Serializable data class FloatBallGestureActionPick(
+        val gestureTypeId: Int,
+        /** 非 null = 正在编某个 App 的独立球手势；动作写回该 App 的覆盖表。 */
+        val appPackage: String? = null,
+    ) : AppNavKey
+    @Serializable data class FloatBallGestureMyShortcuts(
+        val gestureTypeId: Int,
+        val appPackage: String? = null,
+    ) : AppNavKey
+    @Serializable data class FloatBallGesturePresetShortcuts(
+        val gestureTypeId: Int,
+        val appPackage: String? = null,
+    ) : AppNavKey
+    @Serializable data class FloatBallGesturePickApp(
+        val gestureTypeId: Int,
+        val appPackage: String? = null,
+    ) : AppNavKey
+    @Serializable data class FloatBallGesturePickActivity(
+        val gestureTypeId: Int,
+        val packageName: String,
+        val appPackage: String? = null,
+    ) : AppNavKey
     @Serializable data class FloatBallGestureShellCommand(
         val gestureTypeId: Int,
         val initialCommand: String = "",
+        val appPackage: String? = null,
     ) : AppNavKey
     @Serializable data class FloatBallGestureSimulateKeyEvent(
         val gestureTypeId: Int,
         val initialKeyCode: Int = 82,
         val initialKeyName: String = "",
         val initialIsLongPress: Boolean = false,
+        val appPackage: String? = null,
     ) : AppNavKey
     /**
      * 悬浮球手势绑的是「快速启动器」时，选它打开**哪一个**面板。
@@ -677,6 +700,7 @@ sealed interface AppNavKey : NavKey {
     @Serializable data class FloatBallGestureQuickLauncherPanel(
         val gestureTypeId: Int,
         val panelId: String = "",
+        val appPackage: String? = null,
     ) : AppNavKey
     @Serializable data object FloatBallPick : AppNavKey
     /** 「取词 → 拾取与手感」：拾取十字与指针手感参数（原「取词拾取配置」页）。 */

@@ -16,6 +16,7 @@ import com.slideindex.app.monitoring.OverlayPerformanceMonitorBinding
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.GestureProfileCatalog
 import com.slideindex.app.settings.withActiveGestureProfile
+import com.slideindex.app.settings.withActiveFloatBallAppGestures
 import android.util.Log
 import com.slideindex.app.overlay.corner.CornerGestureHost
 import com.slideindex.app.overlay.dragdrop.DragDropFlowController
@@ -245,6 +246,7 @@ class EdgeOverlayHost(
         appliedProfileId = activeGestureProfileId(settings)
         val effectiveSettings = settings
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         floatBallController?.apply(effectiveSettings)
@@ -295,7 +297,17 @@ class EdgeOverlayHost(
                     runCatching { overlayManager?.healTriggerAttachments() }
                     // 悬浮球没有触钮那条“窗口没了就重挂”的路径：这里按服务代次再 apply 一次，
                     // 命中代次变化时它会自己 dismiss + 重建（幂等，正常路径下只是一次设置比对）。
-                    runCatching { floatBallController?.apply(deps.settingsRepository.readSnapshot()) }
+                    // 必须走「全局 + 当前档」的生效设置：直接用 readSnapshot() 会在档内把悬浮球
+                    // 按全局重刷（球手势/显隐/位置全部被重置），表现为档内设置隔十几秒自己变回去。
+                    runCatching {
+                        floatBallController?.apply(
+                            deps.settingsRepository.readSnapshot()
+                                .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
+                                .withGestureAnglesPreview()
+                                .withOverlayLayoutPreview(),
+                        )
+                    }
                 }
             }
         }
@@ -550,6 +562,7 @@ class EdgeOverlayHost(
         GestureAnglesPreviewStore.current = angles
         val settings = deps.settingsRepository.readSnapshot()
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         overlayManager?.applySettings(settings)
@@ -564,6 +577,7 @@ class EdgeOverlayHost(
         Log.i(TAG, "applyServiceEnabledImmediate: enabled=$enabled")
         val settings = deps.settingsRepository.readSnapshot()
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .copy(serviceEnabled = enabled)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
@@ -649,6 +663,7 @@ class EdgeOverlayHost(
         ensureStarted()
         val settings = deps.settingsRepository.readSnapshot()
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         floatBallController?.apply(settings)
@@ -659,6 +674,7 @@ class EdgeOverlayHost(
     fun refreshOverlaySuppression() {
         val settings = deps.settingsRepository.readSnapshot()
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         cornerGestureHost?.refreshSuppression()
@@ -736,6 +752,7 @@ class EdgeOverlayHost(
         ensureStarted()
         val settings = deps.settingsRepository.readSnapshot()
             .withActiveGestureProfile(OverlayService.foregroundPackage)
+            .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         overlayManager?.applySettings(settings)

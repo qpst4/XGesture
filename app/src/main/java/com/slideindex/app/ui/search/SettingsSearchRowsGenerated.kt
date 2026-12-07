@@ -53,8 +53,12 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.float_ball_line_opacity,
     ),
     AppNavKey.FloatBallGesture to listOf(
+        R.string.float_ball_gesture_app_title,
         R.string.fv_custom_gesture_title,
         R.string.float_ball_gesture_tuning_title,
+    ),
+    AppNavKey.FloatBallGestureApps to listOf(
+        R.string.float_ball_gesture_apps_add,
     ),
     AppNavKey.FloatBallGestureTuning to listOf(
         R.string.float_ball_gesture_down_swipe_distance,

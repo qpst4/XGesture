@@ -583,6 +583,7 @@ internal object SettingsSnapshotReader {
                 ).coerceIn(FloatBallSettings.MIN_LINE_WIDTH_DP, FloatBallSettings.MAX_LINE_WIDTH_DP),
             floatBallLineOpacity = prefs[SettingsPreferenceKeys.FLOAT_BALL_LINE_OPACITY] ?: 0.9f,
             floatBallGestureActions = readFloatBallGestureActions(prefs),
+            floatBallAppGestureActions = readFloatBallAppGestureActions(prefs),
             floatBallStyleType = FloatBallStyleType.fromStorageKey(
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_STYLE_TYPE],
             ),
@@ -1071,6 +1072,14 @@ internal object SettingsSnapshotReader {
         )
         return decoded.ifEmpty { FloatBallGestureCodec.defaultActions() }
     }
+
+    /** 按 App 独立的悬浮球手势；没有记录 = 全部跟随全局。 */
+    fun readFloatBallAppGestureActions(
+        prefs: Preferences,
+    ): Map<String, Map<FloatBallGestureType, GestureAction>> =
+        FloatBallAppGestureOverridesCodec.decode(
+            prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] ?: emptySet(),
+        )
 
     fun readShakeGestureSettings(prefs: Preferences): ShakeGestureSettings {
         val isV2Migrated = prefs[SettingsPreferenceKeys.SHAKE_SENSITIVITY_V2_MIGRATED] ?: false

@@ -1160,6 +1160,45 @@ class OverlaySettingsMutator @Inject constructor(
         prefs[SettingsPreferenceKeys.FLOAT_BALL_GESTURE_ACTIONS] = FloatBallGestureCodec.encodeAll(updated)
     }
 
+    /** 改某个 App 的独立球手势；该 App 还没有覆盖时先整份复制当前全局。 */
+    suspend fun setFloatBallAppGestureAction(
+        packageName: String,
+        type: FloatBallGestureType,
+        action: GestureAction,
+    ) = editor.edit { prefs ->
+        val overrides = FloatBallAppGestureOverridesCodec
+            .decode(prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] ?: emptySet())
+            .toMutableMap()
+        val current = overrides[packageName]?.toMutableMap()
+            ?: SettingsSnapshotReader.readFloatBallGestureActions(prefs).toMutableMap()
+        current[type] = action
+        overrides[packageName] = current
+        prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] =
+            FloatBallAppGestureOverridesCodec.encode(overrides)
+    }
+
+    /** 第一次给某个 App 配手势：整份复制当前全局，之后该 App 不跟随全局。 */
+    suspend fun addFloatBallAppGestureOverride(packageName: String) = editor.edit { prefs ->
+        val overrides = FloatBallAppGestureOverridesCodec
+            .decode(prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] ?: emptySet())
+            .toMutableMap()
+        if (overrides.containsKey(packageName)) return@edit
+        overrides[packageName] = SettingsSnapshotReader.readFloatBallGestureActions(prefs)
+        prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] =
+            FloatBallAppGestureOverridesCodec.encode(overrides)
+    }
+
+    /** 删除某个 App 的覆盖 = 该 App 恢复跟随全局。 */
+    suspend fun removeFloatBallAppGestureOverride(packageName: String) = editor.edit { prefs ->
+        val overrides = FloatBallAppGestureOverridesCodec
+            .decode(prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] ?: emptySet())
+            .toMutableMap()
+        if (overrides.remove(packageName) != null) {
+            prefs[SettingsPreferenceKeys.FLOAT_BALL_APP_GESTURE_ACTIONS] =
+                FloatBallAppGestureOverridesCodec.encode(overrides)
+        }
+    }
+
     suspend fun setFloatBallStyleType(type: FloatBallStyleType) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_STYLE_TYPE] = type.storageKey
     }

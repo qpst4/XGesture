@@ -714,6 +714,18 @@ class SettingsRepository @Inject constructor(
     suspend fun setFloatBallGestureAction(type: FloatBallGestureType, action: GestureAction) =
         overlay.setFloatBallGestureAction(type, action)
 
+    suspend fun setFloatBallAppGestureAction(
+        packageName: String,
+        type: FloatBallGestureType,
+        action: GestureAction,
+    ) = overlay.setFloatBallAppGestureAction(packageName, type, action)
+
+    suspend fun addFloatBallAppGestureOverride(packageName: String) =
+        overlay.addFloatBallAppGestureOverride(packageName)
+
+    suspend fun removeFloatBallAppGestureOverride(packageName: String) =
+        overlay.removeFloatBallAppGestureOverride(packageName)
+
     suspend fun setFloatBallStyleType(type: FloatBallStyleType) =
         overlay.setFloatBallStyleType(type)
 
