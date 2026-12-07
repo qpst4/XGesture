@@ -112,6 +112,9 @@ internal class QuickLauncherOverlayController(
         fun removeCallbacks(runnable: Runnable)
         fun hapticTick()
         fun hapticLongThreshold()
+
+        /** 「长按」反馈（`HapticHelper.longPress`，归设置里的「长按」开关管）。 */
+        fun hapticLongPress()
         fun hapticConfirmLaunch()
         fun startPanelExitAnimation(onEnd: () -> Unit)
         fun notifyPresentationTouchRequirementChanged()
@@ -395,7 +398,9 @@ internal class QuickLauncherOverlayController(
             quickLauncherBlankLongPressConsumed = true
             quickLauncherBlankPressDownTime = 0L
             quickLauncherPanelController.setEditMode(enterEditMode)
-            if (enterEditMode) host.hapticConfirmLaunch() else host.hapticTick()
+            // 进/退用同一个「长按」事件：以前进编辑借的是「启动确认」、退出借的是「槽位应用」，
+            // 两个开关一关一震，用户看到的就是"长按进编辑没有震动、退出反而震"。
+            host.hapticLongPress()
             host.invalidate()
         }
         quickLauncherBlankLongPressRunnable = runnable

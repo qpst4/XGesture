@@ -195,6 +195,9 @@ internal class EdgeGestureOverlayHosts(
 
     override fun hapticLongThreshold() = HapticHelper.longThreshold(view, settings())
 
+    // 长按类交互（快速启动器长按空白进/退编辑）统一走「长按」事件，不借用「启动确认」。
+    override fun hapticLongPress() = HapticHelper.longPress(view, settings())
+
     override fun hapticConfirm() = HapticHelper.confirmLaunch(view, settings())
 
     override fun hapticConfirmLaunch() = HapticHelper.confirmLaunch(view, settings())
