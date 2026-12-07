@@ -2,7 +2,6 @@ package com.slideindex.app.overlay.pickresult
 
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,7 +11,6 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,13 +20,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -40,7 +41,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -178,17 +178,79 @@ private data class WordTapScrollMetrics(
     val scrollable: Boolean,
 )
 
+/**
+ * 懒加载列表的滚动几何：已量过的块用实测高度，没量过的用可见块的平均高度补。
+ *
+ * 为什么需要估算：改成懒加载后 Compose 不再测量整段文本，拿不到精确的内容总高；
+ * 但滚动条必须能显示"当前在哪、总共有多少"。随着用户往下滚，实测块越来越多，估算会逐渐收敛。
+ */
+private class WordTapScrollGeometry(
+    /** 每块在内容坐标系里的起始 y（px）；长度 = 块数 + 1，最后一项是内容总高。 */
+    val itemStarts: FloatArray,
+) {
+    val totalHeight: Float get() = itemStarts.lastOrNull() ?: 0f
+
+    fun indexAtOffset(offsetPx: Float): Int {
+        if (itemStarts.size < 2) return 0
+        var low = 0
+        var high = itemStarts.size - 1
+        while (low < high) {
+            val mid = (low + high + 1) / 2
+            if (itemStarts[mid] <= offsetPx) low = mid else high = mid - 1
+        }
+        return low.coerceIn(0, itemStarts.size - 2)
+    }
+}
+
+private fun buildWordTapScrollGeometry(
+    listState: LazyListState,
+    chunkHeights: FloatArray,
+    viewportHeightPx: Float,
+    spacingPx: Float,
+): WordTapScrollGeometry? {
+    val count = chunkHeights.size
+    if (count <= 0 || viewportHeightPx <= 0f) return null
+
+    var knownSum = 0f
+    var knownCount = 0
+    for (height in chunkHeights) {
+        if (height > 0f) {
+            knownSum += height
+            knownCount++
+        }
+    }
+    val visibleItems = listState.layoutInfo.visibleItemsInfo
+    val fallbackHeight = if (visibleItems.isNotEmpty()) {
+        visibleItems.sumOf { it.size }.toFloat() / visibleItems.size
+    } else {
+        viewportHeightPx / 3f
+    }
+    val estimatedHeight = if (knownCount > 0) knownSum / knownCount else fallbackHeight
+
+    val starts = FloatArray(count + 1)
+    var offset = 0f
+    for (index in 0 until count) {
+        starts[index] = offset
+        val height = chunkHeights[index]
+        offset += (if (height > 0f) height else estimatedHeight) + spacingPx
+    }
+    starts[count] = (offset - spacingPx).coerceAtLeast(0f)
+    return WordTapScrollGeometry(starts)
+}
+
 private fun computeWordTapScrollMetrics(
-    scrollState: ScrollState,
+    listState: LazyListState,
+    geometry: WordTapScrollGeometry?,
     viewportHeightPx: Float,
 ): WordTapScrollMetrics {
-    val maxScroll = scrollState.maxValue
-    if (maxScroll <= 0 || viewportHeightPx <= 0f) {
+    if (geometry == null || viewportHeightPx <= 0f || geometry.totalHeight <= viewportHeightPx) {
         return WordTapScrollMetrics(scrollFraction = 0f, thumbFraction = 1f, scrollable = false)
     }
 
-    val totalHeight = maxScroll + viewportHeightPx
-    val scrollFraction = (scrollState.value / maxScroll.toFloat()).coerceIn(0f, 1f)
+    val totalHeight = geometry.totalHeight
+    val firstIndex = listState.firstVisibleItemIndex.coerceIn(0, geometry.itemStarts.size - 2)
+    val offsetPx = listState.firstVisibleItemScrollOffset.toFloat()
+    val scrollFraction = ((geometry.itemStarts[firstIndex] + offsetPx) / totalHeight).coerceIn(0f, 1f)
     val thumbFraction = (viewportHeightPx / totalHeight).coerceIn(0.08f, 1f)
     return WordTapScrollMetrics(
         scrollFraction = scrollFraction,
@@ -197,11 +259,24 @@ private fun computeWordTapScrollMetrics(
     )
 }
 
-private suspend fun scrollWordTapToFraction(scrollState: ScrollState, fraction: Float) {
-    val maxScroll = scrollState.maxValue
-    if (maxScroll <= 0) return
-    val target = (fraction.coerceIn(0f, 1f) * maxScroll).roundToInt()
-    scrollState.scrollTo(target)
+private suspend fun scrollWordTapToFraction(
+    listState: LazyListState,
+    chunkHeights: FloatArray,
+    spacingPx: Float,
+    viewportHeightPx: Float,
+    fraction: Float,
+) {
+    val geometry = buildWordTapScrollGeometry(
+        listState = listState,
+        chunkHeights = chunkHeights,
+        viewportHeightPx = viewportHeightPx,
+        spacingPx = spacingPx,
+    ) ?: return
+    if (geometry.totalHeight <= 0f) return
+    val target = fraction.coerceIn(0f, 1f) * geometry.totalHeight
+    val index = geometry.indexAtOffset(target)
+    val itemOffset = (target - geometry.itemStarts[index]).roundToInt().coerceAtLeast(0)
+    listState.scrollToItem(index, itemOffset)
 }
 
 
@@ -245,13 +320,19 @@ fun PickResultWordTapBody(
     val edgeZonePx = with(density) { WORD_DRAG_EDGE_ZONE.toPx() }
     val edgeScrollStepPx = with(density) { WORD_DRAG_EDGE_SCROLL_STEP.toPx() }
     val gestureScope = rememberCoroutineScope()
-    val scrollState = rememberScrollState()
-    val scrollMetrics by remember {
-        derivedStateOf { computeWordTapScrollMetrics(scrollState, viewportHeightPx) }
+    val listState = rememberLazyListState()
+    /** 每块实测高度（px，0 = 还没量到）；只给滚动条估总高用，不参与组合、不在布局期写状态。 */
+    val chunkHeights = remember(chunks) { FloatArray(chunks.size) }
+    val chunkSpacing = if (chipFree) 0.dp else 4.dp
+    val chunkSpacingPx = with(density) { chunkSpacing.toPx() }
+    val scrollable by remember {
+        derivedStateOf {
+            listState.canScrollForward || listState.canScrollBackward
+        }
     }
     val currentOnScrollableChange by rememberUpdatedState(onScrollableChange)
-    LaunchedEffect(scrollMetrics.scrollable) {
-        currentOnScrollableChange?.invoke(scrollMetrics.scrollable)
+    LaunchedEffect(scrollable) {
+        currentOnScrollableChange?.invoke(scrollable)
     }
     val currentSelectedIndices by rememberUpdatedState(selectedWordIndices)
     val currentOnWordLongPress by rememberUpdatedState(onWordLongPress)
@@ -373,10 +454,30 @@ fun PickResultWordTapBody(
         return indexAt(pointerInGesture, allowLineProjection)
     }
 
-    fun rangeIndices(anchor: Int, current: Int): Set<Int> {
+    fun wordTapRange(anchor: Int, current: Int): IntRange {
         val start = min(anchor, current)
         val end = max(anchor, current)
-        return (start..end).toSet()
+        return start..end
+    }
+
+    /** 把区间并/差到已有选中集上：只做一次拷贝，不再先造一个几千元素的区间 Set。 */
+    fun applyWordTapRange(baseline: Set<Int>, range: IntRange, add: Boolean): Set<Int> {
+        val result = LinkedHashSet<Int>(
+            if (add) baseline.size + (range.last - range.first + 1) else baseline.size,
+        )
+        if (add) {
+            result.addAll(baseline)
+            for (index in range) {
+                result.add(index)
+            }
+        } else {
+            for (index in baseline) {
+                if (index < range.first || index > range.last) {
+                    result.add(index)
+                }
+            }
+        }
+        return result
     }
 
     Box(
@@ -401,12 +502,16 @@ fun PickResultWordTapBody(
 
                     val baseline = currentSelectedIndices
                     val selecting = startIndex !in baseline
-                    val scrollAtDown = scrollState.value
+                    val firstIndexAtDown = listState.firstVisibleItemIndex
+                    val firstOffsetAtDown = listState.firstVisibleItemScrollOffset
                     var accumulated = Offset.Zero
                     var wordDragArmed = false
                     var longPressTriggered = false
                     var scrollGestureStarted = false
                     var lastRangeIndex = startIndex
+                    // 已经提交过的选区末端：MOVE 事件远多于"跨过词块"的次数，
+                    // 每个事件都重建几千元素的选中集会把主线程塞满，所以只在跨块时提交。
+                    var appliedRangeIndex = -1
 
                     val longPressJob = gestureScope.launch {
                         delay(WORD_SPLIT_LONG_PRESS_MS)
@@ -427,7 +532,9 @@ fun PickResultWordTapBody(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
 
-                            if (scrollState.value != scrollAtDown) {
+                            if (listState.firstVisibleItemIndex != firstIndexAtDown ||
+                                listState.firstVisibleItemScrollOffset != firstOffsetAtDown
+                            ) {
                                 scrollGestureStarted = true
                                 longPressJob.cancel()
                             }
@@ -459,19 +566,24 @@ fun PickResultWordTapBody(
                                 lastPointerPosition = change.position
                                 val currentIndex =
                                     indexAtInContainer(change.position, allowLineProjection = true) ?: lastRangeIndex
-                                if (currentIndex != lastRangeIndex) {
-                                    if (hapticEnabled) {
+                                if (currentIndex != appliedRangeIndex) {
+                                    val movedToNewChip = currentIndex != lastRangeIndex
+                                    lastRangeIndex = currentIndex
+                                    appliedRangeIndex = currentIndex
+                                    if (movedToNewChip && hapticEnabled) {
                                         view.performHapticFeedback(
                                             HapticFeedbackConstants.CLOCK_TICK,
                                             HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
                                         )
                                     }
-                                    lastRangeIndex = currentIndex
+                                    onSelectionChange(
+                                        applyWordTapRange(
+                                            baseline = baseline,
+                                            range = wordTapRange(startIndex, currentIndex),
+                                            add = selecting,
+                                        ),
+                                    )
                                 }
-                                val range = rangeIndices(startIndex, currentIndex)
-                                onSelectionChange(
-                                    if (selecting) baseline + range else baseline - range,
-                                )
                                 change.consume()
 
                                 if (autoScrollJob == null) {
@@ -480,10 +592,10 @@ fun PickResultWordTapBody(
                                             val currentY = lastPointerPosition.y
                                             if (viewportHeightPx > 0f && edgeZonePx > 0f) {
                                                 val bottomThreshold = viewportHeightPx - edgeZonePx
-                                                if (currentY >= bottomThreshold && scrollState.canScrollForward) {
+                                                if (currentY >= bottomThreshold && listState.canScrollForward) {
                                                     val beyond = (currentY - bottomThreshold).coerceAtLeast(0f)
                                                     val step = edgeScrollStepPx * (1f + beyond / edgeZonePx)
-                                                    scrollState.scrollBy(step)
+                                                    listState.scrollBy(step)
                                                     val updatedIndex = indexAtInContainer(lastPointerPosition, allowLineProjection = true) ?: lastRangeIndex
                                                     if (updatedIndex != lastRangeIndex) {
                                                         if (hapticEnabled) {
@@ -493,13 +605,19 @@ fun PickResultWordTapBody(
                                                             )
                                                         }
                                                         lastRangeIndex = updatedIndex
-                                                        val updatedRange = rangeIndices(startIndex, updatedIndex)
-                                                        onSelectionChange(if (selecting) baseline + updatedRange else baseline - updatedRange)
+                                                        appliedRangeIndex = updatedIndex
+                                                        onSelectionChange(
+                                                            applyWordTapRange(
+                                                                baseline = baseline,
+                                                                range = wordTapRange(startIndex, updatedIndex),
+                                                                add = selecting,
+                                                            ),
+                                                        )
                                                     }
-                                                } else if (currentY <= edgeZonePx && scrollState.canScrollBackward) {
+                                                } else if (currentY <= edgeZonePx && listState.canScrollBackward) {
                                                     val beyond = (edgeZonePx - currentY).coerceAtLeast(0f)
                                                     val step = edgeScrollStepPx * (1f + beyond / edgeZonePx)
-                                                    scrollState.scrollBy(-step)
+                                                    listState.scrollBy(-step)
                                                     val updatedIndex = indexAtInContainer(lastPointerPosition, allowLineProjection = true) ?: lastRangeIndex
                                                     if (updatedIndex != lastRangeIndex) {
                                                         if (hapticEnabled) {
@@ -509,8 +627,14 @@ fun PickResultWordTapBody(
                                                             )
                                                         }
                                                         lastRangeIndex = updatedIndex
-                                                        val updatedRange = rangeIndices(startIndex, updatedIndex)
-                                                        onSelectionChange(if (selecting) baseline + updatedRange else baseline - updatedRange)
+                                                        appliedRangeIndex = updatedIndex
+                                                        onSelectionChange(
+                                                            applyWordTapRange(
+                                                                baseline = baseline,
+                                                                range = wordTapRange(startIndex, updatedIndex),
+                                                                add = selecting,
+                                                            ),
+                                                        )
                                                     }
                                                 }
                                             }
@@ -525,7 +649,8 @@ fun PickResultWordTapBody(
                         autoScrollJob?.cancel()
                     }
 
-                    val didScroll = scrollState.value != scrollAtDown
+                    val didScroll = listState.firstVisibleItemIndex != firstIndexAtDown ||
+                        listState.firstVisibleItemScrollOffset != firstOffsetAtDown
                     val isTap = accumulated.getDistance() < touchSlop
                     if (!wordDragArmed && !longPressTriggered && !scrollGestureStarted && !didScroll && isTap) {
                         if (hapticEnabled) {
@@ -541,35 +666,56 @@ fun PickResultWordTapBody(
                 }
             },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (fillAvailableHeight) {
-                        Modifier.fillMaxHeight()
-                    } else {
-                        Modifier.heightIn(max = maxHeight)
-                    },
-                )
-                .verticalScroll(scrollState)
-                .padding(
-                    start = 0.dp,
-                    top = 2.dp,
-                    end = 0.dp,
-                )
-                .onGloballyPositioned {
-                    gestureCoordinates = it
-                },
-            verticalArrangement = Arrangement.spacedBy(if (chipFree) 0.dp else 4.dp),
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (rtlText) LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {
-            CompositionLocalProvider(
-                LocalLayoutDirection provides if (rtlText) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (fillAvailableHeight) {
+                            Modifier.fillMaxHeight()
+                        } else {
+                            Modifier.heightIn(max = maxHeight)
+                        },
+                    )
+                    .padding(
+                        start = 0.dp,
+                        top = 2.dp,
+                        end = 0.dp,
+                    )
+                    .onGloballyPositioned {
+                        gestureCoordinates = it
+                    },
+                verticalArrangement = Arrangement.spacedBy(chunkSpacing),
             ) {
-                chunks.forEach { chunk ->
+                itemsIndexed(
+                    items = chunks,
+                    key = { _, chunk -> chunk.startIndex },
+                ) { chunkIndex, chunk ->
+                    // 懒列表会回收滑出屏幕的块：回收时清掉它登记的命中框，
+                    // 否则滚动后手指可能命中一块早已离屏、坐标却还停在原处的旧词块。
+                    DisposableEffect(chunk.startIndex) {
+                        onDispose {
+                            if (chunkIndex < chunkHeights.size) chunkHeights[chunkIndex] = 0f
+                            val startIndex = chunk.startIndex
+                            val endIndex = startIndex + chunk.tokens.size
+                            for (index in startIndex until endIndex) {
+                                if (index in chipBounds.indices) chipBounds[index] = null
+                            }
+                        }
+                    }
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coordinates ->
+                                if (chunkIndex < chunkHeights.size) {
+                                    chunkHeights[chunkIndex] = coordinates.size.height.toFloat()
+                                }
+                            },
                         horizontalArrangement = Arrangement.spacedBy(0.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (chipFree) 0.dp else 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(chunkSpacing),
                     ) {
                         chunk.tokens.forEachIndexed { localIndex, token ->
                             val index = chunk.startIndex + localIndex
@@ -593,13 +739,22 @@ fun PickResultWordTapBody(
             }
         }
 
-        if (scrollMetrics.scrollable) {
+        if (scrollable) {
             PickResultWordTapScrollbar(
-                metrics = scrollMetrics,
+                listState = listState,
+                chunkHeights = chunkHeights,
                 trackHeight = maxHeight,
+                viewportHeightPx = viewportHeightPx,
+                spacingPx = chunkSpacingPx,
                 onDragToFraction = { fraction ->
                     gestureScope.launch {
-                        scrollWordTapToFraction(scrollState, fraction)
+                        scrollWordTapToFraction(
+                            listState = listState,
+                            chunkHeights = chunkHeights,
+                            spacingPx = chunkSpacingPx,
+                            viewportHeightPx = viewportHeightPx,
+                            fraction = fraction,
+                        )
                     }
                 },
                 modifier = Modifier.align(Alignment.CenterEnd).offset(x = 8.dp),
@@ -610,20 +765,39 @@ fun PickResultWordTapBody(
 
 @Composable
 private fun PickResultWordTapScrollbar(
-    metrics: WordTapScrollMetrics,
+    listState: LazyListState,
+    chunkHeights: FloatArray,
     trackHeight: Dp,
+    viewportHeightPx: Float,
+    spacingPx: Float,
     onDragToFraction: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     val trackTouchWidth = 12.dp
     val thumbWidth = 5.dp
+    // 滚动进度只在这个组件内部读：正文那边不再因为"滚动一像素"就整段重组。
+    val metrics by remember(listState, chunkHeights, viewportHeightPx, spacingPx) {
+        derivedStateOf {
+            val geometry = buildWordTapScrollGeometry(
+                listState = listState,
+                chunkHeights = chunkHeights,
+                viewportHeightPx = viewportHeightPx,
+                spacingPx = spacingPx,
+            )
+            computeWordTapScrollMetrics(
+                listState = listState,
+                geometry = geometry,
+                viewportHeightPx = viewportHeightPx,
+            )
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
             .width(trackTouchWidth)
             .height(trackHeight)
-            .pointerInput(Unit) {
+            .pointerInput(listState, spacingPx) {
                 fun fractionAt(y: Float): Float =
                     (y / size.height.toFloat()).coerceIn(0f, 1f)
 
@@ -639,9 +813,12 @@ private fun PickResultWordTapScrollbar(
         val trackHeightPx = constraints.maxHeight.toFloat()
         if (trackHeightPx <= 0f || !constraints.hasBoundedHeight) return@BoxWithConstraints
 
-        val thumbHeightPx = (trackHeightPx * metrics.thumbFraction).coerceAtLeast(1f)
+        val currentMetrics = metrics
+        if (!currentMetrics.scrollable) return@BoxWithConstraints
+
+        val thumbHeightPx = (trackHeightPx * currentMetrics.thumbFraction).coerceAtLeast(1f)
         val maxThumbOffsetPx = (trackHeightPx - thumbHeightPx).coerceAtLeast(0f)
-        val thumbOffsetPx = metrics.scrollFraction * maxThumbOffsetPx
+        val thumbOffsetPx = currentMetrics.scrollFraction * maxThumbOffsetPx
         val density = LocalDensity.current
 
         Box(
@@ -650,8 +827,7 @@ private fun PickResultWordTapScrollbar(
                 .offset { IntOffset(0, thumbOffsetPx.roundToInt()) }
                 .width(thumbWidth)
                 .height(with(density) { thumbHeightPx.toDp() })
-                .clip(RoundedCornerShape(thumbWidth / 2))
-                .background(thumbColor),
+                .background(thumbColor, RoundedCornerShape(thumbWidth / 2)),
         )
     }
 }
@@ -726,8 +902,9 @@ private fun WordTapTokenChip(
                 )
                 .width(whitespaceWidth)
                 .height(whitespaceContentHeight)
-                .clip(chipShape)
-                .background(spaceBg)
+                // 圆角交给 background/border 自己画：Modifier.clip 会转成 graphicsLayer，
+                // 一屏几百颗词块就是几百个 RenderNode，滚动时每帧都要重放一遍（大文本卡顿的主因）。
+                .background(spaceBg, chipShape)
                 .border(0.5.dp, spaceBorder, chipShape),
             contentAlignment = Alignment.Center
         ) {
@@ -763,9 +940,7 @@ private fun WordTapTokenChip(
                 .onGloballyPositioned(onPositioned)
                 .then(
                     if (selected) {
-                        Modifier
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(highlight)
+                        Modifier.background(highlight, RoundedCornerShape(2.dp))
                     } else {
                         Modifier
                     },
@@ -816,13 +991,12 @@ private fun WordTapTokenChip(
                             ambientColor = primaryColor.copy(alpha = 0.2f),
                             clip = false,
                         )
-                        .clip(chipShape)
-                        .background(background)
+                        // 不再 .clip()：背景/描边各自带圆角，clip 只会多建一层 graphicsLayer。
+                        .background(background, chipShape)
                         .border(1.5.dp, borderColor, chipShape)
                 } else {
                     Modifier
-                        .clip(chipShape)
-                        .background(background)
+                        .background(background, chipShape)
                         .border(0.5.dp, borderColor, chipShape)
                 }
             )

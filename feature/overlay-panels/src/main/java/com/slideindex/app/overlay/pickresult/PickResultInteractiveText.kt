@@ -1,6 +1,7 @@
 package com.slideindex.app.overlay.pickresult
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
@@ -426,6 +427,10 @@ fun PickResultInteractiveTextSection(
         textFieldValue,
         effectiveWordTokens,
     ) {
+        // 拖选时每个 MOVE 都可能换选中集，而 activeText() 要把选中的几千个词排序后拼成一整段：
+        // 逐事件算等于把拼接成本塞进划选热路径。这里做 80ms 尾随防抖 —— 拖选过程中不重算，
+        // 停手/松手后再更新一次；此时按钮、复制取到的仍是最终文本。
+        delay(80L)
         onActiveTextChange(activeText())
     }
 
