@@ -919,56 +919,52 @@ private fun MiuixEngineActionDialog(
         largeScreen = true,
         onDismissFinished = onDismissFinished,
     ) {
-        CardSegment(
-            isFirst = true,
-            isLast = true,
-            outerHorizontalPadding = 0.dp,
+        // 弹窗自身就是一层面板，里面不再套卡片（卡片会让玻璃面变成"卡中卡"）。
+        // 行内边距由 ArrowPreference 提供；表头补同样的 16dp，让图标和行标题左对齐。
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SearchEngineIcon(engine = engine, modifier = Modifier.size(36.dp))
+                Column {
+                    MiuixText(
+                        text = engine.name,
+                        style = MiuixTheme.textStyles.title4,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                    MiuixText(
+                        text = if (engine.showInPickPanel) stringResource(R.string.search_engine_status_visible) else stringResource(R.string.search_engine_status_hidden),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SearchEngineIcon(engine = engine, modifier = Modifier.size(36.dp))
-                    Column {
-                        MiuixText(
-                            text = engine.name,
-                            style = MiuixTheme.textStyles.title4,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        MiuixText(
-                            text = if (engine.showInPickPanel) stringResource(R.string.search_engine_status_visible) else stringResource(R.string.search_engine_status_hidden),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ArrowPreference(
-                        title = if (engine.showInPickPanel) stringResource(R.string.search_engine_action_hide) else stringResource(R.string.search_engine_action_restore),
-                        summary = if (engine.showInPickPanel) stringResource(R.string.search_engine_action_hide_summary) else stringResource(R.string.search_engine_action_restore_summary),
-                        onClick = onToggleVisibility,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.search_engine_action_edit),
-                        summary = stringResource(R.string.search_engine_action_edit_summary),
-                        onClick = onEdit,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.search_engine_action_delete),
-                        summary = stringResource(R.string.search_engine_action_delete_summary),
-                        onClick = onDelete,
-                    )
-                }
+                ArrowPreference(
+                    title = if (engine.showInPickPanel) stringResource(R.string.search_engine_action_hide) else stringResource(R.string.search_engine_action_restore),
+                    summary = if (engine.showInPickPanel) stringResource(R.string.search_engine_action_hide_summary) else stringResource(R.string.search_engine_action_restore_summary),
+                    onClick = onToggleVisibility,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.search_engine_action_edit),
+                    summary = stringResource(R.string.search_engine_action_edit_summary),
+                    onClick = onEdit,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.search_engine_action_delete),
+                    summary = stringResource(R.string.search_engine_action_delete_summary),
+                    onClick = onDelete,
+                )
             }
         }
     }
