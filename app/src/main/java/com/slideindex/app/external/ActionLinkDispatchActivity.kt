@@ -35,14 +35,22 @@ class ActionLinkDispatchActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        dispatch(intent)
-        finishTransparent()
+        // 不能在 onCreate 里同步执行：Activity 还没进入 resumed（没有可见窗口）时启动别的
+        // Activity 会被后台启动限制拒绝，OPEN_LINK 这类动作会误判成失败并回落到动作页。
+        // 等一帧、窗口真正可见后再派发。
+        window.decorView.post(::dispatchAndFinish)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        window.decorView.post(::dispatchAndFinish)
+    }
+
+    private fun dispatchAndFinish() {
+        if (isFinishing || isDestroyed) return
         dispatch(intent)
+        finishTransparent()
     }
 
     private fun dispatch(intent: Intent?) {
@@ -52,7 +60,7 @@ class ActionLinkDispatchActivity : ComponentActivity() {
             ?: ""
         val entry = type?.let(ActionCenterCatalog::entryOf)
 
-        when (ActionLinkRoute.decide(type, payload, entry?.testKind, entry?.needsParams ?: false)) {
+        when (ActionLinkRoute.decide(type, payload, entry?.testKind)) {
             ActionLinkTarget.IGNORE -> toast(R.string.action_link_unknown)
             ActionLinkTarget.OPEN_PAGE -> openActionPage(type)
             ActionLinkTarget.EXECUTE -> {

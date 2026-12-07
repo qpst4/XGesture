@@ -18,7 +18,7 @@ enum class ActionLinkTarget {
 /**
  * 动作链接的分流规则。
  *
- * 纯函数、不碰 Android：详情页、dispatcher、单测共用同一份判断，
+ * 纯函数、不碰 Android：dispatcher 与单测共用同一份判断，
  * 避免“详情页说能执行、链接却只开页”这类两套口径。
  */
 object ActionLinkRoute {
@@ -34,11 +34,25 @@ object ActionLinkRoute {
         GestureActionType.COMPOSITE,
     )
 
+    /**
+     * 没有 payload 就没有意义、且**没有默认值可退**的动作。
+     *
+     * 只放「空 payload 会执行一个用户没指定的东西」的两类：
+     * - 打开链接：空 URL 什么也打不开；
+     * - 模拟按键：空 payload 会退化成菜单键，不是用户要的键。
+     *
+     * 注意：快速启动器 / 快捷轮盘 / 小组件面板的 payload 空串是**合法的默认值**
+     * （取第一页 / 第一个面板），绝不能当“缺参数”拦成开页。
+     */
+    private val inputRequiredTypes: Set<GestureActionType> = setOf(
+        GestureActionType.OPEN_LINK,
+        GestureActionType.SIMULATE_KEY_EVENT,
+    )
+
     fun decide(
         type: GestureActionType?,
         payload: String,
         testKind: ActionTestKind?,
-        needsParams: Boolean,
     ): ActionLinkTarget = when {
         type == null -> ActionLinkTarget.IGNORE
         // 库里没有的动作（启动应用/快捷方式等需要目标选择器的）连说明页都没有，直接判无效。
@@ -48,8 +62,7 @@ object ActionLinkRoute {
         // 手势专属动作（指针/角轮/晃动/单击穿透/宏/仅手势上下文）。
         testKind == ActionTestKind.DISABLED -> ActionLinkTarget.OPEN_PAGE
         type in blockedTypes -> ActionLinkTarget.OPEN_PAGE
-        // 需要 payload 却没给：页面上的表单就是填参数的地方。
-        needsParams && payload.isBlank() -> ActionLinkTarget.OPEN_PAGE
+        type in inputRequiredTypes && payload.isBlank() -> ActionLinkTarget.OPEN_PAGE
         else -> ActionLinkTarget.EXECUTE
     }
 }

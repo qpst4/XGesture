@@ -9,19 +9,21 @@ import org.junit.Test
 
 /**
  * 动作链接的分流：能执行才执行，手势专属/缺参数/shell 一律落到动作页。
+ *
+ * 重点守住「payload 空串是合法默认值」的几类配置型动作：它们必须执行，不能当成缺参数。
  */
 class ActionLinkRouteTest {
 
     private fun decide(type: GestureActionType, payload: String = ""): ActionLinkTarget {
         val entry = ActionCenterCatalog.entryOf(type)
-        return ActionLinkRoute.decide(type, payload, entry?.testKind, entry?.needsParams ?: false)
+        return ActionLinkRoute.decide(type, payload, entry?.testKind)
     }
 
     @Test
     fun unknownTypeIsIgnored() {
         assertEquals(
             ActionLinkTarget.IGNORE,
-            ActionLinkRoute.decide(null, "", null, false),
+            ActionLinkRoute.decide(null, "", null),
         )
     }
 
@@ -58,12 +60,34 @@ class ActionLinkRouteTest {
     }
 
     @Test
-    fun paramActionNeedsPayload() {
+    fun openLinkNeedsPayload() {
         assertEquals(ActionLinkTarget.OPEN_PAGE, decide(GestureActionType.OPEN_LINK))
         assertEquals(
             ActionLinkTarget.EXECUTE,
             decide(GestureActionType.OPEN_LINK, "https://example.com"),
         )
+    }
+
+    @Test
+    fun keyEventNeedsPayload() {
+        assertEquals(ActionLinkTarget.OPEN_PAGE, decide(GestureActionType.SIMULATE_KEY_EVENT))
+        assertEquals(
+            ActionLinkTarget.EXECUTE,
+            decide(GestureActionType.SIMULATE_KEY_EVENT, "3:false:BACK"),
+        )
+    }
+
+    /**
+     * 配置型动作的 payload 空串就是默认值（第一页/第一个面板/第一个轮盘），
+     * 必须直接执行——这是“快速启动器/快捷轮盘链接没反应”的回归测试。
+     */
+    @Test
+    fun configPanelsExecuteWithoutPayload() {
+        assertEquals(ActionLinkTarget.EXECUTE, decide(GestureActionType.QUICK_LAUNCHER))
+        assertEquals(ActionLinkTarget.EXECUTE, decide(GestureActionType.QUICK_WHEEL))
+        assertEquals(ActionLinkTarget.EXECUTE, decide(GestureActionType.WIDGET_POPUP_OVERLAY))
+        assertEquals(ActionLinkTarget.EXECUTE, decide(GestureActionType.APP_RING_LAUNCHER))
+        assertEquals(ActionLinkTarget.EXECUTE, decide(GestureActionType.HONEYCOMB_LAUNCHER))
     }
 
     @Test
@@ -80,7 +104,6 @@ class ActionLinkRouteTest {
                 entry.type,
                 "",
                 entry.testKind,
-                entry.needsParams,
             )
             if (entry.testKind == ActionTestKind.DISABLED || entry.type == GestureActionType.NONE) {
                 assertNotEquals(entry.type.name, ActionLinkTarget.EXECUTE, target)
