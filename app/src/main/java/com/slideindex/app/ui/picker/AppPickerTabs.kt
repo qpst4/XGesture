@@ -67,11 +67,12 @@ fun AppPickerTabRow(
 }
 
 /**
- * **页面级**选择器 tab 行：与小组件添加页一致的「可滚胶囊」。
+ * **页面级**选择器 tab 行：统一走玻璃分段行（`GlassSegmentedTabRow`）。
  *
- * 为什么单独收一个预设：页面级选择器（选择操作类型、蜂窝/圆环/快速启动器/文件夹添加、小组件）
- * 原本各写一遍 [AppPickerTabRow]，只有小组件页传了可滚参数，于是出现「这页能滚、那页截断」。
- * 这里把 40dp 行高 / 15dp 半径 / 溢出可滚固定成一处，后续新增页面直接用它，不会再漏。
+ * 页面级选择器（选择操作类型、蜂窝/圆环/快速启动器/文件夹添加、小组件）共用这一份：
+ * - 有栏级背板且模糊可用 → 玻璃分段胶囊（`surfaceAlpha` 跟内容是否滚到栏下联动）；
+ * - 无背板 / 关模糊 / 低端机 → 组件内部自动退回轮廓胶囊（40dp 行高、15dp 半径）；
+ * - 玻璃行等宽不滚：4 个 tab 或长译文 / 大字号下会被压成省略号，这是“统一玻璃观感”的代价。
  *
  * **浮层内**的添加页（`QuickLauncherAddOverlaySheet`）继续用紧凑的 [AppPickerTabRow]：
  * 浮层高度有限，40dp 的页面胶囊会显得过大。
@@ -96,7 +97,9 @@ fun AppPickerPageTabRow(
         contourHost = contourHost,
         // 胶囊：40dp 行高、上下各 5dp 内边距 → 内块 30dp，半径 15 = 30/2；
         // 外层轨道 15 + 5 = 20 = 40/2。与 WidgetPickerScreen 的既有参数一致。
-        scrollable = true,
+        // 统一玻璃分段行：不传 scrollable，走 MiuixGlassSegmentedTabRow 的玻璃分支；
+        // 无背板时该组件自动退回下面的轮廓胶囊参数（40dp / 15dp）。
+        scrollable = false,
         height = 40.dp,
         cornerRadius = 15.dp,
     )

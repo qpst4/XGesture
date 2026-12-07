@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,6 +37,8 @@ import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.launcher.QuickLauncherPanelDefaults
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.shell.ShellCommand
+import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.ui.ActionCenterTab
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureOpenLinkScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
@@ -49,19 +53,21 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
+import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.AppPickerPageTabRow
-import com.slideindex.app.ui.picker.GestureActionCatalog
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
 import com.slideindex.app.ui.picker.PresetShortcutsFolderScreen
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
 import com.slideindex.app.ui.pickerListSegmentedGap
 import com.slideindex.app.ui.quicklauncher.QuickLauncherEditorAddTab
+import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerActionGroups
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerActionItems
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerAppItems
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerShortcutItems
@@ -138,6 +144,37 @@ fun RingSlotPickScreen(
     // 槽位可以「无」：快捷启动器目录不含 None（多选添加页不需要），在这里补进动作列表，
     // 与边角轮盘/指尖环等槽位页一致。
     val filteredActions = rememberQuickLauncherFilteredActions(searchQuery, pinNoneAtTop = true)
+    // 动作页第二行分类 tab：与「选择操作类型」/ 快速启动器添加页同一套。
+    // 没有这一行时，动作列表只能按「导航与系统 / 媒体 / …」的老分类从头往下翻。
+    val groupTabs = remember(filteredActions) {
+        ActionCenterTab.entries.filter { tab ->
+            filteredActions.any { ActionCenterCatalog.tabFor(it.type) == tab }
+        }.sortedBy { if (it == ActionCenterTab.ENTRY_ONLY) 0 else 1 }
+    }
+    var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+    val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
+    // 打开时先落在「当前绑定动作」所属分类，而不是永远从第一个分类开始。
+    // 未绑定时按「无」处理（= 导航与系统），和「选择操作类型」页的落点一致。
+    val defaultGroupKey = remember(currentItem) {
+        val currentAction = currentItem
+            ?.takeIf { it.type == QuickLauncherItemType.ACTION }
+            ?.let { QuickLauncherItemCodec.parseActionPayload(it.payload) }
+            ?: GestureAction.None
+        ActionCenterCatalog.tabFor(currentAction.type).name
+    }
+    val resolvedGroupKey = selectedGroupKey
+        .takeIf { it.isNotEmpty() && it in groupKeys }
+        ?: defaultGroupKey.takeIf { it in groupKeys }
+        ?: groupKeys.firstOrNull()
+    val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
+    val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
+        searchQuery.isBlank() &&
+        groupKeys.size > 1
+    val groupLabels = groupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
+    // 分类行只在「有这一行」时才真正按分类过滤；否则列表仍按旧的全量分类展示。
+    val activeLibraryTab = if (showGroupTabs) resolvedGroupTab else null
     val filteredApps = rememberQuickLauncherFilteredApps(
         apps = apps,
         searchQuery = searchQuery,
@@ -209,7 +246,7 @@ fun RingSlotPickScreen(
                 val key = QuickLauncherItemCodec.parseActionPayload(item.payload)
                     ?.let(QuickLauncherItemCodec::actionKey)
                     ?: return@LaunchedEffect
-                ringActionScrollItemIndex(filteredActions, key)
+                ringActionScrollItemIndex(filteredActions, key, libraryTab = activeLibraryTab)
             }
             QuickLauncherEditorAddTab.APPS -> {
                 val index = if (item.type == QuickLauncherItemType.APP) {
@@ -262,20 +299,12 @@ fun RingSlotPickScreen(
         else -> R.string.search_hint
     }
     val slotTitle = stringResource(R.string.ring_slot_add_title)
-    val boundLabel = currentItem?.label?.ifBlank { currentItem.payload }.orEmpty()
-    val slotState = when (currentItem.ringSlotNoneMode()) {
-        RingSlotNoneMode.TRANSPARENT -> stringResource(R.string.ring_slot_none_transparent)
-        RingSlotNoneMode.AUTO_FILL -> stringResource(R.string.ring_slot_none_auto_fill)
-        null -> stringResource(R.string.ring_launcher_slot_bound, boundLabel)
-    }
-    val subtitle = stringResource(R.string.ring_slot_add_subtitle, slotIndex + 1, slotState)
 
     val currentPage = page
     when (currentPage) {
         RingSlotPage.Main -> {
             SettingsLazyScreenScaffold(
                 title = slotTitle,
-                subtitle = subtitle,
                 modifier = Modifier.fillMaxSize(),
                 enableBackHandler = false,
                 listState = listState,
@@ -297,19 +326,35 @@ fun RingSlotPickScreen(
                         focusRequester = searchFocusRequester,
                         hintResId = searchHintResId,
                         tabContent = {
-                            AppPickerPageTabRow(
-                                tabs = tabs.map { tab ->
-                                    stringResource(
-                                        when (tab) {
-                                            QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
-                                            QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
-                                            QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
-                                        },
-                                    )
-                                },
-                                selectedTabIndex = selectedTab,
-                                onTabSelected = { selectedTab = it },
-                            )
+                            Column {
+                                AppPickerPageTabRow(
+                                    tabs = tabs.map { tab ->
+                                        stringResource(
+                                            when (tab) {
+                                                QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
+                                                QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
+                                                QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
+                                            },
+                                        )
+                                    },
+                                    selectedTabIndex = selectedTab,
+                                    onTabSelected = { selectedTab = it },
+                                )
+                                if (showGroupTabs) {
+                                    // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
+                                    MiuixTabRowBottomContent(
+                                        horizontalPadding = 0.dp,
+                                        topPadding = 12.dp,
+                                        bottomPadding = 0.dp,
+                                    ) {
+                                        MiuixGlassGroupTabRow(
+                                            labels = groupLabels,
+                                            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                            onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                        )
+                                    }
+                                }
+                            }
                         },
                     )
                 },
@@ -318,6 +363,7 @@ fun RingSlotPickScreen(
                     QuickLauncherEditorAddTab.ACTIONS -> {
                         quickLauncherAddPickerActionItems(
                             filtered = filteredActions,
+                            libraryTab = activeLibraryTab,
                             configuredActionKeys = configuredActionKeys,
                             onToggleItem = { item, _ -> onSelectItem(item) },
                             onOpenExecuteShellCommand = {
@@ -543,32 +589,38 @@ private fun initTabFor(item: QuickLauncherItem?): Int = when {
 }
 
 /**
- * 列表最前面由 `MiuixListScaffold(pageHint = null, subtitle = 非空)` 插入的 header item 数。
- * 对应 `settingsPageHeaderItems`：`pageHint ?: subtitle` 非空 → 1 个 page-hint item，
- * `pageHint != null && subtitle != null` 的第二个 item 本页不成立。
+ * 列表最前面由 `MiuixListScaffold` 插入的 header item 数。
+ *
+ * 本页已去掉 tab 行下面那张 desc / 绑定状态卡片（不再传 `subtitle`），
+ * `settingsPageHeaderItems` 不会插入任何 item → 0。
  */
-private const val RingSlotListHeaderItems = 1
+private const val RingSlotListHeaderItems = 0
 
 /**
  * 当前绑定动作在 ACTIONS 列表里的 **item 下标**（0 起，含列表开头的 header item）。
  *
- * 列表结构：每个分类 = 1 个标题 item + 1 张整节卡片 item
- * （见 `quickLauncherAddPickerActionItems`），卡片内部才按列排网格，
- * 所以定位目标是"目标分类那张卡片"，与网格列数无关。
+ * 列表结构由 [quickLauncherAddPickerActionGroups] 决定：每个分类 = 1 个标题 item（「其他」tab
+ * 的那张卡没有标题）+ 1 张整节卡片 item，卡片内部才按列排网格，所以定位目标是
+ * "目标分类那张卡片"，与网格列数无关。分组必须和 `quickLauncherAddPickerActionItems`
+ * 共用同一份，否则加了分类 tab 之后下标会错位。
  *
+ * @param libraryTab 与列表一致：非空 = 只看该分类 tab，null = 全量分类。
  * @return -1 = 当前列表里没有这个动作（被搜索过滤掉，或该动作已不存在）
  */
 internal fun ringActionScrollItemIndex(
     actions: List<GestureAction>,
     key: String,
+    libraryTab: ActionCenterTab? = null,
     headerItems: Int = RingSlotListHeaderItems,
 ): Int {
     if (actions.isEmpty()) return -1
-    val sections = GestureActionCatalog.groupIntoSections(actions)
-    sections.forEachIndexed { sectionIndex, section ->
-        if (section.actions.any { QuickLauncherItemCodec.actionKey(it) == key }) {
-            return headerItems + sectionIndex * 2 + 1
+    var itemIndex = headerItems
+    quickLauncherAddPickerActionGroups(actions, libraryTab).forEach { (titleRes, groupActions) ->
+        val hasTitle = titleRes != 0
+        if (groupActions.any { QuickLauncherItemCodec.actionKey(it) == key }) {
+            return itemIndex + if (hasTitle) 1 else 0
         }
+        itemIndex += if (hasTitle) 2 else 1
     }
     return -1
 }

@@ -2,6 +2,7 @@ package com.slideindex.app.ui.quicklauncher
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -11,13 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.ui.ActionCenterTab
 import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.launcher.QuickLauncherItem
@@ -30,7 +35,9 @@ import com.slideindex.app.ui.compose.collectLaunchableAppsWithClonesAsState
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
+import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
@@ -121,6 +128,26 @@ fun HoneycombLauncherAddPickerScreen(
     val isAppsTabActive = HoneycombAddPickerTabs.getOrNull(selectedTab) == QuickLauncherEditorAddTab.APPS
     val isShortcutsTabActive = HoneycombAddPickerTabs.getOrNull(selectedTab) == QuickLauncherEditorAddTab.SHORTCUTS
     val filteredActions = rememberQuickLauncherFilteredActions(searchQuery)
+    // 动作页第二行分类 tab：与「选择操作类型」/圆环槽位页同一套（仅整页选择器有）。
+    val groupTabs = remember(filteredActions) {
+        ActionCenterTab.entries.filter { tab ->
+            filteredActions.any { ActionCenterCatalog.tabFor(it.type) == tab }
+        }.sortedBy { if (it == ActionCenterTab.ENTRY_ONLY) 0 else 1 }
+    }
+    var selectedGroupKey by rememberSaveable { mutableStateOf("") }
+    val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
+    val resolvedGroupKey = selectedGroupKey
+        .takeIf { it.isNotEmpty() && it in groupKeys }
+        ?: groupKeys.firstOrNull()
+    val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
+    val showGroupTabs = HoneycombAddPickerTabs.getOrNull(selectedTab) == QuickLauncherEditorAddTab.ACTIONS &&
+        searchQuery.isBlank() &&
+        groupKeys.size > 1
+    val groupLabels = groupTabs.map { tab ->
+        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+    }
+    // 分类行只在「有这一行」时才真正按分类过滤；否则列表仍按旧的全量分类展示。
+    val activeLibraryTab = if (showGroupTabs) resolvedGroupTab else null
     val filteredApps = rememberQuickLauncherFilteredApps(
         apps = allApps,
         searchQuery = searchQuery,
@@ -149,7 +176,6 @@ fun HoneycombLauncherAddPickerScreen(
 
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.honeycomb_launcher_add),
-        subtitle = stringResource(R.string.honeycomb_launcher_editor_title),
         onBack = addPickerBack,
         modifier = Modifier.fillMaxSize(),
         actions = {
@@ -167,19 +193,35 @@ fun HoneycombLauncherAddPickerScreen(
                 onSearchQueryChange = { searchQuery = it },
                 focusRequester = searchFocusRequester,
                 tabContent = {
-                    AppPickerPageTabRow(
-                        tabs = HoneycombAddPickerTabs.map { tab ->
-                            stringResource(
-                                when (tab) {
-                                    QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
-                                    QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
-                                    QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
-                                },
-                            )
-                        },
-                        selectedTabIndex = selectedTab,
-                        onTabSelected = { selectedTab = it },
-                    )
+                    Column {
+                        AppPickerPageTabRow(
+                            tabs = HoneycombAddPickerTabs.map { tab ->
+                                stringResource(
+                                    when (tab) {
+                                        QuickLauncherEditorAddTab.APPS -> R.string.action_picker_tab_apps
+                                        QuickLauncherEditorAddTab.SHORTCUTS -> R.string.action_picker_tab_shortcuts
+                                        QuickLauncherEditorAddTab.ACTIONS -> R.string.action_picker_tab_actions
+                                    },
+                                )
+                            },
+                            selectedTabIndex = selectedTab,
+                            onTabSelected = { selectedTab = it },
+                        )
+                        if (showGroupTabs) {
+                            // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
+                            MiuixTabRowBottomContent(
+                                horizontalPadding = 0.dp,
+                                topPadding = 12.dp,
+                                bottomPadding = 0.dp,
+                            ) {
+                                MiuixGlassGroupTabRow(
+                                    labels = groupLabels,
+                                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                )
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -188,6 +230,7 @@ fun HoneycombLauncherAddPickerScreen(
             QuickLauncherEditorAddTab.ACTIONS -> {
                 quickLauncherAddPickerActionItems(
                     filtered = filteredActions,
+                    libraryTab = activeLibraryTab,
                     configuredActionKeys = configuredActionKeys,
                     onToggleItem = { item, added ->
                         if (!added) {
