@@ -11,6 +11,6 @@ core/overlay-host/src/main/java/com/slideindex/app/overlay/OverlayZOrderHooks.kt
 core/stash/src/main/java/com/slideindex/app/stash/StashAccess.kt=2
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserAccess.kt=0
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelFloatBallHooks.kt=5
-feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelRuntimeHooks.kt=79
+feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelRuntimeHooks.kt=75
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelStashWriteHooks.kt=23
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/panels/PanelVolumeHooks.kt=3

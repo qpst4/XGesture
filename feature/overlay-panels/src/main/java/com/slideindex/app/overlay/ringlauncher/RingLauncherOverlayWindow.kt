@@ -17,7 +17,6 @@ import com.slideindex.app.data.AppRepository
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemType
 import com.slideindex.app.overlay.ScreenOffDismissReceiver
-import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.overlay.OverlayDisplayMetrics
 import com.slideindex.app.overlay.HoneycombIconLoader
 import com.slideindex.app.overlay.HoneycombTargetResolver
@@ -37,7 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.slideindex.app.ui.miuix.theme.ModuleTheme
 
 @SuppressLint("StaticFieldLeak")
 object RingLauncherOverlayWindow {
@@ -48,7 +46,6 @@ object RingLauncherOverlayWindow {
     private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var controller: RingLauncherOverlayController? = null
-    private var slotConfigDialogHost: OverlayComposeDialogHost? = null
     private var lastSettings: AppSettings = AppSettings()
     private var appContext: Context? = null
     private val screenOffDismissReceiver = ScreenOffDismissReceiver { dismiss() }
@@ -66,8 +63,6 @@ object RingLauncherOverlayWindow {
             mainHandler.post { suspendForSlotIconEditor() }
             return
         }
-        slotConfigDialogHost?.dismiss()
-        slotConfigDialogHost = null
         controller?.suspendForExternalActivity()
         // 圆环让位给外部编辑页（自定义图标等）时，悬浮球要还回来：
         // 球本来只在**圆环展示期间**才需要收起（避免挡住圆环与它的触摸），
@@ -115,96 +110,15 @@ object RingLauncherOverlayWindow {
         }
         val hostContext = overlayHostContext() ?: return
         val axis = currentAxis()
-        // 优先独立 Activity 的整页编辑器（与边角轮盘一致）；圆环先挂起，Activity 结束时
-        // `resumeAfterSlotIconEditor` 恢复。启动失败才退回浮层 sheet。
+        // 槽位编辑只有「独立 Activity 的整页编辑器」一种形态（与边角轮盘一致）；圆环先挂起，
+        // Activity 结束时 `resumeAfterSlotIconEditor` 恢复。浮层 sheet 兜底已删除：两套 tab /
+        // 列表结构必然漂移，起不来时宁可恢复圆环 + 记日志，也不再弹第二套界面。
         suspendForSlotIconEditor()
-        val launched = com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotConfigSheetContent
-            ?.launchExternalEditor(hostContext, axis, slotIndex) == true
-        if (launched) return
-        resumeAfterSlotIconEditor()
-        showSlotPickerOverlay(hostContext, axis, slotIndex)
-    }
-
-    /** 兜底：外置编辑页起不来时，仍在浮层里弹槽位 sheet。 */
-    private fun showSlotPickerOverlay(
-        hostContext: Context,
-        axis: FvRingLauncherAxis,
-        slotIndex: Int,
-    ) {
-        val settings = lastSettings
-        val currentItem = settings.fvRingLauncherFor(axis).itemAt(slotIndex)
-        val dialogHost = slotConfigDialogHost ?: OverlayComposeDialogHost(
-            context = hostContext,
-            applyTheme = { content ->
-                ModuleTheme(settings = lastSettings) {
-                    // 槽位面板复用快捷启动器的「添加」区，里面的可组合会读 AppRepository。
-                    // 浮层合成默认没有 LocalAppDependencies，必须在这里补上，
-                    // 否则点开槽位就抛 "AppDependencies not provided" 闪退。
-                    val provider =
-                        com.slideindex.app.overlay.panels.PanelRuntimeHooks.appDependenciesComposition
-                    if (provider != null) provider.provide(content) else content()
-                }
-            },
-        ).also { slotConfigDialogHost = it }
-
-        // 圆环槽位的应用列表要和动作选择 / 索引一致：带分身条目、带冻结 / 暂停状态。
-        // enrich 会查 LauncherApps / shell，放 IO 线程，算完再回主线程弹窗。
-        settingsScope.launch {
-            val apps = com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickerApps
-                ?.invoke(hostContext, null, settings.freezerAppPackages)
-                .orEmpty()
-            mainHandler.post {
-                val sheet = com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotConfigSheetContent
-                if (sheet == null) {
-                    dialogHost.dismiss()
-                    return@post
-                }
-                dialogHost.show(
-                    onBackPressed = {
-                        dialogHost.dismiss()
-                        true
-                    },
-                ) {
-                    sheet.content(
-                        slotIndex = slotIndex,
-                        currentItem = currentItem,
-                        settings = settings,
-                        apps = apps,
-                        onDismiss = { dialogHost.dismiss() },
-                        onSelectItem = { selectedItem ->
-                            val itemToSet = selectedItem
-                                ?: QuickLauncherItem(QuickLauncherItemType.APP, "", "")
-                            com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSlot
-                                ?.invoke(axis, slotIndex, itemToSet)
-                            settingsScope.launch { refreshFromSettings() }
-                        },
-                        onRemoveSlot = {
-                            com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSlot
-                                ?.invoke(axis, slotIndex, null)
-                            settingsScope.launch { refreshFromSettings() }
-                        },
-                        onOpenCustomIconEditor = {
-                            suspendForSlotIconEditor()
-                            val intent =
-                                com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotIconEditorIntent
-                                    ?.invoke(hostContext, axis, slotIndex)
-                            if (intent != null) {
-                                runCatching { hostContext.startActivity(intent) }
-                            }
-                        },
-                        launchCreateShortcut = { createHost, onResult ->
-                            com.slideindex.app.overlay.panels.PanelRuntimeHooks.createShortcutLauncher
-                                ?.invoke(
-                                    hostContext,
-                                    createHost,
-                                    { RingLauncherOverlayWindow.dismiss() },
-                                ) { created ->
-                                    onResult(created)
-                                }
-                        },
-                    )
-                }
-            }
+        val launched = com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotEditorLaunch
+            ?.invoke(hostContext, axis, slotIndex) == true
+        if (!launched) {
+            resumeAfterSlotIconEditor()
+            Log.w(TAG, "openSlotPicker: 整页编辑器启动失败 axis=$axis slot=$slotIndex")
         }
     }
 
@@ -623,8 +537,6 @@ object RingLauncherOverlayWindow {
             mainHandler.post { dismiss() }
             return
         }
-        slotConfigDialogHost?.dismiss()
-        slotConfigDialogHost = null
         controller?.removeNow()
         screenOffDismissReceiver.unregister()
         releaseOverlayState()

@@ -27,7 +27,7 @@ import javax.inject.Inject
  * 为什么用一个 trampoline Activity 而不是 Compose 的 Dialog：
  * - 「从图标库选择」在交互上是一级子页面：要有系统转场、返回键、被系统回收后能恢复；
  * - Dialog 承载时会带遮罩/居中动画，看起来永远是"弹窗型中间页"；
- * - 仓库里已有同类先例（`RingLauncherSlotIconEditorTrampolineActivity`）。
+ * - 仓库里已有同类先例（`RingLauncherSlotConfigActivity`、`CornerGestureSlotPickTrampolineActivity`）。
  *
  * 结果通过 `setResult` 回传（选中的图标 key，或 RESULT_CANCELED）。
  */

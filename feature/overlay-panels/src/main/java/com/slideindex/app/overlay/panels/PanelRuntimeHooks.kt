@@ -128,14 +128,6 @@ object PanelRuntimeHooks {
     /** 当前是否应隐藏触发区（锁屏/横屏/桌面/暂停等规则）。 */
     @Volatile
     var suppressTrigger: ((AppSettings, Context, Boolean) -> Boolean)? = null
-    /** 环状启动器：打开槽位图标编辑页的 Intent。 */
-    @Volatile
-    var ringSlotIconEditorIntent:
-        ((Context, com.slideindex.app.settings.FvRingLauncherAxis, Int) -> android.content.Intent?)? = null
-
-    /** 环状启动器：创建快捷方式（host 为 `:app` 的 `AppShortcutLoader.CreateShortcutHost`）。 */
-    @Volatile
-    var createShortcutLauncher: ((Context, Any, () -> Unit, (Any?) -> Unit) -> Unit)? = null
     /** 写回展开面板某槽位的动作。 */
     @Volatile
     var setExpandPanelSlotAction: ((Int, com.slideindex.app.gesture.GestureAction?) -> Unit)? = null
@@ -358,19 +350,15 @@ object PanelRuntimeHooks {
     /** 图标缓存版本键（全局图标库 revision + 图标底板模式）。 */
     @Volatile
     var iconCacheRevision: (() -> String)? = null
-    /** 环状启动器槽位配置面板内容（`:app` 的 RingLauncherSlotConfigSheet）。 */
+    /**
+     * 环状启动器槽位编辑：打开**整页编辑器**（`:app` 的 `RingLauncherSlotConfigActivity`）。
+     *
+     * 槽位编辑只有这一种形态（与边角轮盘一致）。浮层 sheet 兜底已删除：返回 false 时调用方
+     * 恢复圆环并记日志，不再退化出第二套 tab / 列表结构。
+     */
     @Volatile
-    var ringSlotConfigSheetContent: RingSlotConfigSheetContent? = null
-    /** 环状启动器槽位配置用的应用列表（含分身/冻结状态）。 */
-    @Volatile
-    var pickerApps:
-        (suspend (Context, com.slideindex.app.data.AppRepository?, Set<String>) -> List<com.slideindex.app.data.AppInfo>)? =
-        null
-    /** 持久化环状启动器槽位；item 为 null 表示删除绑定（恢复「自动填充」）。 */
-    @Volatile
-    var persistRingLauncherSlot:
-        ((com.slideindex.app.settings.FvRingLauncherAxis, Int, com.slideindex.app.launcher.QuickLauncherItem?) -> Unit)? =
-        null
+    var ringSlotEditorLaunch:
+        ((Context, com.slideindex.app.settings.FvRingLauncherAxis, Int) -> Boolean)? = null
     /** 当前设置快照（`:app` 的 settingsRepository.readSnapshot()）。 */
     @Volatile
     var settingsSnapshot: ((Context) -> AppSettings?)? = null
@@ -423,34 +411,6 @@ fun interface GestureActionRunner {
         anchorRawY: Float?,
         panelSide: com.slideindex.app.overlay.PanelSide?,
     )
-}
-
-/** 见 [PanelRuntimeHooks.ringSlotConfigSheetContent]。 */
-fun interface RingSlotConfigSheetContent {
-    @androidx.compose.runtime.Composable
-    fun content(
-        slotIndex: Int,
-        currentItem: com.slideindex.app.launcher.QuickLauncherItem?,
-        settings: AppSettings,
-        apps: List<com.slideindex.app.data.AppInfo>,
-        onDismiss: () -> Unit,
-        onSelectItem: (com.slideindex.app.launcher.QuickLauncherItem?) -> Unit,
-        /** 圆环槽位「无 → 自动填充」：删除槽位绑定。 */
-        onRemoveSlot: () -> Unit,
-        onOpenCustomIconEditor: () -> Unit,
-        launchCreateShortcut: (Any, (Any?) -> Unit) -> Unit,
-    )
-
-    /**
-     * 尝试用**独立 Activity** 打开整页槽位编辑器（`:app` 实现）。
-     *
-     * 返回 false = 不支持或启动失败，调用方回退到 [content] 的浮层 sheet。
-     */
-    fun launchExternalEditor(
-        context: android.content.Context,
-        axis: com.slideindex.app.settings.FvRingLauncherAxis,
-        slotIndex: Int,
-    ): Boolean = false
 }
 
 /** 见 [PanelRuntimeHooks.actionIconSlot]。 */

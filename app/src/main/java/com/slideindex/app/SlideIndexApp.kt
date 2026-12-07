@@ -408,18 +408,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             // 拿不到（球窗没建起来）就是 null，圆环退回真实屏幕度量。
             com.slideindex.app.overlay.FloatBallOverlay.ballDensityHint(settings)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotIconEditorIntent = { ctx, axis, slotIndex ->
-            com.slideindex.app.service.RingLauncherSlotIconEditorTrampolineActivity
-                .createIntent(ctx, axis, slotIndex)
-        }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.createShortcutLauncher = { ctx, host, onPrepare, onResult ->
-            com.slideindex.app.service.CreateShortcutTrampoline.launch(
-                context = ctx,
-                host = host as com.slideindex.app.util.AppShortcutLoader.CreateShortcutHost,
-                onPrepare = onPrepare,
-                onResult = { created -> onResult(created) },
-            )
-        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.registerScreenOffDismiss = { ctx, onScreenOff ->
             val receiver = com.slideindex.app.overlay.ScreenOffDismissReceiver(onScreenOff)
             receiver.register(ctx)
@@ -1115,10 +1103,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherLabel = { ctx, item, apps ->
             com.slideindex.app.launcher.QuickLauncherLabels.resolveLabel(ctx, item, apps)
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickerApps = { ctx, repo, freezer ->
-            if (repo == null) emptyList() else
-                com.slideindex.app.ui.picker.PickerApps.fromCached(ctx, repo, freezer)
-        }
         com.slideindex.app.overlay.panels.PanelStashWriteHooks.reminderCancel = com.slideindex.app.overlay.panels.ReminderCancelHook { ctx, id ->
             com.slideindex.app.stash.StashReminderScheduler.cancel(ctx, id)
         }
@@ -1307,68 +1291,16 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateCurrentDark = {
             com.slideindex.app.ui.IconPlateModeState.currentDark()
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.persistRingLauncherSlot = { axis, slotIndex, item ->
-            hookScope.launch {
-                val repository = com.slideindex.app.di.OverlayDependencyAccess
-                    .overlayDependencies(this@SlideIndexApp)
-                    ?.settingsRepository
-                if (item == null) {
-                    repository?.removeFvRingLauncherSlot(axis, slotIndex)
-                } else {
-                    repository?.setFvRingLauncherSlot(axis, slotIndex, item)
-                }
-            }
+        // 圆环槽位编辑只保留「整页编辑器」一种形态（与边角轮盘一致）；浮层 sheet 兜底已删除。
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotEditorLaunch = { context, axis, slotIndex ->
+            runCatching {
+                context.startActivity(
+                    com.slideindex.app.service.RingLauncherSlotConfigActivity
+                        .createIntent(context, axis, slotIndex)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.isSuccess
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.ringSlotConfigSheetContent =
-            object : com.slideindex.app.overlay.panels.RingSlotConfigSheetContent {
-                @androidx.compose.runtime.Composable
-                override fun content(
-                    slotIndex: Int,
-                    currentItem: com.slideindex.app.launcher.QuickLauncherItem?,
-                    settings: com.slideindex.app.settings.AppSettings,
-                    apps: List<com.slideindex.app.data.AppInfo>,
-                    onDismiss: () -> Unit,
-                    onSelectItem: (com.slideindex.app.launcher.QuickLauncherItem?) -> Unit,
-                    onRemoveSlot: () -> Unit,
-                    onOpenCustomIconEditor: () -> Unit,
-                    launchCreateShortcut: (Any, (Any?) -> Unit) -> Unit,
-                ) {
-                    com.slideindex.app.ui.ringlauncher.RingLauncherSlotConfigSheet(
-                        slotIndex = slotIndex,
-                        currentItem = currentItem,
-                        apps = apps,
-                        activityShortcuts = settings.activityShortcuts,
-                        shellCommands = settings.shellCommands,
-                        quickLauncherPanels = settings.quickLauncherPanels,
-                        onDismiss = onDismiss,
-                        onSelectItem = onSelectItem,
-                        onSelectNoneMode = { mode ->
-                            when (mode) {
-                                com.slideindex.app.ui.ringlauncher.RingSlotNoneMode.TRANSPARENT ->
-                                    onSelectItem(null)
-                                com.slideindex.app.ui.ringlauncher.RingSlotNoneMode.AUTO_FILL ->
-                                    onRemoveSlot()
-                            }
-                        },
-                        onOpenCustomIconEditor = onOpenCustomIconEditor,
-                        launchCreateShortcut = { host, result ->
-                            launchCreateShortcut(host) { created -> result(created as? com.slideindex.app.util.AppShortcutLoader.CreatedShortcut) }
-                        },
-                    )
-                }
-
-                override fun launchExternalEditor(
-                    context: android.content.Context,
-                    axis: com.slideindex.app.settings.FvRingLauncherAxis,
-                    slotIndex: Int,
-                ): Boolean = runCatching {
-                    context.startActivity(
-                        com.slideindex.app.service.RingLauncherSlotConfigActivity
-                            .createIntent(context, axis, slotIndex)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }.isSuccess
-            }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot = { ctx ->
             com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(ctx)
                 ?.settingsRepository
