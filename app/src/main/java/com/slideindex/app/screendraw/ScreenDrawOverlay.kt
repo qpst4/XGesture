@@ -102,6 +102,7 @@ object ScreenDrawOverlay {
     private val eraserRadiusState = mutableStateOf(20f)
     private val colorState = mutableStateOf(ScreenDrawCanvasView.DEFAULT_COLOR)
     private val shapeState = mutableStateOf(ScreenDrawShape.RECTANGLE)
+    private val textBackgroundColorState = mutableStateOf(Color.TRANSPARENT)
     private val numberStyleState = mutableStateOf(ScreenDrawNumberStyle.SOLID_CIRCLE)
     private val eraserModeState = mutableStateOf(ScreenDrawEraserMode.STROKE)
     private var passthrough = false
@@ -187,12 +188,15 @@ object ScreenDrawOverlay {
         mosaicRadiusState.value = 28f
         eraserRadiusState.value = 20f
         colorState.value = ScreenDrawCanvasView.DEFAULT_COLOR
-        shapeState.value = ScreenDrawShape.RECTANGLE
+        shapeState.value = ScreenDrawPrefs.resolveInitialShape(host)
+        textBackgroundColorState.value = ScreenDrawPrefs.readTextBackgroundColor(host)
         numberStyleState.value = ScreenDrawNumberStyle.SOLID_CIRCLE
         eraserModeState.value = ScreenDrawEraserMode.STROKE
 
         val drawCanvas = ScreenDrawCanvasView(host) { dismiss() }
         drawCanvas.tool = currentToolState.value
+        drawCanvas.shape = shapeState.value
+        drawCanvas.textBackgroundColor = textBackgroundColorState.value
         drawCanvas.onTouchDown = {
             hideOptionsPopup()
         }
@@ -236,6 +240,8 @@ object ScreenDrawOverlay {
                             onShape = {
                                 shapeState.value = it
                                 canvas?.shape = it
+                                // 「记忆」与默认形状设置都要读到最后一次实际用的形状。
+                                hostContext?.let { ctx -> ScreenDrawPrefs.writeLastShape(ctx, it) }
                             },
                             onColor = {
                                 colorState.value = it

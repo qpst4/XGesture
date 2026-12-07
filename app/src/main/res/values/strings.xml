@@ -2112,6 +2112,16 @@
     <string name="screen_draw_shared">Share sheet opened</string>
     <string name="screen_draw_default_tool_title">Default tool</string>
     <string name="screen_draw_tool_memory">Remember</string>
+    <string name="screen_draw_default_shape_title">Default shape</string>
+    <string name="screen_draw_default_shape_summary">Remember follows the last shape you used; choosing a shape always starts with it.</string>
+    <string name="screen_draw_shape_rectangle">Rectangle</string>
+    <string name="screen_draw_shape_oval">Oval</string>
+    <string name="screen_draw_shape_triangle">Triangle</string>
+    <string name="screen_draw_shape_line">Line</string>
+    <string name="screen_draw_shape_dashed_line">Dashed line</string>
+    <string name="screen_draw_shape_arrow">Arrow</string>
+    <string name="screen_draw_text_background_title">Text background</string>
+    <string name="screen_draw_text_background_summary">Applied to new text only; transparent by default</string>
     <string name="screen_draw_tool_desc_doodle">Drag to draw freehand strokes</string>
     <string name="screen_draw_tool_desc_shape">Drag to create a shape, resize it after selecting</string>
     <string name="screen_draw_tool_desc_text">Tap a spot, then type</string>

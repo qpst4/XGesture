@@ -2040,6 +2040,16 @@
     <string name="screen_draw_shared">Открыто меню отправки</string>
     <string name="screen_draw_default_tool_title">Инструмент по умолчанию</string>
     <string name="screen_draw_tool_memory">Запоминать</string>
+    <string name="screen_draw_default_shape_title">Фигура по умолчанию</string>
+    <string name="screen_draw_default_shape_summary">«Запоминать» — использовать последнюю фигуру; выбранная фигура будет всегда.</string>
+    <string name="screen_draw_shape_rectangle">Прямоугольник</string>
+    <string name="screen_draw_shape_oval">Круг</string>
+    <string name="screen_draw_shape_triangle">Треугольник</string>
+    <string name="screen_draw_shape_line">Линия</string>
+    <string name="screen_draw_shape_dashed_line">Пунктир</string>
+    <string name="screen_draw_shape_arrow">Стрелка</string>
+    <string name="screen_draw_text_background_title">Фон текста</string>
+    <string name="screen_draw_text_background_summary">Только для нового текста; по умолчанию прозрачный</string>
     <string name="screen_draw_tool_desc_doodle">Перетаскивайте, чтобы рисовать от руки</string>
     <string name="screen_draw_tool_desc_shape">Перетащите, чтобы создать фигуру, затем измените размер</string>
     <string name="screen_draw_tool_desc_text">Коснитесь места и введите текст</string>

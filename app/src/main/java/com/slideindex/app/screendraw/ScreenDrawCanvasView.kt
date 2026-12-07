@@ -108,6 +108,8 @@ internal class ScreenDrawCanvasView(
         var y: Float,
         var fontSizeSp: Float,
         var color: Int,
+        /** 文字背景底色（ARGB）；0 = 透明（历史行为）。 */
+        var backgroundColor: Int = Color.TRANSPARENT,
         var rotationDeg: Float = 0f,
         var isSelected: Boolean = false,
     ) : Element()
@@ -182,6 +184,9 @@ internal class ScreenDrawCanvasView(
             selectedText()?.let { it.fontSizeSp = value }
             invalidate()
         }
+
+    /** 新文字的背景底色（ARGB，0 = 透明）。页面级默认值，不回溯修改已画的文字。 */
+    var textBackgroundColor: Int = Color.TRANSPARENT
 
     var numberStyle: ScreenDrawNumberStyle = ScreenDrawNumberStyle.SOLID_CIRCLE
         set(value) {
@@ -380,6 +385,7 @@ internal class ScreenDrawCanvasView(
             y = y,
             fontSizeSp = textFontSizeSp,
             color = color,
+            backgroundColor = textBackgroundColor,
             rotationDeg = 0f,
             isSelected = true,
         )
@@ -1113,6 +1119,23 @@ internal class ScreenDrawCanvasView(
         canvas.save()
         canvas.translate(item.x, item.y)
         canvas.rotate(item.rotationDeg)
+
+        // 背景底色：页面级「文字背景色」。透明时不画，保持历史观感。
+        if (Color.alpha(item.backgroundColor) != 0) {
+            val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = item.backgroundColor
+            }
+            val radius = 6f * density
+            canvas.drawRoundRect(
+                -w / 2f,
+                -h / 2f,
+                w / 2f,
+                h / 2f,
+                radius,
+                radius,
+                backgroundPaint,
+            )
+        }
 
         // 绘制文字
         val fontMetrics = textPaint.fontMetrics

@@ -5192,6 +5192,16 @@
     <string name="screen_draw_shared">تم فتح ورقة المشاركة</string>
     <string name="screen_draw_default_tool_title">الأداة الافتراضية</string>
     <string name="screen_draw_tool_memory">التذكّر</string>
+    <string name="screen_draw_default_shape_title">الشكل الافتراضي</string>
+    <string name="screen_draw_default_shape_summary">«التذكّر» يستخدم آخر شكل استخدمته؛ واختيار شكل يجعل البدء به دائمًا.</string>
+    <string name="screen_draw_shape_rectangle">مستطيل</string>
+    <string name="screen_draw_shape_oval">دائرة</string>
+    <string name="screen_draw_shape_triangle">مثلث</string>
+    <string name="screen_draw_shape_line">خط</string>
+    <string name="screen_draw_shape_dashed_line">خط متقطع</string>
+    <string name="screen_draw_shape_arrow">سهم</string>
+    <string name="screen_draw_text_background_title">خلفية النص</string>
+    <string name="screen_draw_text_background_summary">تُطبّق على النص الجديد فقط؛ شفافة افتراضيًا</string>
     <string name="screen_draw_tool_desc_doodle">اسحب للرسم الحر المتواصل</string>
     <string name="screen_draw_tool_desc_shape">اسحب لإنشاء شكل ثم عدّل حجمه</string>
     <string name="screen_draw_tool_desc_text">انقر على موضع ثم اكتب النص</string>

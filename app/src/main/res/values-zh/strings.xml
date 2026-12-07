@@ -1336,6 +1336,16 @@
     <string name="screen_draw_shared">已打开分享面板</string>
     <string name="screen_draw_default_tool_title">默认工具</string>
     <string name="screen_draw_tool_memory">记忆</string>
+    <string name="screen_draw_default_shape_title">默认形状</string>
+    <string name="screen_draw_default_shape_summary">「记忆」沿用上次实际使用的形状；选具体形状则每次都用它。</string>
+    <string name="screen_draw_shape_rectangle">矩形</string>
+    <string name="screen_draw_shape_oval">圆形</string>
+    <string name="screen_draw_shape_triangle">三角形</string>
+    <string name="screen_draw_shape_line">直线</string>
+    <string name="screen_draw_shape_dashed_line">虚线</string>
+    <string name="screen_draw_shape_arrow">箭头</string>
+    <string name="screen_draw_text_background_title">文字背景色</string>
+    <string name="screen_draw_text_background_summary">只影响新输入的文字；默认透明</string>
     <string name="screen_draw_tool_desc_doodle">拖动即可连续手绘笔迹</string>
     <string name="screen_draw_tool_desc_shape">拖动新建图形，选中后可调整大小</string>
     <string name="screen_draw_tool_desc_text">点按位置后输入文字</string>

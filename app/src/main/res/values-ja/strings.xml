@@ -5188,6 +5188,16 @@
     <string name="screen_draw_shared">共有シートを開きました</string>
     <string name="screen_draw_default_tool_title">既定のツール</string>
     <string name="screen_draw_tool_memory">記憶</string>
+    <string name="screen_draw_default_shape_title">既定の図形</string>
+    <string name="screen_draw_default_shape_summary">「記憶」は前回使った図形を引き継ぎます。図形を選ぶと毎回その図形で始まります。</string>
+    <string name="screen_draw_shape_rectangle">長方形</string>
+    <string name="screen_draw_shape_oval">円</string>
+    <string name="screen_draw_shape_triangle">三角形</string>
+    <string name="screen_draw_shape_line">直線</string>
+    <string name="screen_draw_shape_dashed_line">破線</string>
+    <string name="screen_draw_shape_arrow">矢印</string>
+    <string name="screen_draw_text_background_title">テキストの背景色</string>
+    <string name="screen_draw_text_background_summary">新しく入力するテキストにのみ適用されます。既定は透明です。</string>
     <string name="screen_draw_tool_desc_doodle">ドラッグで連続して手描きできます</string>
     <string name="screen_draw_tool_desc_shape">ドラッグで図形を作成し、選択後にサイズを調整できます</string>
     <string name="screen_draw_tool_desc_text">位置をタップして文字を入力します</string>

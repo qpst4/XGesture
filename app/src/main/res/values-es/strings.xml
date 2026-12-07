@@ -1990,6 +1990,16 @@
     <string name="screen_draw_shared">Compartir hoja abierta</string>
     <string name="screen_draw_default_tool_title">Herramienta predeterminada</string>
     <string name="screen_draw_tool_memory">Recordar</string>
+    <string name="screen_draw_default_shape_title">Forma predeterminada</string>
+    <string name="screen_draw_default_shape_summary">«Recordar» usa la última forma empleada; si eliges una forma, siempre empieza con ella.</string>
+    <string name="screen_draw_shape_rectangle">Rectángulo</string>
+    <string name="screen_draw_shape_oval">Círculo</string>
+    <string name="screen_draw_shape_triangle">Triángulo</string>
+    <string name="screen_draw_shape_line">Línea</string>
+    <string name="screen_draw_shape_dashed_line">Línea discontinua</string>
+    <string name="screen_draw_shape_arrow">Flecha</string>
+    <string name="screen_draw_text_background_title">Fondo del texto</string>
+    <string name="screen_draw_text_background_summary">Solo se aplica al texto nuevo; transparente de forma predeterminada</string>
     <string name="screen_draw_tool_desc_doodle">Arrastra para dibujar trazos continuos</string>
     <string name="screen_draw_tool_desc_shape">Arrastra para crear una figura y luego ajustar su tamaño</string>
     <string name="screen_draw_tool_desc_text">Toca un punto y escribe el texto</string>

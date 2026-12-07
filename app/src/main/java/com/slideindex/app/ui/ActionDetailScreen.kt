@@ -50,9 +50,12 @@ import com.slideindex.app.overlay.movescreen.MoveScreenPrefs
 import com.slideindex.app.pagescroll.PageScrollPrefs
 import com.slideindex.app.pagescroll.PageScrollSettings
 import com.slideindex.app.screendraw.ScreenDrawPrefs
+import com.slideindex.app.screendraw.ScreenDrawShape
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
+import com.slideindex.app.ui.animationstyle.AnimationStyleColorPickerDialog
+import com.slideindex.app.ui.animationstyle.AnimationStyleColorRow
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -167,6 +170,13 @@ fun ActionDetailScreen(
     var screenDrawInitialOrientation by remember(context) {
         mutableStateOf(ScreenDrawPrefs.readInitialOrientation(context))
     }
+    var screenDrawDefaultShape by remember(context) {
+        mutableStateOf(ScreenDrawPrefs.readDefaultShape(context))
+    }
+    var screenDrawTextBackgroundColor by remember(context) {
+        mutableIntStateOf(ScreenDrawPrefs.readTextBackgroundColor(context))
+    }
+    var showScreenDrawTextBackgroundPicker by remember { mutableStateOf(false) }
     var floatNavInitialForm by remember(context) {
         mutableStateOf(FloatNavPrefs.readInitialForm(context))
     }
@@ -1065,6 +1075,58 @@ fun ActionDetailScreen(
                             },
                         )
                         add(
+                            settingsCardScopeItem("screen-draw-default-shape") {
+                                val shapeValues = listOf(
+                                    ScreenDrawPrefs.MEMORY,
+                                    ScreenDrawShape.RECTANGLE.name,
+                                    ScreenDrawShape.OVAL.name,
+                                    ScreenDrawShape.TRIANGLE.name,
+                                    ScreenDrawShape.LINE.name,
+                                    ScreenDrawShape.DASHED_LINE.name,
+                                    ScreenDrawShape.ARROW.name,
+                                )
+                                val shapeLabels = listOf(
+                                    stringResource(R.string.screen_draw_tool_memory),
+                                    stringResource(R.string.screen_draw_shape_rectangle),
+                                    stringResource(R.string.screen_draw_shape_oval),
+                                    stringResource(R.string.screen_draw_shape_triangle),
+                                    stringResource(R.string.screen_draw_shape_line),
+                                    stringResource(R.string.screen_draw_shape_dashed_line),
+                                    stringResource(R.string.screen_draw_shape_arrow),
+                                )
+                                val selectedShapeIndex = shapeValues
+                                    .indexOf(screenDrawDefaultShape)
+                                    .coerceIn(0, shapeValues.lastIndex)
+                                SettingDropdownRow(
+                                    title = stringResource(R.string.screen_draw_default_shape_title),
+                                    subtitle = stringResource(
+                                        R.string.screen_draw_default_shape_summary,
+                                    ),
+                                    items = shapeLabels,
+                                    selectedIndex = selectedShapeIndex,
+                                    enabled = true,
+                                    onSelectedIndexChange = { index ->
+                                        shapeValues.getOrNull(index)?.let { value ->
+                                            screenDrawDefaultShape = value
+                                            ScreenDrawPrefs.writeDefaultShape(context, value)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("screen-draw-text-background") {
+                                AnimationStyleColorRow(
+                                    title = stringResource(R.string.screen_draw_text_background_title),
+                                    subtitle = stringResource(
+                                        R.string.screen_draw_text_background_summary,
+                                    ),
+                                    color = screenDrawTextBackgroundColor,
+                                    onClick = { showScreenDrawTextBackgroundPicker = true },
+                                )
+                            },
+                        )
+                        add(
                             settingsCardScopeItem("screen-draw-initial-form") {
                                 InitialFormSettingContent(
                                     title = stringResource(R.string.action_initial_form_title),
@@ -1220,6 +1282,18 @@ fun ActionDetailScreen(
                 },
             )
         }
+    }
+
+    if (showScreenDrawTextBackgroundPicker) {
+        AnimationStyleColorPickerDialog(
+            show = true,
+            initialColor = screenDrawTextBackgroundColor,
+            onDismissRequest = { showScreenDrawTextBackgroundPicker = false },
+            onColorPicked = { color ->
+                screenDrawTextBackgroundColor = color
+                ScreenDrawPrefs.writeTextBackgroundColor(context, color)
+            },
+        )
     }
 }
 

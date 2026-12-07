@@ -1,9 +1,10 @@
 package com.slideindex.app.screendraw
 
 import android.content.Context
+import android.graphics.Color
 
 /**
- * 「屏幕绘制」默认工具偏好。
+ * 「屏幕绘制」默认工具/形状偏好。
  *
  * 用户需求（反馈 #401 之后新增）：内置动作-屏幕绘制页面里给一个「默认工具」设置，
  * 决定下次/每次打开绘制时初始选中的工具。
@@ -11,6 +12,9 @@ import android.content.Context
  * - [MEMORY] = 「记忆」：不固定工具，沿用上一次实际用过的那个；
  * - 其余值存 [ScreenDrawTool] 的枚举名，读回时解析失败一律回退涂鸦，
  *   保证老版本写入的脏值不会让绘制打不开。
+ *
+ * 形状同理（反馈 2026-12）：默认形状也支持「记忆」；另外文字背景色是页面级默认值，
+ * 只作用于新输入的文字。
  */
 internal object ScreenDrawPrefs {
     const val PREFS_NAME = "screen_draw"
@@ -18,6 +22,9 @@ internal object ScreenDrawPrefs {
     const val KEY_LAST_TOOL = "last_tool"
     const val KEY_INITIAL_ORIENTATION = "initial_orientation"
     const val KEY_LAST_ORIENTATION = "last_orientation"
+    const val KEY_DEFAULT_SHAPE = "default_shape"
+    const val KEY_LAST_SHAPE = "last_shape"
+    const val KEY_TEXT_BACKGROUND_COLOR = "text_background_color"
 
     /** 「记忆」选项的存储值；不是 [ScreenDrawTool] 的枚举名。 */
     const val MEMORY = "MEMORY"
@@ -93,4 +100,50 @@ internal object ScreenDrawPrefs {
             InitialOrientation.VERTICAL -> ScreenDrawOrientation.VERTICAL
             InitialOrientation.MEMORY -> readLastOrientation(context)
         }
+
+    fun readDefaultShape(context: Context): String = runCatching {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_DEFAULT_SHAPE, MEMORY)
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: MEMORY
+
+    fun writeDefaultShape(context: Context, value: String) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_DEFAULT_SHAPE, value).apply()
+        }
+    }
+
+    fun readLastShape(context: Context): ScreenDrawShape = runCatching {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_SHAPE, ScreenDrawShape.RECTANGLE.name)
+        ScreenDrawShape.valueOf(raw ?: ScreenDrawShape.RECTANGLE.name)
+    }.getOrDefault(ScreenDrawShape.RECTANGLE)
+
+    fun writeLastShape(context: Context, shape: ScreenDrawShape) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_LAST_SHAPE, shape.name).apply()
+        }
+    }
+
+    /** 打开绘制时应该选中的形状；「记忆」= 上次实际用过的那个。 */
+    fun resolveInitialShape(context: Context): ScreenDrawShape {
+        val configured = readDefaultShape(context)
+        if (configured == MEMORY) return readLastShape(context)
+        return runCatching { ScreenDrawShape.valueOf(configured) }
+            .getOrDefault(ScreenDrawShape.RECTANGLE)
+    }
+
+    /** 文字背景色（ARGB）；默认透明 = 历史行为（文字直接叠在画面上）。 */
+    fun readTextBackgroundColor(context: Context): Int = runCatching {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_TEXT_BACKGROUND_COLOR, Color.TRANSPARENT)
+    }.getOrDefault(Color.TRANSPARENT)
+
+    fun writeTextBackgroundColor(context: Context, color: Int) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_TEXT_BACKGROUND_COLOR, color).apply()
+        }
+    }
 }
