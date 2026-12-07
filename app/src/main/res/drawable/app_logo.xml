@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   App 内「关于」页用的大图标（单色线稿，由调用方 tint 着色）。
-  与桌面图标同一套几何：squircle 轮廓 + 中心带孔的 X，
-  只是这里没有底板填充，改成描边，方便跟随主题前景色。
+  只有中心带孔的 X：几何与桌面图标前景同一套，但没有底板、也不画外框，
+  留白交给页面背景，避免看起来像"图标被套了一圈边框"。
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z"
-        android:strokeAlpha="0.45"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.6" />
 
     <group
         android:pivotX="54"
