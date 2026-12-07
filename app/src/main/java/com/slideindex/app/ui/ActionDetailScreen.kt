@@ -145,7 +145,6 @@ fun ActionDetailScreen(
     val deeplinkTitle = stringResource(R.string.action_center_deeplink)
     val runLabel = stringResource(R.string.action_center_test)
     val formNote = stringResource(R.string.action_center_test_note)
-    val deeplink = AppLinks.actionUriString(action.type.name)
     val openSettings = onOpenSettings
 
     var url by rememberSaveable(action.type) { mutableStateOf("") }
@@ -242,6 +241,27 @@ fun ActionDetailScreen(
     val runEnabled = onTest != null &&
         entry.testKind != ActionTestKind.DISABLED &&
         builtAction != null
+    // 链接里带的是「当前表单里的参数」：填好再复制，外部调用就能直接执行；没填则只打开本页。
+    val deeplinkPayload = when (entry.testKind) {
+        ActionTestKind.OPEN_LINK,
+        ActionTestKind.SHELL,
+        ActionTestKind.KEY,
+        -> builtAction?.payload.orEmpty()
+        else -> ""
+    }
+    val deeplink = AppLinks.actionUriString(action.type.name, deeplinkPayload)
+    // 只有这三类动作用户能在本页填参数，提示“先填参数”才有意义；
+    // 启动器/轮盘/小组件要先去各自的配置页，别用同一句话误导。
+    val hasInlinePayloadForm = entry.testKind == ActionTestKind.OPEN_LINK ||
+        entry.testKind == ActionTestKind.SHELL ||
+        entry.testKind == ActionTestKind.KEY
+    val deeplinkHint = when {
+        entry.testKind == ActionTestKind.DISABLED ->
+            stringResource(R.string.action_center_deeplink_page_only)
+        hasInlinePayloadForm && deeplinkPayload.isBlank() ->
+            stringResource(R.string.action_center_deeplink_needs_payload)
+        else -> null
+    }
     val disabledReason = when {
         entry.testKind == ActionTestKind.DISABLED ->
             stringResource(entry.testDisabledReasonRes ?: R.string.action_center_test_unavailable)
@@ -329,6 +349,14 @@ fun ActionDetailScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (deeplinkHint != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = deeplinkHint,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                             IconButton(
                                 onClick = {
