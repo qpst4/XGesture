@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 
 import android.os.Build
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1390,6 +1391,12 @@ fun PickResultTextBody(
                     event.type == KeyEventType.KeyUp &&
                     event.key == Key.Back
                 ) {
+                    // 日志包：Compose 在这里把返回键标成"已处理"，`OnUnhandledKeyEventListener`
+                    // 就再也收不到 —— 浮窗只剩 `setOnKeyListener`（attachKeyFallback）那条兜底路。
+                    // 真机"返回没反应"要靠这行分辨是"键被 Compose 吃了"还是"键压根没到"。
+                    val message = "compose consumed Key.Back（编辑态退出）→ unhandledKey 路收不到"
+                    Log.i(BACK_LOG_TAG, message)
+                    com.slideindex.app.overlay.OverlayBackTrace.record(message)
                     currentOnExitEditMode?.invoke()
                     true
                 } else {
@@ -1684,4 +1691,10 @@ fun PickResultTextBody(
         }
     }
 }
+
+/**
+ * 日志包：沿用返回链统一的 tag（与 `OverlayViewBackHandler` 逐字一致），
+ * `adb logcat -s OverlayBack` 能把"键被 Compose 吃掉"和"键没到浮窗"放进同一条时间线。
+ */
+private const val BACK_LOG_TAG = "OverlayBack"
 

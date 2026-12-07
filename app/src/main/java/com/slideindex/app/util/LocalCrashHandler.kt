@@ -340,6 +340,21 @@ object LocalCrashHandler {
                     }.getOrDefault(0) + " 次",
             )
             appendLine()
+
+            // 日志包：返回链路的最近若干条（内存环形记录，重启即清）。
+            // 「取词面板手势返回失效」这类反馈只看权限/崩溃是判不出来的，必须带上决策链；
+            // 用户点「分享诊断报告」就能一键带走，不必接 adb。
+            val backTrace = runCatching {
+                com.slideindex.app.overlay.OverlayBackTrace.dump()
+            }.getOrDefault("")
+            if (backTrace.isNotBlank()) {
+                appendLine("#### 返回链路（最近 ${backTrace.lineSequence().count()} 条）")
+                appendLine("```text")
+                appendLine(backTrace)
+                appendLine("```")
+                appendLine()
+            }
+
             if (crashReports.isEmpty()) {
                 appendLine("#### 崩溃日志记录")
                 appendLine("✅ 暂无未捕获异常崩溃记录（运行稳定）")

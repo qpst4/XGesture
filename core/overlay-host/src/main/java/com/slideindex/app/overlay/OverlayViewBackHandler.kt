@@ -62,12 +62,33 @@ class OverlayViewBackHandler(
             view.isFocusable = true
             view.isFocusableInTouchMode = true
         }
+        // 日志包（真机排查用）：浮窗返回只有"系统回调"和"注入按键"两条路，装哪条按系统口径定。
+        // 现场"返回没反应"时先看这行 —— route 与 dispatch 对不上、或窗口不可聚焦，
+        // 后面所有分支都不会被调到。
+        backLog(
+            "attach: sdk=${Build.VERSION.SDK_INT} route=${routeLabel()}" +
+                " dispatch=${appBackDispatch.label} focusable=${view.isFocusable}" +
+                " attached=${view.isAttachedToWindow} visibility=${view.visibility}",
+        )
         if (shouldUseOnBackInvoked()) {
             registerAttempts = 0
             scheduleRegisterOnBackInvoked()
         } else {
             registerUnhandledKeyBackListener()
         }
+    }
+
+    /** 本 handler 当前打算走哪条路（只用于诊断日志）。 */
+    private fun routeLabel(): String =
+        if (shouldUseOnBackInvoked()) "OnBackInvoked" else "injectedKey"
+
+    /**
+     * 日志包：同一条消息既进 logcat（`adb logcat -s OverlayBack`），
+     * 也进 [OverlayBackTrace] 的内存记录（随「分享诊断报告」一键带走，用户不必接 adb）。
+     */
+    private fun backLog(message: String) {
+        Log.i(TAG, message)
+        OverlayBackTrace.record(message)
     }
 
     /** Retry registration after the overlay window becomes focusable or predictive-back toggles. */
@@ -126,14 +147,18 @@ class OverlayViewBackHandler(
             keyFallbackInstalled = false
         }
         refreshAppBackDispatch()
-        if (shouldUseOnBackInvoked()) return
+        if (shouldUseOnBackInvoked()) {
+            backLog("attachKeyFallback 跳过：系统口径是 OnBackInvoked，按键路与它不能并存")
+            return
+        }
         keyFallbackInstalled = true
         view.setOnKeyListener { _, keyCode, event ->
             if (keyCode != KeyEvent.KEYCODE_BACK) return@setOnKeyListener false
             // 与 unhandled 监听同一套语义：DOWN 直接消费（不漏给下面的 App），UP 才动作。
-            if (event.action == KeyEvent.ACTION_UP) dispatchBack()
+            if (event.action == KeyEvent.ACTION_UP) dispatchBack("keyFallback")
             true
         }
+        backLog("attachKeyFallback 已安装 setOnKeyListener（Compose 消费 Key.Back 时仍能兜住）")
     }
 
     private fun shouldUseOnBackInvoked(): Boolean =
@@ -150,6 +175,14 @@ class OverlayViewBackHandler(
             if (!view.isAttachedToWindow) return
             if (registerAttempts++ < MAX_ON_BACK_REGISTER_ATTEMPTS) {
                 view.post { tryRegister() }
+            } else {
+                // 日志包：这是"返回彻底失效"最安静的一种死法 —— 重试耗尽后以前什么都不打，
+                // 现场只剩"按了没反应"。必须留下"没拿到 dispatcher"这一行。
+                val message = "OnBackInvoked 注册放弃：重试 $MAX_ON_BACK_REGISTER_ATTEMPTS 次仍拿不到 dispatcher" +
+                    "（attached=${view.isAttachedToWindow} focusable=${view.isFocusable}）" +
+                    " —— 本窗收不到系统返回，只剩按键路可用"
+                Log.w(TAG, message)
+                OverlayBackTrace.record(message)
             }
         }
 
@@ -183,12 +216,13 @@ class OverlayViewBackHandler(
 
     private fun registerOnBackInvoked(dispatcher: OnBackInvokedDispatcher) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val callback = OnBackInvokedCallback { dispatchBack() }
+        val callback = OnBackInvokedCallback { dispatchBack("onBackInvoked") }
         backInvokedCallback = callback
         dispatcher.registerOnBackInvokedCallback(
             OnBackInvokedDispatcher.PRIORITY_OVERLAY,
             callback,
         )
+        backLog("OnBackInvoked 已注册（PRIORITY_OVERLAY）：系统返回会派给本窗")
     }
 
     /**
@@ -205,8 +239,10 @@ class OverlayViewBackHandler(
      * `dismiss()`** —— 抄一份必然漏掉这条优先级（真机回归：面板里弹着键盘时，手势返回把面板直接关了）。
      *
      * @return true = 这次返回由本浮窗消费，调用方不要再把它交给系统（`GLOBAL_ACTION_BACK`）。
+     * @param source 这次返回从哪条路进来（`onBackInvoked` / `unhandledKey` / `keyFallback` /
+     *   外部请求的调用方名），**只用于诊断日志**；分支语义与它无关。
      */
-    fun dispatchBack(): Boolean {
+    fun dispatchBack(source: String = "external"): Boolean {
         if (handlingBack) {
             // 同一浮窗的返回正在处理中（Flyme 的 compat 回调与按键注入可能同时到）：这一次同样算
             // "已被我们认领"，绝不能返回 false 让它漏给下层 App。
@@ -216,13 +252,18 @@ class OverlayViewBackHandler(
         try {
             // §0.16.22 诊断：真机上"返回键到底有没有走到浮窗的返回漏斗"只能靠这条日志分辨
             // （没有它就只能靠猜；`adb logcat -s OverlayBack`）。
-            Log.i(TAG, "dispatchBack: 收到一次返回（按键或手势请求），交给 onBack（键盘优先规则在内）")
+            // 日志包：把 src / 焦点 / 可见性一起打出来 —— 能分辨"事件没进浮窗"（这行不出现）
+            // 与"进了但窗口已不可聚焦/已隐藏"（这行出现但焦点为 false）。
+            backLog(
+                "dispatchBack: src=$source focus=${view.hasWindowFocus()}" +
+                    " visible=${view.visibility} attached=${view.isAttachedToWindow}",
+            )
             // 键盘弹着 → 这一次返回归键盘（见类注释）。收完就消费掉，不给浮窗自己的 onBack。
             if (hideImeAndConsumeBack()) {
                 // §0.16.24 诊断：第 0 档「键盘优先」命中。这条路**不会**再调 [onBack]，
                 // 所以面板链上第 1..8 档一次都不会打日志 —— 这是本次返回**唯一的一行**
                 // `back decision`（统一格式见 [OverlaySidePanelHost] 里的常量注释）。
-                Log.i(TAG, "back decision consumed=true branch=ime")
+                backLog("back decision consumed=true branch=ime")
                 return true
             }
             onBack()
@@ -243,6 +284,15 @@ class OverlayViewBackHandler(
         val token = view.windowToken ?: return false
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             ?: return false
+        // 日志包：键盘优先这一档会把整次返回吃掉（用户看到的是"面板没反应"），
+        // 所以把判据里的实际数字一起打出来 —— 能直接分辨"真弹着键盘"还是"手势条被误判成键盘"。
+        val insetsBottom = ViewCompat.getRootWindowInsets(view)
+            ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+        val frame = Rect().also { view.getWindowVisibleDisplayFrame(it) }
+        backLog(
+            "ime gate: insetsImeBottom=$insetsBottom rootHeight=${view.rootView.height}" +
+                " visibleFrameBottom=${frame.bottom} → 只收键盘，本次返回不关面板",
+        )
         runCatching { imm.hideSoftInputFromWindow(token, 0) }
         return true
     }
@@ -276,11 +326,12 @@ class OverlayViewBackHandler(
             if (event.keyCode != KeyEvent.KEYCODE_BACK || event.action != KeyEvent.ACTION_UP) {
                 return@OnUnhandledKeyEventListenerCompat false
             }
-            dispatchBack()
+            dispatchBack("unhandledKey")
             true
         }
         unhandledKeyListener = keyListener
         ViewCompat.addOnUnhandledKeyEventListener(view, keyListener)
+        backLog("legacy 路已安装 OnUnhandledKeyEventListener（收系统注入的 KEYCODE_BACK；Compose 先消费就收不到）")
     }
 
     fun detach() {
@@ -288,6 +339,7 @@ class OverlayViewBackHandler(
     }
 
     private fun detachInternal(clearHandlingFlag: Boolean) {
+        backLog("detach: clearHandlingFlag=$clearHandlingFlag（本窗的返回装配被摘掉）")
         attachListener?.let { view.removeOnAttachStateChangeListener(it) }
         attachListener = null
         registerAttempts = 0

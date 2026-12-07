@@ -293,7 +293,7 @@ object WidgetPopupOverlayWindow {
     if (!isVisible || suspendedForPicker || isWidgetAddFlowActive) return false
     val handler = backHandler
     if (handler != null) {
-      handler.dispatchBack()
+      handler.dispatchBack("widgetPopup")
       return true
     }
     dismiss()

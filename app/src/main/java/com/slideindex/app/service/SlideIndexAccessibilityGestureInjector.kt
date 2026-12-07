@@ -14,6 +14,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.PointerSwipeConfig
 import com.slideindex.app.gesture.PointerSwipeDirection
 import com.slideindex.app.overlay.AccessibilityLink
+import com.slideindex.app.overlay.FloatBallPickResultPanel
 import com.slideindex.app.overlay.FloatBallStashPanel
 import com.slideindex.app.overlay.GlobalOverlayDismissHelper
 import com.slideindex.app.overlay.WidgetPickerOverlayWindow
@@ -83,13 +84,24 @@ internal object SlideIndexAccessibilityGestureInjector {
                     }
                     WidgetPopupOverlayWindow.requestBackIfVisible() -> true
                     FloatBallStashPanel.requestBackIfShowing() -> true
+                    // 取词面板：同样是独立 overlay 窗，系统返回在部分 ROM 上到不了它
+                    // （真机 OPPO PKB110 / Android 16：窗口 hasWindowFocus=false，整场 0 条 dispatchBack，
+                    // 系统返回与注入的 GLOBAL_ACTION_BACK 都关不掉面板）。
+                    // 手势"返回"动作一定汇到这里，所以给它一条明确入口 —— 与收纳/小组件面板一致。
+                    // ⚠️ 顺序放在收纳面板之后：收纳面板开着时它在更上层，返回应先归它。
+                    FloatBallPickResultPanel.requestBackIfShowing() -> true
                     ClipboardFloatService.isExpandedShowing() && !ClipboardFloatService.isPinned() ->
                         ClipboardFloatService.closeFromBack()
                     else -> {
-                        // §0.16.24 诊断：面板那一整套层级（含第 0 档键盘优先）**没有任何一档认领**这一次
+                        // §0.16.24 诊断：整条返回链（含第 0 档键盘优先）**没有任何一档认领**这一次
                         // 返回 → 交回系统。这是唯一打 `consumed=false` 的地方：真机上看到它，就说明这次
                         // 返回漏给了下层 App（面板当时没显示），不是被面板吞掉了。
-                        Log.i(BACK_DECISION_TAG, "back decision consumed=false branch=fallthrough")
+                        // 日志包：`pickPanel=true` 只在"取词面板显示着、但 handler 还没建好"时还会出现 ——
+                        // 正常路径已在上面接进 when，不会再落到这里。
+                        val fallthrough = "back decision consumed=false branch=fallthrough" +
+                            " pickPanel=${FloatBallPickResultPanel.isShowing}"
+                        Log.i(BACK_DECISION_TAG, fallthrough)
+                        com.slideindex.app.overlay.OverlayBackTrace.record(fallthrough)
                         // §0.16.25：这里**故意不登记"自注入返回"**。
                         // 曾经登记过（SelfInjectedBackGuard），想拦"系统把这次返回又注回来"的回环；但真机日志与
                         // 崩溃栈证明那个回环发生在系统内部（`ViewRootImpl` 的兼容回调自己递归注入），

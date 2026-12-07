@@ -73,6 +73,13 @@ object FloatBallPickResultPanel {
     private const val TAG = "FloatBallPickPanel"
 
     /**
+     * 日志包（真机排查"取词面板手势返回失效"）：**沿用返回链统一的 `OverlayBack`**，不新建 tag ——
+     * `adb logcat -s OverlayBack` 能把"装配 → 事件到达 → 决策分支"一次捞全，
+     * 分支名见 [handlePanelBack] 里的 `pick:*`。
+     */
+    private const val BACK_TAG = "OverlayBack"
+
+    /**
      * 「延后截图」等图的兜底上限：超过这个时间还没等到图（也没等到失败回调），
      * 就当它不会回来了，把面板放上来（宁可没图，也不能让面板停在屏幕外）。
      */
@@ -396,23 +403,42 @@ object FloatBallPickResultPanel {
     }
 
     private fun handlePanelBack() {
+        val mode = session.textModeState?.value
+        val imeVisible = isPanelImeVisible()
+        // 日志包：一次返回只会命中下面一档，先打"进入时的现场"，再打命中的 branch。
+        backLog(
+            "pick panel back: mode=$mode ime=$imeVisible viewer=${session.imageViewerVisibleState?.value}" +
+                " imageSearch=${FloatBallImageSearchPanel.isShowing} translate=${FloatBallTranslatePanel.isShowing}",
+        )
         // 全屏查看器在最上层：返回键先关它，不能直接把整个取词面板关掉。
         if (session.imageViewerVisibleState?.value == true) {
             session.imageViewerVisibleState?.value = false
+            backLog("back decision consumed=true branch=pick:viewer")
             return
         }
-        if (session.textModeState?.value == PickResultTextMode.EDIT) {
-            if (isPanelImeVisible()) {
+        if (mode == PickResultTextMode.EDIT) {
+            if (imeVisible) {
                 hidePanelKeyboard()
+                backLog("back decision consumed=true branch=pick:editIme")
                 return
             }
             exitEditModeFromBack()
+            backLog("back decision consumed=true branch=pick:editExit")
             return
         }
         when {
-            FloatBallImageSearchPanel.isShowing -> FloatBallImageSearchPanel.dismiss()
-            FloatBallTranslatePanel.isShowing -> FloatBallTranslatePanel.dismiss()
-            else -> dismiss()
+            FloatBallImageSearchPanel.isShowing -> {
+                FloatBallImageSearchPanel.dismiss()
+                backLog("back decision consumed=true branch=pick:imageSearch")
+            }
+            FloatBallTranslatePanel.isShowing -> {
+                FloatBallTranslatePanel.dismiss()
+                backLog("back decision consumed=true branch=pick:translate")
+            }
+            else -> {
+                backLog("back decision consumed=true branch=pick:dismiss")
+                dismiss()
+            }
         }
     }
 
@@ -420,6 +446,29 @@ object FloatBallPickResultPanel {
     internal fun handleSidebarBack() {
         if (!isShowing) return
         handlePanelBack()
+    }
+
+    /**
+     * 外部"返回"请求（手势里的"返回"动作）的入口 —— 与 `FloatBallStashPanel.requestBackIfShowing()` 同语义。
+     *
+     * 为什么必须有它：本面板是独立 overlay 窗，**系统返回在部分 ROM 上到不了它**
+     * （真机 OPPO PKB110 / Android 16：窗口 `hasWindowFocus=false`，整场 0 条 `dispatchBack`，
+     * 系统返回 / 注入 `GLOBAL_ACTION_BACK` 都关不掉面板）。而手势"返回"动作（触钮 / 悬浮球）
+     * 一定汇到 `SlideIndexAccessibilityGestureInjector`，所以在那里给面板一条明确入口 ——
+     * 与收纳面板、小组件面板一致。
+     *
+     * ⚠️ **只调入口、不判定**：这里把这次返回交给面板自己的返回链
+     * （`OverlayViewBackHandler.dispatchBack` 的键盘优先在内），
+     * 调用侧不要再判 IME、也不要直接 `dismiss()`（真机回归：面板里弹着键盘时手势返回把面板直接关了）。
+     *
+     * @return true = 这次返回由面板消费（调用方不要再落 `GLOBAL_ACTION_BACK`）；
+     *   面板没显示 → false（不吞别人的返回）。极端情况下 handler 还没建起来 → 同样 false
+     *   （宁可交回系统返回，也**不绕过**键盘优先规则去直接 `handlePanelBack()`）。
+     */
+    internal fun requestBackIfShowing(): Boolean {
+        if (!isShowing) return false
+        val handler = backHandler ?: return false
+        return handler.dispatchBack("injector")
     }
 
     /** Re-bind back handling after predictive-back setting changes while the panel is visible. */
@@ -994,6 +1043,13 @@ object FloatBallPickResultPanel {
             mainHandler.post { dismiss() }
             return
         }
+        // 日志包：dismiss 有两个静默出口（"正在关闭中" / "本来就没显示"），现场"返回关不掉"
+        // 要能分辨是"没人调 dismiss"，还是"调了却被这两个出口挡掉"。
+        Log.i(
+            TAG,
+            "dismiss: visible=${session.pickPanelVisible} dismissing=${session.panelDismissing}" +
+                " owner=${session.owner != null} view=${composeView != null}",
+        )
         if (session.panelDismissing) return
         if (!session.pickPanelVisible) {
             releaseWarmUpShell()
@@ -1171,11 +1227,39 @@ object FloatBallPickResultPanel {
         val view = composeView ?: return
         backHandler?.detach()
         backHandler = OverlayViewBackHandler(view, ::handlePanelBack).also { it.attach() }
+        // 日志包：这行是"面板到底有没有装返回路"的唯一证据 —— 面板没绑定时，
+        // 系统返回只会落到下面那个 App（表现为"手势返回把底下界面退了，面板还在"）。
+        backLog(
+            "pick panel back binding: activate flags=${flagsLabel(session.layoutParams?.flags ?: 0)}" +
+                " focusable=${view.isFocusable} hasWindowFocus=${view.hasWindowFocus()}",
+        )
     }
 
     private fun deactivatePanelBackHandling() {
+        if (backHandler != null) {
+            backLog("pick panel back binding: deactivate（面板转被动外壳，返回不再归它）")
+        }
         backHandler?.detach()
         backHandler = null
+    }
+
+    /**
+     * 日志包：把与"系统返回能不能落到本窗"直接相关的两个 flag 翻成人话。
+     * `NOT_FOCUSABLE` 在就是**收不到系统返回**（见 `OverlaySidePanelHost.ensurePanelBrowsingInput` 的注释）。
+     */
+    private fun flagsLabel(flags: Int): String = buildString {
+        append(if (flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0) "NOT_FOCUSABLE" else "focusable")
+        append(if (flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0) "+NOT_TOUCHABLE" else "+touchable")
+        append("(0x").append(flags.toString(16)).append(")")
+    }
+
+    /**
+     * 日志包：同一条消息既进 logcat（`adb logcat -s OverlayBack`），
+     * 也进 [OverlayBackTrace] 的内存记录（随「分享诊断报告」一键带走，用户不必接 adb）。
+     */
+    private fun backLog(message: String) {
+        Log.i(BACK_TAG, message)
+        OverlayBackTrace.record(message)
     }
 
     private fun ensureWindow(context: Context) {
