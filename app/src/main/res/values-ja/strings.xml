@@ -2994,6 +2994,10 @@
     <string name="external_invocation_action_toggle_gesture_desc">エッジジェスチャのマスタースイッチを切り替え</string>
     <string name="external_invocation_action_toggle_float_ball_desc">フローティングボールを非表示／再表示します（状態は保持）</string>
     <string name="external_invocation_action_shell_panel_desc">Shell パネルを開く（エクスポート不可、アプリ内ショートカットのみ）</string>
+    <string name="external_invocation_action_link_section">アクションリンク</string>
+    <string name="external_invocation_action_link_hint">1つのリンクが1つのアクションに対応します。実行できる場合は直接実行し、できない場合はアクションページを開きます。パラメータ付きのアクションは payload で渡します。</string>
+    <string name="external_invocation_action_link_example_back">例：システムの戻る</string>
+    <string name="external_invocation_action_link_example_open">例：リンクを開く</string>
     <string name="activity_shortcut_title">アプリ内ショートカット</string>
     <string name="activity_shortcut_hint">ここのアイテムはジェスチャーやランチャーに割り当てできます。タップで編集、右下の + で追加。非 export の Activity には Shizuku が必要です。</string>
     <string name="activity_shortcut_presets_title">おすすめ</string>

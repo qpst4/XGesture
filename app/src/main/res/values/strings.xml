@@ -58,6 +58,10 @@
     <string name="external_invocation_action_toggle_gesture_desc">Toggle edge gesture master switch</string>
     <string name="external_invocation_action_toggle_float_ball_desc">Hide or show the float ball (the state is kept)</string>
     <string name="external_invocation_action_shell_panel_desc">Open shell panel (not exported; app shortcuts only)</string>
+    <string name="external_invocation_action_link_section">Action links</string>
+    <string name="external_invocation_action_link_hint">One link per action: it executes directly when possible, otherwise it opens the action page. Actions with parameters take a payload.</string>
+    <string name="external_invocation_action_link_example_back">Example: system back</string>
+    <string name="external_invocation_action_link_example_open">Example: open link</string>
     <string name="shake_gestures_title">Shake Gestures</string>
     <string name="shake_gestures_section_basic">Basic shake actions</string>
     <string name="shake_gestures_section_advanced">Advanced shake actions</string>

@@ -34,6 +34,8 @@ fun ExternalInvocationHelpScreen(
     val hintText = stringResource(R.string.external_invocation_hint)
     val queryHintText = stringResource(R.string.external_invocation_query_hint)
     val deeplinkSectionTitle = stringResource(R.string.external_invocation_deeplink_section)
+    val actionLinkSectionTitle = stringResource(R.string.external_invocation_action_link_section)
+    val actionLinkHintText = stringResource(R.string.external_invocation_action_link_hint)
     val actionSectionTitle = stringResource(R.string.external_invocation_action_section)
     val actionHintText = stringResource(R.string.external_invocation_action_hint)
 
@@ -80,6 +82,28 @@ fun ExternalInvocationHelpScreen(
                 settingsCardScopeItem("deeplink-${entry.path}") {
                     ExternalInvocationDeeplinkRow(
                         entry = entry,
+                        copiedMessage = copiedMessage
+                    )
+                }
+            }
+        )
+
+        settingsLazySmallTitle(
+            key = "external_invocation_action_link_section",
+            title = actionLinkSectionTitle
+        )
+        settingsLazyTipCard(
+            key = "external_invocation_action_link_hint",
+            text = actionLinkHintText
+        )
+        groupedCardItems(
+            keyPrefix = "external_invocation_action_link",
+            items = ExternalInvocationCatalog.actionLinkExamples().mapIndexed { index, (titleRes, uri) ->
+                settingsCardScopeItem("action-link-$index") {
+                    ExternalInvocationCopyRow(
+                        title = stringResource(titleRes),
+                        subtitle = uri,
+                        copyText = uri,
                         copiedMessage = copiedMessage
                     )
                 }

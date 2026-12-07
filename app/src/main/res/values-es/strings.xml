@@ -57,6 +57,10 @@
     <string name="external_invocation_action_toggle_gesture_desc">Activar/desactivar el interruptor maestro de gestos de borde</string>
     <string name="external_invocation_action_toggle_float_ball_desc">Ocultar o mostrar la bola flotante (se conserva el estado)</string>
     <string name="external_invocation_action_shell_panel_desc">Abrir panel shell (no exportado; solo accesos directos de la app)</string>
+    <string name="external_invocation_action_link_section">Enlaces de acción</string>
+    <string name="external_invocation_action_link_hint">Un enlace por acción: se ejecuta directamente si es posible; si no, abre la página de la acción. Las acciones con parámetros usan payload.</string>
+    <string name="external_invocation_action_link_example_back">Ejemplo: volver del sistema</string>
+    <string name="external_invocation_action_link_example_open">Ejemplo: abrir enlace</string>
     <string name="shake_gestures_title">Gestos de agitación</string>
     <string name="shake_gestures_section_basic">Acciones básicas de agitación</string>
     <string name="shake_gestures_section_advanced">Acciones avanzadas de agitación</string>

@@ -2,6 +2,7 @@ package com.slideindex.app.external
 
 import android.content.Context
 import com.slideindex.app.R
+import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.service.ToggleFloatBallTrampolineActivity
 
 object ExternalInvocationCatalog {
@@ -113,6 +114,21 @@ object ExternalInvocationCatalog {
 
     fun deeplinkUri(path: String): String =
         AppLinks.uriString(path)
+
+    /**
+     * 「动作链接」示例：同一条链接覆盖所有动作，能执行就直接执行，否则打开动作页。
+     *
+     * 带参数的动作（打开链接 / Shell / 按键 / 面板）用 `payload` 传 [com.slideindex.app.gesture.GestureAction.payload]。
+     */
+    fun actionLinkExamples(): List<Pair<Int, String>> = listOf(
+        R.string.external_invocation_action_link_example_back to
+            AppLinks.actionUriString(GestureActionType.BACK.name),
+        R.string.external_invocation_action_link_example_open to
+            AppLinks.actionUriString(
+                GestureActionType.OPEN_LINK.name,
+                "https://example.com",
+            ),
+    )
 
     fun adbViewCommand(uri: String): String =
         "adb shell am start -a android.intent.action.VIEW -d \"$uri\""

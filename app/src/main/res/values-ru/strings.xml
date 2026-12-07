@@ -68,6 +68,10 @@
     <string name="external_invocation_action_toggle_gesture_desc">Переключить общий выключатель жестов от края</string>
     <string name="external_invocation_action_toggle_float_ball_desc">Скрыть или показать плавающий шарик (состояние сохраняется)</string>
     <string name="external_invocation_action_shell_panel_desc">Открыть панель shell-команд (не экспортируется; только ярлыки приложения)</string>
+    <string name="external_invocation_action_link_section">Ссылки действий</string>
+    <string name="external_invocation_action_link_hint">Одна ссылка — одно действие: если возможно, оно выполняется сразу, иначе открывается страница действия. Действия с параметрами принимают payload.</string>
+    <string name="external_invocation_action_link_example_back">Пример: системный «назад»</string>
+    <string name="external_invocation_action_link_example_open">Пример: открыть ссылку</string>
     <string name="shake_gestures_title">Жесты встряхивания</string>
     <string name="shake_gestures_section_basic">Основные действия встряхивания</string>
     <string name="shake_gestures_section_advanced">Расширенные действия встряхивания</string>

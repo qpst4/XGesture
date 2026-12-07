@@ -3330,6 +3330,10 @@
     <string name="external_invocation_action_toggle_gesture_desc">切换边缘手势总开关</string>
     <string name="external_invocation_action_toggle_float_ball_desc">隐藏或重新显示悬浮球（状态保持）</string>
     <string name="external_invocation_action_shell_panel_desc">打开 Shell 命令面板（未对外导出，仅供应用内快捷方式）</string>
+    <string name="external_invocation_action_link_section">动作链接</string>
+    <string name="external_invocation_action_link_hint">一条链接对应一个动作：能执行就直接执行，否则打开动作页。带参数的动作用 payload 传值。</string>
+    <string name="external_invocation_action_link_example_back">示例：系统返回</string>
+    <string name="external_invocation_action_link_example_open">示例：打开链接</string>
     <string name="activity_shortcut_title">应用内直达</string>
     <string name="activity_shortcut_hint">此处列表可绑到手势与启动器；点击条目编辑，右下角 + 添加。非 exported 的 Activity 需要 Shizuku。</string>
     <string name="activity_shortcut_presets_title">推荐直达</string>
