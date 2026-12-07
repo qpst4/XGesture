@@ -39,7 +39,8 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.GestureHintStyle
 import com.slideindex.app.settings.maxTriggerEdgeWidthDp
 import com.slideindex.app.settings.primaryTriggerHandle
-import com.slideindex.app.settings.triggerCollectionEntries
+import com.slideindex.app.settings.triggerGroupCount
+import com.slideindex.app.settings.triggerGroupIndexOf
 import com.slideindex.app.settings.triggerHandle
 import com.slideindex.app.settings.triggerHandleEdgeWidthDp
 import com.slideindex.app.settings.gestureHintStyle
@@ -93,10 +94,10 @@ fun TriggerAppearanceSettingsScreen(
     profileId: String? = null,
 ) {
     val profileScoped = profileId != null
-    val pairIndex = settings.triggerCollectionEntries().indexOfFirst { it.handleId == handleId }.let {
-        if (it >= 0) it + 1 else 1
-    }
-    val pairCount = settings.triggerCollectionEntries().size
+    // 序号按「该侧」取：底部 / 顶部与左右无关，不能拿只含左右的 `triggerCollectionEntries()` 去查
+    // （那样永远兜底成 1，见 `triggerGroupIndexOf`）。
+    val groupIndex = settings.triggerGroupIndexOf(side, handleId)
+    val groupCount = settings.triggerGroupCount(side)
     val selectedHandle = settings.triggerHandle(side, handleId)
         ?: settings.primaryTriggerHandle(side)
     val handleWidth = settings.triggerHandleEdgeWidthDp(side, handleId)
@@ -125,7 +126,7 @@ fun TriggerAppearanceSettingsScreen(
         }
     }
     val maxHandleWidth = side.maxTriggerEdgeWidthDp()
-    val pairSuffix = if (pairCount > 1) " · $pairIndex" else ""
+    val pairSuffix = if (groupCount > 1 && groupIndex != null) " · ${groupIndex + 1}" else ""
     val context = LocalContext.current
     val showBackGestureConflict = !profileScoped && side == PanelSide.LEFT &&
         SystemBackGestureConflictHelper.hasPotentialConflict(settings, context)

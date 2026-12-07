@@ -774,6 +774,12 @@ fun AppSettings.sideTriggerPairs(): List<TriggerHandlePairEntry> =
         TriggerHandlePairEntry(index = index, handleId = left.id, left = left, right = right)
     }
 
+/**
+ * 左右两侧「一组共用同一个 id」的去重列表。**只含左右**：底部 / 顶部每组是独立触钮，不在其中。
+ *
+ * 需要给任意一侧的触钮取序号请用 [triggerGroupIndexOf] / [triggerGroupCount]，
+ * 直接拿本表查底部 / 顶部会永远查不到（默认触钮的 `default` 还会撞上左右默认组）。
+ */
 fun AppSettings.triggerCollectionEntries(): List<TriggerCollectionEntry> {
     val orderedIds = buildList {
         leftTriggerHandles.forEach { if (it.id !in this) add(it.id) }
@@ -786,6 +792,26 @@ fun AppSettings.triggerCollectionEntries(): List<TriggerCollectionEntry> {
             right = rightTriggerHandles.firstOrNull { it.id == handleId },
         )
     }
+}
+
+/**
+ * 该触钮在所属侧编号里的位置（0 起）；不在该侧列表里返回 null。
+ *
+ * 左右按 [triggerCollectionEntries] 的组序（两侧同 id 同号），底部 / 顶部按该侧自己的列表。
+ * 曾经三个编辑页统一用 `triggerCollectionEntries().indexOfFirst { ... }` 取号，底部 / 顶部
+ * 因此永远命中不了、兜底成 1，标题固定显示「底部触钮 · 1」（顶部同理）。
+ */
+fun AppSettings.triggerGroupIndexOf(side: PanelSide, handleId: String): Int? = when (side) {
+    PanelSide.LEFT, PanelSide.RIGHT ->
+        triggerCollectionEntries().indexOfFirst { it.handleId == handleId }.takeIf { it >= 0 }
+    PanelSide.BOTTOM, PanelSide.TOP ->
+        allTriggerHandles(side).indexOfFirst { it.id == handleId }.takeIf { it >= 0 }
+}
+
+/** 该侧可编号的触钮数：左右按「组」（跨侧同 id 算一组），底部 / 顶部按该侧触钮数。 */
+fun AppSettings.triggerGroupCount(side: PanelSide): Int = when (side) {
+    PanelSide.LEFT, PanelSide.RIGHT -> triggerCollectionEntries().size
+    PanelSide.BOTTOM, PanelSide.TOP -> allTriggerHandles(side).size
 }
 
 fun AppSettings.withReplacedTriggerHandle(

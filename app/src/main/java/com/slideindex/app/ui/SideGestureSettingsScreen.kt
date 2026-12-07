@@ -39,7 +39,8 @@ import com.slideindex.app.settings.defaultTriggerModeFor
 import com.slideindex.app.settings.slotTriggerMode
 import com.slideindex.app.settings.gestureConfigSide
 import com.slideindex.app.settings.primaryTriggerHandle
-import com.slideindex.app.settings.triggerCollectionEntries
+import com.slideindex.app.settings.triggerGroupCount
+import com.slideindex.app.settings.triggerGroupIndexOf
 import com.slideindex.app.settings.triggerHandle
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixHintText
@@ -86,10 +87,10 @@ fun SideGestureSettingsScreen(
     onPreviewStop: () -> Unit = {},
     onPassthroughChange: ((Boolean) -> Unit)? = null,
 ) {
-    val pairIndex = settings.triggerCollectionEntries().indexOfFirst { it.handleId == handleId }.let {
-        if (it >= 0) it + 1 else 1
-    }
-    val pairCount = settings.triggerCollectionEntries().size
+    // 序号按「该侧」取：底部 / 顶部与左右无关，不能拿只含左右的 `triggerCollectionEntries()` 去查
+    // （那样永远兜底成 1，见 `triggerGroupIndexOf`）。
+    val groupIndex = settings.triggerGroupIndexOf(side, handleId)
+    val groupCount = settings.triggerGroupCount(side)
     val selectedHandle = settings.triggerHandle(side, handleId)
         ?: settings.primaryTriggerHandle(side)
     val baseTitle = when (side) {
@@ -98,7 +99,11 @@ fun SideGestureSettingsScreen(
         PanelSide.BOTTOM -> stringResource(R.string.side_gestures_bottom_title)
         PanelSide.TOP -> stringResource(R.string.side_gestures_top_title)
     }
-    val title = if (pairCount > 1) "$baseTitle · $pairIndex" else baseTitle
+    val title = if (groupCount > 1 && groupIndex != null) {
+        "$baseTitle · ${groupIndex + 1}"
+    } else {
+        baseTitle
+    }
 
     // 「边缘透传」只对装了 LSPosed 且模块生效的用户展示：未生效时关着就整行隐藏，
     // 避免日常用户每天看到一张点了也没反应的卡；状态未知先置灰等探针。

@@ -25,7 +25,8 @@ import com.slideindex.app.gesture.TriggerRectanglePresetLogic
 import com.slideindex.app.gesture.TriggerHandleDesign
 import com.slideindex.app.gesture.rectangleSettingsVisibility
 import com.slideindex.app.settings.primaryTriggerHandle
-import com.slideindex.app.settings.triggerCollectionEntries
+import com.slideindex.app.settings.triggerGroupCount
+import com.slideindex.app.settings.triggerGroupIndexOf
 import com.slideindex.app.settings.triggerHandle
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.settings.AppSettings
@@ -60,10 +61,10 @@ fun TriggerDesignSettingsScreen(
     onPreviewStart: () -> Unit = {},
     onPreviewStop: () -> Unit = {},
 ) {
-    val pairIndex = settings.triggerCollectionEntries().indexOfFirst { it.handleId == handleId }.let {
-        if (it >= 0) it + 1 else 1
-    }
-    val pairCount = settings.triggerCollectionEntries().size
+    // 序号按「该侧」取：底部 / 顶部与左右无关，不能拿只含左右的 `triggerCollectionEntries()` 去查
+    // （那样永远兜底成 1，见 `triggerGroupIndexOf`）。
+    val groupIndex = settings.triggerGroupIndexOf(side, handleId)
+    val groupCount = settings.triggerGroupCount(side)
     val selectedHandle = settings.triggerHandle(side, handleId)
         ?: settings.primaryTriggerHandle(side)
     val persistedDesign = selectedHandle.design
@@ -82,7 +83,7 @@ fun TriggerDesignSettingsScreen(
     }
     val design = draftDesign
     var sliderPreview by remember(side, handleId, design) { mutableStateOf<TriggerHandleDesign?>(null) }
-    val pairSuffix = if (pairCount > 1) " · $pairIndex" else ""
+    val pairSuffix = if (groupCount > 1 && groupIndex != null) " · ${groupIndex + 1}" else ""
 
     TriggerHandlePreviewLifecycle(
         enabled = serviceEnabled,
