@@ -19,6 +19,9 @@
     <string name="action_center_intro">简介</string>
     <string name="action_center_deeplink">深度链接</string>
     <string name="action_center_deeplink_copied">已复制深链</string>
+    <string name="action_center_deeplink_page_only">该动作只能由手势触发，此链接只会打开本页</string>
+    <string name="action_center_deeplink_needs_payload">先填好参数再复制，链接才会直接执行</string>
+    <string name="action_link_unknown">链接里的动作不存在</string>
     <string name="action_center_test">立即执行</string>
     <string name="action_center_test_success">已执行</string>
     <string name="action_center_test_failed">执行失败</string>

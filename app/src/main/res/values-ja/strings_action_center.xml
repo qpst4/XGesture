@@ -19,6 +19,9 @@
     <string name="action_center_intro">概要</string>
     <string name="action_center_deeplink">ディープリンク</string>
     <string name="action_center_deeplink_copied">ディープリンクをコピーしました</string>
+    <string name="action_center_deeplink_page_only">このアクションはジェスチャからのみ実行できます。このリンクはページを開くだけです。</string>
+    <string name="action_center_deeplink_needs_payload">パラメータを入力してからコピーしてください。入力がないとリンクはページを開くだけです。</string>
+    <string name="action_link_unknown">リンク内のアクションが存在しません。</string>
     <string name="action_center_test">今すぐ実行</string>
     <string name="action_center_test_success">実行しました</string>
     <string name="action_center_test_failed">実行に失敗しました</string>

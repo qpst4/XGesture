@@ -19,6 +19,9 @@
     <string name="action_center_intro">Introducción</string>
     <string name="action_center_deeplink">Enlace profundo</string>
     <string name="action_center_deeplink_copied">Enlace directo copiado</string>
+    <string name="action_center_deeplink_page_only">Esta acción solo se puede ejecutar desde un gesto; el enlace solo abre esta página.</string>
+    <string name="action_center_deeplink_needs_payload">Rellena los parámetros antes de copiar o el enlace solo abrirá esta página.</string>
+    <string name="action_link_unknown">La acción de este enlace no existe.</string>
     <string name="action_center_test">Ejecutar ahora</string>
     <string name="action_center_test_success">Ejecutado</string>
     <string name="action_center_test_failed">Error al ejecutar</string>

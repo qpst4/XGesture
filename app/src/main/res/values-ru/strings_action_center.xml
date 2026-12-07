@@ -19,6 +19,9 @@
     <string name="action_center_intro">Кратко</string>
     <string name="action_center_deeplink">Глубокая ссылка</string>
     <string name="action_center_deeplink_copied">Прямая ссылка скопирована</string>
+    <string name="action_center_deeplink_page_only">Это действие можно запустить только жестом; ссылка лишь открывает эту страницу.</string>
+    <string name="action_center_deeplink_needs_payload">Заполните параметры перед копированием, иначе ссылка только откроет страницу.</string>
+    <string name="action_link_unknown">Действия из этой ссылки не существует.</string>
     <string name="action_center_test">Выполнить сейчас</string>
     <string name="action_center_test_success">Выполнено</string>
     <string name="action_center_test_failed">Ошибка выполнения</string>

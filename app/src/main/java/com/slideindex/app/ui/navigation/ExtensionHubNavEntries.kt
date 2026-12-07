@@ -18,8 +18,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import com.slideindex.app.R
-import com.slideindex.app.di.OverlayDependencyAccess
-import com.slideindex.app.gesture.ActionExecutor
+import com.slideindex.app.gesture.ActionInvocation
+import com.slideindex.app.gesture.ActionInvokeResult
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionPermissionAuditor
 import com.slideindex.app.gesture.GestureActionType
@@ -78,9 +78,6 @@ import com.slideindex.app.ui.viewmodel.SettingsBackupViewModel
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.ui.viewmodel.SearchEngineSettingsViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.ExtensionHub> {
@@ -577,47 +574,19 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     }
 }
 
-/** 动作中心详情页的“测试”：用当前参数拼一个动作直接执行，返回 Boolean 给 UI 提示。 */
+/** 动作中心详情页的“测试”：用当前参数拼一个动作直接执行，结果用 toast 提示。 */
 private fun runActionTest(
     context: Context,
     action: GestureAction,
     settings: AppSettings,
 ) {
-    val dependencies = OverlayDependencyAccess.overlayDependencies(context)
-    if (dependencies == null) {
-        Toast.makeText(context, R.string.action_center_test_unavailable, Toast.LENGTH_SHORT).show()
-        return
+    val result = ActionInvocation.invoke(context, action, settings)
+    val messageRes = when (result) {
+        ActionInvokeResult.EXECUTED -> R.string.action_center_test_success
+        ActionInvokeResult.FAILED -> R.string.action_center_test_failed
+        ActionInvokeResult.UNAVAILABLE -> R.string.action_center_test_unavailable
     }
-    val executionContext = OverlayDependencyAccess.overlayHostContext() ?: context
-    val executor = ActionExecutor(
-        context = executionContext,
-        appRepository = dependencies.appRepository,
-        onShellCommandsPersist = { commands ->
-            CoroutineScope(Dispatchers.IO).launch {
-                dependencies.settingsRepository.setShellCommands(commands)
-            }
-        },
-    )
-    // 动作中心的「立即执行」没有手势起点；悬浮指针需要锚点才能落位，这里给屏幕中心。
-    val pointerAnchor = if (action is GestureAction.FloatingPointer) {
-        val metrics = context.resources.displayMetrics
-        metrics.widthPixels / 2f to metrics.heightPixels / 2f
-    } else {
-        null
-    }
-    val executed = runCatching {
-        executor.execute(
-            action,
-            settings,
-            anchorRawX = pointerAnchor?.first,
-            anchorRawY = pointerAnchor?.second,
-        )
-    }.getOrDefault(false)
-    Toast.makeText(
-        context,
-        if (executed) R.string.action_center_test_success else R.string.action_center_test_failed,
-        Toast.LENGTH_SHORT,
-    ).show()
+    Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
 }
 
 /** 动作详情页“相关设置”的跳转；没有独立设置页的动作返回 null。 */

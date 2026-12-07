@@ -19,6 +19,9 @@
     <string name="action_center_intro">مقدمة</string>
     <string name="action_center_deeplink">رابط عميق</string>
     <string name="action_center_deeplink_copied">تم نسخ الرابط المباشر</string>
+    <string name="action_center_deeplink_page_only">لا يمكن تنفيذ هذا الإجراء إلا من إيماءة؛ هذا الرابط يفتح الصفحة فقط.</string>
+    <string name="action_center_deeplink_needs_payload">املأ المعاملات قبل النسخ، وإلا فسيفتح الرابط الصفحة فقط.</string>
+    <string name="action_link_unknown">الإجراء الموجود في هذا الرابط غير موجود.</string>
     <string name="action_center_test">تنفيذ الآن</string>
     <string name="action_center_test_success">تم التنفيذ</string>
     <string name="action_center_test_failed">فشل التنفيذ</string>

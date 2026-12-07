@@ -22,8 +22,11 @@ object AppLinks {
     const val HOST = "open"
     const val QUERY_PARAM = "q"
 
-    /** 动作详情页深链的参数名：`xgesture://open/action?type=OPEN_LINK`。 */
+    /** 动作链接的参数名：`xgesture://open/action?type=OPEN_LINK`。 */
     const val TYPE_PARAM = "type"
+
+    /** 动作自己的编码（`GestureAction.payload`），带参数的动作靠它传值。 */
+    const val PAYLOAD_PARAM = "payload"
 
     const val PATH_NOTIFICATION_HISTORY = "notification-history"
     const val PATH_STASH = "stash"
@@ -55,17 +58,25 @@ object AppLinks {
     fun uriString(path: String): String = uri(path).toString()
 
     /**
-     * 动作详情页深链：`xgesture://open/action?type=<GestureActionType.name>`。
+     * 动作链接：`xgesture://open/action?type=<GestureActionType.name>[&payload=<GestureAction.payload>]`。
      *
-     * 这里单独拼 `type` 参数，因为 [uri] 的 `q` 是给「打开后搜索」用的，不适用于动作类型。
+     * 这条链接现在**会执行动作**（由 [com.slideindex.app.external.ActionLinkDispatchActivity] 分流）：
+     * 能执行就直接执行，不能执行（手势专属、缺 payload）才打开动作页。
+     *
+     * 这里单独拼参数，因为 [uri] 的 `q` 是给「打开后搜索」用的，不适用于动作。
      */
-    fun actionUri(type: String): Uri =
+    fun actionUri(type: String, payload: String = ""): Uri =
         Uri.Builder()
             .scheme(SCHEME)
             .authority(HOST)
             .appendPath(PATH_ACTION)
             .appendQueryParameter(TYPE_PARAM, type)
+            .apply {
+                // payload 不 trim：Shell 命令的换行/尾空格是有意义的。
+                if (payload.isNotEmpty()) appendQueryParameter(PAYLOAD_PARAM, payload)
+            }
             .build()
 
-    fun actionUriString(type: String): String = actionUri(type).toString()
+    fun actionUriString(type: String, payload: String = ""): String =
+        actionUri(type, payload).toString()
 }

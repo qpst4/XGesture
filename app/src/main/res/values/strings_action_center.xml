@@ -19,6 +19,9 @@
     <string name="action_center_intro">Intro</string>
     <string name="action_center_deeplink">Deep link</string>
     <string name="action_center_deeplink_copied">Deep link copied</string>
+    <string name="action_center_deeplink_page_only">This action can only run from a gesture; the link just opens this page.</string>
+    <string name="action_center_deeplink_needs_payload">Fill in the parameters before copying, or the link will only open this page.</string>
+    <string name="action_link_unknown">The action in this link does not exist.</string>
     <string name="action_center_test">Run now</string>
     <string name="action_center_test_success">Executed</string>
     <string name="action_center_test_failed">Failed to execute</string>

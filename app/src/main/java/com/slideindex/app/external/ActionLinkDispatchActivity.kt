@@ -1,0 +1,129 @@
+package com.slideindex.app.external
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import com.slideindex.app.MainActivity
+import com.slideindex.app.R
+import com.slideindex.app.di.AppDependencies
+import com.slideindex.app.gesture.ActionInvocation
+import com.slideindex.app.gesture.ActionInvokeResult
+import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.ui.ActionCenterCatalog
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+/**
+ * 动作链接的唯一入口：`xgesture://open/action?type=<GestureActionType>[&payload=...]`。
+ *
+ * 一条链接只有两种结果（见 [ActionLinkRoute]）：
+ * - 能执行 → 直接执行，不建任何界面；
+ * - 不能执行（手势专属 / 缺 payload / shell 与组合）→ 打开动作详情页。
+ *
+ * 为什么必须是独立 Activity：`MainActivity` 一 `onCreate` 就 `setContent` 建整棵 UI，
+ * 让它接 `/action` 就做不到“执行完不拉起界面”，还会顺带切 tab。
+ *
+ * 组件声明见 `AndroidManifest.xml`；外部调用页的文案见 [ExternalInvocationCatalog]。
+ */
+@AndroidEntryPoint
+class ActionLinkDispatchActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var deps: AppDependencies
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        dispatch(intent)
+        finishTransparent()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        dispatch(intent)
+    }
+
+    private fun dispatch(intent: Intent?) {
+        val type = resolveType(intent)
+        val payload = intent?.getStringExtra(EXTRA_PAYLOAD)
+            ?: intent?.data?.getQueryParameter(AppLinks.PAYLOAD_PARAM)
+            ?: ""
+        val entry = type?.let(ActionCenterCatalog::entryOf)
+
+        when (ActionLinkRoute.decide(type, payload, entry?.testKind, entry?.needsParams ?: false)) {
+            ActionLinkTarget.IGNORE -> toast(R.string.action_link_unknown)
+            ActionLinkTarget.OPEN_PAGE -> openActionPage(type)
+            ActionLinkTarget.EXECUTE -> {
+                val actionType = type ?: return
+                // payload 是用户/自动化拼的，解析失败按“执行失败”处理，落回动作页让用户重填。
+                val action = runCatching { GestureAction.from(actionType, payload) }.getOrNull()
+                if (action == null) {
+                    toast(R.string.action_center_test_failed)
+                    openActionPage(actionType)
+                    return
+                }
+                val result = ActionInvocation.invoke(
+                    context = this,
+                    action = action,
+                    settings = deps.settingsRepository.readSnapshot(),
+                )
+                if (result != ActionInvokeResult.EXECUTED) {
+                    toast(result.messageRes())
+                    openActionPage(actionType)
+                }
+            }
+        }
+    }
+
+    private fun resolveType(intent: Intent?): GestureActionType? =
+        (intent?.getStringExtra(EXTRA_TYPE) ?: intent?.data?.getQueryParameter(AppLinks.TYPE_PARAM))
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { runCatching { GestureActionType.valueOf(it) }.getOrNull() }
+
+    /**
+     * 转发给主界面：仍然走 `EXTRA_NAV_ROUTE`，所以落栈与原来的深链完全一致
+     * （库 tab → `[ActionCenter, ActionDetail]`）。
+     */
+    private fun openActionPage(type: GestureActionType?) {
+        type ?: return
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(
+                    MainActivity.EXTRA_NAV_ROUTE,
+                    MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX + type.name,
+                )
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                ),
+        )
+    }
+
+    private fun toast(messageRes: Int) {
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun finishTransparent() {
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+    }
+
+    private fun ActionInvokeResult.messageRes(): Int = when (this) {
+        ActionInvokeResult.EXECUTED -> R.string.action_center_test_success
+        ActionInvokeResult.FAILED -> R.string.action_center_test_failed
+        ActionInvokeResult.UNAVAILABLE -> R.string.action_center_test_unavailable
+    }
+
+    companion object {
+        /** 免 URL 编码的调用方式：`am start -a ...RUN_ACTION --es type BACK`。 */
+        const val ACTION_RUN_ACTION = "com.slideindex.app.action.RUN_ACTION"
+
+        const val EXTRA_TYPE = AppLinks.TYPE_PARAM
+        const val EXTRA_PAYLOAD = AppLinks.PAYLOAD_PARAM
+    }
+}

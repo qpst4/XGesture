@@ -273,18 +273,12 @@ open class MainActivity : ComponentActivity() {
     /**
      * 启动时要落到的导航位置。
      *
-     * 显式 `EXTRA_NAV_ROUTE` 优先；否则解析 app link，把 `action?type=` 转成
-     * `action_detail:<GestureActionType.name>`，交给 [MainNavHost] 建栈。
+     * 只认显式 `EXTRA_NAV_ROUTE`：`/action` 的 URI 由
+     * [com.slideindex.app.external.ActionLinkDispatchActivity] 独占解析，不能执行时才转发进来，
+     * 这样同一条链接不会出现“有时执行、有时只开页”的两套行为。
      */
-    private fun resolveNavRoute(intent: Intent?): String? {
-        intent?.getStringExtra(EXTRA_NAV_ROUTE)?.let { return it }
-        val uri = intent?.data ?: return null
-        if (!AppLinks.isAppLink(uri)) return null
-        if (uri.pathSegments.firstOrNull()?.lowercase() != AppLinks.PATH_ACTION) return null
-        val type = uri.getQueryParameter(AppLinks.TYPE_PARAM)?.trim().orEmpty()
-        if (type.isEmpty()) return null
-        return NAV_ROUTE_ACTION_DETAIL_PREFIX + type
-    }
+    private fun resolveNavRoute(intent: Intent?): String? =
+        intent?.getStringExtra(EXTRA_NAV_ROUTE)
 
     private fun resolveLaunchAction(intent: Intent?): String? {
         intent?.data?.let { uri ->
