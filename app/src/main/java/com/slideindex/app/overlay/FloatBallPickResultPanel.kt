@@ -466,9 +466,13 @@ object FloatBallPickResultPanel {
      *   （宁可交回系统返回，也**不绕过**键盘优先规则去直接 `handlePanelBack()`）。
      */
     internal fun requestBackIfShowing(): Boolean {
+        val handler = backHandler
         if (!isShowing) return false
-        val handler = backHandler ?: return false
-        return handler.dispatchBack("injector")
+        // 日志包：只有"面板显示着、但 handler 缺失"这一档会被悄无声息地交回系统
+        // （还没建好 / 被 WeakReference 回收 / 转被动外壳后已 deactivate），留一条痕迹好定位。
+        // ⚠️ 不能无条件打：每次返回手势都会进本方法，而 OverlayBackTrace 只有 40 行环形缓冲（满了挤掉旧记录）。
+        if (handler == null) backLog("pick panel requestBack: showing=true handler=null")
+        return handler?.dispatchBack("injector") ?: false
     }
 
     /** Re-bind back handling after predictive-back setting changes while the panel is visible. */
