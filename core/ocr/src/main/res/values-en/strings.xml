@@ -39,6 +39,7 @@
     <string name="ocr_error_no_text_recognized">No text recognized</string>
 
     <string name="vlm_error_cloud_http">Cloud recognition failed (HTTP %1$d): %2$s</string>
+    <string name="vlm_error_model_unavailable">Model unavailable (it may be retired). Change it in settings.</string>
     <string name="vlm_error_cloud_empty">Cloud response invalid: no recognition result</string>
     <string name="vlm_error_network">Network or API error: %1$s</string>
     <string name="vlm_error_no_details">No details</string>

@@ -39,6 +39,7 @@
     <string name="ocr_error_no_text_recognized">文字を認識できませんでした</string>
 
     <string name="vlm_error_cloud_http">クラウド認識に失敗 (HTTP %1$d): %2$s</string>
+    <string name="vlm_error_model_unavailable">モデルを利用できません（提供終了の可能性）。設定で変更してください。</string>
     <string name="vlm_error_cloud_empty">クラウド応答が不正: 認識結果がありません</string>
     <string name="vlm_error_network">ネットワークまたは API エラー: %1$s</string>
     <string name="vlm_error_no_details">詳細なし</string>

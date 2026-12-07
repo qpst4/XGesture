@@ -22,6 +22,7 @@ fun translateErrorMessage(context: Context, code: String): String = when (code) 
     "translate_unavailable" -> context.getString(R.string.float_ball_translate_error_unavailable)
     "cloud_api_key_not_configured" -> context.getString(R.string.float_ball_translate_error_cloud_not_configured)
     "cloud_translate_empty" -> context.getString(R.string.float_ball_translate_error_cloud_empty)
+    "cloud_model_unavailable" -> context.getString(R.string.float_ball_translate_error_cloud_model_unavailable)
     "network_error", "http_403", "http_429", "http_500" ->
         context.getString(R.string.float_ball_translate_error_network)
     else -> code

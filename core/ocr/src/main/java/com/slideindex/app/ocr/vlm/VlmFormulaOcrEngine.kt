@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
+import com.slideindex.app.common.llm.VlmModelCatalog
+import com.slideindex.app.common.llm.VlmTokenLimitParam
 import com.slideindex.app.ocr.OcrRecognizeResult
 import com.slideindex.app.ocr.R
 import java.io.ByteArrayOutputStream
@@ -76,9 +78,13 @@ object VlmFormulaOcrEngine {
             val defaultPrompt = defaultSystemPrompt(context)
             val systemPromptText = prompt?.trim()?.takeIf { it.isNotEmpty() } ?: defaultPrompt
 
+            val effectiveModel = model.ifBlank { "qwen-vl-plus" }
+            val requestProfile = VlmModelCatalog.requestProfile(effectiveModel)
             val requestBodyJson = buildJsonObject {
-                put("model", model.ifBlank { "qwen-vl-plus" })
-                put("temperature", 0.1)
+                put("model", effectiveModel)
+                if (requestProfile.supportsTemperature) {
+                    put("temperature", 0.1)
+                }
                 put("messages", buildJsonArray {
                     add(buildJsonObject {
                         put("role", "system")
@@ -112,6 +118,11 @@ object VlmFormulaOcrEngine {
                 if (!response.isSuccessful) {
                     val errorBody = response.body.string()
                     Log.e(TAG, "Request failed code=${response.code} body=$errorBody")
+                    if (VlmModelCatalog.looksLikeModelUnavailable(response.code, errorBody)) {
+                        return@withContext OcrRecognizeResult.Failure(
+                            context.getString(R.string.vlm_error_model_unavailable),
+                        )
+                    }
                     val detail = errorBody.take(120).ifBlank {
                         context.getString(R.string.vlm_error_no_details)
                     }
@@ -183,15 +194,21 @@ object VlmFormulaOcrEngine {
         }
         try {
             val endpoint = if (baseUrl.endsWith("/")) "${baseUrl}chat/completions" else "$baseUrl/chat/completions"
+            val effectiveModel = model.trim()
+            val requestProfile = VlmModelCatalog.requestProfile(effectiveModel)
             val requestBodyJson = buildJsonObject {
-                put("model", model.trim())
+                put("model", effectiveModel)
                 put("messages", buildJsonArray {
                     add(buildJsonObject {
                         put("role", "user")
                         put("content", "hi")
                     })
                 })
-                put("max_tokens", 5)
+                when (requestProfile.tokenLimitParam) {
+                    VlmTokenLimitParam.MAX_TOKENS -> put("max_tokens", 5)
+                    VlmTokenLimitParam.MAX_COMPLETION_TOKENS -> put("max_completion_tokens", 5)
+                    VlmTokenLimitParam.NONE -> Unit
+                }
             }
 
             val request = Request.Builder()
@@ -205,8 +222,13 @@ object VlmFormulaOcrEngine {
                     Pair(true, context.getString(R.string.vlm_test_success))
                 } else {
                     val code = response.code
-                    val err = response.body.string().take(200)
-                    Pair(false, context.getString(R.string.vlm_test_failed, code, err))
+                    val err = response.body.string()
+                    val message = if (VlmModelCatalog.looksLikeModelUnavailable(code, err)) {
+                        context.getString(R.string.vlm_error_model_unavailable)
+                    } else {
+                        context.getString(R.string.vlm_test_failed, code, err.take(200))
+                    }
+                    Pair(false, message)
                 }
             }
         } catch (e: Exception) {

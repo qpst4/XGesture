@@ -3,6 +3,7 @@ package com.slideindex.app.ocr.vlm
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
+import com.slideindex.app.common.llm.VlmModelCatalog
 import com.slideindex.app.ocr.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -19,18 +20,14 @@ import kotlinx.coroutines.flow.update
  * 请走 [VlmProvider.CUSTOM] + [VlmCustomPreset]，不占用枚举位——这样枚举的语义才统一，
  * 且每家都有独立 API Key 与独立 baseUrl，用户能随时切换。
  *
- * 不变量：[defaultModel] 必须支持图片输入。云端 OCR 会直接拿它发图，
- * 若填了纯文本模型，用户选中后必然失败；纯文本模型只应出现在 [presetTranslateModels]。
+ * 模型默认值、预设列表、能力与下线信息统一由 [VlmModelCatalog] 维护；
+ * 本枚举只保留"谁是谁、地址在哪、怎么展示"这些稳定事实。
  */
 enum class VlmProvider(
     val id: String,
     @StringRes val displayNameRes: Int,
     @StringRes val descriptionRes: Int,
     val defaultBaseUrl: String,
-    val defaultModel: String,
-    val presetModels: List<String>,
-    val defaultTranslateModel: String,
-    val presetTranslateModels: List<String>,
     @StringRes val websiteHintRes: Int,
 ) {
     DASHSCOPE(
@@ -38,10 +35,6 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_dashscope_name,
         descriptionRes = R.string.vlm_provider_dashscope_desc,
         defaultBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        defaultModel = "qwen-vl-plus",
-        presetModels = listOf("qwen-vl-plus", "qwen-vl-max", "qwen-vl-ocr"),
-        defaultTranslateModel = "qwen-plus",
-        presetTranslateModels = listOf("qwen-plus", "qwen-turbo", "qwen3-max"),
         websiteHintRes = R.string.vlm_provider_dashscope_hint,
     ),
     ZHIPU(
@@ -49,10 +42,6 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_zhipu_name,
         descriptionRes = R.string.vlm_provider_zhipu_desc,
         defaultBaseUrl = "https://open.bigmodel.cn/api/paas/v4/",
-        defaultModel = "glm-4v-plus",
-        presetModels = listOf("glm-4v-plus", "glm-4v", "glm-4v-flash"),
-        defaultTranslateModel = "glm-4-plus",
-        presetTranslateModels = listOf("glm-4-plus", "glm-4-flash", "glm-4-air"),
         websiteHintRes = R.string.vlm_provider_zhipu_hint,
     ),
     SILICONFLOW(
@@ -60,19 +49,6 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_siliconflow_name,
         descriptionRes = R.string.vlm_provider_siliconflow_desc,
         defaultBaseUrl = "https://api.siliconflow.cn/v1",
-        defaultModel = "Qwen/Qwen2.5-VL-72B-Instruct",
-        presetModels = listOf(
-            "Qwen/Qwen2.5-VL-72B-Instruct",
-            "Qwen/Qwen2-VL-72B-Instruct",
-            "Qwen/Qwen2-VL-7B-Instruct",
-            "THUDM/glm-4v-9b",
-        ),
-        defaultTranslateModel = "Qwen/Qwen3-32B",
-        presetTranslateModels = listOf(
-            "Qwen/Qwen3-32B",
-            "deepseek-ai/DeepSeek-V3",
-            "zai-org/GLM-4.5",
-        ),
         websiteHintRes = R.string.vlm_provider_siliconflow_hint,
     ),
     GEMINI(
@@ -81,10 +57,6 @@ enum class VlmProvider(
         descriptionRes = R.string.vlm_provider_gemini_desc,
         // Google 官方 OpenAI 兼容层，末尾斜杠与官方示例一致。
         defaultBaseUrl = "https://generativelanguage.googleapis.com/v1beta/openai/",
-        defaultModel = "gemini-3.8-flash",
-        presetModels = listOf("gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro"),
-        defaultTranslateModel = "gemini-3.8-flash",
-        presetTranslateModels = listOf("gemini-3.8-flash", "gemini-2.5-flash"),
         websiteHintRes = R.string.vlm_provider_gemini_hint,
     ),
     OPENAI(
@@ -92,10 +64,6 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_openai_name,
         descriptionRes = R.string.vlm_provider_openai_desc,
         defaultBaseUrl = "https://api.openai.com/v1",
-        defaultModel = "gpt-5-mini",
-        presetModels = listOf("gpt-5-mini", "gpt-5", "gpt-6-luna"),
-        defaultTranslateModel = "gpt-5-mini",
-        presetTranslateModels = listOf("gpt-5-mini", "gpt-5", "gpt-6-luna"),
         websiteHintRes = R.string.vlm_provider_openai_hint,
     ),
     ANTHROPIC(
@@ -104,14 +72,6 @@ enum class VlmProvider(
         descriptionRes = R.string.vlm_provider_anthropic_desc,
         // Anthropic 官方 OpenAI SDK 兼容层。官方声明该兼容层非长期/生产级方案。
         defaultBaseUrl = "https://api.anthropic.com/v1/",
-        defaultModel = "claude-sonnet-5-5",
-        presetModels = listOf("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-4-5-20251001"),
-        defaultTranslateModel = "claude-haiku-4-5-20251001",
-        presetTranslateModels = listOf(
-            "claude-haiku-4-5-20251001",
-            "claude-sonnet-5-5",
-            "claude-opus-5-5",
-        ),
         websiteHintRes = R.string.vlm_provider_anthropic_hint,
     ),
     DEEPSEEK(
@@ -120,10 +80,6 @@ enum class VlmProvider(
         descriptionRes = R.string.vlm_provider_deepseek_desc,
         // 官方 base_url 为 https://api.deepseek.com，后缀拼 /chat/completions。
         defaultBaseUrl = "https://api.deepseek.com",
-        defaultModel = "deepseek-flash",
-        presetModels = listOf("deepseek-flash", "deepseek-v4-pro"),
-        defaultTranslateModel = "deepseek-flash",
-        presetTranslateModels = listOf("deepseek-flash", "deepseek-v4-pro"),
         websiteHintRes = R.string.vlm_provider_deepseek_hint,
     ),
     GROQ(
@@ -131,16 +87,6 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_groq_name,
         descriptionRes = R.string.vlm_provider_groq_desc,
         defaultBaseUrl = "https://api.groq.com/openai/v1",
-        // 注意：Groq 只有 qwen/qwen3.8-27b 支持图片输入，
-        // defaultModel 必须是它，否则云端 OCR 会必然失败。
-        defaultModel = "qwen/qwen3.8-27b",
-        presetModels = listOf("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"),
-        defaultTranslateModel = "openai/gpt-oss-120b",
-        presetTranslateModels = listOf(
-            "openai/gpt-oss-120b",
-            "openai/gpt-oss-20b",
-            "llama-3.3-70b-versatile",
-        ),
         websiteHintRes = R.string.vlm_provider_groq_hint,
     ),
     XAI(
@@ -150,10 +96,6 @@ enum class VlmProvider(
         // xAI API 域名为 api.x.ai，OpenAI 兼容路径为 /v1。
         // 其 Chat Completions 已被官方标为 legacy（转向 Responses API），但目前仍可用。
         defaultBaseUrl = "https://api.x.ai/v1",
-        defaultModel = "grok-4.7",
-        presetModels = listOf("grok-4.7", "grok-4.6", "grok-4.5"),
-        defaultTranslateModel = "grok-4.7",
-        presetTranslateModels = listOf("grok-4.7", "grok-4.3"),
         websiteHintRes = R.string.vlm_provider_xai_hint,
     ),
     CUSTOM(
@@ -161,12 +103,20 @@ enum class VlmProvider(
         displayNameRes = R.string.vlm_provider_custom_name,
         descriptionRes = R.string.vlm_provider_custom_desc,
         defaultBaseUrl = "https://api.openai.com/v1",
-        defaultModel = "gpt-4o",
-        presetModels = listOf("gpt-4o", "gpt-4o-mini", "claude-3-5-sonnet"),
-        defaultTranslateModel = "gpt-4o-mini",
-        presetTranslateModels = listOf("gpt-4o-mini", "gpt-4o", "claude-3-5-sonnet"),
         websiteHintRes = R.string.vlm_provider_custom_hint,
     );
+
+    /** 默认视觉模型（必须支持图片输入，由目录保证）。 */
+    val defaultModel: String get() = VlmModelCatalog.modelsOf(id).visionDefault
+
+    /** 视觉预设；已弃用的模型不会出现在这里。 */
+    val presetModels: List<String> get() = VlmModelCatalog.modelsOf(id).visionPresets
+
+    /** 默认翻译模型。 */
+    val defaultTranslateModel: String get() = VlmModelCatalog.modelsOf(id).translateDefault
+
+    /** 翻译预设；已弃用的模型不会出现在这里。 */
+    val presetTranslateModels: List<String> get() = VlmModelCatalog.modelsOf(id).translatePresets
 
     fun displayName(context: Context): String = context.getString(displayNameRes)
 
@@ -190,6 +140,13 @@ data class CloudLlmEndpointCredentials(
         get() = apiKey.isNotBlank()
 }
 
+/** 设置页展示用的模型弃用信息。 */
+data class VlmModelDeprecation(
+    val model: String,
+    val replacement: String,
+    val shutdownDate: String?,
+)
+
 /**
  * 多模态视觉 OCR 引擎配置管理（支持服务商隔离与独立存储）
  */
@@ -207,6 +164,10 @@ class VlmOcrConfigManager @Inject constructor(
         private const val KEY_TRANSLATE_ACTIVE_PROVIDER = "translate_active_provider"
         private const val KEY_PROMPT = "system_prompt"
 
+        /** 配置结构版本；用 String 存，才能被现有的整包备份/恢复带上。 */
+        private const val KEY_CONFIG_VERSION = "config_version"
+        private const val CONFIG_VERSION = 2
+
         private const val PREFIX_API_KEY = "provider_api_key_"
         private const val PREFIX_BASE_URL = "provider_base_url_"
         private const val PREFIX_MODEL = "provider_model_"
@@ -215,6 +176,10 @@ class VlmOcrConfigManager @Inject constructor(
         private const val PREFIX_PROMPT_ENABLED = "provider_prompt_enabled_"
         private const val PREFIX_TRANSLATE_MODEL = "provider_translate_model_"
         private const val PREFIX_TRANSLATE_CUSTOM_MODELS = "provider_translate_custom_models_"
+
+        private val RETIRED_MIGRATION_MODEL_KEYS = listOf(PREFIX_MODEL, PREFIX_TRANSLATE_MODEL)
+        private val RETIRED_MIGRATION_CUSTOM_KEYS =
+            listOf(PREFIX_CUSTOM_MODELS, PREFIX_TRANSLATE_CUSTOM_MODELS)
         private const val PREFIX_TRANSLATE_PROMPT = "provider_translate_prompt_"
         private const val PREFIX_TRANSLATE_PROMPT_ENABLED = "provider_translate_prompt_enabled_"
 
@@ -274,6 +239,58 @@ class VlmOcrConfigManager @Inject constructor(
         migrateLegacyIfNeeded()
         migrateTranslateActiveProviderIfNeeded()
         migrateProviderPromptFlagsIfNeeded()
+        migrateRetiredModelsIfNeeded()
+        markConfigVersion()
+    }
+
+    /**
+     * 把已弃用/已关停的模型 ID 换成目录里的替代模型。
+     *
+     * 只对"仍在用官方默认地址"的 provider 生效：用户把 baseUrl 指到中转站时，
+     * 旧模型可能仍然可用，不能替用户改。幂等，可重复执行。
+     */
+    private fun migrateRetiredModelsIfNeeded() {
+        val editor = prefs.edit()
+        var changed = false
+        for (provider in VlmProvider.entries) {
+            if (!usesOfficialEndpoint(provider)) continue
+            for (prefix in RETIRED_MIGRATION_MODEL_KEYS) {
+                val key = prefix + provider.id
+                val stored = prefs.getString(key, null)?.trim().orEmpty()
+                if (stored.isEmpty()) continue
+                val spec = VlmModelCatalog.find(provider.id, stored) ?: continue
+                val replacement = spec.replacement ?: continue
+                if (!spec.isDeprecated) continue
+                editor.putString(key, replacement)
+                changed = true
+            }
+            for (prefix in RETIRED_MIGRATION_CUSTOM_KEYS) {
+                val key = prefix + provider.id
+                val stored = prefs.getStringSet(key, null) ?: continue
+                val retired = stored.filter { model ->
+                    VlmModelCatalog.find(provider.id, model)?.isDeprecated == true
+                }
+                if (retired.isEmpty()) continue
+                editor.putStringSet(key, stored - retired.toSet())
+                changed = true
+            }
+        }
+        if (changed) {
+            editor.apply()
+            notifyConfigChanged()
+        }
+    }
+
+    private fun usesOfficialEndpoint(provider: VlmProvider): Boolean {
+        val stored = prefs.getString(PREFIX_BASE_URL + provider.id, null)?.trim().orEmpty()
+        if (stored.isEmpty()) return true
+        return stored.trimEnd('/').equals(provider.defaultBaseUrl.trimEnd('/'), ignoreCase = true)
+    }
+
+    private fun markConfigVersion() {
+        if (prefs.getString(KEY_CONFIG_VERSION, null) != CONFIG_VERSION.toString()) {
+            prefs.edit().putString(KEY_CONFIG_VERSION, CONFIG_VERSION.toString()).apply()
+        }
     }
 
     private fun migrateTranslateActiveProviderIfNeeded() {
@@ -351,6 +368,31 @@ class VlmOcrConfigManager @Inject constructor(
         }
     }
 
+    /** true = 跟随目录推荐（没有显式选择）；false = 用户明确选过。 */
+    fun isModelAuto(provider: VlmProvider): Boolean =
+        prefs.getString(PREFIX_MODEL + provider.id, null).isNullOrBlank()
+
+    /** 清除显式选择，回到"跟随目录推荐"。 */
+    fun setModelAuto(provider: VlmProvider) {
+        writeConfig { remove(PREFIX_MODEL + provider.id) }
+    }
+
+    /**
+     * 当前模型是否已弃用；只对官方端点生效（中转站可能仍支持旧模型）。
+     * 返回 null 表示不需要提示。
+     */
+    fun deprecationOf(provider: VlmProvider, model: String): VlmModelDeprecation? {
+        if (!usesOfficialEndpoint(provider)) return null
+        val spec = VlmModelCatalog.find(provider.id, model) ?: return null
+        if (!spec.isDeprecated) return null
+        val replacement = spec.replacement ?: return null
+        return VlmModelDeprecation(
+            model = spec.id,
+            replacement = replacement,
+            shutdownDate = spec.shutdownDate?.toString(),
+        )
+    }
+
     fun getCustomModels(provider: VlmProvider): Set<String> =
         prefs.getStringSet(PREFIX_CUSTOM_MODELS + provider.id, emptySet()) ?: emptySet()
 
@@ -375,6 +417,15 @@ class VlmOcrConfigManager @Inject constructor(
         if (trimmed !in provider.presetTranslateModels) {
             addTranslateCustomModel(provider, trimmed)
         }
+    }
+
+    /** 翻译模型是否处于"跟随目录推荐"状态。 */
+    fun isTranslateModelAuto(provider: VlmProvider): Boolean =
+        prefs.getString(PREFIX_TRANSLATE_MODEL + provider.id, null).isNullOrBlank()
+
+    /** 清除翻译模型的显式选择。 */
+    fun setTranslateModelAuto(provider: VlmProvider) {
+        writeConfig { remove(PREFIX_TRANSLATE_MODEL + provider.id) }
     }
 
     fun getTranslateCustomModels(provider: VlmProvider): Set<String> =
@@ -557,6 +608,9 @@ class VlmOcrConfigManager @Inject constructor(
         val document = VlmOcrConfigBackupCodec.decode(raw)
         // 编解码器直接批量写 prefs，走不了 writeConfig，所以在这里显式通知。
         VlmOcrConfigBackupCodec.apply(prefs, document, replaceExisting)
+        // 旧备份可能带回已关停的模型；导入后立刻按当前目录修一遍。
+        migrateRetiredModelsIfNeeded()
+        markConfigVersion()
         notifyConfigChanged()
     }
 }

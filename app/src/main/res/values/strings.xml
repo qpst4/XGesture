@@ -886,6 +886,7 @@
     <string name="float_ball_translate_error_network">Check your network connection and whether Google Translate is reachable</string>
     <string name="float_ball_translate_error_cloud_not_configured">API key not set. Configure it in Cloud translate or OCR cloud settings.</string>
     <string name="float_ball_translate_error_cloud_empty">Cloud translation returned no usable text</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">Cloud model is unavailable. Change it in Cloud translate settings.</string>
     <string name="cloud_translate_settings_title">Cloud translation</string>
     <string name="cloud_translate_settings_subtitle">Text LLM for translation, separate from OCR vision models</string>
     <string name="cloud_translate_active_provider_section">Translation provider</string>
@@ -4912,6 +4913,9 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="vlm_ocr_section_model">Model selection &amp; test</string>
     <string name="vlm_ocr_model_label">Model name</string>
     <string name="vlm_ocr_recommended_models">Quick-select recommended models:</string>
+    <string name="vlm_model_auto">Auto (recommended)</string>
+    <string name="vlm_model_deprecated_warning">This model is deprecated. Recommended: %1$s</string>
+    <string name="vlm_model_deprecated_switch">Switch to %1$s</string>
     <string name="vlm_ocr_saved_custom_models">Saved custom models:</string>
     <string name="vlm_ocr_testing_connection">Testing connection…</string>
     <string name="vlm_ocr_test_connection">Test connection</string>

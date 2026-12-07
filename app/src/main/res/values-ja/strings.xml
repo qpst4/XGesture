@@ -2398,6 +2398,7 @@
     <string name="float_ball_translate_error_network">ネットワーク接続と Google 翻訳への到達性を確認してください</string>
     <string name="float_ball_translate_error_cloud_not_configured">API Key が未設定です。クラウド翻訳または OCR クラウドで設定してください。</string>
     <string name="float_ball_translate_error_cloud_empty">クラウド翻訳が有効な結果を返しませんでした</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">クラウドモデルを利用できません。クラウド翻訳の設定で変更してください。</string>
     <string name="cloud_translate_settings_title">クラウド翻訳</string>
     <string name="cloud_translate_settings_subtitle">OCR 視覚モデルとは別のテキスト LLM で翻訳</string>
     <string name="cloud_translate_active_provider_section">翻訳プロバイダ</string>
@@ -4515,6 +4516,9 @@
     <string name="vlm_ocr_section_model">モデル選択とテスト</string>
     <string name="vlm_ocr_model_label">モデル名</string>
     <string name="vlm_ocr_recommended_models">このプロバイダーの推奨モデルを選択:</string>
+    <string name="vlm_model_auto">自動（推奨）</string>
+    <string name="vlm_model_deprecated_warning">このモデルは非推奨です。推奨: %1$s</string>
+    <string name="vlm_model_deprecated_switch">%1$s に切り替え</string>
     <string name="vlm_ocr_saved_custom_models">保存済みのカスタムモデル:</string>
     <string name="vlm_ocr_testing_connection">接続をテスト中…</string>
     <string name="vlm_ocr_test_connection">接続テスト</string>

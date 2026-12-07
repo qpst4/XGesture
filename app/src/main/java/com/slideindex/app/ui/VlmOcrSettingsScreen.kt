@@ -73,6 +73,7 @@ fun VlmOcrSettingsScreen(
         apiKey: String,
         baseUrl: String,
         model: String,
+        modelAuto: Boolean,
         promptEnabled: Boolean,
         promptDraft: String,
     ) -> Unit)? = null,
@@ -87,6 +88,9 @@ fun VlmOcrSettingsScreen(
     var apiKey by remember(targetProvider) { mutableStateOf(vlmConfigManager.getApiKey(targetProvider)) }
     var baseUrl by remember(targetProvider) { mutableStateOf(vlmConfigManager.getBaseUrl(targetProvider)) }
     var model by remember(targetProvider) { mutableStateOf(vlmConfigManager.getModel(targetProvider)) }
+    var modelAuto by remember(targetProvider) {
+        mutableStateOf(vlmConfigManager.isModelAuto(targetProvider))
+    }
     var useCustomPrompt by remember(targetProvider) {
         mutableStateOf(vlmConfigManager.isProviderPromptEnabled(targetProvider))
     }
@@ -102,6 +106,7 @@ fun VlmOcrSettingsScreen(
     var isTesting by remember { mutableStateOf(false) }
     var testStatusText by remember { mutableStateOf<String?>(null) }
     var lastTestSucceeded by remember { mutableStateOf<Boolean?>(null) }
+    val modelDeprecation = vlmConfigManager.deprecationOf(targetProvider, model)
 
     val connectionTestFailedSaved = stringResource(R.string.vlm_ocr_connection_test_failed_saved)
     val connectionSuccessPrefix = stringResource(R.string.vlm_ocr_connection_success_prefix)
@@ -117,22 +122,28 @@ fun VlmOcrSettingsScreen(
             onNotifyWarning?.invoke(connectionTestFailedSaved)
         }
         val promptDraft = customPrompt.trim()
+        val resolvedModel = if (modelAuto) targetProvider.defaultModel else model.trim()
         if (onUpdateProviderConfig != null) {
             onUpdateProviderConfig(
                 targetProvider,
                 apiKey.trim(),
                 baseUrl.trim(),
-                model.trim(),
+                resolvedModel,
+                modelAuto,
                 useCustomPrompt,
                 promptDraft,
             )
         } else {
             vlmConfigManager.setApiKey(targetProvider, apiKey.trim())
             vlmConfigManager.setBaseUrl(targetProvider, baseUrl.trim())
-            vlmConfigManager.setModel(targetProvider, model.trim())
+            if (modelAuto) {
+                vlmConfigManager.setModelAuto(targetProvider)
+            } else {
+                vlmConfigManager.setModel(targetProvider, resolvedModel)
+            }
             vlmConfigManager.setProviderPromptConfig(targetProvider, useCustomPrompt, promptDraft)
             vlmConfigManager.setActiveProvider(targetProvider)
-            onUpdateVlmConfig(apiKey.trim(), baseUrl.trim(), model.trim(), useCustomPrompt, promptDraft)
+            onUpdateVlmConfig(apiKey.trim(), baseUrl.trim(), resolvedModel, useCustomPrompt, promptDraft)
         }
         onBack()
     }
@@ -185,6 +196,7 @@ fun VlmOcrSettingsScreen(
                                     onClick = {
                                         baseUrl = preset.baseUrl
                                         model = preset.visionModel
+                                        modelAuto = false
                                         testStatusText = null
                                         lastTestSucceeded = null
                                     },
@@ -250,12 +262,32 @@ fun VlmOcrSettingsScreen(
                         value = model,
                         onValueChange = {
                             model = it
+                            modelAuto = false
                             testStatusText = null
                             lastTestSucceeded = null
                         },
                         label = stringResource(R.string.vlm_ocr_model_label),
                         singleLine = true,
                     )
+
+                    Button(
+                        onClick = {
+                            modelAuto = true
+                            model = targetProvider.defaultModel
+                            testStatusText = null
+                            lastTestSucceeded = null
+                        },
+                        colors = if (modelAuto) {
+                            ButtonDefaults.buttonColorsPrimary()
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.vlm_model_auto),
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    }
 
                     Text(
                         text = stringResource(R.string.vlm_ocr_recommended_models),
@@ -272,6 +304,7 @@ fun VlmOcrSettingsScreen(
                             Button(
                                 onClick = {
                                     model = presetModelName
+                                    modelAuto = false
                                     testStatusText = null
                                     lastTestSucceeded = null
                                 },
@@ -301,6 +334,7 @@ fun VlmOcrSettingsScreen(
                                 Button(
                                     onClick = {
                                         model = customModelName
+                                        modelAuto = false
                                         testStatusText = null
                                         lastTestSucceeded = null
                                     },
@@ -313,6 +347,33 @@ fun VlmOcrSettingsScreen(
                                     Text(customModelName, style = MiuixTheme.textStyles.body2)
                                 }
                             }
+                        }
+                    }
+
+                    modelDeprecation?.let { deprecation ->
+                        Text(
+                            text = stringResource(
+                                R.string.vlm_model_deprecated_warning,
+                                deprecation.replacement,
+                            ),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.error,
+                        )
+                        Button(
+                            onClick = {
+                                model = deprecation.replacement
+                                modelAuto = false
+                                testStatusText = null
+                                lastTestSucceeded = null
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.vlm_model_deprecated_switch,
+                                    deprecation.replacement,
+                                ),
+                                style = MiuixTheme.textStyles.body2,
+                            )
                         }
                     }
 

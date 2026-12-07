@@ -26,6 +26,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:native-engine"))
     implementation(libs.core.ktx)
     implementation(platform(libs.compose.bom.alpha))

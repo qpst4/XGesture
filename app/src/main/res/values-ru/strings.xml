@@ -855,6 +855,7 @@
     <string name="float_ball_translate_error_network">Проверьте подключение к сети и доступность Google Переводчика</string>
     <string name="float_ball_translate_error_cloud_not_configured">API-ключ не задан. Настройте его в облачном переводе или настройках облачного OCR.</string>
     <string name="float_ball_translate_error_cloud_empty">Облачный перевод не вернул пригодный текст</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">Облачная модель недоступна. Смените её в настройках облачного перевода.</string>
     <string name="cloud_translate_settings_title">Облачный перевод</string>
     <string name="cloud_translate_settings_subtitle">Текстовый LLM для перевода, отдельно от моделей зрения OCR</string>
     <string name="cloud_translate_active_provider_section">Поставщик перевода</string>
@@ -4751,6 +4752,9 @@
     <string name="vlm_ocr_section_model">Выбор модели и тест</string>
     <string name="vlm_ocr_model_label">Имя модели</string>
     <string name="vlm_ocr_recommended_models">Быстрый выбор рекомендуемых моделей:</string>
+    <string name="vlm_model_auto">Авто (рекомендуется)</string>
+    <string name="vlm_model_deprecated_warning">Модель устарела. Рекомендуется: %1$s</string>
+    <string name="vlm_model_deprecated_switch">Переключить на %1$s</string>
     <string name="vlm_ocr_saved_custom_models">Сохранённые пользовательские модели:</string>
     <string name="vlm_ocr_testing_connection">Проверка подключения…</string>
     <string name="vlm_ocr_test_connection">Проверить подключение</string>

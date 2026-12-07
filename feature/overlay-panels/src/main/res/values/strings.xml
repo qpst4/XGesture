@@ -280,6 +280,7 @@
     <string name="pick_result_qr">Generate QR code</string>
     <string name="float_ball_translate_error_cloud_not_configured">API key not set. Configure it in Cloud translate or OCR cloud settings.</string>
     <string name="float_ball_translate_error_cloud_empty">Cloud translation returned no usable text</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">Cloud model is unavailable. Change it in Cloud translate settings.</string>
     <string name="float_ball_translate_panel_title">Translate</string>
     <string name="float_ball_action_share">Share</string>
     <string name="float_ball_action_select_all">Select all</string>

@@ -98,6 +98,7 @@ import com.slideindex.app.barcode.scanOutcome
 import com.slideindex.app.overlay.OverlayToastWindow
 import com.slideindex.app.overlay.panels.PanelRuntimeHooks
 import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.overlay.pickresult.translateErrorMessage
 import com.slideindex.app.overlay.screenshot.ScreenshotStorage
 import com.slideindex.app.overlay.searchpanel.SearchPanelImagePickerActivity
 import com.slideindex.app.quickmenu.CountdownLogic
@@ -1075,7 +1076,7 @@ internal fun QuickMenuTranslateScreen() {
                                 QuickMenuTranslateState.detected = result.detectedSourceLanguage
                                 error = null
                             }
-                            is TranslateResult.Failure -> error = result.message
+                            is TranslateResult.Failure -> error = translateErrorMessage(context, result.message)
                         }
                         busy = false
                     }

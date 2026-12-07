@@ -862,6 +862,7 @@
     <string name="float_ball_translate_error_network">Compruebe su conexión de red y si Google Translate es accesible</string>
     <string name="float_ball_translate_error_cloud_not_configured">No se establece la clave de API. Configure en Cloud traducir o configuración de nube OCR.</string>
     <string name="float_ball_translate_error_cloud_empty">Traducción en la nube no devolvió texto usable</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">El modelo en la nube no está disponible. Cámbialo en los ajustes de traducción en la nube.</string>
     <string name="cloud_translate_settings_title">Traducción en la nube</string>
     <string name="cloud_translate_settings_subtitle">Texto LLM para la traducción, separado de los modelos de visión OCR</string>
     <string name="cloud_translate_active_provider_section">Proveedor de traducción</string>
@@ -4633,6 +4634,9 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="vlm_ocr_section_model">Selección modelo &amp;quot; prueba</string>
     <string name="vlm_ocr_model_label">Nombre del modelo</string>
     <string name="vlm_ocr_recommended_models">Modelos recomendados de selección rápida:</string>
+    <string name="vlm_model_auto">Automático (recomendado)</string>
+    <string name="vlm_model_deprecated_warning">Este modelo está obsoleto. Recomendado: %1$s</string>
+    <string name="vlm_model_deprecated_switch">Cambiar a %1$s</string>
     <string name="vlm_ocr_saved_custom_models">Modelos personalizados guardados:</string>
     <string name="vlm_ocr_testing_connection">Prueba de conexión...</string>
     <string name="vlm_ocr_test_connection">Conexión de prueba</string>

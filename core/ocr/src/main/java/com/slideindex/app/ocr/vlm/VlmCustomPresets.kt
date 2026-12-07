@@ -27,8 +27,8 @@ enum class VlmCustomPreset(
     OPENROUTER(
         displayName = "OpenRouter",
         baseUrl = "https://openrouter.ai/api/v1",
-        visionModel = "openai/gpt-5-mini",
-        translateModel = "openai/gpt-5-mini",
+        visionModel = "openai/gpt-6.1-terra",
+        translateModel = "openai/gpt-6.1-terra",
     ),
     ;
 

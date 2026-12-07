@@ -80,6 +80,9 @@ fun CloudTranslateSettingsScreen(
     var translateModel by remember(translateProvider) {
         mutableStateOf(vlmConfigManager.getTranslateModel(translateProvider))
     }
+    var translateModelAuto by remember(translateProvider) {
+        mutableStateOf(vlmConfigManager.isTranslateModelAuto(translateProvider))
+    }
     var apiKey by remember(translateProvider) {
         mutableStateOf(vlmConfigManager.getApiKey(translateProvider))
     }
@@ -99,6 +102,7 @@ fun CloudTranslateSettingsScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 onLoadRemoteModels(translateProvider, false)
                 translateModel = vlmConfigManager.getTranslateModel(translateProvider)
+                translateModelAuto = vlmConfigManager.isTranslateModelAuto(translateProvider)
                 apiKey = vlmConfigManager.getApiKey(translateProvider)
                 baseUrl = vlmConfigManager.getBaseUrl(translateProvider)
                 useCustomPrompt = vlmConfigManager.isTranslatePromptEnabled(translateProvider)
@@ -113,6 +117,7 @@ fun CloudTranslateSettingsScreen(
         translateProvider = provider
         vlmConfigManager.setTranslateActiveProvider(provider)
         translateModel = vlmConfigManager.getTranslateModel(provider)
+        translateModelAuto = vlmConfigManager.isTranslateModelAuto(provider)
         apiKey = vlmConfigManager.getApiKey(provider)
         baseUrl = vlmConfigManager.getBaseUrl(provider)
         useCustomPrompt = vlmConfigManager.isTranslatePromptEnabled(provider)
@@ -143,8 +148,12 @@ fun CloudTranslateSettingsScreen(
         vlmConfigManager.applyCustomTranslatePreset(preset)
         baseUrl = vlmConfigManager.getBaseUrl(translateProvider)
         translateModel = vlmConfigManager.getTranslateModel(translateProvider)
+        translateModelAuto = false
         onLoadRemoteModels(translateProvider, true)
     }
+
+    val translateModelDeprecation =
+        vlmConfigManager.deprecationOf(translateProvider, translateModel)
 
     val screenTitle = stringResource(R.string.cloud_translate_settings_title)
     val screenSubtitle = stringResource(R.string.cloud_translate_settings_subtitle)
@@ -356,6 +365,63 @@ fun CloudTranslateSettingsScreen(
                 )
             },
         )
+
+        LazySettingsItem(key = "cloud-translate-model-auto") {
+            Button(
+                onClick = {
+                    vlmConfigManager.setTranslateModelAuto(translateProvider)
+                    translateModelAuto = true
+                    translateModel = vlmConfigManager.getTranslateModel(translateProvider)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                colors = if (translateModelAuto) {
+                    ButtonDefaults.buttonColorsPrimary()
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) {
+                Text(
+                    text = stringResource(R.string.vlm_model_auto),
+                    style = MiuixTheme.textStyles.body2,
+                )
+            }
+        }
+
+        translateModelDeprecation?.let { deprecation ->
+            LazySettingsItem(key = "cloud-translate-model-deprecation") {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.vlm_model_deprecated_warning,
+                            deprecation.replacement,
+                        ),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.error,
+                    )
+                    Button(
+                        onClick = {
+                            vlmConfigManager.setTranslateModel(
+                                translateProvider,
+                                deprecation.replacement,
+                            )
+                            translateModel = deprecation.replacement
+                            translateModelAuto = false
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.vlm_model_deprecated_switch,
+                                deprecation.replacement,
+                            ),
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    }
+                }
+            }
+        }
 
         settingsLazyHint(
             key = "cloud-translate-hint",

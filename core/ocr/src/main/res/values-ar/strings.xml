@@ -37,6 +37,7 @@
     <string name="ocr_error_unsupported_engine">محرك OCR غير مدعوم</string>
     <string name="ocr_error_no_text_recognized">لم يتم التعرف على أي نص</string>
     <string name="vlm_error_cloud_http">فشل التعرف السحابي (HTTP %1$d): %2$s</string>
+    <string name="vlm_error_model_unavailable">الطراز غير متاح (قد يكون مسحوبًا). غيّره من الإعدادات.</string>
     <string name="vlm_error_cloud_empty">السحابة أعادت استجابة غير طبيعية: لم تتضمن نتيجة التعرف</string>
     <string name="vlm_error_network">خطأ في الشبكة أو الواجهة: %1$s</string>
     <string name="vlm_error_no_details">لا توجد تفاصيل</string>

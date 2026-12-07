@@ -44,6 +44,7 @@
 <string name="vlm_error_api_key_empty">API-ключ не может быть пустым</string>
 <string name="vlm_error_cloud_empty">Облачный сервис вернул ошибку: результат распознавания отсутствует</string>
 <string name="vlm_error_cloud_http">Облачное распознавание не удалось (HTTP %1$d): %2$s</string>
+<string name="vlm_error_model_unavailable">Модель недоступна (возможно, снята с поддержки). Смените её в настройках.</string>
 <string name="vlm_error_network">Ошибка сети или интерфейса: %1$s</string>
 <string name="vlm_error_no_details">Нет подробностей</string>
 <string name="vlm_error_unknown">Неизвестная ошибка</string>

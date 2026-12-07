@@ -39,6 +39,7 @@
     <string name="ocr_error_no_text_recognized">未识别到文字</string>
 
     <string name="vlm_error_cloud_http">云端识别失败 (HTTP %1$d)：%2$s</string>
+    <string name="vlm_error_model_unavailable">模型不可用（可能已下线），请到设置里更换模型</string>
     <string name="vlm_error_cloud_empty">云端返回异常：未包含识别结果</string>
     <string name="vlm_error_network">网络或接口异常：%1$s</string>
     <string name="vlm_error_no_details">无详情</string>

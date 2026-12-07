@@ -1,6 +1,7 @@
 package com.slideindex.app.translate
 
 import android.util.Log
+import com.slideindex.app.common.llm.VlmModelCatalog
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
@@ -68,9 +69,12 @@ class CloudLlmTranslateClient @Inject constructor(
             "$cleanBaseUrl/chat/completions"
         }
 
+        val requestProfile = VlmModelCatalog.requestProfile(credentials.model)
         val requestBodyJson = buildJsonObject {
             put("model", credentials.model)
-            put("temperature", 0.2)
+            if (requestProfile.supportsTemperature) {
+                put("temperature", 0.2)
+            }
             put("messages", buildJsonArray {
                 add(buildJsonObject {
                     put("role", "system")
@@ -92,6 +96,11 @@ class CloudLlmTranslateClient @Inject constructor(
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
+                    val errorBody = response.body.string()
+                    Log.w(TAG, "cloud translate HTTP ${response.code}: ${errorBody.take(300)}")
+                    if (VlmModelCatalog.looksLikeModelUnavailable(response.code, errorBody)) {
+                        return@withContext TranslateResult.Failure("cloud_model_unavailable")
+                    }
                     return@withContext TranslateResult.Failure("http_${response.code}")
                 }
                 val responseStr = response.body.string()

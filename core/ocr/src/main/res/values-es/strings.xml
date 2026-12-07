@@ -37,6 +37,7 @@
     <string name="ocr_error_unsupported_engine">Motor OCR sin soporte</string>
     <string name="ocr_error_no_text_recognized">No se reconoce ningún texto</string>
     <string name="vlm_error_cloud_http">El reconocimiento de la nube falló (HTTP %1$d):%2$s</string>
+    <string name="vlm_error_model_unavailable">Modelo no disponible (puede estar retirado). Cámbialo en los ajustes.</string>
     <string name="vlm_error_cloud_empty">Respuesta a la nube inválida: sin resultado de reconocimiento</string>
     <string name="vlm_error_network">Error de red o API:%1$s</string>
     <string name="vlm_error_no_details">No hay detalles</string>

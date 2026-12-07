@@ -2698,6 +2698,7 @@
     <string name="float_ball_translate_error_network">网络错误，请检查能否访问 Google 服务</string>
     <string name="float_ball_translate_error_cloud_not_configured">未配置 API Key，请在云端翻译配置或 OCR 云端页填写</string>
     <string name="float_ball_translate_error_cloud_empty">云端翻译未返回有效结果</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">云端模型不可用，请到云端翻译设置里更换模型</string>
     <string name="cloud_translate_settings_title">云端翻译配置</string>
     <string name="cloud_translate_settings_subtitle">使用文本大模型翻译，与 OCR 视觉模型分开选择</string>
     <string name="cloud_translate_active_provider_section">翻译服务商</string>
@@ -5019,6 +5020,9 @@
     <string name="vlm_ocr_section_model">模型选择与测试</string>
     <string name="vlm_ocr_model_label">Model 模型名称</string>
     <string name="vlm_ocr_recommended_models">快捷选择该服务商推荐型号：</string>
+    <string name="vlm_model_auto">自动（推荐）</string>
+    <string name="vlm_model_deprecated_warning">该模型已弃用，建议换成 %1$s</string>
+    <string name="vlm_model_deprecated_switch">换成 %1$s</string>
     <string name="vlm_ocr_saved_custom_models">已保存的自定义型号：</string>
     <string name="vlm_ocr_testing_connection">正在测试连接…</string>
     <string name="vlm_ocr_test_connection">测试连接</string>

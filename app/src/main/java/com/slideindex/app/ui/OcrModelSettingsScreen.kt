@@ -81,7 +81,7 @@ fun OcrModelSettingsScreen(
     onWifiOnlyChange: (Boolean) -> Unit,
     vlmConfigManager: VlmOcrConfigManager? = null,
     onNavigateToVlmSettings: (providerId: String?) -> Unit = {},
-    onSelectProviderAndModel: (provider: VlmProvider, model: String) -> Unit = { _, _ -> },
+    onSelectProviderAndModel: (provider: VlmProvider) -> Unit = {},
 ) {
     val context = LocalContext.current
     val defaultSystemPrompt = remember(context) {
@@ -238,7 +238,7 @@ fun OcrModelSettingsScreen(
                             isActive = isProviderActive,
                             currentModel = currentProviderModel,
                             isCustomPromptEnabled = isCustomPromptEnabled,
-                            onSelect = { onSelectProviderAndModel(provider, currentProviderModel) },
+                            onSelect = { onSelectProviderAndModel(provider) },
                             onOpenSettings = { onNavigateToVlmSettings(provider.id) },
                         )
                     }

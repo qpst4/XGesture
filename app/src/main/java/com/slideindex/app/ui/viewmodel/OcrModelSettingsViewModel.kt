@@ -64,19 +64,25 @@ class OcrModelSettingsViewModel @Inject constructor(
         apiKey: String,
         baseUrl: String,
         model: String,
+        modelAuto: Boolean,
         promptEnabled: Boolean,
         promptDraft: String,
     ) {
         vlmConfigManager.setApiKey(provider, apiKey)
         vlmConfigManager.setBaseUrl(provider, baseUrl)
-        vlmConfigManager.setModel(provider, model)
+        if (modelAuto) {
+            vlmConfigManager.setModelAuto(provider)
+        } else {
+            vlmConfigManager.setModel(provider, model)
+        }
         vlmConfigManager.setProviderPromptConfig(provider, promptEnabled, promptDraft)
         vlmConfigManager.setActiveProvider(provider)
     }
 
-    fun selectProviderAndModel(provider: com.slideindex.app.ocr.vlm.VlmProvider, modelName: String) {
+    fun selectProviderAndModel(provider: com.slideindex.app.ocr.vlm.VlmProvider) {
         vlmConfigManager.setActiveProvider(provider)
-        vlmConfigManager.setModel(provider, modelName)
+        // 不再把"当前显示值"写回配置：没显式选过模型时保持 AUTO，
+        // 目录更新后自动跟随；显式选过的保持原值。
         selectModel("vlm-formula-qwen")
     }
 

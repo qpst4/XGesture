@@ -2396,6 +2396,7 @@
     <string name="float_ball_translate_error_network">خطأ في الشبكة، يرجى التحقق من القدرة على الوصول إلى خدمات Google</string>
     <string name="float_ball_translate_error_cloud_not_configured">لم يتم تكوين مفتاح API، يرجى ملؤه في تكوين الترجمة السحابية أو صفحة OCR السحابية</string>
     <string name="float_ball_translate_error_cloud_empty">لم تُرجع الترجمة السحابية نتائج صالحة</string>
+    <string name="float_ball_translate_error_cloud_model_unavailable">الطراز السحابي غير متاح. غيّره من إعدادات الترجمة السحابية.</string>
     <string name="cloud_translate_settings_title">تكوين الترجمة السحابية</string>
     <string name="cloud_translate_settings_subtitle">استخدام نماذج كبيرة للترجمة النصية، منفصلة عن اختيار نموذج رؤية OCR</string>
     <string name="cloud_translate_active_provider_section">مزود خدمة الترجمة</string>
@@ -4495,6 +4496,9 @@
     <string name="vlm_ocr_section_model">اختيار النموذج والاختبار</string>
     <string name="vlm_ocr_model_label">اسم نموذج Model</string>
     <string name="vlm_ocr_recommended_models">اختيار سريع للنماذج الموصى بها من هذا المزود:</string>
+    <string name="vlm_model_auto">تلقائي (موصى به)</string>
+    <string name="vlm_model_deprecated_warning">هذا الطراز مهجور. الموصى به: %1$s</string>
+    <string name="vlm_model_deprecated_switch">التبديل إلى %1$s</string>
     <string name="vlm_ocr_saved_custom_models">النماذج المخصصة المحفوظة:</string>
     <string name="vlm_ocr_testing_connection">جارٍ اختبار الاتصال…</string>
     <string name="vlm_ocr_test_connection">اختبار الاتصال</string>

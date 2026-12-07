@@ -1024,8 +1024,16 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onUpdateVlmConfig = { apiKey, baseUrl, model, promptEnabled, promptDraft ->
                 viewModel.updateVlmConfig(apiKey, baseUrl, model, promptEnabled, promptDraft)
             },
-            onUpdateProviderConfig = { provider, apiKey, baseUrl, model, promptEnabled, promptDraft ->
-                viewModel.updateProviderConfig(provider, apiKey, baseUrl, model, promptEnabled, promptDraft)
+            onUpdateProviderConfig = { provider, apiKey, baseUrl, model, modelAuto, promptEnabled, promptDraft ->
+                viewModel.updateProviderConfig(
+                    provider,
+                    apiKey,
+                    baseUrl,
+                    model,
+                    modelAuto,
+                    promptEnabled,
+                    promptDraft,
+                )
             },
             onNotifyWarning = viewModel::showWarning,
         )
