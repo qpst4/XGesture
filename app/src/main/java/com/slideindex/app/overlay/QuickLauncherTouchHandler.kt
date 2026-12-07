@@ -118,6 +118,12 @@ internal class QuickLauncherTouchHandler(
                     return true
                 }
                 if (ctrl.quickLauncherPanelController.editMode) {
+                    // 点面板外 = 退出编辑态，而不是把整屏的触摸都吞掉。
+                    // 以前这里什么都不做：编辑态下点哪儿都没反应，用户会觉得"整个屏幕都变成了面板"；
+                    // 顶栏被藏（例如添加页标志残留）时更是连 ✓ 都没有，只剩返回键一条路。
+                    if (!panelRect.contains(touchX, localY)) {
+                        ctrl.quickLauncherPanelController.setEditMode(false)
+                    }
                     host.invalidate()
                     return true
                 }
@@ -238,9 +244,11 @@ internal class QuickLauncherTouchHandler(
                     host.onInitiatingEdgeGestureReleased()
                     // 钉住态**不抢焦点**：抢焦点会把输入法从下面的 App（如 Obsidian）抢到浮层上，
                     // 用户就再也打不出字了 —— 代价是返回键不再负责关面板（改用手势 / 工具栏「×」）。
-                    // 添加页在途时也不抢：浮层在 Activity 之上，抢焦点会让搜索框弹不出键盘。
+                    // 添加页**真的在前面**时也不抢：浮层在 Activity 之上，抢焦点会让搜索框弹不出键盘。
+                    // 只认 isAddPageInFront()：用户按 Home 把添加页丢到后台之后，面板要能正常拿焦点
+                    // （否则返回键落不到浮层，关不掉也退不出编辑态）。
                     if (!host.gestureSession().quickLauncherPinned() &&
-                        !QuickLauncherAddTrampoline.isActive()
+                        !QuickLauncherAddTrampoline.isAddPageInFront()
                     ) {
                         host.setPanelPresentationFocus(true)
                     }
@@ -269,7 +277,7 @@ internal class QuickLauncherTouchHandler(
                         // 这一步可能刚把「添加条目」Activity 拉起来：不要再把焦点抢回浮层，
                         // 否则 Activity 里的搜索框拿不到 IME（浮层窗口在 Activity 之上）。
                         if (!host.gestureSession().quickLauncherPinned() &&
-                            !QuickLauncherAddTrampoline.isActive()
+                            !QuickLauncherAddTrampoline.isAddPageInFront()
                         ) {
                             host.setPanelPresentationFocus(true)
                         }

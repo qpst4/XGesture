@@ -140,8 +140,9 @@ internal class QuickLauncherOverlayController(
             override fun apps(): List<AppInfo> = host.apps()
             override fun isPanelReady(): Boolean = true
             override fun isAddDialogShowing(): Boolean =
-                QuickLauncherAddTrampoline.isActive() || quickLauncherOverlayDialogHost.isShowing
-            override fun isPanelExiting(): Boolean = quickLauncherExiting
+                // 只认"添加页真的在前台"：按 Home 离开添加页后 active 标志还挂着，
+                // 拿它判会让面板的「＋」永远点不动（QuickLauncherPanelController.openAddDialog 早退）。
+                QuickLauncherAddTrampoline.isAddPageInFront() || quickLauncherOverlayDialogHost.isShowing
             override fun dp(value: Float): Float = host.dp(value)
             override fun sp(value: Float): Float = host.sp(value)
             override fun invalidate() = host.invalidate()
@@ -892,7 +893,7 @@ internal class QuickLauncherOverlayController(
     fun isExiting(): Boolean = quickLauncherExiting
 
     fun isOverlayDialogShowing(): Boolean =
-        QuickLauncherAddTrampoline.isActive() || quickLauncherOverlayDialogHost.isShowing
+        QuickLauncherAddTrampoline.isAddPageInFront() || quickLauncherOverlayDialogHost.isShowing
 
     fun isComposeOverlayDialogShowing(): Boolean = quickLauncherOverlayDialogHost.isShowing
 
@@ -1100,7 +1101,8 @@ internal class QuickLauncherOverlayController(
             quickLauncherOverlayDialogHost.dismiss()
             return true
         }
-        if (QuickLauncherAddTrampoline.isActive()) return false
+        // 添加页**真的挡在前面**时，返回键留给它；被 Home 丢到后台的旧实例不能再吞面板的返回。
+        if (QuickLauncherAddTrampoline.isAddPageInFront()) return false
         if (folderOpen) {
             closeFolder()
             return true

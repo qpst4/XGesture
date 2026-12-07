@@ -40,6 +40,10 @@ internal class QuickLauncherScrollHandler(
     fun consumePageSwipeMove(touchX: Float, localY: Float): Boolean {
         if (host.gestureSession().isMoveTimeActionLocked()) return false
         if (host.gestureSession().quickLauncherContinuousPickActive()) return false
+        // 起点必须在面板内容里（DOWN 时算好的 quickLauncherPageSwipeTracking）。
+        // 少了这条门禁，面板外的横滑也会翻页 —— 编辑态下 DOWN 在面板外是"被吞"而不是"关面板"，
+        // 那时整块屏幕都会变成翻页区（真机现象：进编辑态后整屏左右滑都在翻面板）。
+        if (!ctrl.quickLauncherPageSwipeTracking) return false
         if (ctrl.quickLauncherPanelController.isDragging() || ctrl.quickLauncherPageCount <= 1) return false
         val deltaX = touchX - ctrl.quickLauncherPageSwipeStartX
         val deltaY = localY - ctrl.quickLauncherPageSwipeStartY

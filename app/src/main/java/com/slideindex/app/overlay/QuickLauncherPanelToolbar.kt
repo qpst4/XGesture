@@ -237,14 +237,14 @@ internal class QuickLauncherPanelToolbar(
      * 不再要求"面板必须有条目"：空面板（新建面板、或用户把条目删光）在浮层里唯一的添加入口
      * 就是这条栏上的「＋」，藏掉它等于把空面板变成死路。
      *
-     * 添加流程（真正的添加页/浮层 sheet）期间不画；但**面板正在退出动画时仍然画**：
-     * 点「＋」会先把面板收起再起添加页，若这时就按 `isAddDialogShowing()` 藏栏，顶栏会比面板
-     * 早一步消失，留下"栏没了、面板还在滑出"的缺口。退出期间继续画，它就跟面板共用同一个
-     * `drawWithAnimation` 的位移与 alpha，一起滑出、一起淡掉。
+     * **不看"添加流程是否在途"**：那个标志描述的是另一个 Activity 的存活，用户按 Home 离开添加页
+     * 之后它还会一直挂着；拿它当绘制条件，后续每一次划出面板都会没有顶栏（连编辑态的 ✓ 一起没，
+     * 用户直接卡在编辑态）。添加流程期间面板本身已经收起（panelMode=NONE，渲染器根本不画）；
+     * 点「＋」先把面板收起再起添加页那一段，面板仍在播退出动画，这条栏跟它共用同一个
+     * `drawWithAnimation` 的位移/alpha 一起滑出，不需要在这里再判一次。
      */
     fun shouldShowToolbar(): Boolean =
         host.isPanelReady() &&
-            (!host.isAddDialogShowing() || host.isPanelExiting()) &&
             (controller.editMode || (host.settings().quickLauncherDisplay.showToolbar && host.hasMultiplePanels()))
 
     fun toolbarLayoutMetrics(): ToolbarLayoutMetrics = ToolbarLayoutMetrics(
