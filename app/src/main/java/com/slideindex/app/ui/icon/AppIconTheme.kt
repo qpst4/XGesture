@@ -12,6 +12,8 @@ enum class AppIconTheme(
     val descRes: Int,
     val iconRes: Int,
     val componentSimpleName: String,
+    /** 关于页 hero 用的单色线稿；由页面 tint 成主题前景色，所以只画几何、不写颜色。 */
+    val heroRes: Int,
 ) {
     // 默认主题挂在本体 MainActivity 上（见 AndroidManifest 里 android:icon 指向 ic_launcher_lime）。
     // id 取 4 而不是 0：0 是老用户已经存进 SharedPreferences 的紫罗兰，换掉会让他们的图标被动变色。
@@ -21,6 +23,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_lime_desc,
         iconRes = R.drawable.ic_launcher_preview_lime,
         componentSimpleName = "MainActivity",
+        heroRes = R.drawable.ic_hero_lime,
     ),
     HOLE(
         id = 5,
@@ -28,6 +31,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_hole_desc,
         iconRes = R.drawable.ic_launcher_preview_hole,
         componentSimpleName = "MainActivityHole",
+        heroRes = R.drawable.ic_hero_hole,
     ),
     ARM(
         id = 6,
@@ -35,6 +39,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_arm_desc,
         iconRes = R.drawable.ic_launcher_preview_arm,
         componentSimpleName = "MainActivityArm",
+        heroRes = R.drawable.ic_hero_arm,
     ),
     VIOLET(
         id = 0,
@@ -42,6 +47,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_violet_desc,
         iconRes = R.drawable.ic_launcher_preview_violet,
         componentSimpleName = "MainActivityViolet",
+        heroRes = R.drawable.ic_hero_phone,
     ),
     OCEAN_BLUE(
         id = 1,
@@ -49,6 +55,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_blue_desc,
         iconRes = R.drawable.ic_launcher_preview_blue,
         componentSimpleName = "MainActivityBlue",
+        heroRes = R.drawable.ic_hero_phone,
     ),
     CYBER_GREEN(
         id = 2,
@@ -56,6 +63,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_green_desc,
         iconRes = R.drawable.ic_launcher_preview_green,
         componentSimpleName = "MainActivityGreen",
+        heroRes = R.drawable.ic_hero_phone,
     ),
     MATERIAL_YOU(
         id = 3,
@@ -63,6 +71,7 @@ enum class AppIconTheme(
         descRes = R.string.app_icon_monet_desc,
         iconRes = R.drawable.ic_launcher_preview_monet,
         componentSimpleName = "MainActivityMonet",
+        heroRes = R.drawable.ic_hero_phone,
     );
 
     companion object {

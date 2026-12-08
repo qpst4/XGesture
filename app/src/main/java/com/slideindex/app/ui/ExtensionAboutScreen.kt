@@ -295,7 +295,7 @@ private fun AboutContent(
                                 )
                             } else Modifier
                         ),
-                    painter = painterResource(R.drawable.app_logo),
+                    painter = painterResource(selectedIconTheme.heroRes),
                     colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onBackground),
                     contentDescription = stringResource(R.string.cd_app_icon)
                 )
