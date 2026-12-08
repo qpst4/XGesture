@@ -160,7 +160,59 @@ class WidgetPopupCardLayout(
             ),
         )
 
-        recyclerView = RecyclerView(context).apply {
+        val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        recyclerView = object : RecyclerView(context) {
+            private var downX = 0f
+            private var downY = 0f
+            private var targetPage: WidgetPanelNestedScrollView? = null
+            private var targetCard: WidgetCardContainer? = null
+            private var yieldedToWidget = false
+
+            override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.x
+                        downY = e.y
+                        yieldedToWidget = false
+                        val pageView = findChildViewUnder(e.x, e.y) as? WidgetPanelNestedScrollView
+                        targetPage = pageView
+                        targetCard = if (scrollState == SCROLL_STATE_IDLE && pageView != null) {
+                            pageView.findCardAtPoint(e.x - pageView.left, e.y - pageView.top)
+                        } else {
+                            null
+                        }
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (yieldedToWidget) return false
+                        val card = targetCard
+                        val page = targetPage
+                        if (card != null && page != null) {
+                            val dx = e.x - downX
+                            val dy = e.y - downY
+                            if (kotlin.math.abs(dx) > touchSlop &&
+                                kotlin.math.abs(dx) > kotlin.math.abs(dy)
+                            ) {
+                                val canvas = page.getChildAt(0)
+                                val canvasX = (e.x - page.left) + page.scrollX - (canvas?.left ?: 0)
+                                val canvasY = (e.y - page.top) + page.scrollY - (canvas?.top ?: 0)
+                                val cardX = canvasX - card.left - card.translationX
+                                val cardY = canvasY - card.top - card.translationY
+                                if (card.canContentScrollAtPoint(cardX, cardY, 1, dx)) {
+                                    yieldedToWidget = true
+                                    return false
+                                }
+                            }
+                        }
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        targetPage = null
+                        targetCard = null
+                        yieldedToWidget = false
+                    }
+                }
+                return super.onInterceptTouchEvent(e)
+            }
+        }.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
             PagerSnapHelper().attachToRecyclerView(this)
             overScrollMode = OVER_SCROLL_NEVER

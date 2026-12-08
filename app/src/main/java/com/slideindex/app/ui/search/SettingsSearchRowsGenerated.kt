@@ -20,6 +20,12 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.cloud_translate_model_label,
         R.string.cloud_translate_custom_prompt_title,
     ),
+    AppNavKey.HotNewsSettings to listOf(
+        R.string.hot_news_widget_style_title,
+        R.string.hot_news_open_mode_title,
+        R.string.hot_news_refresh_title,
+        R.string.hot_news_aggregate_title,
+    ),
     AppNavKey.ExtensionMultiTouchGesture to listOf(
         R.string.multitouch_enable_title,
         R.string.multitouch_status_title,

@@ -118,6 +118,8 @@ sealed interface WidgetPickerSubScreen {
 fun WidgetPickerScreen(
   onBack: () -> Unit,
   onWidgetSelected: ((WidgetProviderEntry) -> Unit)? = null,
+  /** 内置组件（Compose 自绘卡片）选择：参数是组件类型，例如 "hot_news"。 */
+  onComponentSelected: ((String) -> Unit)? = null,
   configuredAppPackages: Set<String> = emptySet(),
   configuredShortcutKeys: Set<String> = emptySet(),
   configuredActionKeys: Set<String> = emptySet(),
@@ -574,6 +576,36 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       )
     },
   ) {
+    // 内置组件入口：放在「小组件」页最上方，与「微件组件」动作共用 BuiltinComponentCatalog。
+    if (selectedTab == 0 && onComponentSelected != null && searchQuery.isBlank()) {
+      com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach { spec ->
+        item(key = "builtin_component_${spec.type}") {
+          Column(modifier = Modifier.fillMaxWidth().padding(horizontal = listHPadding)) {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                .clickable { onComponentSelected(spec.type) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+              Column {
+                Text(
+                  text = stringResource(spec.titleRes),
+                  style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                  text = stringResource(spec.subtitleRes),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+          }
+        }
+      }
+    }
     when {
       loading -> {
         item(key = "widget_loading") {

@@ -33,6 +33,7 @@ internal val LaunchPanelTypes: Set<GestureActionType> = setOf(
     GestureActionType.APP_RING_LAUNCHER,
     GestureActionType.HOLOGRAPHIC_LAUNCHER,
     GestureActionType.WIDGET_POPUP_OVERLAY,
+    GestureActionType.FLOAT_COMPONENT,
     GestureActionType.QUICK_WHEEL,
     GestureActionType.SHELL_COMMAND_PANEL,
 )
@@ -218,6 +219,7 @@ object ActionCenterCatalog {
         GestureActionType.QUICK_LAUNCHER,
         GestureActionType.QUICK_WHEEL,
         GestureActionType.WIDGET_POPUP_OVERLAY,
+        GestureActionType.FLOAT_COMPONENT,
     )
 
     /** 只能由特定入口执行、通用执行器会直接返回 false 的动作。 */

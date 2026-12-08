@@ -31,6 +31,30 @@ class WidgetPanelCodecCloneTargetTest {
     }
 
     @Test
+    fun roundTrip_preservesComponentType() {
+        val page = WidgetPanelPage(
+            id = 9L,
+            items = listOf(
+                WidgetPanelItem(
+                    appWidgetId = -42,
+                    x = 0,
+                    y = 0,
+                    spanX = 4,
+                    spanY = 2,
+                    label = "热点资讯",
+                    itemType = ITEM_TYPE_COMPONENT,
+                    componentType = "hot_news",
+                ),
+            ),
+        )
+
+        val decoded = WidgetPanelCodec.decodePage(WidgetPanelCodec.encodePage(page))
+
+        assertEquals(ITEM_TYPE_COMPONENT, decoded?.items?.single()?.itemType)
+        assertEquals("hot_news", decoded?.items?.single()?.componentType)
+    }
+
+    @Test
     fun legacyItem_withoutCloneField_decodesAsMainUser() {
         // 第 12 个字段（cloneUserId）是后加的：老数据没有它，解析出来必须是 user 0。
         val header = listOf("1", "page", "4", "26", "0.25", "true", "6", "62", "18", "100")

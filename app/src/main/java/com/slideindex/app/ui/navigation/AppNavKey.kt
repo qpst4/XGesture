@@ -709,6 +709,8 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object ShareImageOcrHistory : AppNavKey
     @Serializable data object FloatBallTranslation : AppNavKey
     @Serializable data object CloudTranslateSettings : AppNavKey
+    @Serializable data object HotNews : AppNavKey
+    @Serializable data object HotNewsSettings : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

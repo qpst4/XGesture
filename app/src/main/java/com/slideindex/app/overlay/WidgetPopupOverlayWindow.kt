@@ -31,6 +31,9 @@ import com.slideindex.app.widget.WidgetClickClosePolicy
 import com.slideindex.app.widget.WidgetPopupCardLayout
 import com.slideindex.app.widget.WidgetPopupHost
 import com.slideindex.app.widget.WidgetPopupRootLayout
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +53,8 @@ object WidgetPopupOverlayWindow {
   private var windowManager: WindowManager? = null
   private val attachment = com.slideindex.app.overlay.WindowAttachment("widget-popup")
   private var rootLayout: WidgetPopupRootLayout? = null
+  /** 面板原生视图树里 ComposeView（内置组件卡片）用的 ViewTree 生命周期宿主。 */
+  private var rootComposeOwner: com.slideindex.app.overlay.OverlayComposeOwner? = null
   private var cardLayout: WidgetPopupCardLayout? = null
   private var layoutParams: WindowManager.LayoutParams? = null
 
@@ -144,6 +149,13 @@ object WidgetPopupOverlayWindow {
     )
 
     val root = WidgetPopupRootLayout(hostContext, onDismissOutside = { dismiss() })
+    // 内置组件卡片是 ComposeView，挂在原生视图树里；Compose 的 recomposer 会从窗口根视图
+    // 向上找 ViewTreeLifecycleOwner，所以必须把它挂在 root 上，否则 attach 时直接崩。
+    val composeOwner = com.slideindex.app.overlay.OverlayComposeOwner()
+    root.setViewTreeLifecycleOwner(composeOwner)
+    root.setViewTreeViewModelStoreOwner(composeOwner)
+    root.setViewTreeSavedStateRegistryOwner(composeOwner)
+    rootComposeOwner = composeOwner
     val card = WidgetPopupCardLayout(
       context = hostContext,
       hostContext = hostContext,
@@ -411,6 +423,31 @@ object WidgetPopupOverlayWindow {
       .onFailure { Log.w(TAG, "updateOverlayTouchable failed", it) }
   }
 
+  /**
+   * 卡片内部发起跨应用 Drag & Drop 时调用：保持窗口存活以便系统持续追踪拖拽手势，
+   * 仅将窗口隐身并透传触摸；拖放结束后再真正 [dismiss]。
+   */
+  fun hideForExternalDrag() {
+    val root = rootLayout ?: return
+    if (!isVisible) return
+    deactivateBackHandling()
+    updateOverlayTouchable(false)
+    root.alpha = 0f
+    root.setOnDragListener { _, event ->
+      if (event.action == android.view.DragEvent.ACTION_DRAG_ENDED) {
+        root.setOnDragListener(null)
+        mainHandler.post { dismiss() }
+      }
+      true
+    }
+    mainHandler.postDelayed({
+      if (rootLayout === root && root.alpha == 0f && isVisible) {
+        root.setOnDragListener(null)
+        dismiss()
+      }
+    }, 20_000L)
+  }
+
   private fun buildLayoutParams(context: Context): WindowManager.LayoutParams {
     var flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -509,6 +546,8 @@ object WidgetPopupOverlayWindow {
     // 会话结束：宿主视图一起丢掉，下次打开面板重建。
     WidgetPopupHost.clearCachedHostViews()
     screenOffDismissReceiver.unregister()
+    rootComposeOwner?.destroy()
+    rootComposeOwner = null
     rootLayout = null
     cardLayout = null
     layoutParams = null

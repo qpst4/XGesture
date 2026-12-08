@@ -398,6 +398,14 @@ class ActionExecutor(
                     )
                 }
             }
+            is GestureAction.HotNewsFloat ->
+                com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+            is GestureAction.FloatComponent -> when (action.componentType) {
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_HOT_NEWS ->
+                    com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+                else ->
+                    com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+            }
             is GestureAction.WidgetPopupOverlay ->
                 overlayPanels.showStandaloneOverlay(anchorRawY) { y ->
                     WidgetPopupOverlayWindow.show(

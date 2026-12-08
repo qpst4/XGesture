@@ -5741,4 +5741,90 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="auto_fill_blacklist_remove">Remove</string>
     <string name="ring_slot_add_title">Add shortcut</string>
     <string name="ring_slot_add_subtitle">Ring launcher · Slot %1$d · %2$s</string>
+    <string name="gesture_action_hot_news_float">热点资讯悬浮窗</string>
+    <string name="gesture_action_float_component">微件组件</string>
+    <string name="gesture_action_float_component_desc">选择内置自定义微件，以独立悬浮窗形式弹出</string>
+    <string name="builtin_component_pick_title">选择微件组件</string>
+    <string name="builtin_component_hot_news_desc">实时热榜与自定义 RSS 源，支持随源变色与长按拖出</string>
+    <string name="hot_news_title">热点资讯</string>
+    <string name="hot_news_settings_title">热点资讯</string>
+    <!-- 热点资讯 · 数据源页 -->
+    <string name="hot_news_sources_title">数据源</string>
+    <string name="hot_news_sources_subtitle">全部数据源（已启用 %1$d/%2$d）· 拖动右侧手柄排序</string>
+    <string name="hot_news_drag_handle">拖动排序</string>
+    <string name="hot_news_keep_one_source">至少保留一个数据源</string>
+    <string name="hot_news_category_hot">热榜</string>
+    <string name="hot_news_category_news">资讯</string>
+    <string name="hot_news_category_community">社区</string>
+    <string name="hot_news_custom_section">自定义源</string>
+    <string name="hot_news_custom_empty">还没有自定义源，点右下角 + 用 RSS 地址添加</string>
+    <string name="hot_news_custom_delete">删除「%1$s」</string>
+    <string name="hot_news_add_custom_title">添加自定义 RSS</string>
+    <string name="hot_news_add_custom_feed_label">Feed 地址</string>
+    <string name="hot_news_add_custom_name_label">显示名称</string>
+    <string name="hot_news_add_custom_hint">保存前会先抓取一次 feed 校验，抓不到内容就不会添加。</string>
+    <string name="hot_news_add_custom_invalid_url">请填写以 http:// 或 https:// 开头的地址</string>
+    <string name="hot_news_add_custom_checking">正在校验 feed…</string>
+    <string name="hot_news_add_custom_empty_feed">未解析到内容</string>
+    <string name="hot_news_add_custom_failed">校验失败：%1$s</string>
+    <string name="hot_news_page_section">页面与更新</string>
+    <string name="hot_news_open_mode_title">单击动作</string>
+    <string name="hot_news_open_mode_subtitle">点开一条热榜时去哪儿</string>
+    <string name="hot_news_open_mode_in_app">内置详情页</string>
+    <string name="hot_news_open_mode_browser">浏览器打开</string>
+    <string name="hot_news_refresh_title">缓存刷新间隔</string>
+    <string name="hot_news_refresh_subtitle">超过间隔就重新拉取，越短越费流量</string>
+    <string name="hot_news_refresh_minutes">%1$d 分钟</string>
+    <string name="hot_news_aggregate_title">聚合实例地址</string>
+    <string name="hot_news_aggregate_default">默认</string>
+    <string name="hot_news_aggregate_more">%1$s 等 %2$d 个</string>
+    <string name="hot_news_aggregate_dialog_hint">每行一个 NewsNow 实例地址，拉取失败时自动轮换；留空恢复默认</string>
+    <!-- 热点资讯 · 内置详情页底栏（outline 图标 + 9sp 小字） -->
+    <string name="hot_news_detail_close">关闭</string>
+    <string name="hot_news_detail_refresh">刷新</string>
+    <string name="hot_news_detail_favorite">收藏</string>
+    <string name="hot_news_detail_favorited">已收藏</string>
+    <string name="hot_news_detail_copy">复制</string>
+    <string name="hot_news_detail_share">分享</string>
+    <string name="hot_news_detail_browser">浏览器</string>
+    <string name="hot_news_detail_copied">已复制链接</string>
+    <!-- 热点资讯 · App 页底栏内展开搜索（跨全部启用源） -->
+    <string name="hot_news_search_title">搜索热点</string>
+    <string name="hot_news_search_toggle">搜索热点</string>
+    <string name="hot_news_search_hint">搜索全部启用源</string>
+    <string name="hot_news_search_cancel">取消</string>
+    <string name="hot_news_search_clear">清空</string>
+    <string name="hot_news_search_count">%1$d 条</string>
+    <string name="hot_news_search_empty">没有匹配的热点</string>
+    <!-- 热点资讯 · 按源分卡 / 排序 / 独立搜索入口（2026-12） -->
+    <string name="hot_news_refresh_current">刷新当前榜单</string>
+    <string name="hot_news_settings_action">热点资讯设置</string>
+    <string name="hot_news_favorite_badge">收藏</string>
+    <string name="hot_news_favorite">收藏</string>
+    <string name="hot_news_unfavorite">取消收藏</string>
+    <string name="hot_news_card_updated">刚刚更新 · %1$d 条</string>
+    <string name="hot_news_card_cached">缓存内容 · %1$d 条</string>
+    <string name="hot_news_card_loading">正在加载…</string>
+    <string name="hot_news_card_failed">更新失败</string>
+    <string name="hot_news_card_favorites">%1$d 条收藏</string>
+    <string name="hot_news_sort_menu">排序</string>
+    <string name="hot_news_sort_default">默认排序（原榜序）</string>
+    <string name="hot_news_sort_hot">按热度优先</string>
+    <string name="hot_news_sort_time">按发布时间最新</string>
+    <string name="hot_news_load_failed">加载失败：%1$s</string>
+    <string name="hot_news_retry">重试</string>
+    <string name="hot_news_search_prompt">输入关键词，搜索已启用的源</string>
+    <!-- 热点资讯 · 长按条目菜单 / 卡头相对时间（2026-12） -->
+    <string name="hot_news_copy_link">复制链接</string>
+    <string name="hot_news_update_just_now">刚刚更新</string>
+    <string name="hot_news_update_minutes">%1$d 分钟前更新</string>
+    <string name="hot_news_update_hours">%1$d 小时前更新</string>
+    <string name="hot_news_update_days">%1$d 天前更新</string>
+    <string name="hot_news_card_subtitle_with_count">%1$s · %2$d 条</string>
+    <string name="hot_news_widget_style_title">组件样式</string>
+    <string name="hot_news_widget_style_subtitle">弥散光感随数据源主色着色，经典极简保持纯净毛玻璃</string>
+    <string name="hot_news_widget_style_diffuse">弥散光感</string>
+    <string name="hot_news_widget_style_minimal">经典极简</string>
 </resources>
+
+

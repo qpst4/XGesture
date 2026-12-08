@@ -1087,6 +1087,19 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
         )
     }
 
+    hiltEntry<AppNavKey.HotNews> {
+        com.slideindex.app.ui.HotNewsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenSettings = { ctx.navigate(AppNavKey.HotNewsSettings) },
+        )
+    }
+
+    hiltEntry<AppNavKey.HotNewsSettings> {
+        com.slideindex.app.ui.HotNewsSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
     hiltEntry<AppNavKey.CloudTranslateModelPicker> { key ->
         val viewModel: CloudTranslateSettingsViewModel = hiltViewModel()
         val remoteModels by viewModel.remoteModels.collectAsStateWithLifecycle()

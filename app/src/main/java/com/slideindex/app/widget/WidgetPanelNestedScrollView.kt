@@ -60,6 +60,9 @@ class WidgetPanelNestedScrollView @JvmOverloads constructor(
     return super.onInterceptTouchEvent(ev)
   }
 
+  /** 供外层横向翻页容器查找按压点命中的小组件卡片并查询横向可滚动边界。 */
+  fun findCardAtPoint(x: Float, y: Float): WidgetCardContainer? = findCardAt(x, y)
+
   private fun findCardAt(x: Float, y: Float): WidgetCardContainer? {
     val canvas = getChildAt(0) as? WidgetCanvasLayout ?: return null
     val canvasX = x + scrollX - canvas.left

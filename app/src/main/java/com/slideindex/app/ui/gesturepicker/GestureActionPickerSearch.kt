@@ -448,6 +448,14 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
             context.getString(R.string.gesture_action_launch_shortcut)
         }
     }
+    is GestureAction.FloatComponent -> {
+        val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
+        if (spec != null) {
+            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+        } else {
+            context.getString(R.string.gesture_action_float_component)
+        }
+    }
     is GestureAction.ExecuteShellCommand -> {
         if (action.command.isBlank()) {
             context.getString(R.string.gesture_action_execute_shell_command)
@@ -472,6 +480,16 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         }
     }
     else -> when (action.type) {
+        GestureActionType.HOT_NEWS_FLOAT -> context.getString(R.string.gesture_action_hot_news_float)
+        GestureActionType.FLOAT_COMPONENT -> {
+            val compType = (action as? GestureAction.FloatComponent)?.componentType.orEmpty()
+            val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(compType)
+            if (spec != null) {
+                "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+            } else {
+                context.getString(R.string.gesture_action_float_component)
+            }
+        }
         // 内联组合（旧版自由组合）没有名字，只能显示类型名；带 id 的引用走组合库现查。
         GestureActionType.COMPOSITE -> context.getString(R.string.gesture_action_composite)
         GestureActionType.COMPOSITE_REF -> compositeRefLabelText(context, action)
@@ -704,6 +722,14 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
             )
         }
     }
+    is GestureAction.FloatComponent -> {
+        val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
+        if (spec != null) {
+            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+        } else {
+            context.getString(R.string.gesture_action_float_component)
+        }
+    }
     is GestureAction.ExecuteShellCommand -> {
         if (action.command.isBlank()) {
             stringResource(R.string.gesture_action_execute_shell_command)
@@ -723,6 +749,8 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         }
     }
     else -> when (action.type) {
+        GestureActionType.HOT_NEWS_FLOAT -> stringResource(R.string.gesture_action_hot_news_float)
+        GestureActionType.FLOAT_COMPONENT -> stringResource(R.string.gesture_action_float_component)
         GestureActionType.COMPOSITE -> stringResource(R.string.gesture_action_composite)
         GestureActionType.COMPOSITE_REF -> compositeRefLabel(action)
         GestureActionType.RUN_MACRO -> stringResource(R.string.macro_action_run_macro)
@@ -883,7 +911,15 @@ fun gestureActionSettingSubtitle(
 ): String {
     val context = LocalContext.current
     return when (action) {
-        is GestureAction.ExecuteShellCommand -> {
+        is GestureAction.FloatComponent -> {
+        val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
+        if (spec != null) {
+            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+        } else {
+            context.getString(R.string.gesture_action_float_component)
+        }
+    }
+    is GestureAction.ExecuteShellCommand -> {
             if (action.command.isBlank()) {
                 stringResource(R.string.gesture_action_execute_shell_command)
             } else {
@@ -1019,6 +1055,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.CYCLE_INPUT_METHOD -> stringResource(R.string.gesture_action_cycle_input_method_desc)
     GestureActionType.MICROPHONE_MENU -> stringResource(R.string.gesture_action_microphone_menu_desc)
     GestureActionType.WIDGET_POPUP_OVERLAY -> stringResource(R.string.gesture_action_widget_popup_overlay_desc)
+    GestureActionType.FLOAT_COMPONENT -> stringResource(R.string.gesture_action_float_component_desc)
     GestureActionType.FLOATING_POINTER -> stringResource(R.string.gesture_action_floating_pointer_desc)
     GestureActionType.FLOAT_NAV -> stringResource(R.string.gesture_action_float_nav_desc)
     GestureActionType.OPEN_STASH_PANEL -> stringResource(R.string.gesture_action_open_stash_panel_desc)
@@ -1305,6 +1342,11 @@ fun requestPermissionForAdjustAction(context: Context, action: GestureAction) {
         is GestureAction.WidgetPopupOverlay -> {
             if (!PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) {
                 context.startActivity(PermissionHelper.accessibilitySettingsIntent())
+            }
+        }
+        is GestureAction.FloatComponent, GestureAction.HotNewsFloat -> {
+            if (!PermissionHelper.canDrawOverlays(context)) {
+                context.startActivity(PermissionHelper.overlaySettingsIntent(context))
             }
         }
         GestureAction.StashPanel -> {

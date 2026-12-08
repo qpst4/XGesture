@@ -1,6 +1,7 @@
 package com.slideindex.app.widget
 
 import android.animation.ValueAnimator
+import com.slideindex.app.widget.component.HotNewsCard
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
@@ -65,6 +66,8 @@ class WidgetCardContainer(
   private var appLabelView: android.widget.TextView? = null
   /** 是否显示名称（由 [WidgetCanvasLayout.appLabelsVisible] 下发）。 */
   private var showAppLabels: Boolean = true
+  /** 内置 Compose 组件宿主（非系统 AppWidget 时替代 [scalableFrame]）。 */
+  private var componentComposeView: View? = null
 
   private val density = resources.displayMetrics.density
   private val cardCornerRadiusPx = 16f * density
@@ -464,6 +467,41 @@ class WidgetCardContainer(
     addView(loadingPlaceholder, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     addView(scalableFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
+    // 内置组件卡片（Compose 自绘，非系统 AppWidget）：加载占位与缩放容器都隐藏，
+    // 直接挂一个 ComposeView；宿主卡片容器只负责尺寸与裁剪。
+    // 注意：生命周期宿主挂在面板窗口根视图（WidgetPopupOverlayWindow）上，
+    // 这里不要再自建 owner，否则 Compose 在 attach 时找不到 recomposer。
+    if (item.itemType == ITEM_TYPE_COMPONENT) {
+      loadingPlaceholder.visibility = GONE
+      scalableFrame.visibility = GONE
+      val composeView = androidx.compose.ui.platform.ComposeView(context)
+      componentComposeView = composeView
+      composeView.setContent {
+        HotNewsCard(
+          componentType = item.componentType,
+          onOpen = { url ->
+            runCatching {
+              context.startActivity(
+                android.content.Intent(
+                  android.content.Intent.ACTION_VIEW,
+                  android.net.Uri.parse(url),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+              )
+            }
+            com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+          },
+          onOpenFloat = {
+            com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+            com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+          },
+          onDragStarted = {
+            com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
+          },
+        )
+      }
+      addView(composeView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
     if (hostView != null && item.itemType == ITEM_TYPE_WIDGET) {
       attachHostWhenReady(hostView)
     }
@@ -670,6 +708,14 @@ class WidgetCardContainer(
   }
 
   fun canContentScrollAtPoint(cardLocalX: Float, cardLocalY: Float, axis: Int, delta: Float): Boolean {
+    if (item.itemType == ITEM_TYPE_COMPONENT) {
+      val probe = componentComposeView?.getTag(
+        com.slideindex.app.widget.component.HOT_NEWS_SCROLL_PROBE_TAG,
+      ) as? com.slideindex.app.widget.component.HotNewsScrollProbe
+      if (probe != null) {
+        return probe.canScroll(cardLocalX, cardLocalY, axis, delta)
+      }
+    }
     val hostRoot = hostRoot() ?: return false
     val (hostX, hostY) = toHostLocalCoords(cardLocalX, cardLocalY) ?: return false
     return WidgetTouchScrollUtils.canScrollAtPoint(hostRoot, hostX, hostY, axis, delta)
@@ -677,15 +723,21 @@ class WidgetCardContainer(
 
   fun shouldReceiveTouchAtPoint(cardLocalX: Float, cardLocalY: Float): Boolean {
     if (isTouchOnChrome(cardLocalX, cardLocalY)) return false
+    if (item.itemType == ITEM_TYPE_COMPONENT && componentComposeView != null) return true
     val hostRoot = hostRoot() ?: return false
     val (hostX, hostY) = toHostLocalCoords(cardLocalX, cardLocalY) ?: return false
     return WidgetTouchScrollUtils.hasScrollableOrInteractiveContentAtPoint(hostRoot, hostX, hostY)
   }
 
-  private fun hostRoot(): View? = if (scalableFrame.isNotEmpty()) scalableFrame.getChildAt(0) else null
+  private fun hostRoot(): View? = when {
+    item.itemType == ITEM_TYPE_COMPONENT -> componentComposeView
+    scalableFrame.isNotEmpty() -> scalableFrame.getChildAt(0)
+    else -> null
+  }
 
   private fun toHostLocalCoords(cardLocalX: Float, cardLocalY: Float): Pair<Float, Float>? {
     val hostRoot = hostRoot() ?: return null
+    if (hostRoot === componentComposeView) return cardLocalX to cardLocalY
     val frameX = cardLocalX - scalableFrame.left + scalableFrame.scrollX
     val frameY = cardLocalY - scalableFrame.top + scalableFrame.scrollY
     val leftOffset = (scalableFrame.width - scalableFrame.renderWidthPx) / 2f

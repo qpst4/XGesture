@@ -5,6 +5,9 @@ const val ITEM_TYPE_APP = "app"
 const val ITEM_TYPE_SHORTCUT = "shortcut"
 const val ITEM_TYPE_ACTION = "action"
 
+/** 内置组件卡片（Compose 自绘，非系统 AppWidget）。 */
+const val ITEM_TYPE_COMPONENT = "component"
+
 data class WidgetPanelItem(
     val appWidgetId: Int,
     val x: Int,
@@ -19,6 +22,8 @@ data class WidgetPanelItem(
     val shortcutId: String = "",
     /** 应用分身所属 user（0 = 主实例）。旧数据没有这个字段，解析出来就是 0。 */
     val cloneUserId: Int = 0,
+    /** [ITEM_TYPE_COMPONENT] 的组件类型，例如 "hot_news"。旧数据为空串。 */
+    val componentType: String = "",
 )
 
 data class WidgetPanelPage(
@@ -124,6 +129,7 @@ object WidgetPanelCodec {
             item.intentUri,
             item.shortcutId,
             item.cloneUserId.toString(),
+            item.componentType,
         ).joinToString(FIELD_SEP)
 
     private fun decodeItem(raw: String): WidgetPanelItem? {
@@ -141,8 +147,10 @@ object WidgetPanelCodec {
         val intentUri = parts.getOrNull(9).orEmpty()
         val shortcutId = parts.getOrNull(10).orEmpty()
         val cloneUserId = parts.getOrNull(11)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val componentType = parts.getOrNull(12).orEmpty()
         return WidgetPanelItem(
             id, x, y, spanX, spanY, label, itemType, packageName, className, intentUri, shortcutId, cloneUserId,
+            componentType,
         )
     }
 

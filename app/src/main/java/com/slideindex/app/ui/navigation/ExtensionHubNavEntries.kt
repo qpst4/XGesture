@@ -600,6 +600,8 @@ private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (typ
     GestureActionType.APP_RING_LAUNCHER -> AppNavKey.RingLauncherSettings
     GestureActionType.HOLOGRAPHIC_LAUNCHER -> AppNavKey.HolographicLauncherSettings
     GestureActionType.WIDGET_POPUP_OVERLAY -> AppNavKey.WidgetPanel
+    GestureActionType.FLOAT_COMPONENT,
+    GestureActionType.HOT_NEWS_FLOAT -> AppNavKey.HotNewsSettings
     GestureActionType.QUICK_WHEEL -> AppNavKey.QuickWheelList
     GestureActionType.RUN_MACRO -> AppNavKey.MacroList
     GestureActionType.SHAKE_MENU -> AppNavKey.ShakeMenuSettings

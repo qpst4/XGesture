@@ -95,6 +95,7 @@ internal fun actionHasDetailParams(type: GestureActionType): Boolean = when (typ
     GestureActionType.QUICK_LAUNCHER,
     GestureActionType.QUICK_WHEEL,
     GestureActionType.WIDGET_POPUP_OVERLAY,
+    GestureActionType.FLOAT_COMPONENT,
     GestureActionType.EXECUTE_SHELL_COMMAND,
     GestureActionType.OPEN_LINK,
     GestureActionType.SIMULATE_KEY_EVENT,
@@ -274,6 +275,8 @@ fun LazyListScope.actionPickerActionItems(
     onOpenQuickLauncher: (() -> Unit)? = null,
     /** 「小组件面板」：有多个页时先选页；只有一个页时直接选中（调用方决定）。 */
     onOpenWidgetPanel: (() -> Unit)? = null,
+    /** 「微件组件」：弹出内置微件列表选择要悬浮弹出的自定义组件。 */
+    onOpenFloatComponent: (() -> Unit)? = null,
     /** 定位到"当前已绑定动作"之后闪一下的强度（0..1），只作用在当前那一行上。 */
     highlightPulse: Float = 0f,
     /**
@@ -420,6 +423,8 @@ fun LazyListScope.actionPickerActionItems(
                                             onOpenQuickLauncher != null -> onOpenQuickLauncher()
                                         action.type == GestureActionType.WIDGET_POPUP_OVERLAY &&
                                             onOpenWidgetPanel != null -> onOpenWidgetPanel()
+                                        action.type == GestureActionType.FLOAT_COMPONENT &&
+                                            onOpenFloatComponent != null -> onOpenFloatComponent()
                                         else -> onSelect(action)
                                     }
                                 },

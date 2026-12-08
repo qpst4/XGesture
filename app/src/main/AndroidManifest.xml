@@ -1142,5 +1142,9 @@
             android:name=".remind.RemindAlarmService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <activity
+            android:name=".widget.component.HotNewsDetailActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 </manifest>

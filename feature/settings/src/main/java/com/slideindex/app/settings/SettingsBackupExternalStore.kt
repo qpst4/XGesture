@@ -43,6 +43,9 @@ enum class SettingsBackupExternalStore(
     /** 屏幕控制面板尺寸/位置；`screen_control`。 */
     SCREEN_CONTROL("screen_control", SettingsModule.GENERAL, "screen_control"),
 
+    /** 热点资讯微件配置与收藏；`hot_news_prefs`。 */
+    HOT_NEWS("hot_news", SettingsModule.GENERAL, "hot_news_prefs"),
+
     /** 文件浏览器钉住/标签页/排序；DataStore `slide_index_file_browser_prefs`。 */
     FILE_BROWSER("file_browser", SettingsModule.GENERAL, "slide_index_file_browser_prefs"),
 

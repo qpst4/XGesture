@@ -169,8 +169,43 @@ object WidgetPanelMutator {
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
-  fun removeActionFromPage(
+  /**
+   * 添加一个内置组件卡片（[ITEM_TYPE_COMPONENT]）。
+   *
+   * 与 [addWidgetToPage] 的区别：不绑定系统 AppWidget，只用负数合成 id 占位；
+   * 尺寸默认 4×2（列×行），第一个能放下的空位。
+   */
+  fun addComponentToPage(
+    context: Context,
     pages: List<WidgetPanelPage>,
+    pageIndex: Int,
+    componentType: String,
+    label: String,
+    spanX: Int = 4,
+    spanY: Int = 2,
+  ): List<WidgetPanelPage>? {
+    val effective = WidgetPanelDefaults.effectivePages(pages)
+    val index = pageIndex.coerceIn(0, effective.lastIndex)
+    val page = effective[index]
+    val slot = WidgetPanelGridLogic.findFirstFreeSlot(page, spanX, spanY) ?: return null
+    val syntheticId = -kotlin.math.abs(
+      (System.currentTimeMillis() xor (componentType + "|" + label).hashCode().toLong()).toInt(),
+    )
+    val item = WidgetPanelItem(
+      appWidgetId = syntheticId,
+      x = slot.first,
+      y = slot.second,
+      spanX = spanX,
+      spanY = spanY,
+      label = label,
+      itemType = ITEM_TYPE_COMPONENT,
+      componentType = componentType,
+    )
+    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    return effective.toMutableList().also { it[index] = updatedPage }
+  }
+
+  fun removeActionFromPage(    pages: List<WidgetPanelPage>,
     pageIndex: Int,
     actionPayload: String,
   ): List<WidgetPanelPage> {

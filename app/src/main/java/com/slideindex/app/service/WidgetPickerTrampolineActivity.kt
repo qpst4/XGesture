@@ -60,6 +60,11 @@ class WidgetPickerTrampolineActivity : ComponentActivity() {
                   finish()
                 },
                 onWidgetSelected = { entry -> onWidgetPicked(entry) },
+                onComponentSelected = { componentType ->
+                  delivered = true
+                  WidgetPickerTrampoline.deliverComponentSuccess(componentType, "热点资讯")
+                  finish()
+                },
                 onAppSelected = { app ->
                   delivered = true
                   WidgetPickerTrampoline.deliverAppSuccess(app.packageName, app.className, app.appLabel, app.cloneUserId)

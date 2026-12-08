@@ -1,0 +1,29 @@
+package com.slideindex.app.widget.component
+
+import com.slideindex.app.R
+
+/**
+ * 统一的内置自定义微件目录：
+ * - 小组件面板「添加内置组件」（[com.slideindex.app.ui.WidgetPickerScreen]）
+ * - 选择操作类型「微件组件」（[com.slideindex.app.gesture.GestureAction.FloatComponent]）
+ * 共用同一份目录，新增自定义 Compose 组件只需在此登记一项。
+ */
+data class BuiltinComponentSpec(
+    val type: String,
+    val titleRes: Int,
+    val subtitleRes: Int,
+)
+
+object BuiltinComponentCatalog {
+    const val TYPE_HOT_NEWS = "hot_news"
+
+    val ALL: List<BuiltinComponentSpec> = listOf(
+        BuiltinComponentSpec(
+            type = TYPE_HOT_NEWS,
+            titleRes = R.string.hot_news_title,
+            subtitleRes = R.string.builtin_component_hot_news_desc,
+        ),
+    )
+
+    fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
+}

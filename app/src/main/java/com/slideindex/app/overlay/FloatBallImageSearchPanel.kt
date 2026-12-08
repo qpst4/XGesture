@@ -97,6 +97,8 @@ import com.slideindex.app.search.ImageSearchUrlBuilder
 import com.slideindex.app.search.toPanelImageSearchEngines
 import com.slideindex.app.search.toPreloadImageSearchEngines
 import com.slideindex.app.service.WebViewFileChooserBridge
+import com.slideindex.app.ui.web.createConfiguredAppWebView
+import com.slideindex.app.ui.web.runAfterLayout
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
@@ -1150,34 +1152,15 @@ private fun createSearchWebView(
     onPageLoadingChanged: (Boolean) -> Unit,
     onCanGoBackChanged: (Boolean) -> Unit
 ): WebView {
-    return WebView(context).apply {
+    return createConfiguredAppWebView(
+        context = context,
+        userAgent = ImageSearchUrlBuilder.userAgent(context, engine),
+    ).apply {
         if (isFirstEngine) {
             clearCache(true)
         }
-        syncSearchUserAgent(context, engine)
-        setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        )
-        settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            loadsImagesAutomatically = true
-            javaScriptCanOpenWindowsAutomatically = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            setSupportZoom(true)
-            builtInZoomControls = true
-            displayZoomControls = false
-            cacheMode = WebSettings.LOAD_DEFAULT
-        }
         isVerticalScrollBarEnabled = false
         isHorizontalScrollBarEnabled = false
-        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         webViewClient = object : RenderProcessSafeWebViewClient() {
             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
@@ -1305,21 +1288,7 @@ private fun WebView.loadSearchPostResultAfterLayout(
             }
         }
     }
-    post {
-        if (width > 0 && height > 0) {
-            doLoad()
-        } else {
-            viewTreeObserver.addOnGlobalLayoutListener(
-                object : ViewTreeObserver.OnGlobalLayoutListener {
-                    override fun onGlobalLayout() {
-                        if (width <= 0 || height <= 0) return
-                        viewTreeObserver.removeOnGlobalLayoutListener(this)
-                        doLoad()
-                    }
-                }
-            )
-        }
-    }
+    runAfterLayout { doLoad() }
 }
 
 private fun WebView.loadSearchUrlAfterLayout(
@@ -1342,21 +1311,7 @@ private fun WebView.loadSearchUrlAfterLayout(
         )
         loadUrl(url)
     }
-    post {
-        if (width > 0 && height > 0) {
-            doLoad()
-        } else {
-            viewTreeObserver.addOnGlobalLayoutListener(
-                object : ViewTreeObserver.OnGlobalLayoutListener {
-                    override fun onGlobalLayout() {
-                        if (width <= 0 || height <= 0) return
-                        viewTreeObserver.removeOnGlobalLayoutListener(this)
-                        doLoad()
-                    }
-                }
-            )
-        }
-    }
+    runAfterLayout { doLoad() }
 }
 
 private fun WebView.syncSearchUserAgent(context: Context, engine: ImageSearchEngine) {

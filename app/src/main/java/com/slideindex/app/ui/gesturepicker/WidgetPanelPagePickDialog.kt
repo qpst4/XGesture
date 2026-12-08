@@ -69,11 +69,97 @@ fun WidgetPanelPagePickDialog(
             )
 
             Spacer(Modifier.height(16.dp))
-                        MiuixDialogActionsRow(
+            MiuixDialogActionsRow(
                 secondaryText = stringResource(R.string.cancel),
                 onSecondary = onDismissRequest,
             )
         }
+    }
+}
+
+/**
+ * 「微件组件」动作的二级选择弹窗：列出统一的内置自定义微件目录
+ *（与「小组件面板 → 添加内置组件」共用 [BuiltinComponentCatalog]）。
+ */
+@Composable
+fun BuiltinComponentPickDialog(
+    show: Boolean,
+    selectedType: String?,
+    onDismissRequest: () -> Unit,
+    onPick: (com.slideindex.app.widget.component.BuiltinComponentSpec) -> Unit,
+) {
+    MiuixAdaptiveDialog(
+        show = show,
+        title = stringResource(R.string.builtin_component_pick_title),
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach { spec ->
+                    val selected = spec.type == selectedType
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .clickable { onPick(spec) }
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = stringResource(spec.titleRes),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(spec.subtitleRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            MiuixDialogActionsRow(
+                secondaryText = stringResource(R.string.cancel),
+                onSecondary = onDismissRequest,
+            )
+        }
+    }
+}
+
+/**
+ * 宿主一行接入的「微件组件」选择请求器：点击「微件组件」动作时弹出内置微件列表。
+ */
+@Composable
+fun rememberBuiltinComponentPickRequester(): ((GestureAction) -> Unit) -> Unit {
+    var pending by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+    BuiltinComponentPickDialog(
+        show = pending != null,
+        selectedType = null,
+        onDismissRequest = { pending = null },
+        onPick = { spec ->
+            val callback = pending
+            pending = null
+            callback?.invoke(GestureAction.FloatComponent(spec.type))
+        },
+    )
+    return remember {
+        { onPicked -> pending = onPicked }
     }
 }
 
@@ -126,7 +212,7 @@ fun WidgetPanelPagePickOverlay(
     onBack: () -> Unit,
     onConfirm: (WidgetPanelPage) -> Unit,
 ) {
-    // 必须是**单个**根节点：调用方（AnimatedContent 内容槽）按一个子节点摆放。
+    // 必须是**单个**根节点：调用方（页面转场内容槽）按一个子节点摆放。
     Column(
         modifier = Modifier
             .fillMaxWidth()
