@@ -116,8 +116,14 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     private val coalescedImeWindowsChangedWork = Runnable {
         imeWindowsChangedWorkScheduled = false
         lastImeWindowsChangedWorkAtMs = android.os.SystemClock.uptimeMillis()
-        ClipboardFloatImeCoordinator.onWindowsChanged(this)
-        KeyboardTriggerImeCoordinator.onWindowsChanged(this)
+        runImeWindowsChangedWork()
+    }
+
+    /** 两个 IME 协调器共用一次窗口树扫描，避免同帧连续拉两遍 `service.windows`。 */
+    private fun runImeWindowsChangedWork() {
+        val probe = com.slideindex.app.overlay.ImeBoundsDetector.detectImeProbe(this)
+        ClipboardFloatImeCoordinator.onWindowsChanged(this, probe)
+        KeyboardTriggerImeCoordinator.onWindowsChanged(this, probe)
     }
 
     private fun handleImeWindowsChanged() {
@@ -129,8 +135,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 mainHandler.removeCallbacks(coalescedImeWindowsChangedWork)
                 imeWindowsChangedWorkScheduled = false
             }
-            ClipboardFloatImeCoordinator.onWindowsChanged(this)
-            KeyboardTriggerImeCoordinator.onWindowsChanged(this)
+            runImeWindowsChangedWork()
             return
         }
         if (imeWindowsChangedWorkScheduled) return
@@ -144,13 +149,22 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         edgeOverlayHost?.onAccessibilityEvent(event)
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                // 真实前台切换（Activity 变化）才丢弃前台包名缓存。
-                // 实测 resolveHostPackage 被调用 26.5 次/秒、累计占整段交互 26% 时间（PerfProbe），
-                // 这里是它唯一必须立刻看到新值的入口。
-                com.slideindex.app.util.AccessibilityForegroundResolver.invalidate()
+                // 打开新 app / 页内弹层 / 看大图 的必经事件。
+                // 1) 事件包名可信时直接播种缓存（零 IPC）；
+                // 2) 不可信事件（Dialog/PopupWindow/SystemUI/隐藏状态栏）在缓存仍新鲜时不主动
+                //    invalidate，避免同 App 内看大图/弹层瞬间被迫同步冷查整棵窗口树（均耗 ~10ms、
+                //    峰值 820ms）；真正跨 App 切换时由可信事件、1s TTL 或 200ms 尾随兜底纠正。
+                // 3) IME 探测合并为单次 `detectImeProbe` + 200ms 合并器。
+                val seededForeground = AccessibilityForegroundResolver.acceptFromEvent(
+                    service = this,
+                    packageName = event.packageName?.toString(),
+                    className = event.className?.toString(),
+                )
+                if (!seededForeground && !AccessibilityForegroundResolver.hasFreshCache()) {
+                    AccessibilityForegroundResolver.invalidate()
+                }
                 foregroundTracker.handleWindowStateChanged(event)
-                ClipboardFloatImeCoordinator.onWindowsChanged(this)
-                KeyboardTriggerImeCoordinator.onWindowsChanged(this)
+                handleImeWindowsChanged()
             }
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 // 注意：这里**不**失效前台包名缓存。WINDOWS_CHANGED 由输入法/弹窗/Toast 高频触发，

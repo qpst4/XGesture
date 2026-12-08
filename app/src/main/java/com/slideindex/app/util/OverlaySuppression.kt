@@ -55,13 +55,9 @@ object OverlaySuppression {
 
     private fun isLockScreenActive(context: Context): Boolean {
         if (TriggerEnvironmentState.lockScreenActive) return true
-        val windows =
-            if (context is AccessibilityService) {
-                context.windows
-            } else {
-                null
-            }
-        return LockScreenState.detectActive(context, windows)
+        // LockScreenState.detectActive 只读 KeyguardManager，不使用 windows 列表；
+        // 这里绝不再同步跨进程拉 context.windows，避免每次切 App / 进页面被三连触发。
+        return LockScreenState.detectActive(context)
     }
 }
 

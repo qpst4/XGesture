@@ -162,6 +162,16 @@ internal object FloatBallShow {
                 )
                 else -> incoming
             }
+            // 前台切换 / 自愈巡检会高频以同一份设置调用 showOrUpdate：
+            // 窗口已在且生效设置完全没变、也没有预览/待回流保护时直接早退，避免无意义 updateViewLayout。
+            if (current != null &&
+                current == merged &&
+                FloatBallOverlay.appearancePreviewRestore == null &&
+                FloatBallOverlay.positionYPreviewRestore == null &&
+                FloatBallOverlay.positionXPreviewRestore == null
+            ) {
+                return
+            }
             FloatBallOverlay.settingsState?.value = merged
             FloatBallOverlay.syncBallIdleAlpha(merged, animate = false)
             if (FloatBallOverlay.floatBallStyleSignature(current) !=

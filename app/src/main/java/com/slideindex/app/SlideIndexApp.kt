@@ -148,6 +148,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        com.slideindex.app.util.SelfAppForeground.install(this)
         val themeFilter = android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_CONFIGURATION_CHANGED)
             addAction("android.intent.action.THEME_CHANGED")

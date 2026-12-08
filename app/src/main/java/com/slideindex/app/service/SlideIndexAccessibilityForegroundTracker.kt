@@ -39,11 +39,19 @@ internal class SlideIndexAccessibilityForegroundTracker(
     /** 上一次真正读过 `service.windows` 判定锁屏的时间戳。 */
     private var lastLockScreenWorkAtMs = 0L
 
-    /** 系统已启用输入法的包名；输入法窗口不应进入“上一应用”历史。 */
-    private val imePackages: Set<String> by lazy { detectImePackages() }
+    /** 系统已启用输入法的包名；带 60s TTL 缓存，避免每次切页面/切 App 同步走 IMMS IPC。 */
+    private var cachedImePackages: Set<String>? = null
+    private var imePackagesCachedAtMs = 0L
+
+    /** `getLaunchIntentForPackage` 缓存：单次切页面最多被查 3 遍，缓存 60s 避免重复打 PMS IPC。 */
+    private data class LaunchIntentCacheEntry(val hasLaunchIntent: Boolean, val cachedAtMs: Long)
+    private val launchIntentCache = android.util.LruCache<String, LaunchIntentCacheEntry>(256)
 
     fun handleWindowStateChanged(event: AccessibilityEvent) {
-        onSyncLockScreen()
+        // 锁屏判定要读一次 `service.windows`（+ KeyguardManager）。它和前台解析、IME 探测串在
+        // 同一个事件回调里，逐条执行等于一次切前台付 3~4 次全量窗口遍历。
+        // 锁屏态不会在一帧内翻转，真正的硬边界是亮灭屏广播，所以这里同样走 TTL 节流。
+        syncLockScreenThrottled()
         val selfPackage = service.applicationContext.packageName
         val resolvedPackage = AccessibilityForegroundResolver.resolveHostPackage(service)
         val eventPackage = event.packageName?.toString()?.takeIf { it.isNotBlank() }
@@ -227,13 +235,34 @@ internal class SlideIndexAccessibilityForegroundTracker(
         }.getOrDefault(false)
     }
 
-    private fun hasLaunchIntent(packageName: String): Boolean =
-        service.packageManager.getLaunchIntentForPackage(packageName) != null
+    private fun hasLaunchIntent(packageName: String): Boolean {
+        val now = SystemClock.uptimeMillis()
+        val cached = launchIntentCache.get(packageName)
+        if (cached != null && now - cached.cachedAtMs < PACKAGE_CACHE_TTL_MS) {
+            return cached.hasLaunchIntent
+        }
+        val result = service.packageManager.getLaunchIntentForPackage(packageName) != null
+        launchIntentCache.put(packageName, LaunchIntentCacheEntry(result, now))
+        return result
+    }
 
     private fun excludedPackages(): Set<String> {
+        val imes = currentImePackages()
         val userExcluded = excludedPackageProvider()
-        if (userExcluded.isEmpty()) return imePackages
-        return userExcluded + imePackages
+        if (userExcluded.isEmpty()) return imes
+        return userExcluded + imes
+    }
+
+    private fun currentImePackages(): Set<String> {
+        val now = SystemClock.uptimeMillis()
+        val cached = cachedImePackages
+        if (cached != null && now - imePackagesCachedAtMs < PACKAGE_CACHE_TTL_MS) {
+            return cached
+        }
+        val fresh = detectImePackages()
+        cachedImePackages = fresh
+        imePackagesCachedAtMs = now
+        return fresh
     }
 
     private fun detectImePackages(): Set<String> {
@@ -247,18 +276,13 @@ internal class SlideIndexAccessibilityForegroundTracker(
 
     private fun isImePackageOrClass(packageName: String, className: String): Boolean {
         if (packageName.isBlank()) return false
-        if (packageName in imePackages) return true
+        if (packageName in currentImePackages()) return true
         if (className.contains("inputmethod", ignoreCase = true) ||
             className.contains("InputMethodService", ignoreCase = true) ||
             className.startsWith("android.inputmethodservice.") ||
             className == "android.widget.PopupWindow" ||
             className == "android.widget.Toast"
         ) {
-            return true
-        }
-        val imm = runCatching { service.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }.getOrNull()
-        val dynamicImes = runCatching { imm?.enabledInputMethodList?.map { it.packageName }?.toSet() }.getOrNull()
-        if (dynamicImes?.contains(packageName) == true) {
             return true
         }
         return false
@@ -273,6 +297,9 @@ internal class SlideIndexAccessibilityForegroundTracker(
 
         /** 锁屏判定（读 `service.windows`）的最短间隔。 */
         private const val LOCK_SCREEN_WORK_TTL_MS = 500L
+
+        /** 包级静态属性（launchIntent / 已启用输入法列表）内存缓存有效期。 */
+        private const val PACKAGE_CACHE_TTL_MS = 60_000L
     }
 }
 

@@ -613,6 +613,9 @@ class EdgeOverlayHost(
 
     private fun onForegroundPackageChanged(packageName: String?) {
         if (packageName.isNullOrBlank()) return
+        // 同一 App 内部切页面 / 查看图片 / 弹窗会连续产生 WINDOW_STATE_CHANGED 与 WINDOWS_CHANGED：
+        // 包名没变时不再穿透刷 refreshOverlaySuppression()（会连带触发锁屏查询与悬浮球重排）。
+        if (OverlayService.foregroundPackage == packageName) return
         OverlayService.foregroundPackage = packageName
         overlayManager?.updateForegroundPackage(packageName)
         refreshOverlaySuppression()

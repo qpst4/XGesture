@@ -26,6 +26,8 @@ class BackPanel(context: Context) : View(context) {
     private val arrowPath = Path()
     private val arrowPaint = Paint()
     private var arrowBackgroundRect = RectF()
+    private val arrowBackgroundPath = Path()
+    private val arrowBackgroundCorners = FloatArray(8)
     private var arrowBackgroundPaint = Paint()
 
     var isLeftPanel = false
@@ -435,13 +437,16 @@ class BackPanel(context: Context) : View(context) {
         topRight: Float = 0f,
         bottomRight: Float = 0f,
         bottomLeft: Float = 0f,
-    ): Path = Path().apply {
-        val corners = floatArrayOf(
-            topLeft, topLeft,
-            topRight, topRight,
-            bottomRight, bottomRight,
-            bottomLeft, bottomLeft,
-        )
-        addRoundRect(this@toPathWithRoundCorners, corners, Path.Direction.CW)
+    ): Path = arrowBackgroundPath.apply {
+        reset()
+        arrowBackgroundCorners[0] = topLeft
+        arrowBackgroundCorners[1] = topLeft
+        arrowBackgroundCorners[2] = topRight
+        arrowBackgroundCorners[3] = topRight
+        arrowBackgroundCorners[4] = bottomRight
+        arrowBackgroundCorners[5] = bottomRight
+        arrowBackgroundCorners[6] = bottomLeft
+        arrowBackgroundCorners[7] = bottomLeft
+        addRoundRect(this@toPathWithRoundCorners, arrowBackgroundCorners, Path.Direction.CW)
     }
 }

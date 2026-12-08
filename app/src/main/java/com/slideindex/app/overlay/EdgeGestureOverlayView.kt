@@ -443,7 +443,6 @@ class EdgeGestureOverlayView(
 
     fun handleCaptureStripTouch(event: MotionEvent, triggerIndex: Int): Boolean {
         val handle = settings.triggerHandles(side).getOrNull(triggerIndex) ?: return false
-        val (localX, localY) = rawToLocal(event.rawX, event.rawY)
         EdgeDiag.log(
             "touch",
             "handleCaptureStripTouch action=${MotionEvent.actionToString(event.actionMasked)} " +
@@ -452,6 +451,7 @@ class EdgeGestureOverlayView(
         )
         val handled = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                val (localX, localY) = rawToLocal(event.rawX, event.rawY)
                 layoutCoordinator.syncZoneLayout()
                 if (!touchDispatcher.beginCaptureStripTouch(
                         handleId = handle.id,
@@ -864,10 +864,11 @@ class EdgeGestureOverlayView(
         }
     }
 
+    private val tempScreenLoc = IntArray(2)
+
     private fun rawToLocal(rawX: Float, rawY: Float): Pair<Float, Float> {
-        val loc = IntArray(2)
-        locationOnScreenLogical(loc)
-        return rawX - loc[0] to rawY - loc[1]
+        locationOnScreenLogical(tempScreenLoc)
+        return rawX - tempScreenLoc[0] to rawY - tempScreenLoc[1]
     }
 
     /**

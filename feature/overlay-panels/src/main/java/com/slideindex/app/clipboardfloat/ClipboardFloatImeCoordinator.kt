@@ -62,7 +62,10 @@ object ClipboardFloatImeCoordinator {
         blockedPackages = settings.clipboardFloatBlockedPackages
     }
 
-    fun onWindowsChanged(serviceContext: Context) {
+    fun onWindowsChanged(
+        serviceContext: Context,
+        precomputedProbe: ImeBoundsDetector.ImeProbe? = null,
+    ) {
         if (!enabled) {
             cancelTick()
             hideIfShown(serviceContext)
@@ -75,7 +78,7 @@ object ClipboardFloatImeCoordinator {
             hideIfShown(serviceContext)
             return
         }
-        val probe = ClipboardFloatImeDetector.detectImeProbe(service)
+        val probe = precomputedProbe ?: ClipboardFloatImeDetector.detectImeProbe(service)
         lastSampledImeTop = probe.bounds?.top
         val now = SystemClock.uptimeMillis()
         val committed = stabilizer.onSample(sampleVisible = probe.bounds != null, nowMs = now)

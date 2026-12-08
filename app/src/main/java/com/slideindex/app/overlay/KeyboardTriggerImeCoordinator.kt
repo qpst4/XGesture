@@ -34,8 +34,11 @@ object KeyboardTriggerImeCoordinator {
     @Volatile
     private var lastSampledImeTop: Int? = null
 
-    fun onWindowsChanged(service: AccessibilityService) {
-        val probe = ImeBoundsDetector.detectImeProbe(service)
+    fun onWindowsChanged(
+        service: AccessibilityService,
+        precomputedProbe: ImeBoundsDetector.ImeProbe? = null,
+    ) {
+        val probe = precomputedProbe ?: ImeBoundsDetector.detectImeProbe(service)
         val top = probe.bounds?.top
         lastSampledImeTop = top
         val now = SystemClock.uptimeMillis()
