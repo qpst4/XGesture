@@ -11,6 +11,7 @@ import com.slideindex.app.gesture.CollapsedWindowBounds
 import com.slideindex.app.gesture.GestureZoneLayout
 import com.slideindex.app.gesture.KeyboardTriggerBoundsAdjuster
 import com.slideindex.app.gesture.TriggerHandleDesign
+import com.slideindex.app.overlay.animation.GestureAnimationOverlayRegistry
 import com.slideindex.app.overlay.backpanel.BackPanelOverlayRegistry
 import com.slideindex.app.overlay.compositor.OverlaySceneController
 import com.slideindex.app.settings.keyboardTriggerBehavior
@@ -223,7 +224,8 @@ internal class SideOverlayWindowManager(
         val view = presentationView ?: return
         if (ctrl.previewMode || view.isSessionActive() || view.needsPresentationDirectTouch() ||
             view.keepsOverlayExpanded() ||
-            BackPanelOverlayRegistry.isAnyShowing()
+            BackPanelOverlayRegistry.isAnyShowing() ||
+            GestureAnimationOverlayRegistry.isAnySettling()
         ) {
             return
         }
@@ -314,14 +316,28 @@ internal class SideOverlayWindowManager(
             content.panelMode() == OverlayPanelMode.NONE &&
             !content.needsPresentationDirectTouch()
         if (edgeOnlyGestureTracking) {
-            // 全屏 NOT_TOUCHABLE presentation：承载手势动画 ComposeView（动画挂在 container 上）。
+            // 全屏 NOT_TOUCHABLE presentation：承载手势动画视图（动画挂在 container 上）。
+            val prevWidth = params.width
+            val prevHeight = params.height
+            val prevX = params.x
+            val prevY = params.y
+            val prevGravity = params.gravity
+            val prevFlags = params.flags
             applyPresentationWindowLayout(content, params)
             applyPresentationPassthroughFlags(params)
             if (!presentationAttached) {
                 runCatching { addOverlayView(root, params) }
                     .onSuccess { onPresentationNewlyAttached() }
                     .onFailure { Log.e(TAG, "Failed to attach presentation for edge gesture", it) }
-            } else {
+            } else if (params.width != prevWidth ||
+                params.height != prevHeight ||
+                params.x != prevX ||
+                params.y != prevY ||
+                params.gravity != prevGravity ||
+                params.flags != prevFlags
+            ) {
+                // 已经挂着且全屏 passthrough 参数完全没变时，不再重复调 updateViewLayout，
+                // 避免每次触钮按下都在主线程打一次无意义的 WMS 重排。
                 runCatching { windowManager.updateViewLayout(root, params) }
                     .onFailure { Log.e(TAG, "Failed to sync presentation for edge gesture", it) }
             }

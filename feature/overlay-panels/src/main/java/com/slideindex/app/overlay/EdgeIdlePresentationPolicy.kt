@@ -16,8 +16,11 @@ import android.util.Log
  */
 object EdgeIdlePresentationPolicy {
 
-    /** true = 保持原来的「配了触钮就空闲常驻」；false = 空闲摘窗、按下再挂。 */
-    val keepPresentationWhileIdle: Boolean = false
+    /**
+     * true = 配了触钮就空闲常驻（对齐上游 SideGesture，消除每次按下建窗/Surface 开销）；
+     * false = Oplus 15+ 反诈规则区退回按需挂载（且当前手势动画已升级为原生 View，按需挂载亦零组合冷启动）。
+     */
+    val keepPresentationWhileIdle: Boolean = !isOplusAntiFraudRom()
 
     /**
      * 是否 Oplus 的反诈规则区。参数留口子便于单测，默认取当前设备。

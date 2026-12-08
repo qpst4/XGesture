@@ -48,6 +48,12 @@ import kotlin.math.abs
 // 手指只动几像素时画出来的形状小到看不见，观感像"还没出现"。
 private const val MIN_VISIBLE_PROGRESS_PX = 16f
 
+// 重绘契约（与上游 SideGesture 完全一致）：
+// 所有动画值都在 `Canvas { ... }` 的 **draw 相位**里读（`animationState.originXAnimVal` 等）。
+// Animatable 的写入只会把 draw 标脏，**不会也不需要**触发重组 —— 所以这里以及状态机里
+// 都不要再引入"帧计数器 / redrawTick / 每帧重组"这类驱动：那会把每帧的
+// 「1 次 draw 失效」抬成「1 次重组 + 1 次 draw 失效」，并且多出一层帧回调排队。
+
 @Composable
 private fun rememberCornerPainters(): (PanelSide, GestureTriggerType, Painter) -> Painter {
     val cornerUpPainter = rememberVectorPainter(ThinActionIcons.CornerArrowUpRight)
@@ -105,8 +111,6 @@ private fun CapsuleGestureAnimation(
     val longIcon = animationStyle.painterIcon(isLong = true)
     val returnIcon = rememberVectorPainter(ThinActionIcons.SwipeReturn)
     val cornerPainterResolver = rememberCornerPainters()
-    @Suppress("UNUSED_VARIABLE")
-    val redrawFrame = animationState.redrawTick
 
     Canvas(modifier = modifier) {
         val originXAnimVal = animationState.originXAnimVal
@@ -277,8 +281,6 @@ private fun BubbleGestureAnimation(
     val longIcon = animationStyle.painterIcon(isLong = true)
     val returnIcon = rememberVectorPainter(ThinActionIcons.SwipeReturn)
     val cornerPainterResolver = rememberCornerPainters()
-    @Suppress("UNUSED_VARIABLE")
-    val redrawFrame = animationState.redrawTick
 
     Canvas(modifier = modifier) {
         val originXAnimVal = animationState.originXAnimVal
@@ -424,8 +426,6 @@ private fun WaveGestureAnimation(
     val cornerPainterResolver = rememberCornerPainters()
     val bezierPath = remember { Path() }
     val density = LocalDensity.current
-    @Suppress("UNUSED_VARIABLE")
-    val redrawFrame = animationState.redrawTick
     val bezierOffset = when (button.position) {
         GestureAnimationPosition.Left, GestureAnimationPosition.Right ->
             if (animationStyle.safeBounds) with(density) { 70.dp.toPx() } else 0f

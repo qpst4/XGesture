@@ -477,9 +477,13 @@ class SideOverlayController(
                 }
                 windowManager.syncPresentationTouchState()
                 windowManager.presentationContainer?.let { container ->
+                    // 这一句必须留：它带无障碍代次判断，重绑后靠它把动画组合重挂；
+                    // 删掉的表现是"手势能触发，但屏幕上一个像素都没有"。
                     attachHintOverlays(container)
                 }
-                TaskManagerUtil.ensureServiceBound()
+                // 这里的 TaskManagerUtil.ensureServiceBound()（每次按下一次 binder）已移除：
+                // 它只服务任务切换面板，与手势提示层无关，且 SideOverlayController 启动时
+                // 已经绑过一次；真要冷启动绑定，第一次打开任务切换面板时也会走 ensureServiceBound。
             },
             onAdjustPanelLayoutCallback = { _ ->
                 windowManager.presentationView?.setPreviewMode(false)
@@ -797,8 +801,10 @@ class SideOverlayController(
             runCatching { BackPanelOverlayRegistry.controller(side).detach() }
             hintOverlayGeneration = generation
         }
-        GestureAnimationOverlayRegistry.controller(side).attach(container, overlayContext)
-        GestureAnimationOverlayRegistry.controller(side).applySettings(settings)
+        val hint = GestureAnimationOverlayRegistry.controller(side)
+        hint.attach(container, overlayContext)
+        hint.applySettings(settings)
+        hint.onSettled = { windowManager.detachPresentationUnlessRequired() }
         val back = BackPanelOverlayRegistry.controller(side)
         back.attach(container, overlayContext)
         back.applySettings(settings)

@@ -5,167 +5,76 @@ package com.slideindex.app.overlay.animation
  * Licensed under Apache-2.0. Modified for com.slideindex.app.
  */
 
-import android.os.Handler
-import android.os.Looper
-import android.view.Choreographer
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.FloatValueHolder
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.SwipeDirection
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.perf.PerfProbe
 import com.slideindex.app.settings.WaveStyle
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * Animation state ported from SideGesture [SideGestureState] — position tracking only.
+ * 触钮手势拖动动画状态机（同步更新 + 原生 [SpringAnimation] 回弹）。
+ *
+ * 拖动阶段是硬实时路径：直接同步写入原始浮点坐标并回调 [onInvalidate]，
+ * 彻底消除原先 Compose `scope.launch { Animatable.snapTo(...) }` 带来的跨帧协程调度、
+ * `MutatorMutex` 挂起锁竞争与 Snapshot 通知开销。
  */
 class GestureAnimationState(
-    private val scope: CoroutineScope,
     private val side: PanelSide,
+    private val onInvalidate: () -> Unit = {},
 ) {
-    var button: GestureAnimationButton? by mutableStateOf(null)
-        private set
-    var triggerDirection: GestureAnimationTriggerDirection by mutableStateOf(GestureAnimationTriggerDirection.Center2)
-        private set
-    var swipeDirection: SwipeDirection? by mutableStateOf(null)
-        private set
-    var currentTrigger: GestureTriggerType? by mutableStateOf(null)
-        private set
-    var currentDistancePx: Float by mutableFloatStateOf(0f)
-        private set
-    var isActive by mutableStateOf(false)
-        private set
+    /** 兼容旧签名（预览/测试如有调用可直接复用）。 */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(scope: CoroutineScope, side: PanelSide) : this(side = side, onInvalidate = {})
 
-    /**
-     * 动画帧计数器：Canvas 读它来触发重组。
-     *
-     * 由 [scheduleRedrawFrame] 在**每个 Choreographer 帧**最多递增一次，而不是每个触摸事件递增：
-     * 同一帧内到达的多个 MOVE 只重组一次。实测（Perfetto，120Hz）拖动期同一帧最多 2 个 MOVE，
-     * 按事件重组会让全屏 Canvas 重组次数翻倍。
-     */
-    internal var redrawTick by mutableIntStateOf(0)
+    var button: GestureAnimationButton? = null
+        private set
+    var triggerDirection: GestureAnimationTriggerDirection = GestureAnimationTriggerDirection.Center2
+        private set
+    var swipeDirection: SwipeDirection? = null
+        private set
+    var currentTrigger: GestureTriggerType? = null
+        private set
+    var currentDistancePx: Float = 0f
+        private set
+    var isActive: Boolean = false
         private set
 
     /**
      * 绘制进度的时间入场系数。
      *
-     * 恒为 1：按下瞬间画出来的进度就等于实际位移。原先启动后 100ms 内从 0 拉满，
-     * 手指只动几像素时几乎不可见，观感像"按下后还在等"。
+     * 恒为 1：按下瞬间画出来的进度就等于实际位移。
      */
     internal val entryRamp: Float get() = 1f
 
     private var origin = Offset.Unspecified
     private var finger = Offset.Unspecified
 
-    val originXAnimVal: Float get() = originXAnim.value
-    val originYAnimVal: Float get() = originYAnim.value
-    val fingerXAnimVal: Float get() = fingerXAnim.value
-    val fingerYAnimVal: Float get() = fingerYAnim.value
+    var originXAnimVal: Float = Float.NaN
+        private set
+    var originYAnimVal: Float = Float.NaN
+        private set
+    var fingerXAnimVal: Float = Float.NaN
+        private set
+    var fingerYAnimVal: Float = Float.NaN
+        private set
 
-    private val originXAnim = Animatable(Float.NaN)
-    private val originYAnim = Animatable(Float.NaN)
-    private val fingerXAnim = Animatable(Float.NaN)
-    private val fingerYAnim = Animatable(Float.NaN)
+    private var settleXAnim: SpringAnimation? = null
+    private var settleYAnim: SpringAnimation? = null
+    private var settleGeneration: Int = 0
+    private var pendingSettleCount: Int = 0
 
-    private val animationSpec = spring<Float>(stiffness = 3000f)
-    private var animJob: Job? = null
+    val isSettling: Boolean
+        get() = pendingSettleCount > 0
 
-    /** 兜底关 ticker 用：协程可能在任意线程完成，而 Choreographer 只接受主线程操作。 */
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    /**
-     * 帧驱动的重绘泵。
-     *
-     * 只在"有值没画、且本帧还没排帧"时挂一次回调，保证**每帧最多一次**
-     * `redrawTick++`（即每帧最多一次全屏 Canvas 重组），同时不丢任何一帧的视觉更新。
-     */
-    private lateinit var choreographer: Choreographer
-    private var frameScheduled = false
-    private var redrawPending = false
-
-    private val frameCallback = Choreographer.FrameCallback {
-        frameScheduled = false
-        if (redrawPending) {
-            redrawPending = false
-            redrawTick++
-            // 拖动期会不停有新值进来；这里不主动续帧，等下一次值变化再排，避免空转。
-        }
-    }
-
-    private fun scheduleRedrawFrame() {
-        if (!::choreographer.isInitialized) {
-            choreographer = Choreographer.getInstance()
-        }
-        redrawPending = true
-        if (frameScheduled) return
-        frameScheduled = true
-        choreographer.postFrameCallback(frameCallback)
-    }
-
-    private fun cancelRedrawFrame() {
-        redrawPending = false
-        if (frameScheduled && ::choreographer.isInitialized) {
-            choreographer.removeFrameCallback(frameCallback)
-        }
-        frameScheduled = false
-    }
-
-    // ---- 收束动画期间：整段动画需要逐帧重绘（animateTo 的值变化不会自动触发重组）----
-
-    private var animTickerRunning = false
-
-    /**
-     * 收束动画已跑的帧数，用来给 ticker 兜底。
-     *
-     * 正常情况下 `animateTo` 200ms 内就结束；一旦它不收敛（例如起点是 NaN，弹簧永远不会
-     * 满足收敛条件），ticker 会每帧 `redrawTick++` → 全屏 Canvas 重组，把主线程钉死，
-     * 且永远等不到 `finally` 里的 [stopAnimTicker]。到上限就强制停。
-     */
-    private var animTickerFrames = 0
-
-    private val animTickCallback = object : Choreographer.FrameCallback {
-        override fun doFrame(frameTimeNanos: Long) {
-            if (!animTickerRunning) return
-            redrawTick++
-            if (++animTickerFrames >= MAX_ANIM_TICKER_FRAMES) {
-                stopAnimTicker()
-                return
-            }
-            if (::choreographer.isInitialized) {
-                choreographer.postFrameCallback(this)
-            }
-        }
-    }
-
-    private fun startAnimTicker() {
-        if (animTickerRunning) return
-        if (!::choreographer.isInitialized) {
-            choreographer = Choreographer.getInstance()
-        }
-        animTickerRunning = true
-        animTickerFrames = 0
-        choreographer.postFrameCallback(animTickCallback)
-    }
-
-    private fun stopAnimTicker() {
-        if (!animTickerRunning) return
-        animTickerRunning = false
-        if (::choreographer.isInitialized) {
-            choreographer.removeFrameCallback(animTickCallback)
-        }
-    }
-
+    var onSettled: (() -> Unit)? = null
 
     var shortTriggerDistancePx: Float = 0f
     var longTriggerDistancePx: Float = 0f
@@ -187,7 +96,7 @@ class GestureAnimationState(
     }
 
     fun onDragStart(rawX: Float, rawY: Float) {
-        animJob?.cancel()
+        cancelSettleAnimations()
         isActive = true
         val position = GestureAnimationPosition.fromPanelSide(side)
         button = GestureAnimationButton(position)
@@ -198,25 +107,19 @@ class GestureAnimationState(
         currentTrigger = null
         currentDistancePx = 0f
 
-        scope.launch {
-            originXAnim.snapTo(rawX)
-            originYAnim.snapTo(rawY)
-            when (position) {
-                GestureAnimationPosition.Left, GestureAnimationPosition.Right -> {
-                    fingerXAnim.snapTo(stickySlideOffset(position, horizontal = true))
-                    fingerYAnim.snapTo(rawY)
-                }
-                GestureAnimationPosition.Bottom -> {
-                    fingerXAnim.snapTo(rawX)
-                    fingerYAnim.snapTo(stickySlideOffset(position, horizontal = false))
-                }
-                GestureAnimationPosition.Top -> {
-                    fingerXAnim.snapTo(rawX)
-                    fingerYAnim.snapTo(stickySlideOffset(position, horizontal = false))
-                }
+        originXAnimVal = rawX
+        originYAnimVal = rawY
+        when (position) {
+            GestureAnimationPosition.Left, GestureAnimationPosition.Right -> {
+                fingerXAnimVal = stickySlideOffset(position, horizontal = true)
+                fingerYAnimVal = rawY
+            }
+            GestureAnimationPosition.Bottom, GestureAnimationPosition.Top -> {
+                fingerXAnimVal = rawX
+                fingerYAnimVal = stickySlideOffset(position, horizontal = false)
             }
         }
-        scheduleRedrawFrame()
+        onInvalidate()
     }
 
     fun onDrag(
@@ -229,7 +132,8 @@ class GestureAnimationState(
     ) {
         if (!isActive) return
         PerfProbe.probe("Edge.animState.onDrag") {
-            val dragAmount = Offset(rawX - finger.x, rawY - finger.y)
+            val dx = rawX - finger.x
+            val dy = rawY - finger.y
             finger = Offset(rawX, rawY)
 
             val longDistance = inwardPx >= longTriggerDistancePx || currentDistancePx >= longTriggerDistancePx
@@ -238,15 +142,9 @@ class GestureAnimationState(
             this.currentDistancePx = currentDistancePx
             triggerDirection = swipeDirection.toGestureTriggerDirection(longDistance)
 
-            // 拖动跟手是硬实时路径：不再抢互斥锁（原实现每个 MOVE 都要 animMutex.withLock），
-            // 只提交数值更新。重绘统一交给帧泵，保证同一帧内多个 MOVE 只触发一次全屏重组。
-            scope.launch {
-                PerfProbe.probeSuspend("Edge.animState.snapTo") {
-                    fingerXAnim.snapTo(fingerXAnimVal + dragAmount.x)
-                    fingerYAnim.snapTo(fingerYAnimVal + dragAmount.y)
-                }
-            }
-            scheduleRedrawFrame()
+            if (!fingerXAnimVal.isNaN()) fingerXAnimVal += dx
+            if (!fingerYAnimVal.isNaN()) fingerYAnimVal += dy
+            onInvalidate()
         }
     }
 
@@ -260,7 +158,7 @@ class GestureAnimationState(
 
     /** 无收束动画地清除（单击等不应出现手势提示时）。 */
     fun cancelSilently() {
-        animJob?.cancel()
+        cancelSettleAnimations()
         isActive = false
         origin = Offset.Unspecified
         finger = Offset.Unspecified
@@ -268,15 +166,7 @@ class GestureAnimationState(
         swipeDirection = null
         currentTrigger = null
         currentDistancePx = 0f
-        button = null
-        scope.launch {
-            originXAnim.snapTo(Float.NaN)
-            originYAnim.snapTo(Float.NaN)
-            fingerXAnim.snapTo(Float.NaN)
-            fingerYAnim.snapTo(Float.NaN)
-        }
-        cancelRedrawFrame()
-        redrawTick++
+        clearAnimValues()
     }
 
     private fun reset(endInteraction: Boolean) {
@@ -294,56 +184,115 @@ class GestureAnimationState(
             clearAnimValues()
             return
         }
-        // 起点是 NaN 时弹簧永远不收敛，会把 ticker 拖到上限；这种状态本来也没有可收束的画面。
-        if (fingerXAnimVal.isNaN() || fingerYAnimVal.isNaN()) {
-            clearAnimValues()
-            return
-        }
-        animJob?.cancel()
-        startAnimTicker()
-        val job = scope.launch {
-            try {
-                when (position) {
-                    GestureAnimationPosition.Left, GestureAnimationPosition.Right -> {
-                        fingerXAnim.animateTo(0f, animationSpec)
-                        fingerYAnim.animateTo(originYAnimVal, animationSpec)
-                    }
-                    GestureAnimationPosition.Bottom, GestureAnimationPosition.Top -> {
-                        fingerYAnim.animateTo(0f, animationSpec)
-                        fingerXAnim.animateTo(originXAnimVal, animationSpec)
-                    }
-                }
-                redrawTick++
-            } finally {
-                stopAnimTicker()
-            }
+        if (fingerXAnimVal.isNaN() || fingerYAnimVal.isNaN() ||
+            originXAnimVal.isNaN() || originYAnimVal.isNaN()
+        ) {
             triggerDirection = GestureAnimationTriggerDirection.Center2
             swipeDirection = null
             currentTrigger = null
             currentDistancePx = 0f
             clearAnimValues()
+            return
         }
-        animJob = job
-        // 协程体可能压根没执行（scope 已取消），那样 finally 不会跑、ticker 就没人关。
-        // 这里按「任务结束」兜底，并且只在它仍是当前任务时才关，避免误杀下一次收束的 ticker。
-        job.invokeOnCompletion {
-            mainHandler.post {
-                if (animJob === job) stopAnimTicker()
+
+        cancelSettleAnimations()
+        val targetX: Float
+        val targetY: Float
+        when (position) {
+            GestureAnimationPosition.Left, GestureAnimationPosition.Right -> {
+                targetX = 0f
+                targetY = originYAnimVal
             }
+            GestureAnimationPosition.Bottom, GestureAnimationPosition.Top -> {
+                targetX = originXAnimVal
+                targetY = 0f
+            }
+        }
+        startSettleSprings(targetX, targetY)
+    }
+
+    private fun startSettleSprings(targetX: Float, targetY: Float) {
+        val generation = ++settleGeneration
+        val startX = fingerXAnimVal
+        val startY = fingerYAnimVal
+        if (abs(startX - targetX) < MIN_SETTLE_DELTA_PX &&
+            abs(startY - targetY) < MIN_SETTLE_DELTA_PX
+        ) {
+            finishSettle()
+            return
+        }
+        pendingSettleCount = 2
+
+        val endListener = DynamicAnimation.OnAnimationEndListener { _, canceled, _, _ ->
+            if (canceled || generation != settleGeneration) return@OnAnimationEndListener
+            pendingSettleCount--
+            if (pendingSettleCount <= 0) {
+                finishSettle()
+            }
+        }
+
+        settleXAnim = SpringAnimation(FloatValueHolder(startX)).apply {
+            spring = SpringForce(targetX).apply {
+                stiffness = SETTLE_SPRING_STIFFNESS
+                dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
+            }
+            minimumVisibleChange = SpringAnimation.MIN_VISIBLE_CHANGE_PIXELS
+            addUpdateListener { _, value, _ ->
+                if (generation != settleGeneration) return@addUpdateListener
+                fingerXAnimVal = value
+                onInvalidate()
+            }
+            addEndListener(endListener)
+            start()
+        }
+
+        settleYAnim = SpringAnimation(FloatValueHolder(startY)).apply {
+            spring = SpringForce(targetY).apply {
+                stiffness = SETTLE_SPRING_STIFFNESS
+                dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
+            }
+            minimumVisibleChange = SpringAnimation.MIN_VISIBLE_CHANGE_PIXELS
+            addUpdateListener { _, value, _ ->
+                if (generation != settleGeneration) return@addUpdateListener
+                fingerYAnimVal = value
+                onInvalidate()
+            }
+            addEndListener(endListener)
+            start()
         }
     }
 
+    private fun finishSettle() {
+        settleXAnim = null
+        settleYAnim = null
+        pendingSettleCount = 0
+        triggerDirection = GestureAnimationTriggerDirection.Center2
+        swipeDirection = null
+        currentTrigger = null
+        currentDistancePx = 0f
+        clearAnimValues()
+        onSettled?.invoke()
+    }
+
+    private fun cancelSettleAnimations() {
+        settleGeneration++
+        pendingSettleCount = 0
+        settleXAnim?.cancel()
+        settleXAnim = null
+        settleYAnim?.cancel()
+        settleYAnim = null
+    }
+
     private fun clearAnimValues() {
-        stopAnimTicker()
-        scope.launch {
-            originXAnim.snapTo(Float.NaN)
-            originYAnim.snapTo(Float.NaN)
-            fingerXAnim.snapTo(Float.NaN)
-            fingerYAnim.snapTo(Float.NaN)
-        }
-        cancelRedrawFrame()
-        redrawTick++
-        button = null
+        val hadValues = !originXAnimVal.isNaN() ||
+            !originYAnimVal.isNaN() ||
+            !fingerXAnimVal.isNaN() ||
+            !fingerYAnimVal.isNaN()
+        originXAnimVal = Float.NaN
+        originYAnimVal = Float.NaN
+        fingerXAnimVal = Float.NaN
+        fingerYAnimVal = Float.NaN
+        if (hadValues) onInvalidate()
     }
 
     fun canDistanceTriggered(target: GestureAnimationButton, isLongSlide: Boolean): Boolean {
@@ -455,12 +404,7 @@ class GestureAnimationState(
         GestureAnimationPosition.Bottom, GestureAnimationPosition.Top -> when (direction) {
             GestureAnimationTriggerDirection.Center, GestureAnimationTriggerDirection.Center2 ->
                 abs(fingerX - originX)
-            else ->
-                if (position == GestureAnimationPosition.Top) {
-                    abs(fingerY - originY)
-                } else {
-                    abs(fingerY - originY)
-                }
+            else -> abs(fingerY - originY)
         }
     }
 
@@ -495,11 +439,9 @@ class GestureAnimationState(
             }
         }
     }
-}
 
-/**
- * 收束动画 ticker 的硬上限：120Hz 下约 3 秒、60Hz 下约 6 秒。
- *
- * 正常收束（spring stiffness 3000）200ms 内就结束，跑满上限只可能是 `animateTo` 没收敛。
- */
-private const val MAX_ANIM_TICKER_FRAMES = 360
+    private companion object {
+        const val SETTLE_SPRING_STIFFNESS = 3000f
+        const val MIN_SETTLE_DELTA_PX = 0.5f
+    }
+}

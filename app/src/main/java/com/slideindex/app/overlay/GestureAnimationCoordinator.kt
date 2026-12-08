@@ -105,9 +105,12 @@ class GestureAnimationCoordinator(
             return
         }
         androidBack.hide()
-        overlay.bringToFront()
-        // 预热：让浮层在按下这一帧就完成首次 composition，第一次 MOVE 才能立刻 onDragStart。
-        overlay.prepareForGesture()
+        // 按下路径不再做「提层 + 预热」两件事（对齐 SideGesture 的按下路径）：
+        // - 这里的 bringToFront() 已去掉。剩下那一次由 attachHintOverlays() → attach() 负责，
+        //   而 attach() 现在只在"不是最后一个子 View"时才提层（bringToFront() 内部是
+        //   remove+add+requestLayout，已经在最后也会整窗重排）；正常按下不会再触发重排。
+        // - prepareForGesture() 只是强制首次 composition，而动画组合现在随窗口常驻
+        //   （见 GestureAnimationState.clearAnimValues()：手势结束不再把 button 置空）。
         // A：按下就尝试起动画（不再等"位移超过阈值"）。
         // 组合还没就绪时 startAnimationIfReady() 会自己 post 重试，行为与之前一致；
         // 就绪时就变成"按下即出现"，消除"滑一段才冒出"。
@@ -196,7 +199,6 @@ class GestureAnimationCoordinator(
         if (animationStarted) return
 
         animationStarted = true
-        overlay.bringToFront()
 
         state.onDragStart(pendingDownRawX, pendingDownRawY)
 
@@ -311,7 +313,7 @@ class GestureAnimationCoordinator(
         if (!state.isActive) return
 
         val recognizer = pathRecognizerProvider()
-        val classification = recognizer.classifyPartial(rawX, rawY, classifyOptions())
+        val classification = gestureSessionProvider().latestClassification()
         val direction = if (shouldShowGestureAnimation()) {
             recognizer.currentSwipeDirection()
         } else {
