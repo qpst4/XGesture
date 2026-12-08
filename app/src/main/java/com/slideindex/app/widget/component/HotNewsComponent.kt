@@ -95,7 +95,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -820,10 +819,13 @@ private fun HotNewsWidgetRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .drawWithContent {
-                    val w = size.width.roundToInt()
-                    val h = size.height.roundToInt()
-                    if (w > 0 && h > 0) {
-                        previewLayer.record(this, layoutDirection, IntSize(w, h)) {
+                    if (size.width > 0f && size.height > 0f) {
+                        previewLayer.record(
+                            size = androidx.compose.ui.unit.IntSize(
+                                size.width.toInt(),
+                                size.height.toInt(),
+                            ),
+                        ) {
                             this@drawWithContent.drawContent()
                         }
                         drawLayer(previewLayer)

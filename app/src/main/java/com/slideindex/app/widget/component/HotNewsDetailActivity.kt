@@ -193,7 +193,10 @@ class HotNewsDetailActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        url = intent.getStringExtra(EXTRA_URL).orEmpty()
+        url = intent.getStringExtra(EXTRA_URL).orEmpty().let { raw ->
+            // 明文 http 会被系统拦（ERR_CLEARTEXT_NOT_PERMITTED），能升就升 https。
+            if (raw.startsWith("http://")) "https://" + raw.removePrefix("http://") else raw
+        }
         title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { url }
         itemId = intent.getStringExtra(EXTRA_ID).orEmpty()
         sourceName = intent.getStringExtra(EXTRA_SOURCE).orEmpty()
@@ -498,11 +501,14 @@ private fun HotNewsDetailContent(
                             ): Boolean {
                                 val uri = request.url
                                 val scheme = uri.scheme.orEmpty()
-                                // http(s) 一律交还 WebView；绝不在这里 loadUrl。
-                                if (
-                                    scheme.equals("http", ignoreCase = true) ||
-                                    scheme.equals("https", ignoreCase = true)
-                                ) {
+                                // 明文 http 会被系统拦（ERR_CLEARTEXT_NOT_PERMITTED）：站点自身
+                                // 把我们重定向到 http 时，就地升级成 https 再加载，别交还 WebView。
+                                if (scheme.equals("http", ignoreCase = true)) {
+                                    val upgraded = "https://" + uri.toString().removePrefix("http://")
+                                    view.loadUrl(upgraded)
+                                    return true
+                                }
+                                if (scheme.equals("https", ignoreCase = true)) {
                                     return false
                                 }
                                 // bilibili:// 等自定义 scheme：直接交系统 Intent。

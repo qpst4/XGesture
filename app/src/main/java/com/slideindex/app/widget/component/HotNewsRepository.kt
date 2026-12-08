@@ -369,7 +369,13 @@ class HotNewsRepository(
         hot: String?,
         rank: Int,
     ): HotItem {
-        val finalUrl = url.ifBlank { "https://www.baidu.com/s?wd=" + URLEncoder.encode(title, "UTF-8") }
+        // 明文 http 会被系统拦（ERR_CLEARTEXT_NOT_PERMITTED），统一升级成 https。
+        val rawUrl = url.ifBlank { "https://www.baidu.com/s?wd=" + URLEncoder.encode(title, "UTF-8") }
+        val finalUrl = if (rawUrl.startsWith("http://")) {
+            "https://" + rawUrl.removePrefix("http://")
+        } else {
+            rawUrl
+        }
         return HotItem(
             id = itemId(finalUrl),
             title = title,
