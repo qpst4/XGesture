@@ -2,8 +2,10 @@ package com.slideindex.app.widget.component
 
 import android.content.ClipData
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Point
 import android.graphics.RectF
 import android.text.TextPaint
@@ -72,12 +74,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -88,6 +95,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -167,7 +175,7 @@ private fun hotNewsCardPalette(
 /**
  * 面板 / 独立悬浮窗共用的「热点资讯」卡片（一墨同款两段式结构）：
  * - 顶栏：源图标 + 名称 + 类型/排序徽标 + 副标题（相对时间 · N 条）+ 旋转刷新 & 排序菜单；
- * - 中部：独立圆角半透明卡片 + `HorizontalPager`（支持左右横滑切源），行尾独立收藏心形按钮，行长按触发系统 `DRAG_FLAG_GLOBAL` 拖出；
+ * - 中部：独立圆角半透明卡片 + `HorizontalPager`（支持左右横滑切源），行尾独立收藏心形按钮，行长按把该行 1:1 快照拖出（系统 `DRAG_FLAG_GLOBAL`）；
  * - 底部：独立圆角胶囊数据源栏（横向可滚源 Tab + 竖线分隔固定「收藏」入口）。
  */
 @Composable
@@ -319,11 +327,14 @@ fun HotNewsCard(
         favorites = HotNewsPrefs.favorites(context)
     }
 
-    val startDragOut: (HotItem) -> Unit = { item ->
+    val startDragOut: (HotItem, HotNewsRowSnapshot?) -> Unit = { item, snapshot ->
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val payload = "${item.title}\n${item.url}"
         val clip = ClipData.newPlainText("hot_news", payload)
-        val shadow = HotNewsDragShadowBuilder(view, item.title)
+        // 优先用「这一行自己的像素」做预览；快照取不到（行刚好被回收等极端情况）才退回文字胶囊。
+        val shadow = snapshot
+            ?.let { HotNewsRowDragShadowBuilder(view, it, palette) }
+            ?: HotNewsDragShadowBuilder(view, item.title)
         val started = view.startDragAndDrop(clip, shadow, null, View.DRAG_FLAG_GLOBAL)
         if (started) {
             onDragStarted()
@@ -634,7 +645,7 @@ fun HotNewsCard(
                                         accentColor = pageAccent,
                                         palette = palette,
                                         onOpen = { openItem(item) },
-                                        onLongPress = { startDragOut(item) },
+                                        onLongPress = { snapshot -> startDragOut(item, snapshot) },
                                         onToggleFavorite = { toggleFavorite(item) },
                                     )
                                 }
@@ -797,17 +808,44 @@ private fun HotNewsWidgetRow(
     accentColor: Color?,
     palette: HotNewsCardPalette,
     onOpen: () -> Unit,
-    onLongPress: () -> Unit,
+    onLongPress: (HotNewsRowSnapshot?) -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    // 这一行自己录一层 graphics layer：拖拽预览直接取它的像素，
+    // 字号/行高/徽标/强调色全部原样带走，不再按 dp 手绘一套（那套会无视系统字体缩放）。
+    val previewLayer = rememberGraphicsLayer()
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawWithContent {
+                    val w = size.width.roundToInt()
+                    val h = size.height.roundToInt()
+                    if (w > 0 && h > 0) {
+                        previewLayer.record(this, layoutDirection, IntSize(w, h)) {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(previewLayer)
+                    } else {
+                        drawContent()
+                    }
+                }
                 .pointerInput(item.id) {
                     detectTapGestures(
                         onTap = { onOpen() },
-                        onLongPress = { onLongPress() },
+                        onLongPress = { pressOffset ->
+                            // 合成位图要等一帧，放协程里做；拿到后按手指落点起拖，手感与源行完全对齐。
+                            scope.launch {
+                                val snapshot = runCatching {
+                                    HotNewsRowSnapshot(
+                                        bitmap = previewLayer.toImageBitmap().asAndroidBitmap(),
+                                        touchPoint = pressOffset,
+                                    )
+                                }.getOrNull()
+                                onLongPress(snapshot)
+                            }
+                        },
                     )
                 }
                 .padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
@@ -882,7 +920,7 @@ private fun FavoritePage(
     listState: androidx.compose.foundation.lazy.LazyListState,
     palette: HotNewsCardPalette,
     onOpen: (HotItem) -> Unit,
-    onLongPress: (HotItem) -> Unit,
+    onLongPress: (HotItem, HotNewsRowSnapshot?) -> Unit,
     onToggleFavorite: (HotItem) -> Unit,
 ) {
     if (items.isEmpty()) {
@@ -910,7 +948,7 @@ private fun FavoritePage(
                 accentColor = sourceAccent,
                 palette = palette,
                 onOpen = { onOpen(item) },
-                onLongPress = { onLongPress(item) },
+                onLongPress = { snapshot -> onLongPress(item, snapshot) },
                 onToggleFavorite = { onToggleFavorite(item) },
             )
         }
@@ -985,7 +1023,88 @@ private fun shortTabLabel(source: HotSource): String = when (source.id) {
     else -> source.name.take(4)
 }
 
-/** 拖出条目时跟随手指的圆角文字胶囊阴影。 */
+/**
+ * 长按行的 1:1 快照：位图里就是屏幕上那一行的像素（字号、行高、徽标、强调色都在），
+ * [touchPoint] 是手指在行内的落点，用作拖拽预览的触摸点，保证「按哪儿就抓哪儿」。
+ */
+private class HotNewsRowSnapshot(
+    val bitmap: Bitmap,
+    val touchPoint: Offset,
+)
+
+/**
+ * 用 [HotNewsRowSnapshot] 当拖拽预览：直接铺原始行位图，预览大小 = 行大小，
+ * 系统字体调大多少它就跟着大多少，不会再出现「拖出来字变小」。
+ * 行本身是透明底（底色由内容卡画），这里补一层与内容卡一致的实底 + 1dp 描边。
+ */
+private class HotNewsRowDragShadowBuilder(
+    view: View,
+    snapshot: HotNewsRowSnapshot,
+    palette: HotNewsCardPalette,
+) : View.DragShadowBuilder(view) {
+    private val content = snapshot.bitmap
+    private val shadowWidth = content.width.coerceAtLeast(1)
+    private val shadowHeight = content.height.coerceAtLeast(1)
+    private val density = view.resources.displayMetrics.density
+    private val cornerPx = 12f * density
+    private val touchX = snapshot.touchPoint.x.roundToInt().coerceIn(0, shadowWidth)
+    private val touchY = snapshot.touchPoint.y.roundToInt().coerceIn(0, shadowHeight)
+    private val clipPath = Path().apply {
+        addRoundRect(
+            0f,
+            0f,
+            shadowWidth.toFloat(),
+            shadowHeight.toFloat(),
+            cornerPx,
+            cornerPx,
+            Path.Direction.CW,
+        )
+    }
+    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = palette.dragPreviewBackground().toArgb()
+    }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = density
+        color = if (palette.isDark) 0x33FFFFFF else 0x1A000000
+    }
+
+    override fun onProvideShadowMetrics(outShadowSize: Point, outShadowTouchPoint: Point) {
+        outShadowSize.set(shadowWidth, shadowHeight)
+        outShadowTouchPoint.set(touchX, touchY)
+    }
+
+    override fun onDrawShadow(canvas: Canvas) {
+        canvas.save()
+        canvas.clipPath(clipPath)
+        canvas.drawRect(0f, 0f, shadowWidth.toFloat(), shadowHeight.toFloat(), backgroundPaint)
+        canvas.drawBitmap(content, 0f, 0f, null)
+        canvas.restore()
+        canvas.drawRoundRect(
+            RectF(0f, 0f, shadowWidth.toFloat(), shadowHeight.toFloat()),
+            cornerPx,
+            cornerPx,
+            borderPaint,
+        )
+    }
+}
+
+/** 预览实底 = 内容卡半透明色叠在容器色（再叠白/黑）上，保证在任何应用背景上都看得清。 */
+private fun HotNewsCardPalette.dragPreviewBackground(): Color {
+    fun Color.over(bottom: Color): Color {
+        val a = alpha
+        return Color(
+            red = red * a + bottom.red * (1f - a),
+            green = green * a + bottom.green * (1f - a),
+            blue = blue * a + bottom.blue * (1f - a),
+            alpha = 1f,
+        )
+    }
+    val base = if (isDark) Color.Black else Color.White
+    return innerCardBg.over(outerContainer.over(base))
+}
+
+/** 兜底预览：快照取不到时用的圆角文字胶囊（尺寸固定，不跟系统字体缩放）。 */
 private class HotNewsDragShadowBuilder(
     view: View,
     title: String,
