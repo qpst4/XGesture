@@ -421,51 +421,51 @@ object ScreenControlOverlay {
     }
 
     private fun dragDismiss(dy: Float) {
-        val view = shadowHost ?: return
-        val params = panelParams ?: return
-        val wm = windowManager ?: return
-        if (!dismissDragActive) {
-            dismissDragActive = true
-            dismissDragBaseY = params.y
-        }
+        val panel = panelView ?: return
+        dismissDragActive = true
+        dismissAnimator?.cancel()
+        panel.animate().cancel()
+        val thresholdPx = dp(56f).toFloat().coerceAtLeast(1f)
         val safeDy = dy.coerceAtLeast(0f)
-        params.y = dismissDragBaseY - safeDy.roundToInt()
-        params.alpha = (1f - safeDy / (dp(panelHeightDp).coerceAtLeast(1) * 1.15f))
-            .coerceIn(0f, 1f)
-        runCatching { wm.updateViewLayout(view, params) }
+        val progress = (safeDy / thresholdPx).coerceIn(0f, 1f)
+        val scale = 1f - progress * 0.12f
+        panel.translationY = -safeDy * 0.55f
+        panel.scaleX = scale
+        panel.scaleY = scale
+        panel.alpha = 1f - progress * 0.72f
     }
 
     private fun settleDismiss(dismiss: Boolean) {
-        val view = shadowHost ?: return
-        val params = panelParams ?: return
-        val wm = windowManager ?: return
-        val startY = params.y
-        val endY = if (dismiss) -params.height else dismissDragBaseY
-        val startAlpha = params.alpha
-        val endAlpha = if (dismiss) 0f else 1f
+        val panel = panelView ?: return
         dismissAnimator?.cancel()
-        dismissAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (dismiss) 200L else 160L
-            addUpdateListener { animation ->
-                val fraction = animation.animatedValue as Float
-                params.y = (startY + (endY - startY) * fraction).roundToInt()
-                params.alpha = startAlpha + (endAlpha - startAlpha) * fraction
-                runCatching { wm.updateViewLayout(view, params) }
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    dismissAnimator = null
+        dismissAnimator = null
+        panel.animate().cancel()
+        val interpolator = android.view.animation.DecelerateInterpolator()
+        if (dismiss) {
+            panel.animate()
+                .translationY(-dp(56f) * 1.4f)
+                .scaleX(0.84f)
+                .scaleY(0.84f)
+                .alpha(0f)
+                .setDuration(150L)
+                .setInterpolator(interpolator)
+                .withEndAction {
                     dismissDragActive = false
-                    if (dismiss) {
-                        dismiss()
-                    } else {
-                        params.y = dismissDragBaseY
-                        params.alpha = 1f
-                        runCatching { wm.updateViewLayout(view, params) }
-                    }
+                    dismiss()
                 }
-            })
-            start()
+                .start()
+        } else {
+            panel.animate()
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(200L)
+                .setInterpolator(interpolator)
+                .withEndAction {
+                    dismissDragActive = false
+                }
+                .start()
         }
     }
 

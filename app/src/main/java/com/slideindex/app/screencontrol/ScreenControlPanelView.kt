@@ -858,11 +858,15 @@ internal class ScreenControlPanelView(
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            val isDark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val baseColor = if (isDark) Color.argb(if (armed) 185 else 120, 255, 255, 255)
+            else Color.argb(if (armed) 170 else 102, 26, 28, 32)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = withAlpha(themeColors.textPrimary, if (armed) 220 else 165)
+                color = baseColor
                 style = Paint.Style.FILL
             }
-            val barWidth = (64f * density).coerceAtMost(width * 0.7f)
+            val barWidth = (60f * density).coerceAtMost(width * 0.7f)
             val barHeight = 3.5f * density
             val left = (width - barWidth) / 2f
             val top = (height - barHeight - 6f * density).coerceAtLeast(0f)
@@ -963,12 +967,14 @@ internal class ScreenControlPanelView(
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            val isDark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
             val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(225, 28, 30, 36)
+                color = if (isDark) Color.argb(120, 255, 255, 255) else Color.argb(102, 26, 28, 32)
                 style = Paint.Style.FILL
             }
-            val radius = 1.8f * density
-            val gap = 5.5f * density
+            val radius = 1.75f * density
+            val gap = 7.5f * density
             val cx = width / 2f
             val cy = height / 2f
             canvas.drawCircle(cx - gap, cy, radius, dot)
