@@ -14,6 +14,8 @@ import android.graphics.Path
 import android.graphics.Point
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.text.StaticLayout
@@ -246,6 +248,14 @@ private val ClipboardFavoriteWarmColor = Color(0xFFFF9A2E)
  * 立即回收会把正在读的文件删掉。
  */
 private const val ClipboardDragMirrorGraceMs = 8_000L
+
+/**
+ * 菜单「粘贴」时「收起我们自己的窗口 → 调无障碍粘贴」之间的等待（毫秒）。
+ *
+ * `removeView` / composition 销毁都是排到主线程下一拍才真正生效的，无障碍窗口栈
+ * 需要这段时间把焦点还回目标 App 的输入框；不留这段就会稳定拿到 `NO_EDITABLE_FOCUS`。
+ */
+private const val ClipboardPasteWindowSettleMs = 200L
 
 /**
  * 原图解不出来时的兜底上限（最长边 px）。
@@ -2404,35 +2414,55 @@ private fun copyClipboardEntry(context: Context, entry: ClipboardEntry) {
 }
 
 /**
- * 菜单「粘贴」：先写剪贴板，再借旧浮窗那条无障碍粘贴链路把内容送进**当前焦点输入框**。
+ * 菜单「粘贴」：先写剪贴板，**收起我们自己的窗口**，再借浮窗那条无障碍粘贴链路把内容送进
+ * 当前焦点输入框。
  *
- * - 写剪贴板用 [ClipboardWriter.write]（与「复制」同一份内容构造）；
- * - 粘贴入口是 `ClipboardPasteCoordinator.pasteEntry`：`fvStyle = false` 表示「只粘焦点框」，
- *   不弹多输入框的红框选择；`writeToClipboardFirst = false` 是因为上面已经写过一次；
- * - 无障碍服务没连上 / 没有可编辑焦点 / 插入失败，一律降级成「已复制」Toast：此时内容
- *   已经在系统剪贴板里，用户长按输入框仍能粘，不该报错打断。
- *
- * 菜单窗口保持 `FLAG_NOT_FOCUSABLE`（点击不会夺走目标 App 的输入焦点），所以这里不需要
- * 任何焦点切换。
+ * 顺序是关键（旧实现少了第 2 步，所以稳定失败）：
+ * 1. 写剪贴板用 [ClipboardWriter.write]（与「复制」同一份内容构造）；
+ * 2. 先收窗口：菜单 / 独立浮窗 / 小组件面板本身都是我们自己的窗口，不收的话无障碍焦点
+ *    一直在我们这扇窗里，`ClipboardPasteHelper.findFocusedEditableAcrossWindows` 只会拿到
+ *    `NO_EDITABLE_FOCUS`。菜单是无障碍浮层、小组件面板是 `TYPE_ACCESSIBILITY_OVERLAY`，
+ *    两者都会盖住目标 App 的焦点窗口；
+ * 3. 窗口拆除（`removeView` / composition dispose）都要等主线程下一拍，所以延后
+ *    [ClipboardPasteWindowSettleMs] 再粘。这里用 `Handler` 而不是 `rememberCoroutineScope`：
+ *    窗口一收，卡片所在的 composition 就会被销毁，scope 里的 `delay` 会连协程一起取消；
+ * 4. 粘贴入口是 `ClipboardPasteCoordinator.pasteEntry`：`fvStyle = false` 表示「只粘焦点框」，
+ *    不弹多输入框的红框选择；`writeToClipboardFirst = false` 是因为上面已经写过一次；
+ * 5. 粘成功就静默结束（**不重开窗口**）；无障碍服务没连上 / 没有可编辑焦点 / 插入失败
+ *    才降级成「已复制」Toast：此时内容已经在系统剪贴板里，用户长按输入框仍能粘，
+ *    不该报错打断。
  */
 private fun pasteClipboardEntry(context: Context, entry: ClipboardEntry) {
     ClipboardWriter.write(context, entry)
-    val service = SlideIndexAccessibilityService.accessibilityInstance()
-    if (service == null) {
-        Toast.makeText(context, R.string.clipboard_card_copied, Toast.LENGTH_SHORT).show()
-        return
+    // 菜单（点击层 + 菜单卡）先收；它是全屏无障碍浮层，不收则焦点一直压在我们这边。
+    ClipboardItemMenuOverlayWindow.dismiss()
+    // 卡片在独立组件浮窗里时，整扇浮窗也要收。
+    if (ComponentFloatOverlayWindow.isShowing) {
+        ComponentFloatOverlayWindow.dismiss()
     }
-    ClipboardPasteCoordinator.pasteEntry(
-        service = service,
-        context = context,
-        entry = entry,
-        writeToClipboardFirst = false,
-        fvStyle = false,
-    ) { result ->
-        if (result is PasteResult.Failure) {
+    // 卡片在小组件面板里时，面板本身（TYPE_ACCESSIBILITY_OVERLAY）同样得先收。
+    if (WidgetPopupOverlayWindow.isShowing) {
+        WidgetPopupOverlayWindow.dismiss()
+    }
+    Handler(Looper.getMainLooper()).postDelayed({
+        val service = SlideIndexAccessibilityService.accessibilityInstance()
+        if (service == null) {
             Toast.makeText(context, R.string.clipboard_card_copied, Toast.LENGTH_SHORT).show()
+            return@postDelayed
         }
-    }
+        ClipboardPasteCoordinator.pasteEntry(
+            service = service,
+            context = context,
+            entry = entry,
+            writeToClipboardFirst = false,
+            fvStyle = false,
+        ) { result ->
+            // 只有真正失败（含拿不到结果）才降级提示；成功不重开任何窗口。
+            if (result != PasteResult.Success) {
+                Toast.makeText(context, R.string.clipboard_card_copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }, ClipboardPasteWindowSettleMs)
 }
 
 /**
