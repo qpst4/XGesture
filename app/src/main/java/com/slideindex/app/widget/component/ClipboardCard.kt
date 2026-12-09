@@ -141,6 +141,8 @@ import com.slideindex.app.clipboard.isLocalFileUriEntry
 import com.slideindex.app.clipboard.resolvedImageFileNames
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorStatusPort
 import com.slideindex.app.clipboardfloat.ClipboardFloatHistoryAccess
+import com.slideindex.app.clipboardfloat.ClipboardPasteCoordinator
+import com.slideindex.app.clipboardfloat.PasteResult
 import com.slideindex.app.clipboardoverlay.ClipboardOverlayIntents
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.ocr.MlKitTextRecognizer
@@ -157,6 +159,7 @@ import com.slideindex.app.overlay.pickresult.PickResultHostAccess
 import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
 import com.slideindex.app.overlay.searchpanel.SearchPanelQueryBridge
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.ClipboardHistoryCapacity
 import com.slideindex.app.translate.TranslateTargetLanguages
 import com.slideindex.app.translate.TranslateTargetResolver
@@ -739,7 +742,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
      * 不是整张面板卡根。菜单用应用层 overlay，x/y 由 [ClipboardItemMenuOverlayWindow] 在
      * `addView` 前按已知尺寸常量算好，不依赖显示后的测量回调。
      *
-     * 菜单结构：复制 / 系统分享 / ── 分割线 ── / 分享到当前 App 的目标（最多 6 个）/
+     * 菜单结构：复制 / 粘贴 / 系统分享 / ── 分割线 ── / 分享到当前 App 的目标（最多 6 个）/
      * 浏览器打开（仅链接）。分享目标按条目 mime 查 `ACTION_SEND`，前台包名可用时只保留
      * 当前前台 App 的目标；拿不到前台包名就不做过滤。
      */
@@ -755,6 +758,15 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                     context.getString(R.string.clipboard_card_menu_copy),
                 ) {
                     copyClipboardEntry(context, target)
+                },
+            )
+            add(
+                // 标签就是「粘贴」两个字：本次改动不新增 string 资源（只动这几个文件）。
+                ClipboardItemMenuEntry.Action(
+                    R.drawable.ic_iconoir_paste_clipboard,
+                    "粘贴",
+                ) {
+                    pasteClipboardEntry(context, target)
                 },
             )
             add(
@@ -925,34 +937,16 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
             }
 
             ClipboardAction.SEGMENT -> {
-                // 图片条目必须先取图再 OCR：图片条目的 `text` 往往只是文件名 / data URI，
-                // 先看 text 会把它当正文送进分词面板（旧实现就是这么错的）。
-                if (entry.hasImageContent()) {
-                    scope.launch {
-                        val bitmap = withContext(Dispatchers.IO) {
-                            loadClipboardEntryOriginalBitmap(context.applicationContext, entry)
-                        }
-                        val recognized = bitmap?.let { image ->
-                            runCatching { MlKitTextRecognizer.recognize(image) }.getOrNull()
-                        }
-                        if (recognized.isNullOrBlank()) {
-                            // 识别不出文字 / 图打不开：不弹空面板，给明确提示并回收位图。
-                            bitmap?.recycle()
+                // 图片条目「原图 → OCR → 分词面板」的整条链路已提成
+                // [openClipboardSegmentPanel]，图片预览浮窗（ClipboardPreviewOverlayWindow）
+                // 调的是同一个函数，两处行为不会再跑偏。
+                scope.launch {
+                    when (openClipboardSegmentPanel(context, entry)) {
+                        ClipboardSegmentOutcome.OPENED -> Unit
+                        ClipboardSegmentOutcome.NO_TEXT ->
                             toast(R.string.clipboard_card_no_text)
-                        } else if (!openClipboardTextPanel(context, recognized, image = bitmap)) {
-                            bitmap.recycle()
+                        ClipboardSegmentOutcome.PANEL_UNAVAILABLE ->
                             toast(R.string.clipboard_card_segment_unavailable)
-                        }
-                    }
-                } else {
-                    val text = entry.actionText()
-                    if (text.isNotBlank()) {
-                        // 纯文本直接进取词面板的分词模式（复用现成的词块点选 / 复制）。
-                        if (!openClipboardTextPanel(context, text)) {
-                            toast(R.string.clipboard_card_segment_unavailable)
-                        }
-                    } else {
-                        toast(R.string.clipboard_card_no_text)
                     }
                 }
             }
@@ -2410,6 +2404,38 @@ private fun copyClipboardEntry(context: Context, entry: ClipboardEntry) {
 }
 
 /**
+ * 菜单「粘贴」：先写剪贴板，再借旧浮窗那条无障碍粘贴链路把内容送进**当前焦点输入框**。
+ *
+ * - 写剪贴板用 [ClipboardWriter.write]（与「复制」同一份内容构造）；
+ * - 粘贴入口是 `ClipboardPasteCoordinator.pasteEntry`：`fvStyle = false` 表示「只粘焦点框」，
+ *   不弹多输入框的红框选择；`writeToClipboardFirst = false` 是因为上面已经写过一次；
+ * - 无障碍服务没连上 / 没有可编辑焦点 / 插入失败，一律降级成「已复制」Toast：此时内容
+ *   已经在系统剪贴板里，用户长按输入框仍能粘，不该报错打断。
+ *
+ * 菜单窗口保持 `FLAG_NOT_FOCUSABLE`（点击不会夺走目标 App 的输入焦点），所以这里不需要
+ * 任何焦点切换。
+ */
+private fun pasteClipboardEntry(context: Context, entry: ClipboardEntry) {
+    ClipboardWriter.write(context, entry)
+    val service = SlideIndexAccessibilityService.accessibilityInstance()
+    if (service == null) {
+        Toast.makeText(context, R.string.clipboard_card_copied, Toast.LENGTH_SHORT).show()
+        return
+    }
+    ClipboardPasteCoordinator.pasteEntry(
+        service = service,
+        context = context,
+        entry = entry,
+        writeToClipboardFirst = false,
+        fvStyle = false,
+    ) { result ->
+        if (result is PasteResult.Failure) {
+            Toast.makeText(context, R.string.clipboard_card_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/**
  * 「发送这条剪贴板内容」的 IMPLICIT `ACTION_SEND`（图片 = `EXTRA_STREAM`，文本 = `EXTRA_TEXT`）。
  *
  * 系统分享与「分享到当前 App」共用这一份构造，避免两条路径的内容 / mime / 读权限不一致。
@@ -2934,6 +2960,63 @@ internal fun saveClipboardImageToGallery(context: Context, entry: ClipboardEntry
     }.getOrElse {
         runCatching { resolver.delete(uri, null, null) }
         false
+    }
+}
+
+/** [openClipboardSegmentPanel] 的三种出口；提示文案由调用方各自决定（卡片用 string 资源）。 */
+internal enum class ClipboardSegmentOutcome {
+    /** 分词面板已打开（图片条目的位图所有权已随 payload 交给面板）。 */
+    OPENED,
+
+    /** 文本为空，或图片打不开 / OCR 没认出字。 */
+    NO_TEXT,
+
+    /** 取词面板宿主不在（未注入 / 浮层权限缺失），面板没打开。 */
+    PANEL_UNAVAILABLE,
+}
+
+/**
+ * 「分词」动作的唯一实现：卡片卡身菜单与图片预览浮窗（`ClipboardPreviewOverlayWindow`）共用。
+ *
+ * 图片条目必须**先按原图取图再做 OCR**：图片条目的 `text` 往往只是文件名 / data URI，
+ * 先看 text 会把它当正文送进分词面板（旧实现就是这么错的）；卡片上那张 384px 缩略图拿去
+ * OCR 也会糊，所以走 [loadClipboardEntryOriginalBitmap]。
+ *
+ * 识别出的文字与原图一起交给 [openClipboardTextPanel]（`ownsImages = true`，面板 dismiss 时
+ * 统一 recycle）；识别失败 / 面板没挂上时在这里回收位图，调用方只需按结果给提示。
+ */
+internal suspend fun openClipboardSegmentPanel(
+    context: Context,
+    entry: ClipboardEntry,
+): ClipboardSegmentOutcome {
+    if (!entry.hasImageContent()) {
+        val text = entry.actionText()
+        if (text.isBlank()) return ClipboardSegmentOutcome.NO_TEXT
+        // 纯文本直接进取词面板的分词模式（复用现成的词块点选 / 复制）。
+        return if (openClipboardTextPanel(context, text)) {
+            ClipboardSegmentOutcome.OPENED
+        } else {
+            ClipboardSegmentOutcome.PANEL_UNAVAILABLE
+        }
+    }
+    val bitmap = withContext(Dispatchers.IO) {
+        loadClipboardEntryOriginalBitmap(context.applicationContext, entry)
+    }
+    val recognized = bitmap?.let { image ->
+        withContext(Dispatchers.IO) {
+            runCatching { MlKitTextRecognizer.recognize(image) }.getOrNull()
+        }
+    }
+    if (recognized.isNullOrBlank()) {
+        // 识别不出文字 / 图打不开：不弹空面板，回收位图后交给调用方提示。
+        bitmap?.recycle()
+        return ClipboardSegmentOutcome.NO_TEXT
+    }
+    return if (openClipboardTextPanel(context, recognized, image = bitmap)) {
+        ClipboardSegmentOutcome.OPENED
+    } else {
+        bitmap.recycle()
+        ClipboardSegmentOutcome.PANEL_UNAVAILABLE
     }
 }
 

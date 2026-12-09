@@ -57,7 +57,6 @@ import com.slideindex.app.clipboard.ClipboardImageStore
 import com.slideindex.app.clipboard.resolvedImageFileNames
 import com.slideindex.app.clipboardfloat.ClipboardFloatHistoryAccess
 import com.slideindex.app.clipboardoverlay.ClipboardOverlayIntents
-import com.slideindex.app.ocr.MlKitTextRecognizer
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.ScreenPinManager
@@ -365,17 +364,14 @@ private fun ClipboardPreviewBody(
             }
 
             ClipboardAction.SEGMENT -> {
+                // 与卡片菜单共用同一个分词入口（ClipboardCard 的 openClipboardSegmentPanel）：
+                // 图片条目走「原图 → OCR → openClipboardTextPanel(识别文字, image = 原图)」。
+                // 旧实现拿的是 384px 预览图做 OCR，而且开面板时没把原图带上。
                 scope.launch {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        loadClipboardEntryBitmap(appContext, entry)
-                    }
-                    val recognized = bitmap?.let {
-                        runCatching { MlKitTextRecognizer.recognize(it) }.getOrNull()
-                    }
-                    if (recognized.isNullOrBlank()) {
-                        toast("没有可分词文字")
-                    } else if (!openClipboardTextPanel(context, recognized)) {
-                        toast("分词面板不可用")
+                    when (openClipboardSegmentPanel(context, entry)) {
+                        ClipboardSegmentOutcome.OPENED -> Unit
+                        ClipboardSegmentOutcome.NO_TEXT -> toast("没有可分词文字")
+                        ClipboardSegmentOutcome.PANEL_UNAVAILABLE -> toast("分词面板不可用")
                     }
                 }
             }

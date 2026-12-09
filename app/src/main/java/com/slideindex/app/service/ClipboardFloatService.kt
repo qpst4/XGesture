@@ -68,6 +68,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+// 旧浮窗（IME 上方那扇）：已由 ClipboardCard 内置组件替代，代码先留着回退，待真机验证后整体删除。
+@Deprecated("由 ClipBoard 内置组件替代，待验证后删除")
 @AndroidEntryPoint
 class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
