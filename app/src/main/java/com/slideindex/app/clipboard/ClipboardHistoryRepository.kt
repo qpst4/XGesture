@@ -173,6 +173,20 @@ class ClipboardHistoryRepository @Inject constructor(
         }
     }
 
+    /**
+     * 置顶 / 取消置顶。
+     *
+     * 只影响展示排序（列表查询按 `pinned DESC, created_at DESC`），不动 `createdAtEpochMs`；
+     * 条目内容没变，所以不重建 JSON / 图片。id 不存在时静默返回。
+     */
+    suspend fun setPinned(id: String, pinned: Boolean) {
+        if (id.isEmpty()) return
+        writeMutex.withLock {
+            if (!store.setPinned(id, pinned)) return@withLock
+            bumpRevisionLocked()
+        }
+    }
+
     suspend fun clearAll() {
         writeMutex.withLock {
             var cursor: Long? = null

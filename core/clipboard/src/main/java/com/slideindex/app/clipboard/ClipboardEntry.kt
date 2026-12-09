@@ -16,6 +16,11 @@ data class ClipboardEntry(
     val imageFileNames: List<String> = emptyList(),
     val contentBlocks: List<ClipboardContentBlock> = emptyList(),
     val createdAtEpochMs: Long,
+    /**
+     * 是否置顶。放在末尾且带默认值：旧版本写进 `entry_json` 的数据没有这个字段，
+     * 反序列化时必须落回 false（`ClipboardHistoryStore` 还会用 `pinned` 列覆盖它）。
+     */
+    val pinned: Boolean = false,
 ) {
     fun contentKey(): String = ClipboardContentKey.forEntry(this)
 

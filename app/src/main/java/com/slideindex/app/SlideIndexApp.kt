@@ -832,6 +832,10 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     override suspend fun delete(id: String) {
                         repo.delete(id)
                     }
+
+                    override suspend fun setPinned(id: String, pinned: Boolean) {
+                        repo.setPinned(id, pinned)
+                    }
                 }
             }
         }

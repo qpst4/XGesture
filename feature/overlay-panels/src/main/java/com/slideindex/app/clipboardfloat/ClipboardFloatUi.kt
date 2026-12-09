@@ -309,6 +309,41 @@ fun ClipboardFloatRoot(
     }
 }
 
+/**
+ * 只渲染剪贴板内容列表、不带 chip / 大窗外壳：给小组件面板这类外部宿主复用同一份内容。
+ *
+ * - 内容仍是 [ClipboardFloatContentSection]（与 [ClipboardFloatRoot] 展开态同一段），
+ *   所以空态文案、行样式、单击 / 长按语义都和浮窗一致；
+ * - 主题在这里自带给 [OverlayAwareModuleTheme]：面板宿主的 ComposeView 没有 Miuix 主题，
+ *   不包会直接取不到 `MiuixTheme.colorScheme`；
+ * - 拖拽投放依赖浮窗宿主，外部宿主没有，两个拖拽回调固定传空实现；
+ * - 默认单行极简（高密度，适合 4×2 这类小卡片）配「长按取词」手势；
+ *   长按最终做什么由调用方给的 [onEntryLongClick] 决定。
+ */
+@Composable
+fun ClipboardFloatContentOnly(
+    listController: ClipboardFloatListController,
+    windowWidthDp: Int,
+    listStyle: ClipboardFloatListStyle = ClipboardFloatListStyle.SINGLE_LINE,
+    entryLongPressAction: ClipboardFloatEntryLongPressAction =
+        ClipboardFloatEntryLongPressAction.WORD_TAP,
+    onEntryClick: (ClipboardEntry) -> Unit,
+    onEntryLongClick: (ClipboardEntry) -> Unit,
+) {
+    OverlayAwareModuleTheme {
+        ClipboardFloatContentSection(
+            listController = listController,
+            windowWidthDp = windowWidthDp,
+            listStyle = listStyle,
+            entryLongPressAction = entryLongPressAction,
+            onEntryClick = onEntryClick,
+            onEntryLongClick = onEntryLongClick,
+            onEntryDragStart = {},
+            onEntryDragEnd = {},
+        )
+    }
+}
+
 @Composable
 private fun Modifier.clipboardFloatDragHandle(
     onDragStart: () -> Unit,

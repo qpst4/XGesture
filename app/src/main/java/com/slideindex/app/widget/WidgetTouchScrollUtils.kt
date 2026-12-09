@@ -2,6 +2,7 @@ package com.slideindex.app.widget
 
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
 
 internal object WidgetTouchScrollUtils {
   fun findDeepestViewAt(root: View, localX: Float, localY: Float): View? {
@@ -52,6 +53,14 @@ internal object WidgetTouchScrollUtils {
 
   fun canScrollAtPoint(root: View, localX: Float, localY: Float, axis: Int, delta: Float): Boolean {
     val hit = findDeepestViewAt(root, localX, localY) ?: return false
+    // 内置组件卡片是 ComposeView：卡片内的滚动 / 翻页由 Compose 自己的 pointer 输入消费，不经过
+    // View.canScrollVertically（对 ComposeView 恒为 false；AndroidComposeView 的语义树查询
+    // 会把卡内分页、筛选条一起算进来，也不能当滚动边界用），面板无法逐点判断。
+    // 因此卡片内**两个方向都交给 Compose**：纵向列表 / 横向 HorizontalPager、tab 都先拿到手势，
+    // 面板翻页只在卡片外（没有命中 ComposeView 的空白 / 面板自身区域）触发。
+    // 需要精确边界交棒的内置组件（通知聚合 / 热点资讯）由卡片注册的 probe 在
+    // WidgetCardContainer.canContentScrollAtPoint 里先行覆盖。
+    if (isComposeContent(hit)) return true
     val direction = if (delta < 0) 1 else -1
     var current: View? = hit
     while (current != null) {
@@ -66,6 +75,16 @@ internal object WidgetTouchScrollUtils {
       }
       if (canScroll) return true
       if (current === root) break
+      current = current.parent as? View
+    }
+    return false
+  }
+
+  /** 命中视图是否属于 ComposeView 内容：ComposeView 自身或它的子树。 */
+  private fun isComposeContent(view: View): Boolean {
+    var current: View? = view
+    while (current != null) {
+      if (current is ComposeView) return true
       current = current.parent as? View
     }
     return false

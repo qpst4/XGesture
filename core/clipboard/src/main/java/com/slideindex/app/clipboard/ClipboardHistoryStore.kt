@@ -2,6 +2,7 @@ package com.slideindex.app.clipboard
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import androidx.core.database.sqlite.transaction
 import android.database.sqlite.SQLiteOpenHelper
@@ -37,7 +38,27 @@ class ClipboardHistoryStore(
         }
     }
 
-    fun queryLatest(): ClipboardEntry? = queryPageBefore(createdBeforeMs = null, limit = 1).firstOrNull()
+    /**
+     * 真正「最新」的一条：只看时间，不看置顶。
+     *
+     * 不能走 [queryPageBefore] 的列表排序（置顶优先），否则监听去重 / 截图保护 / 首屏预览
+     * 都会把一条很久以前置顶的条目当成「刚复制的那条」。
+     */
+    fun queryLatest(): ClipboardEntry? {
+        val db = readableDatabase
+        return db.query(
+            TABLE,
+            arrayOf(COL_JSON, COL_PINNED),
+            JSON_SIZE_GUARD,
+            null,
+            null,
+            null,
+            "$COL_CREATED DESC",
+            "1"
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else decodeEntry(cursor)
+        }
+    }
 
     fun queryPageBefore(
         createdBeforeMs: Long?,
@@ -45,7 +66,15 @@ class ClipboardHistoryStore(
         filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All,
     ): List<ClipboardEntry> {
         val pageSize = limit.coerceAtLeast(1)
-        val cursorSelection = if (createdBeforeMs == null) null else "$COL_CREATED < ?"
+        // 列表按「置顶优先，再按时间倒序」。
+        //
+        // 游标仍只有 created_at 一个维度：置顶条目在第一页已经全部给出，翻页时把它们排除，
+        // 否则一条很久以前置顶的条目会在每一页头部重复出现（keyset 条件匹配不到它已被消费过）。
+        val cursorSelection = if (createdBeforeMs == null) {
+            null
+        } else {
+            "$COL_CREATED < ? AND $COL_PINNED = 0"
+        }
         val filterSelection = filter.sqlWhere()
         // 游标条件与筛选条件是 AND：两者都不带用户输入（筛选条件是常量字面量，没有占位符），
         // 所以拼字符串不会有注入面，参数表也只需管游标那一个。
@@ -56,17 +85,17 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON),
+            arrayOf(COL_JSON, COL_PINNED),
             selection,
             selectionArgs,
             null,
             null,
-            "$COL_CREATED DESC",
+            "$COL_PINNED DESC, $COL_CREATED DESC",
             pageSize.toString()
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    decodeEntry(cursor.getString(0))?.let(::add)
+                    decodeEntry(cursor)?.let(::add)
                 }
             }
         }
@@ -80,7 +109,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON),
+            arrayOf(COL_JSON, COL_PINNED),
             "$COL_ID = ? AND $JSON_SIZE_GUARD",
             arrayOf(id),
             null,
@@ -88,7 +117,7 @@ class ClipboardHistoryStore(
             null,
             "1"
         ).use { cursor ->
-            if (!cursor.moveToFirst()) null else decodeEntry(cursor.getString(0))
+            if (!cursor.moveToFirst()) null else decodeEntry(cursor)
         }
     }
 
@@ -98,7 +127,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         val byId = db.query(
             TABLE,
-            arrayOf(COL_ID, COL_JSON),
+            arrayOf(COL_ID, COL_JSON, COL_PINNED),
             "$COL_ID IN ($placeholders) AND $JSON_SIZE_GUARD",
             ids.toTypedArray(),
             null,
@@ -109,7 +138,7 @@ class ClipboardHistoryStore(
             buildMap {
                 while (cursor.moveToNext()) {
                     val id = cursor.getString(0)
-                    decodeEntry(cursor.getString(1))?.let { put(id, it) }
+                    decodeEntry(cursor)?.let { put(id, it) }
                 }
             }
         }
@@ -156,6 +185,20 @@ class ClipboardHistoryStore(
         }
     }
 
+    /**
+     * 设置置顶。返回 false 表示没有这一条（id 已不存在）。
+     *
+     * 只更新 `pinned` 列、不改 `entry_json`：读路径统一用列值覆盖 JSON 里的 pinned，
+     * 这样不必为翻一个布尔值重写可能接近 1MB 的整条 JSON（也避免把它推出体积上限）。
+     */
+    fun setPinned(id: String, pinned: Boolean): Boolean {
+        if (id.isEmpty()) return false
+        val values = ContentValues().apply {
+            put(COL_PINNED, if (pinned) 1 else 0)
+        }
+        return writableDatabase.update(TABLE, values, "$COL_ID = ?", arrayOf(id)) > 0
+    }
+
     fun delete(id: String) {
         val db = writableDatabase
         db.transaction {
@@ -182,21 +225,21 @@ class ClipboardHistoryStore(
         }
     }
 
-    /** 备份用：按时间倒序取出全部条目。 */
+    /** 备份用：取出全部条目（置顶优先，其余时间倒序；恢复不依赖顺序）。 */
     fun queryAll(): List<ClipboardEntry> {
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON),
+            arrayOf(COL_JSON, COL_PINNED),
             JSON_SIZE_GUARD,
             null,
             null,
             null,
-            "$COL_CREATED DESC",
+            "$COL_PINNED DESC, $COL_CREATED DESC",
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    decodeEntry(cursor.getString(0))?.let(::add)
+                    decodeEntry(cursor)?.let(::add)
                 }
             }
         }
@@ -270,8 +313,12 @@ class ClipboardHistoryStore(
     private fun searchFts(query: String, limit: Int): List<ClipboardEntry> {
         val match = buildFtsMatchQuery(query) ?: return emptyList()
         val db = readableDatabase
+        // 关联主表才能在搜索命中后按「置顶优先 + 时间倒序」取前 N 条（FTS 表自身没有这两列）。
         val ids = db.rawQuery(
-            "SELECT $FTS_COL_ENTRY_ID FROM $FTS_TABLE WHERE $FTS_COL_SEARCH_TEXT MATCH ? LIMIT ?",
+            "SELECT $FTS_TABLE.$FTS_COL_ENTRY_ID FROM $FTS_TABLE" +
+                " JOIN $TABLE ON $TABLE.$COL_ID = $FTS_TABLE.$FTS_COL_ENTRY_ID" +
+                " WHERE $FTS_TABLE MATCH ?" +
+                " ORDER BY $TABLE.$COL_PINNED DESC, $TABLE.$COL_CREATED DESC LIMIT ?",
             arrayOf(match, limit.toString())
         ).use { cursor ->
             buildList {
@@ -288,17 +335,17 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON),
+            arrayOf(COL_JSON, COL_PINNED),
             "$COL_SEARCH LIKE ? AND $JSON_SIZE_GUARD",
             arrayOf(pattern),
             null,
             null,
-            "$COL_CREATED DESC",
+            "$COL_PINNED DESC, $COL_CREATED DESC",
             limit.toString()
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    decodeEntry(cursor.getString(0))?.let(::add)
+                    decodeEntry(cursor)?.let(::add)
                 }
             }
         }
@@ -364,11 +411,17 @@ class ClipboardHistoryStore(
                 " AND $LINK_PREDICATE"
     }
 
+    /**
+     * 按指纹 / content_key 等内部条件取条目。
+     *
+     * 这里**不用**置顶优先排序：调用方找的是「最近一条内容相同的记录」（监听去重、提升旧条目），
+     * 置顶只影响列表展示，把一条很老的置顶条目当成 latest 会让去重和截图保护判错。
+     */
     private fun queryWhere(where: String, args: Array<String>, limit: Int? = null): List<ClipboardEntry> {
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON),
+            arrayOf(COL_JSON, COL_PINNED),
             "($where) AND $JSON_SIZE_GUARD",
             args,
             null,
@@ -378,7 +431,7 @@ class ClipboardHistoryStore(
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    decodeEntry(cursor.getString(0))?.let(::add)
+                    decodeEntry(cursor)?.let(::add)
                 }
             }
         }
@@ -393,6 +446,7 @@ class ClipboardHistoryStore(
         put(COL_TYPE, entry.type.name)
         put(COL_PREVIEW, previewText(entry))
         put(COL_HAS_IMAGE, if (entry.hasImageContent()) 1 else 0)
+        put(COL_PINNED, if (entry.pinned) 1 else 0)
         put(COL_JSON, json.encodeToString(entry))
     }
 
@@ -410,6 +464,16 @@ class ClipboardHistoryStore(
     private fun decodeEntry(raw: String): ClipboardEntry? = runCatching {
         json.decodeFromString<ClipboardEntry>(raw)
     }.getOrNull()
+
+    /**
+     * 查询结果统一从 `pinned` 列取置顶状态，而不是信 `entry_json`：
+     * [setPinned] 只改列（见该方法注释），JSON 里可能仍是旧值。
+     */
+    private fun decodeEntry(cursor: Cursor): ClipboardEntry? {
+        val raw = cursor.getString(cursor.getColumnIndexOrThrow(COL_JSON))
+        val pinned = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PINNED)) != 0
+        return decodeEntry(raw)?.copy(pinned = pinned)
+    }
 
     private val readableDatabase: SQLiteDatabase
         get() = openHelper.readableDatabase
@@ -444,6 +508,7 @@ class ClipboardHistoryStore(
         override fun onCreate(db: SQLiteDatabase) {
             createTable(db)
             createIndexes(db)
+            createPinnedIndex(db)
             createMetaTable(db)
             val enabled = tryEnableFtsAndRebuild(db)
             writeMetaFtsEnabled(db, enabled)
@@ -463,6 +528,9 @@ class ClipboardHistoryStore(
             if (oldVersion < 4) {
                 migrateToV4(db)
             }
+            if (oldVersion < 6) {
+                migrateToV6(db)
+            }
         }
 
         private fun createTable(db: SQLiteDatabase) {
@@ -477,6 +545,7 @@ class ClipboardHistoryStore(
                     $COL_TYPE TEXT NOT NULL DEFAULT 'TEXT',
                     $COL_PREVIEW TEXT NOT NULL DEFAULT '',
                     $COL_HAS_IMAGE INTEGER NOT NULL DEFAULT 0,
+                    $COL_PINNED INTEGER NOT NULL DEFAULT 0,
                     $COL_JSON TEXT NOT NULL
                 )
                 """.trimIndent()
@@ -545,6 +614,24 @@ class ClipboardHistoryStore(
             val enabled = tryEnableFtsAndRebuild(db)
             writeMetaFtsEnabled(db, enabled)
             ftsEnabled = enabled
+        }
+
+        /**
+         * v5 → v6：置顶列。
+         *
+         * 老条目没有这个字段，默认 0（不置顶）；`entry_json` 不动，读路径用列值覆盖
+         * （见 [ClipboardHistoryStore.decodeEntry]）。
+         */
+        private fun migrateToV6(db: SQLiteDatabase) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_PINNED INTEGER NOT NULL DEFAULT 0")
+            createPinnedIndex(db)
+        }
+
+        private fun createPinnedIndex(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_${TABLE}_pinned_created " +
+                    "ON $TABLE($COL_PINNED DESC, $COL_CREATED DESC)"
+            )
         }
 
         private fun tryEnableFtsAndRebuild(db: SQLiteDatabase): Boolean {
@@ -705,7 +792,7 @@ class ClipboardHistoryStore(
 
     companion object {
         private const val DB_NAME = "clipboard_history.db"
-        private const val DB_VERSION = 5
+        private const val DB_VERSION = 6
         private const val TABLE = "clipboard_entries"
         private const val META_TABLE = "clipboard_meta"
         private const val FTS_TABLE = "clipboard_fts"
@@ -718,6 +805,7 @@ class ClipboardHistoryStore(
         private const val COL_TYPE = "entry_type"
         private const val COL_PREVIEW = "preview_text"
         private const val COL_HAS_IMAGE = "has_image"
+        private const val COL_PINNED = "pinned"
         private const val COL_JSON = "entry_json"
         private const val JSON_SIZE_GUARD =
             "length(CAST($COL_JSON AS BLOB)) <= ${ClipboardEntrySizeLimit.MAX_ENTRY_JSON_BYTES}"
