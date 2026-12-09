@@ -16,12 +16,24 @@ data class BuiltinComponentSpec(
 
 object BuiltinComponentCatalog {
     const val TYPE_HOT_NEWS = "hot_news"
+    const val TYPE_NOTIFICATION_CENTER = "notification_center"
+    const val TYPE_CLIPBOARD = "clipboard"
 
     val ALL: List<BuiltinComponentSpec> = listOf(
         BuiltinComponentSpec(
             type = TYPE_HOT_NEWS,
             titleRes = R.string.hot_news_title,
             subtitleRes = R.string.builtin_component_hot_news_desc,
+        ),
+        BuiltinComponentSpec(
+            type = TYPE_NOTIFICATION_CENTER,
+            titleRes = R.string.notification_center_title,
+            subtitleRes = R.string.notification_center_picker_desc,
+        ),
+        BuiltinComponentSpec(
+            type = TYPE_CLIPBOARD,
+            titleRes = R.string.clipboard_card_title,
+            subtitleRes = R.string.builtin_component_clipboard_desc,
         ),
     )
 

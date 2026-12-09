@@ -411,6 +411,9 @@
     <string name="message_action_quick_reply_remove_desc">Send reply, dismiss reminder, and remove from the shade</string>
     <string name="message_action_move_side_bubble">Move bubble</string>
     <string name="message_action_move_side_bubble_desc">Long-press the side bubble and drag to reposition; release to snap and save</string>
+    <string name="message_action_open_notification_center">Open notification center</string>
+    <string name="message_action_open_notification_center_desc">Show recent notifications in a floating panel; without overlay permission it opens notification history instead</string>
+    <string name="message_action_open_notification_center_failed">Could not open notification center</string>
     <string name="message_action_quick_reply_hint">Type a reply</string>
     <string name="message_action_quick_reply_send">Send</string>
     <string name="message_action_quick_reply_to">Reply to %1$s</string>
@@ -5825,6 +5828,51 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="hot_news_widget_style_subtitle">弥散光感随数据源主色着色，经典极简保持纯净毛玻璃</string>
     <string name="hot_news_widget_style_diffuse">弥散光感</string>
     <string name="hot_news_widget_style_minimal">经典极简</string>
+    <!-- 通知聚合 · 微件卡片 / 选择器入口（2026-12） -->
+    <string name="notification_center_title">通知聚合</string>
+    <string name="notification_center_picker_desc">最近 24 小时 · 按应用分组</string>
+    <string name="notification_center_subtitle">最近 24 小时 · %1$d 条</string>
+    <string name="notification_center_group_count">%1$d 条</string>
+    <string name="notification_center_empty">暂无通知</string>
+    <string name="notification_center_permission_hint">未开启通知使用权\n点此前往系统设置开启</string>
+    <string name="notification_center_mode_grouped">分组</string>
+    <string name="notification_center_mode_flat">平铺</string>
+    <string name="notification_center_menu_open">打开</string>
+    <string name="notification_center_menu_copy">复制文本</string>
+    <string name="notification_center_menu_clear">清除本条</string>
+    <string name="notification_center_menu_cancel">取消</string>
+    <string name="notification_center_copied">已复制通知文本</string>
+    <string name="notification_center_copy_failed">复制失败</string>
+    <string name="notification_center_clear_done">已清除本条通知</string>
+    <string name="notification_center_clear_unavailable">拿不到通知服务，已从列表移除</string>
+    <string name="notification_center_open_failed">无法打开该通知</string>
+    <string name="notification_center_open_expired_fullscreen">This notification has expired; opened in full screen</string>
+    <!-- 通知聚合 · 独立浮窗 / 仅显示提醒应用 / 手势动作（2026-12） -->
+    <string name="notification_center_more">更多操作</string>
+    <string name="notification_center_menu_only_reminder_apps">仅显示提醒应用</string>
+    <string name="notification_center_empty_filtered">暂无允许提醒的应用通知</string>
+    <!-- 通知聚合 · 两段式底部栏（2026-12） -->
+    <string name="notification_center_filter_all">全部</string>
+    <string name="notification_center_clear_all">清除</string>
+    <string name="notification_center_clear_batch_done">已清除 %1$d 条通知</string>
+    <!-- 通知聚合 · 排序方式（平铺事件 / 按应用分类，2026-12） -->
+    <string name="notification_center_menu_sort_mode">排序方式</string>
+    <string name="notification_center_layout_flat">平铺事件</string>
+    <string name="notification_center_layout_by_app">按应用分类</string>
+    <!-- 通知聚合 · 设置页与单击打开方式（2026-12） -->
+    <string name="notification_center_settings_title">通知聚合设置</string>
+    <string name="notification_center_settings_subtitle">排序方式与单击打开方式</string>
+    <string name="notification_center_settings_section">显示与打开</string>
+    <string name="notification_center_settings_window_hint">「窗口」用系统自由窗口打开，宽高约 60% 屏幕并居中；系统不支持时自动回退全屏。长按菜单里的「打开」始终与单击方式相反。</string>
+    <string name="notification_center_setting_sort_subtitle">平铺事件：一条时间线；按应用分类：底部显示来源条</string>
+    <string name="notification_center_setting_click_open_title">单击打开方式</string>
+    <string name="notification_center_setting_click_open_subtitle">长按菜单里的「打开」使用相反方式</string>
+    <string name="notification_center_click_open_fullscreen">全屏</string>
+    <string name="notification_center_click_open_window">窗口</string>
+    <!-- 剪贴板 · 微件卡片 / 选择器入口（2026-12） -->
+    <string name="clipboard_card_title">剪贴板</string>
+    <string name="builtin_component_clipboard_desc">最近复制的内容，点按即可再次复制</string>
+    <string name="clipboard_card_unavailable">剪贴板历史未启用</string>
 </resources>
 
 

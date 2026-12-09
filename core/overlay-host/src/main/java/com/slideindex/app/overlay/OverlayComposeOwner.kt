@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.inputmethodservice.InputMethodService
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Display
@@ -28,6 +30,18 @@ import java.util.concurrent.ConcurrentHashMap
 class OverlayComposeOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /**
+     * 主线程正处在「承载 Compose 视图的容器」的触摸分发栈里的层数。
+     *
+     * `ComposeView` 是 final 类、无法在共享工厂里包一层，所以由容器侧
+     * （小组件面板的 `WidgetCardContainer`）在转交事件前后维护。
+     * 在这层栈里销毁 Composition，Compose 会把正在 resume 的手势协程再 resume 一次
+     * （`IllegalStateException: Already resumed`），因此 [destroy] 要等这层栈退出。
+     */
+    private var touchDispatchDepth = 0
+    private var destroyScheduled = false
 
     override val lifecycle: Lifecycle get() = registry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
@@ -39,7 +53,32 @@ class OverlayComposeOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegis
         registry.currentState = Lifecycle.State.RESUMED
     }
 
+    /** ComposeView 进入触摸分发时调用；必须与 [endTouchDispatch] 成对（try/finally）。 */
+    fun beginTouchDispatch() {
+        touchDispatchDepth++
+    }
+
+    fun endTouchDispatch() {
+        if (touchDispatchDepth > 0) touchDispatchDepth--
+    }
+
     fun destroy() {
+        if (touchDispatchDepth > 0 &&
+            !destroyScheduled &&
+            Looper.myLooper() == Looper.getMainLooper()
+        ) {
+            // 只在「事件分发栈里」顺延一拍；正常路径（窗口 detach 后拆除）仍然同步销毁。
+            destroyScheduled = true
+            mainHandler.post {
+                destroyScheduled = false
+                destroyNow()
+            }
+            return
+        }
+        destroyNow()
+    }
+
+    private fun destroyNow() {
         registry.currentState = Lifecycle.State.DESTROYED
         viewModelStore.clear()
     }

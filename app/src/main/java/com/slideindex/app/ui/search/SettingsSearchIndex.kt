@@ -50,6 +50,7 @@ internal object SettingsSearchIndex {
         page(R.string.cloud_translate_settings_title, MainBottomNavDestination.Home, AppNavKey.CloudTranslateSettings, parent = AppNavKey.FloatBallTranslation)
         page(R.string.hot_news_title, MainBottomNavDestination.Home, AppNavKey.HotNews)
         page(R.string.hot_news_settings_title, MainBottomNavDestination.Home, AppNavKey.HotNewsSettings)
+        page(R.string.notification_center_title, MainBottomNavDestination.Home, AppNavKey.NotificationCenterSettings)
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall)

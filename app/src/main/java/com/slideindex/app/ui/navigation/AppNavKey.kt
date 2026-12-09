@@ -339,8 +339,16 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object ExtensionHub : AppNavKey
     /** 内置动作浏览页：按动作类型全量列出。 */
     @Serializable data object ActionCenter : AppNavKey
-    /** 动作详情页；[actionType] 是 `GestureActionType.name`。 */
-    @Serializable data class ActionDetail(val actionType: String) : AppNavKey
+    /**
+     * 动作详情页。
+     *
+     * @param actionType `GestureActionType.name`
+     * @param componentType 「微件组件」展开后选中的组件类型；其它动作 / 旧深链为 null（用默认组件）
+     */
+    @Serializable data class ActionDetail(
+        val actionType: String,
+        val componentType: String? = null,
+    ) : AppNavKey
     /** 多指手势设置（Shizuku evdev 观察模式）。 */
     @Serializable data object ExtensionMultiTouchGesture : AppNavKey
     /** 路径手势录制页；`entryId` 非空表示重录已有条目（只覆盖轨迹）。 */
@@ -711,6 +719,9 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object CloudTranslateSettings : AppNavKey
     @Serializable data object HotNews : AppNavKey
     @Serializable data object HotNewsSettings : AppNavKey
+
+    /** 「库 → 微件组件 · 通知聚合」的配置页（排序方式 / 单击打开方式）。 */
+    @Serializable data object NotificationCenterSettings : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

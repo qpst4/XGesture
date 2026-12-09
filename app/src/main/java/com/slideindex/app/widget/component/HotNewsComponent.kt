@@ -97,6 +97,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -128,19 +129,45 @@ private data class HotNewsCardPalette(
     val accentColor: Color,
 )
 
+/** 全局材质不透明度基准值（`OverlayMaterialSpec.opacityPercent` 的默认 61%）。 */
+private const val HotNewsMaterialOpacityBasePercent = 61f
+
+/** 卡片底色 alpha 相对基准值的缩放系数：调高更实、调低更透。 */
+private const val HotNewsMaterialOpacityFactorMin = 0.15f
+private const val HotNewsMaterialOpacityFactorMax = 1.4f
+
+/**
+ * 全局材质不透明度 → 卡片底色 alpha 缩放系数。
+ *
+ * 默认 61% 时 factor = 1，填充色原样输出（与改动前观感完全一致）；
+ * 调高最多 1.4 倍、调低最少 0.15 倍。
+ */
+private fun hotNewsMaterialOpacityFactor(opacityPercent: Int): Float =
+    (opacityPercent / HotNewsMaterialOpacityBasePercent)
+        .coerceIn(HotNewsMaterialOpacityFactorMin, HotNewsMaterialOpacityFactorMax)
+
+/** 只缩放 alpha（RGB 不变），按 0..255 夹取；factor = 1 时原样返回，保证默认观感不变。 */
+private fun Color.withHotNewsMaterialOpacity(factor: Float): Color {
+    if (factor == 1f) return this
+    val scaled = (alpha * 255f * factor).roundToInt().coerceIn(0, 255)
+    return copy(alpha = scaled / 255f)
+}
+
 private fun hotNewsCardPalette(
     isDark: Boolean,
     accentColor: Color,
     hasWindowBlur: Boolean = false,
+    materialOpacityFactor: Float = 1f,
 ): HotNewsCardPalette =
     if (isDark) {
         HotNewsCardPalette(
             isDark = true,
-            outerContainer = if (hasWindowBlur) Color(0x521E2026) else Color(0xB81E2026),
+            outerContainer = (if (hasWindowBlur) Color(0x521E2026) else Color(0xB81E2026))
+                .withHotNewsMaterialOpacity(materialOpacityFactor),
             outerBorder = Color(0x3DFFFFFF),
-            innerCardBg = Color(0x9E252830),
+            innerCardBg = Color(0x9E252830).withHotNewsMaterialOpacity(materialOpacityFactor),
             innerCardBorder = Color(0x24FFFFFF),
-            bottomBarBg = Color(0xB8282C34),
+            bottomBarBg = Color(0xB8282C34).withHotNewsMaterialOpacity(materialOpacityFactor),
             bottomBarBorder = Color(0x28FFFFFF),
             titleColor = Color(0xFFF5F6F8),
             subColor = Color(0xB3F5F6F8),
@@ -154,11 +181,12 @@ private fun hotNewsCardPalette(
     } else {
         HotNewsCardPalette(
             isDark = false,
-            outerContainer = if (hasWindowBlur) Color(0x48F4F6FA) else Color(0xC8F4F6FA),
+            outerContainer = (if (hasWindowBlur) Color(0x48F4F6FA) else Color(0xC8F4F6FA))
+                .withHotNewsMaterialOpacity(materialOpacityFactor),
             outerBorder = Color(0x70FFFFFF),
-            innerCardBg = Color(0xDEFFFFFF),
+            innerCardBg = Color(0xDEFFFFFF).withHotNewsMaterialOpacity(materialOpacityFactor),
             innerCardBorder = Color(0x52FFFFFF),
-            bottomBarBg = Color(0xEBFFFFFF),
+            bottomBarBg = Color(0xEBFFFFFF).withHotNewsMaterialOpacity(materialOpacityFactor),
             bottomBarBorder = Color(0x66FFFFFF),
             titleColor = Color(0xFF1A1C20),
             subColor = Color(0x991A1C20),
@@ -306,10 +334,16 @@ fun HotNewsCard(
         animationSpec = tween(durationMillis = 320),
         label = "hotNewsAmbientColor",
     )
+    // 卡片底色跟随全局材质不透明度：默认 61% 时 factor = 1，观感与改动前完全一致。
+    val materialOpacityPercent = rememberOverlayMaterialSpec().opacityPercent
+    val materialOpacityFactor = remember(materialOpacityPercent) {
+        hotNewsMaterialOpacityFactor(materialOpacityPercent)
+    }
     val palette = hotNewsCardPalette(
         isDark = isDark,
         accentColor = ambientColor,
         hasWindowBlur = hasWindowBlur,
+        materialOpacityFactor = materialOpacityFactor,
     )
     val useDiffuse = widgetStyle == HotNewsPrefs.WIDGET_STYLE_DIFFUSE
 

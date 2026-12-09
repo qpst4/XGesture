@@ -147,7 +147,10 @@ object WidgetPickerOverlayWindow {
                 },
                 onComponentSelected = { componentType ->
                   picked = true
-                  WidgetPickerTrampoline.deliverComponentSuccess(componentType, "热点资讯")
+                  WidgetPickerTrampoline.deliverComponentSuccess(
+                    componentType,
+                    com.slideindex.app.widget.component.builtinComponentLabel(hostContext, componentType),
+                  )
                   mainHandler.post {
                     requestAnimatedDismiss?.invoke() ?: dismiss()
                   }

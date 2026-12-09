@@ -5,6 +5,7 @@ import android.content.Intent
 import com.slideindex.app.data.AppLaunchPort
 import com.slideindex.app.message.AppMessageEnvironmentPort
 import com.slideindex.app.message.AppMessageForegroundPort
+import com.slideindex.app.message.AppMessageNotificationCenterPort
 import com.slideindex.app.message.AppMessageOverlayPort
 import com.slideindex.app.message.AppMessageReplyPort
 import com.slideindex.app.message.AppMessageReturnChip
@@ -16,6 +17,7 @@ import com.slideindex.app.message.AppMessageThemePort
 import com.slideindex.app.message.MessageEnvironmentPort
 import com.slideindex.app.message.MessageForegroundPort
 import com.slideindex.app.message.MessageOverlayPort
+import com.slideindex.app.message.MessageNotificationCenterPort
 import com.slideindex.app.message.MessageThemePort
 import com.slideindex.app.notification.ActiveNotificationSnapshot
 import com.slideindex.app.notification.NotificationListenerPort
@@ -228,6 +230,12 @@ abstract class AppPortsModule {
     @Binds
     @Singleton
     abstract fun bindMessageEnvironmentPort(impl: AppMessageEnvironmentPort): MessageEnvironmentPort
+
+    @Binds
+    @Singleton
+    abstract fun bindMessageNotificationCenterPort(
+        impl: AppMessageNotificationCenterPort,
+    ): MessageNotificationCenterPort
 
     @Binds
     @Singleton

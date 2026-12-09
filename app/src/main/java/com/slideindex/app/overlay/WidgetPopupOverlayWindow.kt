@@ -49,6 +49,8 @@ import kotlinx.coroutines.launch
 object WidgetPopupOverlayWindow {
   private val mainHandler = Handler(Looper.getMainLooper())
   private val overlayScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  /** 延后执行的销毁任务；单独持有引用，便于同一帧内再次 [show] 时撤销。 */
+  private val cleanupRunnable = Runnable { cleanup() }
 
   private var windowManager: WindowManager? = null
   private val attachment = com.slideindex.app.overlay.WindowAttachment("widget-popup")
@@ -60,6 +62,14 @@ object WidgetPopupOverlayWindow {
 
   private var isVisible = false
   private var blockingTouches = true
+  /**
+   * [dismiss] 已经把「拆视图 / 销毁 Composition」挪到主线程下一拍。
+   *
+   * 防重入：同一帧里可能连续 dismiss()（卡片点击 + 外部返回 + 屏幕熄灭），
+   * 只排一次销毁，避免对同一份 owner 重复 destroy。
+   */
+  @Volatile
+  private var dismissScheduled = false
   private var currentSettings: AppSettings? = null
   private var currentSide: PanelSide? = null
   private var currentAnchorRawY: Float? = null
@@ -108,6 +118,9 @@ object WidgetPopupOverlayWindow {
       if (isVisible) return true
       cleanup()
     }
+    // 上一次 dismiss() 的销毁可能还排在消息队列里；先同步收掉旧窗口，
+    // 否则新面板建好后会被那次延后的 cleanup 拆掉。
+    flushScheduledCleanup()
     if (!PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) {
       Log.w(TAG, "show: accessibility service not enabled")
       return false
@@ -317,14 +330,41 @@ object WidgetPopupOverlayWindow {
       mainHandler.post { dismiss() }
       return
     }
-    if (!isVisible) {
-      cleanup()
-      return
+    if (isVisible) {
+      // 立即生效的部分：可见性、焦点、触摸全部当场关掉，外部行为与同步销毁时一致。
+      deactivateBackHandling()
+      isVisible = false
+      ++chromeRaiseToken
+      // 空窗期（到下一拍 cleanup 之前）不能再让面板响应手势，否则会在已关闭的面板上
+      // 再分发一次事件 —— 那正是要避免的销毁时机。
+      updateOverlayTouchable(false)
     }
-    deactivateBackHandling()
-    isVisible = false
-    ++chromeRaiseToken
-    cleanup()
+    scheduleCleanup()
+  }
+
+  /**
+   * 把「拆视图 / 销毁 Composition」排到主线程下一拍。
+   *
+   * 卡片点击回调是在 pointer 事件分发栈里执行的：在这一层 `removeView` + `destroy()`
+   * 会把正在分发手势的 Composition 拆掉，Compose 对已 resume 的手势协程再 resume 一次，
+   * 直接抛 `IllegalStateException: Already resumed`。
+   * 所以销毁必须跳出这层栈；[dismiss] 已经把可见性和触摸同步关掉了，这里只延后「拆」。
+   */
+  private fun scheduleCleanup() {
+    if (dismissScheduled) return
+    dismissScheduled = true
+    mainHandler.post(cleanupRunnable)
+  }
+
+  /**
+   * 同一帧里又 [show] 时，先把排队中的旧销毁同步执行掉。
+   * 否则新面板刚建好就会被那次 cleanup 拆掉（`rootLayout` 已被换成新的，但 cleanup 不认人）。
+   */
+  private fun flushScheduledCleanup() {
+    if (!dismissScheduled) return
+    mainHandler.removeCallbacks(cleanupRunnable)
+    dismissScheduled = false
+    if (rootLayout != null) cleanup()
   }
 
   fun setWidgetAddFlowActive(active: Boolean) {
@@ -527,6 +567,7 @@ object WidgetPopupOverlayWindow {
   }
 
   private fun cleanup() {
+    dismissScheduled = false
     ++chromeRaiseToken
     chromeRaiseRunnable?.let { mainHandler.removeCallbacks(it) }
     chromeRaiseRunnable = null

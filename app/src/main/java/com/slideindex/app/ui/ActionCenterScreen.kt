@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -335,11 +336,15 @@ private fun LazyListScope.actionCenterCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     rowEntries.forEach { entry ->
-                        ActionGridCell(
-                            modifier = Modifier.weight(1f),
-                            entry = entry,
-                            onClick = { onOpen(entry.sample) },
-                        )
+                        // 同一 type 可能展开成多条（「微件组件 · 热点资讯 / 通知聚合」），
+                        // key 必须带上 componentType，否则两格会共用同一身份。
+                        key(entry.key) {
+                            ActionGridCell(
+                                modifier = Modifier.weight(1f),
+                                entry = entry,
+                                onClick = { onOpen(entry.sample) },
+                            )
+                        }
                     }
                     repeat(columns - rowEntries.size) {
                         Spacer(modifier = Modifier.weight(1f))
@@ -356,6 +361,8 @@ private fun ActionGridCell(
     entry: BuiltInActionEntry,
     onClick: () -> Unit,
 ) {
+    // 「微件组件」的 sample 带着自己的 componentType，标签会渲染成「微件组件 · 通知聚合」，
+    // 与选择器里的展开行同一套文案。
     val label = gestureActionLabel(entry.sample)
     Column(
         modifier = modifier

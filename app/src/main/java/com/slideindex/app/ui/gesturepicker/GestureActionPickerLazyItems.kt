@@ -62,6 +62,7 @@ import com.slideindex.app.ui.picker.systemShortcutCatalogItems
 import com.slideindex.app.ui.requestPermissionForAdjustAction
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.ShortcutScanProgress
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.ui.gestureActionIcon
 import top.yukonga.miuix.kmp.basic.Icon
 
@@ -95,7 +96,6 @@ internal fun actionHasDetailParams(type: GestureActionType): Boolean = when (typ
     GestureActionType.QUICK_LAUNCHER,
     GestureActionType.QUICK_WHEEL,
     GestureActionType.WIDGET_POPUP_OVERLAY,
-    GestureActionType.FLOAT_COMPONENT,
     GestureActionType.EXECUTE_SHELL_COMMAND,
     GestureActionType.OPEN_LINK,
     GestureActionType.SIMULATE_KEY_EVENT,
@@ -231,8 +231,11 @@ fun rememberActionPickerFilteredActions(
             catalogPolicy = catalogPolicy,
         ).filterNot { it.type in excludeActionTypes }
     }
+    // 「微件组件」必须**在过滤前**展开：这样搜「通知」也能命中「微件组件 · 通知聚合」，
+    // 而不是只认占位动作自己的名字。
+    val expandedOptions = remember(actionOptions) { actionOptions.expandBuiltinComponentActions() }
     return remember(
-        actionOptions,
+        expandedOptions,
         searchQuery,
         context,
         includeCornerInnerZoneActions,
@@ -240,11 +243,33 @@ fun rememberActionPickerFilteredActions(
     ) {
         GestureActionCatalog.filter(
             context = context,
-            actions = actionOptions,
+            actions = expandedOptions,
             query = searchQuery,
             pinNoneAtTop = pinNoneAtTop,
             includeCornerInnerZoneActions = includeCornerInnerZoneActions,
         )
+    }
+}
+
+/**
+ * 把目录里的占位动作「微件组件」（[GestureAction.FloatComponent]，默认 `hot_news`）
+ * 展开成 [BuiltinComponentCatalog.ALL] 的每一项。
+ *
+ * 目录里只登记了一个占位动作，直接点它只会插入默认组件（热点资讯），选不到「通知聚合」。
+ * 展开后每格落库的是带 `componentType` 的具体动作，标题由 `gestureActionLabel` 渲染成
+ * 「微件组件 · 通知聚合」，不需要再弹二级选择框。
+ *
+ * 所有复用 [rememberActionPickerFilteredActions] 的入口（整页选择器、展开面板槽位）
+ * 因此自动受益。
+ */
+fun List<GestureAction>.expandBuiltinComponentActions(): List<GestureAction> {
+    if (none { it.type == GestureActionType.FLOAT_COMPONENT }) return this
+    return flatMap { action ->
+        if (action.type == GestureActionType.FLOAT_COMPONENT) {
+            BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
+        } else {
+            listOf(action)
+        }
     }
 }
 
@@ -275,8 +300,6 @@ fun LazyListScope.actionPickerActionItems(
     onOpenQuickLauncher: (() -> Unit)? = null,
     /** 「小组件面板」：有多个页时先选页；只有一个页时直接选中（调用方决定）。 */
     onOpenWidgetPanel: (() -> Unit)? = null,
-    /** 「微件组件」：弹出内置微件列表选择要悬浮弹出的自定义组件。 */
-    onOpenFloatComponent: (() -> Unit)? = null,
     /** 定位到"当前已绑定动作"之后闪一下的强度（0..1），只作用在当前那一行上。 */
     highlightPulse: Float = 0f,
     /**
@@ -304,7 +327,9 @@ fun LazyListScope.actionPickerActionItems(
     }
 
     // 分组：有 libraryTab 时用库那套（tab 分类 + subGroups 小标题），否则沿用选择器自己的分类。
-    val actionByType = filtered.associateBy { it.type }
+    // 同一类型可以有多条：`FLOAT_COMPONENT` 已按内置组件目录展开成「每个组件一条」，
+    // 不能再用 associateBy(type) 折叠，否则只剩最后一条，别的组件点不到。
+    val actionsByType = filtered.groupBy { it.type }
     val groups: List<Pair<Int, List<GestureAction>>> = if (libraryTab != null) {
         val tabActions = filtered.filter { ActionCenterCatalog.tabFor(it.type) == libraryTab }
         if (libraryTab == ActionCenterTab.OTHER) {
@@ -316,7 +341,7 @@ fun LazyListScope.actionPickerActionItems(
                 ActionCenterCatalog.entriesOfTypes(tabActions.map { it.type }),
                 includeFallback = false,
             ).map { (titleRes, entries) ->
-                titleRes to entries.mapNotNull { actionByType[it.type] }
+                titleRes to entries.flatMap { actionsByType[it.type].orEmpty() }
             }
         }
     } else {
@@ -360,13 +385,23 @@ fun LazyListScope.actionPickerActionItems(
                     ) {
                     rowActions.forEach { action ->
                         val context = LocalContext.current
+                        // 「微件组件」已按内置组件展开成多格：同一 type 下还要比 componentType，
+                        // 否则绑了「通知聚合」时「热点资讯」那格也会显示已选中。
                         val selected = when {
                             action.type == GestureActionType.LAUNCH_APP ||
                                 action.type == GestureActionType.LAUNCH_SHORTCUT -> false
+                            action is GestureAction.FloatComponent ->
+                                (current as? GestureAction.FloatComponent)?.componentType ==
+                                    action.componentType
                             else -> action.type == current.type
                         }
                         val cellPulse = if (selected) highlightPulse else 0f
-                        val bound = current.takeIf { it.type == action.type }
+                        val bound = if (action is GestureAction.FloatComponent) {
+                            (current as? GestureAction.FloatComponent)
+                                ?.takeIf { it.componentType == action.componentType }
+                        } else {
+                            current.takeIf { it.type == action.type }
+                        }
                         val modeOptions = actionModeOptions(action, bound)
                         // 「声音模式 · 切换」：图标跟手机实际铃声状态走；显式档位仍画动作目标。
                         val liveIconAction = if (
@@ -423,8 +458,6 @@ fun LazyListScope.actionPickerActionItems(
                                             onOpenQuickLauncher != null -> onOpenQuickLauncher()
                                         action.type == GestureActionType.WIDGET_POPUP_OVERLAY &&
                                             onOpenWidgetPanel != null -> onOpenWidgetPanel()
-                                        action.type == GestureActionType.FLOAT_COMPONENT &&
-                                            onOpenFloatComponent != null -> onOpenFloatComponent()
                                         else -> onSelect(action)
                                     }
                                 },

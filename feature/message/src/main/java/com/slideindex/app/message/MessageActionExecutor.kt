@@ -16,6 +16,7 @@ class MessageActionExecutor @Inject constructor(
     private val environmentPort: MessageEnvironmentPort,
     private val replyPort: MessageReplyPort,
     private val returnPort: MessageReturnPort,
+    private val notificationCenterPort: MessageNotificationCenterPort,
 ) {
     fun execute(
         context: Context,
@@ -66,6 +67,10 @@ class MessageActionExecutor @Inject constructor(
             }
             MessageAction.Ignore -> Unit
             MessageAction.MoveSideBubble -> Unit
+            MessageAction.OpenNotificationCenter ->
+                if (!notificationCenterPort.openNotificationCenter(context)) {
+                    Log.w(TAG, "Notification center unavailable for ${data.packageName}")
+                }
             MessageAction.IgnoreAndRemove -> cancelNotification(data.key)
             MessageAction.IgnoreAll,
             MessageAction.IgnoreAndRemoveAll,

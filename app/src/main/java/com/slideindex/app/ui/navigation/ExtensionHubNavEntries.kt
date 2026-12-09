@@ -25,6 +25,7 @@ import com.slideindex.app.gesture.GestureActionPermissionAuditor
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.activity.ActivityShortcutFileSupport
 import com.slideindex.app.activity.ActivityShortcutImageSupport
 import com.slideindex.app.ui.ActionCenterScreen
@@ -194,7 +195,13 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
             onOpenActionDetail = { action ->
-                ctx.navigate(AppNavKey.ActionDetail(action.type.name))
+                ctx.navigate(
+                    AppNavKey.ActionDetail(
+                        actionType = action.type.name,
+                        // 「微件组件」在库里展开成多行，点的是哪个组件要带到详情页。
+                        componentType = (action as? GestureAction.FloatComponent)?.componentType,
+                    ),
+                )
             },
             savedShortcuts = settings.activityShortcuts,
             onSaveShortcuts = viewModel::setActivityShortcuts,
@@ -223,8 +230,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val actionType = remember(key.actionType) {
             runCatching { GestureActionType.valueOf(key.actionType) }.getOrNull()
         }
-        val entry = remember(actionType) {
-            actionType?.let(ActionCenterCatalog::entryOf)
+        val entry = remember(actionType, key.componentType) {
+            // 同一个 type 在库里可能展开成多条（微件组件），按 componentType 取回具体那条；
+            // 取不到（旧深链只带 actionType）时退回该 type 的默认条目。
+            actionType?.let { ActionCenterCatalog.entryOf(it, key.componentType) }
         }
         if (entry != null) {
             val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
@@ -233,9 +242,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 action = entry.sample,
                 entry = entry,
                 onBack = { ctx.navigateBack() },
-                onOpenSettings = actionSettingsRoute(entry.type)?.let { route ->
-                    { ctx.navigateFromActionDetail(route) }
-                },
+                onOpenSettings = actionDetailSettingsRoute(entry.componentType, entry.type)
+                    ?.let { route ->
+                        { ctx.navigateFromActionDetail(route) }
+                    },
                 onTest = { action -> runActionTest(context, action, settings) },
                 taskSwitcherWidthDp = settings.taskSwitcherPanelWidthDp,
                 onTaskSwitcherWidthChange = viewModel::setTaskSwitcherPanelWidthDp,
@@ -261,6 +271,12 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onFreeWindowSwapExistingChange = viewModel::setFreeWindowSwapExisting,
             )
         }
+    }
+
+    hiltEntry<AppNavKey.NotificationCenterSettings> {
+        com.slideindex.app.ui.NotificationCenterSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
     }
 
     hiltEntry<AppNavKey.AppCarouselSwitcherSettings> {
@@ -589,6 +605,24 @@ private fun runActionTest(
     Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
 }
 
+/**
+ * 动作详情页「设置」入口的目标路由。
+ *
+ * - 通知聚合：自己的配置页（排序方式 / 单击打开方式）；
+ * - 热点资讯与普通动作：沿用按动作类型的 [actionSettingsRoute]；
+ * - 其它微件组件没有独立配置页，返回 null，让详情页显示「不可配置」提示。
+ */
+private fun actionDetailSettingsRoute(
+    componentType: String?,
+    type: GestureActionType,
+): AppNavKey? = when {
+    componentType == BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER ->
+        AppNavKey.NotificationCenterSettings
+    componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
+        actionSettingsRoute(type)
+    else -> null
+}
+
 /** 动作详情页“相关设置”的跳转；没有独立设置页的动作返回 null。 */
 private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (type) {
     GestureActionType.OPEN_INDEX -> AppNavKey.HomeLayout
@@ -600,8 +634,7 @@ private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (typ
     GestureActionType.APP_RING_LAUNCHER -> AppNavKey.RingLauncherSettings
     GestureActionType.HOLOGRAPHIC_LAUNCHER -> AppNavKey.HolographicLauncherSettings
     GestureActionType.WIDGET_POPUP_OVERLAY -> AppNavKey.WidgetPanel
-    GestureActionType.FLOAT_COMPONENT,
-    GestureActionType.HOT_NEWS_FLOAT -> AppNavKey.HotNewsSettings
+    GestureActionType.FLOAT_COMPONENT -> AppNavKey.HotNewsSettings
     GestureActionType.QUICK_WHEEL -> AppNavKey.QuickWheelList
     GestureActionType.RUN_MACRO -> AppNavKey.MacroList
     GestureActionType.SHAKE_MENU -> AppNavKey.ShakeMenuSettings

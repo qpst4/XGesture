@@ -4,20 +4,70 @@ import android.view.MotionEvent
 import androidx.core.view.ViewCompat
 import kotlin.math.abs
 
+/**
+ * 画布的触摸状态机（只讨论编辑态拖动）。
+ *
+ * 被按住的卡片（app / shortcut / action 格子、组件卡片、小组件卡）上的正常路径：
+ * 1. `ACTION_DOWN`：`dispatchTouchEvent` → [handleEditModePanelTouch]，记 `panelScrollDownX/Y`
+ *    与 `panelScrollTouchTarget`，并 [scheduleWidgetDragLongPress] 挂 500ms 计时器
+ *    （`pendingDragChild` / `pendingDragLongPress`）。
+ * 2. `ACTION_MOVE`：只要 `panelScrollTouchTarget != null`，`shouldDelegateWidgetBodyTouch`
+ *    就返回 true → 走 `layout.superDispatchTouchEvent`，真正的 MOVE 处理落在
+ *    [onInterceptTouchEvent] 的编辑态分支（[handleEditModePanelTouch] 的 MOVE 分支不可达）。
+ * 3. 位移超过 slop、或父容器（横向翻页 RecyclerView / 纵向 NestedScrollView）拦截 →
+ *    手势被接管，画布收到 `ACTION_CANCEL`。
+ * 4. 计时器若还在 → 500ms 后 [startDrag]：置 `draggingChild`，用「按下点」算出
+ *    `dragTouchOffsetX/Y`，`requestDisallowInterceptAllParents(true)`。
+ * 5. 拖动中每帧 `translation = event - dragTouchOffset`；`ACTION_UP/CANCEL` → [endDrag]
+ *    提交并清空 `draggingChild` / `dragTouchOffsetX/Y` / `dragStartPage` / hoverCell。
+ *
+ * 防「拖动状态泄漏」的四道约束（同源）：
+ * - UP/CANCEL 在 `dispatchTouchEvent` 里先无条件 [cancelPendingDrag]，不再被 chrome / 委托
+ *   分支提前 `return` 跳过；
+ * - 长按 FIRE 时校验 `gestureFinished`、按压目标仍是同一张卡片、`downTime` 与 arm 时一致，
+ *   任一不满足就丢弃并清理；
+ * - DOWN 进 [onTouchEvent] / [handleEditModePanelTouch] 时先清 `draggingChild` 与
+ *   `dragTouchOffsetX/Y`，兜住「上一段手势丢事件」留下的残留；
+ * - [endDrag]（含空提交）收尾时把 `dragTouchOffsetX/Y` 归零并确保 `draggingChild = null`。
+ * 否则残留的 `draggingChild` + 旧锚点会让下一次 MOVE 用旧 offset 反算 translation —— 即
+ * 「图标瞬移到手指位置」。
+ */
 internal class WidgetCanvasTouchHandler(
     private val layout: WidgetCanvasLayout,
 ) {
+    /**
+     * 本次手势是否已经给「被按下的卡片」补过 `ACTION_CANCEL`。
+     * 横向越过 slop 是每个手势只发生一次的接管点，补过就不再重复发。
+     */
+    private var horizontalPressCancelled = false
+
+    /** 本次手势的 `MotionEvent.downTime`（DOWN 时记录）；长按 FIRE 时与 arm 时记录的值比对。 */
+    private var gestureDownTime = 0L
+    /** 画布是否已经收到过本次手势的 UP/CANCEL（长按 FIRE 守卫用）。 */
+    private var gestureFinished = false
+
     fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            gestureFinished = false
+            gestureDownTime = event.downTime
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            gestureFinished = true
+            // 无论下面是 chrome / 委托 / 画布哪条分支（它们都可能提前 return），UP/CANCEL 都必须
+            // 先撤销长按计时器；否则 500ms 后它会在手势结束后 FIRE，用死手势的按下点写
+            // dragTouchOffsetX/Y，下一次 MOVE 就会把卡片瞬移到手指下。
+            cancelPendingDrag()
+        }
         val chromeTarget = layout.chromeTouchTarget
         if (chromeTarget != null) {
             val handled = layout.deliverTouchToChild(chromeTarget, event)
-            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 layout.chromeTouchTarget = null
             }
             return handled
         }
 
-        if (layout.editMode && layout.draggingChild == null && event.actionMasked == MotionEvent.ACTION_DOWN) {
+        if (layout.editMode && layout.draggingChild == null && action == MotionEvent.ACTION_DOWN) {
             val child = layout.findTouchTarget(event.x, event.y)
             if (child != null) {
                 val localX = event.x - child.left - child.translationX
@@ -44,7 +94,7 @@ internal class WidgetCanvasTouchHandler(
             if (handleBrowseModeTouch(event)) return true
         }
         val handled = layout.superDispatchTouchEvent(event)
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+        if (action == MotionEvent.ACTION_DOWN) {
             WidgetPanelProbe.gestureDown(
                 editMode = layout.editMode,
                 foundCard = layout.findTouchTarget(event.x, event.y) != null,
@@ -69,13 +119,16 @@ internal class WidgetCanvasTouchHandler(
                 layout.panelScrollLastY = event.y
                 layout.panelScrollActive = false
                 layout.panelScrollTouchTarget = layout.findTouchTarget(event.x, event.y)
-                if (!layout.editMode) return false
+                horizontalPressCancelled = false
+                if (!layout.editMode) {
+                    return false
+                }
                 val child = layout.panelScrollTouchTarget
                 if (child != null) {
                     val localX = event.x - child.left - child.translationX
                     val localY = event.y - child.top - child.translationY
                     if (!child.isTouchOnChrome(localX, localY)) {
-                        scheduleWidgetDragLongPress(child, event.x, event.y)
+                        scheduleWidgetDragLongPress(child, event.x, event.y, event.downTime)
                     }
                 }
             }
@@ -93,6 +146,9 @@ internal class WidgetCanvasTouchHandler(
                     }
                     return layout.draggingChild != null
                 }
+                // 横向越过 slop：这次按压已经变成横向翻页/横向滚动，先给按下的卡片补一次取消，
+                // 再让纵向判定照常走（两者方向互斥，不会同时成立）。
+                maybeCancelPressedContentForHorizontalSwipe(event)
                 if (maybeStartPanelScroll(event)) {
                     return true
                 }
@@ -100,6 +156,7 @@ internal class WidgetCanvasTouchHandler(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 cancelPendingDrag()
                 layout.panelScrollTouchTarget = null
+                horizontalPressCancelled = false
                 if (layout.panelScrollActive) {
                     stopPanelScroll()
                     return true
@@ -110,6 +167,11 @@ internal class WidgetCanvasTouchHandler(
     }
 
     fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            // 上一段手势若丢了 UP/CANCEL，draggingChild / dragTouchOffsetX/Y 会残留；
+            // 不先清，下面的 MOVE 会用旧锚点反算 translation（卡片瞬移到手指下）。
+            clearStaleDragStateOnDown()
+        }
         if (layout.panelScrollActive && layout.draggingChild == null) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> return dispatchPanelNestedScroll(event)
@@ -136,7 +198,9 @@ internal class WidgetCanvasTouchHandler(
                     }
                     layout.invalidate()
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endDrag(child)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    endDrag(child)
+                }
             }
             return true
         }
@@ -147,6 +211,7 @@ internal class WidgetCanvasTouchHandler(
         return false
     }
 
+    /** 撤销尚未触发的拖动长按计时器。 */
     fun cancelPendingDrag() {
         layout.pendingDragLongPress?.let { layout.removeCallbacks(it) }
         layout.pendingDragLongPress = null
@@ -171,6 +236,7 @@ internal class WidgetCanvasTouchHandler(
         cancelPendingLongPress()
         cancelPendingDrag()
         cancelBrowseLongPress()
+        horizontalPressCancelled = false
         layout.panelScrollActive = false
         layout.blankTouchTracking = false
         layout.chromeTouchTarget = null
@@ -180,6 +246,7 @@ internal class WidgetCanvasTouchHandler(
         cancelPendingLongPress()
         cancelPendingDrag()
         cancelBrowseLongPress()
+        horizontalPressCancelled = false
         layout.blankTouchTracking = false
         layout.chromeTouchTarget = null
         layout.panelScrollActive = false
@@ -206,6 +273,8 @@ internal class WidgetCanvasTouchHandler(
             layout.updateInteractionActive(false)
             layout.post { layout.refreshAllWidgetLayouts() }
         }
+        layout.dragTouchOffsetX = 0f
+        layout.dragTouchOffsetY = 0f
     }
 
     private fun scheduleBrowseLongPress(child: WidgetCardContainer, x: Float, y: Float) {
@@ -320,21 +389,61 @@ internal class WidgetCanvasTouchHandler(
         cancelBrowseLongPress()
         layout.blankTouchTracking = false
         if (!layout.panelScrollActive) {
-            layout.panelScrollActive = layout.nestedScrollChildHelper.startNestedScroll(
+            val started = layout.nestedScrollChildHelper.startNestedScroll(
                 ViewCompat.SCROLL_AXIS_VERTICAL,
                 ViewCompat.TYPE_TOUCH,
             )
+            layout.panelScrollActive = started
         }
         return layout.panelScrollActive
+    }
+
+    /**
+     * 横向越过 slop 的那一刻，取消掉「被按下的卡片」内部正在进行的按压。
+     *
+     * 横向手势一旦越过 slop，这次按压就已经变成拖动/翻页。外层翻页容器拦截时会顺手给子级发
+     * cancel，但画布作为子级的父容器在 `onInterceptTouchEvent` 里更早看到同一批 MOVE；
+     * 而外层让位（`WidgetPopupView` 里的 `yieldedToWidget`）或翻页容器没接手的路径上，
+     * 整段手势根本没有 cancel —— 卡片里 `detectTapGestures` 的长按计时器会一路跑到超时，
+     * 表现为「横向滑一下却误触长按」（热点资讯卡片会直接弹出浮窗）。
+     *
+     * 判定条件与翻页容器一致（横向位移超 slop 且大于纵向位移）；按压点上的内容自己还能
+     * 横向滚时让位给它，不发 cancel（否则会把内层分页/横向列表的拖动一起打断）；
+     * 每个手势只补一次，不会每次 MOVE 都发。
+     */
+    private fun maybeCancelPressedContentForHorizontalSwipe(event: MotionEvent) {
+        if (horizontalPressCancelled) return
+        val dx = event.x - layout.panelScrollDownX
+        val dy = event.y - layout.panelScrollDownY
+        if (abs(dx) <= layout.touchSlop) return
+        if (abs(dx) <= abs(dy)) return
+        horizontalPressCancelled = true
+        cancelBrowseLongPress()
+        val target = layout.panelScrollTouchTarget
+        if (target == null) {
+            return
+        }
+        val localX = layout.panelScrollDownX - target.left - target.translationX
+        val localY = layout.panelScrollDownY - target.top - target.translationY
+        if (target.isTouchOnChrome(localX, localY)) {
+            return
+        }
+        // 按压点上的内容自己还能横向滚（组件内分页 / 小组件横向列表）时，这次手势归它，
+        // 面板不发取消——否则会把内层正在进行的横向拖动一起打断。
+        if (target.canContentScrollAtPoint(localX, localY, HORIZONTAL_AXIS, dx)) {
+            return
+        }
+        target.cancelPressedContent()
     }
 
     private fun handleEditModePanelTouch(event: MotionEvent): Boolean {
         if (layout.draggingChild != null) {
             return onTouchEvent(event)
         }
-
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                // 新手势起点：先清上一段手势可能留下的拖动锚点，再挂本次的长按。
+                clearStaleDragStateOnDown()
                 layout.panelScrollDownX = event.x
                 layout.panelScrollDownY = event.y
                 layout.panelScrollLastY = event.y
@@ -345,7 +454,7 @@ internal class WidgetCanvasTouchHandler(
                     val localX = event.x - child.left - child.translationX
                     val localY = event.y - child.top - child.translationY
                     if (!child.isTouchOnChrome(localX, localY)) {
-                        scheduleWidgetDragLongPress(child, event.x, event.y)
+                        scheduleWidgetDragLongPress(child, event.x, event.y, event.downTime)
                     }
                 }
                 return true
@@ -373,14 +482,20 @@ internal class WidgetCanvasTouchHandler(
         return true
     }
 
-    private fun scheduleWidgetDragLongPress(child: WidgetCardContainer, x: Float, y: Float) {
+    private fun scheduleWidgetDragLongPress(child: WidgetCardContainer, x: Float, y: Float, downTime: Long) {
         cancelPendingDrag()
         layout.pendingDragChild = child
         layout.pendingDragDownX = x
         layout.pendingDragDownY = y
+        layout.pendingDragDownTime = downTime
         layout.pendingDragLongPress = Runnable {
             val target = layout.pendingDragChild
-            if (target !== child || layout.draggingChild != null || !layout.editMode) {
+            // 计时器可能在手势结束之后才排到：必须确认这还是「arm 时那一次按下」，
+            // 且手指仍按着（UP/CANCEL 没到、按压目标没被清），否则一律丢弃。
+            val gestureStillAlive = !gestureFinished &&
+                layout.panelScrollTouchTarget === child &&
+                layout.pendingDragDownTime == gestureDownTime
+            if (target !== child || layout.draggingChild != null || !layout.editMode || !gestureStillAlive) {
                 cancelPendingDrag()
                 return@Runnable
             }
@@ -462,7 +577,20 @@ internal class WidgetCanvasTouchHandler(
 
     private fun endDrag(child: WidgetCardContainer) {
         val initialPage = layout.dragStartPage ?: layout.canvasPage
-        val item = layout.draggingItem ?: return
+        val item = layout.draggingItem ?: run {
+            child.animate().cancel()
+            child.scaleX = 1f
+            child.scaleY = 1f
+            child.alpha = 1f
+            child.translationZ = 0f
+            child.translationX = 0f
+            child.translationY = 0f
+            finishDragCleanup()
+            layout.resetAllChildrenLiveTranslations()
+            layout.updateInteractionActive(false)
+            layout.requestLayout()
+            return
+        }
         child.animate().cancel()
         child.scaleX = 1f
         child.scaleY = 1f
@@ -489,9 +617,62 @@ internal class WidgetCanvasTouchHandler(
         layout.dragStartPage = null
         layout.draggingChild = null
         layout.draggingItem = null
+        layout.dragTouchOffsetX = 0f
+        layout.dragTouchOffsetY = 0f
         layout.hoverCellX = -1
         layout.hoverCellY = -1
         layout.invalidate()
+    }
+
+    /**
+     * 拖动收尾：无论正常提交还是空提交，都把拖动目标与拖动锚点清干净。
+     *
+     * `dragTouchOffsetX/Y` 是「按下点 - 卡片左上角」的旧锚点；只要因为任何路径残留了
+     * `draggingChild`，下一次 MOVE 就会用它反算 translation（卡片瞬移到手指下）。
+     */
+    private fun finishDragCleanup() {
+        layout.dragStartPage = null
+        layout.draggingChild = null
+        layout.draggingItem = null
+        layout.dragTouchOffsetX = 0f
+        layout.dragTouchOffsetY = 0f
+        layout.hoverCellX = -1
+        layout.hoverCellY = -1
+        layout.requestDisallowInterceptAllParents(false)
+        layout.invalidate()
+    }
+
+    /**
+     * 新一段手势的 DOWN 到达画布时，先清掉上一段手势可能残留的拖动状态。
+     *
+     * 正常路径由 [endDrag] / [cancelPendingDrag] 收尾；这里兜底「UP/CANCEL 根本没送达」的情况：
+     * 残留的 `draggingChild` 会让这次 DOWN 直接进 [onTouchEvent]，MOVE 再用旧
+     * [WidgetCanvasLayout.dragTouchOffsetX] 反算 translation —— 卡片瞬移到手指下。
+     */
+    private fun clearStaleDragStateOnDown() {
+        val staleChild = layout.draggingChild
+        if (staleChild != null) {
+            staleChild.animate().cancel()
+            staleChild.scaleX = 1f
+            staleChild.scaleY = 1f
+            staleChild.alpha = 1f
+            staleChild.translationZ = 0f
+            staleChild.translationX = 0f
+            staleChild.translationY = 0f
+        }
+        layout.draggingChild = null
+        layout.draggingItem = null
+        layout.dragTouchOffsetX = 0f
+        layout.dragTouchOffsetY = 0f
+        layout.dragStartPage = null
+        layout.hoverCellX = -1
+        layout.hoverCellY = -1
+        if (staleChild != null) {
+            layout.requestDisallowInterceptAllParents(false)
+            layout.updateInteractionActive(false)
+            layout.resetAllChildrenLiveTranslations()
+            layout.requestLayout()
+        }
     }
 
     private fun shouldDelegateWidgetBodyTouch(event: MotionEvent): Boolean {
@@ -522,5 +703,10 @@ internal class WidgetCanvasTouchHandler(
         // 只要小组件里这一方向还能滚，就一直让位；不再用「拖过 N 倍 slop 就收回」的
         // 距离窗口（那会导致滑两下就变成面板滚动）。
         return target.canContentScrollAtPoint(localX, localY, 0, dy)
+    }
+
+    private companion object {
+        /** [WidgetCardContainer.canContentScrollAtPoint] 的轴参数：0 = 纵向，非 0 = 横向。 */
+        const val HORIZONTAL_AXIS = 1
     }
 }

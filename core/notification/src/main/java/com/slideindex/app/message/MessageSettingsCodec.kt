@@ -1,5 +1,12 @@
 package com.slideindex.app.message
 
+/**
+ * 消息提醒手势动作的落盘格式：`slot` + 分隔符 + [MessageAction.id]。
+ *
+ * 存的是稳定 id 而不是枚举名：新增动作（如 [MessageAction.OpenNotificationCenter]）只要在枚举里
+ * 给新 id，编码自动生效，不需要改这里；旧版本读到不认识的 id 由 [MessageAction.fromId] 落到
+ * [MessageAction.Ignore]，旧数据里没有新 id 时行为完全不变。
+ */
 object MessageSettingsCodec {
     private const val SEP = "\u001E"
 

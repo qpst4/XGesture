@@ -46,6 +46,9 @@ enum class SettingsBackupExternalStore(
     /** 热点资讯微件配置与收藏；`hot_news_prefs`。 */
     HOT_NEWS("hot_news", SettingsModule.GENERAL, "hot_news_prefs"),
 
+    /** 通知聚合微件配置（是否仅显示允许提醒的应用）；`notification_center_prefs`。 */
+    NOTIFICATION_CENTER("notification_center", SettingsModule.GENERAL, "notification_center_prefs"),
+
     /** 文件浏览器钉住/标签页/排序；DataStore `slide_index_file_browser_prefs`。 */
     FILE_BROWSER("file_browser", SettingsModule.GENERAL, "slide_index_file_browser_prefs"),
 

@@ -26,6 +26,10 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.hot_news_refresh_title,
         R.string.hot_news_aggregate_title,
     ),
+    AppNavKey.NotificationCenterSettings to listOf(
+        R.string.notification_center_menu_sort_mode,
+        R.string.notification_center_setting_click_open_title,
+    ),
     AppNavKey.ExtensionMultiTouchGesture to listOf(
         R.string.multitouch_enable_title,
         R.string.multitouch_status_title,

@@ -281,7 +281,6 @@ internal fun GestureSession.handleClassifiedGesture(
     when (action) {
         is GestureAction.OpenIndex -> enterIndexMode(localX, localY)
 
-        is GestureAction.HotNewsFloat,
         is GestureAction.FloatComponent ->
             sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)
 

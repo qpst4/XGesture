@@ -63,6 +63,8 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("slide_index_image_editor", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "图片编辑器上次工具/颜色/线宽：可重建的编辑状态，不是设置页选项"),
         SettingsStorageEntry("accessibility_rebind_state", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "无障碍条目改写账本：中断标记有 10 分钟 TTL、写入轨迹只留 12 条，补回或过期即清空，换设备无意义"), // i18n-ignore
 
+        SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"),
+
         // —— SharedPreferences：已由专用分区覆盖 ——
         SettingsStorageEntry("multitouch_gesture_settings", SettingsStorageKind.PREFS, SettingsStoragePolicy.COVERED, "由备份里的 multiTouchGestureJson 分区覆盖（开关、避边、宽度、条目）"),
         SettingsStorageEntry("vlm_ocr_config", SettingsStorageKind.PREFS, SettingsStoragePolicy.COVERED, "由 zip 内的 vlm_ocr_config.json 覆盖"),

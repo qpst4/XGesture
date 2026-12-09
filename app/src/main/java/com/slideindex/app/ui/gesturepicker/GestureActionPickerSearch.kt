@@ -480,7 +480,6 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         }
     }
     else -> when (action.type) {
-        GestureActionType.HOT_NEWS_FLOAT -> context.getString(R.string.gesture_action_hot_news_float)
         GestureActionType.FLOAT_COMPONENT -> {
             val compType = (action as? GestureAction.FloatComponent)?.componentType.orEmpty()
             val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(compType)
@@ -749,7 +748,6 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         }
     }
     else -> when (action.type) {
-        GestureActionType.HOT_NEWS_FLOAT -> stringResource(R.string.gesture_action_hot_news_float)
         GestureActionType.FLOAT_COMPONENT -> stringResource(R.string.gesture_action_float_component)
         GestureActionType.COMPOSITE -> stringResource(R.string.gesture_action_composite)
         GestureActionType.COMPOSITE_REF -> compositeRefLabel(action)
@@ -1344,7 +1342,7 @@ fun requestPermissionForAdjustAction(context: Context, action: GestureAction) {
                 context.startActivity(PermissionHelper.accessibilitySettingsIntent())
             }
         }
-        is GestureAction.FloatComponent, GestureAction.HotNewsFloat -> {
+        is GestureAction.FloatComponent -> {
             if (!PermissionHelper.canDrawOverlays(context)) {
                 context.startActivity(PermissionHelper.overlaySettingsIntent(context))
             }

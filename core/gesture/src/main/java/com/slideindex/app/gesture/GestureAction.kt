@@ -336,9 +336,6 @@ enum class GestureActionType(val id: Int) {
     /** 「全局触控开关」：把「全局触控」页的多指手势总开关取反。 */
     TOGGLE_MULTI_TOUCH(145),
 
-    /** 「热点资讯悬浮窗」：把内置热榜组件以独立悬浮窗弹出。 */
-    HOT_NEWS_FLOAT(146),
-
     /** 「微件组件」：按 componentType 弹出指定内置自定义组件独立悬浮窗。 */
     FLOAT_COMPONENT(147),
     ;
@@ -575,12 +572,6 @@ sealed class GestureAction {
 
     data object Recents : GestureAction() {
         override val type = GestureActionType.RECENTS
-        override val payload = ""
-    }
-
-    /** 打开「热点资讯」独立悬浮窗。 */
-    data object HotNewsFloat : GestureAction() {
-        override val type = GestureActionType.HOT_NEWS_FLOAT
         override val payload = ""
     }
 
@@ -1705,7 +1696,6 @@ sealed class GestureAction {
                     XiaomiMiniWindow(XiaomiMiniWindowPosition.fromId(payload.toIntOrNull() ?: 2))
                 GestureActionType.DELAY -> Delay(payload.toIntOrNull() ?: 1000)
                 GestureActionType.LONG_SCREENSHOT -> LongScreenshot
-                GestureActionType.HOT_NEWS_FLOAT -> HotNewsFloat
                 GestureActionType.FLOAT_COMPONENT -> FloatComponent(payload.ifBlank { "hot_news" })
                 GestureActionType.CLICK_PASSTHROUGH -> ClickPassthrough
                 GestureActionType.FLASHLIGHT -> Flashlight(ToggleMode.decode(payload))

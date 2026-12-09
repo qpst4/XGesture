@@ -73,6 +73,7 @@ import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
 import com.slideindex.app.util.PinyinHelper
 import com.slideindex.app.util.ShortcutScanProgress
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 
 /**
  * 「添加页 · 动作」的分组：列表（[quickLauncherAddPickerActionItems]）与「定位到已绑定项」的
@@ -95,7 +96,9 @@ internal fun quickLauncherAddPickerActionGroups(
             it.category.titleRes to it.actions
         }
     }
-    val actionByType = filtered.associateBy { it.type }
+    // 同一类型可以有多条：`FLOAT_COMPONENT` 已按内置组件目录展开成「每个组件一条」。
+    // 不能再 associateBy(type) 折叠，否则只剩最后一条，别的组件点不到。
+    val actionsByType = filtered.groupBy { it.type }
     val tabActions = filtered.filter { ActionCenterCatalog.tabFor(it.type) == libraryTab }
     if (libraryTab == ActionCenterTab.OTHER) {
         // 「其他」tab：未被任何分组覆盖的动作，一张无标题卡。
@@ -105,7 +108,9 @@ internal fun quickLauncherAddPickerActionGroups(
         libraryTab,
         ActionCenterCatalog.entriesOfTypes(tabActions.map { it.type }),
         includeFallback = false,
-    ).map { (titleRes, entries) -> titleRes to entries.mapNotNull { actionByType[it.type] } }
+    ).map { (titleRes, entries) ->
+        titleRes to entries.flatMap { actionsByType[it.type].orEmpty() }
+    }
 }
 
 fun LazyListScope.quickLauncherAddPickerActionItems(
@@ -524,10 +529,32 @@ fun rememberQuickLauncherFilteredActions(
         )
     }
     val options = remember(actionOptions, pinNoneAtTop) {
-        if (pinNoneAtTop) actionOptions.withNonePinnedAtTop() else actionOptions
+        val base = if (pinNoneAtTop) actionOptions.withNonePinnedAtTop() else actionOptions
+        // 必须在过滤前展开：这样搜索「通知」也能命中「微件组件 · 通知聚合」，
+        // 而不是只认占位动作自己的名字。
+        base.expandBuiltinComponentActions()
     }
     return remember(options, searchQuery, context) {
         GestureActionCatalog.filter(context, options, searchQuery)
+    }
+}
+
+/**
+ * 把目录里的占位动作「微件组件」（[GestureAction.FloatComponent]，默认 `hot_news`）
+ * 展开成 [BuiltinComponentCatalog.ALL] 的每一项。
+ *
+ * 目录只登记一个占位动作，直接点它只会插入默认组件，选不到「通知聚合」等其它组件。
+ * 展开后每格落库的是带 `componentType` 的具体动作；`actionKey` 含正文，所以勾选状态
+ * 也按组件分别计算，不会「加了一个、另一个显示已选」。
+ */
+private fun List<GestureAction>.expandBuiltinComponentActions(): List<GestureAction> {
+    if (none { it.type == GestureActionType.FLOAT_COMPONENT }) return this
+    return flatMap { action ->
+        if (action.type == GestureActionType.FLOAT_COMPONENT) {
+            BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
+        } else {
+            listOf(action)
+        }
     }
 }
 

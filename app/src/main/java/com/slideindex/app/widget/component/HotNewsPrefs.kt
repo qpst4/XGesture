@@ -18,8 +18,6 @@ object HotNewsPrefs {
     private const val KEY_REFRESH = "refresh_minutes"
     private const val KEY_SHOW_HOT = "show_hot"
     private const val KEY_FAVORITES = "favorites"        // JSON 数组
-    private const val KEY_FLOAT_W = "float_width_dp"
-    private const val KEY_FLOAT_H = "float_height_dp"
     private const val KEY_CUSTOM = "custom_sources"
     private const val KEY_AGGREGATE = "aggregate_bases"
     private const val KEY_OPEN_IN_APP = "open_in_app"
@@ -58,17 +56,6 @@ object HotNewsPrefs {
 
     fun setShowHot(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_HOT, value).apply()
-    }
-
-    fun floatSize(context: Context): Pair<Int, Int> = prefs(context).let {
-        it.getInt(KEY_FLOAT_W, 310).coerceIn(200, 900) to it.getInt(KEY_FLOAT_H, 420).coerceIn(160, 1200)
-    }
-
-    fun setFloatSize(context: Context, widthDp: Int, heightDp: Int) {
-        prefs(context).edit()
-            .putInt(KEY_FLOAT_W, widthDp.coerceIn(200, 900))
-            .putInt(KEY_FLOAT_H, heightDp.coerceIn(160, 1200))
-            .apply()
     }
 
     // ---------------------------------------------------------------- 自定义 RSS / 聚合实例 / 单击动作

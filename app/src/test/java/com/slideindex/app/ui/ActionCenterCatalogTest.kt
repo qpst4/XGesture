@@ -3,13 +3,14 @@ package com.slideindex.app.ui
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.ui.picker.GestureActionCategory
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * 动作中心必须按 [GestureActionType] 全量生成：只排除无操作、需要目标选择器的启动动作和提醒旧变体，
- * 并且每个未排除的类型恰好出现一次。
+ * 并且每个未排除的类型至少出现一次；「微件组件」按内置组件目录展开成多条，其它类型恰好一条。
  */
 class ActionCenterCatalogTest {
 
@@ -28,10 +29,16 @@ class ActionCenterCatalogTest {
             .filterNot { it in excluded }
             .toSet()
 
-        assertEquals(entries.size, entries.map { it.type }.distinct().size)
+        // 「微件组件」按内置组件目录展开成多条（热点资讯 / 通知聚合…），其它类型仍恰好一条。
         assertEquals(expectedTypes, entries.map { it.type }.toSet())
         assertTrue(entries.none { it.type in excluded })
         assertEquals(1, entries.count { it.type == GestureActionType.REMIND })
+        val duplicatedTypes = entries.groupBy { it.type }.filterValues { it.size > 1 }.keys
+        assertEquals(setOf(GestureActionType.FLOAT_COMPONENT), duplicatedTypes)
+        assertEquals(
+            BuiltinComponentCatalog.ALL.size,
+            entries.count { it.type == GestureActionType.FLOAT_COMPONENT },
+        )
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.ui.picker.GestureActionCatalog
 import com.slideindex.app.ui.picker.GestureActionCategory
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 
 /** 动作只在某个入口里才有意义的标记；详情页据此禁用测试并给提示。 */
 enum class ActionSpecialMark(@StringRes val badgeRes: Int) {
@@ -82,7 +83,18 @@ data class BuiltInActionEntry(
     val needsParams: Boolean,
     val testKind: ActionTestKind,
     @StringRes val testDisabledReasonRes: Int? = null,
+    /**
+     * 「微件组件」按 [BuiltinComponentCatalog.ALL] 展开后的组件类型；其它动作为 null。
+     *
+     * 同一个 [type] 因此可能对应多条 entry，凡是以 type 当 key 的集合都必须改用 [key]，
+     * 否则两条「微件组件」会互相覆盖（只剩最后一条）。
+     */
+    val componentType: String? = null,
 ) {
+    /** 列表 / 映射的唯一键：type 之外还要带 componentType。 */
+    val key: String
+        get() = componentType?.let { "${type.name}::$it" } ?: type.name
+
     /** 只能在某个入口里执行的动作：指针专属、角落内圈、晃动菜单。 */
     val isEntryOnly: Boolean
         get() = special == ActionSpecialMark.POINTER ||
@@ -232,6 +244,9 @@ object ActionCenterCatalog {
     /**
      * 全量条目，顺序与「选择操作类型」页同一份手排顺序（[GestureActionCatalog.actionDisplayOrder]）：
      * 同类动作相邻（如音量一族），新增动作只需加进选择器列表，两处自动一致。
+     *
+     * 「微件组件」会按 [BuiltinComponentCatalog.ALL] 原地展开成多条（「微件组件 · 热点资讯」/
+     * 「微件组件 · 通知聚合」…），与选择器的展开规则一致，不必再进二级选择框。
      */
     val entries: List<BuiltInActionEntry> = run {
         val orderIndex = GestureActionCatalog.actionDisplayOrder()
@@ -241,14 +256,27 @@ object ActionCenterCatalog {
             .asSequence()
             .filterNot { it in excludedTypes }
             .sortedBy { orderIndex[it] ?: Int.MAX_VALUE }
-            .map(::buildEntry)
+            .flatMap { type -> buildEntries(type) }
             .toList()
     }
 
-    private val byType: Map<GestureActionType, BuiltInActionEntry> =
-        entries.associateBy { it.type }
+    /** 同一个 type 可能有多条（见 [BuiltInActionEntry.componentType]），所以 value 是列表。 */
+    private val entriesByType: Map<GestureActionType, List<BuiltInActionEntry>> =
+        entries.groupBy { it.type }
 
-    fun entryOf(type: GestureActionType): BuiltInActionEntry? = byType[type]
+    /** 取该类型的默认条目（展开后的第一条，如「微件组件」= 热点资讯）。 */
+    fun entryOf(type: GestureActionType): BuiltInActionEntry? = entriesByType[type]?.firstOrNull()
+
+    /**
+     * 按类型 + 组件取条目：详情页从导航参数恢复「微件组件 · 通知聚合」时用。
+     *
+     * [componentType] 为空（旧深链 / 只带 actionType）或未登记时退回该类型的默认条目。
+     */
+    fun entryOf(type: GestureActionType, componentType: String?): BuiltInActionEntry? {
+        val candidates = entriesByType[type].orEmpty()
+        if (componentType.isNullOrBlank()) return candidates.firstOrNull()
+        return candidates.firstOrNull { it.componentType == componentType } ?: candidates.firstOrNull()
+    }
 
 
     /** 只能在特定入口执行的动作（指针专属 6 + 角落内圈 2 + 晃动菜单 1），供选择器复用。 */
@@ -282,13 +310,21 @@ object ActionCenterCatalog {
 
     /** 动作类型 → 库的 tab（面板与启动 / 导航… / 仅特定入口）。 */
     fun tabOf(type: GestureActionType): ActionCenterTab? {
-        val entry = byType[type] ?: return null
+        val entry = entryOf(type) ?: return null
         return ActionCenterTab.entries.firstOrNull { it.contains(entry) }
     }
 
-    /** 把一批类型映射成库的 entry 列表（顺序沿用库的排序）。 */
-    fun entriesOfTypes(types: Collection<GestureActionType>): List<BuiltInActionEntry> =
-        entries.filter { it.type in types }
+    /**
+     * 把一批类型映射成库的 entry 列表（顺序沿用库的排序）。
+     *
+     * 每个类型只返回一条：调用方（动作选择器）自己会把「微件组件」按组件展开，
+     * 若这里再把目录里的两条组件 entry 交出去，同一 type 的动作会被重复铺两遍。
+     */
+    fun entriesOfTypes(types: Collection<GestureActionType>): List<BuiltInActionEntry> {
+        if (types.isEmpty()) return emptyList()
+        val wanted = types.toSet()
+        return entries.filter { it.type in wanted }.distinctBy { it.type }
+    }
 
 
     /**
@@ -319,12 +355,13 @@ object ActionCenterCatalog {
             else -> emptyList()
         }
         if (groups.isEmpty()) return listOf(0 to entries)
-        val byType = entries.associateBy { it.type }
+        // 同一 type 可能有多条（「微件组件」按组件展开），不能 associateBy 折叠成一条。
+        val byType = entries.groupBy { it.type }
         val claimed = groups.flatMap { it.second }.toSet()
         return buildList {
             groups.forEach { (titleRes, types) ->
                 // 顺序以分组里声明的为准，不受选择器全局排序影响。
-                val items = types.mapNotNull(byType::get)
+                val items = types.flatMap { byType[it].orEmpty() }
                 if (items.isNotEmpty()) add(titleRes to items)
             }
             val rest = entries.filterNot { it.type in claimed }
@@ -332,8 +369,29 @@ object ActionCenterCatalog {
         }
     }
 
-    private fun buildEntry(type: GestureActionType): BuiltInActionEntry {
-        val sample = GestureAction.from(type, "")
+    /**
+     * 单个动作类型 → 一条或多条 entry。
+     *
+     * 只有「微件组件」会按 [BuiltinComponentCatalog.ALL] 展开：占位动作本身默认是热点资讯，
+     * 不展开就选不到通知聚合。展开后每条都带自己的 [GestureAction.FloatComponent]，
+     * 详情页 / 测试 / 标签因此都指向具体组件。
+     */
+    private fun buildEntries(type: GestureActionType): List<BuiltInActionEntry> =
+        if (type == GestureActionType.FLOAT_COMPONENT) {
+            BuiltinComponentCatalog.ALL.map { spec -> buildEntry(type, spec.type) }
+        } else {
+            listOf(buildEntry(type))
+        }
+
+    private fun buildEntry(
+        type: GestureActionType,
+        componentType: String? = null,
+    ): BuiltInActionEntry {
+        val sample = if (componentType != null) {
+            GestureAction.FloatComponent(componentType)
+        } else {
+            GestureAction.from(type, "")
+        }
         val special = specialMarks[type]
         val category = when {
             // 闹钟提醒按用户要求归到「开关与调节」，和音量 / 勿扰放在一起。
@@ -369,6 +427,7 @@ object ActionCenterCatalog {
             needsParams = type in paramTypes,
             testKind = if (disabledReason != null) ActionTestKind.DISABLED else testKind,
             testDisabledReasonRes = disabledReason,
+            componentType = componentType,
         )
     }
 }

@@ -376,6 +376,9 @@
     <string name="message_action_quick_reply_remove_desc">发送回复后关闭消息提醒，并从通知栏移除</string>
     <string name="message_action_move_side_bubble">移动气泡</string>
     <string name="message_action_move_side_bubble_desc">长按侧边气泡不松手拖动位置，松手吸附并保存</string>
+    <string name="message_action_open_notification_center">打开通知聚合</string>
+    <string name="message_action_open_notification_center_desc">悬浮窗展示最近通知；没有悬浮窗权限时改为打开通知历史</string>
+    <string name="message_action_open_notification_center_failed">无法打开通知聚合</string>
     <string name="message_action_quick_reply_hint">输入回复内容</string>
     <string name="message_action_quick_reply_send">发送</string>
     <string name="message_action_quick_reply_to">回复 %1$s</string>
@@ -5739,4 +5742,7 @@ adb 模式应返回 uid=2000。
     <string name="ring_slot_add_subtitle">圆环启动器 · 槽位 %1$d · %2$s</string>
     <string name="smart_screenshot_saved_failed">无法生成图片</string>
     <string name="smart_screenshot_drag_unavailable">当前无法拖出</string>
+
+    <!-- 通知聚合 · 窗口模式降级提示（2026-12） -->
+    <string name="notification_center_open_expired_fullscreen">该通知已失效，已全屏打开</string>
 </resources>

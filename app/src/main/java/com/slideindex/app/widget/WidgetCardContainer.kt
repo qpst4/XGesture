@@ -1,7 +1,13 @@
 package com.slideindex.app.widget
 
 import android.animation.ValueAnimator
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
+import com.slideindex.app.widget.component.ClipboardCard
 import com.slideindex.app.widget.component.HotNewsCard
+import com.slideindex.app.widget.component.NOTIFICATION_CENTER_COMPONENT_TYPE
+import com.slideindex.app.widget.component.NOTIFICATION_CENTER_SCROLL_PROBE_TAG
+import com.slideindex.app.widget.component.NotificationCenterCard
+import com.slideindex.app.widget.component.NotificationCenterScrollProbe
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
@@ -23,6 +29,7 @@ import android.widget.FrameLayout
 import android.graphics.Path
 import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -68,6 +75,8 @@ class WidgetCardContainer(
   private var showAppLabels: Boolean = true
   /** 内置 Compose 组件宿主（非系统 AppWidget 时替代 [scalableFrame]）。 */
   private var componentComposeView: View? = null
+  /** 面板窗口的 Compose 生命周期宿主；挂上 ViewTree 后缓存，不在面板里时为 null。 */
+  private var panelComposeOwner: com.slideindex.app.overlay.OverlayComposeOwner? = null
 
   private val density = resources.displayMetrics.density
   private val cardCornerRadiusPx = 16f * density
@@ -477,27 +486,49 @@ class WidgetCardContainer(
       val composeView = androidx.compose.ui.platform.ComposeView(context)
       componentComposeView = composeView
       composeView.setContent {
-        HotNewsCard(
-          componentType = item.componentType,
-          onOpen = { url ->
-            runCatching {
-              context.startActivity(
-                android.content.Intent(
-                  android.content.Intent.ACTION_VIEW,
-                  android.net.Uri.parse(url),
-                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-              )
-            }
-            com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
-          },
-          onOpenFloat = {
-            com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
-            com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
-          },
-          onDragStarted = {
-            com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
-          },
-        )
+        // 面板里可能有多种内置组件，按落盘的 componentType 分派；
+        // 未知/旧数据仍按热点资讯渲染（与分派前行为一致）。
+        when (item.componentType) {
+          NOTIFICATION_CENTER_COMPONENT_TYPE -> NotificationCenterCard(
+            componentType = item.componentType,
+            // 长按标题弹出独立浮窗；回调同样由容器延后一拍（见 postComponentCallback 的说明）。
+            onOpenFloat = {
+              postComponentCallback {
+                com.slideindex.app.widget.component.NotificationCenterFloatOverlayWindow.show(context)
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+              }
+            },
+          )
+          BuiltinComponentCatalog.TYPE_CLIPBOARD -> ClipboardCard()
+          else -> HotNewsCard(
+            componentType = item.componentType,
+            // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），
+            // 在 pointer 分发栈里同步拆会让 Compose 对已 resume 的手势协程再 resume 一次
+            // （"Already resumed"）。
+            onOpen = { url ->
+              postComponentCallback {
+                runCatching {
+                  context.startActivity(
+                    android.content.Intent(
+                      android.content.Intent.ACTION_VIEW,
+                      android.net.Uri.parse(url),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                  )
+                }
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+              }
+            },
+            onOpenFloat = {
+              postComponentCallback {
+                com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+              }
+            },
+            onDragStarted = {
+              com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
+            },
+          )
+        }
       }
       addView(composeView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -708,8 +739,16 @@ class WidgetCardContainer(
   }
 
   fun canContentScrollAtPoint(cardLocalX: Float, cardLocalY: Float, axis: Int, delta: Float): Boolean {
+    // 编辑态由画布接管拖动/缩放，组件内容不参与滚动与手势判定。
+    if (editModeEnabled) {
+      return false
+    }
     if (item.itemType == ITEM_TYPE_COMPONENT) {
-      val probe = componentComposeView?.getTag(
+      val host = componentComposeView
+      // 通知聚合：自带探针（纵向边界 + 横向行左滑），到边界才把滚动交还面板。
+      (host?.getTag(NOTIFICATION_CENTER_SCROLL_PROBE_TAG) as? NotificationCenterScrollProbe)
+        ?.let { return it.canScroll(cardLocalX, cardLocalY, axis, delta) }
+      val probe = host?.getTag(
         com.slideindex.app.widget.component.HOT_NEWS_SCROLL_PROBE_TAG,
       ) as? com.slideindex.app.widget.component.HotNewsScrollProbe
       if (probe != null) {
@@ -722,11 +761,46 @@ class WidgetCardContainer(
   }
 
   fun shouldReceiveTouchAtPoint(cardLocalX: Float, cardLocalY: Float): Boolean {
-    if (isTouchOnChrome(cardLocalX, cardLocalY)) return false
+    if (isTouchOnChrome(cardLocalX, cardLocalY)) {
+      return false
+    }
+    // 编辑态下组件卡片不再吞触摸：否则长按会被 ComposeView 吃掉，画布收不到拖动。
+    if (editModeEnabled) {
+      return false
+    }
     if (item.itemType == ITEM_TYPE_COMPONENT && componentComposeView != null) return true
     val hostRoot = hostRoot() ?: return false
     val (hostX, hostY) = toHostLocalCoords(cardLocalX, cardLocalY) ?: return false
     return WidgetTouchScrollUtils.hasScrollableOrInteractiveContentAtPoint(hostRoot, hostX, hostY)
+  }
+
+  /**
+   * 组件卡片对外回调（`onOpen` / `onOpenFloat`）的唯一延后入口。
+   *
+   * 这些回调会关面板、连带拆掉这个 ComposeView；如果就在 Compose 的 pointer 分发栈里拆，
+   * 正在 resume 的手势协程会被再 resume 一次（`IllegalStateException: Already resumed`）。
+   * 统一由容器 post 一拍，等当前输入事件分发结束再执行。
+   */
+  private fun postComponentCallback(block: () -> Unit) {
+    post { block() }
+  }
+
+  /**
+   * 让卡片内部正在按压的内容收到一次 `ACTION_CANCEL`。
+   *
+   * 画布在横向手势越过 slop 后判定「这次按压已经变成拖动/翻页」，但被接管的子级不一定收得到
+   * 取消事件：`detectTapGestures` 的长按计时器不会自己停，一路跑到超时就变成「横向滑一下却
+   * 误触长按」（热点资讯卡片会直接弹出浮窗）。
+   *
+   * 组件卡片（[componentComposeView]）与原生小组件宿主（[scalableFrame] 的 child）走同一个
+   * 入口 [hostRoot]，由画布在接管那一刻调用，每个手势只调一次。
+   */
+  fun cancelPressedContent() {
+    val target = hostRoot()
+    if (target == null) return
+    val cancel = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+    runCatching { target.dispatchTouchEvent(cancel) }
+    cancel.recycle()
   }
 
   private fun hostRoot(): View? = when {
@@ -955,6 +1029,28 @@ class WidgetCardContainer(
         onResize?.invoke(newSpanX, newSpanY)
       }
       onComplete?.invoke()
+    }
+  }
+
+  /**
+   * 分发触摸时给面板的 [com.slideindex.app.overlay.OverlayComposeOwner] 打一个
+   * 「正处在事件分发栈里」的标记。
+   *
+   * 卡片点击回调会关面板并销毁 Composition；`ComposeView` 是 final 类、没法在共享工厂里
+   * 包一层，所以在容器侧标记：owner 的 `destroy()` 看到这个标记就把销毁挪到下一拍，
+   * 避免 Compose 对正在 resume 的手势协程再 resume 一次（`Already resumed`）。
+   */
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    if (panelComposeOwner == null) {
+      panelComposeOwner = findViewTreeLifecycleOwner()
+        as? com.slideindex.app.overlay.OverlayComposeOwner
+    }
+    val owner = panelComposeOwner ?: return super.dispatchTouchEvent(event)
+    owner.beginTouchDispatch()
+    try {
+      return super.dispatchTouchEvent(event)
+    } finally {
+      owner.endTouchDispatch()
     }
   }
 

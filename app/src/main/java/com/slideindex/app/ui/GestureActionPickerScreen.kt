@@ -203,7 +203,6 @@ fun GestureActionPickerScreen(
         WidgetPanelDefaults.effectivePages(appSettings.widgetPanelPages)
     }
     var widgetPanelPickVisible by remember { mutableStateOf(false) }
-    var floatComponentPickVisible by remember { mutableStateOf(false) }
     val quickWheelInitialAnchorMode = remember(current) {
         (current as? GestureAction.QuickWheel)?.anchorMode ?: QuickWheelAnchorMode.TOUCH_DOWN
     }
@@ -534,9 +533,6 @@ fun GestureActionPickerScreen(
                                 widgetPanelPickVisible = true
                             }
                         },
-                        onOpenFloatComponent = {
-                            floatComponentPickVisible = true
-                        },
                         highlightPulse = pickerHighlightPulse.value,
                         liveRingerMode = liveRingerMode,
                         columns = gridColumns,
@@ -622,16 +618,6 @@ fun GestureActionPickerScreen(
             onPick = { page ->
                 widgetPanelPickVisible = false
                 safeSelect(GestureAction.WidgetPopupOverlay(page.id.toString()))
-            },
-        )
-
-        com.slideindex.app.ui.gesturepicker.BuiltinComponentPickDialog(
-            show = floatComponentPickVisible,
-            selectedType = (current as? GestureAction.FloatComponent)?.componentType,
-            onDismissRequest = { floatComponentPickVisible = false },
-            onPick = { spec ->
-                floatComponentPickVisible = false
-                safeSelect(GestureAction.FloatComponent(spec.type))
             },
         )
 

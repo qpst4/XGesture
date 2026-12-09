@@ -9,6 +9,7 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 private val messageGesturePickerActions = listOf(
     MessageAction.Read,
     MessageAction.ReadInSmallWindow,
+    MessageAction.OpenNotificationCenter,
     MessageAction.QuickReply,
     MessageAction.QuickReplyAndIgnore,
     MessageAction.QuickReplyAndRemove,
@@ -53,6 +54,8 @@ fun MessageGestureActionPickerScreen(
 fun messageActionLabel(action: MessageAction): String = when (action) {
     MessageAction.Read -> stringResource(R.string.message_action_read)
     MessageAction.ReadInSmallWindow -> stringResource(R.string.message_action_read_small_window)
+    MessageAction.OpenNotificationCenter ->
+        stringResource(R.string.message_action_open_notification_center)
     MessageAction.Ignore -> stringResource(R.string.message_action_ignore)
     MessageAction.IgnoreAndRemove -> stringResource(R.string.message_action_ignore_remove)
     MessageAction.IgnoreAll -> stringResource(R.string.message_action_ignore_all)
@@ -69,6 +72,8 @@ fun messageActionLabel(action: MessageAction): String = when (action) {
 @Composable
 private fun messageActionSubtitle(action: MessageAction): String? = when (action) {
     MessageAction.ReadInSmallWindow -> stringResource(R.string.message_action_read_small_window_desc)
+    MessageAction.OpenNotificationCenter ->
+        stringResource(R.string.message_action_open_notification_center_desc)
     MessageAction.IgnoreAll -> stringResource(R.string.message_action_ignore_all_desc)
     MessageAction.IgnoreAndRemoveAll -> stringResource(R.string.message_action_ignore_remove_all_desc)
     MessageAction.IgnoreSameSource -> stringResource(R.string.message_action_ignore_same_source_desc)
