@@ -8,36 +8,51 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -45,19 +60,27 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
@@ -105,6 +128,20 @@ object ComponentFloatOverlayWindow {
     private var owner: OverlayComposeOwner? = null
     private var windowManager: WindowManager? = null
     private var currentComponentType: String? = null
+    /** 当前窗口的 LayoutParams：搜索聚焦 / 收起成球都要原地改 flags 与宽高，不能重建窗口。 */
+    private var currentParams: WindowManager.LayoutParams? = null
+
+    /** 钉住状态：窗口级 `ACTION_OUTSIDE` 监听读它，Compose 壳里的 pin 按钮写它。 */
+    private var pinnedState = false
+
+    /** 收起成球：compose 内容据此在卡片与 chip 之间切换。 */
+    private val collapsedState = mutableStateOf(false)
+
+    /** 收起前的窗口几何：展开时原样恢复（用户拖过/缩过之后也不会跳回默认值）。 */
+    private var expandedWidthPx = 0
+    private var expandedHeightPx = 0
+    private var expandedX = 0
+    private var expandedY = 0
 
     val isShowing: Boolean get() = rootFrame != null
 
@@ -168,12 +205,16 @@ object ComponentFloatOverlayWindow {
 
         // 透明窗口：TRANSLUCENT + 不设 FLAG_BLUR_BEHIND / dimAmount，窗口自身不铺任何底色；
         // 背景（模糊或纯色底）由 setContent 里跟随实时材质规范的 LaunchedEffect 挂到 ComposeView 上。
+        // NOT_TOUCH_MODAL + WATCH_OUTSIDE_TOUCH：点窗外（其它 App / 桌面）既照常落到下层，又能
+        // 收到 ACTION_OUTSIDE —— 「未钉住时点外部关闭」就是靠这一对 flags 实现的。
         val lp = WindowManager.LayoutParams(
             widthPx,
             heightPx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -182,10 +223,29 @@ object ComponentFloatOverlayWindow {
             y = (dm.heightPixels * 0.22f).roundToInt()
             dimAmount = 0f
         }
+        currentParams = lp
+        val initialPinned = ComponentFloatPrefs.pinned(hostContext, componentType)
+        pinnedState = initialPinned
+        collapsedState.value = false
+        expandedWidthPx = widthPx
+        expandedHeightPx = heightPx
+        expandedX = lp.x
+        expandedY = lp.y
 
         // 手势回调只碰本窗口的局部变量，不读字段：show 重入时不会串到上一扇窗。
         fun applyLayout() {
             runCatching { wm.updateViewLayout(container, lp) }
+        }
+
+        // 点窗外：钉住 / 收起成球时不关；只有展开且未钉住时才收起整扇窗口。
+        container.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE &&
+                !pinnedState &&
+                !collapsedState.value
+            ) {
+                dismiss()
+            }
+            false
         }
 
         view.setContent {
@@ -206,34 +266,85 @@ object ComponentFloatOverlayWindow {
             val cornerRadiusPx = spec.cornerRadiusPx(density)
             val tintColor = spec.tintColor(isDark)
             val borderColor = spec.innerBorderColor(isDark)
+            // 内容 alpha 与钉住状态均按 componentType 落盘到 component_float_prefs，各自记住上次状态。
+            var contentAlpha by remember {
+                mutableFloatStateOf(ComponentFloatPrefs.alpha(hostContext, componentType))
+            }
+            var pinned by remember(componentType) { mutableStateOf(initialPinned) }
+            val collapsed = collapsedState.value
+
+            // 内容 alpha 低于该值就关掉窗口模糊：只留内容（含外壳 chrome），
+            // 否则调到 20% 时背后的模糊层还是满的，看起来“透明度没生效”。
+            val blurVisible = blurActive && contentAlpha >= ComponentFloatBlurMinContentAlpha
+
+            // 窗口背景（BackgroundBlurDrawable / 纯色层）的 alpha 跟滑条同步：
+            // 纯色层要乘上 tintColor 自带的 alpha，避免 setAlpha 覆盖掉物料不透明度。
+            fun applyWindowBackgroundAlpha() {
+                val background = view.background ?: return
+                val effectiveAlpha = contentAlpha.coerceIn(0f, 1f)
+                if (background is ColorDrawable) {
+                    val baseAlpha = (tintColor ushr 24) and 0xFF
+                    background.alpha = (baseAlpha * effectiveAlpha).roundToInt().coerceIn(0, 255)
+                } else {
+                    background.alpha = (effectiveAlpha * 255).roundToInt().coerceIn(0, 255)
+                }
+            }
 
             // 材质一变就重铺窗口背景：setupBackgroundBlur 内部会按 ViewRootImpl 复用/重建自己的
             // BackgroundBlurDrawable，所以纯色底（或其它旧背景）先摘掉再由它接管，避免旧底色
             // 与模糊叠层；模糊条件不成立时改铺纯色底，保证 opacityPercent 仍然可见。
-            LaunchedEffect(blurActive, cornerRadiusPx, blurRadiusPx, tintColor) {
-                if (blurActive) {
-                    val previousBackground = view.background
-                    if (previousBackground != null &&
-                        !previousBackground.javaClass.name.contains("BackgroundBlurDrawable")
-                    ) {
-                        view.background = null
+            LaunchedEffect(blurVisible, cornerRadiusPx, blurRadiusPx, tintColor) {
+                when {
+                    blurVisible -> {
+                        val previousBackground = view.background
+                        if (previousBackground != null &&
+                            !previousBackground.javaClass.name.contains("BackgroundBlurDrawable")
+                        ) {
+                            view.background = null
+                        }
+                        setupBackgroundBlur(
+                            view = view,
+                            cornerRadiusPx = cornerRadiusPx,
+                            blurRadiusPx = blurRadiusPx,
+                            tintColor = tintColor,
+                        )
                     }
-                    setupBackgroundBlur(
-                        view = view,
-                        cornerRadiusPx = cornerRadiusPx,
-                        blurRadiusPx = blurRadiusPx,
-                        tintColor = tintColor,
-                    )
-                } else {
-                    view.background = ColorDrawable(tintColor)
+
+                    // alpha < 0.5：关闭窗口模糊，只留内容，避免“20% 还糊着”。
+                    blurActive -> view.background = null
+
+                    else -> view.background = ColorDrawable(tintColor)
                 }
+                applyWindowBackgroundAlpha()
+                // 窗口刚挂上时 setupBackgroundBlur 可能走它自己的 post 重试拿 drawable；
+                // 再补一拍，确保重试成功后背景 alpha 也已经和滑条对齐。
+                view.post { applyWindowBackgroundAlpha() }
             }
 
-            CompositionLocalProvider(LocalComponentFloatWindowBlur provides blurActive) {
+            // 滑条每一帧只改背景 alpha，不重铺背景（重铺会反复反射拿 drawable）。
+            LaunchedEffect(contentAlpha) {
+                applyWindowBackgroundAlpha()
+            }
+
+            CompositionLocalProvider(LocalComponentFloatWindowBlur provides blurVisible) {
                 ComponentFloatShell(
                     cornerRadiusDp = (cornerRadiusPx / density).dp,
                     borderColorArgb = borderColor,
                     dismissThresholdPx = dismissThresholdPx,
+                    pinned = pinned,
+                    onTogglePinned = {
+                        pinned = !pinned
+                        pinnedState = pinned
+                        ComponentFloatPrefs.setPinned(hostContext, componentType, pinned)
+                    },
+                    collapsed = collapsed,
+                    onExpand = ::expandFromChip,
+                    onCollapse = ::collapseToChip,
+                    contentAlpha = contentAlpha,
+                    onContentAlphaChange = { contentAlpha = it },
+                    onContentAlphaChangeFinished = {
+                        ComponentFloatPrefs.setAlpha(hostContext, componentType, contentAlpha)
+                    },
                     onSwipeProgress = { offsetY ->
                         view.animate().cancel()
                         val clampedY = offsetY.coerceAtMost(0f)
@@ -293,6 +404,7 @@ object ComponentFloatOverlayWindow {
                             (lp.height / density).roundToInt(),
                         )
                     },
+                    onClose = ::dismiss,
                     content = content,
                 )
             }
@@ -313,6 +425,108 @@ object ComponentFloatOverlayWindow {
         }
     }
 
+    /**
+     * 这扇浮窗是不是 [view] 的窗口根（剪贴板卡片据此判断该不该改本窗口的输入焦点）。
+     *
+     * 卡片也被 `WidgetPopupOverlayWindow` 等其它宿主复用，那些窗口没有这套能力，不能一律改。
+     */
+    fun isHosting(view: View): Boolean {
+        val frame = rootFrame ?: return false
+        return view === frame || view.rootView === frame
+    }
+
+    /**
+     * 搜索态切换窗口输入焦点（剪贴板卡在展开 / 收起搜索框时调用）。
+     *
+     * 进入搜索：去掉 `FLAG_NOT_FOCUSABLE`、`softInputMode = ADJUST_RESIZE`，请求窗口焦点并
+     * `showSoftInput`；退出搜索：恢复 `FLAG_NOT_FOCUSABLE`、清焦点并隐藏键盘。
+     *
+     * 窗口原地 `updateViewLayout`，不重建窗口：重建会丢掉当前输入内容与卡片滚动位置。
+     * 返回 false 表示当前没有可操作的窗口（或调用线程不可处理），调用方无需补偿。
+     */
+    fun setSearchFocus(active: Boolean): Boolean {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { setSearchFocus(active) }
+            return true
+        }
+        val frame = rootFrame ?: return false
+        val params = currentParams ?: return false
+        val wm = windowManager ?: return false
+        val view = composeView ?: return false
+        val focusable = (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0
+        if (focusable == active) return true
+        if (active) {
+            params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        } else {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED
+            runCatching {
+                val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE)
+                    as? InputMethodManager
+                imm?.hideSoftInputFromWindow(view.windowToken, 0)
+            }
+            view.clearFocus()
+        }
+        val updated = runCatching { wm.updateViewLayout(frame, params) }.isSuccess
+        if (active && updated) {
+            // 等 updateViewLayout 真正把窗口设为可获焦后再抢焦点 / 起键盘；直接同步调用时
+            // WindowManager 还没完成 focus 事务，Compose 的文本框拿不到 IME。
+            view.postDelayed(
+                {
+                    if (rootFrame === frame) {
+                        frame.requestFocus()
+                        view.requestFocus()
+                        runCatching {
+                            val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE)
+                                as? InputMethodManager
+                            imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+                        }
+                    }
+                },
+                SearchFocusDelayMs,
+            )
+        }
+        return updated
+    }
+
+    /** 收起成球：窗口缩到 chip 尺寸，Compose 侧切到 chip；展开时恢复收起前的几何。 */
+    private fun collapseToChip() {
+        val frame = rootFrame ?: return
+        val params = currentParams ?: return
+        val wm = windowManager ?: return
+        if (collapsedState.value) return
+        expandedWidthPx = params.width
+        expandedHeightPx = params.height
+        expandedX = params.x
+        expandedY = params.y
+        val dm = frame.resources.displayMetrics
+        val chipPx = ((ChipSizeDp + ChipShadowInsetDp * 2) * dm.density).roundToInt()
+        params.width = chipPx
+        params.height = chipPx
+        params.x = (expandedX + expandedWidthPx - chipPx)
+            .coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
+        params.y = expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+        collapsedState.value = true
+        runCatching { wm.updateViewLayout(frame, params) }
+    }
+
+    private fun expandFromChip() {
+        val frame = rootFrame ?: return
+        val params = currentParams ?: return
+        val wm = windowManager ?: return
+        if (!collapsedState.value) return
+        val dm = frame.resources.displayMetrics
+        val width = expandedWidthPx.takeIf { it > 0 } ?: (DEFAULT_WIDTH_DP * dm.density).roundToInt()
+        val height = expandedHeightPx.takeIf { it > 0 } ?: (DEFAULT_HEIGHT_DP * dm.density).roundToInt()
+        params.width = width
+        params.height = height
+        params.x = expandedX.coerceIn(0, (dm.widthPixels - width).coerceAtLeast(0))
+        params.y = expandedY.coerceIn(0, (dm.heightPixels - height).coerceAtLeast(0))
+        collapsedState.value = false
+        runCatching { wm.updateViewLayout(frame, params) }
+    }
+
     fun dismiss() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { dismiss() }
@@ -321,6 +535,9 @@ object ComponentFloatOverlayWindow {
         val frame = rootFrame ?: return
         rootFrame = null
         currentComponentType = null
+        currentParams = null
+        pinnedState = false
+        collapsedState.value = false
         composeView?.animate()?.cancel()
         composeView = null
         runCatching { windowManager?.removeView(frame) }
@@ -330,13 +547,15 @@ object ComponentFloatOverlayWindow {
     }
 }
 
-/** 浮窗尺寸的独立存储：按组件类型分别记忆，键 `w_<type>` / `h_<type>`。 */
+/** 浮窗尺寸 / 内容透明的独立存储：按组件类型分别记忆，键 `w_<type>` / `h_<type>` / `a_<type>`。 */
 private object ComponentFloatPrefs {
 
     const val PREFS_NAME = "component_float_prefs"
 
     private const val KEY_WIDTH_PREFIX = "w_"
     private const val KEY_HEIGHT_PREFIX = "h_"
+    private const val KEY_ALPHA_PREFIX = "a_"
+    private const val KEY_PINNED_PREFIX = "p_"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -347,6 +566,25 @@ private object ComponentFloatPrefs {
         val height = it.getInt(KEY_HEIGHT_PREFIX + componentType, DEFAULT_HEIGHT_DP)
             .coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP)
         width to height
+    }
+
+    /** 内容 alpha：0.2 是下限，再低文字就完全不可读；默认 1（与旧行为一致）。 */
+    fun alpha(context: Context, componentType: String): Float =
+        prefs(context).getFloat(KEY_ALPHA_PREFIX + componentType, 1f).coerceIn(0.2f, 1f)
+
+    fun setAlpha(context: Context, componentType: String, alpha: Float) {
+        prefs(context).edit()
+            .putFloat(KEY_ALPHA_PREFIX + componentType, alpha.coerceIn(0.2f, 1f))
+            .apply()
+    }
+
+    fun pinned(context: Context, componentType: String): Boolean =
+        prefs(context).getBoolean(KEY_PINNED_PREFIX + componentType, false)
+
+    fun setPinned(context: Context, componentType: String, pinned: Boolean) {
+        prefs(context).edit()
+            .putBoolean(KEY_PINNED_PREFIX + componentType, pinned)
+            .apply()
     }
 
     fun setSize(context: Context, componentType: String, widthDp: Int, heightDp: Int) {
@@ -362,6 +600,22 @@ private object ComponentFloatPrefs {
 
 private const val DEFAULT_WIDTH_DP = 310
 private const val DEFAULT_HEIGHT_DP = 420
+
+/** chip 内容边长 / 四周给投影留的 inset（与 `ClipboardFloatWindowMetrics` 的 44 / 6 对齐）。 */
+private const val ChipSizeDp = 44f
+private const val ChipShadowInsetDp = 6f
+
+/** 搜索态放开 `FLAG_NOT_FOCUSABLE` 后，等 WindowManager 完成焦点事务再起键盘的延时。 */
+private const val SearchFocusDelayMs = 160L
+
+/**
+ * 内容 alpha 的下限阈值：低于它就把窗口模糊整个关掉。
+ *
+ * 背景 alpha 已经跟滑条同步，但模糊半径并不会随 alpha 变小；20% 内容配满强度模糊会看起来
+ * 像“窗口根本没变透明”。所以 < 0.5 直接摘掉背景，只留内容（外壳 chrome 仍保持可见）。
+ */
+private const val ComponentFloatBlurMinContentAlpha = 0.5f
+
 /** 浮窗外壳圆角；顶层声明，供 object 与 [ComponentFloatShell] 共用。 */
 private val ShellCornerRadius: Dp = 20.dp
 
@@ -378,16 +632,31 @@ private fun ComponentFloatShell(
     cornerRadiusDp: Dp,
     borderColorArgb: Int,
     dismissThresholdPx: Float,
+    pinned: Boolean,
+    onTogglePinned: () -> Unit,
+    collapsed: Boolean,
+    onExpand: () -> Unit,
+    onCollapse: () -> Unit,
+    contentAlpha: Float,
+    onContentAlphaChange: (Float) -> Unit,
+    onContentAlphaChangeFinished: () -> Unit,
     onSwipeProgress: (Float) -> Unit,
     onSwipeRelease: (Boolean) -> Unit,
     onMove: (Int, Int) -> Unit,
     onResize: (Int, Int) -> Unit,
     onResizeFinished: () -> Unit,
+    onClose: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // 收起态整窗只剩一颗球：不画卡片 chrome，点击球展开。
+    if (collapsed) {
+        ComponentFloatChip(onClick = onExpand, onMove = onMove)
+        return
+    }
     val isDark = isSystemInDarkTheme()
     val chromeColor = if (isDark) Color(0x78FFFFFF) else Color(0x661A1C20)
     var dragUp by remember { mutableFloatStateOf(0f) }
+    var controlsOpen by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -406,15 +675,30 @@ private fun ComponentFloatShell(
                 },
             ),
     ) {
-        content()
+        // 内容 alpha 只作用于组件本身；外壳 chrome（三点 / 底条 / 缩放手柄 / 设置面板）保持可见，
+        // 否则 alpha 调到 20% 后用户连“怎么调回去”都看不到。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = contentAlpha },
+        ) {
+            content()
+        }
 
-        // 顶部居中三点手柄（与原实现一致：88×22 的命中带，点 3.5dp、间距 4dp、距顶 2dp）。
-        // 这里只画点、不挂手势，拖动统一由根节点的顶部透明热区处理，避免两层拖拽打架。
+        // 顶部居中三点手柄：点一下展开外壳设置（alpha 滑条 / 钉住 / 收起成球 / 关闭）。
+        // 拖动仍由根节点的顶部透明热区处理：tap 归这里，拖拽在 slop 之后由父层 consume。
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .width(88.dp)
-                .height(22.dp),
+                .height(22.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    controlsOpen = !controlsOpen
+                },
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -431,6 +715,21 @@ private fun ComponentFloatShell(
                     )
                 }
             }
+        }
+
+        if (controlsOpen) {
+            ComponentFloatChromePanel(
+                pinned = pinned,
+                onTogglePinned = onTogglePinned,
+                onCollapse = {
+                    controlsOpen = false
+                    onCollapse()
+                },
+                onClose = onClose,
+                contentAlpha = contentAlpha,
+                onAlphaChange = onContentAlphaChange,
+                onAlphaChangeFinished = onContentAlphaChangeFinished,
+            )
         }
 
         // 底部常显小横条：实时跟手上滑收缩渐隐，超过阈值松手关闭
@@ -476,6 +775,205 @@ private fun ComponentFloatShell(
             onResize = onResize,
             onResizeFinished = onResizeFinished,
         )
+    }
+}
+
+/** 外壳设置面板：钉住 / 收起成球 / 关闭 + 内容 alpha 滑条。 */
+@Composable
+private fun BoxScope.ComponentFloatChromePanel(
+    pinned: Boolean,
+    onTogglePinned: () -> Unit,
+    onCollapse: () -> Unit,
+    onClose: () -> Unit,
+    contentAlpha: Float,
+    onAlphaChange: (Float) -> Unit,
+    onAlphaChangeFinished: () -> Unit,
+) {
+    val isDark = isSystemInDarkTheme()
+    val shape = RoundedCornerShape(14.dp)
+    val panelColor = if (isDark) Color(0xF01E2026) else Color(0xF0F7F8FA)
+    val contentColor = if (isDark) Color(0xFFF2F3F5) else Color(0xFF1A1C20)
+    val accent = if (isDark) Color(0xFF4ED6A6) else Color(0xFF1E9E6A)
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = 26.dp)
+            .widthIn(min = 190.dp, max = 280.dp)
+            .clip(shape)
+            .background(panelColor)
+            .border(1.dp, contentColor.copy(alpha = 0.12f), shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ComponentFloatChromeIconButton(
+                iconRes = R.drawable.ic_iconoir_pin,
+                description = "钉住",
+                tint = if (pinned) accent else contentColor,
+                onClick = onTogglePinned,
+            )
+            ComponentFloatChromeIconButton(
+                iconRes = R.drawable.ic_iconoir_reduce,
+                description = "收起成球",
+                tint = contentColor,
+                onClick = onCollapse,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "透明度 ${(contentAlpha * 100).roundToInt()}%",
+                color = contentColor,
+                fontSize = 10.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            ComponentFloatChromeIconButton(
+                iconRes = R.drawable.ic_iconoir_xmark,
+                description = "关闭",
+                tint = contentColor,
+                onClick = onClose,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        ComponentFloatAlphaSlider(
+            alpha = contentAlpha,
+            onAlphaChange = onAlphaChange,
+            onAlphaChangeFinished = onAlphaChangeFinished,
+        )
+    }
+}
+
+@Composable
+private fun ComponentFloatChromeIconButton(
+    @DrawableRes iconRes: Int,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+/**
+ * 内容 alpha 滑条：自绘而不是塞 Material3 Slider —— 外壳不依赖 MaterialTheme，
+ * 自绘的轨道 / 滑块颜色跟深色 / 浅色面板一致，也不会引入一套独立的主题。
+ */
+@Composable
+private fun ComponentFloatAlphaSlider(
+    alpha: Float,
+    onAlphaChange: (Float) -> Unit,
+    onAlphaChangeFinished: () -> Unit,
+) {
+    val activeColor = Color(0xFF4ED6A6)
+    val trackColor = Color(0x38FFFFFF)
+    var widthPx by remember { mutableIntStateOf(1) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    onAlphaChange((down.position.x / widthPx).coerceIn(0.2f, 1f))
+                    drag(down.id) { change ->
+                        change.consume()
+                        onAlphaChange((change.position.x / widthPx).coerceIn(0.2f, 1f))
+                    }
+                    onAlphaChangeFinished()
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+        ) {
+            val radius = size.height / 2f
+            drawRoundRect(color = trackColor, cornerRadius = CornerRadius(radius))
+            drawRoundRect(
+                color = activeColor,
+                size = Size(size.width * alpha, size.height),
+                cornerRadius = CornerRadius(radius),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        x = (widthPx * alpha).roundToInt().coerceIn(0, widthPx) - 5,
+                        y = 0,
+                    )
+                }
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
+    }
+}
+
+/** 收起态的球（参考 `ClipboardFloatService` 的 chip）：点一下展开，拖动移动窗口。 */
+@Composable
+private fun ComponentFloatChip(
+    onClick: () -> Unit,
+    onMove: (Int, Int) -> Unit,
+) {
+    val isDark = isSystemInDarkTheme()
+    val shape = RoundedCornerShape(14.dp)
+    val chipColor = if (isDark) Color(0xF21E2026) else Color(0xF2F7F8FA)
+    val tint = if (isDark) Color(0xFF4ED6A6) else Color(0xFF1E9E6A)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(ChipShadowInsetDp.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(ChipSizeDp.dp)
+                .shadow(6.dp, shape, clip = false)
+                .clip(shape)
+                .background(chipColor)
+                .border(0.5.dp, Color.White.copy(alpha = 0.16f), shape)
+                .pointerInput(Unit) {
+                    detectDragGestures { change, dragAmount ->
+                        change.consume()
+                        onMove(dragAmount.x.roundToInt(), dragAmount.y.roundToInt())
+                    }
+                }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(3) {
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(tint),
+                    )
+                }
+            }
+        }
     }
 }
 

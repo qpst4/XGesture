@@ -826,7 +826,7 @@ fun NotificationCenterCard(
                         modifier = Modifier
                             .fillMaxSize()
                             .onGloballyPositioned { listBounds = it.boundsInRoot() },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(items = visibleEntries, key = { it.id }) { entry ->
@@ -1004,20 +1004,12 @@ private fun NotificationCenterFilterDock(
                         onSelectAll()
                     },
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(palette.accentColor.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Notifications,
-                            contentDescription = null,
-                            tint = palette.accentColor,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = null,
+                        tint = palette.accentColor,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
             items(items = apps, key = { it.packageName }) { app ->
