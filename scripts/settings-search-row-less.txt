@@ -49,3 +49,5 @@ ShakeGestureBlacklist           # 应用列表
 ShakeIndependentSensitivity     # 灵敏度滑条页（单值）
 ShakeLockScreenSettings         # 锁屏动作选择页
 ShareImageOcrHistory           # 长图识别历史列表
+AppLauncherFavoriteApps         # 常用应用勾选与拖拽排序列表
+AppLauncherSettings             # 行标题使用内联中文常量

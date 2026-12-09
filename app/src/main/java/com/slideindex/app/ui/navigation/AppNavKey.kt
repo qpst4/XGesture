@@ -722,6 +722,12 @@ sealed interface AppNavKey : NavKey {
 
     /** 「库 → 微件组件 · 通知聚合」的配置页（排序方式 / 单击打开方式）。 */
     @Serializable data object NotificationCenterSettings : AppNavKey
+
+    /** 「库 → 微件组件 · 应用启动器」的配置页。 */
+    @Serializable data object AppLauncherSettings : AppNavKey
+
+    /** 「应用启动器 → 常用应用」多选与排序页。 */
+    @Serializable data object AppLauncherFavoriteApps : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

@@ -340,12 +340,15 @@ object WidgetPickerTrampoline {
 
   private fun persistComponentAdd(componentType: String, label: String) {
     val ctx = panelAddContext ?: return
+    val (spanX, spanY) = com.slideindex.app.widget.component.BuiltinComponentCatalog.defaultSpan(componentType)
     val updated = WidgetPanelMutator.addComponentToPage(
       ctx.appContext,
       ctx.pagesProvider(),
       ctx.pageIndex,
       componentType,
       label,
+      spanX = spanX,
+      spanY = spanY,
     ) ?: return
     schedulePersist(ctx.appContext, updated)
   }

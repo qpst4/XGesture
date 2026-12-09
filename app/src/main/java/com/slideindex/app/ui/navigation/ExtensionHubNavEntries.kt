@@ -279,6 +279,19 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
+    hiltEntry<AppNavKey.AppLauncherSettings> {
+        com.slideindex.app.ui.AppLauncherSettingsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenFavoriteApps = { ctx.navigate(AppNavKey.AppLauncherFavoriteApps) },
+        )
+    }
+
+    hiltEntry<AppNavKey.AppLauncherFavoriteApps> {
+        com.slideindex.app.ui.AppLauncherFavoriteAppsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
     hiltEntry<AppNavKey.AppCarouselSwitcherSettings> {
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -618,6 +631,8 @@ private fun actionDetailSettingsRoute(
 ): AppNavKey? = when {
     componentType == BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER ->
         AppNavKey.NotificationCenterSettings
+    componentType == BuiltinComponentCatalog.TYPE_APP_LAUNCHER ->
+        AppNavKey.AppLauncherSettings
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

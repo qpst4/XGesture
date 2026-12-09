@@ -18,8 +18,14 @@ object BuiltinComponentCatalog {
     const val TYPE_HOT_NEWS = "hot_news"
     const val TYPE_NOTIFICATION_CENTER = "notification_center"
     const val TYPE_CLIPBOARD = "clipboard"
+    const val TYPE_APP_LAUNCHER = "app_launcher"
 
     val ALL: List<BuiltinComponentSpec> = listOf(
+        BuiltinComponentSpec(
+            type = TYPE_APP_LAUNCHER,
+            titleRes = R.string.app_launcher_title,
+            subtitleRes = R.string.builtin_component_app_launcher_desc,
+        ),
         BuiltinComponentSpec(
             type = TYPE_HOT_NEWS,
             titleRes = R.string.hot_news_title,
@@ -38,4 +44,9 @@ object BuiltinComponentCatalog {
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
+
+    fun defaultSpan(type: String): Pair<Int, Int> = when (type) {
+        TYPE_APP_LAUNCHER -> 4 to 4
+        else -> 4 to 2
+    }
 }

@@ -64,6 +64,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("accessibility_rebind_state", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "无障碍条目改写账本：中断标记有 10 分钟 TTL、写入轨迹只留 12 条，补回或过期即清空，换设备无意义"), // i18n-ignore
 
         SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"),
+        SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"),
 
         // —— SharedPreferences：已由专用分区覆盖 ——
         SettingsStorageEntry("multitouch_gesture_settings", SettingsStorageKind.PREFS, SettingsStoragePolicy.COVERED, "由备份里的 multiTouchGestureJson 分区覆盖（开关、避边、宽度、条目）"),

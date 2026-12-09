@@ -399,10 +399,14 @@ class ActionExecutor(
                 }
             }
             is GestureAction.FloatComponent -> when (action.componentType) {
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD ->
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(context, com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD) { com.slideindex.app.widget.component.ClipboardCard() }
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_HOT_NEWS ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER ->
                     com.slideindex.app.widget.component.NotificationCenterFloatOverlayWindow.show(context)
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_APP_LAUNCHER ->
+                    com.slideindex.app.widget.component.launcher.AppLauncherFloatOverlayWindow.show(context)
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }

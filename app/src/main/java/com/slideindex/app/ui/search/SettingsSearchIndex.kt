@@ -51,6 +51,8 @@ internal object SettingsSearchIndex {
         page(R.string.hot_news_title, MainBottomNavDestination.Home, AppNavKey.HotNews)
         page(R.string.hot_news_settings_title, MainBottomNavDestination.Home, AppNavKey.HotNewsSettings)
         page(R.string.notification_center_title, MainBottomNavDestination.Home, AppNavKey.NotificationCenterSettings)
+        page(R.string.app_launcher_title, MainBottomNavDestination.Home, AppNavKey.AppLauncherSettings)
+        page(R.string.app_launcher_favorite_apps_title, MainBottomNavDestination.Home, AppNavKey.AppLauncherFavoriteApps, parent = AppNavKey.AppLauncherSettings)
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall)

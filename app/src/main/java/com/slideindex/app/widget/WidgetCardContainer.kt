@@ -500,6 +500,14 @@ class WidgetCardContainer(
             },
           )
           BuiltinComponentCatalog.TYPE_CLIPBOARD -> ClipboardCard()
+          BuiltinComponentCatalog.TYPE_APP_LAUNCHER ->
+            com.slideindex.app.widget.component.launcher.AppLauncherCard(
+              onDismissHost = {
+                postComponentCallback {
+                  com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+                }
+              },
+            )
           else -> HotNewsCard(
             componentType = item.componentType,
             // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），

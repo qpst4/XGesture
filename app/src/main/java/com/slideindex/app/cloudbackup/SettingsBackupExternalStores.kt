@@ -113,6 +113,10 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.HOT_NEWS -> prefs(com.slideindex.app.widget.component.HotNewsPrefs.PREFS_NAME)
         SettingsBackupExternalStore.NOTIFICATION_CENTER ->
             prefs(com.slideindex.app.widget.component.NotificationCenterPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.APP_LAUNCHER ->
+            prefs(com.slideindex.app.widget.component.launcher.AppLauncherPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.CLIPBOARD_WIDGET ->
+            prefs(com.slideindex.app.widget.component.ClipboardWidgetPrefs.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -163,6 +167,18 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(
                     context,
                     com.slideindex.app.widget.component.NotificationCenterPrefs.PREFS_NAME,
+                    raw,
+                )
+            SettingsBackupExternalStore.APP_LAUNCHER ->
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.widget.component.launcher.AppLauncherPrefs.PREFS_NAME,
+                    raw,
+                )
+            SettingsBackupExternalStore.CLIPBOARD_WIDGET ->
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.widget.component.ClipboardWidgetPrefs.PREFS_NAME,
                     raw,
                 )
             SettingsBackupExternalStore.FV_GESTURE ->

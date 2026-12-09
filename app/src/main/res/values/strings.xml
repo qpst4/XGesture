@@ -5843,6 +5843,10 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="notification_center_menu_cancel">取消</string>
     <string name="notification_center_copied">已复制通知文本</string>
     <string name="notification_center_copy_failed">复制失败</string>
+    <!-- 应用启动器 · 微件卡片 / 选择器入口（2026-12） -->
+    <string name="app_launcher_title">应用启动器</string>
+    <string name="app_launcher_favorite_apps_title">常用应用</string>
+    <string name="builtin_component_app_launcher_desc">九键/双拼检索 · 快捷方式 · 快捷胶囊</string>
     <string name="notification_center_clear_done">已清除本条通知</string>
     <string name="notification_center_clear_unavailable">拿不到通知服务，已从列表移除</string>
     <string name="notification_center_open_failed">无法打开该通知</string>
@@ -5873,6 +5877,60 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="clipboard_card_title">剪贴板</string>
     <string name="builtin_component_clipboard_desc">最近复制的内容，点按即可再次复制</string>
     <string name="clipboard_card_unavailable">剪贴板历史未启用</string>
+    <!-- 剪贴板 · 分类 tab / 长按工具条 / 条目菜单（2026-12，对齐一墨交互） -->
+    <string name="clipboard_card_tab_all">全部</string>
+    <string name="clipboard_card_tab_favorite">收藏</string>
+    <string name="clipboard_card_tab_image">图片</string>
+    <string name="clipboard_card_tab_file">文件</string>
+    <string name="clipboard_card_tab_link">链接</string>
+    <string name="clipboard_card_tab_code">验证码</string>
+    <string name="clipboard_card_tab_text">文本</string>
+    <string name="clipboard_card_type_image">图片</string>
+    <string name="clipboard_card_type_file">文件</string>
+    <string name="clipboard_card_type_link">链接</string>
+    <string name="clipboard_card_type_code">验证码</string>
+    <string name="clipboard_card_type_text">文本</string>
+    <string name="clipboard_card_action_pin_top">置顶</string>
+    <string name="clipboard_card_action_favorite">收藏</string>
+    <string name="clipboard_card_action_share">分享</string>
+    <string name="clipboard_card_action_pin">钉住</string>
+    <string name="clipboard_card_action_search">搜索</string>
+    <string name="clipboard_card_action_delete">删除</string>
+    <string name="clipboard_card_action_translate">翻译</string>
+    <string name="clipboard_card_action_segment">分词</string>
+    <string name="clipboard_card_action_edit">编辑</string>
+    <string name="clipboard_card_action_save_image">保存</string>
+    <string name="clipboard_card_menu_copy">复制</string>
+    <string name="clipboard_card_menu_share">系统分享</string>
+    <string name="clipboard_card_menu_browser">浏览器打开</string>
+    <string name="clipboard_card_pending_action">待接入：%1$s</string>
+    <string name="clipboard_card_preview_image">预览图片</string>
+    <string name="clipboard_card_release_to_cancel">松手取消</string>
+    <string name="clipboard_card_loading">加载中…</string>
+    <string name="clipboard_card_empty">暂无剪贴板历史</string>
+    <string name="clipboard_card_empty_filtered">该分类暂无内容</string>
+    <!-- 剪贴板 · 一墨式日期分组卡片 / 状态胶囊 / 搜索（2026-12） -->
+    <string name="clipboard_card_status_stopped">未运行</string>
+    <string name="clipboard_card_today">今天</string>
+    <string name="clipboard_card_yesterday">昨天</string>
+    <string name="clipboard_card_more">更多操作</string>
+    <string name="clipboard_card_copied">已复制</string>
+    <string name="clipboard_card_deleted_group">已删除 %1$d 条</string>
+    <string name="clipboard_card_search_hint">搜索剪贴板…</string>
+    <!-- 剪贴板 · 工具条状态词（只给读屏用，可见小字仍固定 2 字，8 个动作才排得开） -->
+    <string name="clipboard_card_action_unfavorite">取消收藏</string>
+    <string name="clipboard_card_action_unpin_top">取消置顶</string>
+    <!-- 剪贴板 · 工具条动作的真实反馈（2026-12：置顶之外的动作接上现有能力） -->
+    <string name="clipboard_card_saved_to_gallery">已保存到相册</string>
+    <string name="clipboard_card_save_failed">保存失败</string>
+    <string name="clipboard_card_edit_failed">图片编辑不可用</string>
+    <string name="clipboard_card_no_image">这一组没有图片</string>
+    <string name="clipboard_card_no_text">没有可处理的文字</string>
+    <string name="clipboard_card_pinned">已钉住</string>
+    <string name="clipboard_card_pin_failed">需要悬浮窗权限才能钉住</string>
+    <string name="clipboard_card_segment_unavailable">分词面板不可用</string>
+    <!-- 剪贴板 · 卡身菜单（2026-12：点卡身恢复三选一）与长按拖拽 -->
+    <string name="clipboard_card_open_link_failed">没有可用的浏览器</string>
 </resources>
 
 
