@@ -67,10 +67,15 @@ internal object FvFrame {
     }
 
     /** Joins two pages vertically (or horizontally), as FV's `w0.f`. */
-    fun join(first: Bitmap, second: Bitmap, vertical: Boolean): Bitmap {
+    fun join(
+        first: Bitmap,
+        second: Bitmap,
+        vertical: Boolean,
+        config: Bitmap.Config = Bitmap.Config.ARGB_8888,
+    ): Bitmap {
         val width = if (vertical) maxOf(first.width, second.width) else first.width + second.width
         val height = if (vertical) first.height + second.height else maxOf(first.height, second.height)
-        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(width, height, config)
         val canvas = Canvas(out)
         canvas.drawBitmap(first, 0f, 0f, null)
         if (vertical) {

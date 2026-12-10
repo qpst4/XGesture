@@ -119,6 +119,21 @@ object FvLongShotEngine {
             screenWidth = bounds.width,
             screenHeight = bounds.height,
         )
+        // A joined long image is wide * rows * 4 bytes and is rebuilt on every merge, so two
+        // of them are alive at once. Keep the result inside 40% of the heap: a shape crop
+        // needs alpha (ARGB_8888), a plain rectangle can use RGB_565 and half the memory.
+        val accConfig = if (config.shape == FvShape.RECT) {
+            Bitmap.Config.RGB_565
+        } else {
+            Bitmap.Config.ARGB_8888
+        }
+        val bytesPerRow = config.region.width * if (accConfig == Bitmap.Config.RGB_565) 2 else 4
+        val memoryRows = if (bytesPerRow > 0) {
+            ((Runtime.getRuntime().maxMemory() * 0.40) / bytesPerRow).toInt().coerceAtLeast(1)
+        } else {
+            Int.MAX_VALUE
+        }
+        val effectiveLimit = minOf(totalLimit, memoryRows)
 
         resetInteraction()
         FvCaptureBar.show(
@@ -156,7 +171,11 @@ object FvLongShotEngine {
                 toast(context, R.string.fv_longshot_failed)
                 break
             }
-            val shapedPage = withContext(Dispatchers.Default) { config.shape.crop(page) }
+            val shapedPage = withContext(Dispatchers.Default) {
+                val shaped = config.shape.crop(page)
+                if (shaped !== page) page.recycle()
+                shaped
+            }
             val signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
             val analysis = stitcher.analyze(signature, pageCount, 0)
             if (pageCount == 0) {
@@ -181,7 +200,10 @@ object FvLongShotEngine {
             identicalPages = 0
 
             accumulated = withContext(Dispatchers.Default) {
-                val merged = merge(accumulated, shapedPage, analysis, pageCount, vertical)
+                val previous = accumulated
+                val merged = merge(previous, shapedPage, analysis, pageCount, vertical, accConfig)
+                if (previous != null && previous !== merged) previous.recycle()
+                if (shapedPage !== merged) shapedPage.recycle()
                 if (FvLimits.exceedsPageLimit(
                         merged.width,
                         merged.height,
@@ -192,7 +214,9 @@ object FvLongShotEngine {
                         bounds.height,
                     )
                 ) {
-                    FvFrame.fitEdge(merged, vertical, pageEdge)
+                    val fitted = FvFrame.fitEdge(merged, vertical, pageEdge)
+                    if (fitted !== merged) merged.recycle()
+                    fitted
                 } else {
                     merged
                 }
@@ -203,7 +227,7 @@ object FvLongShotEngine {
             FvCaptureBar.restoreAfterCapture()
 
             val length = accumulated?.let { if (vertical) it.height else it.width } ?: 0
-            if (length >= totalLimit) {
+            if (length >= effectiveLimit) {
                 toast(context, R.string.fv_longshot_limit)
                 break
             }
@@ -263,22 +287,23 @@ object FvLongShotEngine {
         analysis: FvImageStitcher.Analysis,
         pageCount: Int,
         vertical: Boolean,
+        config: Bitmap.Config,
     ): Bitmap {
         if (accumulated == null) return page
         if (!vertical) {
             // FV disables stitching for a horizontal stitch, so pages just follow each other.
-            return FvFrame.join(accumulated, page, vertical = false)
+            return FvFrame.join(accumulated, page, vertical = false, config = config)
         }
         val pageCut = analysis.headerRows + if (pageCount >= 2) 0 else analysis.overlapRows
         val trimmedPage = FvFrame.cropFromTop(page, pageCut)
         if (analysis.tailRatio <= 0f && analysis.overlapRatio <= 0f) {
-            return FvFrame.join(accumulated, trimmedPage, vertical = true)
+            return FvFrame.join(accumulated, trimmedPage, vertical = true, config = config)
         }
         var tailFraction = analysis.tailRatio
         if (pageCount >= 2) tailFraction += analysis.overlapRatio
         val keepRows = (accumulated.height * (1f - tailFraction)).toInt().coerceAtLeast(1)
         val trimmedAccumulated = FvFrame.cropTop(accumulated, keepRows)
-        return FvFrame.join(trimmedAccumulated, trimmedPage, vertical = true)
+        return FvFrame.join(trimmedAccumulated, trimmedPage, vertical = true, config = config)
     }
 
     private suspend fun captureFrameWithRetry(): Bitmap? {
