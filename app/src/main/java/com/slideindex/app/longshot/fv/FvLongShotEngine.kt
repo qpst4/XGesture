@@ -302,11 +302,12 @@ object FvLongShotEngine {
                 val shared = previousRaw?.let { previous ->
                     withContext(Dispatchers.Default) { commonPrefixRows(previous, rawSignature) }
                 } ?: 0
+                // Pin the strip height as soon as it is known: re-measuring it on every page
+                // measured 286..313 rows on the same screen, and every page that cut a
+                // different height shifted the seam by that difference.
                 var skip = when {
-                    shared >= TOP_BAR_MIN_ROWS -> shared
-                    // A collapsing toolbar changes height between page 1 and page 2; once the
-                    // bar height is known, keep cutting it even when the tops do not match.
                     pageCount >= 2 && cachedBarRows >= TOP_BAR_MIN_ROWS -> cachedBarRows
+                    shared >= TOP_BAR_MIN_ROWS -> shared
                     accumulatedRows != null -> withContext(Dispatchers.Default) {
                         findTopSkip(accumulatedRows, rawSignature, TOP_BAR_MAX_ROWS)
                     }
