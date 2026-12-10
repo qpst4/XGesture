@@ -226,6 +226,15 @@ internal object FvRegionOverlay {
                             style = Stroke(width = 3.dp.toPx()),
                         )
                     }
+                    // FV keeps the four edge bars in shape mode (only the corner handles are
+                    // hidden); without them the shape could be dragged but not seen to be
+                    // adjustable.
+                    val barLong = 40.dp.toPx()
+                    val barThick = 6.dp.toPx()
+                    drawRect(Color.White, Offset((left + right) / 2f - barLong / 2f, top - barThick / 2f), Size(barLong, barThick))
+                    drawRect(Color.White, Offset((left + right) / 2f - barLong / 2f, bottom - barThick / 2f), Size(barLong, barThick))
+                    drawRect(Color.White, Offset(left - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
+                    drawRect(Color.White, Offset(right - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
                 } else {
                     // Outside dim, four rectangles as in FV's onDraw.
                     drawRect(dim, Offset(0f, 0f), Size(size.width, top))

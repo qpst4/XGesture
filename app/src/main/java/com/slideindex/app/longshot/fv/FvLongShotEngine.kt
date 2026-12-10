@@ -84,6 +84,7 @@ object FvLongShotEngine {
     private var addRequested = false
     private var finishRequested = false
     private var cancelRequested = false
+    private var previewRequested = false
 
     /** Entry point, called from the accessibility service when the gesture action fires. */
     fun start(service: AccessibilityService): Boolean {
@@ -92,6 +93,10 @@ object FvLongShotEngine {
             return false
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        // A previous session may have left its preview or thumbnail on screen.
+        FvResultOverlay.dismiss()
+        FvThumbnailOverlay.dismiss()
+        FvCaptureBar.dismiss()
         val context: Context = service
         val bounds = screenBounds(context)
         val inset = topInset(context)
@@ -109,6 +114,7 @@ object FvLongShotEngine {
                 toast(context, R.string.fv_longshot_failed)
             } finally {
                 FvCaptureBar.dismiss()
+                FvThumbnailOverlay.dismiss()
                 restoreChrome()
             }
         }
@@ -182,6 +188,16 @@ object FvLongShotEngine {
 
         resetInteraction()
         var barShown = false
+        var thumbnailShown = false
+        fun ensureThumbnail() {
+            if (thumbnailShown) return
+            thumbnailShown = true
+            FvThumbnailOverlay.show(context) {
+                previewRequested = true
+                // Wake a loop that is waiting for the user so it can show the preview now.
+                addPage?.complete(Unit)
+            }
+        }
         fun showBar() {
             if (barShown) return
             barShown = true
@@ -217,14 +233,14 @@ object FvLongShotEngine {
                 // Move the page forward (or let the user do it), then wait for it to settle.
                 when (config.mode) {
                     FvLongShotMode.MANUAL -> {
-                        if (!awaitUser()) break
+                        if (!awaitUser(context, accumulated, pageCount)) break
                     }
 
                     FvLongShotMode.SEMI_AUTO -> {
                         scroll(config)
                         delay(SCROLL_SETTLE_MS)
                         pendingScrollPx = accessibility?.consumeScrollDeltaY() ?: 0
-                        if (!awaitUser()) break
+                        if (!awaitUser(context, accumulated, pageCount)) break
                     }
 
                     FvLongShotMode.FULL_AUTO -> {
@@ -237,6 +253,7 @@ object FvLongShotEngine {
             }
 
             FvCaptureBar.hideForCapture()
+            FvThumbnailOverlay.hideForCapture()
             delay(BAR_HIDE_SETTLE_MS)
             var frame = captureFrameWithRetry()
             if (frame == null) {
@@ -365,7 +382,7 @@ object FvLongShotEngine {
                 // Manual and semi-automatic: the page simply did not move. Tell the user and
                 // wait for the next "add page" instead of ending the capture.
                 toast(context, R.string.fv_longshot_page_not_scrolled)
-                if (!awaitUser()) break
+                if (!awaitUser(context, accumulated, pageCount)) break
                 continue
             }
             identicalPages = 0
@@ -388,6 +405,23 @@ object FvLongShotEngine {
             showBar()
             FvCaptureBar.updatePages(pageCount)
             FvCaptureBar.showAfterCapture()
+            FvThumbnailOverlay.showAfterCapture()
+
+            // FV's corner thumbnail: a 120dp preview of what has been joined so far; tapping
+            // it opens the result view and the capture continues when that view is closed.
+            ensureThumbnail()
+            accumulated?.let { FvThumbnailOverlay.update(it) }
+            if (previewRequested) {
+                previewRequested = false
+                val joined = accumulated
+                if (joined != null) {
+                    val resumed = CompletableDeferred<Unit>()
+                    FvResultOverlay.show(context, joined, pageCount) {
+                        if (!resumed.isCompleted) resumed.complete(Unit)
+                    }
+                    withTimeoutOrNull(USER_TIMEOUT_MS) { resumed.await() }
+                }
+            }
 
             val length = accumulated?.let { if (vertical) it.height else it.width } ?: 0
             if (length >= effectiveLimit) {
@@ -562,29 +596,48 @@ object FvLongShotEngine {
         return rows
     }
 
-    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */
-    private suspend fun awaitUser(): Boolean {
-        if (finishRequested || cancelRequested) return false
-        if (addRequested) {
-            addRequested = false
-            return true
+    /**
+     * Waits for the "add page" tap; false when the user finished, cancelled or timed out.
+     *
+     * The corner thumbnail is also live while waiting — tapping it must open the preview and
+     * then come back to this wait, so the flags are polled instead of blocking on one event.
+     */
+    private suspend fun awaitUser(
+        context: Context,
+        accumulated: Bitmap?,
+        pageCount: Int,
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + USER_TIMEOUT_MS
+        while (true) {
+            if (finishRequested || cancelRequested) return false
+            if (addRequested) {
+                addRequested = false
+                return true
+            }
+            if (previewRequested) {
+                previewRequested = false
+                if (accumulated != null) {
+                    val resumed = CompletableDeferred<Unit>()
+                    FvResultOverlay.show(context, accumulated, pageCount) {
+                        if (!resumed.isCompleted) resumed.complete(Unit)
+                    }
+                    withTimeoutOrNull(USER_TIMEOUT_MS) { resumed.await() }
+                }
+                continue
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                cancelRequested = true
+                return false
+            }
+            val deferred = CompletableDeferred<Unit>()
+            addPage = deferred
+            withTimeoutOrNull(400L) { deferred.await() }
+            addPage = null
         }
-        val deferred = CompletableDeferred<Unit>()
-        addPage = deferred
-        val tapped = withTimeoutOrNull(USER_TIMEOUT_MS) {
-            deferred.await()
-            true
-        }
-        addPage = null
-        addRequested = false
-        if (tapped == null) {
-            cancelRequested = true
-            return false
-        }
-        return !(finishRequested || cancelRequested)
     }
 
     private fun resetInteraction() {
+        previewRequested = false
         finishRequested = false
         cancelRequested = false
         addRequested = false

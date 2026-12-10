@@ -53,20 +53,32 @@ internal object FvResultOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var host: OverlayComposeDialogHost? = null
 
-    fun show(context: Context, bitmap: Bitmap, pages: Int) {
+    fun show(
+        context: Context,
+        bitmap: Bitmap,
+        pages: Int,
+        onClose: (() -> Unit)? = null,
+    ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(context, bitmap, pages) }
+            mainHandler.post { show(context, bitmap, pages, onClose) }
             return
         }
         dismiss()
+        var closed = false
+        fun close() {
+            if (closed) return
+            closed = true
+            dismiss()
+            onClose?.invoke()
+        }
         val previewHost = OverlayComposeDialogHost(context, fullScreen = true)
         host = previewHost
         previewHost.show(onBackPressed = {
-            dismiss()
+            close()
             true
         }) {
             OverlayAwareModuleTheme {
-                FvResultPreview(bitmap = bitmap, pages = pages, onClose = { dismiss() })
+                FvResultPreview(bitmap = bitmap, pages = pages, onClose = { close() })
             }
         }
     }
