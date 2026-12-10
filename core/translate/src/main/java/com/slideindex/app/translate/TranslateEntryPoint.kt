@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface TranslateEntryPoint {
     fun translateService(): TranslateService
+    fun aiTranslatorEngine(): AiTranslatorEngine
     fun translateModelRepository(): TranslateModelRepository
     fun mlKitTranslateModelInstaller(): MlKitTranslateModelInstaller
 }
@@ -17,6 +18,9 @@ interface TranslateEntryPoint {
 object TranslateDependencyAccess {
     fun translateService(context: Context): TranslateService? =
         entryPoint(context)?.translateService()
+
+    fun aiTranslatorEngine(context: Context): AiTranslatorEngine? =
+        entryPoint(context)?.aiTranslatorEngine()
 
     fun modelRepository(context: Context): TranslateModelRepository? =
         entryPoint(context)?.translateModelRepository()

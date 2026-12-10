@@ -856,6 +856,13 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     //   3) 应用黑名单（clipboardFloatBlockedPackages）= 前台包名命中就不弹。
                     val snapshot = deps.settingsRepository.readSnapshot()
                     if (!snapshot.clipboardFloatEnabled || !snapshot.clipboardImeAutoShow) return
+                    if (com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isShowing &&
+                        !com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isComponentShowing(
+                            com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                        )
+                    ) {
+                        return
+                    }
                     val foregroundPackage = com.slideindex.app.service.SlideIndexAccessibilityService
                         .accessibilityInstance()
                         ?.let { resolveForegroundPackage(it) }

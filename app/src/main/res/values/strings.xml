@@ -5954,6 +5954,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="image_search_title">以图搜图</string>
     <string name="builtin_component_image_search_desc">相册、截图、剪贴板或拖入图片，搜狗 / Yandex / 谷歌多源识图</string>
     <string name="image_search_pick_failed">无法读取选中的图片</string>
+    <string name="ai_translation_title">AI 翻译</string>
+    <string name="builtin_component_ai_translation_desc">独立输入、剪贴板粘贴、多语种互译与屏幕翻译入口</string>
 </resources>
 
 
