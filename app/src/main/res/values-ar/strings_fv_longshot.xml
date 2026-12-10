@@ -11,4 +11,5 @@
     <string name="fv_longshot_mode_full">تلقائي بالكامل</string>
     <string name="fv_longshot_vertical">عمودي</string>
     <string name="fv_longshot_horizontal">أفقي</string>
+    <string name="fv_longshot_page_not_scrolled">لم يتم تمرير الصفحة</string>
 </resources>

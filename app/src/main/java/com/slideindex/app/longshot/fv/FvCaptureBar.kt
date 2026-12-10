@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
@@ -75,13 +76,13 @@ internal object FvCaptureBar {
         pagesState.intValue = count
     }
 
-    /** Hides the bar so it does not end up inside the next frame. */
-    fun suspendForCapture() {
-        runCatching { host?.suspendFromWindow() }
+    /** Hides the bar without touching the window: removing it would change focus. */
+    fun hideForCapture() {
+        runCatching { host?.setContentAlpha(0f) }
     }
 
-    fun restoreAfterCapture() {
-        runCatching { host?.restoreToWindow() }
+    fun showAfterCapture() {
+        runCatching { host?.setContentAlpha(1f) }
     }
 
     fun dismiss() {
@@ -99,27 +100,29 @@ internal object FvCaptureBar {
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 28.dp)
+                .padding(horizontal = 8.dp, vertical = 24.dp)
                 .background(Color(0xB2000000), RoundedCornerShape(28.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 2.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(R.string.fv_longshot_pages, pages),
                 color = Color.White,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
+                fontSize = 13.sp,
+                maxLines = 1,
             )
             if (mode == FvLongShotMode.MANUAL || mode == FvLongShotMode.SEMI_AUTO) {
                 TextButton(onClick = onAddPage) {
-                    Text(stringResource(R.string.fv_longshot_add_page), color = Color.White)
+                    Text(stringResource(R.string.fv_longshot_add_page), color = Color.White, fontSize = 13.sp, maxLines = 1)
                 }
             }
             TextButton(onClick = onFinish) {
-                Text(stringResource(R.string.fv_longshot_finish), color = Color.White)
+                Text(stringResource(R.string.fv_longshot_finish), color = Color.White, fontSize = 13.sp, maxLines = 1)
             }
             TextButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel), color = Color.White)
+                Text(stringResource(R.string.cancel), color = Color.White, fontSize = 13.sp, maxLines = 1)
             }
         }
     }

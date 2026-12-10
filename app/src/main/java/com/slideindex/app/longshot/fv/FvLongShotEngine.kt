@@ -33,24 +33,41 @@ import kotlin.math.roundToInt
  * FV-style long screenshot, end to end: select a region, capture pages while the app
  * scrolls, stitch them with FV's row-signature stitcher, then preview/save/share.
  *
- * This is the counterpart of FV's `MultiCapturePanel`:
- * - the selection overlay ([FvRegionOverlay]) is FV's adjust state (region, shape,
- *   direction, mode);
- * - the loop below is FV's capture loop (`t1` -> `m.b` -> `b`): capture, analyze, trim,
- *   join, scroll, next page, with FV's length limits;
- * - the bar ([FvCaptureBar]) stands in for FV's separate add-page and done buttons;
- * - the preview ([FvResultOverlay]) is FV's result view without the page grid.
- *
- * Manual and semi-automatic modes wait for the user between pages (semi also scrolls by
- * itself); fully automatic mode scrolls and captures until the page stops moving or the
- * user stops it.
+ * Layout of this file follows FV's `MultiCapturePanel`:
+ * - [FvRegionOverlay] is FV's adjust state; for a shape it shows the shape's bounding box,
+ *   because that is what FV captures (`rectF.round(N)` after `computeBounds`);
+ * - the capture loop is FV's `m.b`/`b`: capture, analyze, trim, join, scroll, next page;
+ * - scroll geometry and timing are FV's `FooAccessibilityService.e1`: a path at three
+ *   quarters of the region width from `center + h/5` to `center - h/5`, 150 ms, dispatched
+ *   50 ms later;
+ * - the distance the page actually moved comes from `TYPE_VIEW_SCROLLED.scrollDeltaY` and is
+ *   handed to the stitcher as a known offset, which is FV's `T0` (`V0.a()`), instead of
+ *   guessing the overlap from pixels;
+ * - semi-automatic mode drops the top quarter of every page after the first, as FV does.
  */
 object FvLongShotEngine {
 
     private const val TAG = "FvLongShot"
-    private const val SCROLL_SETTLE_MS = 900L
-    private const val FIRST_FRAME_SETTLE_MS = 500L
-    private const val OVERLAY_SETTLE_MS = 140L
+
+    /** FV's `U` (gesture duration for `e1`), 150 ms. */
+    private const val SCROLL_DURATION_MS = 150L
+
+    /** FV dispatches the gesture 50 ms after building it. */
+    private const val SCROLL_HOLD_MS = 50L
+
+    /** Time for the fling and the app's own toolbar animation to finish. */
+    private const val SCROLL_SETTLE_MS = 700L
+
+    /** The gesture callback can be dropped; never block the loop on it. */
+    private const val SCROLL_TIMEOUT_MS = 1200L
+
+    /** Delay before the first capture, and the gap of the stability probe. */
+    private const val FIRST_FRAME_SETTLE_MS = 200L
+    private const val FIRST_FRAME_PROBE_GAP_MS = 160L
+
+    /** Time for the capture bar's alpha change to take effect. */
+    private const val BAR_HIDE_SETTLE_MS = 80L
+
     private const val FRAME_RETRIES = 3
     private const val SAME_PAGE_RETRIES = 2
     private const val REGION_TIMEOUT_MS = 5 * 60_000L
@@ -58,6 +75,7 @@ object FvLongShotEngine {
     private const val TOP_BAR_MIN_ROWS = 40
     private const val TOP_BAR_MAX_ROWS = 320
     private const val TOP_BAR_MATCH_WINDOW = 200
+    private const val STABILITY_PROBE_ROWS = 200
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -85,7 +103,7 @@ object FvLongShotEngine {
                 return@launch
             }
             try {
-                captureLoop(context, config, bounds)
+                captureLoop(context, service, config, bounds)
             } catch (error: Throwable) {
                 Log.e(TAG, "long screenshot failed", error)
                 toast(context, R.string.fv_longshot_failed)
@@ -120,14 +138,19 @@ object FvLongShotEngine {
         return config
     }
 
-    private suspend fun captureLoop(context: Context, config: FvCaptureConfig, bounds: FvRegion) {
+    private suspend fun captureLoop(
+        context: Context,
+        service: AccessibilityService,
+        config: FvCaptureConfig,
+        bounds: FvRegion,
+    ) {
         hideChrome()
-        delay(OVERLAY_SETTLE_MS)
-
+        val accessibility = service as? SlideIndexAccessibilityService
         val density = context.resources.displayMetrics.density
         val stitcher = FvImageStitcher(headerTailGuardPx = (20 * density).roundToInt())
         val vertical = config.vertical
         val portrait = bounds.height >= bounds.width
+        val stitchEnabled = vertical && config.shape == FvShape.RECT
         val pageEdge = FvLimits.pageEdgeLimit(
             portrait = portrait,
             vertical = vertical,
@@ -158,82 +181,76 @@ object FvLongShotEngine {
         val effectiveLimit = minOf(totalLimit, memoryRows)
 
         resetInteraction()
-        FvCaptureBar.show(
-            context = context,
-            mode = config.mode,
-            onAddPage = {
-                addRequested = true
-                addPage?.complete(Unit)
-            },
-            onFinish = {
-                finishRequested = true
-                addPage?.complete(Unit)
-            },
-            onCancel = {
-                cancelRequested = true
-                addPage?.complete(Unit)
-            },
-        )
+        var barShown = false
+        fun showBar() {
+            if (barShown) return
+            barShown = true
+            FvCaptureBar.show(
+                context = context,
+                mode = config.mode,
+                onAddPage = {
+                    addRequested = true
+                    addPage?.complete(Unit)
+                },
+                onFinish = {
+                    finishRequested = true
+                    addPage?.complete(Unit)
+                },
+                onCancel = {
+                    cancelRequested = true
+                    addPage?.complete(Unit)
+                },
+            )
+        }
 
         var pageCount = 0
         var accumulated: Bitmap? = null
-        var identicalPages = 0
         var previousRaw: IntArray? = null
+        var cachedBarRows = 0
+        var identicalPages = 0
+        var pendingScrollPx = 0
 
         while (true) {
-            FvCaptureBar.suspendForCapture()
-            // The first frame lands right after the selector disappears (and, in a
-            // collapsing-toolbar app, right before the toolbar animates): wait for the
-            // screen to stop changing before trusting it, or page 1 gets a different tint
-            // and its rows never line up with page 2.
-            val settleDelay = if (pageCount == 0) FIRST_FRAME_SETTLE_MS else OVERLAY_SETTLE_MS
-            delay(settleDelay)
+            if (pageCount == 0) {
+                delay(FIRST_FRAME_SETTLE_MS)
+            } else {
+                // Move the page forward (or let the user do it), then wait for it to settle.
+                when (config.mode) {
+                    FvLongShotMode.MANUAL -> {
+                        if (!awaitUser()) break
+                    }
+
+                    FvLongShotMode.SEMI_AUTO -> {
+                        scroll(config)
+                        delay(SCROLL_SETTLE_MS)
+                        pendingScrollPx = accessibility?.consumeScrollDeltaY() ?: 0
+                        if (!awaitUser()) break
+                    }
+
+                    FvLongShotMode.FULL_AUTO -> {
+                        if (finishRequested || cancelRequested) break
+                        scroll(config)
+                        delay(SCROLL_SETTLE_MS)
+                        pendingScrollPx = accessibility?.consumeScrollDeltaY() ?: 0
+                    }
+                }
+            }
+
+            FvCaptureBar.hideForCapture()
+            delay(BAR_HIDE_SETTLE_MS)
             var frame = captureFrameWithRetry()
             if (frame == null) {
                 toast(context, R.string.fv_longshot_failed)
                 break
             }
             if (pageCount == 0) {
-                val firstPixels = withContext(Dispatchers.Default) {
-                    val cropped = FvFrame.cropRegion(frame!!, config.region)
-                    if (cropped == null) {
-                        null
-                    } else {
-                        val signature = FvFrame.signature(cropped)
-                        cropped.recycle()
-                        signature
-                    }
-                }
-                delay(FIRST_FRAME_SETTLE_MS)
-                val second = captureFrameWithRetry()
-                if (second != null && firstPixels != null) {
-                    val secondPixels = withContext(Dispatchers.Default) {
-                        val cropped = FvFrame.cropRegion(second, config.region)
-                        if (cropped == null) {
-                            null
-                        } else {
-                            val signature = FvFrame.signature(cropped)
-                            cropped.recycle()
-                            signature
-                        }
-                    }
-                    if (secondPixels != null &&
-                        commonPrefixRows(firstPixels, secondPixels) < firstPixels.size - 4
-                    ) {
-                        // The screen was still moving/settling: keep the later frame.
-                        Log.i(TAG, "first frame was not stable yet, using the next one")
-                        frame.recycle()
-                        frame = second
-                    } else {
-                        second.recycle()
-                    }
-                }
+                frame = stabiliseFirstFrame(config, frame)
             }
+
             val page = withContext(Dispatchers.Default) {
                 val cropped = FvFrame.cropRegion(frame, config.region)
                 frame.recycle()
-                if (cropped != null &&
-                    FvLimits.exceedsPageLimit(
+                if (cropped != null && FvLimits.exceedsPageLimit(
                         cropped.width,
                         cropped.height,
                         vertical,
@@ -256,75 +273,106 @@ object FvLongShotEngine {
                 toast(context, R.string.fv_longshot_failed)
                 break
             }
-            val shapedPage = withContext(Dispatchers.Default) {
-                val shaped = config.shape.crop(page)
-                if (shaped !== page) page.recycle()
-                shaped
+            var shapedPage = withContext(Dispatchers.Default) {
+                if (config.shape == FvShape.RECT) {
+                    page
+                } else {
+                    // FV builds the shape inside the full-screen rectangle and translates it by
+                    // the region origin; the region is the shape's bounding box, so it fills.
+                    val shaped = config.shape.cropAt(
+                        bitmap = page,
+                        screenWidth = bounds.width,
+                        screenHeight = bounds.height,
+                        offsetX = config.region.left,
+                        offsetY = config.region.top,
+                    )
+                    if (shaped !== page) page.recycle()
+                    shaped
+                }
             }
-            // Many apps put their own app bar inside the captured region, and a collapsing
-            // toolbar changes its height between pages, so FV's fixed-header detection cannot
-            // see it. Compare the top of this page with the top of the previous raw page and
-            // cut whatever they share: that is the bar, not content.
-            var stitchedPage = shapedPage
+
             var signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
             val rawSignature = signature
-            if (pageCount > 0) {
+
+            if (stitchEnabled && pageCount > 0) {
                 val accumulatedRows = stitcher.accumulatedRows
-                val shared = if (previousRaw != null) {
-                    withContext(Dispatchers.Default) {
-                        commonPrefixRows(previousRaw!!, rawSignature)
-                    }
-                } else {
-                    0
-                }
-                val skip = if (shared >= TOP_BAR_MIN_ROWS) {
-                    shared
-                } else if (accumulatedRows != null) {
-                    // Page 1 shows an expanded toolbar and page 2 a collapsed one, so the two
-                    // tops share nothing; find the bar by asking where the page's content
-                    // starts matching the end of what has been captured so far.
-                    withContext(Dispatchers.Default) {
+                val shared = previousRaw?.let { previous ->
+                    withContext(Dispatchers.Default) { commonPrefixRows(previous, rawSignature) }
+                } ?: 0
+                var skip = when {
+                    shared >= TOP_BAR_MIN_ROWS -> shared
+                    // A collapsing toolbar changes height between page 1 and page 2; once the
+                    // bar height is known, keep cutting it even when the tops do not match.
+                    pageCount >= 2 && cachedBarRows >= TOP_BAR_MIN_ROWS -> cachedBarRows
+                    accumulatedRows != null -> withContext(Dispatchers.Default) {
                         findTopSkip(accumulatedRows, rawSignature, TOP_BAR_MAX_ROWS)
                     }
-                } else {
-                    0
+
+                    else -> 0
                 }
-                val limit = (shapedPage.height * 0.25f).toInt()
-                if (skip >= TOP_BAR_MIN_ROWS && skip <= limit) {
-                    stitchedPage = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, skip) }
-                    signature = withContext(Dispatchers.Default) { FvFrame.signature(stitchedPage) }
-                    if (stitchedPage !== shapedPage) shapedPage.recycle()
+                val limit = (shapedPage.height * 0.30f).toInt()
+                if (skip < TOP_BAR_MIN_ROWS || skip > limit) skip = 0
+                if (skip > 0) {
+                    val cut = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, skip) }
+                    if (cut !== shapedPage) shapedPage.recycle()
+                    shapedPage = cut
+                    signature = withContext(Dispatchers.Default) { FvFrame.signature(cut) }
+                    cachedBarRows = skip
                     Log.i(TAG, "page=$pageCount cut top bar rows=$skip (prefix=$shared)")
                 }
             }
+
+            // FV drops the top quarter of every semi-automatic page after the first.
+            if (stitchEnabled && config.mode == FvLongShotMode.SEMI_AUTO && pageCount >= 1) {
+                val quarter = shapedPage.height / 4
+                if (quarter > 0) {
+                    val cut = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, quarter) }
+                    if (cut !== shapedPage) shapedPage.recycle()
+                    shapedPage = cut
+                    signature = withContext(Dispatchers.Default) { FvFrame.signature(cut) }
+                }
+            }
+
             previousRaw = rawSignature
-            val analysis = stitcher.analyze(signature, pageCount, 0)
-            if (pageCount == 0) {
+            val scrollRows = if (pendingScrollPx > 0 && config.region.width > 0) {
+                (pendingScrollPx.toLong() * shapedPage.width / config.region.width).toInt()
+            } else {
+                0
+            }
+            val analysis = if (stitchEnabled) {
+                stitcher.analyze(signature, pageCount, scrollRows)
+            } else {
+                FvImageStitcher.Analysis(0, 0, 0, signature, 0f, 0f)
+            }
+            if (stitchEnabled && pageCount == 0) {
                 stitcher.rememberFirstPage(signature)
             }
 
-            val samePage = pageCount > 0 && (
+            val duplicate = stitchEnabled && pageCount > 0 && (
                 analysis.coversWholePage() ||
-                    (vertical && analysis.overlapRows >=
-                        stitchedPage.height - analysis.headerRows - analysis.tailRows)
+                    analysis.overlapRows >=
+                    shapedPage.height - analysis.headerRows - analysis.tailRows
                 )
-            if (samePage) {
+            if (duplicate) {
+                shapedPage.recycle()
                 identicalPages++
-                stitchedPage.recycle()
-                if (identicalPages > SAME_PAGE_RETRIES || config.mode != FvLongShotMode.FULL_AUTO) {
-                    break
+                if (config.mode == FvLongShotMode.FULL_AUTO) {
+                    if (identicalPages > SAME_PAGE_RETRIES) break
+                    continue
                 }
-                scroll(config)
-                delay(SCROLL_SETTLE_MS)
+                // Manual and semi-automatic: the page simply did not move. Tell the user and
+                // wait for the next "add page" instead of ending the capture.
+                toast(context, R.string.fv_longshot_page_not_scrolled)
+                if (!awaitUser()) break
                 continue
             }
             identicalPages = 0
 
             accumulated = withContext(Dispatchers.Default) {
                 val previous = accumulated
-                val merged = merge(previous, stitchedPage, analysis, pageCount, vertical, accConfig)
+                val merged = merge(previous, shapedPage, analysis, pageCount, vertical, stitchEnabled, accConfig)
                 if (previous != null && previous !== merged) previous.recycle()
-                if (stitchedPage !== merged) stitchedPage.recycle()
+                if (shapedPage !== merged) shapedPage.recycle()
                 merged
             }
             pageCount++
@@ -332,33 +380,21 @@ object FvLongShotEngine {
             Log.i(
                 TAG,
                 "page=$pageCount header=${analysis.headerRows} overlap=${analysis.overlapRows} " +
-                    "tail=${analysis.tailRows} length=${accumulated?.let { if (vertical) it.height else it.width }}",
+                    "tail=${analysis.tailRows} scroll=$scrollRows " +
+                    "length=${accumulated?.let { if (vertical) it.height else it.width }}",
             )
+            showBar()
             FvCaptureBar.updatePages(pageCount)
-            FvCaptureBar.restoreAfterCapture()
+            FvCaptureBar.showAfterCapture()
 
             val length = accumulated?.let { if (vertical) it.height else it.width } ?: 0
             if (length >= effectiveLimit) {
                 toast(context, R.string.fv_longshot_limit)
                 break
             }
-
-            when (config.mode) {
-                FvLongShotMode.FULL_AUTO -> {
-                    if (finishRequested || cancelRequested) break
-                    scroll(config)
-                    delay(SCROLL_SETTLE_MS)
-                }
-
-                FvLongShotMode.SEMI_AUTO -> {
-                    scroll(config)
-                    delay(SCROLL_SETTLE_MS)
-                    if (!awaitUser()) break
-                }
-
-                FvLongShotMode.MANUAL -> {
-                    if (!awaitUser()) break
-                }
+            if (pageCount >= FvLimits.MAX_PAGES) {
+                toast(context, R.string.fv_longshot_limit)
+                break
             }
         }
 
@@ -376,65 +412,33 @@ object FvLongShotEngine {
     }
 
     /**
-     * How many leading rows of [rows] to drop because they are an app bar.
-     *
-     * The bar is found by asking at which offset the page starts matching the last rows of
-     * what is already captured: before that offset sits the bar, which is not content and
-     * must not be appended. A short window keeps this cheap; the overlap itself is still
-     * measured by the stitcher afterwards.
+     * Takes a second frame shortly after the first one and keeps the later frame when the top
+     * of the screen is still moving. Without this, page 1 can be a frame caught in the middle
+     * of the selector disappearing or of an app bar collapsing, and its rows never line up
+     * with page 2 (which showed up as a repeated block right below the top of the result).
      */
-    private fun findTopSkip(base: IntArray, rows: IntArray, maxSkip: Int): Int {
-        val window = TOP_BAR_MATCH_WINDOW
-        if (base.size < window || rows.size < window + maxSkip) return 0
-        for (skip in 0..maxSkip) {
-            var matches = true
-            for (i in 0 until window) {
-                if (!FvRowSignature.sameRow(base[base.size - window + i], rows[skip + i])) {
-                    matches = false
-                    break
-                }
-            }
-            if (matches) return skip
+    private suspend fun stabiliseFirstFrame(config: FvCaptureConfig, first: Bitmap): Bitmap {
+        val firstTop = topRows(first, config.region)
+        delay(FIRST_FRAME_PROBE_GAP_MS)
+        val second = captureFrameWithRetry() ?: return first
+        val secondTop = topRows(second, config.region)
+        val stable = firstTop != null && secondTop != null &&
+            commonPrefixRows(firstTop, secondTop) >= minOf(STABILITY_PROBE_ROWS, firstTop.size) - 4
+        if (stable) {
+            second.recycle()
+            return first
         }
-        return 0
+        Log.i(TAG, "first frame was not stable yet, using the next one")
+        first.recycle()
+        return second
     }
 
-    /** How many leading rows two consecutive pages share; that prefix is an app bar. */
-    private fun commonPrefixRows(first: IntArray, second: IntArray): Int {
-        val limit = minOf(first.size, second.size)
-        var rows = 0
-        while (rows < limit && FvRowSignature.sameRow(first[rows], second[rows])) {
-            rows++
-        }
-        return rows
-    }
-
-    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */    private suspend fun awaitUser(): Boolean {
-        if (finishRequested || cancelRequested) return false
-        if (addRequested) {
-            addRequested = false
-            return true
-        }
-        val deferred = CompletableDeferred<Unit>()
-        addPage = deferred
-        val tapped = withTimeoutOrNull(USER_TIMEOUT_MS) {
-            deferred.await()
-            true
-        }
-        addPage = null
-        addRequested = false
-        if (tapped == null) {
-            cancelRequested = true
-            return false
-        }
-        return !(finishRequested || cancelRequested)
-    }
-
-    private fun resetInteraction() {
-        finishRequested = false
-        cancelRequested = false
-        addRequested = false
-        addPage = null
+    private fun topRows(bitmap: Bitmap, region: FvRegion): IntArray? {
+        val cropped = FvFrame.cropRegion(bitmap, region) ?: return null
+        val rows = minOf(STABILITY_PROBE_ROWS, cropped.height)
+        val signature = FvFrame.signature(FvFrame.cropTop(cropped, rows))
+        cropped.recycle()
+        return signature
     }
 
     /** FV's page merge: cut the page's header/overlap, cut the accumulated tail, join. */
@@ -444,12 +448,14 @@ object FvLongShotEngine {
         analysis: FvImageStitcher.Analysis,
         pageCount: Int,
         vertical: Boolean,
+        stitch: Boolean,
         config: Bitmap.Config,
     ): Bitmap {
         if (accumulated == null) return page
-        if (!vertical) {
-            // FV disables stitching for a horizontal stitch, so pages just follow each other.
-            return FvFrame.join(accumulated, page, vertical = false, config = config)
+        if (!stitch) {
+            // FV disables stitching for a horizontal stitch and for shape crops, so pages
+            // just follow each other.
+            return FvFrame.join(accumulated, page, vertical = vertical, config = config)
         }
         val pageCut = analysis.headerRows + if (pageCount >= 2) 0 else analysis.overlapRows
         val trimmedPage = FvFrame.cropFromTop(page, pageCut)
@@ -482,35 +488,105 @@ object FvLongShotEngine {
         if (!accepted && cont.isActive) cont.resume(null)
     }
 
-    /** Scrolls the page once by a drag covering half of the selected region. */
+    /**
+     * Scrolls the page once by FV's path: at three quarters of the region width, from
+     * `center + height/5` to `center - height/5` (a vertical stitch), or the horizontal
+     * equivalent, with a 150 ms drag.
+     */
     private suspend fun scroll(config: FvCaptureConfig) {
         val region = config.region
+        val centerX = region.left + region.width / 2f
+        val centerY = region.top + region.height / 2f
+        val fifthW = region.width / 5f
+        val fifthH = region.height / 5f
         val swipe = if (config.vertical) {
-            val x = (region.left + region.right) / 2f
             floatArrayOf(
-                x, region.top + region.height * 0.75f,
-                x, region.top + region.height * 0.25f,
+                region.left + region.width * 3f / 4f, centerY + fifthH,
+                region.left + region.width * 3f / 4f, centerY - fifthH,
             )
         } else {
-            val y = (region.top + region.bottom) / 2f
-            floatArrayOf(
-                region.left + region.width * 0.75f, y,
-                region.left + region.width * 0.25f, y,
-            )
+            floatArrayOf(centerX + fifthW, centerY, centerX - fifthW, centerY)
         }
-        suspendCancellableCoroutine { cont ->
-            val accepted = runCatching {
-                SlideIndexAccessibilityService.dispatchPointerDragNoFling(
-                    startX = swipe[0],
-                    startY = swipe[1],
-                    endX = swipe[2],
-                    endY = swipe[3],
-                    onFinished = { if (cont.isActive) cont.resume(Unit) },
-                )
-                true
-            }.getOrDefault(false)
-            if (!accepted && cont.isActive) cont.resume(Unit)
+        // The gesture callback can be dropped by the system; never block the capture loop on it.
+        withTimeoutOrNull(SCROLL_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                val accepted = runCatching {
+                    SlideIndexAccessibilityService.dispatchPointerDragNoFling(
+                        startX = swipe[0],
+                        startY = swipe[1],
+                        endX = swipe[2],
+                        endY = swipe[3],
+                        dragDurationMs = SCROLL_DURATION_MS,
+                        holdDurationMs = SCROLL_HOLD_MS,
+                        onFinished = { if (cont.isActive) cont.resume(Unit) },
+                    )
+                    true
+                }.getOrDefault(false)
+                if (!accepted && cont.isActive) cont.resume(Unit)
+            }
         }
+    }
+
+    /**
+     * How many leading rows of [rows] to drop because they are an app bar.
+     *
+     * Found by asking at which offset the page starts matching the last rows of what is
+     * already captured: before that offset sits the bar. Cheap because only a short window
+     * is compared; the overlap itself is still measured by the stitcher.
+     */
+    private fun findTopSkip(base: IntArray, rows: IntArray, maxSkip: Int): Int {
+        val window = TOP_BAR_MATCH_WINDOW
+        if (base.size < window || rows.size < window + maxSkip) return 0
+        for (skip in 0..maxSkip) {
+            var matches = true
+            for (i in 0 until window) {
+                if (!FvRowSignature.sameRow(base[base.size - window + i], rows[skip + i])) {
+                    matches = false
+                    break
+                }
+            }
+            if (matches) return skip
+        }
+        return 0
+    }
+
+    /** How many leading rows two consecutive pages share; that prefix is an app bar. */
+    private fun commonPrefixRows(first: IntArray, second: IntArray): Int {
+        val limit = minOf(first.size, second.size)
+        var rows = 0
+        while (rows < limit && FvRowSignature.sameRow(first[rows], second[rows])) {
+            rows++
+        }
+        return rows
+    }
+
+    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */
+    private suspend fun awaitUser(): Boolean {
+        if (finishRequested || cancelRequested) return false
+        if (addRequested) {
+            addRequested = false
+            return true
+        }
+        val deferred = CompletableDeferred<Unit>()
+        addPage = deferred
+        val tapped = withTimeoutOrNull(USER_TIMEOUT_MS) {
+            deferred.await()
+            true
+        }
+        addPage = null
+        addRequested = false
+        if (tapped == null) {
+            cancelRequested = true
+            return false
+        }
+        return !(finishRequested || cancelRequested)
+    }
+
+    private fun resetInteraction() {
+        finishRequested = false
+        cancelRequested = false
+        addRequested = false
+        addPage = null
     }
 
     private fun hideChrome() {

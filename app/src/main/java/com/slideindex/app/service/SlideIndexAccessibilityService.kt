@@ -173,12 +173,26 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 handleImeWindowsChanged()
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                onScrollObserved(event)
                 com.slideindex.app.longshot.LongScreenshotController.onViewScrolled()
             }
         }
     }
 
     override fun onInterrupt() = Unit
+
+    /** Accumulated accessibility scroll distance; the long-screenshot engine consumes it. */
+    private val pendingScrollDeltaY = java.util.concurrent.atomic.AtomicInteger(0)
+
+    private fun onScrollObserved(event: AccessibilityEvent) {
+        runCatching {
+            val delta = event.scrollDeltaY
+            if (delta > 0) pendingScrollDeltaY.addAndGet(delta)
+        }
+    }
+
+    /** Returns and clears the scroll distance observed since the previous call. */
+    fun consumeScrollDeltaY(): Int = pendingScrollDeltaY.getAndSet(0)
 
     companion object {
         @Volatile

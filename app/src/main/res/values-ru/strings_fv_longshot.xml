@@ -11,4 +11,5 @@
     <string name="fv_longshot_mode_full">Авто</string>
     <string name="fv_longshot_vertical">Вертикально</string>
     <string name="fv_longshot_horizontal">Горизонтально</string>
+    <string name="fv_longshot_page_not_scrolled">Страница не прокручена</string>
 </resources>

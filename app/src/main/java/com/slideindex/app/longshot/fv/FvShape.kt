@@ -93,9 +93,34 @@ enum class FvShape {
         return path
     }
 
-    /** Crops [bitmap] to this shape; returns the bitmap itself for [RECT]. */
-    fun crop(bitmap: Bitmap): Bitmap {
-        val shapePath = path(bitmap.width, bitmap.height) ?: return bitmap
+    /** Bounding box of the shape drawn inside a full-screen box, in screen coordinates. */
+    fun screenBounds(screenWidth: Int, screenHeight: Int): Rect? {
+        val shapePath = path(screenWidth, screenHeight) ?: return null
+        val rectF = android.graphics.RectF()
+        shapePath.computeBounds(rectF, true)
+        val rect = Rect()
+        rectF.round(rect)
+        return rect
+    }
+
+    /**
+     * Crops a page to this shape.
+     *
+     * The path is built in screen coordinates (as FV does: the shape is generated inside the
+     * full-screen rectangle and then translated by the region origin), so when the capture
+     * region is the shape's bounding box the shape fills the page and stacked pages touch
+     * each other.
+     */
+    fun cropAt(
+        bitmap: Bitmap,
+        screenWidth: Int,
+        screenHeight: Int,
+        offsetX: Int,
+        offsetY: Int,
+    ): Bitmap {
+        val base = path(screenWidth, screenHeight) ?: return bitmap
+        val shapePath = Path(base)
+        shapePath.offset(-offsetX.toFloat(), -offsetY.toFloat())
         val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -104,8 +129,7 @@ enum class FvShape {
         canvas.drawColor(0)
         canvas.drawPath(shapePath, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        val rect = Rect(0, 0, bitmap.width, bitmap.height)
-        canvas.drawBitmap(bitmap, rect, rect, paint)
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
         return out
     }
 }

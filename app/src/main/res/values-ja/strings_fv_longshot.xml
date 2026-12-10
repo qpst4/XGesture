@@ -11,4 +11,5 @@
     <string name="fv_longshot_mode_full">全自動</string>
     <string name="fv_longshot_vertical">縦</string>
     <string name="fv_longshot_horizontal">横</string>
+    <string name="fv_longshot_page_not_scrolled">ページがスクロールされていません</string>
 </resources>

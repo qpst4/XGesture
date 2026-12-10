@@ -173,11 +173,13 @@ internal object FvRegionOverlay {
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(bounds, minSize) {
+                    .pointerInput(bounds, minSize, shape) {
                         detectDragGestures(
                             onDragStart = { offset ->
                                 lastPoint = offset
-                                drag = hitTest(offset)
+                                // A shape is captured as its bounding box; resizing it would
+                                // make the shape miss the page edges again.
+                                drag = if (shape == FvShape.RECT) hitTest(offset) else DragEdge.NONE
                             },
                             onDragEnd = { drag = DragEdge.NONE },
                             onDragCancel = { drag = DragEdge.NONE },
@@ -250,7 +252,13 @@ internal object FvRegionOverlay {
                 }
                 TextButton(
                     modifier = Modifier.weight(1f),
-                    onClick = { shape = shape.next() },
+                    onClick = {
+                        val next = shape.next()
+                        shape = next
+                        // FV makes the capture region the shape's bounding box, which is why
+                        // its circles touch each other once the pages are stacked.
+                        region = next.regionFor(bounds) ?: region
+                    },
                 ) {
                     Text(text = shape.label(), color = Color.White, textAlign = TextAlign.Center)
                 }
@@ -316,5 +324,23 @@ internal object FvRegionOverlay {
         FvLongShotMode.MANUAL -> FvLongShotMode.SEMI_AUTO
         FvLongShotMode.SEMI_AUTO -> FvLongShotMode.FULL_AUTO
         FvLongShotMode.FULL_AUTO -> FvLongShotMode.MANUAL
+    }
+
+    /**
+     * The region this shape is captured with: the shape's bounding box inside the screen.
+     * A rectangle keeps the usual full-width region.
+     */
+    private fun FvShape.regionFor(bounds: FvRegion): FvRegion? {
+        if (this == FvShape.RECT) {
+            return FvRegion(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        }
+        val shapeBounds = screenBounds(bounds.width, bounds.height) ?: return null
+        val region = FvRegion(
+            left = bounds.left + shapeBounds.left,
+            top = bounds.top + shapeBounds.top,
+            right = bounds.left + shapeBounds.right,
+            bottom = bounds.top + shapeBounds.bottom,
+        )
+        return region.clampedTo(bounds)
     }
 }

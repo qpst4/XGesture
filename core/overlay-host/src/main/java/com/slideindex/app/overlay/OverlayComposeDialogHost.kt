@@ -349,12 +349,24 @@ class OverlayComposeDialogHost(
 
     }
 
+    /**
+     * Hides the content without removing the window.
+     *
+     * Removing and re-adding a focusable window makes the app underneath lose focus,
+     * which stops flicks and animations; a long-screenshot capture bar must disappear
+     * from the frame without that side effect.
+     */
+    fun setContentAlpha(alpha: Float) {
+        composeView?.alpha = alpha.coerceIn(0f, 1f)
+    }
+
 
 
     private fun buildLayoutParams(): WindowManager.LayoutParams {
 
         val host = overlayHostContext() ?: appContext
 
+        val hostGravity = gravity
         return WindowManager.LayoutParams(
 
             if (fullScreen) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
@@ -371,7 +383,7 @@ class OverlayComposeDialogHost(
 
         ).apply {
 
-            gravity = if (fullScreen) Gravity.TOP or Gravity.START else gravity
+            gravity = if (fullScreen) Gravity.TOP or Gravity.START else hostGravity
 
             @Suppress("DEPRECATION")
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE

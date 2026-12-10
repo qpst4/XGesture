@@ -12,4 +12,5 @@
     <string name="fv_longshot_mode_full">Full auto</string>
     <string name="fv_longshot_vertical">Vertical</string>
     <string name="fv_longshot_horizontal">Horizontal</string>
+    <string name="fv_longshot_page_not_scrolled">Page has not scrolled</string>
 </resources>
