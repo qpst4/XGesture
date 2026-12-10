@@ -119,6 +119,8 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(com.slideindex.app.widget.component.ClipboardWidgetPrefs.PREFS_NAME)
         SettingsBackupExternalStore.RUNNING_STATUS ->
             prefs(com.slideindex.app.widget.component.RunningStatusPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.AI_TRANSLATE ->
+            com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.exportJson(context)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -263,6 +265,8 @@ class SettingsBackupExternalStores @Inject constructor(
             SettingsBackupExternalStore.SHARE_SHEET -> ShareSheetPins.importRawJson(context, raw)
             SettingsBackupExternalStore.SHARE_DEFAULTS -> ShareSheetDefaults.importRawJson(context, raw)
             SettingsBackupExternalStore.QUICK_MENU -> QuickMenuPreferences.importRawJson(context, raw)
+            SettingsBackupExternalStore.AI_TRANSLATE ->
+                com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.importJson(context, raw)
         }
     }
 

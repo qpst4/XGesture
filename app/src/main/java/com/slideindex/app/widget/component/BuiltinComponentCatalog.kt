@@ -21,6 +21,7 @@ object BuiltinComponentCatalog {
     const val TYPE_APP_LAUNCHER = "app_launcher"
     const val TYPE_RUNNING_STATUS = "running_status"
     const val TYPE_IMAGE_SEARCH = "image_search"
+    const val TYPE_AI_TRANSLATION = "ai_translation"
 
     val ALL: List<BuiltinComponentSpec> = listOf(
         BuiltinComponentSpec(
@@ -53,6 +54,11 @@ object BuiltinComponentCatalog {
             titleRes = R.string.image_search_title,
             subtitleRes = R.string.builtin_component_image_search_desc,
         ),
+        BuiltinComponentSpec(
+            type = TYPE_AI_TRANSLATION,
+            titleRes = R.string.ai_translation_title,
+            subtitleRes = R.string.builtin_component_ai_translation_desc,
+        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -61,6 +67,7 @@ object BuiltinComponentCatalog {
         TYPE_APP_LAUNCHER -> 4 to 4
         TYPE_RUNNING_STATUS -> 4 to 4
         TYPE_IMAGE_SEARCH -> 4 to 4
+        TYPE_AI_TRANSLATION -> 4 to 3
         else -> 4 to 2
     }
 }

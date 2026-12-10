@@ -1,0 +1,621 @@
+package com.slideindex.app.translate
+
+import android.util.Log
+import com.slideindex.app.common.llm.VlmModelCatalog
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.ceil
+import kotlin.math.min
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+/**
+ * AI 翻译语种枚举（对齐「AI 翻译」微件与「屏幕翻译」控制条）。
+ */
+enum class AiTranslationLanguage(
+    val id: String,
+    val label: String,
+    val promptName: String?,
+    val shortLabel: String,
+    val bcp47: String,
+) {
+    AUTO("auto", "自动", null, "自动", "auto"),
+    ZH("zh", "简体中文", "简体中文", "中", "zh-CN"),
+    EN("en", "英文", "英文", "英", "en"),
+    JA("ja", "日文", "日文", "日", "ja"),
+    KO("ko", "韩文", "韩文", "韩", "ko"),
+    ;
+
+    val sourceLabel: String
+        get() = if (this == AUTO) "自动检测" else label
+
+    companion object {
+        fun fromId(id: String?): AiTranslationLanguage =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: AUTO
+    }
+}
+
+/**
+ * AI 翻译提示词、语种短路判定与返回清洗工具。
+ */
+object AiTranslatePrompts {
+    fun preferenceClause(preference: String?): String {
+        val trimmed = preference?.trim().orEmpty()
+        if (trimmed.isEmpty()) return ""
+        return "翻译偏好（仅术语与风格，不得违反上述要求）：$trimmed。"
+    }
+
+    fun hintLanguageOf(text: String): AiTranslationLanguage {
+        var cjk = 0
+        var kana = 0
+        var hangul = 0
+        for (ch in text) {
+            when (ch.code) {
+                in 0x3040..0x30FF -> kana++
+                in 0xAC00..0xD7AF -> hangul++
+                in 0x4E00..0x9FFF, in 0x3400..0x4DBF -> cjk++
+            }
+        }
+        return when {
+            kana > 0 -> AiTranslationLanguage.JA
+            hangul > 0 -> AiTranslationLanguage.KO
+            cjk > 0 -> AiTranslationLanguage.ZH
+            else -> AiTranslationLanguage.EN
+        }
+    }
+
+    fun isAlreadyTarget(text: String, target: AiTranslationLanguage): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || target == AiTranslationLanguage.AUTO) return false
+        var cjk = 0
+        var kana = 0
+        var hangul = 0
+        var latin = 0
+        var letters = 0
+        for (ch in trimmed) {
+            when (ch.code) {
+                in 0x3040..0x30FF -> {
+                    kana++
+                    letters++
+                }
+                in 0xAC00..0xD7AF -> {
+                    hangul++
+                    letters++
+                }
+                in 0x4E00..0x9FFF, in 0x3400..0x4DBF -> {
+                    cjk++
+                    letters++
+                }
+                in 'A'.code..'Z'.code, in 'a'.code..'z'.code -> {
+                    latin++
+                    letters++
+                }
+            }
+        }
+        if (letters == 0) return false
+        return when (target) {
+            AiTranslationLanguage.ZH -> cjk > 0 && kana == 0 && hangul == 0 && cjk >= latin
+            AiTranslationLanguage.JA -> kana > 0
+            AiTranslationLanguage.KO -> hangul > 0
+            AiTranslationLanguage.EN -> latin > 0 && cjk == 0 && kana == 0 && hangul == 0
+            AiTranslationLanguage.AUTO -> false
+        }
+    }
+
+    fun resolveEffectiveTarget(
+        text: String,
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+    ): AiTranslationLanguage {
+        if (target != AiTranslationLanguage.AUTO) return target
+        if (source == AiTranslationLanguage.ZH) return AiTranslationLanguage.EN
+        if (source != AiTranslationLanguage.AUTO) return AiTranslationLanguage.ZH
+        return when (hintLanguageOf(text)) {
+            AiTranslationLanguage.ZH -> AiTranslationLanguage.EN
+            else -> AiTranslationLanguage.ZH
+        }
+    }
+
+    fun singleTranslationPrompt(
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+        text: String,
+        preference: String? = null,
+    ): String {
+        val pref = preferenceClause(preference)
+        val effectiveTarget = resolveEffectiveTarget(text, source, target)
+        val targetName = effectiveTarget.promptName ?: "简体中文"
+        return when {
+            source == AiTranslationLanguage.AUTO && target == AiTranslationLanguage.AUTO -> {
+                val lead = when (hintLanguageOf(text)) {
+                    AiTranslationLanguage.ZH -> "把下面的中文翻译成英文。"
+                    AiTranslationLanguage.JA -> "把下面的日文翻译成简体中文。"
+                    AiTranslationLanguage.KO -> "把下面的韩文翻译成简体中文。"
+                    else -> "把下面的文本翻译成简体中文。"
+                }
+                "${lead}只输出译文本身，不要任何解释、不要引号、不要重复原文、不要输出“译文：”这类前缀。$pref\n\n$text"
+            }
+            source != AiTranslationLanguage.AUTO -> {
+                val srcName = source.promptName ?: "原文"
+                "把下面的文本从${srcName}翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text"
+            }
+            else -> {
+                "把下面的文本翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text"
+            }
+        }
+    }
+
+    fun plainFallbackPrompt(
+        target: AiTranslationLanguage,
+        text: String,
+        preference: String? = null,
+    ): String {
+        val targetName = target.promptName ?: "简体中文"
+        val pref = preferenceClause(preference)
+        val singleLine = text.replace('\n', ' ')
+        return buildString {
+            append("把下面这一行翻译成").append(targetName).append("。\n")
+            if (pref.isNotEmpty()) append(pref).append('\n')
+            append("只输出译文，不要引号、不要解释、不要 JSON、不要 Markdown。\n")
+            append("# 输入\n")
+            append(singleLine)
+        }
+    }
+
+    fun batchTranslationPrompt(
+        target: AiTranslationLanguage,
+        lines: List<String>,
+        preference: String? = null,
+    ): String {
+        val targetName = target.promptName ?: "简体中文"
+        val pref = preferenceClause(preference)
+        return buildString {
+            append("把下面每一行翻译成").append(targetName)
+            append("；如果该行已经是").append(targetName).append("，则原样输出。\n")
+            if (pref.isNotEmpty()) append(pref).append('\n')
+            append("必须保持行数与顺序，不要合并、拆分或遗漏任何一行。\n")
+            append("只输出 JSON 对象：{\"translations\":[\"第1行译文\",\"第2行译文\"]}，数组长度必须等于输入行数（")
+            append(lines.size)
+            append(" 行），顺序与输入完全一致；不要 Markdown、不要解释。\n")
+            append("# 输入\n")
+            lines.forEachIndexed { idx, line ->
+                append(idx + 1).append(". ").append(line.replace('\n', ' ')).append('\n')
+            }
+        }
+    }
+
+    fun cleanTranslation(raw: String): String {
+        var text = raw.trim()
+        if (text.startsWith("```")) {
+            val end = text.lastIndexOf("```")
+            if (end > 3) {
+                text = text.substring(3, end).trim()
+                val nl = text.indexOf('\n')
+                if (nl > 0 && text.substring(0, nl).all { it.isLetter() || it == '-' }) {
+                    text = text.substring(nl + 1).trim()
+                }
+            }
+        }
+        text = text.trim()
+        if (text.length >= 2) {
+            val first = text.first()
+            val last = text.last()
+            if ((first == '"' && last == '"') || (first == '“' && last == '”')) {
+                text = text.substring(1, text.length - 1).trim()
+            }
+        }
+        for (prefix in listOf("译文：", "译文:")) {
+            if (text.startsWith(prefix)) {
+                text = text.removePrefix(prefix).trim()
+            }
+        }
+        return text
+    }
+}
+
+/**
+ * 面向「AI 翻译微件」与「屏幕翻译」的增强翻译客户端：
+ * - 单条翻译（支持源/目标语言、偏好、语种短路）
+ * - 批量翻译（并发分块 + 严格 JSON 契约 + 修复一次 + 递归拆半 + 单行降级）
+ * - 若未配置 Cloud LLM，按需回退到已有 [TranslateService]（Google / ML Kit）
+ */
+@Singleton
+class AiTranslatorEngine @Inject constructor(
+    private val config: CloudLlmTranslateConfig,
+    private val translateService: TranslateService,
+) {
+    private val jsonParser = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(TRANSLATION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(TRANSLATION_TIMEOUT_SECONDS + 5, TimeUnit.SECONDS)
+        .callTimeout(TRANSLATION_TIMEOUT_SECONDS + 5, TimeUnit.SECONDS)
+        .build()
+
+    fun isCloudConfigured(): Boolean = config.current().isConfigured
+
+    suspend fun translateSingle(
+        text: String,
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+        preference: String? = null,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("没有可翻译的文本"))
+        }
+        val effectiveTarget = AiTranslatePrompts.resolveEffectiveTarget(trimmed, source, target)
+        if (AiTranslatePrompts.isAlreadyTarget(trimmed, effectiveTarget)) {
+            return@withContext Result.success(trimmed)
+        }
+        val credentials = config.current()
+        if (!credentials.isConfigured) {
+            return@withContext fallbackViaLocalEngine(trimmed, effectiveTarget)
+        }
+        val prompt = AiTranslatePrompts.singleTranslationPrompt(source, target, trimmed, preference)
+        requestChat(
+            credentials = credentials,
+            prompt = prompt,
+            maxTokens = 4096,
+            jsonMode = false,
+            temperature = null,
+        ).map { raw ->
+            AiTranslatePrompts.cleanTranslation(raw).ifBlank {
+                throw IllegalStateException("模型返回了空译文")
+            }
+        }
+    }
+
+    suspend fun translateBatch(
+        lines: List<String>,
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+        preference: String? = null,
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
+        if (lines.isEmpty()) return@withContext Result.success(emptyList())
+        val credentials = config.current()
+        if (!credentials.isConfigured) {
+            return@withContext translateBatchFallback(lines, source, target)
+        }
+        val results = lines.toMutableList()
+        val semaphore = Semaphore(MAX_PARALLEL_BATCHES)
+        val n = min(MAX_PARALLEL_BATCHES, ceil(lines.size / MIN_LINES_PER_BATCH.toDouble()).toInt().coerceAtLeast(1))
+        val chunkSize = min(BATCH_SIZE, ceil(lines.size / n.toDouble()).toInt().coerceAtLeast(1))
+        val indexedLines = lines.mapIndexed { idx, line -> idx to line }
+        val chunks = indexedLines.chunked(chunkSize)
+
+        runCatching {
+            coroutineScope {
+                chunks.map { chunk ->
+                    async {
+                        semaphore.withPermit {
+                            translateChunk(
+                                credentials = credentials,
+                                chunk = chunk,
+                                source = source,
+                                target = target,
+                                preference = preference,
+                                results = results,
+                            )
+                        }
+                    }
+                }.awaitAll()
+            }
+            results.toList()
+        }
+    }
+
+    private suspend fun translateBatchFallback(
+        lines: List<String>,
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+    ): Result<List<String>> = runCatching {
+        val semaphore = Semaphore(MAX_PARALLEL_BATCHES)
+        coroutineScope {
+            lines.map { line ->
+                async {
+                    semaphore.withPermit {
+                        val effectiveTarget = AiTranslatePrompts.resolveEffectiveTarget(line, source, target)
+                        if (AiTranslatePrompts.isAlreadyTarget(line, effectiveTarget)) {
+                            line
+                        } else {
+                            fallbackViaLocalEngine(line, effectiveTarget).getOrDefault(line)
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    private suspend fun fallbackViaLocalEngine(
+        text: String,
+        target: AiTranslationLanguage,
+    ): Result<String> {
+        return when (val r = translateService.translate(text, target.bcp47, TranslateEngine.GOOGLE)) {
+            is TranslateResult.Success -> Result.success(r.translatedText)
+            is TranslateResult.Failure -> {
+                when (val ml = translateService.translate(text, target.bcp47, TranslateEngine.ML_KIT)) {
+                    is TranslateResult.Success -> Result.success(ml.translatedText)
+                    is TranslateResult.Failure -> Result.failure(
+                        IllegalStateException(
+                            "尚未配置 AI 接口，且回退翻译失败（${r.message} / ${ml.message}）",
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun translateChunk(
+        credentials: CloudLlmTranslateCredentials,
+        chunk: List<Pair<Int, String>>,
+        source: AiTranslationLanguage,
+        target: AiTranslationLanguage,
+        preference: String?,
+        results: MutableList<String>,
+    ) {
+        val pendingByTarget = linkedMapOf<AiTranslationLanguage, MutableList<Pair<Int, String>>>()
+        for ((idx, text) in chunk) {
+            val trimmed = text.trim()
+            if (trimmed.isEmpty()) continue
+            val effectiveTarget = AiTranslatePrompts.resolveEffectiveTarget(trimmed, source, target)
+            if (AiTranslatePrompts.isAlreadyTarget(trimmed, effectiveTarget)) {
+                results[idx] = text
+                continue
+            }
+            pendingByTarget.getOrPut(effectiveTarget) { mutableListOf() }.add(idx to trimmed)
+        }
+        for ((effectiveTarget, group) in pendingByTarget) {
+            if (group.size == 1) {
+                val (idx, text) = group[0]
+                val prompt = AiTranslatePrompts.plainFallbackPrompt(effectiveTarget, text, preference)
+                val translated = requestChat(
+                    credentials = credentials,
+                    prompt = prompt,
+                    maxTokens = 1024,
+                    jsonMode = false,
+                    temperature = 0.0,
+                ).getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
+                if (!translated.isNullOrBlank()) {
+                    results[idx] = translated
+                }
+                continue
+            }
+            val translatedGroup = translateGroup(
+                credentials = credentials,
+                texts = group.map { it.second },
+                target = effectiveTarget,
+                preference = preference,
+            )
+            group.forEachIndexed { localIdx, (originalIdx, originalText) ->
+                val out = translatedGroup.getOrNull(localIdx)?.trim()
+                results[originalIdx] = if (!out.isNullOrEmpty()) out else originalText
+            }
+        }
+    }
+
+    private suspend fun translateGroup(
+        credentials: CloudLlmTranslateCredentials,
+        texts: List<String>,
+        target: AiTranslationLanguage,
+        preference: String?,
+    ): List<String> {
+        if (texts.size == 1) {
+            val prompt = AiTranslatePrompts.plainFallbackPrompt(target, texts[0], preference)
+            val single = requestChat(
+                credentials = credentials,
+                prompt = prompt,
+                maxTokens = 1024,
+                jsonMode = false,
+                temperature = 0.0,
+            ).getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
+            return listOf(if (!single.isNullOrBlank()) single else texts[0])
+        }
+
+        val prompt = AiTranslatePrompts.batchTranslationPrompt(target, texts, preference)
+        val firstRawResult = requestChat(
+            credentials = credentials,
+            prompt = prompt,
+            maxTokens = 4096,
+            jsonMode = true,
+            temperature = 0.0,
+        )
+        val firstRaw = firstRawResult.getOrElse { firstErr ->
+            if (firstErr.message?.contains("timeout", ignoreCase = true) == true) {
+                throw firstErr
+            }
+            // 服务端不支持 json_object 模式时降级普通模式试一次
+            requestChat(
+                credentials = credentials,
+                prompt = prompt,
+                maxTokens = 4096,
+                jsonMode = false,
+                temperature = 0.0,
+            ).getOrThrow()
+        }
+
+        parseStrictBatch(firstRaw, texts.size)?.let { return it }
+
+        // 修复一次
+        val repairPrompt = "上次输出无法解析（${firstRaw.take(120)}），请严格按格式重新输出：\n$prompt"
+        val repairedRaw = requestChat(
+            credentials = credentials,
+            prompt = repairPrompt,
+            maxTokens = 4096,
+            jsonMode = false,
+            temperature = 0.0,
+        ).getOrNull()
+        if (repairedRaw != null) {
+            parseStrictBatch(repairedRaw, texts.size)?.let { return it }
+        }
+
+        // 递归拆半重试
+        val mid = texts.size / 2
+        val left = translateGroup(credentials, texts.subList(0, mid), target, preference)
+        val right = translateGroup(credentials, texts.subList(mid, texts.size), target, preference)
+        return left + right
+    }
+
+    private fun parseStrictBatch(raw: String, expectedSize: Int): List<String>? {
+        val objStart = raw.indexOf('{')
+        val objEnd = raw.lastIndexOf('}')
+        if (objStart in 0 until objEnd) {
+            val sub = raw.substring(objStart, objEnd + 1)
+            runCatching {
+                val arr = jsonParser.parseToJsonElement(sub).jsonObject["translations"]?.jsonArray
+                if (arr != null) {
+                    parseTranslationArray(arr, expectedSize)?.let { return it }
+                }
+            }
+        }
+        val arrStart = raw.indexOf('[')
+        val arrEnd = raw.lastIndexOf(']')
+        if (arrStart in 0 until arrEnd) {
+            val sub = raw.substring(arrStart, arrEnd + 1)
+            runCatching {
+                val arr = jsonParser.parseToJsonElement(sub).jsonArray
+                parseTranslationArray(arr, expectedSize)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun parseTranslationArray(arr: JsonArray, expectedSize: Int): List<String>? {
+        if (arr.size != expectedSize) return null
+        val first = arr.firstOrNull() ?: return null
+        if (first is JsonObject) {
+            val mapped = arrayOfNulls<String>(expectedSize)
+            for (el in arr) {
+                val obj = el as? JsonObject ?: return null
+                val id = obj["id"]?.jsonPrimitive?.intOrNull ?: return null
+                if (id !in 1..expectedSize) return null
+                val text = obj["text"]?.jsonPrimitive?.content
+                    ?.let(AiTranslatePrompts::cleanTranslation)
+                    ?.takeIf { it.isNotEmpty() } ?: return null
+                if (mapped[id - 1] != null) return null
+                mapped[id - 1] = text
+            }
+            return mapped.map { it ?: return null }
+        }
+        val list = arr.map { el ->
+            el.jsonPrimitive.content
+                .let(AiTranslatePrompts::cleanTranslation)
+                .takeIf { it.isNotEmpty() } ?: return null
+        }
+        return list
+    }
+
+    private fun requestChat(
+        credentials: CloudLlmTranslateCredentials,
+        prompt: String,
+        maxTokens: Int,
+        jsonMode: Boolean,
+        temperature: Double?,
+    ): Result<String> {
+        val cleanBaseUrl = credentials.baseUrl.trim()
+            .let { if (it.endsWith("/chat/completions", ignoreCase = true)) it.dropLast(17) else it }
+            .trimEnd('/')
+        val endpoint = "$cleanBaseUrl/chat/completions"
+        val profile = VlmModelCatalog.requestProfile(credentials.model)
+
+        val bodyJson = buildJsonObject {
+            put("model", credentials.model)
+            put("max_tokens", maxTokens)
+            put("stream", false)
+            if (jsonMode) {
+                put("response_format", buildJsonObject { put("type", "json_object") })
+            }
+            if (temperature != null && profile.supportsTemperature) {
+                put("temperature", temperature)
+            }
+            put("messages", buildJsonArray {
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", prompt)
+                })
+            })
+        }
+
+        return runCatching {
+            val request = Request.Builder()
+                .url(endpoint)
+                .addHeader("Authorization", "Bearer ${credentials.apiKey.trim()}")
+                .addHeader("Content-Type", "application/json")
+                .post(bodyJson.toString().toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val responseStr = response.body.string()
+                if (!response.isSuccessful) {
+                    val serverMsg = extractServerMessage(responseStr)
+                    val msg = when (response.code) {
+                        401 -> "API Key 无效或未授权"
+                        403 -> "拒绝访问：可能 Key 权限不足，或该模型未开通"
+                        404 -> "接口地址不存在（404），请检查是否漏了 /v1"
+                        429 -> "请求过于频繁或额度不足（429）"
+                        in 500..599 -> "服务端错误（${response.code}）"
+                        else -> "请求失败（${response.code}）"
+                    }
+                    val detail = if (serverMsg.isNotBlank()) "$msg：$serverMsg" else msg
+                    throw IllegalStateException(detail)
+                }
+                val root = jsonParser.parseToJsonElement(responseStr).jsonObject
+                val choices = root["choices"]?.jsonArray
+                    ?: throw IllegalStateException("响应中未包含有效的 choices")
+                val firstChoice = choices.firstOrNull()?.jsonObject
+                    ?: throw IllegalStateException("响应中未包含有效的 choices")
+                val msgObj = firstChoice["message"]?.jsonObject
+                    ?: throw IllegalStateException("响应中未包含有效的 message")
+                val content = msgObj["content"]?.jsonPrimitive?.content
+                    ?: msgObj["reasoning_content"]?.jsonPrimitive?.content
+                    ?: ""
+                if (content.isBlank()) {
+                    throw IllegalStateException("模型没有返回任何内容，请检查模型名（${credentials.model}）")
+                }
+                content
+            }
+        }.onFailure { err ->
+            Log.w(TAG, "AI translation request failed: ${err.message}")
+        }
+    }
+
+    private fun extractServerMessage(body: String): String = runCatching {
+        val obj = jsonParser.parseToJsonElement(body).jsonObject
+        obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
+            ?: obj["message"]?.jsonPrimitive?.content
+            ?: ""
+    }.getOrDefault("")
+
+    companion object {
+        private const val TAG = "AiTranslatorEngine"
+        private const val TRANSLATION_TIMEOUT_SECONDS = 45L
+        private const val BATCH_SIZE = 20
+        private const val MAX_PARALLEL_BATCHES = 3
+        private const val MIN_LINES_PER_BATCH = 8
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    }
+}

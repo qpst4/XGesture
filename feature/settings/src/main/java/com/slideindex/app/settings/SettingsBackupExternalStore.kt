@@ -163,6 +163,9 @@ enum class SettingsBackupExternalStore(
 
     /** 运行情况微件配置（默认动作/系统进程/排序方式）；`running_status_prefs`。 */
     RUNNING_STATUS("running_status", SettingsModule.GENERAL, "running_status_prefs"),
+
+    /** AI 翻译微件与屏幕翻译共用的语言对、偏好及悬浮球坐标；`ai_translate_prefs`。 */
+    AI_TRANSLATE("ai_translate", SettingsModule.GENERAL, "ai_translate_prefs"),
     ;
 
     companion object {

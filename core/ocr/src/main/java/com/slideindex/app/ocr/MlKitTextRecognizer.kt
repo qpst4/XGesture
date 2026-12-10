@@ -28,6 +28,28 @@ object MlKitTextRecognizer {
             .takeIf { it.isNotEmpty() }
     }
 
+    /**
+     * 识别图像中的每一行文本及其像素边界框，用于屏幕翻译等需要位置对齐的场景。
+     */
+    suspend fun recognizeLines(bitmap: Bitmap): List<OcrRecognizedLine> {
+        val client = recognizer ?: TextRecognition.getClient(
+            ChineseTextRecognizerOptions.Builder().build(),
+        ).also { recognizer = it }
+        val image = InputImage.fromBitmap(bitmap, 0)
+        val result = client.process(image).await()
+        val lines = mutableListOf<OcrRecognizedLine>()
+        for (block in result.textBlocks) {
+            for (line in block.lines) {
+                val rect = line.boundingBox ?: continue
+                val text = line.text.trim()
+                if (text.isNotEmpty() && !rect.isEmpty) {
+                    lines += OcrRecognizedLine(bounds = rect, text = text)
+                }
+            }
+        }
+        return OcrRtlText.orderedForReading(lines)
+    }
+
     fun close() {
         recognizer?.close()
         recognizer = null

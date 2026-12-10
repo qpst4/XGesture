@@ -410,6 +410,8 @@ class ActionExecutor(
                     com.slideindex.app.widget.component.RunningStatusFloatOverlayWindow.show(context)
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_IMAGE_SEARCH ->
                     com.slideindex.app.widget.component.imagesearch.ImageSearchFloatOverlayWindow.show(context)
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
+                    com.slideindex.app.widget.component.aitranslate.AiTranslationFloatOverlayWindow.show(context)
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }

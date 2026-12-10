@@ -529,6 +529,20 @@ class WidgetCardContainer(
                 com.slideindex.app.widget.component.imagesearch.ImageSearchFloatOverlayWindow.show(context)
               },
             )
+          BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
+            com.slideindex.app.widget.component.aitranslate.AiTranslationCard(
+              onInputFocusChanged = { active ->
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.setInlineInputActive(active)
+              },
+              onStartExternalDrag = {
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
+              },
+              onDismissHostForScreenTranslate = {
+                postComponentCallback {
+                  com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+                }
+              },
+            )
           else -> HotNewsCard(
             componentType = item.componentType,
             // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），
