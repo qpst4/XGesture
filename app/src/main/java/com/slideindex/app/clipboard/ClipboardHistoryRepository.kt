@@ -75,8 +75,8 @@ class ClipboardHistoryRepository @Inject constructor(
         com.slideindex.app.clipboard.ClipboardService.query = this
         migrateLegacyJsonIfNeeded()
         refreshEntryCount()
-        clipboardMonitorController.onPayloadCaptured = { payload ->
-            ingestPayload(payload, showOverlay = true)
+        clipboardMonitorController.onPayloadCaptured = { payload, trusted ->
+            ingestPayload(payload, showOverlay = true, trustedTrigger = trusted)
         }
         // 截图监听跟随设置流，而不是在进程刚起来时读一次快照：
         // 覆盖安装后 DataStore 往往还没加载完，一次性读取会拿到默认 false，
@@ -280,12 +280,20 @@ class ClipboardHistoryRepository @Inject constructor(
         }
     }
 
+    /**
+     * @param trustedTrigger 事件是否来自可信的变更信号（标准 `OnPrimaryClipChangedListener`
+     *   或隐藏 API 的写入回调）。logcat 行只是“可能复制了”的线索，必须再比对一次内容：
+     *   没变就什么都不做 —— 既不弹预览，也不把旧条目重新置顶。
+     *   典型误报：别家应用读剪贴板被系统拒绝时也会打日志（抖音进页面时就有），
+     *   被当成复制信号就会每进一个页面重弹一次旧内容的预览。
+     */
     fun ingestPayload(
         payload: ClipboardPayload,
         promoteExistingOnMatch: Boolean = true,
         fromPassiveRefresh: Boolean = false,
         showOverlay: Boolean = false,
         bypassOutgoingSkip: Boolean = false,
+        trustedTrigger: Boolean = true,
     ) {
         if (!bypassOutgoingSkip && consumeOutgoingWriteSkip()) return
         if (payload.text.trim().isEmpty() &&
@@ -297,6 +305,12 @@ class ClipboardHistoryRepository @Inject constructor(
         }
         val contentKey = payload.contentKey()
         val fingerprint = ClipboardContentEquivalence.fingerprint(payload)
+        // 不可信的线索必须真的看到内容变化才算一次复制，见 trustedTrigger 的说明。
+        if (!trustedTrigger &&
+            (contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint)
+        ) {
+            return
+        }
         val now = System.currentTimeMillis()
         if ((contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint) &&
             now - lastCapturedAtMs < SAME_CLIP_DEDUP_MS

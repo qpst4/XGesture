@@ -54,7 +54,7 @@ class ClipboardMonitorController @Inject constructor(
 
     var listeningServiceConnection: ServiceConnection? = null
 
-    var onPayloadCaptured: ((ClipboardPayload) -> Unit)? = null
+    var onPayloadCaptured: ((ClipboardPayload, Boolean) -> Unit)? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingMode: ClipboardMonitoringMode? = null
@@ -199,8 +199,8 @@ class ClipboardMonitorController @Inject constructor(
         ClipboardMonitorStatusPort.publish(appContext, _isListening.value, _activeMode.value)
     }
 
-    fun dispatchPayload(payload: ClipboardPayload) {
-        onPayloadCaptured?.invoke(payload)
+    fun dispatchPayload(payload: ClipboardPayload, trusted: Boolean = true) {
+        onPayloadCaptured?.invoke(payload, trusted)
     }
 
     fun unbindListeningService() {

@@ -76,9 +76,12 @@ class ClipboardMonitorForegroundService : Service() {
                     return
                 }
                 if (controller.config.shouldIgnoreEvent()) return
+                // logLine == null 来自隐藏 API 的写入回调，是真实的剪贴板变更；
+                // 非空是 logcat 行，只能当线索，读取后还要校验内容是否真的变了。
+                val trusted = logLine == null
                 mainHandler.obtainMessage(
                     MSG_CLIPBOARD_CHANGED,
-                    ClipboardChangeEvent(SystemClock.elapsedRealtime()),
+                    ClipboardChangeEvent(SystemClock.elapsedRealtime(), trusted),
                 ).sendToTarget()
             }
         }
@@ -408,7 +411,8 @@ class ClipboardMonitorForegroundService : Service() {
     private fun startPrimaryClipChangedListener(controller: ClipboardMonitorController) {
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         val listener = ClipboardManager.OnPrimaryClipChangedListener {
-            val event = ClipboardChangeEvent(SystemClock.elapsedRealtime())
+            // 标准回调是系统级的 primary clip 变更通知：这是“真的变了”的可信信号。
+            val event = ClipboardChangeEvent(SystemClock.elapsedRealtime(), trusted = true)
             mainHandler.post {
                 if (controller.config.shouldIgnoreEvent()) return@post
                 mainHandler.obtainMessage(MSG_CLIPBOARD_CHANGED, event).sendToTarget()
@@ -429,9 +433,10 @@ class ClipboardMonitorForegroundService : Service() {
         val eventAtMs = event?.elapsedMs ?: SystemClock.elapsedRealtime()
         if (eventAtMs - lastChangedAtMs < changedMinIntervalMs) return
         lastChangedAtMs = eventAtMs
+        val trusted = event?.trusted ?: true
         if (useStandard || useLsposed) {
             ClipboardReader.read(applicationContext)?.let { payload ->
-                ClipboardMonitorController.peek()?.dispatchPayload(payload)
+                ClipboardMonitorController.peek()?.dispatchPayload(payload, trusted)
             }
             return
         }
@@ -441,7 +446,7 @@ class ClipboardMonitorForegroundService : Service() {
         }
         ClipboardFocusReader.read(applicationContext) { payload ->
             if (payload != null) {
-                ClipboardMonitorController.peek()?.dispatchPayload(payload)
+                ClipboardMonitorController.peek()?.dispatchPayload(payload, trusted)
             } else {
                 Log.d(tag, "clipboard read returned null")
             }
@@ -644,6 +649,10 @@ class ClipboardMonitorForegroundService : Service() {
 
         internal fun shouldTriggerClipboardRead(logLine: String?, applicationId: String): Boolean {
             if (logLine == null) return true
+            // 被系统拒绝的访问不会改动剪贴板：它只是别的应用试图读写剪贴板失败
+            // （抖音进页面时的剪贴板检测就会这样）。把它当“复制”信号，就会每进一个页面
+            // 都去读一次剪贴板、把旧内容重新弹成预览，系统状态栏的读取提示也跟着闪。
+            if (logLine.contains("Denying clipboard access", ignoreCase = true)) return false
             if (applicationId.isNotEmpty() && logLine.contains(applicationId)) return false
             return true
         }
@@ -659,4 +668,9 @@ class ClipboardMonitorForegroundService : Service() {
  */
 private data class ClipboardChangeEvent(
     val elapsedMs: Long,
+    /**
+     * 是否来自可信的变更信号（标准 `OnPrimaryClipChangedListener` / 隐藏 API 写入回调）。
+     * logcat 行只是线索：读到内容后仍要确认它真的变了，否则不弹预览。
+     */
+    val trusted: Boolean = true,
 )

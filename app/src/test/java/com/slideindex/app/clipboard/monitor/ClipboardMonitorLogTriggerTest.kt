@@ -34,10 +34,18 @@ class ClipboardMonitorLogTriggerTest {
     }
 
     @Test
-    fun otherAppDenial_triggers() {
-        assertTrue(
+    fun otherAppDenial_doesNotTrigger() {
+        // 拒绝访问不会改动剪贴板：把它当复制信号，抖音每进一个页面就会重弹一次旧预览。
+        assertFalse(
             ClipboardMonitorForegroundService.shouldTriggerClipboardRead(
                 "Denying clipboard access to top.coclyun.clipshare, application is not in focus",
+                "com.slideindex.app",
+            ),
+        )
+        assertFalse(
+            ClipboardMonitorForegroundService.shouldTriggerClipboardRead(
+                "E ClipboardService: Denying clipboard access to com.ss.android.ugc.aweme, " +
+                    "application is not in focus nor is it a system service for user 0",
                 "com.slideindex.app",
             ),
         )
