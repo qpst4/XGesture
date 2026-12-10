@@ -6,7 +6,6 @@ import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -233,12 +232,14 @@ internal object FvRegionOverlay {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 24.dp)
-                    .background(Color(0xB2000000), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .background(Color(0xE6000000), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { vertical = !vertical }) {
+                TextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { vertical = !vertical },
+                ) {
                     Text(
                         text = stringResource(
                             if (vertical) R.string.fv_longshot_vertical else R.string.fv_longshot_horizontal,
@@ -247,10 +248,16 @@ internal object FvRegionOverlay {
                         textAlign = TextAlign.Center,
                     )
                 }
-                TextButton(onClick = { shape = shape.next() }) {
-                    Text(text = shape.label(), color = Color.White)
+                TextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { shape = shape.next() },
+                ) {
+                    Text(text = shape.label(), color = Color.White, textAlign = TextAlign.Center)
                 }
-                TextButton(onClick = { mode = mode.next() }) {
+                TextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { mode = mode.next() },
+                ) {
                     Text(
                         text = stringResource(
                             when (mode) {
@@ -260,9 +267,11 @@ internal object FvRegionOverlay {
                             },
                         ),
                         color = Color.White,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 TextButton(
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         onStart(
                             FvCaptureConfig(
@@ -274,10 +283,21 @@ internal object FvRegionOverlay {
                         )
                     },
                 ) {
-                    Text(text = stringResource(R.string.fv_longshot_start), color = Color.White)
+                    Text(
+                        text = stringResource(R.string.fv_longshot_start),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
                 }
-                TextButton(onClick = onCancel) {
-                    Text(text = stringResource(R.string.cancel), color = Color.White)
+                TextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = onCancel,
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
