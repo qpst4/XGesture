@@ -48,12 +48,16 @@ import kotlin.math.roundToInt
 object FvLongShotEngine {
 
     private const val TAG = "FvLongShot"
-    private const val SCROLL_SETTLE_MS = 550L
+    private const val SCROLL_SETTLE_MS = 900L
+    private const val FIRST_FRAME_SETTLE_MS = 500L
     private const val OVERLAY_SETTLE_MS = 140L
     private const val FRAME_RETRIES = 3
     private const val SAME_PAGE_RETRIES = 2
     private const val REGION_TIMEOUT_MS = 5 * 60_000L
     private const val USER_TIMEOUT_MS = 10 * 60_000L
+    private const val TOP_BAR_MIN_ROWS = 40
+    private const val TOP_BAR_MAX_ROWS = 320
+    private const val TOP_BAR_MATCH_WINDOW = 200
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -174,14 +178,56 @@ object FvLongShotEngine {
         var pageCount = 0
         var accumulated: Bitmap? = null
         var identicalPages = 0
+        var previousRaw: IntArray? = null
 
         while (true) {
             FvCaptureBar.suspendForCapture()
-            delay(OVERLAY_SETTLE_MS)
-            val frame = captureFrameWithRetry()
+            // The first frame lands right after the selector disappears (and, in a
+            // collapsing-toolbar app, right before the toolbar animates): wait for the
+            // screen to stop changing before trusting it, or page 1 gets a different tint
+            // and its rows never line up with page 2.
+            val settleDelay = if (pageCount == 0) FIRST_FRAME_SETTLE_MS else OVERLAY_SETTLE_MS
+            delay(settleDelay)
+            var frame = captureFrameWithRetry()
             if (frame == null) {
                 toast(context, R.string.fv_longshot_failed)
                 break
+            }
+            if (pageCount == 0) {
+                val firstPixels = withContext(Dispatchers.Default) {
+                    val cropped = FvFrame.cropRegion(frame!!, config.region)
+                    if (cropped == null) {
+                        null
+                    } else {
+                        val signature = FvFrame.signature(cropped)
+                        cropped.recycle()
+                        signature
+                    }
+                }
+                delay(FIRST_FRAME_SETTLE_MS)
+                val second = captureFrameWithRetry()
+                if (second != null && firstPixels != null) {
+                    val secondPixels = withContext(Dispatchers.Default) {
+                        val cropped = FvFrame.cropRegion(second, config.region)
+                        if (cropped == null) {
+                            null
+                        } else {
+                            val signature = FvFrame.signature(cropped)
+                            cropped.recycle()
+                            signature
+                        }
+                    }
+                    if (secondPixels != null &&
+                        commonPrefixRows(firstPixels, secondPixels) < firstPixels.size - 4
+                    ) {
+                        // The screen was still moving/settling: keep the later frame.
+                        Log.i(TAG, "first frame was not stable yet, using the next one")
+                        frame.recycle()
+                        frame = second
+                    } else {
+                        second.recycle()
+                    }
+                }
             }
             val page = withContext(Dispatchers.Default) {
                 val cropped = FvFrame.cropRegion(frame, config.region)
@@ -215,7 +261,43 @@ object FvLongShotEngine {
                 if (shaped !== page) page.recycle()
                 shaped
             }
-            val signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
+            // Many apps put their own app bar inside the captured region, and a collapsing
+            // toolbar changes its height between pages, so FV's fixed-header detection cannot
+            // see it. Compare the top of this page with the top of the previous raw page and
+            // cut whatever they share: that is the bar, not content.
+            var stitchedPage = shapedPage
+            var signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
+            val rawSignature = signature
+            if (pageCount > 0) {
+                val accumulatedRows = stitcher.accumulatedRows
+                val shared = if (previousRaw != null) {
+                    withContext(Dispatchers.Default) {
+                        commonPrefixRows(previousRaw!!, rawSignature)
+                    }
+                } else {
+                    0
+                }
+                val skip = if (shared >= TOP_BAR_MIN_ROWS) {
+                    shared
+                } else if (accumulatedRows != null) {
+                    // Page 1 shows an expanded toolbar and page 2 a collapsed one, so the two
+                    // tops share nothing; find the bar by asking where the page's content
+                    // starts matching the end of what has been captured so far.
+                    withContext(Dispatchers.Default) {
+                        findTopSkip(accumulatedRows, rawSignature, TOP_BAR_MAX_ROWS)
+                    }
+                } else {
+                    0
+                }
+                val limit = (shapedPage.height * 0.25f).toInt()
+                if (skip >= TOP_BAR_MIN_ROWS && skip <= limit) {
+                    stitchedPage = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, skip) }
+                    signature = withContext(Dispatchers.Default) { FvFrame.signature(stitchedPage) }
+                    if (stitchedPage !== shapedPage) shapedPage.recycle()
+                    Log.i(TAG, "page=$pageCount cut top bar rows=$skip (prefix=$shared)")
+                }
+            }
+            previousRaw = rawSignature
             val analysis = stitcher.analyze(signature, pageCount, 0)
             if (pageCount == 0) {
                 stitcher.rememberFirstPage(signature)
@@ -224,11 +306,11 @@ object FvLongShotEngine {
             val samePage = pageCount > 0 && (
                 analysis.coversWholePage() ||
                     (vertical && analysis.overlapRows >=
-                        shapedPage.height - analysis.headerRows - analysis.tailRows)
+                        stitchedPage.height - analysis.headerRows - analysis.tailRows)
                 )
             if (samePage) {
                 identicalPages++
-                shapedPage.recycle()
+                stitchedPage.recycle()
                 if (identicalPages > SAME_PAGE_RETRIES || config.mode != FvLongShotMode.FULL_AUTO) {
                     break
                 }
@@ -240,9 +322,9 @@ object FvLongShotEngine {
 
             accumulated = withContext(Dispatchers.Default) {
                 val previous = accumulated
-                val merged = merge(previous, shapedPage, analysis, pageCount, vertical, accConfig)
+                val merged = merge(previous, stitchedPage, analysis, pageCount, vertical, accConfig)
                 if (previous != null && previous !== merged) previous.recycle()
-                if (shapedPage !== merged) shapedPage.recycle()
+                if (stitchedPage !== merged) stitchedPage.recycle()
                 merged
             }
             pageCount++
@@ -293,8 +375,41 @@ object FvLongShotEngine {
         FvResultOverlay.show(context, joined, pageCount)
     }
 
-    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */
-    private suspend fun awaitUser(): Boolean {
+    /**
+     * How many leading rows of [rows] to drop because they are an app bar.
+     *
+     * The bar is found by asking at which offset the page starts matching the last rows of
+     * what is already captured: before that offset sits the bar, which is not content and
+     * must not be appended. A short window keeps this cheap; the overlap itself is still
+     * measured by the stitcher afterwards.
+     */
+    private fun findTopSkip(base: IntArray, rows: IntArray, maxSkip: Int): Int {
+        val window = TOP_BAR_MATCH_WINDOW
+        if (base.size < window || rows.size < window + maxSkip) return 0
+        for (skip in 0..maxSkip) {
+            var matches = true
+            for (i in 0 until window) {
+                if (!FvRowSignature.sameRow(base[base.size - window + i], rows[skip + i])) {
+                    matches = false
+                    break
+                }
+            }
+            if (matches) return skip
+        }
+        return 0
+    }
+
+    /** How many leading rows two consecutive pages share; that prefix is an app bar. */
+    private fun commonPrefixRows(first: IntArray, second: IntArray): Int {
+        val limit = minOf(first.size, second.size)
+        var rows = 0
+        while (rows < limit && FvRowSignature.sameRow(first[rows], second[rows])) {
+            rows++
+        }
+        return rows
+    }
+
+    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */    private suspend fun awaitUser(): Boolean {
         if (finishRequested || cancelRequested) return false
         if (addRequested) {
             addRequested = false
@@ -414,29 +529,49 @@ object FvLongShotEngine {
         runCatching { HistoryHandleCaptureVisibility.restore() }
     }
 
+    /**
+     * The real screen rectangle.
+     *
+     * An accessibility service has no window of its own, so `currentWindowMetrics` can come
+     * back as an empty rectangle (seen on Flyme while the app was in the background): the
+     * region then collapses to 1x1 and the dim covers everything. Fall back to the real
+     * display size, then to the resource metrics.
+     */
     private fun screenBounds(context: Context): FvRegion {
         val windowManager = context.getSystemService(WindowManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && windowManager != null) {
             val bounds = windowManager.currentWindowMetrics.bounds
-            return FvRegion(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                Log.i(TAG, "screen bounds from window metrics: $bounds")
+                return FvRegion(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            }
         }
         @Suppress("DEPRECATION")
         val display = windowManager?.defaultDisplay
         val point = android.graphics.Point()
         @Suppress("DEPRECATION")
         display?.getRealSize(point)
-        val width = if (point.x > 0) point.x else context.resources.displayMetrics.widthPixels
-        val height = if (point.y > 0) point.y else context.resources.displayMetrics.heightPixels
-        return FvRegion(0, 0, width, height)
+        if (point.x > 0 && point.y > 0) {
+            Log.i(TAG, "screen bounds from real size: ${point.x}x${point.y}")
+            return FvRegion(0, 0, point.x, point.y)
+        }
+        val metrics = context.resources.displayMetrics
+        Log.i(TAG, "screen bounds from display metrics: ${metrics.widthPixels}x${metrics.heightPixels}")
+        return FvRegion(0, 0, metrics.widthPixels, metrics.heightPixels)
     }
 
+    /** The status bar height; the window-metrics insets are empty for a background service. */
     private fun topInset(context: Context): Int {
-        val windowManager = context.getSystemService(WindowManager::class.java) ?: return 0
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
-        val insets = windowManager.currentWindowMetrics.windowInsets
-        val status = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
-        val cutout = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top
-        return max(status, cutout)
+        val windowManager = context.getSystemService(WindowManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && windowManager != null) {
+            val insets = windowManager.currentWindowMetrics.windowInsets
+            val status = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+            val cutout = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top
+            val measured = max(status, cutout)
+            if (measured > 0) return measured
+        }
+        val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resourceId > 0) context.resources.getDimensionPixelSize(resourceId) else 0
     }
 
     private fun toast(context: Context, messageRes: Int) {
