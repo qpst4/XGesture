@@ -77,9 +77,6 @@ object FvLongShotEngine {
     private const val TOP_BAR_MATCH_WINDOW = 200
     private const val STABILITY_PROBE_ROWS = 200
 
-    /** Rows compared at a seam to drop a separator line that both pages kept. */
-    private const val SEAM_DEDUP_ROWS = 12
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var job: Job? = null
@@ -501,55 +498,15 @@ object FvLongShotEngine {
             return FvFrame.join(accumulated, page, vertical = vertical, config = config)
         }
         val pageCut = analysis.headerRows + if (pageCount >= 2) 0 else analysis.overlapRows
-        var trimmedPage = FvFrame.cropFromTop(page, pageCut)
-        // Absolute rows, never a fraction of the accumulated height: a ratio computed from one
-        // page multiplied by a growing image trims more on every page.
-        var trim = analysis.tailRows
-        if (pageCount >= 2) trim += analysis.overlapRows
-        val trimmedAccumulated = if (trim > 0) {
-            FvFrame.cropTop(accumulated, (accumulated.height - trim).coerceAtLeast(1))
-        } else {
-            accumulated
+        val trimmedPage = FvFrame.cropFromTop(page, pageCut)
+        if (analysis.tailRatio <= 0f && analysis.overlapRatio <= 0f) {
+            return FvFrame.join(accumulated, trimmedPage, vertical = true, config = config)
         }
-        // Both sides can end/begin with the same separator line and gap; joined blindly that
-        // leaves one thick line with a double gap at the seam.
-        val dedup = boundaryRowsToDrop(trimmedAccumulated, trimmedPage)
-        if (dedup > 0) {
-            val shorter = FvFrame.cropFromTop(trimmedPage, dedup)
-            if (shorter !== trimmedPage) trimmedPage.recycle()
-            trimmedPage = shorter
-        }
-        val joined = FvFrame.join(trimmedAccumulated, trimmedPage, vertical = true, config = config)
-        if (trimmedPage !== joined) trimmedPage.recycle()
-        if (trimmedAccumulated !== accumulated) trimmedAccumulated.recycle()
-        return joined
-    }
-
-    /**
-     * How many leading rows of [page] repeat the trailing rows of [base]: a separator line and
-     * its gap that both sides kept. Returns 0 when the edges differ.
-     */
-    private fun boundaryRowsToDrop(base: Bitmap, page: Bitmap): Int {
-        val limit = minOf(SEAM_DEDUP_ROWS, base.height - 1, page.height - 1)
-        if (limit <= 0) return 0
-        val baseStrip = FvFrame.cropFromTop(base, base.height - limit)
-        val baseRows = FvFrame.signature(baseStrip)
-        if (baseStrip !== base) baseStrip.recycle()
-        val pageStrip = FvFrame.cropTop(page, limit)
-        val pageRows = FvFrame.signature(pageStrip)
-        if (pageStrip !== page) pageStrip.recycle()
-        // Longest k where the last k rows of base equal the first k rows of the page.
-        for (k in limit downTo 1) {
-            var same = true
-            for (i in 0 until k) {
-                if (!FvRowSignature.sameRow(baseRows[limit - k + i], pageRows[i])) {
-                    same = false
-                    break
-                }
-            }
-            if (same) return k
-        }
-        return 0
+        var tailFraction = analysis.tailRatio
+        if (pageCount >= 2) tailFraction += analysis.overlapRatio
+        val keepRows = (accumulated.height * (1f - tailFraction)).toInt().coerceAtLeast(1)
+        val trimmedAccumulated = FvFrame.cropTop(accumulated, keepRows)
+        return FvFrame.join(trimmedAccumulated, trimmedPage, vertical = true, config = config)
     }
 
     private suspend fun captureFrameWithRetry(): Bitmap? {
