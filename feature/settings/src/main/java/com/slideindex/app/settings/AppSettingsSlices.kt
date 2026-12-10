@@ -577,14 +577,7 @@ data class ClipboardSettings(
     val clipboardFloatChipFollowIme: Boolean = true,
     val clipboardFloatChipX: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatChipY: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
-    /** When true, the expanded panel uses saved x/y instead of IME-adaptive placement. */
-    val clipboardFloatPanelPinPosition: Boolean = false,
-    val clipboardFloatSingleLineEntryClickAction: ClipboardFloatEntryClickAction = ClipboardFloatEntryClickAction.PASTE,
-    val clipboardFloatSingleLineEntryLongPressAction: ClipboardFloatEntryLongPressAction =
-        ClipboardFloatEntryLongPressAction.WORD_TAP,
-    val clipboardFloatCardEntryClickAction: ClipboardFloatEntryClickAction = ClipboardFloatEntryClickAction.PASTE,
-    val clipboardFloatCardEntryLongPressAction: ClipboardFloatEntryLongPressAction =
-        ClipboardFloatEntryLongPressAction.DRAG_DROP,
+    /** 列表样式（单行 / 多行卡片），见 [ClipboardFloatListStyle]；未设置时为单行。 */
     val clipboardFloatListStyleId: Int = ClipboardFloatListStyle.SINGLE_LINE.id,
     val clipboardFloatPortraitGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
     val clipboardFloatLandscapeGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
@@ -597,22 +590,12 @@ data class ClipboardSettings(
     /** @deprecated Use [clipboardFloatPortraitGeometry]. */
     val clipboardFloatPanelY: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatBlockedPackages: Set<String> = emptySet(),
-    val clipboardFloatPasteHapticEnabled: Boolean = false,
     /** When true: scan targets / multi-field picker / rect paste; when false: paste into focused field only. */
     val clipboardPasteFvStyleEnabled: Boolean = false,
     val clipboardFloatPasteSuccessCount: Int = 0,
     val clipboardFloatPasteFailCount: Int = 0,
-    val clipboardFloatAlpha: Float = 1.0f,
     val clipboardFloatAutoDimWhenUnfocused: Boolean = false,
     val clipboardFloatAutoCloseSeconds: Int = 0,
-    /**
-     * 剪贴板浮窗（chip 与大窗）背后的跨窗模糊（API 31+）。
-     *
-     * 默认关闭：模糊会让 chip 在纯色桌面上看起来只是一块 tint，且老用户升级后观感突变。
-     * 真正能不能糊还要过 [com.slideindex.app.overlay.OverlayBlurGate]（总开关 × 系统能力）。
-     */
-    val clipboardFloatBlurEnabled: Boolean = false,
-    val clipboardFloatBlurRadiusDp: Int = AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_DEFAULT_DP,
     /** Cross-window blur behind stash/history side panel (API 31+). */
     val stashPanelBackgroundBlurEnabled: Boolean = false,
     val stashPanelBackgroundBlurRadiusDp: Int = AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP,

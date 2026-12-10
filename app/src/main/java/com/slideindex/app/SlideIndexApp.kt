@@ -849,9 +849,21 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     imeTop: Int,
                     showChip: Boolean,
                 ) {
-                    // 旧剪贴板浮窗（ClipboardFloatService）已由内置组件接管：只有显式开启
-                    // clipboard_ime_auto_show（默认 false）才跟随键盘弹新组件，避免自己冒出来。
-                    if (!deps.settingsRepository.readSnapshot().clipboardImeAutoShow) return
+                    // 旧剪贴板浮窗（ClipboardFloatService）已由内置组件接管。新组件这条路径上有
+                    // 两道闸门 + 一层过滤，全部来自「浮动剪贴板」页保留下来的设置：
+                    //   1) 启用浮动剪贴板（clipboardFloatEnabled）= 总开关；
+                    //   2) 键盘弹出时显示（clipboardImeAutoShow）= 允许跟随 IME 自动弹；
+                    //   3) 应用黑名单（clipboardFloatBlockedPackages）= 前台包名命中就不弹。
+                    val snapshot = deps.settingsRepository.readSnapshot()
+                    if (!snapshot.clipboardFloatEnabled || !snapshot.clipboardImeAutoShow) return
+                    val foregroundPackage = com.slideindex.app.service.SlideIndexAccessibilityService
+                        .accessibilityInstance()
+                        ?.let { resolveForegroundPackage(it) }
+                    if (foregroundPackage != null &&
+                        foregroundPackage in snapshot.clipboardFloatBlockedPackages
+                    ) {
+                        return
+                    }
                     if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             showForIme(context, imeTop, showChip)
@@ -861,6 +873,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
                         context = context.applicationContext,
                         componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                        // 「先显示入口按钮」勾上时首帧就是 chip 态；不勾就直接展开大窗。
+                        startCollapsed = showChip,
                     ) {
                         com.slideindex.app.widget.component.ClipboardCard()
                     }

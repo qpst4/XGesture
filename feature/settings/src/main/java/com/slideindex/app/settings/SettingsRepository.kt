@@ -943,38 +943,17 @@ class SettingsRepository @Inject constructor(
     suspend fun setClipboardFloatShowChip(showChip: Boolean) =
         overlay.setClipboardFloatShowChip(showChip)
 
-    suspend fun setClipboardFloatPinPosition(pin: Boolean) =
-        overlay.setClipboardFloatPinPosition(pin)
-
-    suspend fun setClipboardFloatSingleLineEntryClickAction(action: ClipboardFloatEntryClickAction) =
-        overlay.setClipboardFloatSingleLineEntryClickAction(action)
-
-    suspend fun setClipboardFloatSingleLineEntryLongPressAction(action: ClipboardFloatEntryLongPressAction) =
-        overlay.setClipboardFloatSingleLineEntryLongPressAction(action)
-
-    suspend fun setClipboardFloatCardEntryClickAction(action: ClipboardFloatEntryClickAction) =
-        overlay.setClipboardFloatCardEntryClickAction(action)
-
-    suspend fun setClipboardFloatCardEntryLongPressAction(action: ClipboardFloatEntryLongPressAction) =
-        overlay.setClipboardFloatCardEntryLongPressAction(action)
+    suspend fun setClipboardImeAutoShow(enabled: Boolean) =
+        overlay.setClipboardImeAutoShow(enabled)
 
     suspend fun setClipboardFloatListStyle(style: ClipboardFloatListStyle) =
         overlay.setClipboardFloatListStyle(style)
-
-    suspend fun setClipboardFloatAlpha(alpha: Float) =
-        overlay.setClipboardFloatAlpha(alpha)
 
     suspend fun setClipboardFloatAutoDimWhenUnfocused(autoDim: Boolean) =
         overlay.setClipboardFloatAutoDimWhenUnfocused(autoDim)
 
     suspend fun setClipboardFloatAutoCloseSeconds(seconds: Int) =
         overlay.setClipboardFloatAutoCloseSeconds(seconds)
-
-    suspend fun setClipboardFloatBlurEnabled(enabled: Boolean) =
-        overlay.setClipboardFloatBlurEnabled(enabled)
-
-    suspend fun setClipboardFloatBlurRadiusDp(value: Int) =
-        overlay.setClipboardFloatBlurRadiusDp(value)
 
     suspend fun setClipboardFloatGeometry(
         x: Int,
@@ -983,8 +962,6 @@ class SettingsRepository @Inject constructor(
         heightDp: Int,
         landscape: Boolean,
     ) = overlay.setClipboardFloatGeometry(x, y, widthDp, heightDp, landscape)
-
-    suspend fun resetClipboardFloatGeometry() = overlay.resetClipboardFloatGeometry()
 
     suspend fun setClipboardFloatChipGeometry(
         x: Int,
@@ -1016,9 +993,6 @@ class SettingsRepository @Inject constructor(
 
     suspend fun removeClipboardLsposedWhitelistPackage(packageName: String) =
         overlay.removeClipboardLsposedWhitelistPackage(packageName)
-
-    suspend fun setClipboardFloatPasteHapticEnabled(enabled: Boolean) =
-        overlay.setClipboardFloatPasteHapticEnabled(enabled)
 
     suspend fun setClipboardPasteFvStyleEnabled(enabled: Boolean) =
         overlay.setClipboardPasteFvStyleEnabled(enabled)

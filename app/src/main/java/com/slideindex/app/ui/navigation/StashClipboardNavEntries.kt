@@ -122,22 +122,12 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBackTo(AppNavKey.StashClipboard) },
             onRequestAccessibility = { ctx.openAccessibilitySettings() },
             onClipboardFloatEnabledChange = viewModel::setClipboardFloatEnabled,
+            onClipboardFloatImeAutoShowChange = viewModel::setClipboardImeAutoShow,
             onClipboardFloatShowChipChange = viewModel::setClipboardFloatShowChip,
-            onClipboardFloatPinPositionChange = viewModel::setClipboardFloatPinPosition,
-            onClipboardFloatSingleLineEntryClickActionChange = viewModel::setClipboardFloatSingleLineEntryClickAction,
-            onClipboardFloatSingleLineEntryLongPressActionChange =
-                viewModel::setClipboardFloatSingleLineEntryLongPressAction,
-            onClipboardFloatCardEntryClickActionChange = viewModel::setClipboardFloatCardEntryClickAction,
-            onClipboardFloatCardEntryLongPressActionChange = viewModel::setClipboardFloatCardEntryLongPressAction,
             onClipboardFloatListStyleChange = viewModel::setClipboardFloatListStyle,
-            onClipboardFloatPasteHapticEnabledChange = viewModel::setClipboardFloatPasteHapticEnabled,
-            onClipboardFloatAlphaChange = viewModel::setClipboardFloatAlpha,
-            onClipboardFloatAutoDimWhenUnfocusedChange = viewModel::setClipboardFloatAutoDimWhenUnfocused,
             onClipboardFloatAutoCloseSecondsChange = viewModel::setClipboardFloatAutoCloseSeconds,
-            onClipboardFloatBlurEnabledChange = viewModel::setClipboardFloatBlurEnabled,
-            onClipboardFloatBlurRadiusChange = viewModel::setClipboardFloatBlurRadiusDp,
+            onClipboardFloatAutoDimWhenUnfocusedChange = viewModel::setClipboardFloatAutoDimWhenUnfocused,
             onOpenClipboardFloatBlacklist = { ctx.navigate(AppNavKey.ClipboardFloatBlacklist) },
-            onResetClipboardFloatLayout = viewModel::resetClipboardFloatLayout,
         )
     }
 

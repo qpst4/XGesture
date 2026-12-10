@@ -1594,32 +1594,17 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP] = showChip
     }
 
-    suspend fun setClipboardFloatPinPosition(pin: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PANEL_PIN_POSITION] = pin
-    }
-
-    suspend fun setClipboardFloatSingleLineEntryClickAction(action: ClipboardFloatEntryClickAction) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION_SINGLE_LINE] = action.storageValue
-    }
-
-    suspend fun setClipboardFloatSingleLineEntryLongPressAction(action: ClipboardFloatEntryLongPressAction) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_LONG_PRESS_ACTION_SINGLE_LINE] = action.storageValue
-    }
-
-    suspend fun setClipboardFloatCardEntryClickAction(action: ClipboardFloatEntryClickAction) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION_CARD] = action.storageValue
-    }
-
-    suspend fun setClipboardFloatCardEntryLongPressAction(action: ClipboardFloatEntryLongPressAction) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_LONG_PRESS_ACTION_CARD] = action.storageValue
+    /**
+     * 「键盘弹出时显示」：是否允许内置剪贴板组件浮窗跟随 IME 自动弹出。
+     *
+     * 与 [setClipboardFloatEnabled]（总开关）是两级闸门：总开关关掉时这项不生效。
+     */
+    suspend fun setClipboardImeAutoShow(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = enabled
     }
 
     suspend fun setClipboardFloatListStyle(style: ClipboardFloatListStyle) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_LIST_STYLE] = style.id
-    }
-
-    suspend fun setClipboardFloatAlpha(alpha: Float) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ALPHA] = alpha.coerceIn(0.2f, 1.0f)
     }
 
     suspend fun setClipboardFloatAutoDimWhenUnfocused(autoDim: Boolean) = editor.edit {
@@ -1628,17 +1613,6 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setClipboardFloatAutoCloseSeconds(seconds: Int) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS] = seconds.coerceAtLeast(0)
-    }
-
-    suspend fun setClipboardFloatBlurEnabled(enabled: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_BLUR_ENABLED] = enabled
-    }
-
-    suspend fun setClipboardFloatBlurRadiusDp(value: Int) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_BLUR_RADIUS_DP] = value.coerceIn(
-            AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MIN_DP,
-            AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MAX_DP,
-        )
     }
 
     suspend fun setClipboardFloatGeometry(
@@ -1667,10 +1641,6 @@ class OverlaySettingsMutator @Inject constructor(
             it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PANEL_HEIGHT_DP] =
                 ClipboardFloatWindowMetrics.coerceHeight(heightDp)
         }
-    }
-
-    suspend fun resetClipboardFloatGeometry() = editor.edit {
-        ClipboardFloatGeometryPrefs.resetAllGeometry(it)
     }
 
     suspend fun setClipboardFloatChipGeometry(
@@ -1766,10 +1736,6 @@ class OverlaySettingsMutator @Inject constructor(
             ?: setOf(CLIPBOARD_LSPOSED_SELF_PACKAGE)).toMutableSet()
         current.remove(packageName)
         it[SettingsPreferenceKeys.CLIPBOARD_LSPOSED_WHITELIST] = current
-    }
-
-    suspend fun setClipboardFloatPasteHapticEnabled(enabled: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PASTE_HAPTIC_ENABLED] = enabled
     }
 
     suspend fun setClipboardPasteFvStyleEnabled(enabled: Boolean) = editor.edit {

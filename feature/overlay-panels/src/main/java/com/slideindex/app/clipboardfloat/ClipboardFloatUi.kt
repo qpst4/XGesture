@@ -191,29 +191,17 @@ private fun clipboardFloatCardColor(glassActive: Boolean): Color {
 /**
  * 读设置并做模糊决策。
  *
- * 走 `settingsRepository.settings` 而不是服务启动时的快照：设置页改完开关，已经开着的浮窗
- * 要立刻跟着变（服务侧那条快照只在建窗时读一次）。
+ * 「背景模糊 / 模糊强度」两项已从「浮动剪贴板」页删除（内置组件浮窗的毛玻璃由
+ * 全局材质规范统一提供），旧窗因此恒不启用玻璃底：这里只保留建窗快照的入参，
+ * 不再订阅设置 Flow。
  */
 @Composable
 private fun rememberClipboardFloatGlass(
     initialEnabled: Boolean,
     initialRadiusDp: Int,
 ): ClipboardFloatGlass {
-    val context = LocalContext.current
-    val settingsFlow = remember(context) {
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsFlow?.invoke(context)
-    }
-    // 初值来自建窗前的快照（服务已经读过），不能从 false 起步：这扇窗是冷启动的，
-    // 首帧没有 backdrop 就会先画出 0.42 半透明底，而窗口就位后完全静止、不会再有一帧
-    // 把它纠正过来（见 ClipboardFloatService.blurEnabled 的注释）。
-    var enabled by remember { mutableStateOf(initialEnabled) }
-    var radiusDp by remember { mutableIntStateOf(initialRadiusDp) }
-    LaunchedEffect(settingsFlow) {
-        settingsFlow?.collect { settings ->
-            enabled = settings.clipboardFloatBlurEnabled
-            radiusDp = settings.clipboardFloatBlurRadiusDp
-        }
-    }
+    val enabled = initialEnabled
+    val radiusDp = initialRadiusDp
     // 系统那半边（总开关 + ROM 跨窗模糊）交给 OverlayBlurGate 的唯一入口，这里不问第二遍。
     val systemAllows = canBlurInOverlay()
     return if (enabled && radiusDp > 0 && systemAllows) {

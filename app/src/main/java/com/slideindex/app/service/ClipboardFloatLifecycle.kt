@@ -16,17 +16,20 @@ object ClipboardFloatLifecycle {
     /**
      * 同步 IME 跟随状态。
      *
-     * 旧窗已下线，`clipboard_ime_auto_show`（默认 false）是唯一的自动显示闸门：
-     * - false：把协调器的 `enabled` 置 false，下一次窗口事件只做收尾（不会 show 旧服务）；
-     * - true：强制 `enabled=true`，让协调器把键盘可见性转发给新组件的 `showForIme`，
-     *   不再要求用户同时打开旧的「剪贴板浮窗」总开关。
+     * 两级闸门都由「浮动剪贴板」页的设置决定：
+     * - 启用浮动剪贴板（`clipboardFloatEnabled`）= 总开关，关掉后手势与键盘入口都唤不起；
+     * - 键盘弹出时显示（`clipboardImeAutoShow`）= 允许跟随 IME 自动弹。
+     *
+     * 两者同时打开时协调器才 `enabled=true`，把键盘可见性转发给新组件的 `showForIme`；
+     * 否则下一次窗口事件只做收尾（不会 show 旧服务，也不会凭空弹出新组件）。
      */
     suspend fun syncFromSettings(context: Context, settingsRepository: SettingsRepository) {
         val settings = settingsRepository.settings.first()
         ClipboardFloatImeCoordinator.applySettings(
             settings.copy(
                 clipboard = settings.clipboard.copy(
-                    clipboardFloatEnabled = settings.clipboardImeAutoShow,
+                    clipboardFloatEnabled = settings.clipboardFloatEnabled &&
+                        settings.clipboardImeAutoShow,
                 ),
             ),
         )

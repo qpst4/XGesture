@@ -162,6 +162,7 @@ import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
 import com.slideindex.app.overlay.searchpanel.SearchPanelQueryBridge
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.settings.ClipboardFloatListStyle
 import com.slideindex.app.settings.ClipboardHistoryCapacity
 import com.slideindex.app.translate.TranslateTargetLanguages
 import com.slideindex.app.translate.TranslateTargetResolver
@@ -597,16 +598,27 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     // 仓库版本号每变一次就 ++：删除 / 外部复制 / 置顶都按当前已加载条数重拉，不重置分页。
     var refreshTick by remember { mutableIntStateOf(0) }
 
-    // 历史容量上限：复用现成的 ClipboardHistoryCapacity（UNLIMITED = 不限）。
+    // 历史容量上限与列表样式：复用现成的 ClipboardHistoryCapacity（UNLIMITED = 不限）。
     // 卡片是被动宿主、拿不到 Hilt 注入，走 overlay 的 EntryPoint 读一次设置快照；
-    // 读不到（预览 / 极早期启动）按不限处理，不让分页凭空少一截。
-    val historyCapacity = remember(source) {
+    // 读不到（预览 / 极早期启动）按不限 / 单行处理，不让分页凭空少一截。
+    val settingsSnapshot = remember(source) {
         runCatching {
             OverlayDependencyAccess.overlayDependencies(context)
                 ?.settingsRepository
                 ?.readSnapshot()
-                ?.clipboardHistoryMaxEntries
-        }.getOrNull()?.let { ClipboardHistoryCapacity.coerce(it) }
+        }.getOrNull()
+    }
+    val historyCapacity = remember(settingsSnapshot) {
+        settingsSnapshot?.clipboardHistoryMaxEntries?.let { ClipboardHistoryCapacity.coerce(it) }
+    }
+    /**
+     * 列表样式（「浮动剪贴板 → 列表样式」）。
+     *
+     * `SINGLE_LINE` = 一条一行的紧凑列表；`CARD` = 一条一张卡的两列瀑布流（默认外观）。
+     * 卡片每次开窗重建，所以这里读一次快照即可；改完设置重开浮窗就生效。
+     */
+    val listStyle = remember(settingsSnapshot) {
+        settingsSnapshot?.clipboardFloatListStyle ?: ClipboardFloatListStyle.SINGLE_LINE
     }
     val maxLoaded = if (
         historyCapacity == null || historyCapacity == ClipboardHistoryCapacity.UNLIMITED
@@ -1183,6 +1195,52 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                                 color = palette.subColor,
                                 modifier = Modifier.fillMaxSize(),
                             )
+                        } else if (listStyle == ClipboardFloatListStyle.SINGLE_LINE) {
+                            // ── 单行样式：一条记录一行，不再两列瀑布流 ────────────────
+                            androidx.compose.foundation.lazy.LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                items(
+                                    count = pageEntries.size,
+                                    key = { index -> pageEntries[index].id },
+                                ) { index ->
+                                    val entry = pageEntries[index]
+                                    ClipboardSingleLineRow(
+                                        entry = entry,
+                                        dateLabel = dateLabeller.label(entry.createdAtEpochMs),
+                                        favorited = entry.id in favoriteIds,
+                                        selectionMode = selecting,
+                                        selected = entry.id in selectedIds,
+                                        onToggleSelected = {
+                                            selectedIds = if (entry.id in selectedIds) {
+                                                selectedIds - entry.id
+                                            } else {
+                                                selectedIds + entry.id
+                                            }
+                                        },
+                                        onOpen = openEntryMenu,
+                                        onPreview = { target ->
+                                            actionBar.dismiss()
+                                            ClipboardItemMenuOverlayWindow.dismiss()
+                                            ClipboardPreviewOverlayWindow.show(context, target)
+                                        },
+                                        onShowToolbar = { target, anchorX ->
+                                            ClipboardItemMenuOverlayWindow.dismiss()
+                                            actionBar.show(target, actionsForEntry(target), anchorX)
+                                        },
+                                    )
+                                }
+                                if (hasMore) {
+                                    item(key = ClipboardLoadMoreKey) {
+                                        LaunchedEffect(loadedLimit, loadingMore) {
+                                            if (!loadingMore) loadMore()
+                                        }
+                                        ClipboardLoadMoreIndicator()
+                                    }
+                                }
+                            }
                         } else {
                             LazyVerticalStaggeredGrid(
                                 columns = StaggeredGridCells.Fixed(2),
@@ -1612,6 +1670,129 @@ private fun ClipboardLoadMoreIndicator() {
  * 两者必须是**同一个** `combinedClickable`：叠两个 clickable 之后长按会先被 click 认领，
  * 拖拽根本起不来（`HistoryEntryCardParts` 里记过同一个坑）。
  */
+/**
+ * 单行样式的条目行（「浮动剪贴板 → 列表样式 = 单行」）。
+ *
+ * 与 [ClipboardEntryCard] 是**同一份数据、同一套回调**的两种排版：
+ * - 单行：一条记录一行，类型徽标 + 一行正文 + 状态图标 + 时间，列表是 `LazyColumn`；
+ * - 多行卡片：每条一张卡、两列瀑布流，卡身最多 4 行正文（[ClipboardEntryCard]）。
+ *
+ * 交互与卡片对齐：点行 = 这条自己的菜单（复制 / 粘贴 / 分享 / 浏览器）；长按 = 顶部工具条；
+ * 多选态下点 / 长按都变成勾选（与卡片的 `combinedClickable` 一致）。
+ */
+@Composable
+private fun ClipboardSingleLineRow(
+    entry: ClipboardEntry,
+    dateLabel: String,
+    favorited: Boolean,
+    selectionMode: Boolean,
+    selected: Boolean,
+    onToggleSelected: () -> Unit,
+    onOpen: (ClipboardEntry, Rect) -> Unit,
+    onPreview: (ClipboardEntry) -> Unit,
+    onShowToolbar: (ClipboardEntry, Float) -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val rowBounds = remember { mutableStateOf(Rect.Zero) }
+    val currentOpen by rememberUpdatedState(onOpen)
+    val currentPreview by rememberUpdatedState(onPreview)
+    val currentShowToolbar by rememberUpdatedState(onShowToolbar)
+    val hasImage = entry.hasImageContent()
+    val bodyText = remember(entry) { entry.cardBodyText() }
+    val typeLabel = stringResource(entry.cardTypeLabelRes())
+    val moreDescription = stringResource(R.string.clipboard_card_more)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { rowBounds.value = it.boundsInWindow() }
+            .combinedClickable(
+                onClick = {
+                    if (selectionMode) onToggleSelected() else currentOpen(entry, rowBounds.value)
+                },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (selectionMode) {
+                        onToggleSelected()
+                    } else {
+                        currentShowToolbar(entry, rowBounds.value.center.x)
+                    }
+                },
+            ),
+        shape = ClipboardGroupShape,
+        color = scheme.surfaceContainer.copy(alpha = 0.55f),
+        border = BorderStroke(0.5.dp, scheme.onSurface.copy(alpha = 0.06f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = typeLabel,
+                color = scheme.onSurfaceVariantSummary,
+                fontSize = 9.sp,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(scheme.onSurface.copy(alpha = 0.06f))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = bodyText.ifBlank { entry.text }.ifBlank { typeLabel },
+                color = scheme.onSurface,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (entry.pinned) {
+                ClipboardGroupStateIcon(
+                    iconRes = R.drawable.ic_iconoir_arrow_up,
+                    description = stringResource(R.string.clipboard_card_action_pin_top),
+                    tint = scheme.primary,
+                )
+            }
+            if (favorited) {
+                ClipboardGroupStateIcon(
+                    iconRes = R.drawable.ic_star_filled,
+                    description = stringResource(R.string.clipboard_card_action_favorite),
+                    tint = ClipboardFavoriteWarmColor,
+                )
+            }
+            if (selectionMode) {
+                ClipboardSelectionCheck(selected = selected, onClick = onToggleSelected)
+            } else if (hasImage) {
+                ClipboardGroupHeaderIcon(
+                    iconRes = R.drawable.ic_iconoir_eye,
+                    description = stringResource(R.string.clipboard_card_preview_image),
+                    onClick = { currentPreview(entry) },
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = dateLabel,
+                color = scheme.onSurfaceVariantSummary,
+                fontSize = 9.sp,
+                maxLines = 1,
+            )
+            if (!selectionMode) {
+                Box(
+                    modifier = Modifier
+                        .size(17.dp)
+                        .clip(CircleShape)
+                        .clickable { currentShowToolbar(entry, rowBounds.value.center.x) }
+                        .semantics { contentDescription = moreDescription },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ClipboardMoreHorizGlyph(tint = scheme.onSurfaceVariantSummary)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ClipboardEntryCard(
     entry: ClipboardEntry,

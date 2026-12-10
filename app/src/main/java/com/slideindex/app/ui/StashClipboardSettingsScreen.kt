@@ -24,8 +24,6 @@ import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardPermissionHelper
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.settings.ClipboardFloatEntryClickAction
-import com.slideindex.app.settings.ClipboardFloatEntryLongPressAction
 import com.slideindex.app.settings.ClipboardFloatListStyle
 import com.slideindex.app.settings.ClipboardHistoryCapacity
 import com.slideindex.app.settings.ClipboardMonitoringMode
@@ -598,7 +596,17 @@ fun StashPanelSettingsScreen(
     }
 }
 
-/** 浮动剪贴板小窗子页：外观与交互设置。 */
+/**
+ * 浮动剪贴板小窗子页：收敛到 6 项，全部作用在新组件
+ * （`ComponentFloatOverlayWindow` 外壳 + `ClipboardCard` 内容）上。
+ *
+ * 1. 启用浮动剪贴板：新组件浮窗的总闸门，关掉后任何入口都唤不起；
+ * 2. 键盘弹出时显示（+ 先显示入口按钮）：IME 自动弹出，勾选则先出 chip 态；
+ * 3. 列表样式：`ClipboardCard` 的单行 / 多行卡片两种布局；
+ * 4. 自动关闭秒数：新浮窗无操作后自动 dismiss；
+ * 5. 失焦自动半透明：浮窗失焦时内容 alpha 降低，回焦恢复；
+ * 6. 应用黑名单：IME 弹出时不显示（前台包名命中即不弹）。
+ */
 @Composable
 fun ClipboardFloatSettingsScreen(
     settings: AppSettings,
@@ -606,21 +614,12 @@ fun ClipboardFloatSettingsScreen(
     onBack: () -> Unit,
     onRequestAccessibility: () -> Unit,
     onClipboardFloatEnabledChange: (Boolean) -> Unit,
+    onClipboardFloatImeAutoShowChange: (Boolean) -> Unit,
     onClipboardFloatShowChipChange: (Boolean) -> Unit,
-    onClipboardFloatPinPositionChange: (Boolean) -> Unit,
-    onClipboardFloatSingleLineEntryClickActionChange: (ClipboardFloatEntryClickAction) -> Unit,
-    onClipboardFloatSingleLineEntryLongPressActionChange: (ClipboardFloatEntryLongPressAction) -> Unit,
-    onClipboardFloatCardEntryClickActionChange: (ClipboardFloatEntryClickAction) -> Unit,
-    onClipboardFloatCardEntryLongPressActionChange: (ClipboardFloatEntryLongPressAction) -> Unit,
     onClipboardFloatListStyleChange: (ClipboardFloatListStyle) -> Unit,
-    onClipboardFloatPasteHapticEnabledChange: (Boolean) -> Unit,
-    onClipboardFloatAlphaChange: (Float) -> Unit,
-    onClipboardFloatAutoDimWhenUnfocusedChange: (Boolean) -> Unit,
     onClipboardFloatAutoCloseSecondsChange: (Int) -> Unit,
-    onClipboardFloatBlurEnabledChange: (Boolean) -> Unit,
-    onClipboardFloatBlurRadiusChange: (Int) -> Unit,
+    onClipboardFloatAutoDimWhenUnfocusedChange: (Boolean) -> Unit,
     onOpenClipboardFloatBlacklist: () -> Unit,
-    onResetClipboardFloatLayout: () -> Unit,
 ) {
     val clipboardFloatPageHint = stringResource(R.string.clipboard_float_settings_desc)
     val clipboardFloatA11yHint = stringResource(R.string.clipboard_float_a11y_hint)
@@ -637,21 +636,6 @@ fun ClipboardFloatSettingsScreen(
         stringResource(R.string.clipboard_float_auto_close_60s),
     )
     val selectedAutoCloseIndex = autoCloseOptions.indexOf(settings.clipboardFloatAutoCloseSeconds).let {
-        if (it >= 0) it else 0
-    }
-    val clickActionEntries = ClipboardFloatEntryClickAction.entries
-    val longPressActionEntries = ClipboardFloatEntryLongPressAction.entries
-    val singleLineClickIndex = clickActionEntries.indexOf(settings.clipboardFloatSingleLineEntryClickAction).let {
-        if (it >= 0) it else 0
-    }
-    val singleLineLongPressIndex =
-        longPressActionEntries.indexOf(settings.clipboardFloatSingleLineEntryLongPressAction).let {
-            if (it >= 0) it else 0
-        }
-    val cardClickIndex = clickActionEntries.indexOf(settings.clipboardFloatCardEntryClickAction).let {
-        if (it >= 0) it else 0
-    }
-    val cardLongPressIndex = longPressActionEntries.indexOf(settings.clipboardFloatCardEntryLongPressAction).let {
         if (it >= 0) it else 0
     }
 
@@ -677,10 +661,11 @@ fun ClipboardFloatSettingsScreen(
         groupedCardItems(
             keyPrefix = "clipboard-float-ime",
             items = listOf(
-                settingsCardScopeItem("float-ime-enabled") {
-                    SettingExpandableSwitchRow(
-                        title = stringResource(R.string.clipboard_float_enabled_title),
-                        subtitle = stringResource(R.string.clipboard_float_enabled_desc),
+                // 1) 总开关：新组件浮窗的唯一闸门（手势入口也走这里）。
+                settingsCardScopeItem("float-master") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.clipboard_float_master_title),
+                        subtitle = stringResource(R.string.clipboard_float_master_desc),
                         checked = settings.clipboardFloatEnabled,
                         enabled = accessibilityGranted,
                         onCheckedChange = { enabled ->
@@ -690,6 +675,16 @@ fun ClipboardFloatSettingsScreen(
                                 onClipboardFloatEnabledChange(enabled)
                             }
                         },
+                    )
+                },
+                // 2) IME 自动弹出；子项「先显示入口按钮」决定弹出的形态（chip / 直接大窗）。
+                settingsCardScopeItem("float-ime-enabled") {
+                    SettingExpandableSwitchRow(
+                        title = stringResource(R.string.clipboard_float_enabled_title),
+                        subtitle = stringResource(R.string.clipboard_float_enabled_desc),
+                        checked = settings.clipboardImeAutoShow,
+                        enabled = settings.clipboardFloatEnabled,
+                        onCheckedChange = onClipboardFloatImeAutoShowChange,
                     ) {
                         SettingSwitchRow(
                             title = stringResource(R.string.clipboard_float_show_chip_title),
@@ -708,196 +703,60 @@ fun ClipboardFloatSettingsScreen(
         )
         groupedCardItems(
             keyPrefix = "clipboard-float-appearance",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("float-pin") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.clipboard_float_pin_title),
-                            subtitle = stringResource(R.string.clipboard_float_pin_desc),
-                            checked = settings.clipboardFloatPanelPinPosition,
-                            enabled = true,
-                            onCheckedChange = onClipboardFloatPinPositionChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-style") {
-                        SettingDropdownRow(
-                            title = stringResource(R.string.clipboard_float_style_title),
-                            items = listOf(
-                                stringResource(R.string.clipboard_float_style_single_line),
-                                stringResource(R.string.clipboard_float_style_card),
-                            ),
-                            selectedIndex = if (settings.clipboardFloatListStyle == ClipboardFloatListStyle.SINGLE_LINE) 0 else 1,
-                            onSelectedIndexChange = {
-                                onClipboardFloatListStyleChange(
-                                    if (it == 0) ClipboardFloatListStyle.SINGLE_LINE
-                                    else ClipboardFloatListStyle.CARD,
-                                )
-                            },
-                        )
-                    },
-                )
-                when (settings.clipboardFloatListStyle) {
-                    ClipboardFloatListStyle.SINGLE_LINE -> {
-                        add(
-                            settingsCardScopeItem("float-single-click") {
-                                SettingDropdownRow(
-                                    title = stringResource(R.string.clipboard_float_gesture_click),
-                                    items = clickActionEntries.map { clipboardFloatClickActionLabel(it) },
-                                    selectedIndex = singleLineClickIndex,
-                                    onSelectedIndexChange = {
-                                        onClipboardFloatSingleLineEntryClickActionChange(clickActionEntries[it])
-                                    },
-                                )
-                            },
-                        )
-                        add(
-                            settingsCardScopeItem("float-single-long-press") {
-                                SettingDropdownRow(
-                                    title = stringResource(R.string.clipboard_float_gesture_long_press),
-                                    items = longPressActionEntries.map { clipboardFloatLongPressActionLabel(it) },
-                                    selectedIndex = singleLineLongPressIndex,
-                                    onSelectedIndexChange = {
-                                        onClipboardFloatSingleLineEntryLongPressActionChange(longPressActionEntries[it])
-                                    },
-                                )
-                            },
-                        )
-                    }
-                    ClipboardFloatListStyle.CARD -> {
-                        add(
-                            settingsCardScopeItem("float-card-click") {
-                                SettingDropdownRow(
-                                    title = stringResource(R.string.clipboard_float_gesture_click),
-                                    items = clickActionEntries.map { clipboardFloatClickActionLabel(it) },
-                                    selectedIndex = cardClickIndex,
-                                    onSelectedIndexChange = {
-                                        onClipboardFloatCardEntryClickActionChange(clickActionEntries[it])
-                                    },
-                                )
-                            },
-                        )
-                        add(
-                            settingsCardScopeItem("float-card-long-press") {
-                                SettingDropdownRow(
-                                    title = stringResource(R.string.clipboard_float_gesture_long_press),
-                                    items = longPressActionEntries.map { clipboardFloatLongPressActionLabel(it) },
-                                    selectedIndex = cardLongPressIndex,
-                                    onSelectedIndexChange = {
-                                        onClipboardFloatCardEntryLongPressActionChange(longPressActionEntries[it])
-                                    },
-                                )
-                            },
-                        )
-                    }
-                }
-                add(
-                    settingsCardScopeItem("float-paste-haptic") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.clipboard_float_paste_haptic_title),
-                            subtitle = stringResource(R.string.clipboard_float_paste_haptic_desc),
-                            checked = settings.clipboardFloatPasteHapticEnabled,
-                            enabled = true,
-                            onCheckedChange = onClipboardFloatPasteHapticEnabledChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-opacity") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.clipboard_float_opacity_title),
-                            value = settings.clipboardFloatAlpha,
-                            valueRange = 0.2f..1.0f,
-                            enabled = true,
-                            label = "${(settings.clipboardFloatAlpha * 100).toInt()}%",
-                            formatLabel = { "${(it * 100).toInt()}%" },
-                            onValueChange = onClipboardFloatAlphaChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-blur") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.clipboard_float_blur_title),
-                            // 总开关关掉时这条预览是骗人的（浮窗只会走实色），所以跟着一起禁用。
-                            subtitle = stringResource(
-                                if (settings.overlayBlurEnabled) {
-                                    R.string.clipboard_float_blur_desc
-                                } else {
-                                    R.string.clipboard_float_blur_desc_overlay_off
-                                },
-                            ),
-                            checked = settings.clipboardFloatBlurEnabled,
-                            enabled = settings.overlayBlurEnabled,
-                            onCheckedChange = onClipboardFloatBlurEnabledChange,
-                        )
-                    },
-                )
-                if (settings.clipboardFloatBlurEnabled) {
-                    add(
-                        settingsCardScopeItem("float-blur-radius") {
-                            SettingsSliderRow(
-                                title = stringResource(R.string.clipboard_float_blur_radius_title),
-                                value = settings.clipboardFloatBlurRadiusDp.toFloat(),
-                                valueRange = AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MIN_DP.toFloat()..
-                                    AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MAX_DP.toFloat(),
-                                enabled = settings.overlayBlurEnabled,
-                                label = "${settings.clipboardFloatBlurRadiusDp}dp",
-                                formatLabel = { "${it.roundToInt()}dp" },
-                                onValueChange = { onClipboardFloatBlurRadiusChange(it.roundToInt()) },
+            items = listOf(
+                // 3) 列表样式：ClipboardCard 的单行 / 多行卡片。
+                settingsCardScopeItem("float-style") {
+                    SettingDropdownRow(
+                        title = stringResource(R.string.clipboard_float_style_title),
+                        items = listOf(
+                            stringResource(R.string.clipboard_float_style_single_line),
+                            stringResource(R.string.clipboard_float_style_card),
+                        ),
+                        selectedIndex = if (settings.clipboardFloatListStyle == ClipboardFloatListStyle.SINGLE_LINE) 0 else 1,
+                        onSelectedIndexChange = {
+                            onClipboardFloatListStyleChange(
+                                if (it == 0) ClipboardFloatListStyle.SINGLE_LINE
+                                else ClipboardFloatListStyle.CARD,
                             )
                         },
                     )
-                }
-                add(
-                    settingsCardScopeItem("float-auto-dim") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.clipboard_float_auto_dim_title),
-                            subtitle = stringResource(R.string.clipboard_float_auto_dim_desc),
-                            checked = settings.clipboardFloatAutoDimWhenUnfocused,
-                            enabled = true,
-                            onCheckedChange = onClipboardFloatAutoDimWhenUnfocusedChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-auto-close") {
-                        SettingDropdownRow(
-                            title = stringResource(R.string.clipboard_float_auto_close_title),
-                            items = autoCloseLabels,
-                            selectedIndex = selectedAutoCloseIndex,
-                            onSelectedIndexChange = {
-                                onClipboardFloatAutoCloseSecondsChange(autoCloseOptions[it])
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-blacklist") {
-                        SettingLinkRow(
-                            title = stringResource(R.string.clipboard_float_app_blacklist),
-                            subtitle = pluralStringResource(
-                                R.plurals.clipboard_float_app_blacklist_desc,
-                                settings.clipboardFloatBlockedPackages.size,
-                                settings.clipboardFloatBlockedPackages.size,
-                                settings.clipboardFloatPasteSuccessCount,
-                                settings.clipboardFloatPasteFailCount,
-                            ),
-                            onClick = onOpenClipboardFloatBlacklist,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("float-reset-layout") {
-                        SettingLinkRow(
-                            title = stringResource(R.string.clipboard_float_reset_layout),
-                            subtitle = null,
-                            onClick = onResetClipboardFloatLayout,
-                        )
-                    },
-                )
-            },
+                },
+                // 4) 自动关闭：新浮窗无操作后自动 dismiss（0 = 从不）。
+                settingsCardScopeItem("float-auto-close") {
+                    SettingDropdownRow(
+                        title = stringResource(R.string.clipboard_float_auto_close_title),
+                        items = autoCloseLabels,
+                        selectedIndex = selectedAutoCloseIndex,
+                        onSelectedIndexChange = {
+                            onClipboardFloatAutoCloseSecondsChange(autoCloseOptions[it])
+                        },
+                    )
+                },
+                // 5) 失焦自动半透明：外壳监听点击窗外，内容 alpha 降低 / 回焦恢复。
+                settingsCardScopeItem("float-auto-dim") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.clipboard_float_auto_dim_title),
+                        subtitle = stringResource(R.string.clipboard_float_auto_dim_desc),
+                        checked = settings.clipboardFloatAutoDimWhenUnfocused,
+                        enabled = true,
+                        onCheckedChange = onClipboardFloatAutoDimWhenUnfocusedChange,
+                    )
+                },
+                // 6) 应用黑名单：IME 弹出时前台包名命中就不显示。
+                settingsCardScopeItem("float-blacklist") {
+                    SettingLinkRow(
+                        title = stringResource(R.string.clipboard_float_app_blacklist),
+                        subtitle = pluralStringResource(
+                            R.plurals.clipboard_float_app_blacklist_desc,
+                            settings.clipboardFloatBlockedPackages.size,
+                            settings.clipboardFloatBlockedPackages.size,
+                            settings.clipboardFloatPasteSuccessCount,
+                            settings.clipboardFloatPasteFailCount,
+                        ),
+                        onClick = onOpenClipboardFloatBlacklist,
+                    )
+                },
+            ),
         )
     }
 }
@@ -925,20 +784,6 @@ fun SettingsCardScope.StashClipboardEntryCard(
         subtitle = stringResource(R.string.stash_clipboard_entry_summary, stashPart, clipboardPart),
         onClick = onClick,
     )
-}
-
-@Composable
-private fun clipboardFloatClickActionLabel(action: ClipboardFloatEntryClickAction): String = when (action) {
-    ClipboardFloatEntryClickAction.PASTE -> stringResource(R.string.clipboard_float_click_action_paste)
-    ClipboardFloatEntryClickAction.COPY -> stringResource(R.string.clipboard_float_click_action_copy)
-    ClipboardFloatEntryClickAction.COPY_AND_PASTE -> stringResource(R.string.clipboard_float_click_action_copy_and_paste)
-}
-
-@Composable
-private fun clipboardFloatLongPressActionLabel(action: ClipboardFloatEntryLongPressAction): String = when (action) {
-    ClipboardFloatEntryLongPressAction.WORD_TAP -> stringResource(R.string.clipboard_float_long_press_action_word_tap)
-    ClipboardFloatEntryLongPressAction.DRAG_DROP -> stringResource(R.string.clipboard_float_long_press_action_drag_drop)
-    ClipboardFloatEntryLongPressAction.NONE -> stringResource(R.string.clipboard_float_long_press_action_none)
 }
 
 @Composable

@@ -4468,7 +4468,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="stash_clipboard_section_stash">Ideas</string>
     <string name="stash_clipboard_index_nav_section">Clipboard &amp; side panel</string>
     <string name="stash_clipboard_index_stash_panel_desc">Edge handle and more</string>
-    <string name="stash_clipboard_index_clipboard_float_desc">Style, click action, blacklist and more</string>
+    <string name="stash_clipboard_index_clipboard_float_desc">List style, auto-close, blacklist and more</string>
     <string name="clipboard_history_settings_desc">Clipboard history, screenshot and background monitoring</string>
     <string name="stash_panel_settings_desc">Edge handle and side panel settings</string>
     <string name="clipboard_float_settings_desc">Appearance and interaction for the floating clipboard window; settings below also apply when opened via gestures.</string>
@@ -4637,6 +4637,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="clipboard_history_float_open_overlay_permission">Grant overlay permission</string>
     <string name="clipboard_history_float_copy">Copy</string>
     <string name="clipboard_float_section">Floating clipboard</string>
+<string name="clipboard_float_master_title">Enable floating clipboard</string>
+<string name="clipboard_float_master_desc">Master switch for the floating clipboard window. When off, neither the keyboard nor gestures can bring it up.</string>
     <string name="clipboard_float_settings_scope_hint">Turning off “Show window when keyboard opens” only stops automatic display with the keyboard. Windows opened via gestures still work; appearance and interaction settings below apply to them too.</string>
     <string name="clipboard_float_ime_section">Keyboard auto-show</string>
     <string name="clipboard_float_appearance_section">Appearance &amp; interaction</string>

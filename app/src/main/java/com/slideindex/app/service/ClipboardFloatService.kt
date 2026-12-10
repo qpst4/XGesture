@@ -94,24 +94,12 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
     private var rememberPosition by mutableStateOf(false)
     private var panelPinned by mutableStateOf(false)
     private var showChipPref by mutableStateOf(true)
-    private var singleLineClickAction by mutableStateOf(ClipboardFloatEntryClickAction.PASTE)
-    private var singleLineLongPressAction by mutableStateOf(ClipboardFloatEntryLongPressAction.WORD_TAP)
-    private var cardClickAction by mutableStateOf(ClipboardFloatEntryClickAction.PASTE)
-    private var cardLongPressAction by mutableStateOf(ClipboardFloatEntryLongPressAction.DRAG_DROP)
-    private var pasteHapticEnabled by mutableStateOf(false)
+    // 条目单击 / 长按动作、粘贴震动、窗口透明度、玻璃底与模糊半径这几项设置已从
+    // 「浮动剪贴板」页删除（由内置组件 ClipboardCard 接管），旧窗不再读它们：
+    // 保留下来的行为是写死的历史默认值（单击=粘贴、长按=选中拖拽、alpha=1）。
     private var panelAlpha by mutableFloatStateOf(1.0f)
     private var autoDimWhenUnfocused by mutableStateOf(false)
     private var autoCloseSeconds by mutableIntStateOf(0)
-    /**
-     * 玻璃底（背景模糊）的开/关与半径。
-     *
-     * 必须**建窗前**从快照读好、作为首帧入参交给 [ClipboardFloatRoot]：这扇窗是冷启动的
-     * （弹键盘 → `startService` → 新建窗 + 新 Surface），等 Compose 里那条设置 Flow 首次
-     * emit 再挂磨砂层的话，首帧只剩 0.42 半透明底，且窗口就位后完全静止、没有任何事务，
-     * 那一帧会一直停在屏幕上，直到用户碰一下窗口。
-     */
-    private var blurEnabled by mutableStateOf(false)
-    private var blurRadiusDp by mutableIntStateOf(0)
     private var isDimmed = false
     private var screenOffReceiver: BroadcastReceiver? = null
     private var isLandscape = false
@@ -277,17 +265,8 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
 
     private fun loadSettingsSnapshot() {
         val snapshot = deps.settingsRepository.readSnapshot()
-        rememberPosition = snapshot.clipboardFloatPanelPinPosition
         showChipPref = snapshot.clipboardFloatShowChip
-        singleLineClickAction = snapshot.clipboardFloatSingleLineEntryClickAction
-        singleLineLongPressAction = snapshot.clipboardFloatSingleLineEntryLongPressAction
-        cardClickAction = snapshot.clipboardFloatCardEntryClickAction
-        cardLongPressAction = snapshot.clipboardFloatCardEntryLongPressAction
         listStyle = snapshot.clipboardFloatListStyle
-        pasteHapticEnabled = snapshot.clipboardFloatPasteHapticEnabled
-        panelAlpha = snapshot.clipboardFloatAlpha
-        blurEnabled = snapshot.clipboardFloatBlurEnabled
-        blurRadiusDp = snapshot.clipboardFloatBlurRadiusDp
         autoDimWhenUnfocused = snapshot.clipboardFloatAutoDimWhenUnfocused
         autoCloseSeconds = snapshot.clipboardFloatAutoCloseSeconds
         isLandscape = isLandscapeNow()
@@ -300,7 +279,8 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
         val geometry = orientationGeometry(snapshot, isLandscape)
         panelWidthDp = geometry.panelWidthDp
         panelHeightDp = geometry.panelHeightDp
-        rememberPosition = snapshot.clipboardFloatPanelPinPosition
+        // 「记住大窗与入口按钮位置」已从设置页删除：旧窗恒按默认位摆放。
+        rememberPosition = false
         if (rememberPosition) {
             chipPosX = geometry.chipX
             chipPosY = geometry.chipY
@@ -318,7 +298,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
     }
 
     private fun refreshRememberPositionFromDisk() {
-        rememberPosition = deps.settingsRepository.readSnapshot().clipboardFloatPanelPinPosition
+        rememberPosition = false
     }
 
     private fun syncRememberedChipPosition(x: Int, y: Int) {
@@ -489,12 +469,10 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
                     mode = displayMode,
                     pinned = panelPinned,
                     panelAlpha = panelAlpha,
-                    blurEnabled = blurEnabled,
-                    blurRadiusDp = blurRadiusDp,
                     listController = listController,
                     windowWidthDp = panelWidthDp,
                     listStyle = listStyle,
-                    entryLongPressAction = entryLongPressActionForListStyle(),
+                    entryLongPressAction = ClipboardFloatEntryLongPressAction.DRAG_DROP,
                     onOpenExpanded = ::expandWindow,
                     onTogglePin = ::togglePin,
                     onAlphaChange = ::updateAlpha,
@@ -857,9 +835,7 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
             params.alpha = clamped
             runCatching { windowManager.updateViewLayout(composeView, params) }
         }
-        lifecycleScope.launch(Dispatchers.IO) {
-            deps.settingsRepository.setClipboardFloatAlpha(clamped)
-        }
+        // 「悬浮窗透明度」已从设置页删除：旧窗只在本次会话内生效，不再落盘。
     }
 
     private fun dimWindow() {
@@ -933,15 +909,9 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
         )
     }
 
-    private fun entryClickActionForListStyle(): ClipboardFloatEntryClickAction = when (listStyle) {
-        ClipboardFloatListStyle.SINGLE_LINE -> singleLineClickAction
-        ClipboardFloatListStyle.CARD -> cardClickAction
-    }
-
-    private fun entryLongPressActionForListStyle(): ClipboardFloatEntryLongPressAction = when (listStyle) {
-        ClipboardFloatListStyle.SINGLE_LINE -> singleLineLongPressAction
-        ClipboardFloatListStyle.CARD -> cardLongPressAction
-    }
+    /** 「条目单击动作」已从设置页删除：旧窗固定按历史默认的「粘贴」处理。 */
+    private fun entryClickActionForListStyle(): ClipboardFloatEntryClickAction =
+        ClipboardFloatEntryClickAction.PASTE
 
     private fun onEntryClick(entry: com.slideindex.app.clipboard.ClipboardEntry) {
         resetAutoCloseTimer()
@@ -988,7 +958,6 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
                 lifecycleScope.launch(Dispatchers.IO) {
                     deps.settingsRepository.recordClipboardFloatPasteResult(success = true)
                 }
-                performPasteHapticIfEnabled()
                 if (!panelPinned) collapseAfterEntryAction()
             }
             is PasteResult.Failure -> {
@@ -1083,12 +1052,6 @@ class ClipboardFloatService : Service(), LifecycleOwner, SavedStateRegistryOwner
     private fun cancelEntryDragRestoreWatchdog() {
         entryDragRestoreWatchdog?.let(mainHandler::removeCallbacks)
         entryDragRestoreWatchdog = null
-    }
-
-    private fun performPasteHapticIfEnabled() {
-        if (!pasteHapticEnabled) return
-        val vibrator = getSystemService(Vibrator::class.java) ?: return
-        vibrator.vibrate(VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun onSearchActiveChanged(active: Boolean) {

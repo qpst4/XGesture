@@ -4499,7 +4499,7 @@
     <string name="stash_clipboard_section_stash">闪念</string>
     <string name="stash_clipboard_index_nav_section">剪贴板与侧边面板</string>
     <string name="stash_clipboard_index_stash_panel_desc">贴边把手等</string>
-    <string name="stash_clipboard_index_clipboard_float_desc">样式、点击动作、黑名单等</string>
+    <string name="stash_clipboard_index_clipboard_float_desc">列表样式、自动关闭、黑名单等</string>
     <string name="clipboard_history_settings_desc">剪贴板历史、截图与后台监听设置</string>
     <string name="stash_panel_settings_desc">贴边把手与侧边面板相关设置</string>
     <string name="clipboard_float_settings_desc">配置浮动剪贴板的外观与交互；通过手势打开的小窗同样适用下方设置。</string>
@@ -4744,6 +4744,8 @@
     <string name="clipboard_history_float_open_overlay_permission">授予悬浮窗权限</string>
     <string name="clipboard_history_float_copy">复制</string>
     <string name="clipboard_float_section">浮动剪贴板</string>
+<string name="clipboard_float_master_title">启用浮动剪贴板</string>
+<string name="clipboard_float_master_desc">浮动剪贴板浮窗的总开关。关掉后键盘弹出与手势入口都不会唤起。</string>
     <string name="clipboard_float_settings_scope_hint">关闭「键盘弹出时显示小窗」仅停止键盘自动弹出；手势打开的剪贴板小窗仍可使用，下方外观与交互设置对其同样生效。</string>
     <string name="clipboard_float_ime_section">键盘自动显示</string>
     <string name="clipboard_float_appearance_section">外观与交互</string>

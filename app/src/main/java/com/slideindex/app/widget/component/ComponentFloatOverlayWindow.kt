@@ -84,6 +84,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.slideindex.app.R
+import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.canBlurInOverlay
@@ -141,6 +142,12 @@ object ComponentFloatOverlayWindow {
     /** 钉住状态：窗口级 `ACTION_OUTSIDE` 监听读它，Compose 壳里的 pin 按钮写它。 */
     private var pinnedState = false
 
+    /** 「失焦自动半透明」当前是否处于变暗态；窗口级触摸监听写它，Compose 侧读它算 alpha。 */
+    private val dimmedState = mutableStateOf(false)
+
+    /** 自动关闭计时器（`clipboardFloatAutoCloseSeconds`）；每次用户触摸都会重排。 */
+    private var autoCloseRunnable: Runnable? = null
+
     /** 收起成球：compose 内容据此在卡片与 chip 之间切换。 */
     private val collapsedState = mutableStateOf(false)
 
@@ -165,11 +172,20 @@ object ComponentFloatOverlayWindow {
      *   false 时一次都不调用它，改铺带 `opacityPercent` alpha 的纯色底，不透明度设置仍生效；
      *   需要卡间缝隙透出后景的分体式浮窗，玻璃由内容自己按卡画，不能依赖整窗底色。
      *   窗口始终按透明窗口处理——`PixelFormat.TRANSLUCENT`，不加 `FLAG_BLUR_BEHIND`、不设 dim。
+     * @param startCollapsed 首帧就按 chip 态开窗（IME 弹出时「先显示入口按钮」勾选的情形），
+     *   不经过一次「大窗闪一下再缩成球」。
+     *
+     * 「浮动剪贴板」页剩下的 6 项里有 3 项是窗口级的，外壳自己读一次设置快照：
+     * - 启用浮动剪贴板（`clipboardFloatEnabled`）：关掉时 [show] 直接返回 false，任何入口都唤不起；
+     * - 自动关闭秒数（`clipboardFloatAutoCloseSeconds`）：无操作到点自动 [dismiss]；
+     * - 失焦自动半透明（`clipboardFloatAutoDimWhenUnfocused`）：钉住时点窗外变暗、点回恢复。
+     * 只有剪贴板这一个 `componentType` 走这套判定，别的组件浮窗不受影响。
      */
     fun show(
         context: Context,
         componentType: String,
         windowBlur: Boolean = true,
+        startCollapsed: Boolean = false,
         content: @Composable () -> Unit,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -184,6 +200,21 @@ object ComponentFloatOverlayWindow {
         val hostContext = context.applicationContext
         val wm = hostContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
 
+        // 剪贴板组件的窗口级设置：读不到快照（预览 / 极早期启动）时按「不拦截」处理。
+        val clipboardSettings = if (componentType == BuiltinComponentCatalog.TYPE_CLIPBOARD) {
+            runCatching {
+                OverlayDependencyAccess.overlayDependencies(hostContext)
+                    ?.settingsRepository
+                    ?.readSnapshot()
+            }.getOrNull()
+        } else {
+            null
+        }
+        // 1) 总开关：关掉后手势入口与键盘入口都唤不起新组件浮窗。
+        if (clipboardSettings != null && !clipboardSettings.clipboardFloatEnabled) return false
+        val autoCloseSeconds = clipboardSettings?.clipboardFloatAutoCloseSeconds ?: 0
+        val autoDimWhenUnfocused = clipboardSettings?.clipboardFloatAutoDimWhenUnfocused ?: false
+
         val (widthDp, heightDp) = ComponentFloatPrefs.size(hostContext, componentType)
         val dm = hostContext.resources.displayMetrics
         val density = dm.density
@@ -193,7 +224,7 @@ object ComponentFloatOverlayWindow {
 
         // 材质不在 show() 里捕获：圆角 / 描边 / 模糊 / 染色全部在 setContent 内跟随
         // rememberOverlayMaterialSpec() 的实时值，否则设置改了已打开的浮窗不会更新。
-        val container = FrameLayout(hostContext).apply {
+        val container = ComponentFloatWindowRoot(hostContext).apply {
             clipChildren = false
             clipToPadding = false
         }
@@ -234,10 +265,39 @@ object ComponentFloatOverlayWindow {
         val initialPinned = ComponentFloatPrefs.pinned(hostContext, componentType)
         pinnedState = initialPinned
         collapsedState.value = false
+        dimmedState.value = false
         expandedWidthPx = widthPx
         expandedHeightPx = heightPx
         expandedX = lp.x
         expandedY = lp.y
+        if (startCollapsed) {
+            // 首帧就是 chip：按 collapseToChip 的算法先把窗口参数缩成球再 addView，
+            // 避免「大窗闪一下再缩成球」。
+            val chipPx = ((ChipSizeDp + ChipShadowInsetDp * 2) * density).roundToInt()
+            lp.width = chipPx
+            lp.height = chipPx
+            lp.x = (expandedX + expandedWidthPx - chipPx)
+                .coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
+            lp.y = expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+            collapsedState.value = true
+        }
+
+        // 自动关闭：任何一次按下都重排计时；到点直接 dismiss（与旧 ClipboardFloatService 同语义）。
+        val autoCloseMs = autoCloseSeconds.coerceAtLeast(0) * 1000L
+        fun resetAutoClose() {
+            autoCloseRunnable?.let(mainHandler::removeCallbacks)
+            autoCloseRunnable = null
+            if (autoCloseMs <= 0L) return
+            val runnable = Runnable { dismiss() }
+            autoCloseRunnable = runnable
+            mainHandler.postDelayed(runnable, autoCloseMs)
+        }
+
+        container.onTouchDown = {
+            resetAutoClose()
+            // 「回焦恢复」：点回浮窗就撤销失焦半透明。
+            if (dimmedState.value) dimmedState.value = false
+        }
 
         // 手势回调只碰本窗口的局部变量，不读字段：show 重入时不会串到上一扇窗。
         fun applyLayout() {
@@ -245,12 +305,14 @@ object ComponentFloatOverlayWindow {
         }
 
         // 点窗外：钉住 / 收起成球时不关；只有展开且未钉住时才收起整扇窗口。
+        // 钉住 + 开了「失焦自动半透明」时改为变暗（点回浮窗由 onTouchDown 恢复）。
         container.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_OUTSIDE &&
-                !pinnedState &&
-                !collapsedState.value
-            ) {
-                dismiss()
+            if (event.action == MotionEvent.ACTION_OUTSIDE && !collapsedState.value) {
+                if (!pinnedState) {
+                    dismiss()
+                } else if (autoDimWhenUnfocused) {
+                    dimmedState.value = true
+                }
             }
             false
         }
@@ -279,16 +341,24 @@ object ComponentFloatOverlayWindow {
             }
             var pinned by remember(componentType) { mutableStateOf(initialPinned) }
             val collapsed = collapsedState.value
+            // 失焦自动半透明：只在「钉住 + 设置开启」时由窗口级 ACTION_OUTSIDE 置位，
+            // 内容 alpha 乘一个系数；点回浮窗（onTouchDown）立刻复位。
+            val dimmed = dimmedState.value
+            val renderAlpha = if (dimmed) {
+                (contentAlpha * ComponentFloatDimFactor).coerceIn(0.2f, 1f)
+            } else {
+                contentAlpha
+            }
 
             // 内容 alpha 低于该值就关掉窗口模糊：只留内容（含外壳 chrome），
             // 否则调到 20% 时背后的模糊层还是满的，看起来“透明度没生效”。
-            val blurVisible = blurActive && contentAlpha >= ComponentFloatBlurMinContentAlpha
+            val blurVisible = blurActive && renderAlpha >= ComponentFloatBlurMinContentAlpha
 
             // 窗口背景（BackgroundBlurDrawable / 纯色层）的 alpha 跟滑条同步：
             // 纯色层要乘上 tintColor 自带的 alpha，避免 setAlpha 覆盖掉物料不透明度。
-            fun applyWindowBackgroundAlpha() {
+            fun applyWindowBackgroundAlpha(alpha: Float = renderAlpha) {
                 val background = view.background ?: return
-                val effectiveAlpha = contentAlpha.coerceIn(0f, 1f)
+                val effectiveAlpha = alpha.coerceIn(0f, 1f)
                 if (background is ColorDrawable) {
                     val baseAlpha = (tintColor ushr 24) and 0xFF
                     background.alpha = (baseAlpha * effectiveAlpha).roundToInt().coerceIn(0, 255)
@@ -329,7 +399,7 @@ object ComponentFloatOverlayWindow {
             }
 
             // 滑条每一帧只改背景 alpha，不重铺背景（重铺会反复反射拿 drawable）。
-            LaunchedEffect(contentAlpha) {
+            LaunchedEffect(renderAlpha) {
                 applyWindowBackgroundAlpha()
             }
 
@@ -348,6 +418,7 @@ object ComponentFloatOverlayWindow {
                     onExpand = ::expandFromChip,
                     onCollapse = ::collapseToChip,
                     contentAlpha = contentAlpha,
+                    dimmed = dimmed,
                     onContentAlphaChange = { contentAlpha = it },
                     onContentAlphaChangeFinished = {
                         ComponentFloatPrefs.setAlpha(hostContext, componentType, contentAlpha)
@@ -425,6 +496,8 @@ object ComponentFloatOverlayWindow {
 
         return runCatching {
             wm.addView(container, lp)
+            // 开窗即开始计时：没人碰就按设置里的秒数自动关掉。
+            resetAutoClose()
             true
         }.getOrElse {
             dismiss()
@@ -539,12 +612,15 @@ object ComponentFloatOverlayWindow {
             mainHandler.post { dismiss() }
             return
         }
+        autoCloseRunnable?.let(mainHandler::removeCallbacks)
+        autoCloseRunnable = null
         val frame = rootFrame ?: return
         rootFrame = null
         currentComponentType = null
         currentParams = null
         pinnedState = false
         collapsedState.value = false
+        dimmedState.value = false
         composeView?.animate()?.cancel()
         composeView = null
         runCatching { windowManager?.removeView(frame) }
@@ -636,6 +712,30 @@ private const val SearchFocusDelayMs = 160L
  */
 private const val ComponentFloatBlurMinContentAlpha = 0.5f
 
+/**
+ * 「失焦自动半透明」的系数：钉住时点窗外，内容 alpha 乘这个值。
+ *
+ * 0.45 是“明显变淡但仍能看清是哪条记录”的位置；再低就盖不住桌面而看不清正文。
+ */
+private const val ComponentFloatDimFactor = 0.45f
+
+/**
+ * 浮窗窗口根：唯一职责是把「用户按下」这一下告诉外壳。
+ *
+ * 为什么不能用 `setOnTouchListener`：Compose 内容会把 DOWN 消费掉，`onTouchEvent` 那条路
+ * 根本收不到；只有重写 `dispatchTouchEvent`（在分发给子 View 之前）才拿得到每一次按下。
+ * 自动关闭计时与「失焦自动半透明」的复位都挂在这里。
+ */
+private class ComponentFloatWindowRoot(context: Context) : FrameLayout(context) {
+
+    var onTouchDown: (() -> Unit)? = null
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onTouchDown?.invoke()
+        return super.dispatchTouchEvent(ev)
+    }
+}
+
 /** 浮窗外壳圆角；顶层声明，供 object 与 [ComponentFloatShell] 共用。 */
 private val ShellCornerRadius: Dp = 20.dp
 
@@ -658,6 +758,7 @@ private fun ComponentFloatShell(
     onExpand: () -> Unit,
     onCollapse: () -> Unit,
     contentAlpha: Float,
+    dimmed: Boolean,
     onContentAlphaChange: (Float) -> Unit,
     onContentAlphaChangeFinished: () -> Unit,
     onSwipeProgress: (Float) -> Unit,
@@ -697,10 +798,16 @@ private fun ComponentFloatShell(
     ) {
         // 内容 alpha 只作用于组件本身；外壳 chrome（三点 / 底条 / 缩放手柄 / 设置面板）保持可见，
         // 否则 alpha 调到 20% 后用户连“怎么调回去”都看不到。
+        // 「失焦自动半透明」在此基础上再乘一个系数，只影响内容，外壳仍然清晰可点。
+        val shellAlpha = if (dimmed) {
+            (contentAlpha * ComponentFloatDimFactor).coerceIn(0.2f, 1f)
+        } else {
+            contentAlpha
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha },
+                .graphicsLayer { alpha = shellAlpha },
         ) {
             content()
         }

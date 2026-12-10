@@ -857,16 +857,6 @@ internal object SettingsPreferenceKeys {
      * 默认 false：升级后不允许任何剪贴板浮窗自己冒出来。
      */
     val CLIPBOARD_IME_AUTO_SHOW = booleanPreferencesKey("clipboard_ime_auto_show")
-    val CLIPBOARD_FLOAT_PIN_POSITION = booleanPreferencesKey("clipboard_float_pin_position")
-    val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION = stringPreferencesKey("clipboard_float_entry_click_action")
-    val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION_SINGLE_LINE =
-        stringPreferencesKey("clipboard_float_entry_click_action_single_line")
-    val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION_CARD =
-        stringPreferencesKey("clipboard_float_entry_click_action_card")
-    val CLIPBOARD_FLOAT_ENTRY_LONG_PRESS_ACTION_SINGLE_LINE =
-        stringPreferencesKey("clipboard_float_entry_long_press_action_single_line")
-    val CLIPBOARD_FLOAT_ENTRY_LONG_PRESS_ACTION_CARD =
-        stringPreferencesKey("clipboard_float_entry_long_press_action_card")
     val CLIPBOARD_FLOAT_LIST_STYLE = intPreferencesKey("clipboard_float_list_style")
     /** @deprecated Legacy shared geometry; migrated to panel keys on read. */
     val CLIPBOARD_FLOAT_WIDTH_DP = intPreferencesKey("clipboard_float_width_dp")
@@ -879,7 +869,6 @@ internal object SettingsPreferenceKeys {
     val CLIPBOARD_FLOAT_CHIP_FOLLOW_IME = booleanPreferencesKey("clipboard_float_chip_follow_ime")
     val CLIPBOARD_FLOAT_CHIP_X = intPreferencesKey("clipboard_float_chip_x")
     val CLIPBOARD_FLOAT_CHIP_Y = intPreferencesKey("clipboard_float_chip_y")
-    val CLIPBOARD_FLOAT_PANEL_PIN_POSITION = booleanPreferencesKey("clipboard_float_panel_pin_position")
     val CLIPBOARD_FLOAT_PANEL_WIDTH_DP = intPreferencesKey("clipboard_float_panel_width_dp")
     val CLIPBOARD_FLOAT_PANEL_HEIGHT_DP = intPreferencesKey("clipboard_float_panel_height_dp")
     val CLIPBOARD_FLOAT_PANEL_X = intPreferencesKey("clipboard_float_panel_x")
@@ -898,16 +887,12 @@ internal object SettingsPreferenceKeys {
     val CLIPBOARD_FLOAT_CHIP_Y_LANDSCAPE = intPreferencesKey("clipboard_float_chip_y_landscape")
     val CLIPBOARD_FLOAT_BLOCKED_PACKAGES = stringSetPreferencesKey("clipboard_float_blocked_packages")
     val CLIPBOARD_LSPOSED_WHITELIST = stringSetPreferencesKey("clipboard_lsposed_whitelist")
-    val CLIPBOARD_FLOAT_PASTE_HAPTIC_ENABLED = booleanPreferencesKey("clipboard_float_paste_haptic_enabled")
     /** FV-style multi-target paste (red frames / rect tap); off = focused field only. */
     val CLIPBOARD_PASTE_FV_STYLE_ENABLED = booleanPreferencesKey("clipboard_paste_fv_style_enabled")
     val CLIPBOARD_FLOAT_PASTE_SUCCESS_COUNT = intPreferencesKey("clipboard_float_paste_success_count")
     val CLIPBOARD_FLOAT_PASTE_FAIL_COUNT = intPreferencesKey("clipboard_float_paste_fail_count")
-    val CLIPBOARD_FLOAT_ALPHA = floatPreferencesKey("clipboard_float_alpha")
     val CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED = booleanPreferencesKey("clipboard_float_auto_dim_unfocused")
     val CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS = intPreferencesKey("clipboard_float_auto_close_seconds")
-    val CLIPBOARD_FLOAT_BLUR_ENABLED = booleanPreferencesKey("clipboard_float_blur_enabled")
-    val CLIPBOARD_FLOAT_BLUR_RADIUS_DP = intPreferencesKey("clipboard_float_blur_radius_dp")
     val STASH_PANEL_BACKGROUND_BLUR_ENABLED = booleanPreferencesKey("stash_panel_background_blur_enabled")
     val STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP = intPreferencesKey("stash_panel_background_blur_radius_dp")
 

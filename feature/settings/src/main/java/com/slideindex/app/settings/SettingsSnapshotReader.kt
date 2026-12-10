@@ -811,26 +811,6 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_CHIP_FOLLOW_IME] ?: true,
             clipboardFloatChipX = ClipboardFloatGeometryPrefs.readOrientationGeometry(prefs, landscape = false).chipX,
             clipboardFloatChipY = ClipboardFloatGeometryPrefs.readOrientationGeometry(prefs, landscape = false).chipY,
-            clipboardFloatPanelPinPosition =
-                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PANEL_PIN_POSITION]
-                    ?: prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PIN_POSITION]
-                    ?: false,
-            clipboardFloatSingleLineEntryClickAction = ClipboardFloatEntryGesturePrefs.readClickAction(
-                prefs,
-                ClipboardFloatListStyle.SINGLE_LINE,
-            ),
-            clipboardFloatSingleLineEntryLongPressAction = ClipboardFloatEntryGesturePrefs.readLongPressAction(
-                prefs,
-                ClipboardFloatListStyle.SINGLE_LINE,
-            ),
-            clipboardFloatCardEntryClickAction = ClipboardFloatEntryGesturePrefs.readClickAction(
-                prefs,
-                ClipboardFloatListStyle.CARD,
-            ),
-            clipboardFloatCardEntryLongPressAction = ClipboardFloatEntryGesturePrefs.readLongPressAction(
-                prefs,
-                ClipboardFloatListStyle.CARD,
-            ),
             clipboardFloatListStyleId = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_LIST_STYLE]
                 ?: ClipboardFloatListStyle.SINGLE_LINE.id,
             clipboardFloatPortraitGeometry = ClipboardFloatGeometryPrefs.readOrientationGeometry(
@@ -859,29 +839,16 @@ internal object SettingsSnapshotReader {
             ).panelY,
             clipboardFloatBlockedPackages =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_BLOCKED_PACKAGES] ?: emptySet(),
-            clipboardFloatPasteHapticEnabled =
-                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PASTE_HAPTIC_ENABLED] ?: false,
             clipboardPasteFvStyleEnabled =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_PASTE_FV_STYLE_ENABLED] ?: false,
             clipboardFloatPasteSuccessCount =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PASTE_SUCCESS_COUNT] ?: 0,
             clipboardFloatPasteFailCount =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_PASTE_FAIL_COUNT] ?: 0,
-            clipboardFloatAlpha =
-                (prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ALPHA] ?: 1.0f).coerceIn(0.2f, 1.0f),
             clipboardFloatAutoDimWhenUnfocused =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED] ?: false,
             clipboardFloatAutoCloseSeconds =
                 (prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS] ?: 0).coerceAtLeast(0),
-            clipboardFloatBlurEnabled =
-                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_BLUR_ENABLED] ?: false,
-            clipboardFloatBlurRadiusDp = (
-                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_BLUR_RADIUS_DP]
-                    ?: AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_DEFAULT_DP
-                ).coerceIn(
-                AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MIN_DP,
-                AppSettings.CLIPBOARD_FLOAT_BLUR_RADIUS_MAX_DP,
-            ),
             stashPanelBackgroundBlurEnabled =
                 prefs[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_ENABLED] ?: false,
             stashPanelBackgroundBlurRadiusDp = (
