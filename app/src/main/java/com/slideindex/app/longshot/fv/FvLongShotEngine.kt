@@ -289,26 +289,10 @@ object FvLongShotEngine {
                     shaped
                 }
             }
-            shapedPage = withContext(Dispatchers.Default) {
-                if (FvLimits.exceedsPageLimit(
-                        shapedPage.width,
-                        shapedPage.height,
-                        vertical,
-                        portrait,
-                        config.highRes,
-                        bounds.width,
-                        bounds.height,
-                    )
-                ) {
-                    // Normalise every page to the same edge *before* stitching: scaling the
-                    // accumulated image afterwards would shrink the pages already joined.
-                    val fitted = FvFrame.fitEdge(shapedPage, vertical, pageEdge)
-                    if (fitted !== shapedPage) shapedPage.recycle()
-                    fitted
-                } else {
-                    shapedPage
-                }
-            }
+            // Pages are stitched at the region's native resolution and scaled once at the end
+            // (see the result step below). Scaling every page separately resampled the same
+            // content differently on each capture, so the row signatures no longer lined up
+            // and the overlap search either repeated or dropped rows at the seam.
 
             var signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
             val rawSignature = signature
@@ -435,7 +419,7 @@ object FvLongShotEngine {
         }
 
         FvCaptureBar.dismiss()
-        val joined = accumulated
+        var joined = accumulated
         if (cancelRequested) {
             joined?.recycle()
             return
@@ -443,6 +427,14 @@ object FvLongShotEngine {
         if (joined == null) {
             toast(context, R.string.capture_nothing)
             return
+        }
+        // The pages were joined at native resolution; normalise the finished image once.
+        if (joined.width > pageEdge) {
+            joined = withContext(Dispatchers.Default) {
+                val scaled = FvFrame.fitEdge(joined!!, vertical, pageEdge)
+                if (scaled !== joined) joined.recycle()
+                scaled
+            }
         }
         FvResultOverlay.show(context, joined, pageCount)
     }
