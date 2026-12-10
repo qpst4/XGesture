@@ -451,7 +451,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
     is GestureAction.FloatComponent -> {
         val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
         if (spec != null) {
-            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+            context.getString(spec.titleRes)
         } else {
             context.getString(R.string.gesture_action_float_component)
         }
@@ -724,7 +724,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
     is GestureAction.FloatComponent -> {
         val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
         if (spec != null) {
-            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+            context.getString(spec.titleRes)
         } else {
             context.getString(R.string.gesture_action_float_component)
         }
@@ -912,7 +912,7 @@ fun gestureActionSettingSubtitle(
         is GestureAction.FloatComponent -> {
         val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
         if (spec != null) {
-            "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+            context.getString(spec.titleRes)
         } else {
             context.getString(R.string.gesture_action_float_component)
         }

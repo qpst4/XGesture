@@ -349,6 +349,10 @@ sealed interface AppNavKey : NavKey {
         val actionType: String,
         val componentType: String? = null,
     ) : AppNavKey
+    /** 库「微件组件」单组件详情页（实时可交互组件 + 上拉设置抽屉）。 */
+    @Serializable data class BuiltinComponentDetail(
+        val componentType: String,
+    ) : AppNavKey
     /** 多指手势设置（Shizuku evdev 观察模式）。 */
     @Serializable data object ExtensionMultiTouchGesture : AppNavKey
     /** 路径手势录制页；`entryId` 非空表示重录已有条目（只覆盖轨迹）。 */

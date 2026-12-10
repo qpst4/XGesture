@@ -423,7 +423,6 @@ object GestureActionCatalog {
         GestureAction.FloatComponent(),
         GestureAction.StashPanel,
         GestureAction.ClipboardPanel,
-        GestureAction.ClipboardFloat,
         GestureAction.ClipboardPick,
         GestureAction.ClipboardPaste,
         GestureAction.FileBrowser,

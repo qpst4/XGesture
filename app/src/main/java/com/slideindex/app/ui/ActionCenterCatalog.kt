@@ -34,7 +34,6 @@ internal val LaunchPanelTypes: Set<GestureActionType> = setOf(
     GestureActionType.APP_RING_LAUNCHER,
     GestureActionType.HOLOGRAPHIC_LAUNCHER,
     GestureActionType.WIDGET_POPUP_OVERLAY,
-    GestureActionType.FLOAT_COMPONENT,
     GestureActionType.QUICK_WHEEL,
     GestureActionType.SHELL_COMMAND_PANEL,
 )
@@ -204,6 +203,8 @@ object ActionCenterCatalog {
         // 组合动作的构建块与失效引用：单独存在没有意义（引用删掉后标签会显示「已删除」）。
         add(GestureActionType.COMPOSITE_REF)
         add(GestureActionType.DELAY)
+        // 旧「剪贴板小窗」已被微件剪贴板替代，从动作列表隐藏（保留 enum 与执行兼容老配置）。
+        add(GestureActionType.OPEN_CLIPBOARD_FLOAT)
         addAll(GestureAction.legacyRemindTypes)
     }
 
@@ -340,10 +341,14 @@ object ActionCenterCatalog {
         if (entries.isEmpty()) return emptyList()
         if (tab == ActionCenterTab.ENTRY_ONLY) return listOf(0 to entries)
         if (tab == ActionCenterTab.PANEL) {
+            val components = entries.filter { it.type == GestureActionType.FLOAT_COMPONENT }
             val launch = entries.filter { it.type in LaunchPanelTypes }
-            val rest = entries.filterNot { it.type in LaunchPanelTypes }
+            val rest = entries.filterNot {
+                it.type == GestureActionType.FLOAT_COMPONENT || it.type in LaunchPanelTypes
+            }
             return buildList {
                 if (launch.isNotEmpty()) add(R.string.action_center_panel_launch to launch)
+                if (components.isNotEmpty()) add(R.string.builtin_component_gallery_title to components)
                 if (rest.isNotEmpty()) add(R.string.action_center_panel_other to rest)
             }
         }

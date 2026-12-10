@@ -412,8 +412,12 @@ object ComponentFloatOverlayWindow {
             // 材质一变就重铺窗口背景：setupBackgroundBlur 内部会按 ViewRootImpl 复用/重建自己的
             // BackgroundBlurDrawable，所以纯色底（或其它旧背景）先摘掉再由它接管，避免旧底色
             // 与模糊叠层；模糊条件不成立时改铺纯色底，保证 opacityPercent 仍然可见。
-            LaunchedEffect(blurVisible, cornerRadiusPx, blurRadiusPx, tintColor) {
+            LaunchedEffect(collapsed, blurVisible, cornerRadiusPx, blurRadiusPx, tintColor) {
                 when {
+                    collapsed -> {
+                        // 收起成球时彻底撤掉大窗背景/磨砂，避免在图标外再套一层大圆角方块。
+                        view.background = null
+                    }
                     blurVisible -> {
                         val previousBackground = view.background
                         if (previousBackground != null &&
@@ -447,6 +451,7 @@ object ComponentFloatOverlayWindow {
 
             CompositionLocalProvider(LocalComponentFloatWindowBlur provides blurVisible) {
                 ComponentFloatShell(
+                    componentType = componentType,
                     cornerRadiusDp = (cornerRadiusPx / density).dp,
                     borderColorArgb = borderColor,
                     dismissThresholdPx = dismissThresholdPx,
@@ -897,6 +902,7 @@ private const val MAX_HEIGHT_DP = 1200
 
 @Composable
 private fun ComponentFloatShell(
+    componentType: String,
     cornerRadiusDp: Dp,
     borderColorArgb: Int,
     dismissThresholdPx: Float,
@@ -919,7 +925,11 @@ private fun ComponentFloatShell(
 ) {
     // 收起态整窗只剩一颗球：不画卡片 chrome，点击球展开。
     if (collapsed) {
-        ComponentFloatChip(onClick = onExpand, onMove = onMove)
+        ComponentFloatChip(
+            componentType = componentType,
+            onClick = onExpand,
+            onMove = onMove,
+        )
         return
     }
     val isDark = isSystemInDarkTheme()
@@ -1213,13 +1223,18 @@ private fun ComponentFloatAlphaSlider(
  */
 @Composable
 private fun ComponentFloatChip(
+    componentType: String,
     onClick: () -> Unit,
     onMove: (Int, Int) -> Unit,
 ) {
     val windowDensity = LocalDensity.current
     OverlayAwareModuleTheme {
         CompositionLocalProvider(LocalDensity provides windowDensity) {
-            ComponentFloatChipBody(onClick = onClick, onMove = onMove)
+            ComponentFloatChipBody(
+                componentType = componentType,
+                onClick = onClick,
+                onMove = onMove,
+            )
         }
     }
 }
@@ -1235,14 +1250,19 @@ private fun ComponentFloatChip(
  */
 @Composable
 private fun ComponentFloatChipBody(
+    componentType: String,
     onClick: () -> Unit,
     onMove: (Int, Int) -> Unit,
 ) {
     val scheme = MiuixTheme.colorScheme
     val shape = RoundedCornerShape(ChipCornerRadiusDp.dp)
     val blurAllowed = canBlurInOverlay()
-    // 区域模糊是真实 View + 隐藏 API：挂上之前先铺纯色底（避免闪一下透明），挂不上就一直是纯色底。
     var blurReady by remember(blurAllowed) { mutableStateOf(false) }
+    val chipIcon = remember(componentType) {
+        com.slideindex.app.ui.gestureActionImageVector(
+            com.slideindex.app.gesture.GestureAction.FloatComponent(componentType),
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1271,8 +1291,6 @@ private fun ComponentFloatChipBody(
             contentAlignment = Alignment.Center,
         ) {
             if (blurAllowed) {
-                // 16dp 区域磨砂，tint 就是 0.60 的 surfaceContainer：挂上后上面那层底色已经撤掉，
-                // 否则两层叠起来会比老 chip 实。
                 RegionBlurBackdrop(
                     modifier = Modifier.matchParentSize(),
                     radiusDp = ChipBlurRadiusDp,
@@ -1283,12 +1301,11 @@ private fun ComponentFloatChipBody(
                 )
             }
             Icon(
-                imageVector = Icons.Default.ContentPaste,
+                imageVector = chipIcon,
                 contentDescription = null,
                 tint = scheme.primary,
                 modifier = Modifier.size(20.dp),
             )
-            // 描边最后画：区域模糊是真实 View，画在它前面会被那层磨砂盖掉。
             Box(
                 modifier = Modifier
                     .matchParentSize()

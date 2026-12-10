@@ -1,5 +1,8 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.runtime.Composable
@@ -7,11 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -36,6 +42,30 @@ fun AppLauncherSettingsScreen(
     onBack: () -> Unit,
     onOpenFavoriteApps: () -> Unit,
 ) {
+    val title = stringResource(R.string.app_launcher_title)
+
+    SettingsScreenScaffold(
+        title = title,
+        subtitle = "内置九键/双拼搜索与快捷操作",
+        onBack = onBack,
+        scrollContent = false,
+    ) {
+        LazySettingsItem(key = "app-launcher-settings-body", fillParentMaxSize = true) {
+            AppLauncherSettingsBody(
+                onOpenFavoriteApps = onOpenFavoriteApps,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+fun AppLauncherSettingsBody(
+    onOpenFavoriteApps: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 24.dp),
+    onSettingChanged: () -> Unit = {},
+) {
     val context = LocalContext.current
     var config by remember { mutableStateOf(AppLauncherPrefs.readConfig(context)) }
 
@@ -46,14 +76,12 @@ fun AppLauncherSettingsScreen(
 
     fun reload() {
         config = AppLauncherPrefs.readConfig(context)
+        onSettingChanged()
     }
 
-    val title = stringResource(R.string.app_launcher_title)
-
-    SettingsScreenScaffold(
-        title = title,
-        subtitle = "内置九键/双拼搜索与快捷操作",
-        onBack = onBack,
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
     ) {
         settingsLazySmallTitle(
             key = "app-launcher-display-section",

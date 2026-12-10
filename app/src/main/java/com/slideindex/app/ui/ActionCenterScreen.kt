@@ -53,6 +53,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.slideindex.app.R
+import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
@@ -96,7 +97,10 @@ fun ActionCenterScreen(
         listState = listState,
     )
 
-    val entries = ActionCenterCatalog.entries
+    // 「微件组件」已在库 Tab 单独成页展示，库→动作列表仅排除 UI 展示，不动 ActionCenterCatalog（保留全部添加页）。
+    val entries = remember {
+        ActionCenterCatalog.entries.filterNot { it.type == GestureActionType.FLOAT_COMPONENT }
+    }
     val searching = searchQuery.isNotBlank()
     // 空分类不显示（例如「其他」现在没有条目），避免点进去是一片空白。
     val tabs = remember(entries) { ActionCenterTab.entries.filter { tab -> entries.any(tab::contains) } }

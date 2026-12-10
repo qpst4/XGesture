@@ -2186,4 +2186,126 @@ object ThinActionIcons {
 
     private const val MIC_PATH =
         "M10.23,12.77Q9.5,12.05 9.5,11V5q0-1.05 0.73-1.77T12,2.5t1.77,0.73T14.5,5v6q0,1.05-0.73,1.77T12,13.5t-1.77-0.73ZM12,8ZM11.25,20.75v-3.3q-2.47-0.28-4.11-2.12T5.5,11H7q0,2.07 1.46,3.54T12,16t3.54-1.46T17,11h1.5q0,2.49-1.64,4.33t-4.11,2.12v3.3h-1.5Zm1.46-9.04Q13,11.43 13,11V5q0-0.43-0.29-0.71T12,4T11.29,4.29T11,5v6q0,0.42 0.29,0.71T12,12t0.71-0.29Z"
+
+    /** T9 启动器：Material Symbols Dialpad 造型（1.5f 细线）。 */
+    val Dialpad: ImageVector by lazy {
+        createThinIcon("ThinDialpad") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                val xs = floatArrayOf(6f, 12f, 18f)
+                val ys = floatArrayOf(4.5f, 9.5f, 14.5f)
+                val r = 1.15f
+                for (y in ys) {
+                    for (x in xs) {
+                        moveTo(x + r, y)
+                        curveTo(x + r, y + r * 0.55f, x + r * 0.55f, y + r, x, y + r)
+                        curveTo(x - r * 0.55f, y + r, x - r, y + r * 0.55f, x - r, y)
+                        curveTo(x - r, y - r * 0.55f, x - r * 0.55f, y - r, x, y - r)
+                        curveTo(x + r * 0.55f, y - r, x + r, y - r * 0.55f, x + r, y)
+                        close()
+                    }
+                }
+                val bx = 12f
+                val by = 19.5f
+                moveTo(bx + r, by)
+                curveTo(bx + r, by + r * 0.55f, bx + r * 0.55f, by + r, bx, by + r)
+                curveTo(bx - r * 0.55f, by + r, bx - r, by + r * 0.55f, bx - r, by)
+                curveTo(bx - r, by - r * 0.55f, bx - r * 0.55f, by - r, bx, by - r)
+                curveTo(bx + r * 0.55f, by - r, bx + r, by - r * 0.55f, bx + r, by)
+                close()
+            }
+        }
+    }
+
+    /** 热点资讯：Material Symbols trending_up（wght = 300 轮廓）。 */
+    val HotNews: ImageVector by lazy {
+        createThinIcon("ThinHotNews") {
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M3.55,17.55L2.5,16.49l6.85-6.9l4,4l5.61-5.54H16V6.55h5.5v5.5H20V9.1l-6.65,6.65l-4-4l-5.8,5.8Z",
+                ).toNodes(),
+                fill = strokeBrush,
+            )
+        }
+    }
+
+    /** 运行情况：方框心电脉冲折线（1.5f 细线）。 */
+    val RunningStatus: ImageVector by lazy {
+        createThinIcon("ThinRunningStatus") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 6f)
+                curveTo(4f, 4.9f, 4.9f, 4f, 6f, 4f)
+                lineTo(18f, 4f)
+                curveTo(19.1f, 4f, 20f, 4.9f, 20f, 6f)
+                lineTo(20f, 18f)
+                curveTo(20f, 19.1f, 19.1f, 20f, 18f, 20f)
+                lineTo(6f, 20f)
+                curveTo(4.9f, 20f, 4f, 19.1f, 4f, 18f)
+                close()
+                moveTo(6.5f, 13f)
+                lineTo(9.2f, 13f)
+                lineTo(11f, 8.5f)
+                lineTo(13.2f, 15.5f)
+                lineTo(15f, 12f)
+                lineTo(17.5f, 12f)
+            }
+        }
+    }
+
+    /** 以图搜图：Material Symbols image_search（wght = 300 轮廓）。 */
+    val ImageSearch: ImageVector by lazy {
+        createThinIcon("ThinImageSearch") {
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M6.75,16.75H17.33l-2.87-3.83q-0.17-0.03-0.35-0.08t-0.35-0.11l-2.53,3.28l-2-2.56L6.75,16.75ZM5.31,20.5q-0.76,0-1.28-0.52T3.5,18.69V5.31q0-0.76 0.52-1.28T5.31,3.5H10q0,0.34 0,0.71T10,5H5.31Q5.19,5 5.1,5.1T5,5.31V18.69q0,0.12 0.1,0.21T5.31,19H18.69q0.12,0 0.21-0.1T19,18.69V13.62l1.5,1.5v3.58q0,0.76-0.52,1.28T18.69,20.5H5.31ZM12,12Zm9.42,0.94L18.3,9.82q-0.52,0.36-1.05,0.52T16.07,10.5q-1.66,0-2.81-1.16T12.1,6.5t1.16-2.84T16.1,2.5t2.84,1.16T20.1,6.5q0,0.64-0.19,1.22T19.4,8.82l3.07,3.07l-1.05,1.05ZM16.1,9q1.05,0 1.77-0.73T18.6,6.5T17.88,4.72T16.1,4T14.33,4.72T13.6,6.5t0.72,1.77T16.1,9Z",
+                ).toNodes(),
+                fill = strokeBrush,
+            )
+        }
+    }
+
+    /** AI 翻译：Material Symbols translate（wght = 300 轮廓）。 */
+    val Translate: ImageVector by lazy {
+        createThinIcon("ThinTranslate") {
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M11.9,21.5L16.35,10h1.56l4.45,11.5H20.78l-1.13-3.05H14.62L13.49,21.5H11.9ZM4.01,18.56L2.96,17.5l4.97-4.98q-0.87-0.88-1.65-2.08T5,8H6.59Q7.02,8.91 7.64,9.82t1.34,1.65Q10.05,10.39 11,8.86T12.34,6H1.69V4.5H8.25V2.88h1.5V4.5h6.56V6H13.86q-0.49,1.68-1.55,3.52t-2.27,3.03l2.47,2.53l-0.57,1.54L8.98,13.59L4.01,18.56ZM15.1,17.12h4.06l-2.03-5.46L15.1,17.12Z",
+                ).toNodes(),
+                fill = strokeBrush,
+            )
+        }
+    }
+
+    /** 屏幕翻译：Iconoir 气泡「文」（1.5f 细线）。 */
+    val ScreenTranslate: ImageVector by lazy {
+        createThinIcon("ThinScreenTranslate") {
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.8214 2.48697 15.5291 3.33782 17L2.5 21.5L7 20.6622C8.47087 21.513 10.1786 22 12 22Z",
+                ).toNodes(),
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M7 8.51724H12M17 8.51724H15.2143M12 8.51724H15.2143M12 8.51724V7M15.2143 8.51724C14.6282 10.5922 13.4009 12.5536 12 14.2773M8.42857 18C9.561 16.9691 10.84 15.7047 12 14.2773M12 14.2773C11.2857 13.4483 10.2857 12.1069 10 11.5M12 14.2773L14.1429 16.4828",
+                ).toNodes(),
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }
 }

@@ -41,6 +41,20 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
             RingerMode.SILENT -> MaterialSymbolThinIcons.NotificationsOff
             RingerMode.TOGGLE -> MaterialSymbolThinIcons.Notifications
         }
+        is GestureAction.FloatComponent -> when (action.componentType) {
+            "app_launcher" -> ThinActionIcons.Dialpad
+            "hot_news" -> ThinActionIcons.HotNews
+            "notification_center" -> MaterialSymbolThinIcons.Notifications
+            "clipboard" -> ThinActionIcons.ContentPaste
+            "running_status" -> ThinActionIcons.RunningStatus
+            "image_search" -> ThinActionIcons.ImageSearch
+            "ai_translation" -> ThinActionIcons.Translate
+            else -> if (outlined) {
+                gestureActionTypeOutlinedIcon(action.type)
+            } else {
+                gestureActionTypeIcon(action.type)
+            }
+        }
         else ->
             if (outlined) {
                 gestureActionTypeOutlinedIcon(action.type)

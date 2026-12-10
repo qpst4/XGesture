@@ -1,16 +1,22 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -32,6 +38,28 @@ import com.slideindex.app.widget.component.RunningStatusPrefs
  */
 @Composable
 fun RunningStatusSettingsScreen(onBack: () -> Unit) {
+    val pageTitle = stringResource(R.string.running_status_settings_title)
+    val pageSubtitle = stringResource(R.string.running_status_settings_subtitle)
+    SettingsScreenScaffold(
+        title = pageTitle,
+        subtitle = pageSubtitle,
+        onBack = onBack,
+        scrollContent = false,
+    ) {
+        LazySettingsItem(key = "running-status-settings-body", fillParentMaxSize = true) {
+            RunningStatusSettingsBody(
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+fun RunningStatusSettingsBody(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 24.dp),
+    onSettingChanged: () -> Unit = {},
+) {
     val context = LocalContext.current
     var defaultClick by remember { mutableIntStateOf(RunningStatusPrefs.defaultClick(context)) }
     var showSystem by remember { mutableStateOf(RunningStatusPrefs.showSystem(context)) }
@@ -46,8 +74,6 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
         onPauseOrDispose { }
     }
 
-    val pageTitle = stringResource(R.string.running_status_settings_title)
-    val pageSubtitle = stringResource(R.string.running_status_settings_subtitle)
     val sectionTitle = stringResource(R.string.running_status_settings_section)
     val tipText = stringResource(R.string.running_status_settings_tip)
     val defaultClickTitle = stringResource(R.string.running_status_setting_default_click_title)
@@ -63,7 +89,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
         add(
             settingsCardScopeItem("running-status-default-click") {
                 SettingSegmentedRow(
-                    title = defaultClickTitle,
+                    title = stringResource(R.string.running_status_setting_default_click_title),
                     subtitle = defaultClickSubtitle,
                     items = listOf(
                         RunningStatusPrefs.CLICK_FULLSCREEN,
@@ -76,6 +102,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
                     onSelect = { action ->
                         defaultClick = action
                         RunningStatusPrefs.setDefaultClick(context, action)
+                        onSettingChanged()
                     },
                 )
             },
@@ -83,13 +110,14 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
         add(
             settingsCardScopeItem("running-status-show-system") {
                 SettingSwitchRow(
-                    title = showSystemTitle,
+                    title = stringResource(R.string.running_status_setting_show_system_title),
                     subtitle = showSystemSubtitle,
                     checked = showSystem,
                     enabled = true,
                     onCheckedChange = { checked ->
                         showSystem = checked
                         RunningStatusPrefs.setShowSystem(context, checked)
+                        onSettingChanged()
                     },
                 )
             },
@@ -97,7 +125,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
         add(
             settingsCardScopeItem("running-status-sort-column") {
                 SettingSegmentedRow(
-                    title = sortColumnTitle,
+                    title = stringResource(R.string.running_status_setting_sort_column_title),
                     subtitle = sortColumnSubtitle,
                     items = listOf(
                         RunningStatusPrefs.SORT_COLUMN_NAME,
@@ -110,6 +138,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
                     onSelect = { col ->
                         sortColumn = col
                         RunningStatusPrefs.setSortColumn(context, col)
+                        onSettingChanged()
                     },
                 )
             },
@@ -118,7 +147,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
             add(
                 settingsCardScopeItem("running-status-sort-direction") {
                     SettingSegmentedRow(
-                        title = sortDirectionTitle,
+                        title = stringResource(R.string.running_status_setting_sort_direction_title),
                         subtitle = sortDirectionSubtitle,
                         items = listOf(true, false),
                         selected = sortAscending,
@@ -126,6 +155,7 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
                         onSelect = { asc ->
                             sortAscending = asc
                             RunningStatusPrefs.setSortAscending(context, asc)
+                            onSettingChanged()
                         },
                     )
                 },
@@ -133,10 +163,9 @@ fun RunningStatusSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    SettingsScreenScaffold(
-        title = pageTitle,
-        subtitle = pageSubtitle,
-        onBack = onBack,
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
     ) {
         settingsLazyTipCard(
             key = "running-status-settings-tip",

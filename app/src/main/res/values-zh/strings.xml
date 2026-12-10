@@ -1258,7 +1258,7 @@
     <string name="volume_panel_notification">通知</string>
     <string name="volume_panel_ring">铃声</string>
     <string name="volume_panel_media">媒体</string>
-    <string name="gesture_action_screen_translate">屏幕翻译（实验性）</string>
+    <string name="gesture_action_screen_translate">屏幕翻译</string>
     <string name="gesture_action_screen_translate_desc">在原位覆盖译文（开关式）。需先安装翻译引擎与语言模型，可能不生效</string>
     <string name="screen_translate_started">正在翻译…</string>
     <string name="screen_translate_failed">翻译失败</string>
@@ -5750,4 +5750,12 @@ adb 模式应返回 uid=2000。
 
     <!-- 通知聚合 · 窗口模式降级提示（2026-12） -->
     <string name="notification_center_open_expired_fullscreen">该通知已失效，已全屏打开</string>
+    <string name="builtin_component_gallery_title">微件组件</string>
+    <string name="builtin_component_section_title">内置组件</string>
+    <string name="builtin_component_grid_size">%1$d×%2$d 网格</string>
+    <string name="builtin_component_expand_settings">上滑查看更多设置</string>
+    <string name="builtin_component_collapse_settings">下滑折叠更多设置</string>
+    <string name="builtin_component_preview_effect">预览效果</string>
+    <string name="builtin_component_done">完成</string>
+    <string name="builtin_component_no_settings">该组件暂无需额外设置，可直接使用或复制深度链接</string>
 </resources>

@@ -1,15 +1,21 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
@@ -32,6 +38,28 @@ import com.slideindex.app.widget.component.NotificationCenterPrefs
  */
 @Composable
 fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
+    val pageTitle = stringResource(R.string.notification_center_settings_title)
+    val pageSubtitle = stringResource(R.string.notification_center_settings_subtitle)
+    SettingsScreenScaffold(
+        title = pageTitle,
+        subtitle = pageSubtitle,
+        onBack = onBack,
+        scrollContent = false,
+    ) {
+        LazySettingsItem(key = "notification-center-settings-body", fillParentMaxSize = true) {
+            NotificationCenterSettingsBody(
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+fun NotificationCenterSettingsBody(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 24.dp),
+    onSettingChanged: () -> Unit = {},
+) {
     val context = LocalContext.current
     var layoutMode by remember { mutableIntStateOf(NotificationCenterPrefs.layoutMode(context)) }
     var clickOpenMode by remember { mutableIntStateOf(NotificationCenterPrefs.clickOpenMode(context)) }
@@ -43,9 +71,6 @@ fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
         onPauseOrDispose { }
     }
 
-    // Scaffold 的 content 是 LazyListScope 扩展（非 @Composable），资源必须提前取出来。
-    val pageTitle = stringResource(R.string.notification_center_settings_title)
-    val pageSubtitle = stringResource(R.string.notification_center_settings_subtitle)
     val sectionTitle = stringResource(R.string.notification_center_settings_section)
     val windowHint = stringResource(R.string.notification_center_settings_window_hint)
     val sortTitle = stringResource(R.string.notification_center_menu_sort_mode)
@@ -57,10 +82,9 @@ fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
     val fullscreenLabel = stringResource(R.string.notification_center_click_open_fullscreen)
     val windowLabel = stringResource(R.string.notification_center_click_open_window)
 
-    SettingsScreenScaffold(
-        title = pageTitle,
-        subtitle = pageSubtitle,
-        onBack = onBack,
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
     ) {
         settingsLazyTipCard(
             key = "notification-center-settings-tip",
@@ -75,7 +99,7 @@ fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
             items = listOf(
                 settingsCardScopeItem("notification-center-sort-mode") {
                     SettingSegmentedRow(
-                        title = sortTitle,
+                        title = stringResource(R.string.notification_center_menu_sort_mode),
                         subtitle = sortSubtitle,
                         items = listOf(
                             NotificationCenterPrefs.LAYOUT_MODE_FLAT,
@@ -86,12 +110,13 @@ fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
                         onSelect = { mode ->
                             layoutMode = mode
                             NotificationCenterPrefs.setLayoutMode(context, mode)
+                            onSettingChanged()
                         },
                     )
                 },
                 settingsCardScopeItem("notification-center-click-open") {
                     SettingSegmentedRow(
-                        title = clickOpenTitle,
+                        title = stringResource(R.string.notification_center_setting_click_open_title),
                         subtitle = clickOpenSubtitle,
                         items = listOf(
                             NotificationCenterPrefs.CLICK_OPEN_FULLSCREEN,
@@ -102,6 +127,7 @@ fun NotificationCenterSettingsScreen(onBack: () -> Unit) {
                         onSelect = { mode ->
                             clickOpenMode = mode
                             NotificationCenterPrefs.setClickOpenMode(context, mode)
+                            onSettingChanged()
                         },
                     )
                 },

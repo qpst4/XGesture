@@ -91,7 +91,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.SEARCH_PANEL -> ThinActionIcons.Search
     GestureActionType.FILE_BROWSER -> MaterialSymbolThinIcons.Folder
     GestureActionType.VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
-    GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.TextFields
+    GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.ScreenTranslate
     GestureActionType.SCREEN_SEARCH -> ThinActionIcons.Search
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,
@@ -231,7 +231,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.SEARCH_PANEL -> ThinActionIcons.Search
     GestureActionType.FILE_BROWSER -> MaterialSymbolThinIcons.Folder
     GestureActionType.VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
-    GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.TextFields
+    GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.ScreenTranslate
     GestureActionType.SCREEN_SEARCH -> ThinActionIcons.Search
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,

@@ -17,14 +17,14 @@ import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppSettings
-import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
+import com.slideindex.app.ui.miuix.LibraryFloatingTabRow
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.navigation.MainTabFabSpec
 
 /**
- * 库 tab 的容器：顶栏分段切换「动作 / 快捷方式 / 应用内直达」。
+ * 库 tab 的容器：顶栏分段切换「动作 / 微件组件 / 快捷方式 / 应用内直达」。
  *
- * 三格各自是一个完整页面（各自带同一套顶栏），分段条通过各页的 `bottomContent`
+ * 四格各自是一个完整页面（各自带同一套顶栏），分段条通过各页的 `bottomContent`
  * 注入，所以切换时标题、返回键、搜索的行为完全一致；当前格用 `rememberSaveable`
  * 保存，从子页面返回时还停在原来那一格。
  */
@@ -35,6 +35,8 @@ fun LibraryScreen(
     bottomNavReselectCount: Int = 0,
     // 动作
     onOpenActionDetail: (GestureAction) -> Unit,
+    // 微件组件
+    onOpenBuiltinComponent: (String) -> Unit,
     // 快捷方式
     savedShortcuts: List<ActivityShortcut>,
     onSaveShortcuts: (List<ActivityShortcut>) -> Unit,
@@ -49,13 +51,14 @@ fun LibraryScreen(
     onEditDirectShortcut: (ActivityShortcut) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var previousTab by rememberSaveable { mutableIntStateOf(0) }
     // FAB 由宿主 Scaffold 渲染（miuix 要求 FAB 与 bottomBar 同层）；这里只负责「是否显示 +
-    // 点击后打开应用内直达页的添加入口」。离开本页或切到动作/快捷方式格时清空。
+    // 点击后打开应用内直达页的添加入口」。离开本页或切到动作/微件/快捷方式格时清空。
     var showActivityShortcutAddSheet by rememberSaveable { mutableStateOf(false) }
     val activityShortcutAddDescription = stringResource(R.string.activity_shortcut_add)
     LaunchedEffect(selectedTab, activityShortcutAddDescription) {
-        if (selectedTab != 2) showActivityShortcutAddSheet = false
-        mainTabFab.value = if (selectedTab == 2) {
+        if (selectedTab != 3) showActivityShortcutAddSheet = false
+        mainTabFab.value = if (selectedTab == 3) {
             MainTabFabSpec(
                 contentDescription = activityShortcutAddDescription,
                 onClick = { showActivityShortcutAddSheet = true },
@@ -70,16 +73,21 @@ fun LibraryScreen(
     val title = stringResource(R.string.main_nav_library)
     val tabs = listOf(
         stringResource(R.string.extension_section_actions),
+        stringResource(R.string.builtin_component_gallery_title),
         stringResource(R.string.library_tab_shortcuts),
         stringResource(R.string.activity_shortcut_title),
     )
-    // 分段条本体；边距由宿主决定：动作页自己叠了两行（行间 8 / 底部 12），
-    // 另外两格只有这一行（6 / 12）。
     val segmentedRow: @Composable () -> Unit = {
-        MiuixGlassSegmentedTabRow(
+        LibraryFloatingTabRow(
             tabs = tabs,
             selectedTabIndex = selectedTab,
-            onTabSelected = { selectedTab = it },
+            previousSelectedIndex = previousTab,
+            onTabSelected = { next ->
+                if (next != selectedTab) {
+                    previousTab = selectedTab
+                    selectedTab = next
+                }
+            },
             contentHorizontalPadding = 12.dp,
             verticalPadding = 0.dp,
         )
@@ -95,7 +103,13 @@ fun LibraryScreen(
             onOpenActionDetail = onOpenActionDetail,
             bottomContent = paddedSegmentedRow,
         )
-        1 -> ShortcutPortPage(
+        1 -> BuiltinComponentGalleryTabScreen(
+            title = title,
+            bottomContentPadding = bottomContentPadding,
+            bottomContent = paddedSegmentedRow,
+            onSelectComponent = onOpenBuiltinComponent,
+        )
+        2 -> ShortcutPortPage(
             savedShortcuts = savedShortcuts,
             onSaveShortcuts = onSaveShortcuts,
             onBack = null,

@@ -106,6 +106,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 
 sealed interface WidgetPickerSubScreen {
   data object Main : WidgetPickerSubScreen
+  data object BuiltinComponents : WidgetPickerSubScreen
   data class WidgetAppDetail(val group: WidgetAppGroup) : WidgetPickerSubScreen
   data object MyShortcuts : WidgetPickerSubScreen
   data object PresetShortcuts : WidgetPickerSubScreen
@@ -329,6 +330,14 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   // 子页（小组件详情 / 我的直达 / 选应用…）直接切换：整页导航由各宿主的 NavHost / 返回键负责，
   // 这里不再用动画容器冒充页面转场（AGENTS 5.4）。
   when (val currentSub = subScreen) {
+      WidgetPickerSubScreen.BuiltinComponents -> {
+        BuiltinComponentPickerDetailScreen(
+          onBack = { subScreen = WidgetPickerSubScreen.Main },
+          onComponentSelected = { type -> onComponentSelected?.invoke(type) },
+          enableBackHandler = enableBackHandler,
+          overlayMode = overlayMode,
+        )
+      }
       is WidgetPickerSubScreen.WidgetAppDetail -> {
         WidgetAppDetailScreen(
           group = currentSub.group,
@@ -576,34 +585,15 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       )
     },
   ) {
-    // 内置组件入口：放在「小组件」页最上方，与「微件组件」动作共用 BuiltinComponentCatalog。
+    // 内置组件入口：放在「小组件」页最上方，以本 App 分组行 + 横向实时预览展示，点击进入二列网格页。
     if (selectedTab == 0 && onComponentSelected != null && searchQuery.isBlank()) {
-      com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach { spec ->
-        item(key = "builtin_component_${spec.type}") {
-          Column(modifier = Modifier.fillMaxWidth().padding(horizontal = listHPadding)) {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                .clickable { onComponentSelected(spec.type) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            ) {
-              Column {
-                Text(
-                  text = stringResource(spec.titleRes),
-                  style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                  text = stringResource(spec.subtitleRes),
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-          }
-        }
+      item(key = "builtin_components_group") {
+        BuiltinComponentGroupSection(
+          onOpenAll = { subScreen = WidgetPickerSubScreen.BuiltinComponents },
+          onSelect = onComponentSelected,
+          horizontalPadding = listHPadding,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
       }
     }
     when {
@@ -1139,6 +1129,107 @@ private fun WidgetDetailCard(
         text = "${widget.spanX}×${widget.spanY}",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
+private fun BuiltinComponentGroupSection(
+  onOpenAll: () -> Unit,
+  onSelect: (String) -> Unit,
+  horizontalPadding: androidx.compose.ui.unit.Dp = PickerListHorizontalPadding,
+) {
+  val context = LocalContext.current
+  val items = com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = horizontalPadding),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .clickable(onClick = onOpenAll)
+        .padding(vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Md3PickerPackageLeading(
+        packageName = context.packageName,
+        contentDescription = stringResource(R.string.builtin_component_gallery_title),
+      )
+
+      Spacer(modifier = Modifier.width(12.dp))
+
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.builtin_component_gallery_title),
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+          text = pluralStringResource(R.plurals.widget_group_count, items.size, items.size),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = stringResource(R.string.cd_view_all),
+        modifier = Modifier.size(20.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    LazyRow(
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      contentPadding = PaddingValues(horizontal = 4.dp),
+    ) {
+      items(
+        count = items.size,
+        key = { index -> items[index].type },
+      ) { index ->
+        val spec = items[index]
+        BuiltinComponentPreviewTile(
+          spec = spec,
+          onClick = { onSelect(spec.type) },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun BuiltinComponentPickerDetailScreen(
+  onBack: () -> Unit,
+  onComponentSelected: (String) -> Unit,
+  enableBackHandler: Boolean = true,
+  overlayMode: Boolean = false,
+) {
+  val listHPadding = PickerListOverlayHorizontalPadding
+  val items = com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL
+  SettingsScreenScaffold(
+    title = stringResource(R.string.builtin_component_gallery_title),
+    subtitle = pluralStringResource(R.plurals.widget_group_count, items.size, items.size),
+    onBack = onBack,
+    enableBackHandler = enableBackHandler,
+    overlayMode = overlayMode,
+    scrollContent = false,
+    modifier = Modifier.fillMaxSize(),
+  ) {
+    LazySettingsItem(key = "builtin-component-detail-body", fillParentMaxSize = true) {
+      BuiltinComponentGalleryGrid(
+        onSelectComponent = { spec -> onComponentSelected(spec.type) },
+        contentPadding = PaddingValues(
+          start = listHPadding,
+          end = listHPadding,
+          top = 8.dp,
+          bottom = 24.dp,
+        ),
       )
     }
   }

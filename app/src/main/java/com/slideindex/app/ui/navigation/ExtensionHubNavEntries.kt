@@ -198,10 +198,12 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 ctx.navigate(
                     AppNavKey.ActionDetail(
                         actionType = action.type.name,
-                        // 「微件组件」在库里展开成多行，点的是哪个组件要带到详情页。
                         componentType = (action as? GestureAction.FloatComponent)?.componentType,
                     ),
                 )
+            },
+            onOpenBuiltinComponent = { componentType ->
+                ctx.navigate(AppNavKey.BuiltinComponentDetail(componentType))
             },
             savedShortcuts = settings.activityShortcuts,
             onSaveShortcuts = viewModel::setActivityShortcuts,
@@ -222,6 +224,18 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                     ctx.navigate(AppNavKey.ActivityShortcutEdit(shortcut.id))
                 }
             },
+        )
+    }
+
+    hiltEntry<AppNavKey.BuiltinComponentDetail> { key ->
+        val context = LocalContext.current
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.BuiltinComponentDetailScreen(
+            componentType = key.componentType,
+            onBack = { ctx.navigateBack() },
+            onPreviewFloat = { action -> runActionTest(context, action, settings) },
+            onOpenAppLauncherFavorites = { ctx.navigate(AppNavKey.AppLauncherFavoriteApps) },
         )
     }
 
