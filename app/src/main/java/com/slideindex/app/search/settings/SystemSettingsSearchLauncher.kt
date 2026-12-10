@@ -8,6 +8,7 @@ import android.widget.Toast
 import com.slideindex.app.R
 import com.slideindex.app.privilege.PrivilegeUiStrings
 import com.slideindex.app.search.NonExportedActivityLauncher
+import com.slideindex.app.search.privilegedLaunchWindowMode
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.shouldLaunchFullscreen
 import com.slideindex.app.util.FreeWindowLauncher
@@ -73,7 +74,12 @@ object SystemSettingsSearchLauncher {
         if (component != null &&
             !PackageActivityResolver.isActivityExported(context, component.packageName, component.className)
         ) {
-            return launchNonExported(context, component.packageName, component.className)
+            return launchNonExported(
+                context = context,
+                packageName = component.packageName,
+                activityClassName = component.className,
+                windowMode = settings.privilegedLaunchWindowMode(longPressTriggered),
+            )
         }
         return runCatching {
             val fullscreen = settings.shouldLaunchFullscreen(longPressTriggered)
@@ -85,10 +91,15 @@ object SystemSettingsSearchLauncher {
         }
     }
 
+    /**
+     * 未导出 Activity 只能走特权链路：窗口形态必须由 [windowMode] 带进去，否则长按与单击
+     * 完全一样（这条链以前就是缺了这一步，和搜索引擎那条链是同一个毛病）。
+     */
     private fun launchNonExported(
         context: Context,
         packageName: String,
         activityClassName: String,
+        windowMode: Int?,
     ): Boolean {
         if (!TaskManagerUtil.hasPermission()) {
             Toast.makeText(context, PrivilegeUiStrings.privilegedAccessRequiredRes(), Toast.LENGTH_LONG).show()
@@ -99,6 +110,7 @@ object SystemSettingsSearchLauncher {
             context = context,
             packageName = packageName,
             activityName = activityClassName,
+            windowMode = windowMode,
         ) { success ->
             launched = success
             if (!success) {

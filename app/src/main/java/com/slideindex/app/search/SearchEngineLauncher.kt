@@ -263,7 +263,12 @@ object SearchEngineLauncher {
             ?: return launchFailed(context)
         return when (link.target) {
             LaunchTarget.UNRESOLVED -> launchFailed(context)
-            LaunchTarget.PRIVILEGED -> launchPrivilegedIntent(context, link.intent, autoInputQuery = null)
+            LaunchTarget.PRIVILEGED -> launchPrivilegedIntent(
+                context = context,
+                intent = link.intent,
+                autoInputQuery = null,
+                windowMode = settings.privilegedLaunchWindowMode(longPressTriggered),
+            )
             LaunchTarget.DIRECT -> startActivity(
                 context = context,
                 intent = link.intent,
@@ -316,6 +321,7 @@ object SearchEngineLauncher {
                 context = context,
                 intent = link.intent,
                 autoInputQuery = query.takeIf { autoInput },
+                windowMode = settings.privilegedLaunchWindowMode(longPressTriggered, fullscreenOverride),
             )
             LaunchTarget.DIRECT -> {
                 val started = startActivity(
@@ -378,7 +384,8 @@ object SearchEngineLauncher {
                 pkg,
                 activity,
                 query,
-                engine.autoInputEnter
+                engine.autoInputEnter,
+                settings.privilegedLaunchWindowMode(longPressTriggered, fullscreenOverride),
             )
         }
         val intent = context.packageManager.getLaunchIntentForPackage(pkg)
@@ -402,7 +409,8 @@ object SearchEngineLauncher {
         pkg: String,
         activity: String,
         query: String,
-        autoInputEnter: Boolean
+        autoInputEnter: Boolean,
+        windowMode: Int?,
     ): Boolean {
         if (!TaskManagerUtil.hasPermission()) {
             Toast.makeText(context, PrivilegeUiStrings.privilegedAccessRequiredRes(), Toast.LENGTH_LONG).show()
@@ -415,7 +423,8 @@ object SearchEngineLauncher {
         NonExportedActivityLauncher.launch(
             context = context,
             packageName = pkg,
-            activityName = activity
+            activityName = activity,
+            windowMode = windowMode,
         ) { success ->
             if (!success) {
                 Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
@@ -558,12 +567,13 @@ object SearchEngineLauncher {
         context: Context,
         intent: Intent,
         autoInputQuery: String?,
+        windowMode: Int?,
     ): Boolean {
         if (!TaskManagerUtil.hasPermission()) {
             Toast.makeText(context, PrivilegeUiStrings.privilegedAccessRequiredRes(), Toast.LENGTH_LONG).show()
             return false
         }
-        NonExportedActivityLauncher.launch(context, intent) { success ->
+        NonExportedActivityLauncher.launch(context, intent, windowMode = windowMode) { success ->
             if (!success) {
                 Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
             } else {
@@ -631,4 +641,30 @@ internal fun textLaunchKind(type: SearchEngineType): TextLaunchKind = when (type
     SearchEngineType.JUMP_TO_ACTIVITY,
     -> TextLaunchKind.OPEN
     SearchEngineType.SEARCH_GROUP -> TextLaunchKind.GROUP
+}
+
+/**
+ * 特权链路要的窗口模式：`null` = 全屏，非 null = 让 RAL 把 `windowingMode` 带进启动命令。
+ *
+ * [NonExportedActivityLauncher] / [PrivilegedActivityLauncher] 只认这个参数——不传就一律全屏，
+ * 连"优先挑能带 windowingMode 的策略"那步排序都不会发生（见 `PrivilegedActivityLauncher`
+ * 里按 `supportsWindowMode` 排序的那段）。
+ *
+ * 回归背景：本文件的两个特权出口（未导出 Activity、指向未导出组件的链接）以前都没传它，
+ * 于是「跳转 Activity」引擎指向未导出 Activity 时，长按永远只会全屏 —— 搜索面板侧的长按
+ * 是真接了的，断在出口这一层。同一个坑 `ActivityShortcutLauncher.windowModeFor` 早就踩过。
+ *
+ * [fullscreenOverride] 与普通启动口径同源：调用方显式指定形态时优先，避免同一个引擎的
+ * 单击 / 长按走两套形态。
+ *
+ * 抽成顶层纯函数是为了能直接单测：这里的错法（少传一个参数）编译器不会报，表现只是
+ * "长按还是全屏"，肉眼很难和"策略没开"区分开。
+ */
+internal fun AppSettings.privilegedLaunchWindowMode(
+    longPressTriggered: Boolean,
+    fullscreenOverride: Boolean? = null,
+): Int? {
+    val fullscreen = fullscreenOverride ?: shouldLaunchFullscreen(longPressTriggered)
+    if (fullscreen || !freeWindowEnabled) return null
+    return resolvedFreeWindowMode().windowingMode
 }

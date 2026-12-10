@@ -23,10 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +56,8 @@ import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 搜索引擎 / 搜索组的图标编辑宿主：
@@ -208,7 +212,18 @@ private fun SearchEngineAppIconPickerDialog(
     onDismissFinished: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val apps = remember { loadInstalledAppIcons(context) }
+    // 枚举全部可启动应用 + 逐个 loadIcon 是重活（几百个条目要一两秒），**不能**在组合期同步跑。
+    // 这里以前是 `remember { loadInstalledAppIcons(context) }`：本宿主常驻在搜索组编辑页首帧上，
+    // 于是"点编辑"要卡两秒才进得去。改成与 `ActionAppIconPickerDialog` 同一套写法：
+    // 只在真正显示时、放到 IO 线程做，加载期间给转圈。
+    var apps by remember { mutableStateOf<List<InstalledAppIcon>>(emptyList()) }
+    var appsLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(show) {
+        if (show && !appsLoaded) {
+            apps = withContext(Dispatchers.IO) { loadInstalledAppIcons(context) }
+            appsLoaded = true
+        }
+    }
     MiuixAdaptiveDialog(
         onDismissRequest = onDismiss,
         show = show,
@@ -221,6 +236,17 @@ private fun SearchEngineAppIconPickerDialog(
             ),
         ),
     ) {
+        if (!appsLoaded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+            return@MiuixAdaptiveDialog
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
             modifier = Modifier
