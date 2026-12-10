@@ -110,6 +110,9 @@ val LocalComponentFloatWindowBlur = staticCompositionLocalOf { false }
  * - 底部常显小横条：上滑超过 [SwipeUpDismissThreshold] 松手关闭；
  * - 右下角贴边圆弧手柄：拖拽实时缩放，松手按 `componentType` 落盘尺寸；
  * - 尺寸记忆：独立 prefs `component_float_prefs`，键 `w_<componentType>` / `h_<componentType>`；
+ * - 位置记忆（所有组件通用）：同一份 prefs 按 `componentType` 记「可移动范围的比例」
+ *   （键 `xr_<componentType>` / `yr_<componentType>`），拖动后防抖落盘、[dismiss] 前再存一次，
+ *   下一次 [show] 回到上次的位置；首次没有记录时仍用居中 / 偏上的默认位置；
  * - 材质实时跟随全局设置：圆角 / 描边 / 模糊半径 / 染色都取自 [rememberOverlayMaterialSpec]，
  *   已打开的浮窗在设置页调整后立即重铺背景；模糊条件不成立时铺带 `opacityPercent` alpha
  *   的纯色底，不透明度设置仍然生效。
@@ -139,8 +142,13 @@ object ComponentFloatOverlayWindow {
     /** 当前窗口的 LayoutParams：搜索聚焦 / 收起成球都要原地改 flags 与宽高，不能重建窗口。 */
     private var currentParams: WindowManager.LayoutParams? = null
 
-    /** 钉住状态：窗口级 `ACTION_OUTSIDE` 监听读它，Compose 壳里的 pin 按钮写它。 */
-    private var pinnedState = false
+    /**
+     * 钉住状态：窗口级 `ACTION_OUTSIDE` 监听与自动关闭定时器读它，Compose 壳里的 pin 按钮写它。
+     *
+     * 新窗默认 `true`：首次打开就钉住（点窗外不关、定时器也不关），用户可以在外壳面板里取消
+     * 钉住；取值按 `componentType` 落盘（[ComponentFloatPrefs.pinned] 的默认值同样是 true）。
+     */
+    private var pinnedState = true
 
     /** 「失焦自动半透明」当前是否处于变暗态；窗口级触摸监听写它，Compose 侧读它算 alpha。 */
     private val dimmedState = mutableStateOf(false)
@@ -178,6 +186,7 @@ object ComponentFloatOverlayWindow {
      * 「浮动剪贴板」页剩下的 6 项里有 3 项是窗口级的，外壳自己读一次设置快照：
      * - 启用浮动剪贴板（`clipboardFloatEnabled`）：关掉时 [show] 直接返回 false，任何入口都唤不起；
      * - 自动关闭秒数（`clipboardFloatAutoCloseSeconds`）：无操作到点自动 [dismiss]；
+     *   钉住时到点跳过（不关窗），取消钉住后重新按该秒数计时；
      * - 失焦自动半透明（`clipboardFloatAutoDimWhenUnfocused`）：钉住时点窗外变暗、点回恢复。
      * 只有剪贴板这一个 `componentType` 走这套判定，别的组件浮窗不受影响。
      */
@@ -222,6 +231,22 @@ object ComponentFloatOverlayWindow {
         val heightPx = (heightDp * density).roundToInt()
         val dismissThresholdPx = SwipeUpDismissThreshold.value * density
 
+        // 位置记忆（所有组件通用）：按 componentType 恢复上次位置；没有记录时用当前的默认位置
+        // （水平居中、纵向 0.22 屏高）。存的是「可移动范围的比例」，旋转 / 换分辨率 / 改尺寸后
+        // 仍然落在同一相对位置，像素坐标则会把窗顶到屏外。
+        val defaultX = ((dm.widthPixels - widthPx) / 2f).roundToInt().coerceAtLeast(0)
+        val defaultY = (dm.heightPixels * 0.22f).roundToInt()
+        val rememberedPosition = ComponentFloatPrefs.position(
+            context = hostContext,
+            componentType = componentType,
+            screenWidthPx = dm.widthPixels,
+            screenHeightPx = dm.heightPixels,
+            widthPx = widthPx,
+            heightPx = heightPx,
+        )
+        val initialX = rememberedPosition?.first ?: defaultX
+        val initialY = rememberedPosition?.second ?: defaultY
+
         // 材质不在 show() 里捕获：圆角 / 描边 / 模糊 / 染色全部在 setContent 内跟随
         // rememberOverlayMaterialSpec() 的实时值，否则设置改了已打开的浮窗不会更新。
         val container = ComponentFloatWindowRoot(hostContext).apply {
@@ -257,11 +282,12 @@ object ComponentFloatOverlayWindow {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = ((dm.widthPixels - widthPx) / 2f).roundToInt().coerceAtLeast(0)
-            y = (dm.heightPixels * 0.22f).roundToInt()
+            x = initialX
+            y = initialY
             dimAmount = 0f
         }
         currentParams = lp
+        // 钉住默认开（首次）：新窗先钉住，点窗外不会关；用户在外壳面板取消后按秒数自动关闭。
         val initialPinned = ComponentFloatPrefs.pinned(hostContext, componentType)
         pinnedState = initialPinned
         collapsedState.value = false
@@ -282,15 +308,31 @@ object ComponentFloatOverlayWindow {
             collapsedState.value = true
         }
 
-        // 自动关闭：任何一次按下都重排计时；到点直接 dismiss（与旧 ClipboardFloatService 同语义）。
+        // 自动关闭：任何一次按下都重排计时；到点先看钉住状态，未钉住才 dismiss。
+        // 钉住时只跳过这次触发、不再自我重排；取消钉住由 onTogglePinned 重新起算（见下）。
         val autoCloseMs = autoCloseSeconds.coerceAtLeast(0) * 1000L
         fun resetAutoClose() {
             autoCloseRunnable?.let(mainHandler::removeCallbacks)
             autoCloseRunnable = null
             if (autoCloseMs <= 0L) return
-            val runnable = Runnable { dismiss() }
+            val runnable = Runnable {
+                autoCloseRunnable = null
+                if (pinnedState) return@Runnable
+                dismiss()
+            }
             autoCloseRunnable = runnable
             mainHandler.postDelayed(runnable, autoCloseMs)
+        }
+
+        // 位置落盘防抖：拖动每帧都在改 lp，不能每帧写 SharedPreferences；
+        // 松手后 [PositionSaveDebounceMs] 内没有新位移才写一次，收起 / 关闭前另有兜底。
+        val positionSaveRunnable = Runnable {
+            // 只写在仍是这一扇窗的时候：show() 重入后旧回调不能改到新窗的位置。
+            if (rootFrame === container) persistCurrentPosition()
+        }
+        fun schedulePositionSave() {
+            mainHandler.removeCallbacks(positionSaveRunnable)
+            mainHandler.postDelayed(positionSaveRunnable, PositionSaveDebounceMs)
         }
 
         container.onTouchDown = {
@@ -413,6 +455,9 @@ object ComponentFloatOverlayWindow {
                         pinned = !pinned
                         pinnedState = pinned
                         ComponentFloatPrefs.setPinned(hostContext, componentType, pinned)
+                        // 从钉住切回未钉住：钉住期间定时器到点是跳过的（且不自我重排），
+                        // 这里按设置里的秒数重新起算，否则这一窗取消钉住后再也不会自动关闭。
+                        if (!pinned) resetAutoClose()
                     },
                     collapsed = collapsed,
                     onExpand = ::expandFromChip,
@@ -462,6 +507,7 @@ object ComponentFloatOverlayWindow {
                         lp.x = (lp.x + dx).coerceIn(-lp.width * 2 / 3, maxX)
                         lp.y = (lp.y + dy).coerceIn(0, maxY)
                         applyLayout()
+                        schedulePositionSave()
                     },
                     onResize = { dw, dh ->
                         lp.width = (lp.width + dw).coerceIn(
@@ -481,6 +527,9 @@ object ComponentFloatOverlayWindow {
                             (lp.width / density).roundToInt(),
                             (lp.height / density).roundToInt(),
                         )
+                        // 尺寸变了「可移动范围」跟着变：同一像素位置按新范围重算比例，
+                        // 否则下次恢复会按旧范围反推，窗口往左/上偏一截。
+                        persistCurrentPosition()
                     },
                     onClose = ::dismiss,
                     content = content,
@@ -607,6 +656,34 @@ object ComponentFloatOverlayWindow {
         runCatching { wm.updateViewLayout(frame, params) }
     }
 
+    /**
+     * 把当前窗口位置按 `componentType` 落盘，供下一次 [show] 恢复。
+     *
+     * 收起成球时 `currentParams` 是球（chip）的几何，不能直接存：此时用 [collapseToChip] 记下的
+     * 展开几何，下次仍然是「大窗出现的位置」。窗口不存在时直接返回。
+     */
+    private fun persistCurrentPosition() {
+        val frame = rootFrame ?: return
+        val type = currentComponentType ?: return
+        val params = currentParams ?: return
+        val collapsed = collapsedState.value
+        val x = if (collapsed) expandedX else params.x
+        val y = if (collapsed) expandedY else params.y
+        val width = if (collapsed && expandedWidthPx > 0) expandedWidthPx else params.width
+        val height = if (collapsed && expandedHeightPx > 0) expandedHeightPx else params.height
+        val dm = frame.resources.displayMetrics
+        ComponentFloatPrefs.setPosition(
+            context = frame.context,
+            componentType = type,
+            screenWidthPx = dm.widthPixels,
+            screenHeightPx = dm.heightPixels,
+            xPx = x,
+            yPx = y,
+            widthPx = width,
+            heightPx = height,
+        )
+    }
+
     fun dismiss() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { dismiss() }
@@ -614,11 +691,14 @@ object ComponentFloatOverlayWindow {
         }
         autoCloseRunnable?.let(mainHandler::removeCallbacks)
         autoCloseRunnable = null
+        // 关闭前先落盘位置：下一次 show() 从同一位置继续（不等防抖回调也不会丢）。
+        persistCurrentPosition()
         val frame = rootFrame ?: return
         rootFrame = null
         currentComponentType = null
         currentParams = null
-        pinnedState = false
+        // 回到「新窗默认钉住」；下一次 show 会重新从 prefs 读用户选择。
+        pinnedState = true
         collapsedState.value = false
         dimmedState.value = false
         composeView?.animate()?.cancel()
@@ -630,13 +710,19 @@ object ComponentFloatOverlayWindow {
     }
 }
 
-/** 浮窗尺寸 / 内容透明的独立存储：按组件类型分别记忆，键 `w_<type>` / `h_<type>` / `a_<type>`。 */
+/**
+ * 组件浮窗的独立存储：按 `componentType` 分别记忆尺寸、位置、内容 alpha 与钉住状态。
+ *
+ * 键：`w_` / `h_`（dp）、`xr_` / `yr_`（可移动范围的比例，0..1）、`a_`（内容 alpha）、`p_`（钉住）。
+ */
 private object ComponentFloatPrefs {
 
     const val PREFS_NAME = "component_float_prefs"
 
     private const val KEY_WIDTH_PREFIX = "w_"
     private const val KEY_HEIGHT_PREFIX = "h_"
+    private const val KEY_X_RATIO_PREFIX = "xr_"
+    private const val KEY_Y_RATIO_PREFIX = "yr_"
     private const val KEY_ALPHA_PREFIX = "a_"
     private const val KEY_PINNED_PREFIX = "p_"
 
@@ -651,6 +737,57 @@ private object ComponentFloatPrefs {
         width to height
     }
 
+    /**
+     * 上次记住的窗口位置；`null` 表示这个组件还没记过位置（调用方用默认居中 / 偏上）。
+     *
+     * 存的是「可移动范围的比例」：0 = 贴左 / 贴上，1 = 贴右 / 贴下。比例而不是像素，旋转、
+     * 换分辨率或窗口改尺寸之后仍然落在同一相对位置；[widthPx] / [heightPx] 是本次窗口尺寸，
+     * 用来把比例换算成当前可移动范围里的像素，并夹回屏内。
+     */
+    fun position(
+        context: Context,
+        componentType: String,
+        screenWidthPx: Int,
+        screenHeightPx: Int,
+        widthPx: Int,
+        heightPx: Int,
+    ): Pair<Int, Int>? {
+        val store = prefs(context)
+        val xKey = KEY_X_RATIO_PREFIX + componentType
+        val yKey = KEY_Y_RATIO_PREFIX + componentType
+        if (!store.contains(xKey) || !store.contains(yKey)) return null
+        val travelX = (screenWidthPx - widthPx).coerceAtLeast(0)
+        val travelY = (screenHeightPx - heightPx).coerceAtLeast(0)
+        val x = (store.getFloat(xKey, 0f) * travelX).roundToInt().coerceIn(0, travelX)
+        val y = (store.getFloat(yKey, 0f) * travelY).roundToInt().coerceIn(0, travelY)
+        return x to y
+    }
+
+    /** 落盘位置：换算成「可移动范围的比例」存，窗口尺寸变了也不会把窗顶到屏外。 */
+    fun setPosition(
+        context: Context,
+        componentType: String,
+        screenWidthPx: Int,
+        screenHeightPx: Int,
+        xPx: Int,
+        yPx: Int,
+        widthPx: Int,
+        heightPx: Int,
+    ) {
+        val travelX = (screenWidthPx - widthPx).coerceAtLeast(1)
+        val travelY = (screenHeightPx - heightPx).coerceAtLeast(1)
+        prefs(context).edit()
+            .putFloat(
+                KEY_X_RATIO_PREFIX + componentType,
+                xPx.toFloat().div(travelX).coerceIn(0f, 1f),
+            )
+            .putFloat(
+                KEY_Y_RATIO_PREFIX + componentType,
+                yPx.toFloat().div(travelY).coerceIn(0f, 1f),
+            )
+            .apply()
+    }
+
     /** 内容 alpha：0.2 是下限，再低文字就完全不可读；默认 1（与旧行为一致）。 */
     fun alpha(context: Context, componentType: String): Float =
         prefs(context).getFloat(KEY_ALPHA_PREFIX + componentType, 1f).coerceIn(0.2f, 1f)
@@ -661,8 +798,11 @@ private object ComponentFloatPrefs {
             .apply()
     }
 
+    /**
+     * 钉住：默认 true（首次打开就钉住）。用户在外壳面板取消后落盘 false，下次仍按用户选择。
+     */
     fun pinned(context: Context, componentType: String): Boolean =
-        prefs(context).getBoolean(KEY_PINNED_PREFIX + componentType, false)
+        prefs(context).getBoolean(KEY_PINNED_PREFIX + componentType, true)
 
     fun setPinned(context: Context, componentType: String, pinned: Boolean) {
         prefs(context).edit()
@@ -703,6 +843,14 @@ private const val ChipSurfaceAlpha = 0.60f
 
 /** 搜索态放开 `FLAG_NOT_FOCUSABLE` 后，等 WindowManager 完成焦点事务再起键盘的延时。 */
 private const val SearchFocusDelayMs = 160L
+
+/**
+ * 拖动停下多久后把窗口位置落盘。
+ *
+ * 拖动每帧都会改 `lp`，直接写 SharedPreferences 太浪费；400ms 内没有新位移说明松手了。
+ * 真正关闭窗口时 [ComponentFloatOverlayWindow.dismiss] 还会同步补存一次，不会因为防抖丢位置。
+ */
+private const val PositionSaveDebounceMs = 400L
 
 /**
  * 内容 alpha 的下限阈值：低于它就把窗口模糊整个关掉。
