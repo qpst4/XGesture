@@ -24,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -195,38 +198,53 @@ internal object FvRegionOverlay {
                 val right = region.right.toFloat()
                 val bottom = region.bottom.toFloat()
                 val dim = Color(0xA5000000)
-                // Outside dim, four rectangles as in FV's onDraw.
-                drawRect(dim, Offset(0f, 0f), Size(size.width, top))
-                drawRect(dim, Offset(0f, bottom), Size(size.width, size.height - bottom))
-                drawRect(dim, Offset(0f, top), Size(left, bottom - top))
-                drawRect(dim, Offset(right, top), Size(size.width - right, bottom - top))
-                // Frame.
-                drawRect(
-                    color = Color.White,
-                    topLeft = Offset(left, top),
-                    size = Size(right - left, bottom - top),
-                    style = Stroke(width = 3.dp.toPx()),
-                )
-                // Corner handles.
-                val corner = 18.dp.toPx()
-                val cornerColor = Color.White
-                listOf(
-                    Offset(left, top), Offset(right, top),
-                    Offset(left, bottom), Offset(right, bottom),
-                ).forEach { cornerPoint ->
+                if (shape != FvShape.RECT) {
+                    // Show the shape itself: FV's selector draws the clip path, not a box.
+                    val shapePath = shape.path(bounds.width, bounds.height)?.asComposePath()
+                    if (shapePath != null) {
+                        clipPath(shapePath, ClipOp.Difference) {
+                            drawRect(dim, Offset.Zero, size)
+                        }
+                        drawPath(
+                            path = shapePath,
+                            color = Color.White,
+                            style = Stroke(width = 3.dp.toPx()),
+                        )
+                    }
+                } else {
+                    // Outside dim, four rectangles as in FV's onDraw.
+                    drawRect(dim, Offset(0f, 0f), Size(size.width, top))
+                    drawRect(dim, Offset(0f, bottom), Size(size.width, size.height - bottom))
+                    drawRect(dim, Offset(0f, top), Size(left, bottom - top))
+                    drawRect(dim, Offset(right, top), Size(size.width - right, bottom - top))
+                    // Frame.
                     drawRect(
-                        color = cornerColor,
-                        topLeft = Offset(cornerPoint.x - corner / 2f, cornerPoint.y - corner / 2f),
-                        size = Size(corner, corner),
+                        color = Color.White,
+                        topLeft = Offset(left, top),
+                        size = Size(right - left, bottom - top),
+                        style = Stroke(width = 3.dp.toPx()),
                     )
+                    // Corner handles.
+                    val corner = 18.dp.toPx()
+                    val cornerColor = Color.White
+                    listOf(
+                        Offset(left, top), Offset(right, top),
+                        Offset(left, bottom), Offset(right, bottom),
+                    ).forEach { cornerPoint ->
+                        drawRect(
+                            color = cornerColor,
+                            topLeft = Offset(cornerPoint.x - corner / 2f, cornerPoint.y - corner / 2f),
+                            size = Size(corner, corner),
+                        )
+                    }
+                    // Edge handles.
+                    val barLong = 40.dp.toPx()
+                    val barThick = 6.dp.toPx()
+                    drawRect(cornerColor, Offset((left + right) / 2f - barLong / 2f, top - barThick / 2f), Size(barLong, barThick))
+                    drawRect(cornerColor, Offset((left + right) / 2f - barLong / 2f, bottom - barThick / 2f), Size(barLong, barThick))
+                    drawRect(cornerColor, Offset(left - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
+                    drawRect(cornerColor, Offset(right - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
                 }
-                // Edge handles.
-                val barLong = 40.dp.toPx()
-                val barThick = 6.dp.toPx()
-                drawRect(cornerColor, Offset((left + right) / 2f - barLong / 2f, top - barThick / 2f), Size(barLong, barThick))
-                drawRect(cornerColor, Offset((left + right) / 2f - barLong / 2f, bottom - barThick / 2f), Size(barLong, barThick))
-                drawRect(cornerColor, Offset(left - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
-                drawRect(cornerColor, Offset(right - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
             }
 
             Row(

@@ -248,26 +248,7 @@ object FvLongShotEngine {
             }
 
             val page = withContext(Dispatchers.Default) {
-                val cropped = FvFrame.cropRegion(frame, config.region)
-                frame.recycle()
-                if (cropped != null && FvLimits.exceedsPageLimit(
-                        cropped.width,
-                        cropped.height,
-                        vertical,
-                        portrait,
-                        config.highRes,
-                        bounds.width,
-                        bounds.height,
-                    )
-                ) {
-                    // Normalise every page to the same edge *before* stitching: scaling the
-                    // accumulated image afterwards would shrink the pages already joined.
-                    val fitted = FvFrame.fitEdge(cropped, vertical, pageEdge)
-                    if (fitted !== cropped) cropped.recycle()
-                    fitted
-                } else {
-                    cropped
-                }
+                FvFrame.cropRegion(frame, config.region).also { frame.recycle() }
             }
             if (page == null) {
                 toast(context, R.string.fv_longshot_failed)
@@ -279,15 +260,36 @@ object FvLongShotEngine {
                 } else {
                     // FV builds the shape inside the full-screen rectangle and translates it by
                     // the region origin; the region is the shape's bounding box, so it fills.
+                    // This runs *before* the page is scaled: a shape path built for the screen
+                    // would otherwise be clipped by the smaller page bitmap.
                     val shaped = config.shape.cropAt(
                         bitmap = page,
+                        region = config.region,
                         screenWidth = bounds.width,
                         screenHeight = bounds.height,
-                        offsetX = config.region.left,
-                        offsetY = config.region.top,
                     )
                     if (shaped !== page) page.recycle()
                     shaped
+                }
+            }
+            shapedPage = withContext(Dispatchers.Default) {
+                if (FvLimits.exceedsPageLimit(
+                        shapedPage.width,
+                        shapedPage.height,
+                        vertical,
+                        portrait,
+                        config.highRes,
+                        bounds.width,
+                        bounds.height,
+                    )
+                ) {
+                    // Normalise every page to the same edge *before* stitching: scaling the
+                    // accumulated image afterwards would shrink the pages already joined.
+                    val fitted = FvFrame.fitEdge(shapedPage, vertical, pageEdge)
+                    if (fitted !== shapedPage) shapedPage.recycle()
+                    fitted
+                } else {
+                    shapedPage
                 }
             }
 

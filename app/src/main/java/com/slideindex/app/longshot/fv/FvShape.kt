@@ -113,14 +113,22 @@ enum class FvShape {
      */
     fun cropAt(
         bitmap: Bitmap,
+        region: FvRegion,
         screenWidth: Int,
         screenHeight: Int,
-        offsetX: Int,
-        offsetY: Int,
     ): Bitmap {
         val base = path(screenWidth, screenHeight) ?: return bitmap
         val shapePath = Path(base)
-        shapePath.offset(-offsetX.toFloat(), -offsetY.toFloat())
+        shapePath.offset(-region.left.toFloat(), -region.top.toFloat())
+        // The page may already be scaled to the single-page limit; scale the path with it or
+        // the bitmap's own edges clip the shape into a rounded rectangle.
+        val scaleX = if (region.width > 0) bitmap.width.toFloat() / region.width else 1f
+        val scaleY = if (region.height > 0) bitmap.height.toFloat() / region.height else 1f
+        if (scaleX != 1f || scaleY != 1f) {
+            val matrix = android.graphics.Matrix()
+            matrix.setScale(scaleX, scaleY)
+            shapePath.transform(matrix)
+        }
         val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
