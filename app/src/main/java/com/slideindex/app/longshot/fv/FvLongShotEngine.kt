@@ -18,11 +18,13 @@ import com.slideindex.app.service.SlideIndexAccessibilityService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -50,10 +52,12 @@ object FvLongShotEngine {
     private const val OVERLAY_SETTLE_MS = 140L
     private const val FRAME_RETRIES = 3
     private const val SAME_PAGE_RETRIES = 2
+    private const val REGION_TIMEOUT_MS = 5 * 60_000L
+    private const val USER_TIMEOUT_MS = 10 * 60_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    @Volatile private var running = false
+    private var job: Job? = null
     private var addPage: CompletableDeferred<Unit>? = null
     private var addRequested = false
     private var finishRequested = false
@@ -61,17 +65,19 @@ object FvLongShotEngine {
 
     /** Entry point, called from the accessibility service when the gesture action fires. */
     fun start(service: AccessibilityService): Boolean {
-        if (running) return false
+        if (job?.isActive == true) {
+            Log.i(TAG, "a capture is already running")
+            return false
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         val context: Context = service
         val bounds = screenBounds(context)
         val inset = topInset(context)
         val initial = FvRegion.default(bounds.width, bounds.height, inset)
-        running = true
-        scope.launch {
+        job = scope.launch {
             val config = awaitRegion(context, initial, bounds)
             if (config == null) {
-                running = false
+                Log.i(TAG, "region selection cancelled")
                 return@launch
             }
             try {
@@ -82,21 +88,32 @@ object FvLongShotEngine {
             } finally {
                 FvCaptureBar.dismiss()
                 restoreChrome()
-                running = false
             }
         }
         return true
     }
 
-    /** Collects the region/options the user picked, or null when cancelled. */
+    /**
+     * Collects the region/options the user picked, or null when cancelled.
+     *
+     * The timeout matters: if the overlay window is torn down by the system (a call comes
+     * in, another overlay takes over) no callback ever arrives and the engine would stay
+     * "running" forever, silently refusing every later capture.
+     */
     private suspend fun awaitRegion(
         context: Context,
         initial: FvRegion,
         bounds: FvRegion,
-    ): FvCaptureConfig? = suspendCancellableCoroutine { cont ->
-        FvRegionOverlay.show(context, initial, bounds) { config ->
-            if (cont.isActive) cont.resume(config)
+    ): FvCaptureConfig? {
+        val config = withTimeoutOrNull(REGION_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                FvRegionOverlay.show(context, initial, bounds) { picked ->
+                    if (cont.isActive) cont.resume(picked)
+                }
+            }
         }
+        if (config == null) FvRegionOverlay.dismiss()
+        return config
     }
 
     private suspend fun captureLoop(context: Context, config: FvCaptureConfig, bounds: FvRegion) {
@@ -169,7 +186,25 @@ object FvLongShotEngine {
             val page = withContext(Dispatchers.Default) {
                 val cropped = FvFrame.cropRegion(frame, config.region)
                 frame.recycle()
-                cropped
+                if (cropped != null &&
+                    FvLimits.exceedsPageLimit(
+                        cropped.width,
+                        cropped.height,
+                        vertical,
+                        portrait,
+                        config.highRes,
+                        bounds.width,
+                        bounds.height,
+                    )
+                ) {
+                    // Normalise every page to the same edge *before* stitching: scaling the
+                    // accumulated image afterwards would shrink the pages already joined.
+                    val fitted = FvFrame.fitEdge(cropped, vertical, pageEdge)
+                    if (fitted !== cropped) cropped.recycle()
+                    fitted
+                } else {
+                    cropped
+                }
             }
             if (page == null) {
                 toast(context, R.string.fv_longshot_failed)
@@ -208,25 +243,15 @@ object FvLongShotEngine {
                 val merged = merge(previous, shapedPage, analysis, pageCount, vertical, accConfig)
                 if (previous != null && previous !== merged) previous.recycle()
                 if (shapedPage !== merged) shapedPage.recycle()
-                if (FvLimits.exceedsPageLimit(
-                        merged.width,
-                        merged.height,
-                        vertical,
-                        portrait,
-                        config.highRes,
-                        bounds.width,
-                        bounds.height,
-                    )
-                ) {
-                    val fitted = FvFrame.fitEdge(merged, vertical, pageEdge)
-                    if (fitted !== merged) merged.recycle()
-                    fitted
-                } else {
-                    merged
-                }
+                merged
             }
             pageCount++
             stitcher.commit(analysis)
+            Log.i(
+                TAG,
+                "page=$pageCount header=${analysis.headerRows} overlap=${analysis.overlapRows} " +
+                    "tail=${analysis.tailRows} length=${accumulated?.let { if (vertical) it.height else it.width }}",
+            )
             FvCaptureBar.updatePages(pageCount)
             FvCaptureBar.restoreAfterCapture()
 
@@ -268,7 +293,7 @@ object FvLongShotEngine {
         FvResultOverlay.show(context, joined, pageCount)
     }
 
-    /** Waits for the "add page" tap; false when the user finished or cancelled. */
+    /** Waits for the "add page" tap; false when the user finished, cancelled or timed out. */
     private suspend fun awaitUser(): Boolean {
         if (finishRequested || cancelRequested) return false
         if (addRequested) {
@@ -277,9 +302,16 @@ object FvLongShotEngine {
         }
         val deferred = CompletableDeferred<Unit>()
         addPage = deferred
-        deferred.await()
+        val tapped = withTimeoutOrNull(USER_TIMEOUT_MS) {
+            deferred.await()
+            true
+        }
         addPage = null
         addRequested = false
+        if (tapped == null) {
+            cancelRequested = true
+            return false
+        }
         return !(finishRequested || cancelRequested)
     }
 
