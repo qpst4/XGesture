@@ -44,6 +44,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
@@ -83,9 +86,13 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
+import com.slideindex.app.overlay.canBlurInOverlay
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.overlay.setupBackgroundBlur
+import com.slideindex.app.settings.ClipboardFloatWindowMetrics
+import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 组件浮窗外壳是否拿到系统级跨窗毛玻璃：内容据此决定用半透明配色还是实色底。
@@ -601,9 +608,22 @@ private object ComponentFloatPrefs {
 private const val DEFAULT_WIDTH_DP = 310
 private const val DEFAULT_HEIGHT_DP = 420
 
-/** chip 内容边长 / 四周给投影留的 inset（与 `ClipboardFloatWindowMetrics` 的 44 / 6 对齐）。 */
-private const val ChipSizeDp = 44f
-private const val ChipShadowInsetDp = 6f
+/**
+ * chip 的内容边长 / 投影 inset / 投影高度：直接复用老剪贴板 chip 的常量
+ * （`ClipboardFloatWindowMetrics` 的 44 / 6 / 4），两套浮窗的球必须一样大，改一处一起变。
+ */
+private val ChipSizeDp = ClipboardFloatWindowMetrics.CHIP_SIZE_DP.toFloat()
+private val ChipShadowInsetDp = ClipboardFloatWindowMetrics.CHIP_SHADOW_INSET_DP.toFloat()
+private val ChipShadowElevationDp = ClipboardFloatWindowMetrics.CHIP_SHADOW_ELEVATION_DP.toFloat()
+
+/** chip 圆角：与老 `ClipboardFloatChipShape` 的 16dp 一致。 */
+private const val ChipCornerRadiusDp = 16f
+
+/** chip 磨砂半径：复用老 chip 压过的 16dp 上限（大窗那档 24dp 会把 44dp 糊成一块实色）。 */
+private val ChipBlurRadiusDp = ClipboardFloatWindowMetrics.CHIP_BLUR_MAX_RADIUS_DP.toFloat()
+
+/** chip 磨砂生效时的底色透明度；磨砂不可用 / 挂不上时回退成不透明的 `surfaceContainer`。 */
+private const val ChipSurfaceAlpha = 0.60f
 
 /** 搜索态放开 `FLAG_NOT_FOCUSABLE` 后，等 WindowManager 完成焦点事务再起键盘的延时。 */
 private const val SearchFocusDelayMs = 160L
@@ -927,16 +947,47 @@ private fun ComponentFloatAlphaSlider(
     }
 }
 
-/** 收起态的球（参考 `ClipboardFloatService` 的 chip）：点一下展开，拖动移动窗口。 */
+/**
+ * 收起态的球：视觉与老剪贴板 chip 对齐（44dp / 16dp 圆角 / 0.60 半透明底 + 16dp 区域磨砂 /
+ * 0.5dp 描边 / 4dp 投影），点一下展开，拖动移动窗口。
+ *
+ * 配色必须问 [MiuixTheme]：外层窗口的 `ComposeView` 没有 Miuix 主题，所以这里自带
+ * [OverlayAwareModuleTheme]（同 `ClipboardItemMenuOverlayWindow` 的写法）。
+ * 但主题会按用户的「界面缩放」改写 [LocalDensity]，而窗口尺寸是按**真实密度**算出来的
+ * （见 `collapseToChip`），球会因此比窗口大一圈被裁掉 —— 所以进主题后先把密度还原回去。
+ */
 @Composable
 private fun ComponentFloatChip(
     onClick: () -> Unit,
     onMove: (Int, Int) -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
-    val shape = RoundedCornerShape(14.dp)
-    val chipColor = if (isDark) Color(0xF21E2026) else Color(0xF2F7F8FA)
-    val tint = if (isDark) Color(0xFF4ED6A6) else Color(0xFF1E9E6A)
+    val windowDensity = LocalDensity.current
+    OverlayAwareModuleTheme {
+        CompositionLocalProvider(LocalDensity provides windowDensity) {
+            ComponentFloatChipBody(onClick = onClick, onMove = onMove)
+        }
+    }
+}
+
+/**
+ * 球的实体：[ComponentFloatChip] 负责主题与密度，这里只管画。
+ *
+ * 磨砂能不能糊只问 [canBlurInOverlay]（`OverlayBlurGate` 的唯一入口：用户悬浮窗模糊总开关 ×
+ * 系统跨窗模糊能力 × 窗口硬件加速），与老 chip 同一套判断，不再看「组件卡片模糊模式」——
+ * 那是面板卡片的轴，球没有卡片这一层。
+ * 磨砂挂不上时（反射失败 / ROM 关掉跨窗模糊）由 [RegionBlurBackdrop] 回调降级为纯色底，
+ * 不会只剩一层半透明 tint。
+ */
+@Composable
+private fun ComponentFloatChipBody(
+    onClick: () -> Unit,
+    onMove: (Int, Int) -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    val shape = RoundedCornerShape(ChipCornerRadiusDp.dp)
+    val blurAllowed = canBlurInOverlay()
+    // 区域模糊是真实 View + 隐藏 API：挂上之前先铺纯色底（避免闪一下透明），挂不上就一直是纯色底。
+    var blurReady by remember(blurAllowed) { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -946,10 +997,11 @@ private fun ComponentFloatChip(
         Box(
             modifier = Modifier
                 .size(ChipSizeDp.dp)
-                .shadow(6.dp, shape, clip = false)
+                .shadow(ChipShadowElevationDp.dp, shape, clip = false)
                 .clip(shape)
-                .background(chipColor)
-                .border(0.5.dp, Color.White.copy(alpha = 0.16f), shape)
+                .background(
+                    if (blurAllowed && blurReady) Color.Transparent else scheme.surfaceContainer,
+                )
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
@@ -963,16 +1015,30 @@ private fun ComponentFloatChip(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(tint),
-                    )
-                }
+            if (blurAllowed) {
+                // 16dp 区域磨砂，tint 就是 0.60 的 surfaceContainer：挂上后上面那层底色已经撤掉，
+                // 否则两层叠起来会比老 chip 实。
+                RegionBlurBackdrop(
+                    modifier = Modifier.matchParentSize(),
+                    radiusDp = ChipBlurRadiusDp,
+                    cornerDp = ChipCornerRadiusDp,
+                    color = scheme.surfaceContainer.copy(alpha = ChipSurfaceAlpha).toArgb(),
+                    alpha = 1f,
+                    onBlurAvailableChanged = { blurReady = it },
+                )
             }
+            Icon(
+                imageVector = Icons.Default.ContentPaste,
+                contentDescription = null,
+                tint = scheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            // 描边最后画：区域模糊是真实 View，画在它前面会被那层磨砂盖掉。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .border(0.5.dp, scheme.onSurface.copy(alpha = 0.12f), shape),
+            )
         }
     }
 }
