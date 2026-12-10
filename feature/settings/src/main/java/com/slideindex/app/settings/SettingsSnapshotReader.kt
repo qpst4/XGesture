@@ -805,6 +805,8 @@ internal object SettingsSnapshotReader {
             ),
             clipboardFloatEnabled = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED] ?: false,
             clipboardFloatShowChip = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP] ?: true,
+            clipboardImeAutoShow =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: false,
             clipboardFloatChipFollowIme =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_CHIP_FOLLOW_IME] ?: true,
             clipboardFloatChipX = ClipboardFloatGeometryPrefs.readOrientationGeometry(prefs, landscape = false).chipX,

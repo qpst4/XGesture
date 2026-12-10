@@ -43,7 +43,6 @@ import com.slideindex.app.overlay.filebrowser.FileBrowserOverlayWindow
 import com.slideindex.app.overlay.quickmenu.QuickMenuOverlayWindow
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.overlay.WidgetPopupOverlayWindow
-import com.slideindex.app.service.ClipboardFloatLifecycle
 import com.slideindex.app.copy.UniversalCopyOverlay
 import com.slideindex.app.di.MessageGestureActionsAccess
 import com.slideindex.app.freezer.FreezerLaunchState
@@ -432,7 +431,13 @@ class ActionExecutor(
                 panelSide = resolvedSide
             )
             GestureAction.ClipboardFloat -> {
-                ClipboardFloatLifecycle.showExpanded(context)
+                // 旧 ClipboardFloatService 已下线：改弹同一份内置剪贴板组件（与 FloatComponent 分支同源）。
+                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                    context = context,
+                    componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                ) {
+                    com.slideindex.app.widget.component.ClipboardCard()
+                }
                 true
             }
             GestureAction.ClipboardPick -> {

@@ -481,6 +481,7 @@ data class AppSettings(
     val clipboardHistoryFloatHandleAlpha get() = clipboard.clipboardHistoryFloatHandleAlpha
     val clipboardFloatEnabled get() = clipboard.clipboardFloatEnabled
     val clipboardFloatShowChip get() = clipboard.clipboardFloatShowChip
+    val clipboardImeAutoShow get() = clipboard.clipboardImeAutoShow
     val clipboardFloatChipFollowIme get() = clipboard.clipboardFloatChipFollowIme
     val clipboardFloatChipX get() = clipboard.clipboardFloatChipX
     val clipboardFloatChipY get() = clipboard.clipboardFloatChipY

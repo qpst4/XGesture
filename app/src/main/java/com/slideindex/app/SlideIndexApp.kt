@@ -849,11 +849,21 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     imeTop: Int,
                     showChip: Boolean,
                 ) {
-                    com.slideindex.app.service.ClipboardFloatLifecycle.showForIme(
-                        context = context,
-                        imeTop = imeTop,
-                        showChip = showChip,
-                    )
+                    // 旧剪贴板浮窗（ClipboardFloatService）已由内置组件接管：只有显式开启
+                    // clipboard_ime_auto_show（默认 false）才跟随键盘弹新组件，避免自己冒出来。
+                    if (!deps.settingsRepository.readSnapshot().clipboardImeAutoShow) return
+                    if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            showForIme(context, imeTop, showChip)
+                        }
+                        return
+                    }
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context.applicationContext,
+                        componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                    ) {
+                        com.slideindex.app.widget.component.ClipboardCard()
+                    }
                 }
 
                 override fun editableBounds(
@@ -881,11 +891,17 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
 
                 override fun hide(context: android.content.Context) {
-                    com.slideindex.app.service.ClipboardFloatLifecycle.hide(context)
+                    // 旧窗已下线：IME 收起时只收起新组件浮窗，绝不再启动旧 ClipboardFloatService。
+                    if (com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isComponentShowing(
+                            com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                        )
+                    ) {
+                        com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                    }
                 }
 
                 override fun updateImeTop(context: android.content.Context, top: Int) {
-                    com.slideindex.app.service.ClipboardFloatService.updateImeTop(context, top)
+                    // 旧窗已下线：不再把 IME 顶缘转发给 ClipboardFloatService；新组件浮窗按自身记忆定位。
                 }
             }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap =
@@ -1522,6 +1538,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
         deps.applicationScope.launch {
             HistoryFloatLifecycle.syncFromSettings(this@SlideIndexApp, deps.settingsRepository)
+            // 旧剪贴板浮窗不再自动启动：syncFromSettings 现在只在 clipboard_ime_auto_show=true
+            // 时才武装 IME 协调器（见 ClipboardFloatLifecycle）；无障碍窗口监听服务照常运行。
             ClipboardFloatLifecycle.syncFromSettings(this@SlideIndexApp, deps.settingsRepository)
             OverlayServiceLifecycle.syncFromSettings(
                 this@SlideIndexApp,

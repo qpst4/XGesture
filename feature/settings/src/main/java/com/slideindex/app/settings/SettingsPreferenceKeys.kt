@@ -851,6 +851,12 @@ internal object SettingsPreferenceKeys {
         intPreferencesKey("clipboard_history_float_handle_width_dp")
     val CLIPBOARD_FLOAT_ENABLED = booleanPreferencesKey("clipboard_float_enabled")
     val CLIPBOARD_FLOAT_SHOW_CHIP = booleanPreferencesKey("clipboard_float_show_chip")
+
+    /**
+     * 键盘弹出时是否自动显示内置剪贴板组件浮窗（旧剪贴板浮窗已下线）。
+     * 默认 false：升级后不允许任何剪贴板浮窗自己冒出来。
+     */
+    val CLIPBOARD_IME_AUTO_SHOW = booleanPreferencesKey("clipboard_ime_auto_show")
     val CLIPBOARD_FLOAT_PIN_POSITION = booleanPreferencesKey("clipboard_float_pin_position")
     val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION = stringPreferencesKey("clipboard_float_entry_click_action")
     val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION_SINGLE_LINE =

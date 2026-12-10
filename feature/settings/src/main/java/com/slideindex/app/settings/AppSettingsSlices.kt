@@ -568,6 +568,11 @@ data class ClipboardSettings(
     val clipboardFloatEnabled: Boolean = false,
     /** When true, show a chip above the keyboard before expanding the full window. */
     val clipboardFloatShowChip: Boolean = true,
+    /**
+     * 键盘弹出时自动显示内置剪贴板组件浮窗（旧剪贴板浮窗已下线）。
+     * 默认 false：新组件也只能由用户显式开启后跟随键盘。
+     */
+    val clipboardImeAutoShow: Boolean = false,
     /** When true, the chip follows the keyboard top edge instead of a saved position. */
     val clipboardFloatChipFollowIme: Boolean = true,
     val clipboardFloatChipX: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
