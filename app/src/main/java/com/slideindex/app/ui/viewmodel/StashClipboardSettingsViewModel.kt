@@ -2,7 +2,7 @@ package com.slideindex.app.ui.viewmodel
 
 import android.content.Context
 import com.slideindex.app.clipboard.ClipboardHistoryRepository
-import com.slideindex.app.service.ClipboardFloatLifecycle
+import com.slideindex.app.clipboardfloat.ClipboardFloatImeCoordinator
 import com.slideindex.app.service.HistoryFloatLifecycle
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
@@ -239,7 +239,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
     ) {
         settingsRepository.setClipboardFloatEnabled(enabled).also { result ->
             if (result.isSuccess) {
-                ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
             }
         }
     }
@@ -250,7 +250,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
     ) {
         settingsRepository.setClipboardImeAutoShow(enabled).also { result ->
             if (result.isSuccess) {
-                ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
             }
         }
     }
@@ -260,7 +260,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
     ) {
         settingsRepository.setClipboardFloatShowChip(showChip).also { result ->
             if (result.isSuccess) {
-                ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
             }
         }
     }
@@ -286,7 +286,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
     fun addClipboardFloatBlockedPackage(packageName: String) = launchSettingsWrite {
         settingsRepository.addClipboardFloatBlockedPackage(packageName).also { result ->
             if (result.isSuccess) {
-                ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
             }
         }
     }
@@ -294,7 +294,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
     fun removeClipboardFloatBlockedPackage(packageName: String) = launchSettingsWrite {
         settingsRepository.removeClipboardFloatBlockedPackage(packageName).also { result ->
             if (result.isSuccess) {
-                ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
             }
         }
     }
@@ -331,7 +331,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
 
     fun syncClipboardFloatFromSettings() {
         viewModelScope.launch {
-            ClipboardFloatLifecycle.syncFromSettings(appContext, settingsRepository)
+            ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
         }
     }
 

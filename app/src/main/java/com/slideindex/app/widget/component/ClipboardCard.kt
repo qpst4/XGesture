@@ -590,7 +590,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     val palette = remember(isDark) { clipboardCardPalette(isDark) }
     val scheme = MiuixTheme.colorScheme
 
-    // 与 ClipboardFloatService 同一个端口：没注入（仓库为空 / 极早期启动）时按「未启用」降级。
+    // 历史数据走 ClipboardFloatHistoryAccess 端口：没注入（仓库为空 / 极早期启动）时按「未启用」降级。
     val source = remember { ClipboardFloatHistoryAccess.source?.invoke(context) }
     var entries by remember { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(source != null) }

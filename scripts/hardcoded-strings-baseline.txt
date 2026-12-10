@@ -885,7 +885,6 @@ core/stash/src/main/java/com/slideindex/app/stash/StashMetaRepository.kt	"想法
 core/stash/src/main/java/com/slideindex/app/stash/StashMetaRepository.kt	"按稍后时间顺延 ${overriddenToFuture.size} 条"
 core/stash/src/main/java/com/slideindex/app/stash/StashMetaRepository.kt	"灵感"
 core/stash/src/main/java/com/slideindex/app/stash/StashMetaRepository.kt	"设计"
-feature/overlay-panels/src/main/java/com/slideindex/app/clipboardfloat/ClipboardFloatUi.kt	"M月d日"
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/AdjustPanelOverlayController.kt	"dismiss 完成：清状态并交回触摸"
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/AdjustPanelOverlayController.kt	"dismiss 开始：立即撤销 presentation 直触 animated=$animated "
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/AdjustPanelTouchHandler.kt	"raw=(${event.rawX},${event.rawY}) → 吞掉（窗口尚未让出触摸）"

@@ -90,8 +90,6 @@ internal object SlideIndexAccessibilityGestureInjector {
                     // 手势"返回"动作一定汇到这里，所以给它一条明确入口 —— 与收纳/小组件面板一致。
                     // ⚠️ 顺序放在收纳面板之后：收纳面板开着时它在更上层，返回应先归它。
                     FloatBallPickResultPanel.requestBackIfShowing() -> true
-                    ClipboardFloatService.isExpandedShowing() && !ClipboardFloatService.isPinned() ->
-                        ClipboardFloatService.closeFromBack()
                     else -> {
                         // §0.16.24 诊断：整条返回链（含第 0 档键盘优先）**没有任何一档认领**这一次
                         // 返回 → 交回系统。这是唯一打 `consumed=false` 的地方：真机上看到它，就说明这次

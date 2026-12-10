@@ -431,7 +431,7 @@ class ActionExecutor(
                 panelSide = resolvedSide
             )
             GestureAction.ClipboardFloat -> {
-                // 旧 ClipboardFloatService 已下线：改弹同一份内置剪贴板组件（与 FloatComponent 分支同源）。
+                // 改弹内置剪贴板组件（与 FloatComponent 分支同源）。
                 com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
                     context = context,
                     componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,

@@ -138,7 +138,7 @@ class HistoryFloatService : Service() {
     }
     private val visibleDisplayFrame = Rect()
     private val mainHandler = Handler(Looper.getMainLooper())
-    /** 息屏时把手没必要留在屏上（对照 ClipboardFloatService 的做法）。 */
+    /** 息屏时把手没必要留在屏上（对照旧剪贴板浮窗的做法）。 */
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {

@@ -1585,7 +1585,7 @@ private fun HistoryComposerBar(
  * ⚠️ 用的是 `BasicTextField(value/onValueChange)` 这个**已废弃**的重载：本仓库解析到的
  * foundation 版本里**没有** `TextFieldState` 那个重载（`rememberTextFieldState` /
  * `TextFieldLineLimits` 有，但 `BasicTextField(state = …)` 不存在），
- * 而 overlay 里既有的两处输入（`ClipboardFloatUi` / `PickResultInteractiveText`）也都是这个重载。
+ * 而 overlay 里既有的输入（如 `PickResultInteractiveText`）也都是这个重载。
  * 升级 foundation 到有 state 重载后，这里应该换成 state 版（中文输入法的组合串更稳）。
  *
  * ⚠️ 这是**面板底部那条输入条**（现在只被 `HistoryComposerBar` 用），

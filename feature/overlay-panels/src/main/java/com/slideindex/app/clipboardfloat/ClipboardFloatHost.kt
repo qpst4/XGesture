@@ -6,7 +6,7 @@ import android.content.Context
 /**
  * `clipboardfloat`（输入法上方剪贴板浮窗）与 `:app` 的接线点。
  *
- * 浮窗的生命周期、无障碍服务实例都在 `:app` 的 `service` 包里；模块侧只消费这 4 个入口。
+ * 内置组件入口与无障碍服务实例都由 `:app` 装配；模块侧只消费这些入口。
  */
 interface ClipboardFloatHost {
     /** 当前无障碍服务实例；未连接时为 null。 */
@@ -23,9 +23,6 @@ interface ClipboardFloatHost {
 
     /** 在无障碍服务上同步派发一次点击。 */
     fun dispatchTap(service: AccessibilityService, x: Float, y: Float)
-
-    /** 拖拽转移后丢弃浮窗状态。 */
-    fun discardAfterDragTransfer()
 
     /** 当前前台包名（用于屏蔽名单判断）；取不到时为 null。 */
     fun resolveForegroundPackage(service: AccessibilityService): String?

@@ -1189,7 +1189,7 @@ object ScreenPinManager {
      * 编辑期间把钉图窗口切成可获焦（输入法要焦点），退出时还原不可获焦。
      *
      * ⚠️ 只摘 `FLAG_NOT_FOCUSABLE`，**不要**加 `FLAG_ALT_FOCUSABLE_IM`：后者在窗口不可获焦时
-     * 等于"请求成为输入法目标"，会把键盘挡掉（见 `ClipboardFloatWindowFlags`）。
+     * 等于"请求成为输入法目标"，会把键盘挡掉。
      */
     private fun setPinWindowFocusable(instance: PinInstance, focusable: Boolean) {
         val params = instance.params

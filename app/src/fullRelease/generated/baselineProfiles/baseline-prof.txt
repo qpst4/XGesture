@@ -20886,11 +20886,6 @@ SPLcom/slideindex/app/search/SearchHistoryRepository$Companion;-><init>(Lkotlin/
 PLcom/slideindex/app/service/AccessibilityRecoverOutcome;->$values()[Lcom/slideindex/app/service/AccessibilityRecoverOutcome;
 PLcom/slideindex/app/service/AccessibilityRecoverOutcome;-><clinit>()V
 PLcom/slideindex/app/service/AccessibilityRecoverOutcome;-><init>(Ljava/lang/String;I)V
-Lcom/slideindex/app/service/ClipboardFloatLifecycle;
-SPLcom/slideindex/app/service/ClipboardFloatLifecycle;-><clinit>()V
-SPLcom/slideindex/app/service/ClipboardFloatLifecycle;-><init>()V
-SPLcom/slideindex/app/service/ClipboardFloatLifecycle;->syncFromSettings(Landroid/content/Context;Lcom/slideindex/app/settings/SettingsRepository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-Lcom/slideindex/app/service/ClipboardFloatService_GeneratedInjector;
 Lcom/slideindex/app/service/EngineBootService;
 SPLcom/slideindex/app/service/EngineBootService;-><clinit>()V
 SPLcom/slideindex/app/service/EngineBootService;-><init>()V

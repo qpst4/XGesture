@@ -168,7 +168,7 @@ interface IOverlayHost {
 ## 附录 A：组件清单（当前单进程，迁移动线参考）
 
 - `:overlay` 候选：`SlideIndexAccessibilityService`、`OverlayService`、`HistoryFloatService`、
-  `ClipboardFloatService`、`ModuleGestureBridgeService`、`ClipboardMonitorForegroundService`、
+  `ModuleGestureBridgeService`、`ClipboardMonitorForegroundService`、
   `ClipboardMonitorUserService`、`MediaNotificationListener`、`GestureToggleTileService`、
   `ScreenCaptureService`、`ScreenRecordService`。
 - 保持 main：全部 `*TrampolineActivity`（跨进程 `startActivity` 正常）、`MainActivity`、
@@ -187,7 +187,7 @@ interface IOverlayHost {
 
 已把「常驻交互」一组服务声明为 `android:process=":overlay"`：
 `SlideIndexAccessibilityService`、`ModuleGestureBridgeService`、`OverlayService`、`HistoryFloatService`、
-`ClipboardFloatService`、`MediaNotificationListener`、`ClipboardMonitorForegroundService`、`ClipboardMonitorUserService`。
+`MediaNotificationListener`、`ClipboardMonitorForegroundService`、`ClipboardMonitorUserService`。
 
 实测结果：
 

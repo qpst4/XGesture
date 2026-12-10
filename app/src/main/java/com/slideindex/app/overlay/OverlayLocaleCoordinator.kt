@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.Log
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
-import com.slideindex.app.service.ClipboardFloatLifecycle
 import com.slideindex.app.service.HistoryFloatLifecycle
 import com.slideindex.app.util.PermissionHelper
 
@@ -30,7 +29,6 @@ object OverlayLocaleCoordinator {
         FloatBallStashPanel.releaseWarmUpForLocale()
         SearchPanelOverlayWindow.releaseWarmUp()
         recreateClipboardHistoryFloats(appContext)
-        ClipboardFloatLifecycle.recreateForLocaleChange(appContext)
         FloatBallOverlay.recreateForLocaleChange()
     }
 

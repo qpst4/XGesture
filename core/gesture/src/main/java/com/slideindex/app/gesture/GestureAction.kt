@@ -1042,7 +1042,7 @@ sealed class GestureAction {
         override val payload = ""
     }
 
-    /** Opens the floating clipboard window via [ClipboardFloatService]. */
+    /** Opens the built-in floating clipboard component. */
     data object ClipboardFloat : GestureAction() {
         override val type = GestureActionType.OPEN_CLIPBOARD_FLOAT
         override val payload = ""

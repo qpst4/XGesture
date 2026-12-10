@@ -38,4 +38,4 @@
 
 - 菜单区域模糊依赖系统 `createBackgroundBlurDrawable`，不可用时退回 92% 纯色；
 - 部分 App（自绘输入框/WebView）不接受模拟粘贴，会降级为“已复制”；
-- 旧 `ClipboardFloatService` 已无入口，标 `@Deprecated`，待验证后删除。
+- 旧剪贴板浮窗实现已删除（2026-12），输入法入口与手势动作统一走内置组件。

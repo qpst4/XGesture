@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
  *
  * ⚠️ 两条硬约束（都是真机踩出来的）：
  *
- * 1. **绝不能对单次采样直接做显示/隐藏**：`ClipboardFloatService` 的显示/隐藏不是免费的
+ * 1. **绝不能对单次采样直接做显示/隐藏**：浮窗的显示/隐藏不是免费的
  *    （`startService` → 新建 Compose 窗口 + 新 Surface；隐藏 → `removeView` + `stopSelf()`），
  *    而它自己增删窗口又会引来新的窗口事件 —— 单次采样直接动作会形成自激振荡（真机实测：6 秒
  *    18 次 SHOW/HIDE，顺带 13 次服务销毁重建 + 一次 94MB GC）。见 [ImeSignalStabilizer]。
@@ -156,7 +156,17 @@ object ClipboardFloatImeCoordinator {
     }
 
     suspend fun syncFromSettings(context: Context, settingsRepository: SettingsRepository) {
-        applySettings(settingsRepository.settings.first())
+        val settings = settingsRepository.settings.first()
+        // 两级闸门都在这里合成：启用浮动剪贴板（clipboardFloatEnabled）是总开关，
+        // 键盘弹出时显示（clipboardImeAutoShow）才允许跟随 IME 自动弹。
+        applySettings(
+            settings.copy(
+                clipboard = settings.clipboard.copy(
+                    clipboardFloatEnabled = settings.clipboardFloatEnabled &&
+                        settings.clipboardImeAutoShow,
+                ),
+            ),
+        )
         val service = com.slideindex.app.clipboardfloat.ClipboardFloatHostAccess.host
             ?.accessibilityService()
         if (!enabled || (service != null && isForegroundBlocked(service))) {
