@@ -728,6 +728,9 @@ sealed interface AppNavKey : NavKey {
 
     /** 「应用启动器 → 常用应用」多选与排序页。 */
     @Serializable data object AppLauncherFavoriteApps : AppNavKey
+
+    /** 「库 → 微件组件 · 运行情况」的配置页。 */
+    @Serializable data object RunningStatusSettings : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

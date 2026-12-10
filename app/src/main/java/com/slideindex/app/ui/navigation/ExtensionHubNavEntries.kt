@@ -292,6 +292,12 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
+    hiltEntry<AppNavKey.RunningStatusSettings> {
+        com.slideindex.app.ui.RunningStatusSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
     hiltEntry<AppNavKey.AppCarouselSwitcherSettings> {
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -633,6 +639,8 @@ private fun actionDetailSettingsRoute(
         AppNavKey.NotificationCenterSettings
     componentType == BuiltinComponentCatalog.TYPE_APP_LAUNCHER ->
         AppNavKey.AppLauncherSettings
+    componentType == BuiltinComponentCatalog.TYPE_RUNNING_STATUS ->
+        AppNavKey.RunningStatusSettings
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

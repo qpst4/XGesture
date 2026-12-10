@@ -3526,6 +3526,9 @@
     <string name="widget_picker_search_hint">Search…</string>
     <string name="widget_panel_edit_mode">Edit mode</string>
     <string name="widget_panel_edit_hint">Long-press empty space to edit</string>
+    <string name="widget_panel_tidy">Tidy up</string>
+    <string name="widget_panel_tidy_undo">Tidied · Undo</string>
+    <string name="widget_panel_exit_edit">Done</string>
     <string name="widget_loading">Loading…</string>
     <string name="widget_preview_hint">Widgets are shown in the panel</string>
     <string name="widget_panel_preview_title">Preview in panel</string>
@@ -5931,6 +5934,21 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="clipboard_card_segment_unavailable">分词面板不可用</string>
     <!-- 剪贴板 · 卡身菜单（2026-12：点卡身恢复三选一）与长按拖拽 -->
     <string name="clipboard_card_open_link_failed">没有可用的浏览器</string>
+    <!-- 运行情况 · 内置微件与设置页（2026-12） -->
+    <string name="running_status_title">运行情况</string>
+    <string name="builtin_component_running_status_desc">CPU/内存监控 · 一键清理 · 迷你任务管理器</string>
+    <string name="running_status_settings_title">运行情况设置</string>
+    <string name="running_status_settings_subtitle">默认动作、系统进程与任务列表排序</string>
+    <string name="running_status_settings_section">交互与列表</string>
+    <string name="running_status_settings_tip">CPU 与进程列表采集、强停、一键清理依赖 Shizuku 或 Root 权限；未授权时以基础模式仅显示系统内存。</string>
+    <string name="running_status_setting_default_click_title">默认单击动作</string>
+    <string name="running_status_setting_default_click_subtitle">单击进程行或高占用进程时执行的操作</string>
+    <string name="running_status_setting_show_system_title">显示系统进程</string>
+    <string name="running_status_setting_show_system_subtitle">在任务列表中展示系统核心进程与服务</string>
+    <string name="running_status_setting_sort_column_title">排序方式</string>
+    <string name="running_status_setting_sort_column_subtitle">进程列表的默认排序依据</string>
+    <string name="running_status_setting_sort_direction_title">排序方向</string>
+    <string name="running_status_setting_sort_direction_subtitle">固定排序列时的默认排列顺序</string>
 </resources>
 
 

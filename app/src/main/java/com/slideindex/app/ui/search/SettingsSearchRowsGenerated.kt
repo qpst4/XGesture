@@ -30,6 +30,12 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.notification_center_menu_sort_mode,
         R.string.notification_center_setting_click_open_title,
     ),
+    AppNavKey.RunningStatusSettings to listOf(
+        R.string.running_status_setting_default_click_title,
+        R.string.running_status_setting_show_system_title,
+        R.string.running_status_setting_sort_column_title,
+        R.string.running_status_setting_sort_direction_title,
+    ),
     AppNavKey.ExtensionMultiTouchGesture to listOf(
         R.string.multitouch_enable_title,
         R.string.multitouch_status_title,

@@ -1,0 +1,154 @@
+package com.slideindex.app.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.slideindex.app.R
+import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingSegmentedRow
+import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
+import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import com.slideindex.app.widget.component.RunningStatusPrefs
+
+/**
+ * 「运行情况」微件设置页（Miuix 卡片风格）。
+ *
+ * 页面区域 → 组件映射（AGENTS 5.3）：
+ * | 区域 | 组件 | 理由 |
+ * | --- | --- | --- |
+ * | 特权模式说明 | `settingsLazyTipCard` | 纯说明卡片，不承载交互 |
+ * | 默认单击动作 | `groupedCardItems` + `SettingSegmentedRow` | 4 选 1：全屏/小窗/详情/停止 |
+ * | 显示系统进程 | `groupedCardItems` + `SettingSwitchRow` | 行内开关控制 |
+ * | 排序方式与方向 | `groupedCardItems` + `SettingSegmentedRow` | 排序列与升降序分段切换 |
+ */
+@Composable
+fun RunningStatusSettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var defaultClick by remember { mutableIntStateOf(RunningStatusPrefs.defaultClick(context)) }
+    var showSystem by remember { mutableStateOf(RunningStatusPrefs.showSystem(context)) }
+    var sortColumn by remember { mutableIntStateOf(RunningStatusPrefs.sortColumn(context)) }
+    var sortAscending by remember { mutableStateOf(RunningStatusPrefs.sortAscending(context)) }
+
+    LifecycleResumeEffect(Unit) {
+        defaultClick = RunningStatusPrefs.defaultClick(context)
+        showSystem = RunningStatusPrefs.showSystem(context)
+        sortColumn = RunningStatusPrefs.sortColumn(context)
+        sortAscending = RunningStatusPrefs.sortAscending(context)
+        onPauseOrDispose { }
+    }
+
+    val pageTitle = stringResource(R.string.running_status_settings_title)
+    val pageSubtitle = stringResource(R.string.running_status_settings_subtitle)
+    val sectionTitle = stringResource(R.string.running_status_settings_section)
+    val tipText = stringResource(R.string.running_status_settings_tip)
+    val defaultClickTitle = stringResource(R.string.running_status_setting_default_click_title)
+    val defaultClickSubtitle = stringResource(R.string.running_status_setting_default_click_subtitle)
+    val showSystemTitle = stringResource(R.string.running_status_setting_show_system_title)
+    val showSystemSubtitle = stringResource(R.string.running_status_setting_show_system_subtitle)
+    val sortColumnTitle = stringResource(R.string.running_status_setting_sort_column_title)
+    val sortColumnSubtitle = stringResource(R.string.running_status_setting_sort_column_subtitle)
+    val sortDirectionTitle = stringResource(R.string.running_status_setting_sort_direction_title)
+    val sortDirectionSubtitle = stringResource(R.string.running_status_setting_sort_direction_subtitle)
+
+    val settingItems = buildList {
+        add(
+            settingsCardScopeItem("running-status-default-click") {
+                SettingSegmentedRow(
+                    title = defaultClickTitle,
+                    subtitle = defaultClickSubtitle,
+                    items = listOf(
+                        RunningStatusPrefs.CLICK_FULLSCREEN,
+                        RunningStatusPrefs.CLICK_FREE_WINDOW,
+                        RunningStatusPrefs.CLICK_APP_DETAILS,
+                        RunningStatusPrefs.CLICK_FORCE_STOP,
+                    ),
+                    selected = defaultClick,
+                    labels = listOf("全屏", "小窗", "详情", "停止"),
+                    onSelect = { action ->
+                        defaultClick = action
+                        RunningStatusPrefs.setDefaultClick(context, action)
+                    },
+                )
+            },
+        )
+        add(
+            settingsCardScopeItem("running-status-show-system") {
+                SettingSwitchRow(
+                    title = showSystemTitle,
+                    subtitle = showSystemSubtitle,
+                    checked = showSystem,
+                    enabled = true,
+                    onCheckedChange = { checked ->
+                        showSystem = checked
+                        RunningStatusPrefs.setShowSystem(context, checked)
+                    },
+                )
+            },
+        )
+        add(
+            settingsCardScopeItem("running-status-sort-column") {
+                SettingSegmentedRow(
+                    title = sortColumnTitle,
+                    subtitle = sortColumnSubtitle,
+                    items = listOf(
+                        RunningStatusPrefs.SORT_COLUMN_NAME,
+                        RunningStatusPrefs.SORT_COLUMN_CPU,
+                        RunningStatusPrefs.SORT_COLUMN_RAM,
+                        RunningStatusPrefs.SORT_COLUMN_MEMORY,
+                    ),
+                    selected = sortColumn,
+                    labels = listOf("进程名称", "CPU", "内存", "记忆"),
+                    onSelect = { col ->
+                        sortColumn = col
+                        RunningStatusPrefs.setSortColumn(context, col)
+                    },
+                )
+            },
+        )
+        if (sortColumn >= 0) {
+            add(
+                settingsCardScopeItem("running-status-sort-direction") {
+                    SettingSegmentedRow(
+                        title = sortDirectionTitle,
+                        subtitle = sortDirectionSubtitle,
+                        items = listOf(true, false),
+                        selected = sortAscending,
+                        labels = listOf("升序", "降序"),
+                        onSelect = { asc ->
+                            sortAscending = asc
+                            RunningStatusPrefs.setSortAscending(context, asc)
+                        },
+                    )
+                },
+            )
+        }
+    }
+
+    SettingsScreenScaffold(
+        title = pageTitle,
+        subtitle = pageSubtitle,
+        onBack = onBack,
+    ) {
+        settingsLazyTipCard(
+            key = "running-status-settings-tip",
+            text = tipText,
+        )
+        settingsLazySmallTitle(
+            key = "running-status-settings-section",
+            title = sectionTitle,
+        )
+        groupedCardItems(
+            keyPrefix = "running-status-settings",
+            items = settingItems,
+        )
+    }
+}

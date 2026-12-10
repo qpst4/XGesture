@@ -160,6 +160,9 @@ enum class SettingsBackupExternalStore(
 
     /** 剪贴板微件的收藏与上次分类 tab；`clipboard_widget`。 */
     CLIPBOARD_WIDGET("clipboard_widget", SettingsModule.GENERAL, "clipboard_widget"),
+
+    /** 运行情况微件配置（默认动作/系统进程/排序方式）；`running_status_prefs`。 */
+    RUNNING_STATUS("running_status", SettingsModule.GENERAL, "running_status_prefs"),
     ;
 
     companion object {
