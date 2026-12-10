@@ -55,6 +55,7 @@ object FvLongShotEngine {
 
     @Volatile private var running = false
     private var addPage: CompletableDeferred<Unit>? = null
+    private var addRequested = false
     private var finishRequested = false
     private var cancelRequested = false
 
@@ -139,7 +140,10 @@ object FvLongShotEngine {
         FvCaptureBar.show(
             context = context,
             mode = config.mode,
-            onAddPage = { addPage?.complete(Unit) },
+            onAddPage = {
+                addRequested = true
+                addPage?.complete(Unit)
+            },
             onFinish = {
                 finishRequested = true
                 addPage?.complete(Unit)
@@ -267,16 +271,22 @@ object FvLongShotEngine {
     /** Waits for the "add page" tap; false when the user finished or cancelled. */
     private suspend fun awaitUser(): Boolean {
         if (finishRequested || cancelRequested) return false
+        if (addRequested) {
+            addRequested = false
+            return true
+        }
         val deferred = CompletableDeferred<Unit>()
         addPage = deferred
         deferred.await()
         addPage = null
+        addRequested = false
         return !(finishRequested || cancelRequested)
     }
 
     private fun resetInteraction() {
         finishRequested = false
         cancelRequested = false
+        addRequested = false
         addPage = null
     }
 
