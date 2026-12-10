@@ -392,6 +392,19 @@ object WidgetPopupOverlayWindow {
       .onFailure { Log.w(TAG, "hideForWidgetAddFlow updateViewLayout failed", it) }
   }
 
+  /**
+   * 截屏前立刻把面板从屏幕上隐掉（不拆 Composition，避免在手势分发栈里同步 removeView 崩溃）；
+   * 随后可再配合 [dismiss] 延迟销毁窗口。
+   */
+  fun hideImmediatelyForCapture() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      mainHandler.post { hideImmediatelyForCapture() }
+      return
+    }
+    deactivateBackHandling()
+    hideForWidgetAddFlow()
+  }
+
   private fun resumeAfterWidgetAddFlow() {
     if (rootLayout == null || !isVisible || suspendedForPicker) return
     val root = rootLayout ?: return

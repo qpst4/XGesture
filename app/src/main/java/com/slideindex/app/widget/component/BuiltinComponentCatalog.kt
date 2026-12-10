@@ -20,6 +20,7 @@ object BuiltinComponentCatalog {
     const val TYPE_CLIPBOARD = "clipboard"
     const val TYPE_APP_LAUNCHER = "app_launcher"
     const val TYPE_RUNNING_STATUS = "running_status"
+    const val TYPE_IMAGE_SEARCH = "image_search"
 
     val ALL: List<BuiltinComponentSpec> = listOf(
         BuiltinComponentSpec(
@@ -47,6 +48,11 @@ object BuiltinComponentCatalog {
             titleRes = R.string.running_status_title,
             subtitleRes = R.string.builtin_component_running_status_desc,
         ),
+        BuiltinComponentSpec(
+            type = TYPE_IMAGE_SEARCH,
+            titleRes = R.string.image_search_title,
+            subtitleRes = R.string.builtin_component_image_search_desc,
+        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -54,6 +60,7 @@ object BuiltinComponentCatalog {
     fun defaultSpan(type: String): Pair<Int, Int> = when (type) {
         TYPE_APP_LAUNCHER -> 4 to 4
         TYPE_RUNNING_STATUS -> 4 to 4
+        TYPE_IMAGE_SEARCH -> 4 to 4
         else -> 4 to 2
     }
 }

@@ -516,6 +516,19 @@ class WidgetCardContainer(
                 }
               },
             )
+          BuiltinComponentCatalog.TYPE_IMAGE_SEARCH ->
+            com.slideindex.app.widget.component.imagesearch.ImageSearchCard(
+              onHideHostForCapture = {
+                // 先同步隐掉面板视图，避免等待 postComponentCallback + scheduleCleanup 两拍才消失导致被截进图里。
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideImmediatelyForCapture()
+                postComponentCallback {
+                  com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+                }
+              },
+              onRestoreHostAfterCapture = {
+                com.slideindex.app.widget.component.imagesearch.ImageSearchFloatOverlayWindow.show(context)
+              },
+            )
           else -> HotNewsCard(
             componentType = item.componentType,
             // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），

@@ -554,6 +554,20 @@
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
         <activity
+            android:name=".widget.component.imagesearch.ImageSearchPickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/image_search_title"
+            android:taskAffinity=".image_search_picker"
+            android:theme="@style/Theme.SlideIndex.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".service.GalleryImageEditTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"

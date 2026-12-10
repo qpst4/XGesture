@@ -5951,6 +5951,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="running_status_setting_sort_column_subtitle">进程列表的默认排序依据</string>
     <string name="running_status_setting_sort_direction_title">排序方向</string>
     <string name="running_status_setting_sort_direction_subtitle">固定排序列时的默认排列顺序</string>
+    <string name="image_search_title">以图搜图</string>
+    <string name="builtin_component_image_search_desc">相册、截图、剪贴板或拖入图片，搜狗 / Yandex / 谷歌多源识图</string>
+    <string name="image_search_pick_failed">无法读取选中的图片</string>
 </resources>
 
 

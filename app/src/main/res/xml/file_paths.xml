@@ -31,6 +31,9 @@
         name="drag_forward"
         path="drag_forward/" />
     <cache-path
+        name="image_search_share"
+        path="image_search_share/" />
+    <cache-path
         name="screenshot_cache"
         path="screenshots/" />
     <files-path
