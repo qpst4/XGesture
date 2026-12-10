@@ -86,6 +86,17 @@ object FvLongShotEngine {
     private var cancelRequested = false
     private var previewRequested = false
 
+    /** Same as tapping 完成 on the bar; used by the debug receiver and by tests. */
+    fun requestFinish(): Boolean {
+        if (job?.isActive != true) return false
+        finishRequested = true
+        addPage?.complete(Unit)
+        return true
+    }
+
+    /** Saves the preview on screen; used by the debug receiver and by tests. */
+    fun requestSave(): Boolean = FvResultOverlay.saveCurrent()
+
     /** Entry point, called from the accessibility service when the gesture action fires. */
     fun start(service: AccessibilityService): Boolean {
         if (job?.isActive == true) {

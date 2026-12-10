@@ -53,6 +53,10 @@ internal object FvResultOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var host: OverlayComposeDialogHost? = null
 
+    /** The preview currently on screen, so a debug action can save it without a tap. */
+    private var previewContext: Context? = null
+    private var previewBitmap: Bitmap? = null
+
     fun show(
         context: Context,
         bitmap: Bitmap,
@@ -64,6 +68,8 @@ internal object FvResultOverlay {
             return
         }
         dismiss()
+        previewContext = context
+        previewBitmap = bitmap
         var closed = false
         fun close() {
             if (closed) return
@@ -83,9 +89,23 @@ internal object FvResultOverlay {
         }
     }
 
+    /**
+     * Saves the preview on screen and closes it (debug hook: the save button cannot be tapped
+     * reliably through adb). Returns false when there is nothing to save.
+     */
+    fun saveCurrent(): Boolean {
+        val context = previewContext ?: return false
+        val bitmap = previewBitmap ?: return false
+        val uri = runCatching { ScreenshotStorage.saveToGallery(context, bitmap) }.getOrNull()
+        if (uri != null) dismiss()
+        return uri != null
+    }
+
     fun dismiss() {
         runCatching { host?.dismiss() }
         host = null
+        previewContext = null
+        previewBitmap = null
     }
 
     @Composable
