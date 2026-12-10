@@ -123,7 +123,7 @@ internal object FvRegionOverlay {
         var mode by remember { mutableStateOf(FvLongShotMode.MANUAL) }
         var drag by remember { mutableStateOf(DragEdge.NONE) }
 
-        fun hitTest(point: Offset): DragEdge {
+        fun hitTest(point: Offset, shapeMode: Boolean): DragEdge {
             val left = region.left.toFloat()
             val top = region.top.toFloat()
             val right = region.right.toFloat()
@@ -134,8 +134,20 @@ internal object FvRegionOverlay {
             val nearBottom = abs(point.y - bottom) <= handleTouch
             val insideX = point.x >= left - handleTouch && point.x <= right + handleTouch
             val insideY = point.y >= top - handleTouch && point.y <= bottom + handleTouch
+            if (!insideX || !insideY) return DragEdge.NONE
+            if (shapeMode) {
+                // FV hides the four corner handles for shapes and keeps the edge bars: an edge
+                // stretches one axis (a circle becomes an ellipse), the body moves it.
+                return when {
+                    nearTop -> DragEdge.TOP
+                    nearBottom -> DragEdge.BOTTOM
+                    nearLeft -> DragEdge.LEFT
+                    nearRight -> DragEdge.RIGHT
+                    point.x in left..right && point.y in top..bottom -> DragEdge.MOVE
+                    else -> DragEdge.NONE
+                }
+            }
             return when {
-                !insideX || !insideY -> DragEdge.NONE
                 nearTop && nearLeft -> DragEdge.TOP_LEFT
                 nearTop && nearRight -> DragEdge.TOP_RIGHT
                 nearBottom && nearLeft -> DragEdge.BOTTOM_LEFT
@@ -180,9 +192,9 @@ internal object FvRegionOverlay {
                         detectDragGestures(
                             onDragStart = { offset ->
                                 lastPoint = offset
-                                // A shape is captured as its bounding box; resizing it would
-                                // make the shape miss the page edges again.
-                                drag = if (shape == FvShape.RECT) hitTest(offset) else DragEdge.NONE
+                                // FV keeps the edge handles in shape mode (a shape can be
+                                // stretched or moved); only the corner handles are hidden.
+                                drag = hitTest(offset, shapeMode = shape != FvShape.RECT)
                             },
                             onDragEnd = { drag = DragEdge.NONE },
                             onDragCancel = { drag = DragEdge.NONE },
@@ -199,8 +211,11 @@ internal object FvRegionOverlay {
                 val bottom = region.bottom.toFloat()
                 val dim = Color(0xA5000000)
                 if (shape != FvShape.RECT) {
-                    // Show the shape itself: FV's selector draws the clip path, not a box.
-                    val shapePath = shape.path(bounds.width, bounds.height)?.asComposePath()
+                    // Show the shape itself, stretched to the current region: FV's selector
+                    // draws the transformed clip path, not a box.
+                    val shapePath = shape
+                        .fittedPath(region, bounds.width, bounds.height)
+                        ?.asComposePath()
                     if (shapePath != null) {
                         clipPath(shapePath, ClipOp.Difference) {
                             drawRect(dim, Offset.Zero, size)

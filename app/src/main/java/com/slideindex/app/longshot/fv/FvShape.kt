@@ -111,14 +111,44 @@ enum class FvShape {
      * region is the shape's bounding box the shape fills the page and stacked pages touch
      * each other.
      */
+    /**
+     * The shape stretched to exactly fill [region], in screen coordinates.
+     *
+     * FV keeps one source path and one transform (`FreeRegionClipLayout.h/f`): scaling is
+     * `matrix.setScale` on the source path and moving is a translate, both driven by the
+     * capture rectangle. Because the region is the transformed path's bounding box, deriving
+     * the path from the region reproduces FV exactly — including a circle stretched into an
+     * ellipse when one axis is dragged.
+     */
+    fun fittedPath(region: FvRegion, screenWidth: Int, screenHeight: Int): Path? {
+        val source = path(screenWidth, screenHeight) ?: return null
+        val sourceBounds = screenBounds(screenWidth, screenHeight) ?: return null
+        if (sourceBounds.width() <= 0 || sourceBounds.height() <= 0) return null
+        if (region.width <= 0 || region.height <= 0) return null
+        val matrix = android.graphics.Matrix()
+        matrix.setScale(
+            region.width.toFloat() / sourceBounds.width(),
+            region.height.toFloat() / sourceBounds.height(),
+        )
+        val scaled = Path(source)
+        scaled.transform(matrix)
+        val scaledBounds = android.graphics.RectF()
+        scaled.computeBounds(scaledBounds, true)
+        matrix.postTranslate(region.left - scaledBounds.left, region.top - scaledBounds.top)
+        val fitted = Path(source)
+        fitted.transform(matrix)
+        return fitted
+    }
+
     fun cropAt(
         bitmap: Bitmap,
         region: FvRegion,
         screenWidth: Int,
         screenHeight: Int,
     ): Bitmap {
-        val base = path(screenWidth, screenHeight) ?: return bitmap
+        val base = fittedPath(region, screenWidth, screenHeight) ?: return bitmap
         val shapePath = Path(base)
+        // fittedPath is in screen coordinates; the page bitmap starts at the region origin.
         shapePath.offset(-region.left.toFloat(), -region.top.toFloat())
         // The page may already be scaled to the single-page limit; scale the path with it or
         // the bitmap's own edges clip the shape into a rounded rectangle.
