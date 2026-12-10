@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fv_longshot_start">ابدأ</string>
+    <string name="fv_longshot_finish">إنهاء</string>
+    <string name="fv_longshot_add_page">أضف صفحة</string>
+    <string name="fv_longshot_pages">%1$d صفحات</string>
+    <string name="fv_longshot_limit">تم بلوغ الحد الأقصى للطول</string>
+    <string name="fv_longshot_failed">فشلت لقطة الشاشة الطويلة</string>
+    <string name="fv_longshot_mode_manual">يدوي</string>
+    <string name="fv_longshot_mode_semi">شبه تلقائي</string>
+    <string name="fv_longshot_mode_full">تلقائي بالكامل</string>
+    <string name="fv_longshot_vertical">عمودي</string>
+    <string name="fv_longshot_horizontal">أفقي</string>
+    <string name="fv_longshot_page_not_scrolled">لم يتم تمرير الصفحة</string>
+</resources>

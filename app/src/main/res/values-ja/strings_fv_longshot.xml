@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fv_longshot_start">開始</string>
+    <string name="fv_longshot_finish">完了</string>
+    <string name="fv_longshot_add_page">ページを追加</string>
+    <string name="fv_longshot_pages">%1$d ページ</string>
+    <string name="fv_longshot_limit">最大長に達しました</string>
+    <string name="fv_longshot_failed">長いスクリーンショットに失敗しました</string>
+    <string name="fv_longshot_mode_manual">手動</string>
+    <string name="fv_longshot_mode_semi">セミ自動</string>
+    <string name="fv_longshot_mode_full">全自動</string>
+    <string name="fv_longshot_vertical">縦</string>
+    <string name="fv_longshot_horizontal">横</string>
+    <string name="fv_longshot_page_not_scrolled">ページがスクロールされていません</string>
+</resources>

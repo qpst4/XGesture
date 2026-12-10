@@ -173,12 +173,26 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 handleImeWindowsChanged()
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                onScrollObserved(event)
                 com.slideindex.app.longshot.LongScreenshotController.onViewScrolled()
             }
         }
     }
 
     override fun onInterrupt() = Unit
+
+    /** Accumulated accessibility scroll distance; the long-screenshot engine consumes it. */
+    private val pendingScrollDeltaY = java.util.concurrent.atomic.AtomicInteger(0)
+
+    private fun onScrollObserved(event: AccessibilityEvent) {
+        runCatching {
+            val delta = event.scrollDeltaY
+            if (delta > 0) pendingScrollDeltaY.addAndGet(delta)
+        }
+    }
+
+    /** Returns and clears the scroll distance observed since the previous call. */
+    fun consumeScrollDeltaY(): Int = pendingScrollDeltaY.getAndSet(0)
 
     companion object {
         @Volatile
@@ -522,10 +536,15 @@ class SlideIndexAccessibilityService : AccessibilityService() {
          *
          * @return false 表示压根没能发起（服务未连接 / 系统版本不够），此时**不会**回调。
          */
-        /** 长截图入口：只允许无障碍服务存活时启动，避免从普通 Activity 空转。 */
+        /**
+         * 长截图入口：只允许无障碍服务存活时启动，避免从普通 Activity 空转。
+         *
+         * 现由 FV 移植实现接管（`longshot/fv`）：框选区域 + 形状 + 竖/横拼 + 三种节奏，
+         * 旧的 Dachshund 版 `LongScreenshotController` 保留在原地，未再被调用。
+         */
         fun startLongScreenshot(): Boolean {
             val service = instance ?: return false
-            return com.slideindex.app.longshot.LongScreenshotController.start(service)
+            return com.slideindex.app.longshot.fv.FvLongShotEngine.start(service)
         }
 
         fun captureDisplayBitmap(onResult: (ScreenshotCaptureOutcome) -> Unit): Boolean {            val service = instance ?: return false

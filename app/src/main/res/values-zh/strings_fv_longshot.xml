@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fv_longshot_start">开始</string>
+    <string name="fv_longshot_finish">完成</string>
+    <string name="fv_longshot_add_page">加一页</string>
+    <string name="fv_longshot_pages">已拼接 %1$d 页</string>
+    <string name="fv_longshot_limit">已达最大长度</string>
+    <string name="fv_longshot_failed">长截图失败</string>
+    <string name="fv_longshot_mode_manual">手动</string>
+    <string name="fv_longshot_mode_semi">半自动</string>
+    <string name="fv_longshot_mode_full">全自动</string>
+    <string name="fv_longshot_vertical">竖拼</string>
+    <string name="fv_longshot_horizontal">横拼</string>
+    <string name="fv_longshot_page_not_scrolled">页面未滚动</string>
+</resources>

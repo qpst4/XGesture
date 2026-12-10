@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FV-style long screenshot (longshot/fv) -->
+    <string name="fv_longshot_start">Start</string>
+    <string name="fv_longshot_finish">Finish</string>
+    <string name="fv_longshot_add_page">Add page</string>
+    <string name="fv_longshot_pages">%1$d pages</string>
+    <string name="fv_longshot_limit">Reached the maximum length</string>
+    <string name="fv_longshot_failed">Long screenshot failed</string>
+    <string name="fv_longshot_mode_manual">Manual</string>
+    <string name="fv_longshot_mode_semi">Semi-auto</string>
+    <string name="fv_longshot_mode_full">Full auto</string>
+    <string name="fv_longshot_vertical">Vertical</string>
+    <string name="fv_longshot_horizontal">Horizontal</string>
+    <string name="fv_longshot_page_not_scrolled">Page has not scrolled</string>
+</resources>

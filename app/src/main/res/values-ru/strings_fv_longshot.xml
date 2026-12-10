@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fv_longshot_start">Старт</string>
+    <string name="fv_longshot_finish">Готово</string>
+    <string name="fv_longshot_add_page">Добавить страницу</string>
+    <string name="fv_longshot_pages">Страниц: %1$d</string>
+    <string name="fv_longshot_limit">Достигнута максимальная длина</string>
+    <string name="fv_longshot_failed">Не удалось сделать длинный снимок</string>
+    <string name="fv_longshot_mode_manual">Вручную</string>
+    <string name="fv_longshot_mode_semi">Полуавтомат</string>
+    <string name="fv_longshot_mode_full">Авто</string>
+    <string name="fv_longshot_vertical">Вертикально</string>
+    <string name="fv_longshot_horizontal">Горизонтально</string>
+    <string name="fv_longshot_page_not_scrolled">Страница не прокручена</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fv_longshot_start">Iniciar</string>
+    <string name="fv_longshot_finish">Finalizar</string>
+    <string name="fv_longshot_add_page">Añadir página</string>
+    <string name="fv_longshot_pages">%1$d páginas</string>
+    <string name="fv_longshot_limit">Se alcanzó la longitud máxima</string>
+    <string name="fv_longshot_failed">Error en la captura larga</string>
+    <string name="fv_longshot_mode_manual">Manual</string>
+    <string name="fv_longshot_mode_semi">Semiautomático</string>
+    <string name="fv_longshot_mode_full">Automático</string>
+    <string name="fv_longshot_vertical">Vertical</string>
+    <string name="fv_longshot_horizontal">Horizontal</string>
+    <string name="fv_longshot_page_not_scrolled">La página no se ha desplazado</string>
+</resources>
