@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- 向上聚拢：顶部横条 + 上箭头，对应编辑态的「整理」 -->
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M4,3h16v2H4z" />
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M8,11h3v10h2V11h3l-4,-4 -4,4z" />
+</vector>

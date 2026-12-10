@@ -3387,6 +3387,9 @@
     <string name="widget_picker_search_hint">Поиск…</string>
     <string name="widget_panel_edit_mode">Режим редактирования</string>
     <string name="widget_panel_edit_hint">Долгое нажатие на пустом месте для редактирования</string>
+    <string name="widget_panel_tidy">Упорядочить</string>
+    <string name="widget_panel_tidy_undo">Упорядочено · Отменить</string>
+    <string name="widget_panel_exit_edit">Готово</string>
     <string name="widget_loading">Загрузка…</string>
     <string name="widget_preview_hint">Виджеты показываются на панели</string>
     <string name="widget_panel_preview_title">Предпросмотр на панели</string>

@@ -3290,6 +3290,9 @@
     <string name="widget_picker_search_hint">Buscar...</string>
     <string name="widget_panel_edit_mode">Modo de edición</string>
     <string name="widget_panel_edit_hint">Mantener presionadoespacio vacío para editar</string>
+    <string name="widget_panel_tidy">Ordenar</string>
+    <string name="widget_panel_tidy_undo">Ordenado · Deshacer</string>
+    <string name="widget_panel_exit_edit">Listo</string>
     <string name="widget_loading">Cargando…</string>
     <string name="widget_preview_hint">Widgets se muestran en el panel</string>
     <string name="widget_panel_preview_title">Vista previa en panel</string>

@@ -2954,6 +2954,9 @@
     <string name="widget_picker_empty">追加できる項目がありません</string>
     <string name="widget_panel_edit_mode">編集モード</string>
     <string name="widget_panel_edit_hint">空白部分を長押しして編集</string>
+    <string name="widget_panel_tidy">整頓</string>
+    <string name="widget_panel_tidy_undo">整頓しました · 元に戻す</string>
+    <string name="widget_panel_exit_edit">完了</string>
     <string name="widget_loading">読み込み中…</string>
     <string name="widget_preview_hint">ウィジェットはパネルに表示されます</string>
     <string name="widget_panel_preview_title">パネルでプレビュー</string>

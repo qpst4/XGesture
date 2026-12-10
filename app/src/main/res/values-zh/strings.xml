@@ -3306,6 +3306,9 @@
     <string name="widget_picker_empty">没有可添加的内容</string>
     <string name="widget_panel_edit_mode">编辑模式</string>
     <string name="widget_panel_edit_hint">长按空白处进入编辑</string>
+    <string name="widget_panel_tidy">整理</string>
+    <string name="widget_panel_tidy_undo">已整理 · 撤销</string>
+    <string name="widget_panel_exit_edit">完成</string>
     <string name="widget_loading">加载中…</string>
     <string name="widget_preview_hint">小组件在面板中显示</string>
     <string name="widget_panel_preview_title">在面板中预览</string>

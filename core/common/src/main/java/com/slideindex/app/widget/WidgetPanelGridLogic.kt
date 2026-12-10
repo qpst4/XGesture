@@ -92,6 +92,49 @@ object WidgetPanelGridLogic {
     }
 
     /**
+     * 把整页内容按阅读顺序聚拢，消掉删除 / 拖走后留下的空洞（编辑态右下角「整理」）。
+     *
+     * 规则（与蜂窝启动器「整理」同语义）：
+     * 1. 按 `y → x → 原下标` 排出阅读顺序，**条目顺序（z 序）原样保留**；
+     * 2. 依次塞进「从第 0 行起、逐行从左往右扫到的第一个空位」；跨度不变，只改 x / y；
+     * 3. 没有任何条目移动时**返回原对象**，调用方据此跳过落盘（幂等、零成本）。
+     *
+     * 与 [fitPageToGrid] 的分工：那个负责「越界 / 重叠」的合法化，读路径也会跑；
+     * 这个只做用户主动点的「聚拢」，不动本来合法的页面。
+     */
+    fun compactPage(page: WidgetPanelPage): WidgetPanelPage {
+        if (page.items.size < 2) return page
+        val columns = page.columnCount.coerceAtLeast(1)
+        val order = page.items.indices.sortedWith(
+            compareBy<Int> { page.items[it].y }.thenBy { page.items[it].x }.thenBy { it },
+        )
+        val placed = ArrayList<WidgetPanelItem>(page.items.size)
+        val result = arrayOfNulls<WidgetPanelItem>(page.items.size)
+        var moved = false
+        for (index in order) {
+            val item = page.items[index]
+            val clamped = item.copy(
+                spanX = item.spanX.coerceIn(1, columns),
+                spanY = item.spanY.coerceAtLeast(1),
+            )
+            val slot = firstFreeSlot(placed, columns, clamped.spanX, clamped.spanY)
+                // 逻辑上不可达（网格一定有下一个空位）；兜底只为「绝不丢条目」。
+                ?: (item.x to item.y)
+            val placedItem = clamped.copy(x = slot.first, y = slot.second)
+            if (placedItem.x != item.x || placedItem.y != item.y ||
+                placedItem.spanX != item.spanX || placedItem.spanY != item.spanY
+            ) {
+                moved = true
+            }
+            result[index] = placedItem
+            placed += placedItem
+        }
+        if (!moved) return page
+        val compacted = page.copy(items = result.mapNotNull { it })
+        return compacted.copy(rowCount = computeContentRowCount(compacted))
+    }
+
+    /**
      * 把越界 / 重叠的条目搬到空位，返回保持原列表顺序的新列表。
      *
      * 没有任何条目需要修时直接返回原列表：读路径（每次设置回灌 / 每次组合）都会走这里，

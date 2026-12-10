@@ -544,6 +544,9 @@ object WidgetPopupOverlayWindow {
       density = density,
       pageCount = pageCount,
     )
+    // 编辑态会多出「编辑模式」那行 header，computePanelBox 没为它留高度：
+    // 这里按卡片量出来的实际占位补高，否则 header 一显示就把底部页码点挤出卡片被裁掉。
+    val boxHeightPx = box.heightPx + card.editHeaderExtraHeightPx()
     val lp = card.layoutParams as? FrameLayout.LayoutParams ?: return
     val targetGravity = if (box.leftMarginPx > 0) {
       Gravity.TOP or Gravity.START
@@ -551,7 +554,7 @@ object WidgetPopupOverlayWindow {
       Gravity.TOP or Gravity.CENTER_HORIZONTAL
     }
     if (lp.width == box.widthPx &&
-      lp.height == box.heightPx &&
+      lp.height == boxHeightPx &&
       lp.topMargin == box.topMarginPx &&
       lp.marginStart == box.leftMarginPx &&
       lp.gravity == targetGravity
@@ -559,7 +562,7 @@ object WidgetPopupOverlayWindow {
       return
     }
     lp.width = box.widthPx
-    lp.height = box.heightPx
+    lp.height = boxHeightPx
     lp.topMargin = box.topMarginPx
     lp.marginStart = box.leftMarginPx
     lp.gravity = targetGravity

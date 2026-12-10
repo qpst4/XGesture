@@ -2956,6 +2956,9 @@
     <string name="widget_picker_empty">لا يوجد ما يمكن إضافته</string>
     <string name="widget_panel_edit_mode">وضع التحرير</string>
     <string name="widget_panel_edit_hint">اضغط مطولًا على منطقة فارغة للدخول إلى وضع التحرير</string>
+    <string name="widget_panel_tidy">ترتيب</string>
+    <string name="widget_panel_tidy_undo">تم الترتيب · تراجع</string>
+    <string name="widget_panel_exit_edit">تم</string>
     <string name="widget_loading">جارٍ التحميل…</string>
     <string name="widget_preview_hint">تظهر الأدوات في اللوحة</string>
     <string name="widget_panel_preview_title">معاينة في اللوحة</string>

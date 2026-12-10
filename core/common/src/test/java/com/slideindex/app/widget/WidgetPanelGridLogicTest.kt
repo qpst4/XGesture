@@ -1,6 +1,7 @@
 package com.slideindex.app.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -150,5 +151,63 @@ class WidgetPanelGridLogicTest {
 
         assertEquals(6, fitted.rowCount)
         assertTrue(fitted.items.isEmpty())
+    }
+
+    @Test
+    fun `tidying pulls items up and removes the holes`() {
+        // 删掉第 2 行那个之后剩下的样子：第 0 行一个、第 3 行一个、第 5 行一个。
+        val original = page(4, listOf(item(1, 0, 0), item(2, 2, 3), item(3, 1, 5)), visibleRows = 1)
+
+        val tidied = WidgetPanelGridLogic.compactPage(original)
+
+        assertEquals(
+            "按阅读顺序逐个塞进第一个空位",
+            listOf(0 to 0, 1 to 0, 2 to 0),
+            tidied.items.map { it.x to it.y },
+        )
+        assertEquals("条目顺序不能变", listOf(1, 2, 3), tidied.items.map { it.appWidgetId })
+        assertEquals("内容聚拢后行数跟着收", 1, tidied.rowCount)
+    }
+
+    @Test
+    fun `tidying keeps spanning items whole and never overlaps`() {
+        val original = page(4, listOf(item(1, 2, 2, spanX = 2, spanY = 2), item(2, 0, 0), item(3, 3, 4)))
+
+        val tidied = WidgetPanelGridLogic.compactPage(original)
+
+        assertEquals(3, tidied.items.size)
+        assertInsideGrid(tidied.items, 4)
+        assertNoOverlap(tidied.items)
+        assertEquals("跨度一个都不许改", listOf(2, 1, 1), tidied.items.map { it.spanX })
+        assertEquals("左上角先落位", 0 to 0, tidied.items[1].let { it.x to it.y })
+    }
+
+    @Test
+    fun `tidying an already compact page returns the very same instance`() {
+        val compact = page(3, listOf(item(1, 0, 0), item(2, 1, 0), item(3, 2, 0)))
+
+        val tidied = WidgetPanelGridLogic.compactPage(compact)
+
+        assertSame("没有移动就不该产生新页（调用方据此跳过落盘）", compact, tidied)
+    }
+
+    @Test
+    fun `tidying is idempotent`() {
+        val original = page(4, listOf(item(1, 3, 4), item(2, 0, 2), item(3, 1, 7)))
+
+        val once = WidgetPanelGridLogic.compactPage(original)
+        val twice = WidgetPanelGridLogic.compactPage(once)
+
+        assertEquals(once, twice)
+        assertSame(once, twice)
+    }
+
+    @Test
+    fun `empty and single item pages are returned untouched`() {
+        val empty = page(4, emptyList())
+        val single = page(4, listOf(item(1, 2, 3)))
+
+        assertSame(empty, WidgetPanelGridLogic.compactPage(empty))
+        assertSame(single, WidgetPanelGridLogic.compactPage(single))
     }
 }
