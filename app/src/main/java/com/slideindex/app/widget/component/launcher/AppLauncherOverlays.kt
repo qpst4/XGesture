@@ -398,7 +398,7 @@ fun LauncherBottomDragMenuOverlay(
     val altOpenIcon = if (clickToOpenFreeform) Icons.Default.Fullscreen else Icons.AutoMirrored.Filled.OpenInNew
     val freezeLabel = if (state.app.isFrozen) "解冻" else "冻结"
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.14f))

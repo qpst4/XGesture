@@ -118,6 +118,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -583,7 +584,7 @@ fun ClipboardCard(modifier: Modifier = Modifier) {
 @Composable
 private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    // 长按卡身起拖要用真 View（`View.startDragAndDrop`）；Compose 侧拿不到窗口句柄。
+    val resources = LocalResources.current
     val cardDragView = LocalView.current
     val scope = rememberCoroutineScope()
     val isDark = isSystemInDarkTheme()
@@ -777,7 +778,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
             add(
                 ClipboardItemMenuEntry.Action(
                     R.drawable.ic_iconoir_copy,
-                    context.getString(R.string.clipboard_card_menu_copy),
+                    resources.getString(R.string.clipboard_card_menu_copy),
                 ) {
                     copyClipboardEntry(context, target)
                 },
@@ -794,7 +795,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
             add(
                 ClipboardItemMenuEntry.Action(
                     R.drawable.ic_iconoir_share_android,
-                    context.getString(R.string.clipboard_card_menu_share),
+                    resources.getString(R.string.clipboard_card_menu_share),
                 ) {
                     shareClipboardEntry(context, target)
                 },
@@ -807,7 +808,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                 add(
                     ClipboardItemMenuEntry.Action(
                         R.drawable.ic_iconoir_nav_arrow_right,
-                        context.getString(R.string.clipboard_card_menu_browser),
+                        resources.getString(R.string.clipboard_card_menu_browser),
                     ) {
                         openClipboardLink(context, link)
                     },
@@ -863,7 +864,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                         runCatching { repo.delete(entry.id) }
                         Toast.makeText(
                             context,
-                            context.getString(R.string.clipboard_card_deleted_group, 1),
+                            resources.getString(R.string.clipboard_card_deleted_group, 1),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -1020,7 +1021,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                     ids.forEach { id -> runCatching { repo.delete(id) } }
                     Toast.makeText(
                         context,
-                        context.getString(R.string.clipboard_card_deleted_group, ids.size),
+                        resources.getString(R.string.clipboard_card_deleted_group, ids.size),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }

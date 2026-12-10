@@ -19,6 +19,7 @@ class ActionCenterCatalogTest {
         add(GestureActionType.LAUNCH_SHORTCUT)
         add(GestureActionType.COMPOSITE_REF)
         add(GestureActionType.DELAY)
+        add(GestureActionType.OPEN_CLIPBOARD_FLOAT)
         addAll(GestureAction.legacyRemindTypes)
     }
 

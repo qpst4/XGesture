@@ -42,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,6 +144,7 @@ fun HotNewsSettingsBody(
     onSettingChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val allIds = remember { HotNewsSources.ALL.map { it.id } }
 
@@ -172,7 +174,7 @@ fun HotNewsSettingsBody(
             // prefs 把「空列表」当作「全部启用」，留一个源才能表达"只剩一个"。
             Toast.makeText(
                 context,
-                context.getString(R.string.hot_news_keep_one_source),
+                resources.getString(R.string.hot_news_keep_one_source),
                 Toast.LENGTH_SHORT,
             ).show()
             return
@@ -437,7 +439,7 @@ fun HotNewsSettingsBody(
         onConfirm = {
             val url = feedUrl.trim()
             if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                feedError = context.getString(R.string.hot_news_add_custom_invalid_url)
+                feedError = resources.getString(R.string.hot_news_add_custom_invalid_url)
             } else {
                 feedChecking = true
                 feedError = null
@@ -462,8 +464,8 @@ fun HotNewsSettingsBody(
                     feedChecking = false
                     if (result.error != null || result.items.isEmpty()) {
                         val detail = result.error
-                            ?: context.getString(R.string.hot_news_add_custom_empty_feed)
-                        feedError = context.getString(R.string.hot_news_add_custom_failed, detail)
+                            ?: resources.getString(R.string.hot_news_add_custom_empty_feed)
+                        feedError = resources.getString(R.string.hot_news_add_custom_failed, detail)
                     } else {
                         HotNewsPrefs.addCustomSource(context, url, feedName)
                         customSources = HotNewsPrefs.customSources(context)

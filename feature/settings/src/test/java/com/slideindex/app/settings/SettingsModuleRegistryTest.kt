@@ -171,13 +171,16 @@ class SettingsModuleRegistryTest {
         // 787 = 786 + 1：小组件面板「暗色遮罩」`widget_panel_dim_percent`（WIDGET_PANEL）。
         // 788 = 787 + 1：自动填充黑名单 `auto_fill_excluded_packages`（无匹配前缀，落 GENERAL，
         //        角轮与圆环共用，暂不并入 QUICK_LAUNCHER）。
-        const val EXPECTED_TOTAL_KEYS = 788
+        // 779 = 788 + 1 + 1 - 11：悬浮球新增 `float_ball_app_gesture_actions`（FLOAT_BALL +1）、
+        //        剪贴板新增 `clipboard_ime_auto_show`（CLIPBOARD +1），并删除 11 个旧
+        //        `clipboard_float_*` 键（CLIPBOARD -11）。
+        const val EXPECTED_TOTAL_KEYS = 779
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
-            SettingsModule.FLOAT_BALL to 81,
+            SettingsModule.FLOAT_BALL to 82,
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 97,
@@ -185,7 +188,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
-            SettingsModule.CLIPBOARD to 68,
+            SettingsModule.CLIPBOARD to 58,
             SettingsModule.DRAG_DROP to 17,
             SettingsModule.STASH to 7,
             SettingsModule.SEARCH to 46,

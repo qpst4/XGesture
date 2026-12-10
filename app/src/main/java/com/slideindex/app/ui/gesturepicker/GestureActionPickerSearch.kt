@@ -724,9 +724,9 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
     is GestureAction.FloatComponent -> {
         val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
         if (spec != null) {
-            context.getString(spec.titleRes)
+            stringResource(spec.titleRes)
         } else {
-            context.getString(R.string.gesture_action_float_component)
+            stringResource(R.string.gesture_action_float_component)
         }
     }
     is GestureAction.ExecuteShellCommand -> {
@@ -912,9 +912,9 @@ fun gestureActionSettingSubtitle(
         is GestureAction.FloatComponent -> {
         val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(action.componentType)
         if (spec != null) {
-            context.getString(spec.titleRes)
+            stringResource(spec.titleRes)
         } else {
-            context.getString(R.string.gesture_action_float_component)
+            stringResource(R.string.gesture_action_float_component)
         }
     }
     is GestureAction.ExecuteShellCommand -> {
