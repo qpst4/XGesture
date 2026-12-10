@@ -27,6 +27,9 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,8 +38,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +69,7 @@ import com.slideindex.app.overlay.WindowAttachment
 import com.slideindex.app.overlay.compositor.OverlaySceneController
 import com.slideindex.app.overlay.dragdrop.DragFlowSession
 import com.slideindex.app.overlay.dragdrop.DragFlowSource
+import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.translate.AiTranslatePrompts
 import com.slideindex.app.translate.AiTranslationLanguage
 import com.slideindex.app.translate.TranslateDependencyAccess
@@ -260,13 +266,27 @@ class ScreenTranslationOverlayManager {
         val bannerCompose = ComposeView(service).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
-                if (isInteractionMode) {
-                    val dark = isSystemInDarkTheme()
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 42.dp),
-                        contentAlignment = Alignment.TopCenter,
+                var showHint by remember { mutableStateOf(false) }
+                LaunchedEffect(isInteractionMode) {
+                    if (isInteractionMode) {
+                        showHint = true
+                        delay(3000L)
+                        showHint = false
+                    } else {
+                        showHint = false
+                    }
+                }
+                val dark = isSystemInDarkTheme()
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 42.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    AnimatedVisibility(
+                        visible = showHint,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
                     ) {
                         Box(
                             modifier = Modifier
@@ -360,6 +380,12 @@ class ScreenTranslationOverlayManager {
         val initialY = ((screenH - barH) * savedYRatio.coerceIn(0f, 1f)).roundToInt()
             .coerceIn(margin, (screenH - barH - margin).coerceAtLeast(margin))
 
+        val useBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && windowManager.isCrossWindowBlurEnabled
+        val isDark = (service.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val blurTint = if (isDark) 0x881E222B.toInt() else 0x88EEF2FA.toInt()
+
         val owner = OverlayComposeOwner()
         lateinit var params: WindowManager.LayoutParams
         val composeView = ComposeView(service).apply {
@@ -374,6 +400,7 @@ class ScreenTranslationOverlayManager {
                     isTranslating = isTranslating,
                     isResultVisible = isResultVisible,
                     isInteractionMode = isInteractionMode,
+                    hasBlurBackdrop = useBlur,
                     onLanguageChipClick = {
                         resetIdleTimer()
                         openLanguagePicker()
@@ -433,6 +460,14 @@ class ScreenTranslationOverlayManager {
 
         return runCatching {
             barAttachment.attach(WindowAttachment.fromWindowManager(windowManager), composeView, params)
+            if (useBlur) {
+                setupBackgroundBlur(
+                    view = composeView,
+                    cornerRadiusPx = 26f * density,
+                    blurRadiusPx = (22f * density).roundToInt(),
+                    tintColor = blurTint,
+                )
+            }
             controlBarView = composeView
             controlBarOwner = owner
             controlBarParams = params
@@ -657,8 +692,9 @@ class ScreenTranslationOverlayManager {
                 }
 
                 val density = service.resources.displayMetrics.density
+                val (screenW, _) = FloatBallOcrRegions.accessibilityScreenSizePx(service)
                 val rawLines = recognizeScreenLines(captured)
-                val aggregated = ScreenTranslateLayoutProcessor.aggregateLines(rawLines, density)
+                val aggregated = ScreenTranslateLayoutProcessor.aggregateLines(rawLines, density, captured)
                 if (aggregated.isEmpty()) {
                     captured.recycle()
                     withContext(Dispatchers.Main) {
@@ -705,13 +741,16 @@ class ScreenTranslationOverlayManager {
                     if (dst.isEmpty() || dst == src) continue
                     val bounds = Rect(aggregated[i].bounds)
                     val (bg, fg) = ScreenTranslateLayoutProcessor.sampleColors(captured, bounds, density)
+                    val isNarrowIsolated = !aggregated[i].isMergedMultiLine &&
+                        bounds.width() < (screenW * 0.42f) &&
+                        bounds.height() <= (36 * density)
                     blocks += ScreenTranslateBlock(
                         bounds = bounds,
                         sourceText = src,
                         translatedText = dst,
                         bgColor = bg,
                         textColor = fg,
-                        singleLine = !src.contains('\n') && bounds.height() <= (36 * density),
+                        singleLine = isNarrowIsolated,
                     )
                 }
 

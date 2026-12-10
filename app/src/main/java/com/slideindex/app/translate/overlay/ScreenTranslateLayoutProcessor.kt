@@ -14,9 +14,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
-import android.text.TextUtils
 import android.view.View
-import android.util.TypedValue
 import com.slideindex.app.ocr.OcrRecognizedLine
 import com.slideindex.app.overlay.FloatBallTextPick
 import kotlin.math.abs
@@ -32,6 +30,12 @@ internal data class ScreenTranslateBlock(
     val singleLine: Boolean,
 )
 
+internal data class AggregatedOcrParagraph(
+    val bounds: Rect,
+    val text: String,
+    val isMergedMultiLine: Boolean,
+)
+
 /**
  * 屏幕翻译的版面聚合、背景中位数取色、自适应字号排版与整图合成工具。
  */
@@ -39,7 +43,11 @@ internal object ScreenTranslateLayoutProcessor {
 
     private const val MAX_BLOCKS = 256
 
-    fun aggregateLines(lines: List<OcrRecognizedLine>, density: Float): List<OcrRecognizedLine> {
+    fun aggregateLines(
+        lines: List<OcrRecognizedLine>,
+        density: Float,
+        screenshot: Bitmap? = null,
+    ): List<AggregatedOcrParagraph> {
         val valid = lines
             .asSequence()
             .filter { !it.bounds.isEmpty && it.text.isNotBlank() }
@@ -88,9 +96,12 @@ internal object ScreenTranslateLayoutProcessor {
             rowMerged += current
         }
 
-        // 第二步：纵向段落合并（左对齐或居中对齐、字高相近、行距紧凑的多行合并为一段）
+        // 第二步：纵向段落合并（字号高度一致 + 前景文字亮度一致 + 左/居中对齐 + 行距紧凑）
         val sortedRows = rowMerged.sortedWith(compareBy<OcrRecognizedLine> { it.bounds.top }.thenBy { it.bounds.left })
-        val paragraphs = mutableListOf<OcrRecognizedLine>()
+        val fgLuminances = sortedRows.map { row ->
+            screenshot?.let { estimateForegroundLuminance(it, row.bounds, density) }
+        }
+        val paragraphs = mutableListOf<AggregatedOcrParagraph>()
         val paraUsed = BooleanArray(sortedRows.size)
 
         for (i in sortedRows.indices) {
@@ -100,6 +111,8 @@ internal object ScreenTranslateLayoutProcessor {
             val accText = StringBuilder(sortedRows[i].text)
             var lastBounds = sortedRows[i].bounds
             val baseLineHeight = lastBounds.height().coerceAtLeast((10 * density).toInt())
+            val baseFgLum = fgLuminances[i]
+            var mergedCount = 1
 
             for (j in i + 1 until sortedRows.size) {
                 if (paraUsed[j]) continue
@@ -110,8 +123,11 @@ internal object ScreenTranslateLayoutProcessor {
                 val leftAligned = abs(next.bounds.left - accBounds.left) <= baseLineHeight * 1.5f
                 val centerAligned = abs(next.bounds.centerX() - accBounds.centerX()) <= baseLineHeight * 1.5f
                 val widthOverlap = min(accBounds.right, next.bounds.right) > max(accBounds.left, next.bounds.left)
+                val nextFgLum = fgLuminances[j]
+                val fgConsistent = baseFgLum == null || nextFgLum == null || abs(baseFgLum - nextFgLum) <= 0.18
 
-                if (ratio in 0.72f..1.38f &&
+                if (ratio in 0.85f..1.18f &&
+                    fgConsistent &&
                     gapY in (-baseLineHeight * 0.25f).toInt()..(baseLineHeight * 0.75f).toInt() &&
                     (leftAligned || centerAligned) &&
                     widthOverlap &&
@@ -121,14 +137,63 @@ internal object ScreenTranslateLayoutProcessor {
                     val joiner = if (needsSpaceBetween(accText.toString(), next.text)) " " else ""
                     accText.append(joiner).append(next.text)
                     lastBounds = next.bounds
+                    mergedCount++
                     paraUsed[j] = true
                 }
             }
-            paragraphs += OcrRecognizedLine(accBounds, accText.toString())
+            paragraphs += AggregatedOcrParagraph(
+                bounds = accBounds,
+                text = accText.toString(),
+                isMergedMultiLine = mergedCount > 1,
+            )
             if (paragraphs.size >= MAX_BLOCKS) break
         }
 
         return paragraphs
+    }
+
+    /**
+     * 估算行框内部前景文字的亮度（取与边框中位底色差异最大的前 20% 像素的平均亮度），
+     * 用于区分评论区灰小字元信息行与高对比度正文。
+     */
+    private fun estimateForegroundLuminance(bitmap: Bitmap, bounds: Rect, density: Float): Double? {
+        if (bounds.width() < 4 || bounds.height() < 4) return null
+        val (bgColor, _) = sampleColors(bitmap, bounds, density)
+        val bgR = Color.red(bgColor)
+        val bgG = Color.green(bgColor)
+        val bgB = Color.blue(bgColor)
+
+        val l = bounds.left.coerceIn(0, bitmap.width - 1)
+        val t = bounds.top.coerceIn(0, bitmap.height - 1)
+        val r = bounds.right.coerceIn(l, bitmap.width - 1)
+        val b = bounds.bottom.coerceIn(t, bitmap.height - 1)
+        val stepX = max(1, (r - l) / 14)
+        val stepY = max(1, (b - t) / 6)
+
+        val candidates = mutableListOf<Pair<Int, Double>>()
+        var y = t
+        while (y <= b) {
+            var x = l
+            while (x <= r) {
+                val px = bitmap.getPixel(x, y)
+                val pr = Color.red(px)
+                val pg = Color.green(px)
+                val pb = Color.blue(px)
+                val dist = abs(pr - bgR) + abs(pg - bgG) + abs(pb - bgB)
+                val lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255.0
+                candidates += dist to lum
+                x += stepX
+            }
+            y += stepY
+        }
+        if (candidates.isEmpty()) return null
+        candidates.sortByDescending { it.first }
+        val topCount = max(1, candidates.size / 5)
+        var sum = 0.0
+        for (k in 0 until topCount) {
+            sum += candidates[k].second
+        }
+        return sum / topCount
     }
 
     private fun needsSpaceBetween(left: String, right: String): Boolean {
@@ -287,32 +352,39 @@ internal object ScreenTranslateLayoutProcessor {
 }
 
 /**
- * 拖出单段译文时的小巧文字气泡拖影，替代全屏 View 拖影。
+ * 拖出单段译文时的小巧文字气泡拖影（强制使用物理密度并按文本宽度紧凑自适应）。
  */
 internal class TranslateTextDragShadowBuilder(
     view: View,
     private val text: String,
-    private val density: Float,
+    @Suppress("UNUSED_PARAMETER") unusedDensity: Float,
     accentColor: Int,
 ) : View.DragShadowBuilder(view) {
-    private val shadowPad = (density * 10).toInt()
-    private val cornerPx = density * 12f
-    private val cardWidth = (density * 210).toInt()
-    private val cardHeight = (density * 56).toInt()
+    private val realDensity = view.resources.displayMetrics.density
+    private val shadowPad = (realDensity * 8).toInt()
+    private val cornerPx = realDensity * 12f
+    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xDE1F2024.toInt()
+        textSize = realDensity * 14.5f
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val previewText: String = run {
+        val clean = text.replace('\n', ' ').trim()
+        if (clean.length > 14) clean.take(14) + "…" else clean
+    }
+    private val cardWidth = (textPaint.measureText(previewText) + realDensity * 28f)
+        .toInt()
+        .coerceIn((realDensity * 72).toInt(), (realDensity * 180).toInt())
+    private val cardHeight = (realDensity * 44).toInt()
 
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        setShadowLayer(density * 6f, 0f, density * 2f, 0x33000000)
+        setShadowLayer(realDensity * 5f, 0f, realDensity * 2f, 0x33000000)
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = density * 1.4f
+        strokeWidth = realDensity * 1.4f
         color = (accentColor and 0x00FFFFFF) or 0xCC000000.toInt()
-    }
-    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xDE1F2024.toInt()
-        textSize = density * 13f
-        typeface = Typeface.DEFAULT_BOLD
     }
 
     override fun onProvideShadowMetrics(outShadowSize: Point, outShadowTouchPoint: Point) {
@@ -332,11 +404,8 @@ internal class TranslateTextDragShadowBuilder(
         canvas.drawRoundRect(rect, cornerPx, cornerPx, cardPaint)
         canvas.drawRoundRect(rect, cornerPx, cornerPx, borderPaint)
 
-        val preview = text.replace('\n', ' ').trim()
-        val maxTextW = (cardWidth - density * 24f).coerceAtLeast(1f)
-        val ellipsized = TextUtils.ellipsize(preview, textPaint, maxTextW, TextUtils.TruncateAt.END)
         val fm = textPaint.fontMetrics
         val baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f
-        canvas.drawText(ellipsized, 0, ellipsized.length, rect.left + density * 12f, baseline, textPaint)
+        canvas.drawText(previewText, rect.left + realDensity * 14f, baseline, textPaint)
     }
 }

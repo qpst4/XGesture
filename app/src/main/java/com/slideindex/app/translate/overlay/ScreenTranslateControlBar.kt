@@ -56,6 +56,7 @@ internal fun ScreenTranslateControlBarContent(
     isTranslating: Boolean,
     isResultVisible: Boolean,
     isInteractionMode: Boolean,
+    hasBlurBackdrop: Boolean = false,
     onLanguageChipClick: () -> Unit,
     onToggleVisibility: () -> Unit,
     onRetranslate: () -> Unit,
@@ -65,7 +66,11 @@ internal fun ScreenTranslateControlBarContent(
     onDragEnd: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    val capsuleBg = if (dark) Color(0xD820242E) else Color(0xDCEEF2FA)
+    val capsuleBg = when {
+        hasBlurBackdrop -> Color.Transparent
+        dark -> Color(0xD820242E)
+        else -> Color(0xDCEEF2FA)
+    }
     val capsuleBorder = if (dark) Color(0x33FFFFFF) else Color(0x88FFFFFF)
     val btnBg = if (dark) Color(0xFF2F3542) else Color.White
     val iconColor = if (dark) Color(0xFFF0F3FA) else Color(0xFF1F232B)
@@ -81,7 +86,7 @@ internal fun ScreenTranslateControlBarContent(
         modifier = Modifier
             .width(52.dp)
             .height(190.dp)
-            .shadow(8.dp, RoundedCornerShape(26.dp))
+            .then(if (hasBlurBackdrop) Modifier else Modifier.shadow(8.dp, RoundedCornerShape(26.dp)))
             .clip(RoundedCornerShape(26.dp))
             .background(capsuleBg)
             .border(1.dp, capsuleBorder, RoundedCornerShape(26.dp))
