@@ -44,6 +44,9 @@ class OverlayComposeDialogHost(
     /** 非全屏时的窗口重力；长截图工具条用底部居中。 */
     private val gravity: Int = Gravity.CENTER,
 
+    /** 非全屏时的纵向偏移（dp），便于紧贴胶囊挂系统模糊而不在 Compose 内留透明 padding。 */
+    private val yOffsetDp: Int = 0,
+
 ) {
 
     private val appContext: android.app.Application =
@@ -384,6 +387,10 @@ class OverlayComposeDialogHost(
         ).apply {
 
             gravity = if (fullScreen) Gravity.TOP or Gravity.START else hostGravity
+
+            if (!fullScreen && yOffsetDp != 0) {
+                y = (yOffsetDp * host.resources.displayMetrics.density).toInt()
+            }
 
             @Suppress("DEPRECATION")
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE

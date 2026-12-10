@@ -1,26 +1,48 @@
 package com.slideindex.app.longshot.fv
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.ChangeHistory
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CropSquare
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -28,15 +50,18 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayComposeDialogHost
+import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * What the user chose in the selection overlay before a capture starts.
@@ -63,6 +88,7 @@ internal object FvRegionOverlay {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var host: OverlayComposeDialogHost? = null
+    private var barHost: OverlayComposeDialogHost? = null
 
     fun show(
         context: Context,
@@ -76,7 +102,25 @@ internal object FvRegionOverlay {
         }
         dismiss()
         val overlayHost = OverlayComposeDialogHost(context, fullScreen = true)
+        val toolbarHost = OverlayComposeDialogHost(
+            context = context,
+            fullScreen = false,
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL,
+            yOffsetDp = 24,
+        )
         host = overlayHost
+        barHost = toolbarHost
+
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        val useBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            (wm?.isCrossWindowBlurEnabled == true)
+        val density = context.resources.displayMetrics.density
+
+        val regionState = mutableStateOf(initial)
+        val verticalState = mutableStateOf(true)
+        val shapeState = mutableStateOf(FvShape.RECT)
+        val modeState = mutableStateOf(FvLongShotMode.MANUAL)
+
         var finished = false
         fun finish(config: FvCaptureConfig?) {
             if (finished) return
@@ -90,16 +134,59 @@ internal object FvRegionOverlay {
         }) {
             OverlayAwareModuleTheme {
                 FvRegionSelector(
-                    initial = initial,
+                    region = regionState.value,
+                    shape = shapeState.value,
                     bounds = bounds,
-                    onStart = { finish(it) },
+                    onRegionChange = { regionState.value = it },
+                )
+            }
+        }
+        toolbarHost.show(onBackPressed = {
+            finish(null)
+            true
+        }) {
+            OverlayAwareModuleTheme {
+                FvRegionToolbar(
+                    vertical = verticalState.value,
+                    shape = shapeState.value,
+                    mode = modeState.value,
+                    hasBlurBackdrop = useBlur,
+                    onToggleVertical = { verticalState.value = !verticalState.value },
+                    onCycleShape = {
+                        val next = shapeState.value.next()
+                        shapeState.value = next
+                        regionState.value = next.regionFor(bounds) ?: regionState.value
+                    },
+                    onCycleMode = { modeState.value = modeState.value.next() },
+                    onStart = {
+                        finish(
+                            FvCaptureConfig(
+                                region = regionState.value,
+                                vertical = verticalState.value,
+                                shape = shapeState.value,
+                                mode = modeState.value,
+                            ),
+                        )
+                    },
                     onCancel = { finish(null) },
+                )
+            }
+        }
+        if (useBlur) {
+            toolbarHost.rootView?.let { root ->
+                setupBackgroundBlur(
+                    view = root,
+                    cornerRadiusPx = 28f * density,
+                    blurRadiusPx = (22f * density).roundToInt(),
+                    tintColor = 0x881C2029.toInt(),
                 )
             }
         }
     }
 
     fun dismiss() {
+        runCatching { barHost?.dismiss() }
+        barHost = null
         runCatching { host?.dismiss() }
         host = null
     }
@@ -108,19 +195,16 @@ internal object FvRegionOverlay {
 
     @Composable
     private fun FvRegionSelector(
-        initial: FvRegion,
+        region: FvRegion,
+        shape: FvShape,
         bounds: FvRegion,
-        onStart: (FvCaptureConfig) -> Unit,
-        onCancel: () -> Unit,
+        onRegionChange: (FvRegion) -> Unit,
     ) {
         val density = LocalDensity.current
         val minSize = with(density) { FvRegion.MIN_SIZE_DP.dp.roundToPx() }
         val handleTouch = with(density) { 48.dp.toPx() }
+        val latestRegion by rememberUpdatedState(region)
 
-        var region by remember { mutableStateOf(initial) }
-        var vertical by remember { mutableStateOf(true) }
-        var shape by remember { mutableStateOf(FvShape.RECT) }
-        var mode by remember { mutableStateOf(FvLongShotMode.MANUAL) }
         var drag by remember { mutableStateOf(DragEdge.NONE) }
 
         fun hitTest(point: Offset, shapeMode: Boolean): DragEdge {
@@ -164,22 +248,24 @@ internal object FvRegionOverlay {
         fun applyDrag(point: Offset, previous: Offset) {
             val x = point.x.toInt()
             val y = point.y.toInt()
-            region = when (drag) {
-                DragEdge.NONE -> region
-                DragEdge.MOVE -> region.moveBy(
+            val cur = latestRegion
+            val updated = when (drag) {
+                DragEdge.NONE -> cur
+                DragEdge.MOVE -> cur.moveBy(
                     (point.x - previous.x).toInt(),
                     (point.y - previous.y).toInt(),
                     bounds,
                 )
-                DragEdge.LEFT -> region.dragLeft(x, minSize, bounds)
-                DragEdge.RIGHT -> region.dragRight(x, minSize, bounds)
-                DragEdge.TOP -> region.dragTop(y, minSize, bounds)
-                DragEdge.BOTTOM -> region.dragBottom(y, minSize, bounds)
-                DragEdge.TOP_LEFT -> region.dragLeft(x, minSize, bounds).dragTop(y, minSize, bounds)
-                DragEdge.TOP_RIGHT -> region.dragRight(x, minSize, bounds).dragTop(y, minSize, bounds)
-                DragEdge.BOTTOM_LEFT -> region.dragLeft(x, minSize, bounds).dragBottom(y, minSize, bounds)
-                DragEdge.BOTTOM_RIGHT -> region.dragRight(x, minSize, bounds).dragBottom(y, minSize, bounds)
+                DragEdge.LEFT -> cur.dragLeft(x, minSize, bounds)
+                DragEdge.RIGHT -> cur.dragRight(x, minSize, bounds)
+                DragEdge.TOP -> cur.dragTop(y, minSize, bounds)
+                DragEdge.BOTTOM -> cur.dragBottom(y, minSize, bounds)
+                DragEdge.TOP_LEFT -> cur.dragLeft(x, minSize, bounds).dragTop(y, minSize, bounds)
+                DragEdge.TOP_RIGHT -> cur.dragRight(x, minSize, bounds).dragTop(y, minSize, bounds)
+                DragEdge.BOTTOM_LEFT -> cur.dragLeft(x, minSize, bounds).dragBottom(y, minSize, bounds)
+                DragEdge.BOTTOM_RIGHT -> cur.dragRight(x, minSize, bounds).dragBottom(y, minSize, bounds)
             }
+            onRegionChange(updated)
         }
 
         var lastPoint by remember { mutableStateOf(Offset.Zero) }
@@ -270,96 +356,132 @@ internal object FvRegionOverlay {
                     drawRect(cornerColor, Offset(right - barThick / 2f, (top + bottom) / 2f - barLong / 2f), Size(barThick, barLong))
                 }
             }
+        }
+    }
 
-            Row(
+    @Composable
+    private fun FvRegionToolbar(
+        vertical: Boolean,
+        shape: FvShape,
+        mode: FvLongShotMode,
+        hasBlurBackdrop: Boolean,
+        onToggleVertical: () -> Unit,
+        onCycleShape: () -> Unit,
+        onCycleMode: () -> Unit,
+        onStart: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
+        val pillShape = RoundedCornerShape(28.dp)
+        Row(
+            modifier = Modifier
+                .clip(pillShape)
+                .background(if (hasBlurBackdrop) Color.Transparent else Color(0xB81E222B))
+                .border(1.dp, Color.White.copy(alpha = 0.24f), pillShape)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RegionBarIconOption(
+                icon = if (vertical) Icons.Filled.SwapVert else Icons.Filled.SwapHoriz,
+                label = stringResource(
+                    if (vertical) R.string.fv_longshot_vertical else R.string.fv_longshot_horizontal,
+                ),
+                onClick = onToggleVertical,
+            )
+            RegionBarIconOption(
+                icon = when (shape) {
+                    FvShape.RECT -> Icons.Filled.CropSquare
+                    FvShape.CIRCLE -> Icons.Filled.RadioButtonUnchecked
+                    FvShape.TRIANGLE -> Icons.Filled.ChangeHistory
+                    FvShape.HEART -> Icons.Filled.FavoriteBorder
+                    FvShape.STAR -> Icons.Filled.StarBorder
+                },
+                label = shape.shortName(),
+                onClick = onCycleShape,
+            )
+            RegionBarIconOption(
+                icon = when (mode) {
+                    FvLongShotMode.MANUAL -> Icons.Filled.TouchApp
+                    FvLongShotMode.SEMI_AUTO -> Icons.Filled.Tune
+                    FvLongShotMode.FULL_AUTO -> Icons.Filled.Autorenew
+                },
+                label = stringResource(
+                    when (mode) {
+                        FvLongShotMode.MANUAL -> R.string.fv_longshot_mode_manual
+                        FvLongShotMode.SEMI_AUTO -> R.string.fv_longshot_mode_semi
+                        FvLongShotMode.FULL_AUTO -> R.string.fv_longshot_mode_full
+                    },
+                ),
+                onClick = onCycleMode,
+            )
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 24.dp)
-                    .background(Color(0xE6000000), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF1E78FF))
+                    .clickable(onClick = onStart),
+                contentAlignment = Alignment.Center,
             ) {
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { vertical = !vertical },
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (vertical) R.string.fv_longshot_vertical else R.string.fv_longshot_horizontal,
-                        ),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        val next = shape.next()
-                        shape = next
-                        // FV makes the capture region the shape's bounding box, which is why
-                        // its circles touch each other once the pages are stacked.
-                        region = next.regionFor(bounds) ?: region
-                    },
-                ) {
-                    Text(text = shape.label(), color = Color.White, textAlign = TextAlign.Center)
-                }
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { mode = mode.next() },
-                ) {
-                    Text(
-                        text = stringResource(
-                            when (mode) {
-                                FvLongShotMode.MANUAL -> R.string.fv_longshot_mode_manual
-                                FvLongShotMode.SEMI_AUTO -> R.string.fv_longshot_mode_semi
-                                FvLongShotMode.FULL_AUTO -> R.string.fv_longshot_mode_full
-                            },
-                        ),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        onStart(
-                            FvCaptureConfig(
-                                region = region,
-                                vertical = vertical,
-                                shape = shape,
-                                mode = mode,
-                            ),
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.fv_longshot_start),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                TextButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = onCancel,
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.fv_longshot_start),
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable(onClick = onCancel),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.cancel),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }
 
-    /** A short, language-neutral glyph for each shape. */
-    private fun FvShape.label(): String = when (this) {
-        FvShape.RECT -> "▭"
-        FvShape.CIRCLE -> "○"
-        FvShape.TRIANGLE -> "△"
-        FvShape.HEART -> "♥"
-        FvShape.STAR -> "★"
+    @Composable
+    private fun RegionBarIconOption(
+        icon: ImageVector,
+        label: String,
+        onClick: () -> Unit,
+    ) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = label,
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 10.sp,
+                maxLines = 1,
+            )
+        }
+    }
+
+    private fun FvShape.shortName(): String = when (this) {
+        FvShape.RECT -> "矩形"
+        FvShape.CIRCLE -> "圆形"
+        FvShape.TRIANGLE -> "三角"
+        FvShape.HEART -> "心形"
+        FvShape.STAR -> "星形"
     }
 
     private fun FvLongShotMode.next(): FvLongShotMode = when (this) {

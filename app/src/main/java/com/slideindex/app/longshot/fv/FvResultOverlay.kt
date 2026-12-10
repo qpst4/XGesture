@@ -7,6 +7,8 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +17,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -35,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.overlay.screenshot.ScreenshotStorage
@@ -137,39 +147,75 @@ internal object FvResultOverlay {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 12.dp, vertical = 24.dp)
-                    .background(Color(0xB2000000), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color(0xB81E222B))
+                    .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(26.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.fv_longshot_pages, pages) +
-                        "  ${bitmap.width}×${bitmap.height}",
-                    color = Color.White,
+                        "  ·  ${bitmap.width}×${bitmap.height}",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 12.sp,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = {
-                            val uri = ScreenshotStorage.saveToGallery(context, bitmap)
-                            Toast.makeText(
-                                context,
-                                if (uri != null) R.string.smart_screenshot_saved else R.string.fv_longshot_failed,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        },
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1E78FF))
+                            .clickable {
+                                val uri = ScreenshotStorage.saveToGallery(context, bitmap)
+                                Toast.makeText(
+                                    context,
+                                    if (uri != null) R.string.smart_screenshot_saved else R.string.fv_longshot_failed,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.save), color = Color.White)
+                        Icon(
+                            imageVector = Icons.Filled.Download,
+                            contentDescription = stringResource(R.string.save),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                    TextButton(
-                        onClick = {
-                            val uri = ScreenshotStorage.createShareUri(context, bitmap)
-                            if (uri != null) ScreenshotStorage.share(context, uri)
-                        },
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable {
+                                val uri = ScreenshotStorage.createShareUri(context, bitmap)
+                                if (uri != null) ScreenshotStorage.share(context, uri)
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.pick_result_share), color = Color.White)
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = stringResource(R.string.pick_result_share),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
-                    TextButton(onClick = onClose) {
-                        Text(stringResource(android.R.string.cancel), color = Color.White)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(onClick = onClose),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(android.R.string.cancel),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
             }

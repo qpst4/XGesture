@@ -163,8 +163,7 @@ object FvLongShotEngine {
     ) {
         hideChrome()
         val accessibility = service as? SlideIndexAccessibilityService
-        val density = context.resources.displayMetrics.density
-        val stitcher = FvImageStitcher(headerTailGuardPx = (20 * density).roundToInt())
+        val smartStitcher = SmartVerticalStitcher()
         val vertical = config.vertical
         val portrait = bounds.height >= bounds.width
         val stitchEnabled = vertical && config.shape == FvShape.RECT
@@ -305,99 +304,71 @@ object FvLongShotEngine {
             // content differently on each capture, so the row signatures no longer lined up
             // and the overlap search either repeated or dropped rows at the seam.
 
-            var signature = withContext(Dispatchers.Default) { FvFrame.signature(shapedPage) }
-            val rawSignature = signature
-
-            if (stitchEnabled && pageCount > 0) {
-                val accumulatedRows = stitcher.accumulatedRows
-                val shared = previousRaw?.let { previous ->
-                    withContext(Dispatchers.Default) { commonPrefixRows(previous, rawSignature) }
-                } ?: 0
-                // Pin the strip height as soon as it is known: re-measuring it on every page
-                // measured 286..313 rows on the same screen, and every page that cut a
-                // different height shifted the seam by that difference.
-                var skip = when {
-                    pageCount >= 2 && cachedBarRows >= TOP_BAR_MIN_ROWS -> cachedBarRows
-                    shared >= TOP_BAR_MIN_ROWS -> shared
-                    accumulatedRows != null -> withContext(Dispatchers.Default) {
-                        findTopSkip(accumulatedRows, rawSignature, TOP_BAR_MAX_ROWS)
-                    }
-
-                    else -> 0
-                }
-                val limit = (shapedPage.height * 0.30f).toInt()
-                if (skip < TOP_BAR_MIN_ROWS || skip > limit) skip = 0
-                if (skip > 0) {
-                    val cut = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, skip) }
-                    if (cut !== shapedPage) shapedPage.recycle()
-                    shapedPage = cut
-                    signature = withContext(Dispatchers.Default) { FvFrame.signature(cut) }
-                    cachedBarRows = skip
-                    Log.i(TAG, "page=$pageCount cut top bar rows=$skip (prefix=$shared)")
-                }
-            }
-
-            // FV drops the top quarter of every semi-automatic page after the first.
-            if (stitchEnabled && config.mode == FvLongShotMode.SEMI_AUTO && pageCount >= 1) {
-                val quarter = shapedPage.height / 4
-                if (quarter > 0) {
-                    val cut = withContext(Dispatchers.Default) { FvFrame.cropFromTop(shapedPage, quarter) }
-                    if (cut !== shapedPage) shapedPage.recycle()
-                    shapedPage = cut
-                    signature = withContext(Dispatchers.Default) { FvFrame.signature(cut) }
-                }
-            }
-
-            previousRaw = rawSignature
             val scrollRows = if (pendingScrollPx > 0 && config.region.width > 0) {
                 (pendingScrollPx.toLong() * shapedPage.width / config.region.width).toInt()
             } else {
                 0
             }
-            val analysis = if (stitchEnabled) {
-                stitcher.analyze(signature, pageCount, scrollRows)
-            } else {
-                FvImageStitcher.Analysis(0, 0, 0, signature, 0f, 0f)
-            }
-            if (stitchEnabled && pageCount == 0) {
-                stitcher.rememberFirstPage(signature)
-            }
 
-            val duplicate = stitchEnabled && pageCount > 0 && (
-                analysis.coversWholePage() ||
-                    analysis.overlapRows >=
-                    shapedPage.height - analysis.headerRows - analysis.tailRows
-                )
-            if (duplicate) {
-                shapedPage.recycle()
-                identicalPages++
-                if (config.mode == FvLongShotMode.FULL_AUTO) {
-                    if (identicalPages > SAME_PAGE_RETRIES) break
+            if (stitchEnabled) {
+                val (a11yHeaderRows, a11yTailRows) = withContext(Dispatchers.Main) {
+                    SmartVerticalStitcher.detectA11yFixedBars(
+                        service = service,
+                        region = config.region,
+                        bitmapWidth = shapedPage.width,
+                        bitmapHeight = shapedPage.height,
+                    )
+                }
+                val result = withContext(Dispatchers.Default) {
+                    smartStitcher.stitch(
+                        accumulated = accumulated,
+                        newPage = shapedPage,
+                        a11yHeaderRows = a11yHeaderRows,
+                        a11yTailRows = a11yTailRows,
+                        scrollHintRows = scrollRows,
+                        config = accConfig,
+                    )
+                }
+                if (result.isDuplicate) {
+                    shapedPage.recycle()
+                    identicalPages++
+                    if (config.mode == FvLongShotMode.FULL_AUTO) {
+                        if (identicalPages > SAME_PAGE_RETRIES) break
+                        continue
+                    }
+                    toast(context, R.string.fv_longshot_page_not_scrolled)
+                    if (!awaitUser(context, accumulated, pageCount)) break
                     continue
                 }
-                // Manual and semi-automatic: the page simply did not move. Tell the user and
-                // wait for the next "add page" instead of ending the capture.
-                toast(context, R.string.fv_longshot_page_not_scrolled)
-                if (!awaitUser(context, accumulated, pageCount)) break
-                continue
-            }
-            identicalPages = 0
-
-            accumulated = withContext(Dispatchers.Default) {
+                identicalPages = 0
                 val previous = accumulated
-                val merged = merge(previous, shapedPage, analysis, pageCount, vertical, stitchEnabled, accConfig)
+                val merged = result.merged
                 if (previous != null && previous !== merged) previous.recycle()
                 if (shapedPage !== merged) shapedPage.recycle()
-                merged
+                accumulated = merged
+                pageCount++
+                Log.i(
+                    TAG,
+                    "smartStitch page=$pageCount header=${result.headerRows} " +
+                        "tail=${result.tailRows} overlap=${result.overlapRows} " +
+                        "a11y=($a11yHeaderRows,$a11yTailRows) scroll=$scrollRows " +
+                        "length=${accumulated?.height}",
+                )
+            } else {
+                identicalPages = 0
+                accumulated = withContext(Dispatchers.Default) {
+                    val previous = accumulated
+                    val merged = if (previous == null) {
+                        shapedPage
+                    } else {
+                        FvFrame.join(previous, shapedPage, vertical = vertical, config = accConfig)
+                    }
+                    if (previous != null && previous !== merged) previous.recycle()
+                    if (shapedPage !== merged) shapedPage.recycle()
+                    merged
+                }
+                pageCount++
             }
-            pageCount++
-            stitcher.commit(analysis)
-            Log.i(
-                TAG,
-                "page=$pageCount header=${analysis.headerRows} overlap=${analysis.overlapRows} " +
-                    "tail=${analysis.tailRows} scroll=$scrollRows " +
-                    "length=${accumulated?.let { if (vertical) it.height else it.width }}",
-            )
             showBar()
             FvCaptureBar.updatePages(pageCount)
             FvCaptureBar.showAfterCapture()
