@@ -224,7 +224,7 @@ fun ShortcutPortPage(
             isLoading = false
             Toast.makeText(
                 context,
-                "已自动全量固化 ${discovered.size} 项快捷方式！现在可切回原默认桌面",
+                context.getString(R.string.shortcut_port_page_auto_pin_done_toast, discovered.size),
                 Toast.LENGTH_LONG,
             ).show()
         } else {
@@ -293,7 +293,7 @@ fun ShortcutPortPage(
     val alreadySavedMsg = stringResource(R.string.shortcut_test_already_saved)
     val portTipText = stringResource(R.string.shortcut_port_tip)
     val dynamicTipText = stringResource(R.string.shortcut_test_dynamic_tip)
-    val staticTipText = "免特权静态模式直接解析各应用 AndroidManifest.xml 中预先声明的静态快捷方式，无需 Root 或 Shizuku 特权即可随时启动。"
+    val staticTipText = stringResource(R.string.shortcut_port_page_static_mode_tip)
     val emptyText = stringResource(R.string.shortcut_test_empty)
 
     fun copyText(text: String) {
@@ -503,7 +503,7 @@ fun ShortcutPortPage(
             invalidateActionPickerShortcutServiceCache()
             Toast.makeText(
                 context,
-                "已自动固化全部 ${discovered.size} 项快捷方式",
+                context.getString(R.string.shortcut_port_page_auto_pin_all_toast, discovered.size),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -589,9 +589,9 @@ fun ShortcutPortPage(
         }
     }
     val countTitle = if (testMode == ShortcutTestMode.DYNAMIC) {
-        "已固化快捷方式 (${filteredRows.size} 项 · 点击执行，长按复制命令)"
+        stringResource(R.string.shortcut_port_page_pinned_count_title, filteredRows.size)
     } else {
-        "${stringResource(R.string.shortcut_port_ready, filteredRows.size)} · 点击执行，长按复制命令"
+        stringResource(R.string.shortcut_port_page_ready_count_title, filteredRows.size)
     }
 
     SettingsLazyScreenScaffoldWithExpandableSearch(
@@ -611,7 +611,11 @@ fun ShortcutPortPage(
                 ) {
                     Icon(
                         imageVector = if (isEditMode) Icons.Default.Check else Icons.Default.Edit,
-                        contentDescription = if (isEditMode) "完成管理" else "编辑管理",
+                        contentDescription = if (isEditMode) {
+                            stringResource(R.string.shortcut_port_page_exit_edit_mode)
+                        } else {
+                            stringResource(R.string.shortcut_port_page_edit_mode)
+                        },
                     )
                 }
             }
@@ -708,11 +712,11 @@ fun ShortcutPortPage(
                     settingsCardScopeItem("home_status_hint") {
                         BasicComponent(
                             modifier = Modifier.fillMaxWidth(),
-                            title = "桌面宿主权限",
+                            title = stringResource(R.string.shortcut_port_page_home_host_permission),
                             summary = if (hasHomePermission) {
-                                "当前已设为默认桌面，已固化 ${pinnedRecords.size} 项动态快捷方式"
+                                stringResource(R.string.shortcut_port_page_home_is_default_summary, pinnedRecords.size)
                             } else {
-                                "已永久固化 ${pinnedRecords.size} 项（免特权随时可用）"
+                                stringResource(R.string.shortcut_port_page_home_not_default_summary, pinnedRecords.size)
                             },
                             endActions = {
                                 HomePermissionStatusPill(isReady = hasHomePermission)
@@ -722,11 +726,15 @@ fun ShortcutPortPage(
                     settingsCardScopeItem("step_grant_home") {
                         BasicComponent(
                             modifier = Modifier.fillMaxWidth(),
-                            title = if (hasHomePermission) "1. 一键全量扫描并固化全部快捷方式" else "1. 临时设为默认桌面（授权后自动全量固化）",
-                            summary = if (hasHomePermission) {
-                                "当前已就绪，点击立即将本机全部动态快捷方式一键导入并固化"
+                            title = if (hasHomePermission) {
+                                stringResource(R.string.shortcut_port_page_step_scan_title)
                             } else {
-                                "点击调起系统默认桌面设置，选中本应用后将自动一键固化本机所有快捷方式"
+                                stringResource(R.string.shortcut_port_page_step_grant_title)
+                            },
+                            summary = if (hasHomePermission) {
+                                stringResource(R.string.shortcut_port_page_step_scan_summary)
+                            } else {
+                                stringResource(R.string.shortcut_port_page_step_grant_summary)
                             },
                             onClick = {
                                 if (hasHomePermission) {
@@ -751,8 +759,8 @@ fun ShortcutPortPage(
                     settingsCardScopeItem("step_restore_home") {
                         BasicComponent(
                             modifier = Modifier.fillMaxWidth(),
-                            title = "2. 恢复原默认桌面",
-                            summary = "自动固化完成后点击切回原系统桌面，已固化的快捷方式在全局所有页面中永久免特权生效",
+                            title = stringResource(R.string.shortcut_port_page_step_restore_title),
+                            summary = stringResource(R.string.shortcut_port_page_step_restore_summary),
                             onClick = {
                                 waitingAutoPinAfterHomeGrant = false
                                 val intent = DynamicShortcutsManager.openHomeSettingsIntent()
@@ -767,8 +775,12 @@ fun ShortcutPortPage(
                     settingsCardScopeItem("step_manual_select") {
                         BasicComponent(
                             modifier = Modifier.fillMaxWidth(),
-                            title = "手动挑选要固化的快捷方式",
-                            summary = if (hasHomePermission) "打开弹窗按需勾选要导入固化的快捷方式" else "需在临时设为默认桌面期间使用",
+                            title = stringResource(R.string.shortcut_port_page_step_manual_title),
+                            summary = if (hasHomePermission) {
+                                stringResource(R.string.shortcut_port_page_step_manual_summary_ready)
+                            } else {
+                                stringResource(R.string.shortcut_port_page_step_manual_summary_need_home)
+                            },
                             enabled = hasHomePermission && !isLoading,
                             onClick = {
                                 scope.launch {
@@ -811,7 +823,11 @@ fun ShortcutPortPage(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             MiuixText(
-                                text = "编辑模式 · 已选 ${selectedEditKeys.size} / ${filteredRows.size} 项",
+                                text = stringResource(
+                                    R.string.shortcut_port_page_edit_mode_selected,
+                                    selectedEditKeys.size,
+                                    filteredRows.size,
+                                ),
                                 style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.primary,
                             )
@@ -824,7 +840,11 @@ fun ShortcutPortPage(
                             val allKeys = filteredRows.map { it.key }
                             val isAllSelected = allKeys.isNotEmpty() && selectedEditKeys.containsAll(allKeys)
                             MiuixTextButton(
-                                text = if (isAllSelected) "全不选" else "全选",
+                                text = if (isAllSelected) {
+                                    stringResource(R.string.shortcut_port_page_unselect_all)
+                                } else {
+                                    stringResource(R.string.shortcut_port_page_select_all)
+                                },
                                 onClick = {
                                     if (isAllSelected) {
                                         selectedEditKeys.clear()
@@ -836,7 +856,7 @@ fun ShortcutPortPage(
                                 modifier = Modifier.weight(1f),
                             )
                             MiuixTextButton(
-                                text = "删除选中 (${selectedEditKeys.size})",
+                                text = stringResource(R.string.shortcut_port_page_delete_selected, selectedEditKeys.size),
                                 enabled = selectedEditKeys.isNotEmpty(),
                                 onClick = {
                                     val toRemove = selectedEditKeys.toSet()
@@ -845,13 +865,17 @@ fun ShortcutPortPage(
                                         DynamicShortcutsManager.removePinnedRecords(context, toRemove)
                                         AppShortcutLoader.invalidateShortcutCatalog()
                                         invalidateActionPickerShortcutServiceCache()
-                                        Toast.makeText(context, "已删除 ${toRemove.size} 项固化快捷方式", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.shortcut_port_page_deleted_toast, toRemove.size),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
                                 },
                                 modifier = Modifier.weight(1.3f),
                             )
                             MiuixTextButton(
-                                text = "完成",
+                                text = stringResource(R.string.shortcut_port_page_done),
                                 onClick = {
                                     isEditMode = false
                                     selectedEditKeys.clear()
@@ -946,7 +970,11 @@ fun ShortcutPortPage(
                 DynamicShortcutsManager.pinShortcuts(context, selected)
                 AppShortcutLoader.invalidateShortcutCatalog()
                 invalidateActionPickerShortcutServiceCache()
-                Toast.makeText(context, "已成功固化并导入 ${selected.size} 项动态快捷方式", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.shortcut_port_page_import_success_toast, selected.size),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         },
     )
@@ -981,7 +1009,11 @@ private fun HomePermissionStatusPill(isReady: Boolean) {
                 .background(contentColor),
         )
         MiuixText(
-            text = if (isReady) "已就绪" else "未设为默认桌面",
+            text = if (isReady) {
+                stringResource(R.string.shortcut_port_page_home_ready)
+            } else {
+                stringResource(R.string.shortcut_port_page_home_not_set)
+            },
             style = MiuixTheme.textStyles.footnote2.copy(fontWeight = FontWeight.Medium),
             color = contentColor,
         )
@@ -1017,7 +1049,7 @@ private fun DynamicShortcutSelectionBottomSheet(
 
     MiuixBottomSheet(
         show = true,
-        title = "选择要固化的快捷方式",
+        title = stringResource(R.string.shortcut_port_page_pick_sheet_title),
         onDismissRequest = onDismissRequest,
     ) {
         val itemShape = RoundedCornerShape(16.dp)
@@ -1030,7 +1062,7 @@ private fun DynamicShortcutSelectionBottomSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MiuixText(
-                text = "已勾选本机检测到的动态快捷方式，确认后将固化到本地供全局使用。",
+                text = stringResource(R.string.shortcut_port_page_pick_sheet_desc),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -1112,11 +1144,15 @@ private fun DynamicShortcutSelectionBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MiuixText(
-                    text = "已选 ${selectedKeys.size} / ${candidates.size} 项",
+                    text = stringResource(R.string.shortcut_port_page_selection_count, selectedKeys.size, candidates.size),
                     style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                     color = primaryColor,
                 )
-                val selectAllLabel = if (selectedKeys.size == candidates.size && candidates.isNotEmpty()) "全不选" else "全选"
+                val selectAllLabel = if (selectedKeys.size == candidates.size && candidates.isNotEmpty()) {
+                    stringResource(R.string.shortcut_port_page_unselect_all)
+                } else {
+                    stringResource(R.string.shortcut_port_page_select_all)
+                }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -1167,7 +1203,7 @@ private fun DynamicShortcutSelectionBottomSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 MiuixText(
-                    text = "导入并固化 (${selectedKeys.size})",
+                    text = stringResource(R.string.shortcut_port_page_import_confirm, selectedKeys.size),
                     style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                     color = if (selectedKeys.isNotEmpty()) MiuixTheme.colorScheme.onSurface
                     else MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -1180,9 +1216,9 @@ private fun DynamicShortcutSelectionBottomSheet(
 @Composable
 private fun ShortcutKindPillBadge(kind: ShortcutKind) {
     val label = when (kind) {
-        ShortcutKind.PINNED -> "已固化"
-        ShortcutKind.DYNAMIC -> "动态"
-        ShortcutKind.STATIC -> "静态"
+        ShortcutKind.PINNED -> stringResource(R.string.shortcut_test_kind_pinned)
+        ShortcutKind.DYNAMIC -> stringResource(R.string.shortcut_test_kind_dynamic)
+        ShortcutKind.STATIC -> stringResource(R.string.shortcut_test_kind_static)
     }
     val color = when (kind) {
         ShortcutKind.PINNED -> MiuixTheme.colorScheme.primary
@@ -1238,7 +1274,7 @@ private fun UnifiedShortcutPortRow(
                 IconButton(onClick = onDeleteSingle) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "删除",
+                        contentDescription = stringResource(R.string.shortcut_port_page_delete),
                         tint = MiuixTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp),
                     )

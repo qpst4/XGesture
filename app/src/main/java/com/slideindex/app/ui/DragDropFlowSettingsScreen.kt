@@ -140,7 +140,16 @@ fun DragDropFlowSettingsScreen(
     val guideText = stringResource(R.string.drag_drop_flow_guide)
     val hasShizuku = com.slideindex.app.shizuku.ShizukuUserServiceHost.hasShizukuPermission(context)
     val timeoutValues = listOf(300, 500, 700, 1000, 1250, 1500, 1750, 2000)
-    val timeoutLabels = listOf("300 ms", "500 ms", "700 ms", "1 秒", "1.25 秒", "1.5 秒", "1.75 秒", "2 秒")
+    val timeoutLabels = listOf(
+        "300 ms",
+        "500 ms",
+        "700 ms",
+        stringResource(R.string.drag_drop_flow_timeout_1s),
+        stringResource(R.string.drag_drop_flow_timeout_1_25s),
+        stringResource(R.string.drag_drop_flow_timeout_1_5s),
+        stringResource(R.string.drag_drop_flow_timeout_1_75s),
+        stringResource(R.string.drag_drop_flow_timeout_2s),
+    )
     val currentTimeoutIndex = timeoutValues.indexOf(settings.dragDropFlowGlobalPressTimeoutMs).let {
         if (it < 0) 3 else it
     }
@@ -465,12 +474,15 @@ fun DragDropFlowSettingsScreen(
                     add(
                         settingsCardScopeItem("global_press_whitelist") {
                             val whitelistSummary = if (whitelistPackages.isEmpty()) {
-                                "全部应用生效（点击可限定生效应用范围）"
+                                stringResource(R.string.drag_drop_flow_global_press_whitelist_all_hint)
                             } else {
-                                "仅在已选的 ${whitelistPackages.size} 个应用中生效"
+                                stringResource(
+                                    R.string.drag_drop_flow_global_press_whitelist_limited,
+                                    whitelistPackages.size,
+                                )
                             }
                             SettingNavigationRow(
-                                title = "生效应用白名单",
+                                title = stringResource(R.string.drag_drop_flow_whitelist_title),
                                 subtitle = whitelistSummary,
                                 icon = { label: String -> SymbolsIcon("Apps", contentDescription = label) },
                                 enabled = settings.dragDropFlowEnabled,
@@ -558,7 +570,7 @@ private fun GlobalPressWhitelistBottomSheet(
 
     MiuixBottomSheet(
         show = true,
-        title = "生效应用白名单",
+        title = stringResource(R.string.drag_drop_flow_whitelist_title),
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -568,7 +580,7 @@ private fun GlobalPressWhitelistBottomSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MiuixText(
-                text = "未勾选任何应用时默认在全部应用生效；勾选后仅在所选应用中启用全局长按强行拖放。",
+                text = stringResource(R.string.drag_drop_flow_global_press_whitelist_desc),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -576,7 +588,7 @@ private fun GlobalPressWhitelistBottomSheet(
             MiuixLabeledTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = "搜索应用名称或包名",
+                label = stringResource(R.string.drag_drop_flow_global_press_whitelist_search_hint),
                 useLabelAsPlaceholder = false,
                 singleLine = true,
             )
@@ -591,7 +603,7 @@ private fun GlobalPressWhitelistBottomSheet(
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     MiuixText(
-                        text = "正在加载已安装应用…",
+                        text = stringResource(R.string.drag_drop_flow_global_press_whitelist_loading),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -674,7 +686,14 @@ private fun GlobalPressWhitelistBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = if (selectedCount == 0) "当前：全部应用生效" else "已选 $selectedCount 个应用",
+                        text = if (selectedCount == 0) {
+                            stringResource(R.string.drag_drop_flow_global_press_whitelist_current_all)
+                        } else {
+                            stringResource(
+                                R.string.drag_drop_flow_global_press_whitelist_selected,
+                                selectedCount,
+                            )
+                        },
                         style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                         color = primaryColor,
                     )
@@ -687,7 +706,7 @@ private fun GlobalPressWhitelistBottomSheet(
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
                                 MiuixText(
-                                    text = "清空（全部生效）",
+                                    text = stringResource(R.string.drag_drop_flow_global_press_whitelist_clear),
                                     style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
                                     color = primaryColor,
                                 )
@@ -703,7 +722,7 @@ private fun GlobalPressWhitelistBottomSheet(
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
                                 MiuixText(
-                                    text = "全选",
+                                    text = stringResource(R.string.drag_drop_flow_select_all),
                                     style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
                                     color = primaryColor,
                                 )
@@ -729,7 +748,7 @@ private fun GlobalPressWhitelistBottomSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     MiuixText(
-                        text = "保存",
+                        text = stringResource(R.string.drag_drop_flow_save),
                         style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                         color = MiuixTheme.colorScheme.onSurface,
                     )

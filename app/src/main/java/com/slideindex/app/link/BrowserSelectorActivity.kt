@@ -81,6 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.slideindex.app.R
 import com.slideindex.app.ui.components.reorderable.ReorderableItem
 import com.slideindex.app.ui.components.reorderable.rememberReorderableLazyGridState
 import com.slideindex.app.ui.link.LinkAppIcon
@@ -341,7 +342,7 @@ private fun BrowserSelectorSheet(
             val list = mutableListOf<SelectorGridItem>()
             visibleApps.forEach { list.add(SelectorGridItem.App(it)) }
             if (hiddenApps.isNotEmpty()) {
-                list.add(SelectorGridItem.Header("隐藏应用 (点击取消隐藏)"))
+                list.add(SelectorGridItem.Header(context.getString(R.string.browser_selector_hidden_apps_header)))
                 hiddenApps.forEach { list.add(SelectorGridItem.App(it)) }
             }
             list
@@ -369,7 +370,7 @@ private fun BrowserSelectorSheet(
                 onPick(
                     firstApp,
                     !defaultSmallWindow,
-                    "倒计时自动分发: ${firstApp.label}",
+                    context.getString(R.string.browser_selector_history_timer_dispatch, firstApp.label),
                 )
             }
         } else {
@@ -416,12 +417,16 @@ private fun BrowserSelectorSheet(
 
     MiuixBottomSheet(
         show = show,
-        title = if (isEditing) "管理应用" else "选择应用打开",
+        title = if (isEditing) {
+            context.getString(R.string.browser_selector_manage_apps_title)
+        } else {
+            context.getString(R.string.browser_selector_pick_app_title)
+        },
         startAction = {
             MiuixTopBarIconButton(onClick = requestClose) {
                 MiuixSymbolIcon(
                     icon = MiuixIcons.Symbol.Close1.at(430f),
-                    contentDescription = "关闭",
+                    contentDescription = context.getString(R.string.browser_selector_close),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -440,7 +445,11 @@ private fun BrowserSelectorSheet(
             ) {
                 Icon(
                     imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Settings,
-                    contentDescription = if (isEditing) "完成" else "管理",
+                    contentDescription = if (isEditing) {
+                        context.getString(R.string.browser_selector_done)
+                    } else {
+                        context.getString(R.string.browser_selector_manage)
+                    },
                     tint = if (isEditing) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -464,7 +473,7 @@ private fun BrowserSelectorSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = "单击切换隐藏/显示 · 长按图标拖动自定义排序",
+                        text = context.getString(R.string.browser_selector_hint_manage),
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium,
@@ -516,7 +525,7 @@ private fun BrowserSelectorSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "分享链接",
+                                contentDescription = context.getString(R.string.browser_selector_share_link),
                                 modifier = Modifier.size(16.dp),
                                 tint = MiuixTheme.colorScheme.primary,
                             )
@@ -533,14 +542,18 @@ private fun BrowserSelectorSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = if (defaultSmallWindow) "单击小窗打开 · 长按全屏打开" else "单击全屏打开 · 长按小窗打开",
+                        text = if (defaultSmallWindow) {
+                            context.getString(R.string.browser_selector_hint_tap_small_longpress_full)
+                        } else {
+                            context.getString(R.string.browser_selector_hint_tap_fullscreen_longpress_small)
+                        },
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     if (isTimerActive && visibleApps.isNotEmpty()) {
                         val sec = (timerSeconds * remainingProgress).toInt() + 1
                         MiuixText(
-                            text = "${sec}s 后自动打开",
+                            text = context.getString(R.string.browser_selector_auto_open_countdown, sec),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
@@ -557,7 +570,10 @@ private fun BrowserSelectorSheet(
                         .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MiuixText(text = "未检测到可用的外部应用", style = MiuixTheme.textStyles.body2)
+                    MiuixText(
+                        text = context.getString(R.string.browser_selector_no_external_apps),
+                        style = MiuixTheme.textStyles.body2,
+                    )
                 }
             } else {
                 LazyVerticalGrid(
@@ -646,9 +662,15 @@ private fun BrowserSelectorSheet(
                                                                     app,
                                                                     !defaultSmallWindow,
                                                                     if (defaultSmallWindow) {
-                                                                        "小窗打开: ${app.label}"
+                                                                        context.getString(
+                                                                            R.string.browser_selector_history_small_window_open,
+                                                                            app.label,
+                                                                        )
                                                                     } else {
-                                                                        "全屏打开: ${app.label}"
+                                                                        context.getString(
+                                                                            R.string.browser_selector_history_fullscreen_open,
+                                                                            app.label,
+                                                                        )
                                                                     },
                                                                 )
                                                             }
@@ -661,9 +683,15 @@ private fun BrowserSelectorSheet(
                                                                     app,
                                                                     !isSmallWindow,
                                                                     if (isSmallWindow) {
-                                                                        "长按反转小窗: ${app.label}"
+                                                                        context.getString(
+                                                                            R.string.browser_selector_history_longpress_small_window,
+                                                                            app.label,
+                                                                        )
                                                                     } else {
-                                                                        "长按反转全屏: ${app.label}"
+                                                                        context.getString(
+                                                                            R.string.browser_selector_history_longpress_fullscreen,
+                                                                            app.label,
+                                                                        )
                                                                     },
                                                                 )
                                                             }
@@ -777,7 +805,7 @@ private fun BrowserSelectorSheet(
 private fun copyLink(context: Context, url: String) {
     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboardManager.setPrimaryClip(ClipData.newPlainText("url", url))
-    Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, context.getString(R.string.browser_selector_link_copied), Toast.LENGTH_SHORT).show()
 }
 
 /** 把链接交给系统分享面板：由链接行右侧的分享按钮触发。 */
@@ -791,6 +819,6 @@ private fun shareLink(context: Context, url: String) {
             Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }.onFailure {
-        Toast.makeText(context, "没有可用的分享应用", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.browser_selector_no_share_apps), Toast.LENGTH_SHORT).show()
     }
 }

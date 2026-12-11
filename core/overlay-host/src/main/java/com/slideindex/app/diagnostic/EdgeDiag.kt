@@ -63,7 +63,7 @@ object EdgeDiag {
                 // 每个手势都会走的 idle 摘窗之类会刷屏，折叠成一行「×N」，
                 // 否则 1500 行缓冲会被噪声冲干净，真实现场反而留不下来。
                 lastRepeatCount++
-                buffer[buffer.lastIndex] = "$lastRepeatBase（×${lastRepeatCount + 1}）"
+                buffer[buffer.lastIndex] = "$lastRepeatBase（×${lastRepeatCount + 1}）" // i18n-ignore
             } else {
                 lastRepeatKey = repeatKey
                 lastRepeatBase = line
@@ -113,24 +113,24 @@ object EdgeDiag {
         val lines = snapshot()
         return buildString {
             appendLine()
-            appendLine("#### 边缘手势埋点 (EdgeDiag)")
+            appendLine("#### 边缘手势埋点 (EdgeDiag)") // i18n-ignore
             if (!enabled) {
-                appendLine("⚠️ 本次为 release 构建，埋点关闭（需要用 debug 构建复现才能拿到现场）")
+                appendLine("⚠️ 本次为 release 构建，埋点关闭（需要用 debug 构建复现才能拿到现场）") // i18n-ignore
                 return@buildString
             }
-            appendLine("- 应用版本: ${versionText()}")
-            appendLine("- 埋点构建: ${buildKindText()}")
-            appendLine("- 进程: ${processText(context)} (pid ${Process.myPid()})")
-            appendLine("- 设备: ${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("- 应用版本: ${versionText()}") // i18n-ignore
+            appendLine("- 埋点构建: ${buildKindText()}") // i18n-ignore
+            appendLine("- 进程: ${processText(context)} (pid ${Process.myPid()})") // i18n-ignore
+            appendLine("- 设备: ${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})") // i18n-ignore
             val diag = com.slideindex.app.overlay.OverlayHostRuntime.diagnosticsInfo?.invoke()
-            appendLine("- 无障碍服务: ${yesNo(diag?.serviceConnected == true)}")
-            appendLine("- 浮层宿主就绪: ${yesNo(diag?.overlayReady == true)}")
-            appendLine("- LSPosed 接管状态: ${moduleBridgeText(context)}")
-            appendLine("- 前台包名: ${diag?.foregroundPackage ?: "-"}")
-            appendLine("- 埋点行数: ${lines.size}")
+            appendLine("- 无障碍服务: ${yesNo(diag?.serviceConnected == true)}") // i18n-ignore
+            appendLine("- 浮层宿主就绪: ${yesNo(diag?.overlayReady == true)}") // i18n-ignore
+            appendLine("- LSPosed 接管状态: ${moduleBridgeText(context)}") // i18n-ignore
+            appendLine("- 前台包名: ${diag?.foregroundPackage ?: "-"}") // i18n-ignore
+            appendLine("- 埋点行数: ${lines.size}") // i18n-ignore
             appendLine()
             if (lines.isEmpty()) {
-                appendLine("（没有记录到埋点：要么是 release 构建，要么复现前进程刚重启）")
+                appendLine("（没有记录到埋点：要么是 release 构建，要么复现前进程刚重启）") // i18n-ignore
             } else {
                 appendLine("```text")
                 lines.forEach { appendLine(it) }
@@ -164,9 +164,9 @@ object EdgeDiag {
 
     /** 让收到的报告能自证是「诊断包」还是 debug 包，避免和正式包的报告混淆。 */
     private fun buildKindText(): String = when {
-        DIAGNOSTIC_BUILD_FORCE_ENABLE -> "诊断包（正式签名，埋点强制开启）"
-        com.slideindex.app.perf.PerfBuildFlags.debugBuild -> "debug 构建"
-        else -> "关闭（正式包）"
+        DIAGNOSTIC_BUILD_FORCE_ENABLE -> "诊断包（正式签名，埋点强制开启）" // i18n-ignore
+        com.slideindex.app.perf.PerfBuildFlags.debugBuild -> "debug 构建" // i18n-ignore
+        else -> "关闭（正式包）" // i18n-ignore
     }
 
     private fun processText(context: Context): String = runCatching {
@@ -184,5 +184,5 @@ object EdgeDiag {
     private fun moduleBridgeText(context: Context): String =
         com.slideindex.app.overlay.OverlayHostRuntime.moduleBridgeText?.invoke(context) ?: "-"
 
-    private fun yesNo(value: Boolean): String = if (value) "是" else "否"
+    private fun yesNo(value: Boolean): String = if (value) "是" else "否" // i18n-ignore
 }

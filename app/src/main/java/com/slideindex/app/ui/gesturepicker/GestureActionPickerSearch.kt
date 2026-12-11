@@ -170,8 +170,8 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "photo editor",
         "image editor",
         "edit photo",
-        "图片编辑",
-        "编辑图片",
+        "图片编辑", // i18n-ignore
+        "编辑图片", // i18n-ignore
     )
     GestureActionType.WECHAT_SCAN -> listOf(
         context.getString(R.string.gesture_action_wechat_scan),
@@ -184,7 +184,7 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "wechat",
         "wechat pay",
         "pay code",
-        "收款码",
+        "收款码", // i18n-ignore
     )
     GestureActionType.ALIPAY_PAY_CODE -> listOf(
         context.getString(R.string.gesture_action_alipay_pay_code),
@@ -273,47 +273,47 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         context.getString(R.string.gesture_search_float_ball_hide),
         context.getString(R.string.gesture_search_float_ball_show),
         "float ball",
-        "悬浮球",
-        "开关",
+        "悬浮球", // i18n-ignore
+        "开关", // i18n-ignore
         "toggle",
     )
     GestureActionType.MOVE_FLOAT_BALL -> listOf(
-        "移动悬浮球",
-        "移动位置",
+        "移动悬浮球", // i18n-ignore
+        "移动位置", // i18n-ignore
         "move float ball",
-        "拖动",
-        "挪球",
-        "位置",
+        "拖动", // i18n-ignore
+        "挪球", // i18n-ignore
+        "位置", // i18n-ignore
     )
     // 标签去掉了「开关」两个字，这里补回来：搜「开关」「toggle」「switch」仍能命中这些动作。
-    GestureActionType.TOGGLE_WIFI -> listOf("wifi", "wlan", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_MOBILE_DATA -> listOf("mobile data", "data", "移动网络", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_AIRPLANE -> listOf("airplane", "flight", "飞行", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_LOCATION -> listOf("location", "gps", "定位", "位置", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_HOTSPOT -> listOf("hotspot", "tether", "热点", "共享", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_SYNC -> listOf("sync", "同步", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_DARK_MODE -> listOf("dark mode", "night", "夜间", "深色", "开关", "toggle")
-    GestureActionType.TOGGLE_NFC -> listOf("near field", "nfc toggle", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_BLUETOOTH -> listOf("bluetooth", "bt", "开关", "toggle", "switch")
-    GestureActionType.TOGGLE_DND -> listOf("dnd", "do not disturb", "开关", "toggle", "switch")
+    GestureActionType.TOGGLE_WIFI -> listOf("wifi", "wlan", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_MOBILE_DATA -> listOf("mobile data", "data", "移动网络", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_AIRPLANE -> listOf("airplane", "flight", "飞行", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_LOCATION -> listOf("location", "gps", "定位", "位置", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_HOTSPOT -> listOf("hotspot", "tether", "热点", "共享", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_SYNC -> listOf("sync", "同步", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_DARK_MODE -> listOf("dark mode", "night", "夜间", "深色", "开关", "toggle") // i18n-ignore
+    GestureActionType.TOGGLE_NFC -> listOf("near field", "nfc toggle", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_BLUETOOTH -> listOf("bluetooth", "bt", "开关", "toggle", "switch") // i18n-ignore
+    GestureActionType.TOGGLE_DND -> listOf("dnd", "do not disturb", "开关", "toggle", "switch") // i18n-ignore
     GestureActionType.TOGGLE_MUTE -> listOf(
-        "silent", "ring", "vibrate", "静音", "响铃", "振动", "开关", "toggle", "switch",
+        "silent", "ring", "vibrate", "静音", "响铃", "振动", "开关", "toggle", "switch", // i18n-ignore
     )
-    GestureActionType.TOGGLE_AUTO_ROTATE -> listOf("auto rotate", "rotation", "开关", "toggle")
-    GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> listOf("auto brightness", "开关", "toggle")
-    GestureActionType.FLASHLIGHT -> listOf("flashlight", "torch", "手电", "开关", "toggle")
-    GestureActionType.TOGGLE_SHAKE_GESTURE -> listOf("shake", "晃动", "开关", "toggle")
+    GestureActionType.TOGGLE_AUTO_ROTATE -> listOf("auto rotate", "rotation", "开关", "toggle") // i18n-ignore
+    GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> listOf("auto brightness", "开关", "toggle") // i18n-ignore
+    GestureActionType.FLASHLIGHT -> listOf("flashlight", "torch", "手电", "开关", "toggle") // i18n-ignore
+    GestureActionType.TOGGLE_SHAKE_GESTURE -> listOf("shake", "晃动", "开关", "toggle") // i18n-ignore
     GestureActionType.TOGGLE_MULTI_TOUCH -> listOf(
-        "multitouch", "multi touch", "global touch", "多指", "多指手势", "全局触控", "开关", "toggle",
+        "multitouch", "multi touch", "global touch", "多指", "多指手势", "全局触控", "开关", "toggle", // i18n-ignore
     )
-    GestureActionType.CYCLE_INPUT_METHOD -> listOf("输入法", "循环切换输入法", "切换输入法", "键盘", "切换键盘", "cycle input method", "cycle keyboard", "ime", "switch ime")
-    GestureActionType.MICROPHONE_MENU -> listOf("麦克风", "话筒", "静音麦克风", "开麦", "闭麦", "mic", "microphone", "mute mic")
+    GestureActionType.CYCLE_INPUT_METHOD -> listOf("输入法", "循环切换输入法", "切换输入法", "键盘", "切换键盘", "cycle input method", "cycle keyboard", "ime", "switch ime") // i18n-ignore
+    GestureActionType.MICROPHONE_MENU -> listOf("麦克风", "话筒", "静音麦克风", "开麦", "闭麦", "mic", "microphone", "mute mic") // i18n-ignore
     GestureActionType.MOVE_SCREEN -> listOf(
-        "移动屏幕",
-        "移屏",
-        "精准点击",
-        "准星",
-        "截图",
+        "移动屏幕", // i18n-ignore
+        "移屏", // i18n-ignore
+        "精准点击", // i18n-ignore
+        "准星", // i18n-ignore
+        "截图", // i18n-ignore
         "move screen",
         "crosshair",
         "precision tap",

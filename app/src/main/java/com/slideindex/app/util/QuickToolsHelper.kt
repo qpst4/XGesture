@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.Surface
 import android.widget.Toast
+import com.slideindex.app.R
 import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.gesture.resolve
@@ -359,7 +360,7 @@ object QuickToolsHelper {
         val targetStrValue = if (targetEnable) "1" else "0"
 
         val diagTag = "AutoRotateDiag"
-        val startMsg = "切换自动旋转: 当前=$current -> 目标=$targetEnable, " +
+        val startMsg = "切换自动旋转: 当前=$current -> 目标=$targetEnable, " + // i18n-ignore
             "canWrite=$canWrite, shizuku=$hasShizuku, device=${Build.MANUFACTURER}/${Build.MODEL}, SDK=${Build.VERSION.SDK_INT}"
         Log.i(diagTag, startMsg)
         EdgeDiag.log("AutoRotate", startMsg)
@@ -376,12 +377,12 @@ object QuickToolsHelper {
 
             val postSysNative = readAutoRotateEnabled(context)
             if (putResult && postSysNative == targetEnable) {
-                val okMsg = "阶梯1(原生putInt)成功且读回生效: $targetEnable"
+                val okMsg = "阶梯1(原生putInt)成功且读回生效: $targetEnable" // i18n-ignore
                 Log.i(diagTag, okMsg)
                 EdgeDiag.log("AutoRotate", okMsg)
                 return targetEnable
             }
-            val failMsg = "阶梯1(原生putInt)未生效: putOk=$putResult, 读回=$postSysNative"
+            val failMsg = "阶梯1(原生putInt)未生效: putOk=$putResult, 读回=$postSysNative" // i18n-ignore
             Log.w(diagTag, failMsg)
             EdgeDiag.log("AutoRotate", failMsg)
         }
@@ -402,12 +403,12 @@ object QuickToolsHelper {
             val wmRes = TaskManagerUtil.runShellCommandOutput(*wmCmd)
             val postSysWm = readAutoRotateEnabled(context)
             if (wmRes.exitCode == 0 && postSysWm == targetEnable) {
-                val okMsg = "阶梯2(cmd window)成功且读回生效: $targetEnable"
+                val okMsg = "阶梯2(cmd window)成功且读回生效: $targetEnable" // i18n-ignore
                 Log.i(diagTag, okMsg)
                 EdgeDiag.log("AutoRotate", okMsg)
                 return targetEnable
             }
-            val wmFailMsg = "阶梯2(cmd window)执行后读回未变: exit=${wmRes.exitCode}, out='${wmRes.output.trim()}', 读回=$postSysWm"
+            val wmFailMsg = "阶梯2(cmd window)执行后读回未变: exit=${wmRes.exitCode}, out='${wmRes.output.trim()}', 读回=$postSysWm" // i18n-ignore
             Log.w(diagTag, wmFailMsg)
             EdgeDiag.log("AutoRotate", wmFailMsg)
 
@@ -420,7 +421,7 @@ object QuickToolsHelper {
             val legacyRes = TaskManagerUtil.runShellCommandOutput(*legacyWmCmd)
             val postSysLegacy = readAutoRotateEnabled(context)
             if (legacyRes.exitCode == 0 && postSysLegacy == targetEnable) {
-                val okMsg = "阶梯2.1(wm set-user-rotation)成功且读回生效: $targetEnable"
+                val okMsg = "阶梯2.1(wm set-user-rotation)成功且读回生效: $targetEnable" // i18n-ignore
                 Log.i(diagTag, okMsg)
                 EdgeDiag.log("AutoRotate", okMsg)
                 return targetEnable
@@ -431,12 +432,12 @@ object QuickToolsHelper {
             val settingsRes = TaskManagerUtil.runShellCommandOutput(*settingsCmd)
             val postSysSettings = readAutoRotateEnabled(context)
             if (settingsRes.exitCode == 0 && postSysSettings == targetEnable) {
-                val okMsg = "阶梯3(settings put --user current)成功且读回生效: $targetEnable"
+                val okMsg = "阶梯3(settings put --user current)成功且读回生效: $targetEnable" // i18n-ignore
                 Log.i(diagTag, okMsg)
                 EdgeDiag.log("AutoRotate", okMsg)
                 return targetEnable
             }
-            val settingsFailMsg = "阶梯3(settings put)执行后读回未变: exit=${settingsRes.exitCode}, 读回=$postSysSettings"
+            val settingsFailMsg = "阶梯3(settings put)执行后读回未变: exit=${settingsRes.exitCode}, 读回=$postSysSettings" // i18n-ignore
             Log.w(diagTag, settingsFailMsg)
             EdgeDiag.log("AutoRotate", settingsFailMsg)
         }
@@ -444,17 +445,17 @@ object QuickToolsHelper {
         // 最终校验与失败提示
         val finalRead = readAutoRotateEnabled(context)
         val success = finalRead == targetEnable
-        val finalMsg = "切换自动旋转流程结束: 成功=$success, 最终读回=$finalRead (期望=$targetEnable)"
+        val finalMsg = "切换自动旋转流程结束: 成功=$success, 最终读回=$finalRead (期望=$targetEnable)" // i18n-ignore
         Log.i(diagTag, finalMsg)
         EdgeDiag.log("AutoRotate", finalMsg)
 
         if (!success) {
             val failReason = if (!canWrite && !hasShizuku) {
-                "请授予「修改系统设置」或 Shizuku 权限"
+                appContext.getString(R.string.quick_tools_auto_rotate_need_permission)
             } else {
-                "系统拦截写入 (读回未改变)"
+                appContext.getString(R.string.quick_tools_auto_rotate_blocked)
             }
-            postToast(appContext, "自动旋转切换失败: $failReason")
+            postToast(appContext, appContext.getString(R.string.quick_tools_auto_rotate_failed, failReason))
         }
 
         return if (success) targetEnable else null
@@ -493,7 +494,7 @@ object QuickToolsHelper {
                 Settings.System.putInt(appContext.contentResolver, Settings.System.USER_ROTATION, rotationVal)
             }.getOrDefault(false)
             if (nativeOk) {
-                EdgeDiag.log("AutoRotate", "setOrientation via native putInt 成功: $rotationVal")
+                EdgeDiag.log("AutoRotate", "setOrientation via native putInt 成功: $rotationVal") // i18n-ignore
                 return true
             }
         }
@@ -502,12 +503,12 @@ object QuickToolsHelper {
         if (hasShizuku) {
             val wmRes = TaskManagerUtil.runShellCommandOutput("cmd", "window", "set-user-rotation", "lock", rotationVal.toString())
             if (wmRes.exitCode == 0) {
-                EdgeDiag.log("AutoRotate", "setOrientation via cmd window 成功: $rotationVal")
+                EdgeDiag.log("AutoRotate", "setOrientation via cmd window 成功: $rotationVal") // i18n-ignore
                 return true
             }
             val legacyRes = TaskManagerUtil.runShellCommandOutput("wm", "set-user-rotation", "lock", rotationVal.toString())
             if (legacyRes.exitCode == 0) {
-                EdgeDiag.log("AutoRotate", "setOrientation via wm 成功: $rotationVal")
+                EdgeDiag.log("AutoRotate", "setOrientation via wm 成功: $rotationVal") // i18n-ignore
                 return true
             }
             // 阶梯 3: 兜底 settings put
@@ -517,7 +518,7 @@ object QuickToolsHelper {
             if (ok) return true
         }
 
-        postToast(appContext, "屏幕旋转设置失败")
+        postToast(appContext, appContext.getString(R.string.quick_tools_screen_rotation_failed))
         return false
     }
 

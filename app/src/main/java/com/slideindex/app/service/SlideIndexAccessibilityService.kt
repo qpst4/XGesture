@@ -303,7 +303,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             if (com.slideindex.app.overlay.ModuleForwardedTouchGate.isInjectedEcho(x, y)) {
                 EdgeDiag.log(
                     "module",
-                    "丢弃注入回声 sessionId=$sessionId target=$sideId " +
+                    "丢弃注入回声 sessionId=$sessionId target=$sideId " + // i18n-ignore
                         "action=${android.view.MotionEvent.actionToString(action)} at=($x,$y)"
                 )
                 return true
@@ -318,7 +318,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             }
             EdgeDiag.log(
                 "module",
-                "模块转发触摸 sessionId=$sessionId side=$sideId " +
+                "模块转发触摸 sessionId=$sessionId side=$sideId " + // i18n-ignore
                     "action=${android.view.MotionEvent.actionToString(action)} at=($x,$y)"
             )
             mainHandler.post {
@@ -367,7 +367,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             if (!matched) {
                 EdgeDiag.log(
                     "module",
-                    "忽略迟到的会话结束 sessionId=$sessionId 当前=${service.activeForwardedSessionId} " +
+                    "忽略迟到的会话结束 sessionId=$sessionId 当前=${service.activeForwardedSessionId} " + // i18n-ignore
                         "reason=${moduleEndReasonName(reason)}"
                 )
                 return
@@ -389,11 +389,11 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 reason == com.slideindex.app.xposed.takeover.TakeoverSessionPolicy.REASON_CANCEL
             EdgeDiag.logStack(
                 "module",
-                "模块会话结束 sessionId=$sessionId reason=${moduleEndReasonName(reason)} target=$target → " +
+                "模块会话结束 sessionId=$sessionId reason=${moduleEndReasonName(reason)} target=$target → " + // i18n-ignore
                     if (gracefulEnd) {
-                        "正常终止：边缘触钮与已钉住的角轮盘不再强制复位（驻留面板/轮盘留在屏幕上；悬浮球照旧收窗）"
+                        "正常终止：边缘触钮与已钉住的角轮盘不再强制复位（驻留面板/轮盘留在屏幕上；悬浮球照旧收窗）" // i18n-ignore
                     } else {
-                        "异常终止：强制复位，收回可能卡住的全屏直触"
+                        "异常终止：强制复位，收回可能卡住的全屏直触" // i18n-ignore
                     }
             )
             if (target == NO_FORWARDED_TARGET) return
@@ -1316,34 +1316,34 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                     android.media.AudioManager.STREAM_MUSIC,
                 )
             }.getOrElse { "audio=err:${it.javaClass.simpleName}" }
-            EdgeDiag.marker("环境快照")
-            EdgeDiag.log("env", "音量量程/步长: $volumeScale")
-            EdgeDiag.log("env", "亮度: ${com.slideindex.app.util.BrightnessControlHelper.describeScale(this)}")
+            EdgeDiag.marker("环境快照") // i18n-ignore
+            EdgeDiag.log("env", "音量量程/步长: $volumeScale") // i18n-ignore
+            EdgeDiag.log("env", "亮度: ${com.slideindex.app.util.BrightnessControlHelper.describeScale(this)}") // i18n-ignore
             EdgeDiag.log(
                 "env",
-                "权限: 通知策略=${diagYesNo(com.slideindex.app.util.PermissionHelper.hasNotificationPolicyAccess(this))} " +
-                    "悬浮窗=${diagYesNo(com.slideindex.app.util.PermissionHelper.canDrawOverlays(this))} " +
-                    "写系统设置=${diagYesNo(com.slideindex.app.util.PermissionHelper.canWriteSettings(this))} " +
+                "权限: 通知策略=${diagYesNo(com.slideindex.app.util.PermissionHelper.hasNotificationPolicyAccess(this))} " + // i18n-ignore
+                    "悬浮窗=${diagYesNo(com.slideindex.app.util.PermissionHelper.canDrawOverlays(this))} " + // i18n-ignore
+                    "写系统设置=${diagYesNo(com.slideindex.app.util.PermissionHelper.canWriteSettings(this))} " + // i18n-ignore
                     "Shizuku=${diagYesNo(com.slideindex.app.util.TaskManagerUtil.hasPermission())}",
             )
             EdgeDiag.log(
                 "env",
-                "接管设置: 侧边=${diagYesNo(settings.systemGestureTakeoverSides)} " +
-                    "顶部=${diagYesNo(settings.systemGestureTakeoverTop)} " +
-                    "底部=${diagYesNo(settings.systemGestureTakeoverBottom)} " +
-                    "拦截系统返回=${diagYesNo(settings.interceptSystemBackGesture)}",
+                "接管设置: 侧边=${diagYesNo(settings.systemGestureTakeoverSides)} " + // i18n-ignore
+                    "顶部=${diagYesNo(settings.systemGestureTakeoverTop)} " + // i18n-ignore
+                    "底部=${diagYesNo(settings.systemGestureTakeoverBottom)} " + // i18n-ignore
+                    "拦截系统返回=${diagYesNo(settings.interceptSystemBackGesture)}", // i18n-ignore
             )
             val bridge = com.slideindex.app.xposed.bridge.ModuleBridgeStatusStore.read(this)
             EdgeDiag.log(
                 "env",
-                "模块回执: active=${bridge.active} state=${bridge.state} detail=${bridge.detail}",
+                "模块回执: active=${bridge.active} state=${bridge.state} detail=${bridge.detail}", // i18n-ignore
             )
         }.onFailure {
-            EdgeDiag.log("env", "环境快照失败 ${it.javaClass.simpleName}: ${it.message}")
+            EdgeDiag.log("env", "环境快照失败 ${it.javaClass.simpleName}: ${it.message}") // i18n-ignore
         }
     }
 
-    private fun diagYesNo(value: Boolean): String = if (value) "是" else "否"
+    private fun diagYesNo(value: Boolean): String = if (value) "是" else "否" // i18n-ignore
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)

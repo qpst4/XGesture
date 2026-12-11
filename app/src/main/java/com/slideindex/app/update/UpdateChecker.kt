@@ -161,7 +161,7 @@ object UpdateChecker {
 
     fun listItemPrefix(number: Int, locale: Locale = Locale.getDefault()): String {
         if (locale.language == "zh") {
-            return chineseOrdinal(number) + "、"
+            return chineseOrdinal(number) + "、" // i18n-ignore
         }
         return "$number. "
     }
@@ -184,14 +184,14 @@ object UpdateChecker {
 
     internal fun chineseOrdinal(number: Int): String {
         if (number <= 0) return number.toString()
-        val digits = arrayOf("零", "一", "二", "三", "四", "五", "六", "七", "八", "九")
+        val digits = arrayOf("零", "一", "二", "三", "四", "五", "六", "七", "八", "九") // i18n-ignore
         return when (number) {
             in 1..9 -> digits[number]
-            in 10..19 -> "十" + if (number % 10 == 0) "" else digits[number % 10]
+            in 10..19 -> "十" + if (number % 10 == 0) "" else digits[number % 10] // i18n-ignore
             in 20..99 -> {
                 val tens = number / 10
                 val ones = number % 10
-                digits[tens] + "十" + if (ones == 0) "" else digits[ones]
+                digits[tens] + "十" + if (ones == 0) "" else digits[ones] // i18n-ignore
             }
             else -> number.toString()
         }

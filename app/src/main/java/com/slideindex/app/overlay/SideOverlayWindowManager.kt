@@ -146,7 +146,7 @@ internal class SideOverlayWindowManager(
         if (overlayLayoutSuspended()) {
             EdgeDiag.log(
                 "window",
-                "ensurePresentationAttached 跳过：overlayLayoutSuspended=true " +
+                "ensurePresentationAttached 跳过：overlayLayoutSuspended=true " + // i18n-ignore
                     "(edgeOverlayDetached=$edgeOverlayDetached " +
                     "trampolineGuard=${OverlayTrampolineGuard.blocksOverlayPresentationTouch()})" +
                     " panelMode=${presentationView?.panelMode()}"
@@ -163,7 +163,7 @@ internal class SideOverlayWindowManager(
         ) {
             EdgeDiag.log(
                 "window",
-                "ensurePresentationAttached 跳过：非会话且不需要直触 panelMode=${content.panelMode()}"
+                "ensurePresentationAttached 跳过：非会话且不需要直触 panelMode=${content.panelMode()}" // i18n-ignore
             )
             return
         }
@@ -173,8 +173,8 @@ internal class SideOverlayWindowManager(
         if (!presentationAttached) {
             EdgeDiag.log(
                 "window",
-                "presentation 窗口 addView（panelMode=${content.panelMode()} " +
-                    "session=${content.isSessionActive()}）"
+                "presentation 窗口 addView（panelMode=${content.panelMode()} " + // i18n-ignore
+                    "session=${content.isSessionActive()}）" // i18n-ignore
             )
             runCatching { addOverlayView(root, params) }
                 .onSuccess { onPresentationNewlyAttached() }
@@ -182,8 +182,8 @@ internal class SideOverlayWindowManager(
         } else {
             EdgeDiag.log(
                 "window",
-                "presentation 窗口 updateViewLayout（panelMode=${content.panelMode()} " +
-                    "session=${content.isSessionActive()}）"
+                "presentation 窗口 updateViewLayout（panelMode=${content.panelMode()} " + // i18n-ignore
+                    "session=${content.isSessionActive()}）" // i18n-ignore
             )
             runCatching { windowManager.updateViewLayout(root, params) }
                 .onFailure { Log.e(TAG, "Failed to sync presentation overlay", it) }
@@ -199,8 +199,8 @@ internal class SideOverlayWindowManager(
         if (!presentationAttached) return
         EdgeDiag.logStack(
             "window",
-            "detachPresentationWindow：摘掉全屏 presentation（panelMode=${presentationView?.panelMode()} " +
-                "session=${presentationView?.isSessionActive()}）"
+            "detachPresentationWindow：摘掉全屏 presentation（panelMode=${presentationView?.panelMode()} " + // i18n-ignore
+                "session=${presentationView?.isSessionActive()}）" // i18n-ignore
         )
         presentationParams?.let { clearPresentationBrightnessOverride(it) }
         presentationRoot()?.let { removeOverlayView(it) }
@@ -231,7 +231,7 @@ internal class SideOverlayWindowManager(
         }
         EdgeDiag.log(
             "window",
-            "detachPresentationUnlessRequired 判定为 idle → 摘窗 " +
+            "detachPresentationUnlessRequired 判定为 idle → 摘窗 " + // i18n-ignore
                 "(panelMode=${view.panelMode()} session=${view.isSessionActive()} " +
                 "directTouch=${view.needsPresentationDirectTouch()} keepsExpanded=${view.keepsOverlayExpanded()})"
         )
@@ -616,7 +616,7 @@ internal class SideOverlayWindowManager(
             lastPresentationTouchMode = mode
             EdgeDiag.log(
                 "window",
-                "presentation 触摸模式 → $mode " +
+                "presentation 触摸模式 → $mode " + // i18n-ignore
                     "(panelMode=${view.panelMode()} " +
                     "adjust=${view.hasAdjustPanel()} directTouch=${view.needsPresentationDirectTouch()} " +
                     "passthrough=${view.presentationShouldPassthroughTouches()} pinned=${view.pinnedQuickLauncherWindowRect() != null})"
@@ -669,7 +669,7 @@ internal class SideOverlayWindowManager(
         val pinned = content.pinnedQuickLauncherWindowRect() != null
         if (pinned != pinnedWindowApplied) {
             pinnedWindowApplied = pinned
-            EdgeDiag.log("window", "presentation 钉住态=${pinned}（窗口保持全屏）")
+            EdgeDiag.log("window", "presentation 钉住态=${pinned}（窗口保持全屏）") // i18n-ignore
         }
         content.setPresentationWindowGeometry(
             originX = 0,
@@ -697,7 +697,7 @@ internal class SideOverlayWindowManager(
             if (existing != null) {
                 removeOverlayView(existing.view)
                 pinnedTouchSlot = null
-                EdgeDiag.log("window", "钉住触摸层：摘除")
+                EdgeDiag.log("window", "钉住触摸层：摘除") // i18n-ignore
             }
             return
         }
@@ -721,7 +721,7 @@ internal class SideOverlayWindowManager(
             runCatching { addOverlayView(view, params) }
                 .onSuccess {
                     pinnedTouchSlot = CaptureWindow(view, params)
-                    EdgeDiag.log("window", "钉住触摸层：挂载 rect=$rect")
+                    EdgeDiag.log("window", "钉住触摸层：挂载 rect=$rect") // i18n-ignore
                 }
                 .onFailure { Log.e(TAG, "Failed to add pinned touch window", it) }
             return
@@ -863,7 +863,7 @@ internal class SideOverlayWindowManager(
             }.onFailure { Log.e(TAG, "Failed to forceReAdd edge window", it) }
             EdgeDiag.log(
                 "zorder",
-                "触钮窗口 remove+add: ${params.title} cost=${android.os.SystemClock.elapsedRealtime() - startedAt}ms"
+                "触钮窗口 remove+add: ${params.title} cost=${android.os.SystemClock.elapsedRealtime() - startedAt}ms" // i18n-ignore
             )
             return
         }

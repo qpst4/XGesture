@@ -222,7 +222,7 @@ private fun SearchEngineImportPreviewSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MiuixText(
-                text = "勾选要导入的搜索引擎或搜索组；已存在或缺少成员的项不会重复导入。",
+                text = stringResource(R.string.search_engine_import_pick_hint),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -237,10 +237,12 @@ private fun SearchEngineImportPreviewSheet(
                     val available = isAvailable(engine)
                     val selected = engine.id in selectedIds
                     val group = engine.engineType == SearchEngineType.SEARCH_GROUP
-                    val status = when {
-                        engine.name.trim().lowercase() in existingNames -> "已存在"
+                    val statusRes = when {
+                        engine.name.trim().lowercase() in existingNames ->
+                            R.string.search_engine_import_status_exists
                         group && (engine.groupMemberIds.isEmpty() ||
-                            engine.groupMemberIds.any { it !in candidateIds }) -> "缺少成员"
+                            engine.groupMemberIds.any { it !in candidateIds }) ->
+                            R.string.search_engine_import_status_missing_members
                         else -> null
                     }
                     val cardBg = if (selected) {
@@ -276,7 +278,9 @@ private fun SearchEngineImportPreviewSheet(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             MiuixText(
-                                text = engine.name.ifBlank { "未命名" },
+                                text = engine.name.ifBlank {
+                                    stringResource(R.string.search_engine_import_unnamed)
+                                },
                                 style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.onSurface,
                                 maxLines = 1,
@@ -285,9 +289,15 @@ private fun SearchEngineImportPreviewSheet(
                             MiuixText(
                                 text = if (group) {
                                     if (engine.groupKind == SearchGroupKind.IMAGE_SHARE) {
-                                        "分享组 · ${engine.groupMemberIds.size} 个成员"
+                                        stringResource(
+                                            R.string.search_engine_import_group_share_members,
+                                            engine.groupMemberIds.size,
+                                        )
                                     } else {
-                                        "搜索组 · ${engine.groupMemberIds.size} 个成员"
+                                        stringResource(
+                                            R.string.search_engine_import_group_search_members,
+                                            engine.groupMemberIds.size,
+                                        )
                                     }
                                 } else {
                                     engineTypeLabel(engine.engineType)
@@ -297,11 +307,11 @@ private fun SearchEngineImportPreviewSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            status?.let {
+                            statusRes?.let { status ->
                                 MiuixText(
-                                    text = it,
+                                    text = stringResource(status),
                                     style = MiuixTheme.textStyles.footnote2,
-                                    color = if (it == "已存在") {
+                                    color = if (status == R.string.search_engine_import_status_exists) {
                                         MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     } else {
                                         primary
@@ -329,15 +339,15 @@ private fun SearchEngineImportPreviewSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MiuixText(
-                    text = "已选 $selectedCount 项",
+                    text = stringResource(R.string.search_engine_import_selected_count, selectedCount),
                     style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                     color = primary,
                 )
                 MiuixText(
                     text = if (selectedCount == availableItems.size && availableItems.isNotEmpty()) {
-                        "全不选"
+                        stringResource(R.string.search_engine_import_deselect_all)
                     } else {
-                        "全选"
+                        stringResource(R.string.search_engine_import_select_all)
                     },
                     style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
                     color = primary,
@@ -376,7 +386,11 @@ private fun SearchEngineImportPreviewSheet(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 MiuixText(
-                    text = if (selected.isEmpty()) "请选择要导入的项目" else "导入 ${selected.size} 项",
+                    text = if (selected.isEmpty()) {
+                        stringResource(R.string.search_engine_import_action_empty)
+                    } else {
+                        stringResource(R.string.search_engine_import_action_count, selected.size)
+                    },
                     style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                     color = if (selected.isNotEmpty()) {
                         MiuixTheme.colorScheme.onSurface
@@ -396,6 +410,6 @@ private fun engineTypeLabel(type: SearchEngineType): String = when (type) {
     SearchEngineType.EXTERN_JUMP_LINK -> stringResource(R.string.search_engine_type_extern_jump)
     SearchEngineType.SHARE_TO_APP -> stringResource(R.string.search_engine_type_share)
     SearchEngineType.SHARE_IMAGE_TO_APP -> stringResource(R.string.search_engine_type_share_image)
-    SearchEngineType.SHARE_FILE_TO_APP -> "文件分享"
+    SearchEngineType.SHARE_FILE_TO_APP -> stringResource(R.string.search_engine_import_type_file_share)
     SearchEngineType.SEARCH_GROUP -> stringResource(R.string.search_group_entry_title)
 }

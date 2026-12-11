@@ -30,7 +30,6 @@ HomePreviousAppBlacklist        # 上一应用黑名单列表
 HotNews                         # 热榜内容列表，条目来自远端接口
 LauncherAutoFillBlacklist       # 自动填充黑名单列表
 IconThemeSettings               # 图标包列表
-LinkDispatchHistory             # 跳转记录流水
 LinkExtractionRules             # 提取规则卡片列表
 MacroList                       # 宏列表
 MessageReminderAllowedApps      # 应用列表

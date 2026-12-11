@@ -47,7 +47,7 @@ internal class WebDavClient(
     init {
         val normalized = config.server.trim().trimEnd('/')
         server = normalized.toHttpUrlOrNull()
-            ?: throw CloudStorageException("WebDAV 服务器地址无法解析：${config.server}")
+            ?: throw CloudStorageException("WebDAV 服务器地址无法解析：${config.server}") // i18n-ignore: 无 res/Context，待模块资源化
         serverSegments = server.pathSegments.filter { it.isNotEmpty() }
     }
 
@@ -55,8 +55,8 @@ internal class WebDavClient(
         // 用服务器根（而不是 baseDir）做连通性测试：baseDir 可能还没创建，
         // 不应该因为"目录不存在"就判定配置错误。
         val request = propfindRequest(server, depth = 0)
-        http.newCall(request).awaitResponse("测试连接") { response ->
-            if (!response.isSuccessful) throw davError(response, "测试连接")
+        http.newCall(request).awaitResponse("测试连接") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            if (!response.isSuccessful) throw davError(response, "测试连接") // i18n-ignore: 无 res/Context，待模块资源化
             // 必须消费/关闭响应体，否则连接无法回收到连接池
             response.body.close()
         }
@@ -65,11 +65,11 @@ internal class WebDavClient(
     override suspend fun list(path: String): List<CloudStorageEntry> = withContext(Dispatchers.IO) {
         val normalizedPath = CloudStoragePath.normalize(path)
         val request = propfindRequest(urlFor(normalizedPath, isDirectory = true), depth = 1)
-        val entries = http.newCall(request).awaitResponse("列出目录") { response ->
+        val entries = http.newCall(request).awaitResponse("列出目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
             when {
                 // 目录尚未创建：这是首次备份前的正常状态，不该当成错误。
                 response.code == 404 -> emptyList()
-                !response.isSuccessful -> throw davError(response, "列出目录")
+                !response.isSuccessful -> throw davError(response, "列出目录") // i18n-ignore: 无 res/Context，待模块资源化
                 else -> parseMultiStatus(response.body.bytes())
             }
         }
@@ -110,7 +110,7 @@ internal class WebDavClient(
         val parent = fullPath.substringBeforeLast('/', "")
         if (parent.isNotEmpty()) ensureFullPath(parent)
         if (createCollection(fullPath) || directoryExists(fullPath)) return
-        throw CloudStorageException("创建 WebDAV 目录失败：$fullPath")
+        throw CloudStorageException("创建 WebDAV 目录失败：$fullPath") // i18n-ignore: 无 res/Context，待模块资源化
     }
 
     override suspend fun upload(
@@ -138,8 +138,8 @@ internal class WebDavClient(
             }
         }
         val request = baseRequest(url).put(body).build()
-        http.newCall(request).awaitResponse("上传") { response ->
-            if (!response.isSuccessful) throw davError(response, "上传")
+        http.newCall(request).awaitResponse("上传") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            if (!response.isSuccessful) throw davError(response, "上传") // i18n-ignore: 无 res/Context，待模块资源化
             response.body.close()
         }
     }
@@ -151,8 +151,8 @@ internal class WebDavClient(
     ): Unit = withContext(Dispatchers.IO) {
         val url = urlFor(remotePath, isDirectory = false)
         val request = baseRequest(url).get().build()
-        http.newCall(request).awaitResponse("下载") { response ->
-            if (!response.isSuccessful) throw davError(response, "下载")
+        http.newCall(request).awaitResponse("下载") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            if (!response.isSuccessful) throw davError(response, "下载") // i18n-ignore: 无 res/Context，待模块资源化
             val declared = response.body.contentLength()
             target.parentFile?.mkdirs()
             var transferred = 0L
@@ -175,9 +175,9 @@ internal class WebDavClient(
         val url = urlFor(remotePath, isDirectory = false)
         // OkHttp 要求 DELETE 也带 body（permitRequestBody 对非 GET/HEAD 为 true），所以给空体。
         val request = baseRequest(url).delete(EMPTY_BODY).build()
-        http.newCall(request).awaitResponse("删除") { response ->
+        http.newCall(request).awaitResponse("删除") { response -> // i18n-ignore: 无 res/Context，待模块资源化
             if (response.code == 404) return@awaitResponse Unit
-            if (!response.isSuccessful) throw davError(response, "删除")
+            if (!response.isSuccessful) throw davError(response, "删除") // i18n-ignore: 无 res/Context，待模块资源化
             response.body.close()
         }
     }
@@ -188,12 +188,12 @@ internal class WebDavClient(
     private suspend fun createCollection(fullPath: String): Boolean {
         val url = urlForFull(fullPath, isDirectory = true)
         val request = baseRequest(url).method("MKCOL", EMPTY_BODY).build()
-        return http.newCall(request).awaitResponse("创建目录") { response ->
+        return http.newCall(request).awaitResponse("创建目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
             when {
                 response.isSuccessful -> true
                 // 405 是"已存在"最常见的表达；301/409 交给上层用 PROPFIND / 级联兜底。
                 response.code == 405 || response.code == 301 || response.code == 409 -> false
-                else -> throw davError(response, "创建目录")
+                else -> throw davError(response, "创建目录") // i18n-ignore: 无 res/Context，待模块资源化
             }
         }
     }
@@ -201,7 +201,7 @@ internal class WebDavClient(
     private suspend fun directoryExists(fullPath: String): Boolean {
         val request = propfindRequest(urlForFull(fullPath, isDirectory = true), depth = 0)
         return runCatching {
-            http.newCall(request).awaitResponse("确认目录") { response ->
+            http.newCall(request).awaitResponse("确认目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
                 if (!response.isSuccessful) return@awaitResponse false
                 parseMultiStatus(response.body.bytes()).firstOrNull()?.isDirectory == true
             }
@@ -245,7 +245,7 @@ internal class WebDavClient(
 
     private fun parseMultiStatus(xml: ByteArray): List<DavEntry> {
         val document = XmlDocuments.parse(xml)
-            ?: throw CloudStorageException("列出目录失败：WebDAV 返回的 XML 无法解析")
+            ?: throw CloudStorageException("列出目录失败：WebDAV 返回的 XML 无法解析") // i18n-ignore: 无 res/Context，待模块资源化
         return XmlDocuments.descendants(document.documentElement, "response").mapNotNull { response ->
             val href = XmlDocuments.childText(response, "href") ?: return@mapNotNull null
             val path = logicalPath(href) ?: return@mapNotNull null
@@ -307,7 +307,7 @@ internal class WebDavClient(
         val detail = response.readErrorDetail().replace(Regex("\\s+"), " ").trim()
         val suffix = if (detail.isBlank()) "" else " ${detail.take(200)}"
         return CloudStorageException(
-            message = "$action 失败：WebDAV HTTP ${response.code}$suffix",
+            message = "$action 失败：WebDAV HTTP ${response.code}$suffix", // i18n-ignore: 无 res/Context，待模块资源化
             httpStatus = response.code,
         )
     }

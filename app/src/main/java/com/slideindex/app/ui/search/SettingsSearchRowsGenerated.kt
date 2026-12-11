@@ -666,6 +666,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.drag_drop_flow_global_press_vibrate_title,
         R.string.drag_drop_flow_global_press_immediate_title,
         R.string.drag_drop_flow_global_press_early_text_title,
+        R.string.drag_drop_flow_whitelist_title,
     ),
     AppNavKey.FileShareEngineSettings to listOf(
         R.string.file_share_engine_add_target,
@@ -753,6 +754,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.HoneycombLauncher to listOf(
         R.string.honeycomb_display_settings_entry,
+    ),
+    AppNavKey.LinkDispatchHistory to listOf(
+        R.string.link_dispatch_history_default_open,
     ),
     AppNavKey.LinkDispatchSettings to listOf(
         R.string.link_rules_title,

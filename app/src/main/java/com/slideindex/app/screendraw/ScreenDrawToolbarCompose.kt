@@ -72,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -337,6 +338,12 @@ internal fun ScreenDrawFinishActionsCard(
     val saveIcon = rememberVectorPainter(SaveActionIcon)
     val shareIcon = rememberVectorPainter(Icons.Outlined.Share)
     val pinIcon = rememberVectorPainter(Icons.Outlined.PushPin)
+    val imageEditLabel = stringResource(R.string.screen_draw_toolbar_action_image_edit)
+    val ocrLabel = stringResource(R.string.screen_draw_toolbar_action_ocr)
+    val copyLabel = stringResource(R.string.screen_draw_toolbar_action_copy)
+    val saveLabel = stringResource(R.string.screen_draw_toolbar_action_save)
+    val shareLabel = stringResource(R.string.screen_draw_toolbar_action_share)
+    val pinLabel = stringResource(R.string.screen_draw_toolbar_action_pin)
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         if (isVertical) {
@@ -348,20 +355,20 @@ internal fun ScreenDrawFinishActionsCard(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ActionIconButton(imageEditorIcon, "图片编辑") { onAction(ScreenDrawFinishAction.EDIT) }
-                ActionIconButton(ocrScanIcon, "取词") { onAction(ScreenDrawFinishAction.OCR) }
-                ActionIconButton(copyIcon, "复制") { onAction(ScreenDrawFinishAction.COPY) }
+                ActionIconButton(imageEditorIcon, imageEditLabel) { onAction(ScreenDrawFinishAction.EDIT) }
+                ActionIconButton(ocrScanIcon, ocrLabel) { onAction(ScreenDrawFinishAction.OCR) }
+                ActionIconButton(copyIcon, copyLabel) { onAction(ScreenDrawFinishAction.COPY) }
                 ActionIconButton(
                     icon = saveIcon,
-                    contentDescription = "保存（长按临时保存）",
+                    contentDescription = saveLabel,
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onAction(ScreenDrawFinishAction.SAVE_TEMP)
                     },
                     onClick = { onAction(ScreenDrawFinishAction.SAVE) },
                 )
-                ActionIconButton(shareIcon, "分享") { onAction(ScreenDrawFinishAction.SHARE) }
-                ActionIconButton(pinIcon, "钉住") { onAction(ScreenDrawFinishAction.PIN) }
+                ActionIconButton(shareIcon, shareLabel) { onAction(ScreenDrawFinishAction.SHARE) }
+                ActionIconButton(pinIcon, pinLabel) { onAction(ScreenDrawFinishAction.PIN) }
             }
         } else {
             Row(
@@ -372,20 +379,20 @@ internal fun ScreenDrawFinishActionsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ActionIconButton(imageEditorIcon, "图片编辑") { onAction(ScreenDrawFinishAction.EDIT) }
-                ActionIconButton(ocrScanIcon, "取词") { onAction(ScreenDrawFinishAction.OCR) }
-                ActionIconButton(copyIcon, "复制") { onAction(ScreenDrawFinishAction.COPY) }
+                ActionIconButton(imageEditorIcon, imageEditLabel) { onAction(ScreenDrawFinishAction.EDIT) }
+                ActionIconButton(ocrScanIcon, ocrLabel) { onAction(ScreenDrawFinishAction.OCR) }
+                ActionIconButton(copyIcon, copyLabel) { onAction(ScreenDrawFinishAction.COPY) }
                 ActionIconButton(
                     icon = saveIcon,
-                    contentDescription = "保存（长按临时保存）",
+                    contentDescription = saveLabel,
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onAction(ScreenDrawFinishAction.SAVE_TEMP)
                     },
                     onClick = { onAction(ScreenDrawFinishAction.SAVE) },
                 )
-                ActionIconButton(shareIcon, "分享") { onAction(ScreenDrawFinishAction.SHARE) }
-                ActionIconButton(pinIcon, "钉住") { onAction(ScreenDrawFinishAction.PIN) }
+                ActionIconButton(shareIcon, shareLabel) { onAction(ScreenDrawFinishAction.SHARE) }
+                ActionIconButton(pinIcon, pinLabel) { onAction(ScreenDrawFinishAction.PIN) }
             }
         }
     }
@@ -590,6 +597,12 @@ internal fun ScreenDrawOptionsPanelCompose(
     val borderColor = scheme.outline.copy(alpha = 0.18f)
     val capsuleShadow = if (blurEnabled) 16.dp else 10.dp
     val isVertical = orientation == ScreenDrawOrientation.VERTICAL
+    val widthLabel = stringResource(R.string.screen_draw_toolbar_option_width)
+    val radiusLabel = stringResource(R.string.screen_draw_toolbar_option_radius)
+    val fontSizeLabel = stringResource(R.string.screen_draw_toolbar_option_font_size)
+    val sizeLabel = stringResource(R.string.screen_draw_toolbar_option_size)
+    val eraserStrokeLabel = stringResource(R.string.screen_draw_toolbar_eraser_stroke)
+    val eraserPixelLabel = stringResource(R.string.screen_draw_toolbar_eraser_pixel)
 
     val panelWidth = if (isVertical) 148.dp else 316.dp
     val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false).dp
@@ -616,40 +629,40 @@ internal fun ScreenDrawOptionsPanelCompose(
                     when (target) {
                         ScreenDrawTool.PEN -> {
                             ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow("粗细", widthDp, 1f..24f, isVertical, onWidth)
+                            OptionSliderRow(widthLabel, widthDp, 1f..24f, isVertical, onWidth)
                         }
                         ScreenDrawTool.ERASER -> {
                             SegmentedButtonsGroup(
                                 items = listOf(
-                                    "整笔擦除" to ScreenDrawEraserMode.STROKE,
-                                    "像素擦除" to ScreenDrawEraserMode.PIXEL,
+                                    eraserStrokeLabel to ScreenDrawEraserMode.STROKE,
+                                    eraserPixelLabel to ScreenDrawEraserMode.PIXEL,
                                 ),
                                 selected = eraserMode,
                                 isVertical = isVertical,
                                 onSelect = onEraserMode,
                             )
-                            OptionSliderRow("半径", eraserRadiusDp, 6f..50f, isVertical, onEraserRadius)
+                            OptionSliderRow(radiusLabel, eraserRadiusDp, 6f..50f, isVertical, onEraserRadius)
                         }
                         ScreenDrawTool.SHAPE -> {
                             ShapeSelectorGroup(shape, isVertical, onShape)
                             ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow("粗细", widthDp, 1f..20f, isVertical, onWidth)
+                            OptionSliderRow(widthLabel, widthDp, 1f..20f, isVertical, onWidth)
                         }
                         ScreenDrawTool.TEXT -> {
                             ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow("字号", textFontSizeSp, 12f..72f, isVertical, onTextFontSize)
+                            OptionSliderRow(fontSizeLabel, textFontSizeSp, 12f..72f, isVertical, onTextFontSize)
                         }
                         ScreenDrawTool.MOSAIC -> {
-                            OptionSliderRow("半径", mosaicRadiusDp, 10f..50f, isVertical, onMosaicRadius)
+                            OptionSliderRow(radiusLabel, mosaicRadiusDp, 10f..50f, isVertical, onMosaicRadius)
                         }
                         ScreenDrawTool.NUMBER -> {
                             NumberStyleSelectorGroup(numberStyle, isVertical, onNumberStyle)
                             ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow("大小", numberSizeDp, 24f..72f, isVertical, onNumberSize)
+                            OptionSliderRow(sizeLabel, numberSizeDp, 24f..72f, isVertical, onNumberSize)
                         }
                         ScreenDrawTool.LASER -> {
                             ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow("粗细", widthDp, 2f..20f, isVertical, onWidth)
+                            OptionSliderRow(widthLabel, widthDp, 2f..20f, isVertical, onWidth)
                         }
                         ScreenDrawTool.BOX_SELECT -> Unit
                     }
@@ -1224,7 +1237,7 @@ internal fun ScreenDrawMinimizedBallCompose(
 
         Icon(
             painter = iconPainter,
-            contentDescription = "恢复屏幕绘制",
+            contentDescription = stringResource(R.string.screen_draw_toolbar_restore),
             modifier = Modifier.size(22.dp),
             tint = scheme.onSurface.copy(alpha = 0.88f),
         )

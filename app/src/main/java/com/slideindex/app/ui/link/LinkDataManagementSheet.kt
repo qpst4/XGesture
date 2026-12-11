@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -73,7 +74,7 @@ fun LinkDataManagementSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "数据管理中心",
+                    text = stringResource(R.string.link_data_management_title),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.5).sp,
@@ -81,18 +82,18 @@ fun LinkDataManagementSheet(
                 )
             }
 
-            DataSectionTitle("剪贴板")
+            DataSectionTitle(stringResource(R.string.link_data_management_section_clipboard))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DataGridActionItem(
-                    title = "导入剪贴板",
-                    subtitle = "读取已复制内容",
+                    title = stringResource(R.string.link_data_management_import_clipboard),
+                    subtitle = stringResource(R.string.link_data_management_import_clipboard_desc),
                     icon = painterResource(R.drawable.ic_iconoir_paste_clipboard),
                     modifier = Modifier.weight(1f),
                     onClick = onImportClipboard,
                 )
                 DataGridActionItem(
-                    title = "备份至剪贴板",
-                    subtitle = "导出为文本格式",
+                    title = stringResource(R.string.link_data_management_export_clipboard),
+                    subtitle = stringResource(R.string.link_data_management_export_clipboard_desc),
                     icon = painterResource(R.drawable.ic_iconoir_copy),
                     modifier = Modifier.weight(1f),
                     onClick = onExportClipboard,
@@ -101,18 +102,18 @@ fun LinkDataManagementSheet(
 
             Spacer(Modifier.height(16.dp))
 
-            DataSectionTitle("本地文件")
+            DataSectionTitle(stringResource(R.string.link_data_management_section_local_file))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DataGridActionItem(
-                    title = "恢复本地备份",
-                    subtitle = "读取 .json 存档",
+                    title = stringResource(R.string.link_data_management_restore_local_backup),
+                    subtitle = stringResource(R.string.link_data_management_restore_local_backup_desc),
                     icon = painterResource(R.drawable.ic_iconoir_import),
                     modifier = Modifier.weight(1f),
                     onClick = onImportFile,
                 )
                 DataGridActionItem(
-                    title = "创建本地备份",
-                    subtitle = "将规则保存为.json",
+                    title = stringResource(R.string.link_data_management_create_local_backup),
+                    subtitle = stringResource(R.string.link_data_management_create_local_backup_desc),
                     icon = painterResource(R.drawable.ic_iconoir_download),
                     modifier = Modifier.weight(1f),
                     onClick = onExportFile,
@@ -122,20 +123,20 @@ fun LinkDataManagementSheet(
             Spacer(Modifier.height(16.dp))
 
             if (onOpenBuiltinRules != null) {
-                DataSectionTitle("内置资源")
+                DataSectionTitle(stringResource(R.string.link_data_management_section_builtin))
                 DataWideActionItem(
-                    title = "内置应用规则库推荐",
-                    subtitle = "从内置规则库选择并导入",
+                    title = stringResource(R.string.link_data_management_builtin_rules_title),
+                    subtitle = stringResource(R.string.link_data_management_builtin_rules_desc),
                     icon = painterResource(R.drawable.ic_iconoir_archive),
                     onClick = onOpenBuiltinRules,
                 )
                 Spacer(Modifier.height(16.dp))
             }
 
-            DataSectionTitle("智能辅助")
+            DataSectionTitle(stringResource(R.string.link_data_management_section_smart_assist))
             DataWideActionItem(
-                title = "手动输入识别",
-                subtitle = "手动输入并解析规则片段",
+                title = stringResource(R.string.link_data_management_manual_import),
+                subtitle = stringResource(R.string.link_data_management_manual_import_desc),
                 icon = painterResource(R.drawable.ic_iconoir_edit_pencil),
                 onClick = onManualImport,
             )

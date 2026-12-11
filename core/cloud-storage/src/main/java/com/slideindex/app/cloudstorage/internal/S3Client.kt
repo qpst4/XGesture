@@ -50,7 +50,7 @@ internal class S3Client(
     init {
         val rewritten = ObjectStorageEndpoint.toS3Compatible(config.endpoint, config.bucket).trimEnd('/')
         endpoint = rewritten.toHttpUrlOrNull()
-            ?: throw CloudStorageException("对象存储 Endpoint 无法解析：${config.endpoint}")
+            ?: throw CloudStorageException("对象存储 Endpoint 无法解析：${config.endpoint}") // i18n-ignore: 无 res/Context，待模块资源化
         // region 留空时优先从 OSS 端点推断：SigV4 的凭据作用域带地域，填错必然 SignatureDoesNotMatch。
         region = config.region?.trim()?.takeIf { it.isNotEmpty() }
             ?: ObjectStorageEndpoint.inferRegion(config.endpoint)
@@ -63,8 +63,8 @@ internal class S3Client(
         // 只取 1 个 key：验证凭据 + bucket 可访问，不关心内容。
         val url = urlForObjectKey("", listOf("list-type" to "2", "max-keys" to "1"))
         val request = signedRequest("GET", url, EMPTY_PAYLOAD_SHA256, body = null)
-        http.newCall(request).awaitResponse("测试连接") { response ->
-            requireSuccess(response, "测试连接")
+        http.newCall(request).awaitResponse("测试连接") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            requireSuccess(response, "测试连接") // i18n-ignore: 无 res/Context，待模块资源化
         }
     }
 
@@ -83,8 +83,8 @@ internal class S3Client(
             }
             val url = urlForObjectKey("", query)
             val request = signedRequest("GET", url, EMPTY_PAYLOAD_SHA256, body = null)
-            val parsed = http.newCall(request).awaitResponse("列出目录") { response ->
-                requireSuccess(response, "列出目录")
+            val parsed = http.newCall(request).awaitResponse("列出目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+                requireSuccess(response, "列出目录") // i18n-ignore: 无 res/Context，待模块资源化
                 parseListResponse(response.body.string(), path)
             }
             result += parsed.entries
@@ -100,8 +100,8 @@ internal class S3Client(
         // 空对象 + 尾部斜杠，与 ClipShare 的目录标记完全一致。
         val url = urlFor(path, trailingSlash = true)
         val request = signedRequest("PUT", url, EMPTY_PAYLOAD_SHA256, body = EMPTY_BODY)
-        http.newCall(request).awaitResponse("创建目录") { response ->
-            requireSuccess(response, "创建目录")
+        http.newCall(request).awaitResponse("创建目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            requireSuccess(response, "创建目录") // i18n-ignore: 无 res/Context，待模块资源化
         }
     }
 
@@ -135,8 +135,8 @@ internal class S3Client(
             }
         }
         val request = signedRequest("PUT", url, payloadSha256, body)
-        http.newCall(request).awaitResponse("上传") { response ->
-            requireSuccess(response, "上传")
+        http.newCall(request).awaitResponse("上传") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            requireSuccess(response, "上传") // i18n-ignore: 无 res/Context，待模块资源化
         }
     }
 
@@ -147,8 +147,8 @@ internal class S3Client(
     ): Unit = withContext(Dispatchers.IO) {
         val url = urlFor(remotePath)
         val request = signedRequest("GET", url, EMPTY_PAYLOAD_SHA256, body = null)
-        http.newCall(request).awaitResponse("下载") { response ->
-            requireSuccess(response, "下载")
+        http.newCall(request).awaitResponse("下载") { response -> // i18n-ignore: 无 res/Context，待模块资源化
+            requireSuccess(response, "下载") // i18n-ignore: 无 res/Context，待模块资源化
             val declared = response.body.contentLength()
             target.parentFile?.mkdirs()
             var transferred = 0L
@@ -170,10 +170,10 @@ internal class S3Client(
     override suspend fun delete(remotePath: String): Unit = withContext(Dispatchers.IO) {
         val url = urlFor(remotePath)
         val request = signedRequest("DELETE", url, EMPTY_PAYLOAD_SHA256, body = null)
-        http.newCall(request).awaitResponse("删除") { response ->
+        http.newCall(request).awaitResponse("删除") { response -> // i18n-ignore: 无 res/Context，待模块资源化
             // 404 视为成功：删除是幂等的，重复清理旧备份不应该报错。
             if (response.code == 404) return@awaitResponse Unit
-            requireSuccess(response, "删除")
+            requireSuccess(response, "删除") // i18n-ignore: 无 res/Context，待模块资源化
         }
     }
 
@@ -258,7 +258,7 @@ internal class S3Client(
 
     private fun parseListResponse(xml: String, requestedPath: String): ListPage {
         val document = XmlDocuments.parse(xml.toByteArray(Charsets.UTF_8))
-            ?: throw CloudStorageException("列出目录失败：服务端返回的 XML 无法解析")
+            ?: throw CloudStorageException("列出目录失败：服务端返回的 XML 无法解析") // i18n-ignore: 无 res/Context，待模块资源化
         val root = document.documentElement
 
         val entries = mutableListOf<CloudStorageEntry>()
@@ -316,7 +316,7 @@ internal class S3Client(
             }
         }
         throw CloudStorageException(
-            message = "$action 失败：HTTP ${response.code}$suffix",
+            message = "$action 失败：HTTP ${response.code}$suffix", // i18n-ignore: 无 res/Context，待模块资源化
             httpStatus = response.code,
             serverCode = serverCode,
         )
