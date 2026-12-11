@@ -340,11 +340,7 @@ fun DragDropFlowBarLayout(
         exit = fadeOut(tween(140)),
         modifier = Modifier.fillMaxSize(),
     ) {
-        CompositionLocalProvider(
-            LocalDragFlowShowLabels provides showLabels,
-            // 退场淡出期间内容还在组合里，但模糊必须立刻撤（见 LocalDragFlowBarVisible）。
-            LocalDragFlowBarVisible provides visible,
-        ) {
+        CompositionLocalProvider(LocalDragFlowShowLabels provides showLabels) {
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -880,7 +876,6 @@ private fun RingFlowContent(
                     modifier = Modifier.matchParentSize(),
                     cornerRadiusPx = discDiameterPx / 2f,
                     solidFallbackColor = scheme.surface.toArgb(),
-                    enabled = LocalDragFlowBarVisible.current,
                 )
             }
         }
@@ -941,7 +936,6 @@ private fun RingFlowContent(
                             modifier = Modifier.matchParentSize(),
                             cornerRadiusPx = with(density) { 18.dp.toPx() },
                             solidFallbackColor = scheme.surface.toArgb(),
-                            enabled = LocalDragFlowBarVisible.current,
                         )
                     }
                 }
@@ -1085,7 +1079,6 @@ private fun PillActionCapsule(
             modifier = Modifier.matchParentSize(),
             cornerRadiusPx = with(density) { 20.dp.toPx() },
             solidFallbackColor = scheme.surface.toArgb(),
-            enabled = LocalDragFlowBarVisible.current,
         )
         Text(
             text = text,
@@ -1103,15 +1096,6 @@ private fun PillActionCapsule(
  * 用户对着名字松手就会"看起来没反应"。震动另用 [onIconPositioned] 收窄到图标。
  */
 private val LocalDragFlowShowLabels = staticCompositionLocalOf { true }
-
-/**
- * 流转栏是否仍处于可见态。
- *
- * 退场淡出（`fadeOut(140ms)`）期间内容还留在组合里，而窗口要等约 180ms 后才收回 1px 待机。
- * 模糊是窗口级效果、不跟内容 alpha 一起淡，所以 backdrop 必须跟着这个值立即撤掉；
- * 否则就是「内容先没了、糊还留在屏幕上」（见 2026-12-11 反馈）。
- */
-private val LocalDragFlowBarVisible = staticCompositionLocalOf { true }
 
 @Composable
 private fun FlowItemCard(
@@ -1262,7 +1246,6 @@ private fun GlassCapsuleContainer(
             modifier = Modifier.matchParentSize(),
             cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() },
             solidFallbackColor = scheme.surface.toArgb(),
-            enabled = LocalDragFlowBarVisible.current,
         )
         content()
     }
