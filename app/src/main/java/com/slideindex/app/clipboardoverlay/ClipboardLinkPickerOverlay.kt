@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -298,6 +299,7 @@ private fun ClipboardLinkPickerContent(
     onDismiss: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val isDark = LocalAppDarkTheme.current
     val handlers = remember(entries) { mutableStateMapOf<String, LinkHandlerInfo>() }
@@ -448,7 +450,7 @@ private fun ClipboardLinkPickerContent(
                                     onLongClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText("url", entry.url))
-                                        val copied = context.getString(
+                                        val copied = resources.getString(
                                             R.string.clipboard_link_picker_overlay_link_copied,
                                         )
                                         Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()

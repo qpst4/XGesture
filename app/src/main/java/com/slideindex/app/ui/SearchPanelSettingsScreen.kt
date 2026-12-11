@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -100,6 +101,7 @@ fun SearchPanelSettingsScreen(
     onSetDefaultEngineId: (String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDataManagementSheet by remember { mutableStateOf(false) }
     var pendingSearchRaw by remember { mutableStateOf<String?>(null) }
@@ -113,7 +115,7 @@ fun SearchPanelSettingsScreen(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             }.getOrNull()
             if (pendingSearchRaw.isNullOrBlank()) {
-                Toast.makeText(context, context.getString(R.string.search_panel_settings_read_file_failed), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.search_panel_settings_read_file_failed), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -126,7 +128,7 @@ fun SearchPanelSettingsScreen(
             val ok = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } != null
             }.getOrDefault(false)
-            Toast.makeText(context, if (ok) context.getString(R.string.search_panel_settings_backup_saved) else context.getString(R.string.search_panel_settings_save_failed), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (ok) resources.getString(R.string.search_panel_settings_backup_saved) else resources.getString(R.string.search_panel_settings_save_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -517,7 +519,7 @@ fun SearchPanelSettingsScreen(
             val text = (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                 ?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
             if (text.isBlank()) {
-                Toast.makeText(context, context.getString(R.string.search_panel_settings_clipboard_empty), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.search_panel_settings_clipboard_empty), Toast.LENGTH_SHORT).show()
             } else {
                 pendingSearchRaw = text
             }
@@ -538,7 +540,7 @@ fun SearchPanelSettingsScreen(
             cm?.setPrimaryClip(android.content.ClipData.newPlainText("SearchEngines", json))
             Toast.makeText(
                 context,
-                if (cm != null) context.getString(R.string.search_panel_settings_exported) else context.getString(R.string.search_panel_settings_export_failed),
+                if (cm != null) resources.getString(R.string.search_panel_settings_exported) else resources.getString(R.string.search_panel_settings_export_failed),
                 Toast.LENGTH_SHORT,
             ).show()
         },

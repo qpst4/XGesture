@@ -72,6 +72,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -167,6 +168,7 @@ fun ShortcutPortPage(
     bottomContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val rootShell = remember { RootShell() }
@@ -224,7 +226,7 @@ fun ShortcutPortPage(
             isLoading = false
             Toast.makeText(
                 context,
-                context.getString(R.string.shortcut_port_page_auto_pin_done_toast, discovered.size),
+                resources.getString(R.string.shortcut_port_page_auto_pin_done_toast, discovered.size),
                 Toast.LENGTH_LONG,
             ).show()
         } else {
@@ -503,7 +505,7 @@ fun ShortcutPortPage(
             invalidateActionPickerShortcutServiceCache()
             Toast.makeText(
                 context,
-                context.getString(R.string.shortcut_port_page_auto_pin_all_toast, discovered.size),
+                resources.getString(R.string.shortcut_port_page_auto_pin_all_toast, discovered.size),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -867,7 +869,7 @@ fun ShortcutPortPage(
                                         invalidateActionPickerShortcutServiceCache()
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.shortcut_port_page_deleted_toast, toRemove.size),
+                                            resources.getString(R.string.shortcut_port_page_deleted_toast, toRemove.size),
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     }
@@ -972,7 +974,7 @@ fun ShortcutPortPage(
                 invalidateActionPickerShortcutServiceCache()
                 Toast.makeText(
                     context,
-                    context.getString(R.string.shortcut_port_page_import_success_toast, selected.size),
+                    resources.getString(R.string.shortcut_port_page_import_success_toast, selected.size),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -1403,6 +1405,7 @@ private fun ShortcutPortIcon(
     size: Dp = 36.dp,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
     var bitmap by remember(packageName, sizePx) { mutableStateOf(iconMemoryCache[packageName]) }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -88,6 +89,7 @@ fun ImageSearchEngineSettingsScreen(
     var showJsonImport by remember { mutableStateOf(false) }
     var showDataManagementSheet by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
 
     val openDataDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -99,7 +101,7 @@ fun ImageSearchEngineSettingsScreen(
             if (raw.isNullOrBlank()) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.image_search_engine_settings_screen_read_file_failed),
+                    resources.getString(R.string.image_search_engine_settings_screen_read_file_failed),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {
@@ -108,7 +110,7 @@ fun ImageSearchEngineSettingsScreen(
                     .onFailure {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.image_search_engine_settings_screen_no_import_target),
+                            resources.getString(R.string.image_search_engine_settings_screen_no_import_target),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -129,9 +131,9 @@ fun ImageSearchEngineSettingsScreen(
             Toast.makeText(
                 context,
                 if (ok) {
-                    context.getString(R.string.image_search_engine_settings_screen_backup_saved)
+                    resources.getString(R.string.image_search_engine_settings_screen_backup_saved)
                 } else {
-                    context.getString(R.string.image_search_engine_settings_screen_save_failed)
+                    resources.getString(R.string.image_search_engine_settings_screen_save_failed)
                 },
                 Toast.LENGTH_SHORT,
             ).show()

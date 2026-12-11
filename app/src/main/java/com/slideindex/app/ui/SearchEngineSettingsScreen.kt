@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
@@ -125,6 +126,7 @@ fun SearchEngineSettingsScreen(
     var showJsonImport by remember { mutableStateOf(false) }
     var showDataManagementSheet by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = LocalResources.current
 
     val openDataDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -136,7 +138,7 @@ fun SearchEngineSettingsScreen(
             if (raw.isNullOrBlank()) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.search_engine_settings_read_file_failed),
+                    resources.getString(R.string.search_engine_settings_read_file_failed),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {
@@ -145,7 +147,7 @@ fun SearchEngineSettingsScreen(
                     .onFailure {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.search_engine_settings_import_no_engines),
+                            resources.getString(R.string.search_engine_settings_import_no_engines),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -165,7 +167,7 @@ fun SearchEngineSettingsScreen(
             }.getOrDefault(false)
             Toast.makeText(
                 context,
-                context.getString(
+                resources.getString(
                     if (ok) {
                         R.string.search_engine_settings_backup_saved
                     } else {

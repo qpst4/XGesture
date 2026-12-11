@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -72,6 +73,7 @@ fun LinkDispatchHistoryScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
 
@@ -292,7 +294,7 @@ fun LinkDispatchHistoryScreen(
                         role = GlassDialogButtonRole.Normal,
                         onClick = {
                             clipboardManager.setText(AnnotatedString(detail.finalUrl))
-                            Toast.makeText(context, context.getString(R.string.link_dispatch_history_url_copied), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.link_dispatch_history_url_copied), Toast.LENGTH_SHORT).show()
                             selectedItemForDetail = null
                         },
                         modifier = Modifier.weight(1f),
@@ -342,7 +344,7 @@ fun LinkDispatchHistoryScreen(
             showClearDialog = false
             scope.launch {
                 LinkDispatchHistoryRepository.clearHistory(context)
-                Toast.makeText(context, context.getString(R.string.link_dispatch_history_cleared), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.link_dispatch_history_cleared), Toast.LENGTH_SHORT).show()
             }
         },
     )

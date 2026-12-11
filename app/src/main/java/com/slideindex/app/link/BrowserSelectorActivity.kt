@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -264,6 +265,7 @@ private fun BrowserSelectorSheet(
     onDismissFinished: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var apps by remember { mutableStateOf(bootstrap?.apps.orEmpty()) }
@@ -342,7 +344,7 @@ private fun BrowserSelectorSheet(
             val list = mutableListOf<SelectorGridItem>()
             visibleApps.forEach { list.add(SelectorGridItem.App(it)) }
             if (hiddenApps.isNotEmpty()) {
-                list.add(SelectorGridItem.Header(context.getString(R.string.browser_selector_hidden_apps_header)))
+                list.add(SelectorGridItem.Header(resources.getString(R.string.browser_selector_hidden_apps_header)))
                 hiddenApps.forEach { list.add(SelectorGridItem.App(it)) }
             }
             list
@@ -370,7 +372,7 @@ private fun BrowserSelectorSheet(
                 onPick(
                     firstApp,
                     !defaultSmallWindow,
-                    context.getString(R.string.browser_selector_history_timer_dispatch, firstApp.label),
+                    resources.getString(R.string.browser_selector_history_timer_dispatch, firstApp.label),
                 )
             }
         } else {
@@ -418,15 +420,15 @@ private fun BrowserSelectorSheet(
     MiuixBottomSheet(
         show = show,
         title = if (isEditing) {
-            context.getString(R.string.browser_selector_manage_apps_title)
+            resources.getString(R.string.browser_selector_manage_apps_title)
         } else {
-            context.getString(R.string.browser_selector_pick_app_title)
+            resources.getString(R.string.browser_selector_pick_app_title)
         },
         startAction = {
             MiuixTopBarIconButton(onClick = requestClose) {
                 MiuixSymbolIcon(
                     icon = MiuixIcons.Symbol.Close1.at(430f),
-                    contentDescription = context.getString(R.string.browser_selector_close),
+                    contentDescription = resources.getString(R.string.browser_selector_close),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -446,9 +448,9 @@ private fun BrowserSelectorSheet(
                 Icon(
                     imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Settings,
                     contentDescription = if (isEditing) {
-                        context.getString(R.string.browser_selector_done)
+                        resources.getString(R.string.browser_selector_done)
                     } else {
-                        context.getString(R.string.browser_selector_manage)
+                        resources.getString(R.string.browser_selector_manage)
                     },
                     tint = if (isEditing) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                 )
@@ -473,7 +475,7 @@ private fun BrowserSelectorSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = context.getString(R.string.browser_selector_hint_manage),
+                        text = resources.getString(R.string.browser_selector_hint_manage),
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium,
@@ -525,7 +527,7 @@ private fun BrowserSelectorSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = context.getString(R.string.browser_selector_share_link),
+                                contentDescription = resources.getString(R.string.browser_selector_share_link),
                                 modifier = Modifier.size(16.dp),
                                 tint = MiuixTheme.colorScheme.primary,
                             )
@@ -543,9 +545,9 @@ private fun BrowserSelectorSheet(
                 ) {
                     MiuixText(
                         text = if (defaultSmallWindow) {
-                            context.getString(R.string.browser_selector_hint_tap_small_longpress_full)
+                            resources.getString(R.string.browser_selector_hint_tap_small_longpress_full)
                         } else {
-                            context.getString(R.string.browser_selector_hint_tap_fullscreen_longpress_small)
+                            resources.getString(R.string.browser_selector_hint_tap_fullscreen_longpress_small)
                         },
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -553,7 +555,7 @@ private fun BrowserSelectorSheet(
                     if (isTimerActive && visibleApps.isNotEmpty()) {
                         val sec = (timerSeconds * remainingProgress).toInt() + 1
                         MiuixText(
-                            text = context.getString(R.string.browser_selector_auto_open_countdown, sec),
+                            text = resources.getString(R.string.browser_selector_auto_open_countdown, sec),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
@@ -571,7 +573,7 @@ private fun BrowserSelectorSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     MiuixText(
-                        text = context.getString(R.string.browser_selector_no_external_apps),
+                        text = resources.getString(R.string.browser_selector_no_external_apps),
                         style = MiuixTheme.textStyles.body2,
                     )
                 }
@@ -662,12 +664,12 @@ private fun BrowserSelectorSheet(
                                                                     app,
                                                                     !defaultSmallWindow,
                                                                     if (defaultSmallWindow) {
-                                                                        context.getString(
+                                                                        resources.getString(
                                                                             R.string.browser_selector_history_small_window_open,
                                                                             app.label,
                                                                         )
                                                                     } else {
-                                                                        context.getString(
+                                                                        resources.getString(
                                                                             R.string.browser_selector_history_fullscreen_open,
                                                                             app.label,
                                                                         )
@@ -683,12 +685,12 @@ private fun BrowserSelectorSheet(
                                                                     app,
                                                                     !isSmallWindow,
                                                                     if (isSmallWindow) {
-                                                                        context.getString(
+                                                                        resources.getString(
                                                                             R.string.browser_selector_history_longpress_small_window,
                                                                             app.label,
                                                                         )
                                                                     } else {
-                                                                        context.getString(
+                                                                        resources.getString(
                                                                             R.string.browser_selector_history_longpress_fullscreen,
                                                                             app.label,
                                                                         )
