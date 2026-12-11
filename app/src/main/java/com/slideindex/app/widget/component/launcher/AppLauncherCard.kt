@@ -106,9 +106,14 @@ fun AppLauncherCard(
     val density = LocalDensity.current
     val isDark = isSystemInDarkTheme()
 
+    // 有窗口模糊时才是「压在毛玻璃上的半透明」；模糊关闭 / 系统不支持 / 面板与预览宿主
+    // 里 hasWindowBlur = false，卡片必须自己兜住可读性（与热点资讯、剪贴板同一档 0xB8/0xC8）。
+    // 外层窗口在模糊不可用时只铺一层 opacityPercent 的 tint，单靠那层会透出后面的应用。
     val surfaceColor = when {
-        isDark -> Color(0x521E2026)
-        else -> Color(0x48F4F6FA)
+        hasWindowBlur && isDark -> Color(0x521E2026)
+        hasWindowBlur -> Color(0x48F4F6FA)
+        isDark -> Color(0xB81E2026)
+        else -> Color(0xC8F4F6FA)
     }
     val borderColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
     val dialogSurfaceColor = if (isDark) Color(0xFF282A2F) else Color(0xFFFFFFFF)

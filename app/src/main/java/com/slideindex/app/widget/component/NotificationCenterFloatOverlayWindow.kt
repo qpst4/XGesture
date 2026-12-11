@@ -31,6 +31,8 @@ object NotificationCenterFloatOverlayWindow {
                 componentType = COMPONENT_TYPE,
                 topExtraPadding = ComponentFloatOverlayWindow.CHROME_TOP_HEIGHT,
                 bottomExtraPadding = 6.dp,
+                // 模糊开关要真正传下去：不然卡片永远走 0xB8 实色档，开着模糊也看不到玻璃。
+                hasWindowBlur = LocalComponentFloatWindowBlur.current,
                 splitCards = false,
             )
         },
