@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -190,6 +190,38 @@ fun RunningStatusCard(
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
 
+    // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
+    // 横向：两页 pager 翻到边界就把翻页交还面板；纵向：当前页自己的列表（概览页 / 任务页各一份）。
+    var pagerBounds by remember { mutableStateOf(Rect.Zero) }
+    val overviewListState = remember { LazyListState() }
+    var overviewListBounds by remember { mutableStateOf(Rect.Zero) }
+    val processListState = remember { LazyListState() }
+    var processListBounds by remember { mutableStateOf(Rect.Zero) }
+    RegisterWidgetScrollProbe {
+        RegionScrollProbe {
+            listOf(
+                WidgetScrollArea(
+                    horizontal = true,
+                    bounds = { pagerBounds },
+                    canScrollBackward = { pagerState.canScrollBackward },
+                    canScrollForward = { pagerState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = false,
+                    bounds = { if (pagerState.currentPage == 0) overviewListBounds else Rect.Zero },
+                    canScrollBackward = { overviewListState.canScrollBackward },
+                    canScrollForward = { overviewListState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = false,
+                    bounds = { if (pagerState.currentPage == 0) Rect.Zero else processListBounds },
+                    canScrollBackward = { processListState.canScrollBackward },
+                    canScrollForward = { processListState.canScrollForward },
+                ),
+            )
+        }
+    }
+
     // 1.5s 轮询采集；菜单打开期间暂停采集，主线程提交前二次判空。
     if (!isPreview) {
         DisposableEffect(context) {
@@ -282,13 +314,18 @@ fun RunningStatusCard(
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = !isPreview && activeMenuProcess == null,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
             ) { page ->
                 if (page == 0) {
                     DashboardOverviewView(
                         snapshot = snapshot,
                         memPercent = memPercentAnim.value,
                         palette = palette,
+                        listState = overviewListState,
+                        onListBounds = { overviewListBounds = it },
                         onBoostClick = {
                             if (boostAnimating) return@DashboardOverviewView
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -341,6 +378,8 @@ fun RunningStatusCard(
                     MiniTaskManagerView(
                         snapshot = snapshot,
                         palette = palette,
+                        listState = processListState,
+                        onListBounds = { processListBounds = it },
                         onProcessClick = { proc ->
                             dispatchAction(RunningStatusPrefs.defaultClick(context), proc)
                         },
@@ -503,6 +542,8 @@ private fun DashboardOverviewView(
     snapshot: RunningStatusSnapshot,
     memPercent: Float,
     palette: RunningStatusPalette,
+    listState: LazyListState,
+    onListBounds: (Rect) -> Unit,
     onBoostClick: () -> Unit,
     onProcessClick: (RunningProcess) -> Unit,
     onMenuStart: (RunningProcess, Rect, Float) -> Unit,
@@ -628,7 +669,10 @@ private fun DashboardOverviewView(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { onListBounds(it.boundsInRoot()) },
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(snapshot.topHogs, key = { "${it.packageName}_${it.pid}" }) { proc ->
@@ -860,6 +904,8 @@ private fun TopHogRow(
 private fun MiniTaskManagerView(
     snapshot: RunningStatusSnapshot,
     palette: RunningStatusPalette,
+    listState: LazyListState,
+    onListBounds: (Rect) -> Unit,
     onProcessClick: (RunningProcess) -> Unit,
     onMenuStart: (RunningProcess, Rect, Float) -> Unit,
     onMenuDrag: (Float) -> Unit,
@@ -870,7 +916,6 @@ private fun MiniTaskManagerView(
     val managerResources = LocalResources.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
-    val listState = rememberLazyListState()
 
     var selectedCategory by remember { mutableStateOf<ProcessCategory?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -1071,7 +1116,8 @@ private fun MiniTaskManagerView(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .onGloballyPositioned { onListBounds(it.boundsInRoot()) },
                 contentPadding = PaddingValues(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {

@@ -5,9 +5,9 @@ import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.widget.component.ClipboardCard
 import com.slideindex.app.widget.component.HotNewsCard
 import com.slideindex.app.widget.component.NOTIFICATION_CENTER_COMPONENT_TYPE
-import com.slideindex.app.widget.component.NOTIFICATION_CENTER_SCROLL_PROBE_TAG
 import com.slideindex.app.widget.component.NotificationCenterCard
-import com.slideindex.app.widget.component.NotificationCenterScrollProbe
+import com.slideindex.app.widget.component.WIDGET_SCROLL_PROBE_TAG
+import com.slideindex.app.widget.component.WidgetScrollProbe
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
@@ -787,16 +787,10 @@ class WidgetCardContainer(
       return false
     }
     if (item.itemType == ITEM_TYPE_COMPONENT) {
-      val host = componentComposeView
-      // 通知聚合：自带探针（纵向边界 + 横向行左滑），到边界才把滚动交还面板。
-      (host?.getTag(NOTIFICATION_CENTER_SCROLL_PROBE_TAG) as? NotificationCenterScrollProbe)
+      // 内置组件卡片用统一的 probe 契约回答「这一下该谁滚」：命中可滚区域且该方向
+      // 还有余量才由卡片接管；区域外 / 到边界一律交还面板（翻页与整页滚动）。
+      (componentComposeView?.getTag(WIDGET_SCROLL_PROBE_TAG) as? WidgetScrollProbe)
         ?.let { return it.canScroll(cardLocalX, cardLocalY, axis, delta) }
-      val probe = host?.getTag(
-        com.slideindex.app.widget.component.HOT_NEWS_SCROLL_PROBE_TAG,
-      ) as? com.slideindex.app.widget.component.HotNewsScrollProbe
-      if (probe != null) {
-        return probe.canScroll(cardLocalX, cardLocalY, axis, delta)
-      }
     }
     val hostRoot = hostRoot() ?: return false
     val (hostX, hostY) = toHostLocalCoords(cardLocalX, cardLocalY) ?: return false

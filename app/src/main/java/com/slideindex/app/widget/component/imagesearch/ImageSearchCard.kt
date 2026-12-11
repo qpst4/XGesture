@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.view.DragEvent
 import android.view.View
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +30,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,10 +68,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -79,6 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
+import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
+import com.slideindex.app.widget.component.WidgetScrollProbe
 import kotlinx.coroutines.launch
 
 private val BrandBlue = Color(0xFF2F6BFF)
@@ -185,6 +196,47 @@ fun ImageSearchCard(
         Unit
     }
 
+    // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
+    // 待机页 / 结果卡片页：两套网格各自到边界才把纵向滚动交还面板；标签条与 Google 子 tab 条同理。
+    // WEB 模式：内容是 WebView，滚动由它自己处理，面板在内容区让位（与没有 probe 时的兜底一致）。
+    var contentBounds by remember { mutableStateOf(Rect.Zero) }
+    val standbyGridState = rememberLazyGridState()
+    var standbyGridBounds by remember { mutableStateOf(Rect.Zero) }
+    val resultGridState = rememberLazyStaggeredGridState()
+    var resultGridBounds by remember { mutableStateOf(Rect.Zero) }
+    val tagsScrollState = rememberScrollState()
+    var tagsBounds by remember { mutableStateOf(Rect.Zero) }
+    val subTabScrollState = rememberScrollState()
+    var subTabBounds by remember { mutableStateOf(Rect.Zero) }
+
+    RegisterWidgetScrollProbe(state.viewMode, state.hasSourceImage) {
+        object : WidgetScrollProbe {
+            override fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean {
+                if (delta == 0f) return false
+                val point = Offset(x, y)
+                if (axis != 0) {
+                    if (tagsBounds.contains(point)) {
+                        return if (delta < 0f) tagsScrollState.canScrollForward else tagsScrollState.canScrollBackward
+                    }
+                    if (subTabBounds.contains(point)) {
+                        return if (delta < 0f) subTabScrollState.canScrollForward else subTabScrollState.canScrollBackward
+                    }
+                    // WEB：WebView 自己横向平移，面板让位。
+                    return state.viewMode == ImageSearchViewMode.WEB && contentBounds.contains(point)
+                }
+                if (state.viewMode == ImageSearchViewMode.WEB) {
+                    return contentBounds.contains(point)
+                }
+                if (state.hasSourceImage) {
+                    if (!resultGridBounds.contains(point)) return false
+                    return if (delta < 0f) resultGridState.canScrollForward else resultGridState.canScrollBackward
+                }
+                if (!standbyGridBounds.contains(point)) return false
+                return if (delta < 0f) standbyGridState.canScrollForward else standbyGridState.canScrollBackward
+            }
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -202,6 +254,8 @@ fun ImageSearchCard(
                 textPrimary = textPrimary,
                 textSecondary = textSecondary,
                 textHint = textHint,
+                gridState = standbyGridState,
+                onGridBounds = { standbyGridBounds = it },
                 onPickGallery = startGalleryPick,
                 onCaptureScreen = startScreenCapture,
                 onPickClipboard = startClipboardPick,
@@ -237,7 +291,8 @@ fun ImageSearchCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .onGloballyPositioned { contentBounds = it.boundsInRoot() },
                 ) {
                     // 当 Google 需要 WebView DOM 抽取时，即使在 CARDS 模式也挂载一个隐身/底层 WebView 执行抽取；
                     // 在 WEB 模式则直接作为主内容全屏展示。
@@ -305,6 +360,10 @@ fun ImageSearchCard(
                                     cardBg = cardBg,
                                     textPrimary = textPrimary,
                                     textHint = textHint,
+                                    gridState = resultGridState,
+                                    onGridBounds = { resultGridBounds = it },
+                                    tagsScrollState = tagsScrollState,
+                                    onTagsBounds = { tagsBounds = it },
                                     onTagClick = { tag ->
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText("ImageSearchTag", tag))
@@ -349,6 +408,8 @@ fun ImageSearchCard(
                         activeTabId = state.activeTabIds[provider.id] ?: provider.defaultTabId,
                         surfaceBg = cardBg,
                         textColor = textPrimary,
+                        scrollState = subTabScrollState,
+                        onBounds = { subTabBounds = it },
                         onSelectTab = { tab -> ImageSearchSessionBus.selectTab(provider, tab.id) },
                     )
                 }
@@ -509,11 +570,16 @@ private fun StandbyContent(
     textPrimary: Color,
     textSecondary: Color,
     textHint: Color,
+    gridState: LazyGridState,
+    onGridBounds: (Rect) -> Unit,
     onPickGallery: () -> Unit,
     onCaptureScreen: () -> Unit,
     onPickClipboard: () -> Unit,
     onSelectThumb: (ImageSearchPlatformActions.RecentClipboardThumb) -> Unit,
 ) {
+    DisposableEffect(Unit) {
+        onDispose { onGridBounds(Rect.Zero) }
+    }
     val context = LocalContext.current
     val recentThumbs by produceState<List<ImageSearchPlatformActions.RecentClipboardThumb>>(
         initialValue = emptyList(),
@@ -599,9 +665,11 @@ private fun StandbyContent(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
+                state = gridState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .onGloballyPositioned { onGridBounds(it.boundsInRoot()) },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 8.dp),
@@ -810,16 +878,28 @@ private fun ResultCardsGridView(
     cardBg: Color,
     textPrimary: Color,
     textHint: Color,
+    gridState: LazyStaggeredGridState,
+    onGridBounds: (Rect) -> Unit,
+    tagsScrollState: ScrollState,
+    onTagsBounds: (Rect) -> Unit,
     onTagClick: (String) -> Unit,
     onItemMoreClick: (ImageSearchResultItem) -> Unit,
     onItemLongDrag: (ImageSearchResultItem) -> Unit,
 ) {
+    // 结果区换页 / 重新搜索时会整块摘除：区域作废，别让残留矩形继续拦面板手势。
+    DisposableEffect(Unit) {
+        onDispose {
+            onGridBounds(Rect.Zero)
+            onTagsBounds(Rect.Zero)
+        }
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         if (tags.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalScroll(tagsScrollState)
+                    .onGloballyPositioned { onTagsBounds(it.boundsInRoot()) }
                     .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -846,9 +926,11 @@ private fun ResultCardsGridView(
 
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),
+            state = gridState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .onGloballyPositioned { onGridBounds(it.boundsInRoot()) },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalItemSpacing = 8.dp,
             contentPadding = PaddingValues(bottom = 4.dp),
@@ -959,12 +1041,18 @@ private fun GoogleSubTabBar(
     activeTabId: String,
     surfaceBg: Color,
     textColor: Color,
+    scrollState: ScrollState,
+    onBounds: (Rect) -> Unit,
     onSelectTab: (WebImageSearchTab) -> Unit,
 ) {
+    DisposableEffect(Unit) {
+        onDispose { onBounds(Rect.Zero) }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .horizontalScroll(scrollState)
+            .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         tabs.forEach { tab ->

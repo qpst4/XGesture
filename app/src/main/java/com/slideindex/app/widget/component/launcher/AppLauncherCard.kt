@@ -56,12 +56,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +77,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
+import com.slideindex.app.widget.component.RegionScrollProbe
+import com.slideindex.app.widget.component.WidgetScrollArea
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -221,6 +226,39 @@ fun AppLauncherCard(
             1 to LazyListState(),
             2 to LazyListState(),
         )
+    }
+
+    // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
+    // 横向：Tab pager 是「假无限翻页」（3 × 1000 页），没有可交棒的边界；一旦认领，
+    // 面板在整张卡片上就永远翻不了页。因此面板里横向一律让给面板，切 Tab 用顶部 Tab 条
+    // （独立悬浮窗没有面板翻页，横滑仍然可用）。
+    // 纵向：当前 Tab 的列表滚到头后，若是「下拉展开最近应用」或「上推收起」，这一下仍归卡片。
+    var pagerBounds by remember { mutableStateOf(Rect.Zero) }
+    val pullOpensDrawer = config.recentDrawerMode != AppLauncherPrefs.RECENT_DRAWER_OFF
+    RegisterWidgetScrollProbe(pullOpensDrawer) {
+        RegionScrollProbe {
+            listOf(
+                WidgetScrollArea(
+                    horizontal = false,
+                    bounds = { pagerBounds },
+                    canScrollBackward = {
+                        val state = listStates[pagerState.currentPage % tabs.size]
+                        if (state?.canScrollBackward == true) {
+                            true
+                        } else {
+                            // 列表已在顶部：这一下会用来下拉展开「最近应用」抽屉（仅应用 Tab、无搜索、抽屉未展开）。
+                            state?.canScrollBackward == false && pullOpensDrawer &&
+                                !recentDrawerExpanded &&
+                                tabs[pagerState.currentPage % tabs.size] == AppLauncherPrefs.TAB_APPS &&
+                                searchTokens.isEmpty()
+                        }
+                    },
+                    canScrollForward = {
+                        listStates[pagerState.currentPage % tabs.size]?.canScrollForward == true
+                    },
+                ),
+            )
+        }
     }
 
     var capsuleState by remember { mutableStateOf<QuickCapsuleMenuState?>(null) }
@@ -428,6 +466,7 @@ fun AppLauncherCard(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .onGloballyPositioned { pagerBounds = it.boundsInRoot() }
                     .nestedScroll(nestedScrollConnection),
             ) { page ->
                 val tab = tabs[page % tabs.size]

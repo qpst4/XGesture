@@ -75,7 +75,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -112,14 +111,6 @@ import kotlinx.coroutines.withContext
 
 /** 内置组件类型 id：面板落盘的是这个字符串（与 `"hot_news"` 同一语义）。 */
 const val NOTIFICATION_CENTER_COMPONENT_TYPE = "notification_center"
-
-/** 通知聚合卡片注册给 [com.slideindex.app.widget.WidgetCardContainer] 的滑动协商标签。 */
-internal val NOTIFICATION_CENTER_SCROLL_PROBE_TAG: Int = "notification_center_scroll_probe".hashCode()
-
-/** 与外层面板协商手势：`axis == 0` 纵向、`axis == 1` 横向（与面板现有探针语义一致）。 */
-internal interface NotificationCenterScrollProbe {
-    fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean
-}
 
 /**
  * 内置组件的中文显示名。
@@ -419,7 +410,6 @@ fun NotificationCenterCard(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val isDark = isSystemInDarkTheme()
     // 卡片底色跟随全局材质不透明度：默认 61% 时 factor = 1，观感与改动前完全一致。
@@ -560,12 +550,8 @@ fun NotificationCenterCard(
     // 一律由卡片接管，否则面板横向翻页会把底部栏的滚动抢走。
     var listBounds by remember { mutableStateOf(Rect.Zero) }
     var dockBounds by remember { mutableStateOf(Rect.Zero) }
-    val composeHost = remember(view) {
-        generateSequence(view as android.view.View?) { it.parent as? android.view.View }
-            .firstOrNull { it is androidx.compose.ui.platform.ComposeView }
-    }
-    DisposableEffect(composeHost, listState, dockListState) {
-        val probe = object : NotificationCenterScrollProbe {
+    RegisterWidgetScrollProbe {
+        object : WidgetScrollProbe {
             override fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean {
                 if (delta == 0f) return false
                 val point = Offset(x, y)
@@ -589,12 +575,6 @@ fun NotificationCenterCard(
                 } else {
                     listState.canScrollBackward
                 }
-            }
-        }
-        composeHost?.setTag(NOTIFICATION_CENTER_SCROLL_PROBE_TAG, probe)
-        onDispose {
-            if (composeHost?.getTag(NOTIFICATION_CENTER_SCROLL_PROBE_TAG) === probe) {
-                composeHost.setTag(NOTIFICATION_CENTER_SCROLL_PROBE_TAG, null)
             }
         }
     }

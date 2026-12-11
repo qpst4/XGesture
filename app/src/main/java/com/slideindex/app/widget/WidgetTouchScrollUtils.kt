@@ -56,10 +56,9 @@ internal object WidgetTouchScrollUtils {
     // 内置组件卡片是 ComposeView：卡片内的滚动 / 翻页由 Compose 自己的 pointer 输入消费，不经过
     // View.canScrollVertically（对 ComposeView 恒为 false；AndroidComposeView 的语义树查询
     // 会把卡内分页、筛选条一起算进来，也不能当滚动边界用），面板无法逐点判断。
-    // 因此卡片内**两个方向都交给 Compose**：纵向列表 / 横向 HorizontalPager、tab 都先拿到手势，
-    // 面板翻页只在卡片外（没有命中 ComposeView 的空白 / 面板自身区域）触发。
-    // 需要精确边界交棒的内置组件（通知聚合 / 热点资讯）由卡片注册的 probe 在
-    // WidgetCardContainer.canContentScrollAtPoint 里先行覆盖。
+    // 精确交棒由卡片注册的 probe 在 WidgetCardContainer.canContentScrollAtPoint 里先行覆盖
+    // （契约见 component/WidgetScrollProbe.kt，所有内置组件都要注册）。
+    // 这里只剩未注册卡片的兜底：整块让位给 Compose，宁可翻不了页也不打断卡内滚动。
     if (isComposeContent(hit)) return true
     val direction = if (delta < 0) 1 else -1
     var current: View? = hit

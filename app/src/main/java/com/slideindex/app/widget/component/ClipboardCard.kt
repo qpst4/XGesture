@@ -38,6 +38,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +62,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -113,6 +116,7 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -740,6 +744,52 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     // tab 与 pager 双向同步：滑动 → 高亮 tab；点 tab → animateScrollToPage。
     // 当前页同时写回 prefs，下次打开卡片停在同一个分类。
     val pagerState = rememberPagerState(initialPage = initialCategoryIndex) { categories.size }
+
+    // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
+    // 横向：Tab 条 / pager 各自滚到头才把翻页交还面板；纵向：当前页的瀑布流或单行列表。
+    // 没有这张 probe 时面板会把整段手势永久让给卡片，表现为「卡片上怎么滑都不翻页」。
+    var categoryTabsBounds by remember { mutableStateOf(Rect.Zero) }
+    var pagerBounds by remember { mutableStateOf(Rect.Zero) }
+    val categoryTabsScrollState = rememberScrollState()
+    val singleLineListStates = remember(categories.size) { List(categories.size) { LazyListState() } }
+    val staggeredGridStates = remember(categories.size) { List(categories.size) { LazyStaggeredGridState() } }
+    val currentPageCanScroll: (Boolean) -> Boolean = { backward ->
+        val page = pagerState.currentPage
+        if (listStyle == ClipboardFloatListStyle.SINGLE_LINE) {
+            val state = singleLineListStates.getOrNull(page)
+            if (backward) state?.canScrollBackward == true else state?.canScrollForward == true
+        } else {
+            val state = staggeredGridStates.getOrNull(page)
+            if (backward) state?.canScrollBackward == true else state?.canScrollForward == true
+        }
+    }
+    RegisterWidgetScrollProbe(listStyle) {
+        RegionScrollProbe {
+            // 列表为空时不渲染 pager：区域作废，否则残留矩形会把翻页/滚动一直拦下来。
+            val pagerVisible = entries.isNotEmpty()
+            listOf(
+                WidgetScrollArea(
+                    horizontal = true,
+                    bounds = { if (source != null) categoryTabsBounds else Rect.Zero },
+                    canScrollBackward = { categoryTabsScrollState.canScrollBackward },
+                    canScrollForward = { categoryTabsScrollState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = true,
+                    bounds = { if (pagerVisible) pagerBounds else Rect.Zero },
+                    canScrollBackward = { pagerState.canScrollBackward },
+                    canScrollForward = { pagerState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = false,
+                    bounds = { if (pagerVisible) pagerBounds else Rect.Zero },
+                    canScrollBackward = { currentPageCanScroll(true) },
+                    canScrollForward = { currentPageCanScroll(false) },
+                ),
+            )
+        }
+    }
+
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             ClipboardWidgetPrefs.setSelectedTab(context, page)
@@ -1162,6 +1212,8 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                 ClipboardCategoryTabs(
                     categories = categories,
                     pagerState = pagerState,
+                    scrollState = categoryTabsScrollState,
+                    onBounds = { categoryTabsBounds = it },
                     onSelect = { index ->
                         actionBar.dismiss()
                         scope.launch { pagerState.animateScrollToPage(index) }
@@ -1188,7 +1240,8 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                         state = pagerState,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
                         // 页 key 必须是 Bundle 可存类型（String/Int）。显式给 String，不要传对象：
                         // SaveableStateHolder 会把对象 key 直接判成非法并抛
                         // "Type of the key ... is not supported"。
@@ -1220,6 +1273,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                             }
                             // ── 单行样式：一条记录一行，支持长按 Drag&Drop + 右侧竖向三点跟手菜单 ──
                             androidx.compose.foundation.lazy.LazyColumn(
+                                state = singleLineListStates[page],
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = 2.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1272,6 +1326,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                             }
                         } else {
                             LazyVerticalStaggeredGrid(
+                                state = staggeredGridStates[page],
                                 columns = StaggeredGridCells.Fixed(2),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = 2.dp),
@@ -1484,10 +1539,11 @@ private fun Rect.toScreenRect(view: View): RectF {
 private fun ClipboardCategoryTabs(
     categories: List<ClipboardCategory>,
     pagerState: PagerState,
+    scrollState: ScrollState,
+    onBounds: (Rect) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val scheme = MiuixTheme.colorScheme
-    val scrollState = rememberScrollState()
     // 每个 tab 在 Row 内容坐标系里的矩形：胶囊按它插值，不受横向滚动影响。
     val tabBounds = remember { mutableStateMapOf<Int, Rect>() }
     var viewportWidth by remember { mutableIntStateOf(0) }
@@ -1515,6 +1571,7 @@ private fun ClipboardCategoryTabs(
         modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { viewportWidth = it.width }
+            .onGloballyPositioned { onBounds(it.boundsInRoot()) }
             .horizontalScroll(scrollState),
     ) {
         Row(

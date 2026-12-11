@@ -61,7 +61,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -108,12 +107,6 @@ import kotlinx.coroutines.launch
 
 private val AccentFallback = Color(0xFF4C6EF5)
 private val FavoriteHeartColor = Color(0xFFE53935)
-
-internal val HOT_NEWS_SCROLL_PROBE_TAG: Int = "hot_news_scroll_probe".hashCode()
-
-internal interface HotNewsScrollProbe {
-    fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean
-}
 
 private data class HotNewsCardPalette(
     val isDark: Boolean,
@@ -255,38 +248,33 @@ fun HotNewsCard(
     var pagerBounds by remember { mutableStateOf(Rect.Zero) }
     var bottomRowBounds by remember { mutableStateOf(Rect.Zero) }
 
-    val composeHost = remember(view) {
-        generateSequence(view as View?) { it.parent as? View }
-            .firstOrNull { it is androidx.compose.ui.platform.ComposeView }
-    }
-    DisposableEffect(composeHost) {
-        val probe = object : HotNewsScrollProbe {
-            override fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean {
-                if (delta == 0f) return false
-                return when (axis) {
-                    1 -> {
-                        when {
-                            pagerBounds.contains(Offset(x, y)) ->
-                                if (delta < 0f) pagerState.canScrollForward else pagerState.canScrollBackward
-                            bottomRowBounds.contains(Offset(x, y)) ->
-                                if (delta < 0f) bottomRowState.canScrollForward else bottomRowState.canScrollBackward
-                            else -> false
-                        }
-                    }
-                    0 -> {
-                        if (!pagerBounds.contains(Offset(x, y))) return false
-                        val activeListState = pageListStates[pagerState.currentPage] ?: return false
-                        if (delta < 0f) activeListState.canScrollForward else activeListState.canScrollBackward
-                    }
-                    else -> false
-                }
-            }
-        }
-        composeHost?.setTag(HOT_NEWS_SCROLL_PROBE_TAG, probe)
-        onDispose {
-            if (composeHost?.getTag(HOT_NEWS_SCROLL_PROBE_TAG) === probe) {
-                composeHost.setTag(HOT_NEWS_SCROLL_PROBE_TAG, null)
-            }
+    // 与外层面板协商滑动权：命中的区域按各自的滚动边界回答，区域外 / 到边界一律交还面板。
+    RegisterWidgetScrollProbe {
+        RegionScrollProbe {
+            listOf(
+                WidgetScrollArea(
+                    horizontal = true,
+                    bounds = { pagerBounds },
+                    canScrollBackward = { pagerState.canScrollBackward },
+                    canScrollForward = { pagerState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = true,
+                    bounds = { bottomRowBounds },
+                    canScrollBackward = { bottomRowState.canScrollBackward },
+                    canScrollForward = { bottomRowState.canScrollForward },
+                ),
+                WidgetScrollArea(
+                    horizontal = false,
+                    bounds = { pagerBounds },
+                    canScrollBackward = {
+                        pageListStates[pagerState.currentPage]?.canScrollBackward ?: false
+                    },
+                    canScrollForward = {
+                        pageListStates[pagerState.currentPage]?.canScrollForward ?: false
+                    },
+                ),
+            )
         }
     }
 
