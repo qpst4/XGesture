@@ -126,8 +126,11 @@ fun BuiltinComponentDetailScreen(
                         label = "builtinComponentDrawerHeight",
                     )
 
-                    // 上半区：真实可交互微件展示
-                    val previewAreaHeight = (totalHeight - collapsedDrawerHeight).coerceAtLeast(180.dp)
+                    // 上半区：真实可交互微件展示。
+                    // 矮窗口（横屏 / 分屏 / 自由小窗）里 totalHeight 可能小于抽屉高度：预览区只能拿
+                    // 「抽屉以上剩下的高度」，不能硬兜 180dp，否则下面卡片高度的上下界会反过来
+                    // （coerceIn 空区间直接抛 IllegalArgumentException，见 2026-12-11 崩溃报告）。
+                    val previewAreaHeight = (totalHeight - collapsedDrawerHeight).coerceAtLeast(0.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -136,8 +139,13 @@ fun BuiltinComponentDetailScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         val (spanX, spanY) = BuiltinComponentCatalog.defaultSpan(spec.type)
-                        val cardWidth: Dp = (outerMaxWidth - 40.dp).coerceAtMost(360.dp)
-                        val idealHeight: Dp = (cardWidth * spanY / spanX.coerceAtLeast(1)).coerceIn(180.dp, previewAreaHeight - 16.dp)
+                        val cardWidth: Dp = (outerMaxWidth - 40.dp).coerceIn(0.dp, 360.dp)
+                        // 先算上界、再夹下界：矮窗口里上界可能小于 180dp，直接 coerceIn(180.dp, 上界)
+                        // 会抛「Cannot coerce value to an empty range」。
+                        val maxCardHeight: Dp = (previewAreaHeight - 16.dp).coerceAtLeast(0.dp)
+                        val minCardHeight: Dp = 180.dp.coerceAtMost(maxCardHeight)
+                        val idealHeight: Dp = (cardWidth * spanY / spanX.coerceAtLeast(1))
+                            .coerceIn(minCardHeight, maxCardHeight)
                         Box(
                             modifier = Modifier
                                 .width(cardWidth)
