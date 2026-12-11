@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -308,8 +309,9 @@ fun MainScreen(
                                 },
                                 title = stringResource(R.string.gesture_app_profiles_title),
                                 subtitle = if (gestureAppProfileCount > 0) {
-                                    stringResource(
-                                        R.string.gesture_app_profiles_entry_count,
+                                    pluralStringResource(
+                                        R.plurals.gesture_app_profiles_entry_count,
+                                        gestureAppProfileCount,
                                         gestureAppProfileCount,
                                     )
                                 } else {

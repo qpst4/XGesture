@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -184,8 +185,9 @@ fun WidgetPanelListScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = stringResource(
-                                        R.string.widget_panel_list_item_count,
+                                    text = pluralStringResource(
+                                        R.plurals.widget_panel_list_item_count,
+                                        page.items.size,
                                         page.items.size,
                                     ),
                                     style = MaterialTheme.typography.bodySmall,

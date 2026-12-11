@@ -76,6 +76,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -691,7 +692,9 @@ fun NotificationCenterCard(
                 if (hasNotificationKey && listener == null) {
                     resources.getString(R.string.notification_center_clear_unavailable)
                 } else {
-                    resources.getString(R.string.notification_center_clear_batch_done, targets.size)
+                    resources.getQuantityString(
+                        R.plurals.notification_center_clear_batch_done, targets.size, targets.size,
+                    )
                 },
                 Toast.LENGTH_SHORT,
             ).show()
@@ -703,7 +706,9 @@ fun NotificationCenterCard(
         }
     }
 
-    val subtitle = stringResource(R.string.notification_center_subtitle, visibleEntries.size)
+    val subtitle = pluralStringResource(
+        R.plurals.notification_center_subtitle, visibleEntries.size, visibleEntries.size,
+    )
 
     Box(modifier = modifier.fillMaxSize().clip(NotificationCenterOuterShape)) {
         Column(

@@ -204,4 +204,108 @@
         <item quantity="one">%d entrada del portapapeles</item>
         <item quantity="other">%d entradas del portapapeles</item>
     </plurals>
+    <plurals name="gesture_app_profiles_entry_count">
+        <item quantity="one">%1$d perfil configurado</item>
+        <item quantity="other">%1$d perfiles configurados</item>
+    </plurals>
+    <plurals name="gesture_app_profiles_bound_count">
+        <item quantity="one">%1$d app vinculada</item>
+        <item quantity="other">%1$d apps vinculadas</item>
+    </plurals>
+    <plurals name="float_ball_gesture_app_count">
+        <item quantity="one">%1$d aplicación configurada</item>
+        <item quantity="other">%1$d aplicaciones configuradas</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success">
+        <item quantity="one">Se importó %1$d elemento</item>
+        <item quantity="other">Se importaron %1$d elementos</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success_skipped">
+        <item quantity="one">Se importó %1$d elemento y se omitieron %2$d</item>
+        <item quantity="other">Se importaron %1$d elementos y se omitieron %2$d</item>
+    </plurals>
+    <plurals name="search_engine_import_json_all_skipped">
+        <item quantity="one">No se importó nada nuevo: %1$d omitido (duplicado o miembro ausente)</item>
+        <item quantity="other">No se importó nada nuevo: %1$d omitidos (duplicados o miembros ausentes)</item>
+    </plurals>
+    <plurals name="app_launcher_fav_count">
+        <item quantity="one">%1$d app favorita seleccionada</item>
+        <item quantity="other">%1$d apps favoritas seleccionadas</item>
+    </plurals>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="one">Hace %d min</item>
+        <item quantity="other">Hace %d min</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="one">Hace %d h</item>
+        <item quantity="other">Hace %d h</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_minutes_ago">
+        <item quantity="one">Hace %1$d min</item>
+        <item quantity="other">Hace %1$d min</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_hours_ago">
+        <item quantity="one">Hace %1$d h</item>
+        <item quantity="other">Hace %1$d h</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_days_ago">
+        <item quantity="one">Hace %1$d d</item>
+        <item quantity="other">Hace %1$d d</item>
+    </plurals>
+    <plurals name="widget_panel_list_item_count">
+        <item quantity="one">%1$d widget</item>
+        <item quantity="other">%1$d widgets</item>
+    </plurals>
+    <plurals name="settings_backup_module_item_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="quick_launcher_panel_item_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="app_launcher_item_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="hot_news_search_count">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+    <plurals name="hot_news_card_favorites">
+        <item quantity="one">%1$d favorito</item>
+        <item quantity="other">%1$d favoritos</item>
+    </plurals>
+    <plurals name="hot_news_update_minutes">
+        <item quantity="one">Actualizado hace %1$d min</item>
+        <item quantity="other">Actualizado hace %1$d min</item>
+    </plurals>
+    <plurals name="hot_news_update_hours">
+        <item quantity="one">Actualizado hace %1$d h</item>
+        <item quantity="other">Actualizado hace %1$d h</item>
+    </plurals>
+    <plurals name="hot_news_update_days">
+        <item quantity="one">Actualizado hace %1$d d</item>
+        <item quantity="other">Actualizado hace %1$d d</item>
+    </plurals>
+    <plurals name="hot_news_card_subtitle_with_count">
+        <item quantity="one">%1$s · %2$d resultado</item>
+        <item quantity="other">%1$s · %2$d resultados</item>
+    </plurals>
+    <plurals name="notification_center_subtitle">
+        <item quantity="one">Últimas 24 h · %1$d notificación</item>
+        <item quantity="other">Últimas 24 h · %1$d notificaciones</item>
+    </plurals>
+    <plurals name="notification_center_clear_batch_done">
+        <item quantity="one">Se borró %1$d notificación</item>
+        <item quantity="other">Se borraron %1$d notificaciones</item>
+    </plurals>
+    <plurals name="clipboard_card_deleted_group">
+        <item quantity="one">Se eliminó %1$d elemento</item>
+        <item quantity="other">Se eliminaron %1$d elementos</item>
+    </plurals>
 </resources>

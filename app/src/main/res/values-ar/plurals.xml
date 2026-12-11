@@ -408,4 +408,212 @@
         <item quantity="many">%d سجل حافظة</item>
         <item quantity="other">%d سجل حافظة</item>
     </plurals>
+    <plurals name="gesture_app_profiles_entry_count">
+        <item quantity="zero">لا توجد ملفات مهيأة</item>
+        <item quantity="one">ملف واحد مهيأ</item>
+        <item quantity="two">ملفان مهيآن</item>
+        <item quantity="few">%1$d ملفات مهيأة</item>
+        <item quantity="many">%1$d ملفًا مهيأ</item>
+        <item quantity="other">%1$d ملف مهيأ</item>
+    </plurals>
+    <plurals name="gesture_app_profiles_bound_count">
+        <item quantity="zero">لا توجد تطبيقات مرتبطة</item>
+        <item quantity="one">تطبيق واحد مرتبط</item>
+        <item quantity="two">تطبيقان مرتبطان</item>
+        <item quantity="few">%1$d تطبيقات مرتبطة</item>
+        <item quantity="many">%1$d تطبيقًا مرتبطًا</item>
+        <item quantity="other">%1$d تطبيق مرتبط</item>
+    </plurals>
+    <plurals name="float_ball_gesture_app_count">
+        <item quantity="zero">لا توجد تطبيقات مهيأة</item>
+        <item quantity="one">تطبيق واحد مهيأ</item>
+        <item quantity="two">تطبيقان مهيآن</item>
+        <item quantity="few">%1$d تطبيقات مهيأة</item>
+        <item quantity="many">%1$d تطبيقًا مهيأ</item>
+        <item quantity="other">%1$d تطبيق مهيأ</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success">
+        <item quantity="zero">لم يتم استيراد أي عنصر</item>
+        <item quantity="one">تم استيراد عنصر واحد</item>
+        <item quantity="two">تم استيراد عنصرين</item>
+        <item quantity="few">تم استيراد %1$d عناصر</item>
+        <item quantity="many">تم استيراد %1$d عنصرًا</item>
+        <item quantity="other">تم استيراد %1$d عنصر</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success_skipped">
+        <item quantity="zero">لم يتم استيراد أي عنصر، وتم تخطي %2$d</item>
+        <item quantity="one">تم استيراد عنصر واحد وتخطي %2$d</item>
+        <item quantity="two">تم استيراد عنصرين وتخطي %2$d</item>
+        <item quantity="few">تم استيراد %1$d عناصر وتخطي %2$d</item>
+        <item quantity="many">تم استيراد %1$d عنصرًا وتخطي %2$d</item>
+        <item quantity="other">تم استيراد %1$d عنصر وتخطي %2$d</item>
+    </plurals>
+    <plurals name="search_engine_import_json_all_skipped">
+        <item quantity="zero">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+        <item quantity="one">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+        <item quantity="two">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+        <item quantity="few">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+        <item quantity="many">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+        <item quantity="other">لم يتم استيراد أي عنصر جديد: تم تخطي %1$d (مكرر أو أعضاء مفقودون)</item>
+    </plurals>
+    <plurals name="app_launcher_fav_count">
+        <item quantity="zero">لم يتم تحديد أي تطبيق مفضل</item>
+        <item quantity="one">تم تحديد تطبيق مفضل واحد</item>
+        <item quantity="two">تم تحديد تطبيقين مفضلين</item>
+        <item quantity="few">تم تحديد %1$d تطبيقات مفضلة</item>
+        <item quantity="many">تم تحديد %1$d تطبيقًا مفضلًا</item>
+        <item quantity="other">تم تحديد %1$d تطبيق مفضل</item>
+    </plurals>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="zero">قبل %d دقيقة</item>
+        <item quantity="one">قبل دقيقة واحدة</item>
+        <item quantity="two">قبل دقيقتين</item>
+        <item quantity="few">قبل %d دقائق</item>
+        <item quantity="many">قبل %d دقيقة</item>
+        <item quantity="other">قبل %d دقيقة</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="zero">قبل %d ساعة</item>
+        <item quantity="one">قبل ساعة واحدة</item>
+        <item quantity="two">قبل ساعتين</item>
+        <item quantity="few">قبل %d ساعات</item>
+        <item quantity="many">قبل %d ساعة</item>
+        <item quantity="other">قبل %d ساعة</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_minutes_ago">
+        <item quantity="zero">قبل %1$d دقيقة</item>
+        <item quantity="one">قبل دقيقة واحدة</item>
+        <item quantity="two">قبل دقيقتين</item>
+        <item quantity="few">قبل %1$d دقائق</item>
+        <item quantity="many">قبل %1$d دقيقة</item>
+        <item quantity="other">قبل %1$d دقيقة</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_hours_ago">
+        <item quantity="zero">قبل %1$d ساعة</item>
+        <item quantity="one">قبل ساعة واحدة</item>
+        <item quantity="two">قبل ساعتين</item>
+        <item quantity="few">قبل %1$d ساعات</item>
+        <item quantity="many">قبل %1$d ساعة</item>
+        <item quantity="other">قبل %1$d ساعة</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_days_ago">
+        <item quantity="zero">قبل %1$d يوم</item>
+        <item quantity="one">قبل يوم واحد</item>
+        <item quantity="two">قبل يومين</item>
+        <item quantity="few">قبل %1$d أيام</item>
+        <item quantity="many">قبل %1$d يومًا</item>
+        <item quantity="other">قبل %1$d يوم</item>
+    </plurals>
+    <plurals name="widget_panel_list_item_count">
+        <item quantity="zero">لا توجد عناصر واجهة</item>
+        <item quantity="one">عنصر واجهة واحد</item>
+        <item quantity="two">عنصرا واجهة</item>
+        <item quantity="few">%1$d عناصر واجهة</item>
+        <item quantity="many">%1$d عنصر واجهة</item>
+        <item quantity="other">%1$d عنصر واجهة</item>
+    </plurals>
+    <plurals name="settings_backup_module_item_count">
+        <item quantity="zero">لا توجد عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="zero">لا توجد عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="quick_launcher_panel_item_count">
+        <item quantity="zero">لا توجد عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="app_launcher_item_count">
+        <item quantity="zero">لا توجد عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="hot_news_search_count">
+        <item quantity="zero">لا توجد عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="hot_news_card_favorites">
+        <item quantity="zero">لا شيء في المفضلة</item>
+        <item quantity="one">عنصر واحد في المفضلة</item>
+        <item quantity="two">عنصران في المفضلة</item>
+        <item quantity="few">%1$d عناصر في المفضلة</item>
+        <item quantity="many">%1$d عنصرًا في المفضلة</item>
+        <item quantity="other">%1$d في المفضلة</item>
+    </plurals>
+    <plurals name="hot_news_update_minutes">
+        <item quantity="zero">محدّث قبل %1$d دقيقة</item>
+        <item quantity="one">محدّث قبل دقيقة واحدة</item>
+        <item quantity="two">محدّث قبل دقيقتين</item>
+        <item quantity="few">محدّث قبل %1$d دقائق</item>
+        <item quantity="many">محدّث قبل %1$d دقيقة</item>
+        <item quantity="other">محدّث قبل %1$d دقيقة</item>
+    </plurals>
+    <plurals name="hot_news_update_hours">
+        <item quantity="zero">محدّث قبل %1$d ساعة</item>
+        <item quantity="one">محدّث قبل ساعة واحدة</item>
+        <item quantity="two">محدّث قبل ساعتين</item>
+        <item quantity="few">محدّث قبل %1$d ساعات</item>
+        <item quantity="many">محدّث قبل %1$d ساعة</item>
+        <item quantity="other">محدّث قبل %1$d ساعة</item>
+    </plurals>
+    <plurals name="hot_news_update_days">
+        <item quantity="zero">محدّث قبل %1$d يوم</item>
+        <item quantity="one">محدّث قبل يوم واحد</item>
+        <item quantity="two">محدّث قبل يومين</item>
+        <item quantity="few">محدّث قبل %1$d أيام</item>
+        <item quantity="many">محدّث قبل %1$d يومًا</item>
+        <item quantity="other">محدّث قبل %1$d يوم</item>
+    </plurals>
+    <plurals name="hot_news_card_subtitle_with_count">
+        <item quantity="zero">%1$s · لا عناصر</item>
+        <item quantity="one">%1$s · عنصر واحد</item>
+        <item quantity="two">%1$s · عنصران</item>
+        <item quantity="few">%1$s · %2$d عناصر</item>
+        <item quantity="many">%1$s · %2$d عنصرًا</item>
+        <item quantity="other">%1$s · %2$d عنصر</item>
+    </plurals>
+    <plurals name="notification_center_subtitle">
+        <item quantity="zero">آخر 24 ساعة · لا إشعارات</item>
+        <item quantity="one">آخر 24 ساعة · إشعار واحد</item>
+        <item quantity="two">آخر 24 ساعة · إشعاران</item>
+        <item quantity="few">آخر 24 ساعة · %1$d إشعارات</item>
+        <item quantity="many">آخر 24 ساعة · %1$d إشعارًا</item>
+        <item quantity="other">آخر 24 ساعة · %1$d إشعار</item>
+    </plurals>
+    <plurals name="notification_center_clear_batch_done">
+        <item quantity="zero">لم يتم مسح أي إشعار</item>
+        <item quantity="one">تم مسح إشعار واحد</item>
+        <item quantity="two">تم مسح إشعارين</item>
+        <item quantity="few">تم مسح %1$d إشعارات</item>
+        <item quantity="many">تم مسح %1$d إشعارًا</item>
+        <item quantity="other">تم مسح %1$d إشعار</item>
+    </plurals>
+    <plurals name="clipboard_card_deleted_group">
+        <item quantity="zero">لم يتم حذف أي عنصر</item>
+        <item quantity="one">تم حذف عنصر واحد</item>
+        <item quantity="two">تم حذف عنصرين</item>
+        <item quantity="few">تم حذف %1$d عناصر</item>
+        <item quantity="many">تم حذف %1$d عنصرًا</item>
+        <item quantity="other">تم حذف %1$d عنصر</item>
+    </plurals>
 </resources>

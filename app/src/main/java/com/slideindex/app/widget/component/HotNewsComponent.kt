@@ -93,6 +93,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -511,7 +512,11 @@ fun HotNewsCard(
                         }
                     }
                     val subtitle = if (isFavoriteTab) {
-                        stringResource(R.string.hot_news_card_favorites, favorites.size)
+                        pluralStringResource(
+                            R.plurals.hot_news_card_favorites,
+                            favorites.size,
+                            favorites.size,
+                        )
                     } else {
                         val res = currentSource?.let { results[it.id] }
                         val loadedAt = currentSource?.let { fetchedAtBySource[it.id] } ?: nowMs
@@ -1026,11 +1031,23 @@ private fun formatHeaderSubtitle(
     val elapsedMs = (nowMs - loadedAt).coerceAtLeast(0L)
     val timeText = when {
         elapsedMs < 60_000L -> resources.getString(R.string.hot_news_update_just_now)
-        elapsedMs < 3_600_000L -> resources.getString(R.string.hot_news_update_minutes, (elapsedMs / 60_000L).toInt())
-        elapsedMs < 86_400_000L -> resources.getString(R.string.hot_news_update_hours, (elapsedMs / 3_600_000L).toInt())
-        else -> resources.getString(R.string.hot_news_update_days, (elapsedMs / 86_400_000L).toInt())
+        elapsedMs < 3_600_000L -> {
+            val minutes = (elapsedMs / 60_000L).toInt()
+            resources.getQuantityString(R.plurals.hot_news_update_minutes, minutes, minutes)
+        }
+        elapsedMs < 86_400_000L -> {
+            val hours = (elapsedMs / 3_600_000L).toInt()
+            resources.getQuantityString(R.plurals.hot_news_update_hours, hours, hours)
+        }
+        else -> {
+            val days = (elapsedMs / 86_400_000L).toInt()
+            resources.getQuantityString(R.plurals.hot_news_update_days, days, days)
+        }
     }
-    return resources.getString(R.string.hot_news_card_subtitle_with_count, timeText, result.items.size)
+    val count = result.items.size
+    return resources.getQuantityString(
+        R.plurals.hot_news_card_subtitle_with_count, count, timeText, count,
+    )
 }
 
 private fun applySort(items: List<HotItem>, sortMode: Int): List<HotItem> = when (sortMode) {

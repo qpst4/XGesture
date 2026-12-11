@@ -154,4 +154,82 @@
     <plurals name="search_panel_clipboard_index_count">
         <item quantity="other">%d 条剪贴板记录</item>
     </plurals>
+    <plurals name="gesture_app_profiles_entry_count">
+        <item quantity="other">已配置 %1$d 个档</item>
+    </plurals>
+    <plurals name="gesture_app_profiles_bound_count">
+        <item quantity="other">绑定 %1$d 个应用</item>
+    </plurals>
+    <plurals name="float_ball_gesture_app_count">
+        <item quantity="other">已配置 %1$d 个应用</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success">
+        <item quantity="other">已导入 %1$d 项</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success_skipped">
+        <item quantity="other">已导入 %1$d 项，跳过 %2$d 项</item>
+    </plurals>
+    <plurals name="search_engine_import_json_all_skipped">
+        <item quantity="other">没有导入新项目：跳过 %1$d 项（名称重复或缺少成员）</item>
+    </plurals>
+    <plurals name="app_launcher_fav_count">
+        <item quantity="other">已选择 %1$d 个常用应用</item>
+    </plurals>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="other">%d分钟前</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="other">%d小时前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_minutes_ago">
+        <item quantity="other">%1$d 分钟前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_hours_ago">
+        <item quantity="other">%1$d 小时前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="widget_panel_list_item_count">
+        <item quantity="other">%1$d 个小组件</item>
+    </plurals>
+    <plurals name="settings_backup_module_item_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="other">%1$d 条</item>
+    </plurals>
+    <plurals name="quick_launcher_panel_item_count">
+        <item quantity="other">%1$d 个条目</item>
+    </plurals>
+    <plurals name="app_launcher_item_count">
+        <item quantity="other">共 %1$d 项</item>
+    </plurals>
+    <plurals name="hot_news_search_count">
+        <item quantity="other">%1$d 条</item>
+    </plurals>
+    <plurals name="hot_news_card_favorites">
+        <item quantity="other">%1$d 条收藏</item>
+    </plurals>
+    <plurals name="hot_news_update_minutes">
+        <item quantity="other">%1$d 分钟前更新</item>
+    </plurals>
+    <plurals name="hot_news_update_hours">
+        <item quantity="other">%1$d 小时前更新</item>
+    </plurals>
+    <plurals name="hot_news_update_days">
+        <item quantity="other">%1$d 天前更新</item>
+    </plurals>
+    <plurals name="hot_news_card_subtitle_with_count">
+        <item quantity="other">%1$s · %2$d 条</item>
+    </plurals>
+    <plurals name="notification_center_subtitle">
+        <item quantity="other">最近 24 小时 · %1$d 条</item>
+    </plurals>
+    <plurals name="notification_center_clear_batch_done">
+        <item quantity="other">已清除 %1$d 条通知</item>
+    </plurals>
+    <plurals name="clipboard_card_deleted_group">
+        <item quantity="other">已删除 %1$d 条</item>
+    </plurals>
 </resources>

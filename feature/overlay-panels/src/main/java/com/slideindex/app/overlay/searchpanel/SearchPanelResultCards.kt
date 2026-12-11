@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1287,10 +1288,14 @@ private fun clipboardEntryRelativeTime(epochMs: Long): String {
     val diffMs = (System.currentTimeMillis() - epochMs).coerceAtLeast(0L)
     return when {
         diffMs < 60_000L -> stringResource(R.string.stash_time_just_now)
-        diffMs < 3_600_000L ->
-            stringResource(R.string.stash_time_minutes_ago, (diffMs / 60_000L).toInt())
-        diffMs < 86_400_000L ->
-            stringResource(R.string.stash_time_hours_ago, (diffMs / 3_600_000L).toInt())
+        diffMs < 3_600_000L -> {
+            val minutes = (diffMs / 60_000L).toInt()
+            pluralStringResource(R.plurals.stash_time_minutes_ago, minutes, minutes)
+        }
+        diffMs < 86_400_000L -> {
+            val hours = (diffMs / 3_600_000L).toInt()
+            pluralStringResource(R.plurals.stash_time_hours_ago, hours, hours)
+        }
         else -> {
             val locale = LocalConfiguration.current.locales[0]
             val now = Calendar.getInstance()

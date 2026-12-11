@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="clipboard_float_meta_chars">
-        <item quantity="one">%d char</item>
-        <item quantity="other">%d chars</item>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="one">%d min ago</item>
+        <item quantity="other">%d min ago</item>
     </plurals>
-    <plurals name="clipboard_float_meta_lines">
-        <item quantity="one">%d line</item>
-        <item quantity="other">%d lines</item>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="one">%d hr ago</item>
+        <item quantity="other">%d hr ago</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
     </plurals>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 
 import androidx.compose.ui.Modifier
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.ui.unit.dp
@@ -143,7 +144,11 @@ fun FloatBallGestureSettingsScreen(
                             },
                             title = appGestureEntryTitle,
                             subtitle = if (appGestureCount > 0) {
-                                stringResource(R.string.float_ball_gesture_app_count, appGestureCount)
+                                pluralStringResource(
+                                    R.plurals.float_ball_gesture_app_count,
+                                    appGestureCount,
+                                    appGestureCount,
+                                )
                             } else {
                                 stringResource(R.string.float_ball_gesture_app_summary)
                             },

@@ -94,6 +94,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -1332,7 +1333,11 @@ private fun HotNewsSearchResults(
                                 sourceId = group.sourceId,
                                 label = group.name,
                                 badge = group.kindLabel,
-                                subtitle = stringResource(R.string.hot_news_search_count, group.items.size),
+                                subtitle = pluralStringResource(
+                                    R.plurals.hot_news_search_count,
+                                    group.items.size,
+                                    group.items.size,
+                                ),
                             )
                         },
                     )
@@ -1452,28 +1457,30 @@ private fun hotNewsCardSubtitle(
     lastLoadedAt: Long,
     now: Long,
 ): String = when {
-    tab.favorite -> stringResource(R.string.hot_news_card_favorites, count)
+    tab.favorite -> pluralStringResource(R.plurals.hot_news_card_favorites, count, count)
     result == null -> stringResource(R.string.hot_news_card_loading)
     result.error != null && count == 0 -> stringResource(R.string.hot_news_card_failed)
     else -> {
         val elapsedMs = (now - lastLoadedAt).coerceAtLeast(0L)
         val timeText = when {
             elapsedMs < HOT_NEWS_MINUTE_MS -> stringResource(R.string.hot_news_update_just_now)
-            elapsedMs < HOT_NEWS_HOUR_MS -> stringResource(
-                R.string.hot_news_update_minutes,
-                (elapsedMs / HOT_NEWS_MINUTE_MS).toInt(),
-            )
-            elapsedMs < HOT_NEWS_DAY_MS -> stringResource(
-                R.string.hot_news_update_hours,
-                (elapsedMs / HOT_NEWS_HOUR_MS).toInt(),
-            )
-            else -> stringResource(
-                R.string.hot_news_update_days,
-                (elapsedMs / HOT_NEWS_DAY_MS).toInt(),
-            )
+            elapsedMs < HOT_NEWS_HOUR_MS -> {
+                val minutes = (elapsedMs / HOT_NEWS_MINUTE_MS).toInt()
+                pluralStringResource(R.plurals.hot_news_update_minutes, minutes, minutes)
+            }
+            elapsedMs < HOT_NEWS_DAY_MS -> {
+                val hours = (elapsedMs / HOT_NEWS_HOUR_MS).toInt()
+                pluralStringResource(R.plurals.hot_news_update_hours, hours, hours)
+            }
+            else -> {
+                val days = (elapsedMs / HOT_NEWS_DAY_MS).toInt()
+                pluralStringResource(R.plurals.hot_news_update_days, days, days)
+            }
         }
         if (count > 0) {
-            stringResource(R.string.hot_news_card_subtitle_with_count, timeText, count)
+            pluralStringResource(
+                R.plurals.hot_news_card_subtitle_with_count, count, timeText, count,
+            )
         } else {
             timeText
         }

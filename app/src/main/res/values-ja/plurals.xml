@@ -154,4 +154,82 @@
     <plurals name="search_panel_clipboard_index_count">
         <item quantity="other">クリップボード履歴 %d 件</item>
     </plurals>
+    <plurals name="gesture_app_profiles_entry_count">
+        <item quantity="other">設定済みのプロファイル：%1$d</item>
+    </plurals>
+    <plurals name="gesture_app_profiles_bound_count">
+        <item quantity="other">%1$d 個のアプリを紐付け</item>
+    </plurals>
+    <plurals name="float_ball_gesture_app_count">
+        <item quantity="other">%1$d 件のアプリを設定済み</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success">
+        <item quantity="other">%1$d 件をインポートしました</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success_skipped">
+        <item quantity="other">%1$d 件をインポートし、%2$d 件をスキップしました</item>
+    </plurals>
+    <plurals name="search_engine_import_json_all_skipped">
+        <item quantity="other">新しい項目はありません: %1$d 件をスキップ（重複またはメンバー欠落）</item>
+    </plurals>
+    <plurals name="app_launcher_fav_count">
+        <item quantity="other">%1$d 件のよく使うアプリを選択中</item>
+    </plurals>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="other">%d 分前</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="other">%d 時間前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_minutes_ago">
+        <item quantity="other">%1$d 分前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_hours_ago">
+        <item quantity="other">%1$d 時間前</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_days_ago">
+        <item quantity="other">%1$d 日前</item>
+    </plurals>
+    <plurals name="widget_panel_list_item_count">
+        <item quantity="other">ウィジェット %1$d 個</item>
+    </plurals>
+    <plurals name="settings_backup_module_item_count">
+        <item quantity="other">%1$d 項目</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
+    <plurals name="quick_launcher_panel_item_count">
+        <item quantity="other">%1$d 個の項目</item>
+    </plurals>
+    <plurals name="app_launcher_item_count">
+        <item quantity="other">計 %1$d 件</item>
+    </plurals>
+    <plurals name="hot_news_search_count">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
+    <plurals name="hot_news_card_favorites">
+        <item quantity="other">お気に入り %1$d 件</item>
+    </plurals>
+    <plurals name="hot_news_update_minutes">
+        <item quantity="other">%1$d 分前に更新</item>
+    </plurals>
+    <plurals name="hot_news_update_hours">
+        <item quantity="other">%1$d 時間前に更新</item>
+    </plurals>
+    <plurals name="hot_news_update_days">
+        <item quantity="other">%1$d 日前に更新</item>
+    </plurals>
+    <plurals name="hot_news_card_subtitle_with_count">
+        <item quantity="other">%1$s · %2$d 件</item>
+    </plurals>
+    <plurals name="notification_center_subtitle">
+        <item quantity="other">過去24時間 · %1$d 件</item>
+    </plurals>
+    <plurals name="notification_center_clear_batch_done">
+        <item quantity="other">%1$d 件の通知を消去しました</item>
+    </plurals>
+    <plurals name="clipboard_card_deleted_group">
+        <item quantity="other">%1$d 件を削除しました</item>
+    </plurals>
 </resources>

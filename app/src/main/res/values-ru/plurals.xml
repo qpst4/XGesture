@@ -306,4 +306,160 @@
         <item quantity="many">%d записей буфера обмена</item>
         <item quantity="other">%d записи буфера обмена</item>
     </plurals>
+    <plurals name="gesture_app_profiles_entry_count">
+        <item quantity="one">Настроен %1$d профиль</item>
+        <item quantity="few">Настроено %1$d профиля</item>
+        <item quantity="many">Настроено %1$d профилей</item>
+        <item quantity="other">Настроено %1$d профиля</item>
+    </plurals>
+    <plurals name="gesture_app_profiles_bound_count">
+        <item quantity="one">Привязано %1$d приложение</item>
+        <item quantity="few">Привязано %1$d приложения</item>
+        <item quantity="many">Привязано %1$d приложений</item>
+        <item quantity="other">Привязано %1$d приложения</item>
+    </plurals>
+    <plurals name="float_ball_gesture_app_count">
+        <item quantity="one">Настроено %1$d приложение</item>
+        <item quantity="few">Настроено %1$d приложения</item>
+        <item quantity="many">Настроено %1$d приложений</item>
+        <item quantity="other">Настроено %1$d приложения</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success">
+        <item quantity="one">Импортирован %1$d элемент</item>
+        <item quantity="few">Импортировано %1$d элемента</item>
+        <item quantity="many">Импортировано %1$d элементов</item>
+        <item quantity="other">Импортировано %1$d элемента</item>
+    </plurals>
+    <plurals name="search_engine_import_json_success_skipped">
+        <item quantity="one">Импортирован %1$d элемент, пропущено %2$d</item>
+        <item quantity="few">Импортировано %1$d элемента, пропущено %2$d</item>
+        <item quantity="many">Импортировано %1$d элементов, пропущено %2$d</item>
+        <item quantity="other">Импортировано %1$d элемента, пропущено %2$d</item>
+    </plurals>
+    <plurals name="search_engine_import_json_all_skipped">
+        <item quantity="one">Новые элементы не импортированы: пропущен %1$d (дубликат или отсутствующий участник)</item>
+        <item quantity="few">Новые элементы не импортированы: пропущено %1$d (дубликаты или отсутствующие участники)</item>
+        <item quantity="many">Новые элементы не импортированы: пропущено %1$d (дубликаты или отсутствующие участники)</item>
+        <item quantity="other">Новые элементы не импортированы: пропущено %1$d (дубликаты или отсутствующие участники)</item>
+    </plurals>
+    <plurals name="app_launcher_fav_count">
+        <item quantity="one">Выбрано %1$d избранное приложение</item>
+        <item quantity="few">Выбрано %1$d избранных приложения</item>
+        <item quantity="many">Выбрано %1$d избранных приложений</item>
+        <item quantity="other">Выбрано %1$d избранных приложения</item>
+    </plurals>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="one">%d минуту назад</item>
+        <item quantity="few">%d минуты назад</item>
+        <item quantity="many">%d минут назад</item>
+        <item quantity="other">%d минуты назад</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="one">%d час назад</item>
+        <item quantity="few">%d часа назад</item>
+        <item quantity="many">%d часов назад</item>
+        <item quantity="other">%d часа назад</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_minutes_ago">
+        <item quantity="one">%1$d мин. назад</item>
+        <item quantity="few">%1$d мин. назад</item>
+        <item quantity="many">%1$d мин. назад</item>
+        <item quantity="other">%1$d мин. назад</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_hours_ago">
+        <item quantity="one">%1$d ч. назад</item>
+        <item quantity="few">%1$d ч. назад</item>
+        <item quantity="many">%1$d ч. назад</item>
+        <item quantity="other">%1$d ч. назад</item>
+    </plurals>
+    <plurals name="clipboard_preview_time_days_ago">
+        <item quantity="one">%1$d дн. назад</item>
+        <item quantity="few">%1$d дн. назад</item>
+        <item quantity="many">%1$d дн. назад</item>
+        <item quantity="other">%1$d дн. назад</item>
+    </plurals>
+    <plurals name="widget_panel_list_item_count">
+        <item quantity="one">%1$d виджет</item>
+        <item quantity="few">%1$d виджета</item>
+        <item quantity="many">%1$d виджетов</item>
+        <item quantity="other">%1$d виджета</item>
+    </plurals>
+    <plurals name="settings_backup_module_item_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+    <plurals name="quick_launcher_panel_item_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+    <plurals name="app_launcher_item_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+    <plurals name="hot_news_search_count">
+        <item quantity="one">%1$d запись</item>
+        <item quantity="few">%1$d записи</item>
+        <item quantity="many">%1$d записей</item>
+        <item quantity="other">%1$d записи</item>
+    </plurals>
+    <plurals name="hot_news_card_favorites">
+        <item quantity="one">Избранных: %1$d</item>
+        <item quantity="few">Избранных: %1$d</item>
+        <item quantity="many">Избранных: %1$d</item>
+        <item quantity="other">Избранных: %1$d</item>
+    </plurals>
+    <plurals name="hot_news_update_minutes">
+        <item quantity="one">Обновлено %1$d минуту назад</item>
+        <item quantity="few">Обновлено %1$d минуты назад</item>
+        <item quantity="many">Обновлено %1$d минут назад</item>
+        <item quantity="other">Обновлено %1$d минуты назад</item>
+    </plurals>
+    <plurals name="hot_news_update_hours">
+        <item quantity="one">Обновлено %1$d час назад</item>
+        <item quantity="few">Обновлено %1$d часа назад</item>
+        <item quantity="many">Обновлено %1$d часов назад</item>
+        <item quantity="other">Обновлено %1$d часа назад</item>
+    </plurals>
+    <plurals name="hot_news_update_days">
+        <item quantity="one">Обновлено %1$d день назад</item>
+        <item quantity="few">Обновлено %1$d дня назад</item>
+        <item quantity="many">Обновлено %1$d дней назад</item>
+        <item quantity="other">Обновлено %1$d дня назад</item>
+    </plurals>
+    <plurals name="hot_news_card_subtitle_with_count">
+        <item quantity="one">%1$s · %2$d</item>
+        <item quantity="few">%1$s · %2$d</item>
+        <item quantity="many">%1$s · %2$d</item>
+        <item quantity="other">%1$s · %2$d</item>
+    </plurals>
+    <plurals name="notification_center_subtitle">
+        <item quantity="one">Последние 24 ч · %1$d уведомление</item>
+        <item quantity="few">Последние 24 ч · %1$d уведомления</item>
+        <item quantity="many">Последние 24 ч · %1$d уведомлений</item>
+        <item quantity="other">Последние 24 ч · %1$d уведомления</item>
+    </plurals>
+    <plurals name="notification_center_clear_batch_done">
+        <item quantity="one">Очищено %1$d уведомление</item>
+        <item quantity="few">Очищено %1$d уведомления</item>
+        <item quantity="many">Очищено %1$d уведомлений</item>
+        <item quantity="other">Очищено %1$d уведомления</item>
+    </plurals>
+    <plurals name="clipboard_card_deleted_group">
+        <item quantity="one">Удалён %1$d элемент</item>
+        <item quantity="few">Удалено %1$d элемента</item>
+        <item quantity="many">Удалено %1$d элементов</item>
+        <item quantity="other">Удалено %1$d элемента</item>
+    </plurals>
 </resources>

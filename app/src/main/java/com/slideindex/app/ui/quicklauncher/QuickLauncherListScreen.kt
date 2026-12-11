@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -338,8 +339,9 @@ private fun QuickLauncherPanelRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(
-                    R.string.quick_launcher_panel_item_count,
+                text = pluralStringResource(
+                    R.plurals.quick_launcher_panel_item_count,
+                    panel.items.size,
                     panel.items.size,
                 ),
                 style = MaterialTheme.typography.bodySmall,

@@ -863,7 +863,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                         runCatching { repo.delete(entry.id) }
                         Toast.makeText(
                             context,
-                            resources.getString(R.string.clipboard_card_deleted_group, 1),
+                            resources.getQuantityString(R.plurals.clipboard_card_deleted_group, 1, 1),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -1020,7 +1020,9 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                     ids.forEach { id -> runCatching { repo.delete(id) } }
                     Toast.makeText(
                         context,
-                        resources.getString(R.string.clipboard_card_deleted_group, ids.size),
+                        resources.getQuantityString(
+                            R.plurals.clipboard_card_deleted_group, ids.size, ids.size,
+                        ),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }

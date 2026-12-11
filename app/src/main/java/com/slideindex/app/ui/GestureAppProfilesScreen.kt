@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -96,8 +97,9 @@ fun GestureAppProfilesScreen(
                         outerBottomPadding = 12.dp,
                     ),
                     title = profile.name,
-                    summary = stringResource(
-                        R.string.gesture_app_profiles_bound_count,
+                    summary = pluralStringResource(
+                        R.plurals.gesture_app_profiles_bound_count,
+                        profile.packageNames.size,
                         profile.packageNames.size,
                     ),
                     // 与首页那一行同一个图标：从入口到每档形成同一个视觉锚点。

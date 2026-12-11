@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -640,7 +641,11 @@ fun AppLauncherCard(
                 ) {
                     Text(
                         text = if (searchTokens.isEmpty()) {
-                stringResource(R.string.app_launcher_item_count, currentItemCount)
+                pluralStringResource(
+                    R.plurals.app_launcher_item_count,
+                    currentItemCount,
+                    currentItemCount,
+                )
             } else {
                 stringResource(R.string.app_launcher_found_count, currentItemCount)
             },

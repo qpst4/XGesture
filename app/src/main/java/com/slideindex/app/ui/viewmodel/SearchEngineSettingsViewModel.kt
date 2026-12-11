@@ -367,8 +367,9 @@ class SearchEngineSettingsViewModel @Inject constructor(
                     when {
                         result.importedCount > 0 && result.skippedCount > 0 -> {
                             userMessageBus.showSuccess(
-                                appContext.getString(
-                                    R.string.search_engine_import_json_success_skipped,
+                                appContext.resources.getQuantityString(
+                                    R.plurals.search_engine_import_json_success_skipped,
+                                    result.importedCount,
                                     result.importedCount,
                                     result.skippedCount,
                                 ),
@@ -376,16 +377,18 @@ class SearchEngineSettingsViewModel @Inject constructor(
                         }
                         result.importedCount > 0 -> {
                             userMessageBus.showSuccess(
-                                appContext.getString(
-                                    R.string.search_engine_import_json_success,
+                                appContext.resources.getQuantityString(
+                                    R.plurals.search_engine_import_json_success,
+                                    result.importedCount,
                                     result.importedCount,
                                 ),
                             )
                         }
                         result.skippedCount > 0 -> {
                             userMessageBus.showError(
-                                appContext.getString(
-                                    R.string.search_engine_import_json_all_skipped,
+                                appContext.resources.getQuantityString(
+                                    R.plurals.search_engine_import_json_all_skipped,
+                                    result.skippedCount,
                                     result.skippedCount,
                                 ),
                             )

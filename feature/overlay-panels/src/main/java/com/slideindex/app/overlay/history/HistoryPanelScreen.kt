@@ -526,11 +526,15 @@ fun HistoryPanelScreen(
             if (stashSearchQuery.isBlank() && selectedTags.isEmpty()) {
                 stringResource(R.string.stash_count_today, stashEntries.size, todayCount)
             } else {
-                stringResource(R.string.stash_count, filteredStashEntries.size)
+                pluralStringResource(
+                    R.plurals.stash_count,
+                    filteredStashEntries.size,
+                    filteredStashEntries.size,
+                )
             }
         }
         HistoryPanelTab.Clipboard -> {
-            stringResource(R.string.stash_count, clipboardViewCount)
+            pluralStringResource(R.plurals.stash_count, clipboardViewCount, clipboardViewCount)
         }
     }
 

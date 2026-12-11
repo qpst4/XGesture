@@ -538,9 +538,24 @@ private fun relativeTimeLabel(
     val elapsedMs = (nowMs - epochMs).coerceAtLeast(0L)
     return when {
         elapsedMs < MINUTE_MS -> resources.getString(R.string.clipboard_preview_time_just_now)
-        elapsedMs < HOUR_MS -> resources.getString(R.string.clipboard_preview_time_minutes_ago, (elapsedMs / MINUTE_MS).toInt())
-        elapsedMs < DAY_MS -> resources.getString(R.string.clipboard_preview_time_hours_ago, (elapsedMs / HOUR_MS).toInt())
-        elapsedMs < WEEK_MS -> resources.getString(R.string.clipboard_preview_time_days_ago, (elapsedMs / DAY_MS).toInt())
+        elapsedMs < HOUR_MS -> {
+            val minutes = (elapsedMs / MINUTE_MS).toInt()
+            resources.getQuantityString(
+                R.plurals.clipboard_preview_time_minutes_ago, minutes, minutes,
+            )
+        }
+        elapsedMs < DAY_MS -> {
+            val hours = (elapsedMs / HOUR_MS).toInt()
+            resources.getQuantityString(
+                R.plurals.clipboard_preview_time_hours_ago, hours, hours,
+            )
+        }
+        elapsedMs < WEEK_MS -> {
+            val days = (elapsedMs / DAY_MS).toInt()
+            resources.getQuantityString(
+                R.plurals.clipboard_preview_time_days_ago, days, days,
+            )
+        }
         else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(epochMs))
     }
 }

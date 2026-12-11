@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.stash.StashMetaRepository
@@ -16,8 +17,14 @@ fun formatHistoryRelativeTime(epochMs: Long): String {
     val diffMs = (System.currentTimeMillis() - epochMs).coerceAtLeast(0L)
     return when {
         diffMs < 60_000L -> stringResource(R.string.stash_time_just_now)
-        diffMs < 3_600_000L -> stringResource(R.string.stash_time_minutes_ago, (diffMs / 60_000L).toInt())
-        diffMs < 86_400_000L -> stringResource(R.string.stash_time_hours_ago, (diffMs / 3_600_000L).toInt())
+        diffMs < 3_600_000L -> {
+            val minutes = (diffMs / 60_000L).toInt()
+            pluralStringResource(R.plurals.stash_time_minutes_ago, minutes, minutes)
+        }
+        diffMs < 86_400_000L -> {
+            val hours = (diffMs / 3_600_000L).toInt()
+            pluralStringResource(R.plurals.stash_time_hours_ago, hours, hours)
+        }
         else -> {
             val locale = LocalLocale.current.platformLocale
             val now = Calendar.getInstance()

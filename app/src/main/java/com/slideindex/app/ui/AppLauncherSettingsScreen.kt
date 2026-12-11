@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -433,7 +434,11 @@ fun AppLauncherSettingsBody(
                         subtitle = if (config.favoriteApps.isEmpty()) {
                             stringResource(R.string.app_launcher_fav_empty)
                         } else {
-                            stringResource(R.string.app_launcher_fav_count, config.favoriteApps.size)
+                            pluralStringResource(
+                                R.plurals.app_launcher_fav_count,
+                                config.favoriteApps.size,
+                                config.favoriteApps.size,
+                            )
                         },
                         onClick = onOpenFavoriteApps,
                     )
