@@ -37,7 +37,7 @@ object SearchEngineCatalog {
         ),
         SearchEngineConfig(
             id = "default-weibo",
-            name = safeString(context, R.string.default_engine_weibo, "微博"),
+            name = safeString(context, R.string.default_engine_weibo, "微博"),  // i18n-ignore
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "sinaweibo://searchall?q=%s",
             targetPackage = "com.sina.weibo",
@@ -45,7 +45,7 @@ object SearchEngineCatalog {
         ),
         SearchEngineConfig(
             id = "default-zhihu",
-            name = safeString(context, R.string.default_engine_zhihu, "知乎"),
+            name = safeString(context, R.string.default_engine_zhihu, "知乎"),  // i18n-ignore
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "zhihu://search?q=%s",
             targetPackage = "com.zhihu.android",
@@ -53,7 +53,7 @@ object SearchEngineCatalog {
         ),
         SearchEngineConfig(
             id = "default-douyin",
-            name = safeString(context, R.string.default_engine_douyin, "抖音"),
+            name = safeString(context, R.string.default_engine_douyin, "抖音"),  // i18n-ignore
             engineType = SearchEngineType.JUMP_TO_ACTIVITY,
             searchLink = "snssdk1128://search/result?keyword=%s",
             targetPackage = "com.ss.android.ugc.aweme",
@@ -62,7 +62,7 @@ object SearchEngineCatalog {
         ),
         SearchEngineConfig(
             id = "default-xhs",
-            name = safeString(context, R.string.default_engine_xhs, "小红书"),
+            name = safeString(context, R.string.default_engine_xhs, "小红书"),  // i18n-ignore
             engineType = SearchEngineType.DIRECT_LINK,
             searchLink = "xhsdiscover://search/result?keyword=%s",
             targetPackage = "com.xingin.xhs",

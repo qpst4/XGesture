@@ -632,8 +632,8 @@ class MultiTouchGestureCoordinator @Inject constructor(
             if (api < ShizukuUserServiceHost.SERVICE_BUILD) {
                 Log.i(
                     TAG,
-                    "root 守护进程 api=$api < ${ShizukuUserServiceHost.SERVICE_BUILD}：" +
-                        "它回传的手势不带锚点（面板落屏幕中间），重启特权服务后生效",
+                    "root 守护进程 api=$api < ${ShizukuUserServiceHost.SERVICE_BUILD}：" +  // i18n-ignore
+                        "它回传的手势不带锚点（面板落屏幕中间），重启特权服务后生效",  // i18n-ignore
                 )
             }
         }
@@ -885,15 +885,15 @@ class MultiTouchGestureCoordinator @Inject constructor(
         if (entry == null) {
             Log.i(
                 TAG,
-                "no entry for ${kind.name} x$fingerCount（panel=${panelKind.name} rot=$rotation" +
-                    " start=${start?.u},${start?.v}）",
+                "no entry for ${kind.name} x$fingerCount（panel=${panelKind.name} rot=$rotation" +  // i18n-ignore
+                    " start=${start?.u},${start?.v}）",  // i18n-ignore
             )
             return false
         }
         Log.i(
             TAG,
-            "gesture ${kind.name} x$fingerCount（panel=${panelKind.name} rot=$rotation " +
-                "mode=${if (serviceHandlesRotation) "screen-space" else "legacy-remap"}）-> ${entry.action}",
+            "gesture ${kind.name} x$fingerCount（panel=${panelKind.name} rot=$rotation " +  // i18n-ignore
+                "mode=${if (serviceHandlesRotation) "screen-space" else "legacy-remap"}）-> ${entry.action}",  // i18n-ignore
         )
         mainHandler.post {
             performAction(
@@ -944,7 +944,7 @@ class MultiTouchGestureCoordinator @Inject constructor(
         if (!ok) {
             Log.i(
                 TAG,
-                "service 不支持 setMultiTouchTrigger：键盘条件暂不生效（重启特权服务后生效）",
+                "service 不支持 setMultiTouchTrigger：键盘条件暂不生效（重启特权服务后生效）",  // i18n-ignore
             )
         }
     }
@@ -964,7 +964,7 @@ class MultiTouchGestureCoordinator @Inject constructor(
         if (!ok) {
             Log.i(
                 TAG,
-                "service 不支持 setMultiTouchDisplay：回退 app 侧方向重映射（重启特权服务后生效）",
+                "service 不支持 setMultiTouchDisplay：回退 app 侧方向重映射（重启特权服务后生效）",  // i18n-ignore
             )
         }
     }

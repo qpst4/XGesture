@@ -173,7 +173,7 @@ object RootShellSession {
             "$su -c $q",
             "$su 0 sh -c $q"
         )
-        var last = TaskManagerShellExecutor.ShellExecResult(-1, "su 执行失败")
+        var last = TaskManagerShellExecutor.ShellExecResult(-1, "su 执行失败")  // i18n-ignore
         for (script in scripts) {
             val result = TaskManagerShellExecutor.shellCommandWithOutput(timeoutMs, sh, "-c", script)
             last = result

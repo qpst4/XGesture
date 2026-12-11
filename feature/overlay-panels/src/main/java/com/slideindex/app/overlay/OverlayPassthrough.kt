@@ -72,13 +72,13 @@ object OverlayPassthrough {
                     val injectStartMs = SystemClock.elapsedRealtime()
                     com.slideindex.app.diagnostic.EdgeDiag.log(
                         "passthrough",
-                        "注入点击 at=($rawX,$rawY) frames=$framesBeforeInject " +
+                        "注入点击 at=($rawX,$rawY) frames=$framesBeforeInject " +  // i18n-ignore
                             "restoreDelay=$restoreDelayMs armedAfter=$injectStartMs"
                     )
                     com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync?.invoke(rawX, rawY) { ok ->
                         com.slideindex.app.diagnostic.EdgeDiag.log(
                             "passthrough",
-                            "注入回调 ok=$ok at=($rawX,$rawY) " +
+                            "注入回调 ok=$ok at=($rawX,$rawY) " +  // i18n-ignore
                                 "cost=${SystemClock.elapsedRealtime() - injectStartMs}ms"
                         )
                         if (!ok) {

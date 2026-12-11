@@ -113,7 +113,7 @@ fun SearchPanelSettingsScreen(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             }.getOrNull()
             if (pendingSearchRaw.isNullOrBlank()) {
-                Toast.makeText(context, "读取文件失败", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.search_panel_settings_read_file_failed), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -126,7 +126,7 @@ fun SearchPanelSettingsScreen(
             val ok = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } != null
             }.getOrDefault(false)
-            Toast.makeText(context, if (ok) "备份已保存" else "保存失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (ok) context.getString(R.string.search_panel_settings_backup_saved) else context.getString(R.string.search_panel_settings_save_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -191,7 +191,7 @@ fun SearchPanelSettingsScreen(
             GlassIconButton(onClick = { showDataManagementSheet = true }) {
                 MiuixSymbolIcon(
                     icon = MiuixIcons.Symbol.Backup.at(330f),
-                    contentDescription = "数据管理",
+                    contentDescription = stringResource(R.string.search_panel_settings_data_management),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -517,7 +517,7 @@ fun SearchPanelSettingsScreen(
             val text = (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                 ?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
             if (text.isBlank()) {
-                Toast.makeText(context, "剪贴板内容为空", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.search_panel_settings_clipboard_empty), Toast.LENGTH_SHORT).show()
             } else {
                 pendingSearchRaw = text
             }
@@ -538,7 +538,7 @@ fun SearchPanelSettingsScreen(
             cm?.setPrimaryClip(android.content.ClipData.newPlainText("SearchEngines", json))
             Toast.makeText(
                 context,
-                if (cm != null) "已导出到剪贴板" else "导出失败",
+                if (cm != null) context.getString(R.string.search_panel_settings_exported) else context.getString(R.string.search_panel_settings_export_failed),
                 Toast.LENGTH_SHORT,
             ).show()
         },

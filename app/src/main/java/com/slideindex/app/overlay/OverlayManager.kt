@@ -701,7 +701,7 @@ class OverlayManager(
         refreshTriggerVisibility()
         val controller = resolvePanelHostController(panelSide) ?: return false
         if (!controller.prepareExternalGestureDispatch()) {
-            EdgeDiag.log("panel", "外部触发面板失败：prepareExternalGestureDispatch 被拦 side=${panelSide}")
+            EdgeDiag.log("panel", "外部触发面板失败：prepareExternalGestureDispatch 被拦 side=${panelSide}")  // i18n-ignore
             return false
         }
         val view = controller.overlayPresentation ?: return false
@@ -726,17 +726,17 @@ class OverlayManager(
                 ) {
                     EdgeDiag.log(
                         "panel",
-                        "外部触发面板：无触发侧且四侧无画布，已按需挂 $side 侧面板专用宿主",
+                        "外部触发面板：无触发侧且四侧无画布，已按需挂 $side 侧面板专用宿主",  // i18n-ignore
                     )
                     return controller
                 }
             }
-            EdgeDiag.log("panel", "外部触发面板失败：四侧都没有浮层画布且面板专用宿主挂不上")
+            EdgeDiag.log("panel", "外部触发面板失败：四侧都没有浮层画布且面板专用宿主挂不上")  // i18n-ignore
             return null
         }
         val controller = controllerFor(panelSide)
         if (controller == null) {
-            EdgeDiag.log("panel", "外部触发面板失败：该侧没有控制器 side=$panelSide")
+            EdgeDiag.log("panel", "外部触发面板失败：该侧没有控制器 side=$panelSide")  // i18n-ignore
             return null
         }
         if (controller.overlayPresentation != null) return controller
@@ -752,14 +752,14 @@ class OverlayManager(
         ) {
             EdgeDiag.log(
                 "panel",
-                "外部触发面板：$panelSide 侧没有触钮 → 已按需挂面板专用宿主（before: $stateBefore）",
+                "外部触发面板：$panelSide 侧没有触钮 → 已按需挂面板专用宿主（before: $stateBefore）",  // i18n-ignore
             )
             return controller
         }
         EdgeDiag.log(
             "panel",
-            "外部触发面板失败：$panelSide 侧无触钮且面板专用宿主挂不上" +
-                "（before: $stateBefore / after: ${controller.panelHostDebugState()}）",
+            "外部触发面板失败：$panelSide 侧无触钮且面板专用宿主挂不上" +  // i18n-ignore
+                "（before: $stateBefore / after: ${controller.panelHostDebugState()}）",  // i18n-ignore
         )
         return null
     }
@@ -838,7 +838,7 @@ class OverlayManager(
         // （见 ModuleForwardedTouchGate），用户的新点击一律放行。
         EdgeDiag.log(
             "passthrough",
-            "放行请求 at=($rawX,$rawY) injectionPending=${ModuleForwardedTouchGate.isInjectionPending()} " +
+            "放行请求 at=($rawX,$rawY) injectionPending=${ModuleForwardedTouchGate.isInjectionPending()} " +  // i18n-ignore
                 "echo=${ModuleForwardedTouchGate.isInjectedEcho(rawX, rawY)}"
         )
         OverlayPassthrough.run(

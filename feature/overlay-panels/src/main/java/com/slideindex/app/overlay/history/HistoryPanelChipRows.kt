@@ -98,7 +98,7 @@ fun HistoryTagChips(
         }
         // 标签行末尾的「＋」（§0.16.4 待办 2）：进标签管理浮窗。永远在「清除」之前，跟着换行走。
         HistoryChip(
-            label = "＋",
+            label = stringResource(R.string.history_panel_chip_add),
             dotColor = null,
             selected = false,
             onClick = onManageTags,

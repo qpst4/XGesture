@@ -49,8 +49,8 @@ object PredictiveBackHelper {
         val label: String
             get() = when (this) {
                 ON_BACK_INVOKED -> "OnBackInvoked"
-                INJECTED_KEY -> "注入 KEYCODE_BACK"
-                NONE -> "无（API < 33）"
+                INJECTED_KEY -> "注入 KEYCODE_BACK"  // i18n-ignore
+                NONE -> "无（API < 33）"  // i18n-ignore
             }
     }
 
@@ -85,8 +85,8 @@ object PredictiveBackHelper {
         }
         Log.w(
             TAG,
-            "拿不到系统口径也无法读 ApplicationInfo.flags，退回用户设置判断" +
-                "（若与系统实际派发不一致，浮窗返回键会失效甚至形成注入死循环）",
+            "拿不到系统口径也无法读 ApplicationInfo.flags，退回用户设置判断" +  // i18n-ignore
+                "（若与系统实际派发不一致，浮窗返回键会失效甚至形成注入死循环）",  // i18n-ignore
         )
         return if (userSettingEnabled(context)) AppBackDispatch.ON_BACK_INVOKED else AppBackDispatch.INJECTED_KEY
     }
@@ -126,16 +126,16 @@ object PredictiveBackHelper {
             Log.i(
                 TAG,
                 "applyEnabled($enabled): 已写入 ApplicationInfo（返回键走 ${
-                    if (enabled) "OnBackInvoked" else "注入 KEYCODE_BACK"
+                    if (enabled) "OnBackInvoked" else "注入 KEYCODE_BACK"  // i18n-ignore
                 }）",
             )
         }.onFailure { error ->
             Log.w(
                 TAG,
-                "applyEnabled($enabled) 失败：ApplicationInfo 的预测性返回 flag 保持 manifest 的 true，" +
-                    "而 OverlayViewBackHandler 会按用户设置(false)只装 legacy 按键监听 —— " +
-                    "两边对不上时所有浮窗的返回键都会失效（真机事故 §0.16.22），" +
-                    "系统走兼容注入时还可能形成 registerCompatOnBackInvokedCallback ↔ injectBackKeyEvents 死循环",
+                "applyEnabled($enabled) 失败：ApplicationInfo 的预测性返回 flag 保持 manifest 的 true，" +  // i18n-ignore
+                    "而 OverlayViewBackHandler 会按用户设置(false)只装 legacy 按键监听 —— " +  // i18n-ignore
+                    "两边对不上时所有浮窗的返回键都会失效（真机事故 §0.16.22），" +  // i18n-ignore
+                    "系统走兼容注入时还可能形成 registerCompatOnBackInvokedCallback ↔ injectBackKeyEvents 死循环",  // i18n-ignore
                 error,
             )
         }

@@ -47,7 +47,7 @@ private val SideBubbleContentLineHeight = 14.sp
 
 private val SideBubbleCompactPlatformStyle = PlatformTextStyle(includeFontPadding = false)
 
-private val BracketCountPattern = Regex("""\[\d+条\]""")
+private val BracketCountPattern = Regex("""\[\d+条\]""")  // i18n-ignore
 
 @Composable
 fun SideBubbleTitleText(

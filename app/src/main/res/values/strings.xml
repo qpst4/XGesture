@@ -6672,6 +6672,36 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="side_gesture_slot_config_screen_action_separator">/</string>
     <string name="side_gestures_compound_summary_separator">|</string>
     <string name="side_gestures_compound_tier_line">%1$s: %2$s</string>
+    <string name="file_share_engine_screen_add_section">Add target</string>
+    <string name="file_share_engine_screen_add_subtitle">Pick an app that accepts file shares and add it to the flow bar</string>
+    <string name="file_share_engine_screen_empty">No share engines configured; dragging a file offers the system default</string>
+    <string name="file_share_engine_screen_existing_title">Existing share engines (%1$d)</string>
+    <string name="file_share_engine_screen_installed_app">Installed app</string>
+    <string name="file_share_engine_screen_subtitle">Manage share targets for dragged audio or files</string>
+    <string name="file_share_engine_screen_tip">• Drag audio or generic files and the flow bar lists enabled share targets in the order above.\n• Long-press the right side of an entry to drag it up or down.\n• Tap delete to remove that app from the flow bar.</string>
+    <string name="link_selection_batch_disable">Disable selected</string>
+    <string name="link_selection_batch_enable">Enable selected</string>
+    <string name="link_selection_delete">Delete selected</string>
+    <string name="link_selection_deselect_all">Deselect all</string>
+    <string name="link_selection_duplicate">Duplicate selected</string>
+    <string name="link_selection_export">Export to file</string>
+    <string name="link_selection_select_all">Select all</string>
+    <string name="link_selection_share">Share selected rules</string>
+    <string name="search_panel_settings_backup_saved">Backup saved</string>
+    <string name="search_panel_settings_clipboard_empty">Clipboard is empty</string>
+    <string name="search_panel_settings_data_management">Data management</string>
+    <string name="search_panel_settings_export_failed">Export failed</string>
+    <string name="search_panel_settings_exported">Exported to clipboard</string>
+    <string name="search_panel_settings_read_file_failed">Failed to read file</string>
+    <string name="search_panel_settings_save_failed">Save failed</string>
+    <string name="system_shortcut_catalog_collapse_hosts">Collapse shortcut creation</string>
+    <string name="system_shortcut_catalog_empty_dynamic">Desktop-pinned mode is selected but no pinned shortcuts were imported. Import them in Extensions → Test shortcuts → Desktop-pinned, or switch to Static list / Privileged scan mode.</string>
+    <string name="system_shortcut_catalog_empty_privilege">Privileged scan mode has no shortcuts available. Make sure Root/Shizuku is granted in Extensions → Test shortcuts → Privileged scan, or switch to Static list mode.</string>
+    <string name="system_shortcut_catalog_error">Failed to load shortcuts</string>
+    <string name="system_shortcut_catalog_error_dynamic">Failed to load pinned shortcuts</string>
+    <string name="system_shortcut_catalog_error_static">Failed to load static shortcuts</string>
+    <string name="system_shortcut_catalog_expand_hosts">Expand shortcut creation</string>
+    <string name="system_shortcut_catalog_source_static">Static</string>
 </resources>
 
 

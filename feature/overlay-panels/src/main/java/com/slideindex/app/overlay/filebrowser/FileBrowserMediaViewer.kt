@@ -646,19 +646,19 @@ private fun MediaDetailsDialog(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "${stringResource(R.string.file_browser_media_details_name)}：${item.name}",
+            text = stringResource(R.string.file_browser_media_details_separator, stringResource(R.string.file_browser_media_details_name), item.name),
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
-            text = "${stringResource(R.string.file_browser_media_details_path)}：${item.relativePath.orEmpty()}",
+            text = stringResource(R.string.file_browser_media_details_separator, stringResource(R.string.file_browser_media_details_path), item.relativePath.orEmpty()),
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
-            text = "${stringResource(R.string.file_browser_media_details_mime)}：${item.mimeType.orEmpty()}",
+            text = stringResource(R.string.file_browser_media_details_separator, stringResource(R.string.file_browser_media_details_mime), item.mimeType.orEmpty()),
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
-            text = "${stringResource(R.string.file_browser_media_details_size)}：${FileBrowserFormat.size(item.sizeBytes)}",
+            text = stringResource(R.string.file_browser_media_details_separator, stringResource(R.string.file_browser_media_details_size), FileBrowserFormat.size(item.sizeBytes)),
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(modifier = Modifier.height(8.dp))

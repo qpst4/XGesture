@@ -187,17 +187,17 @@ class VlmOcrConfigManager @Inject constructor(
         private const val LEGACY_KEY_API_KEY = "api_key"
         private const val LEGACY_KEY_BASE_URL = "base_url"
         private const val LEGACY_KEY_MODEL = "model"
-        private const val LEGACY_PROMPT_PREFIX = "你是一个专业的学术与数学公式 OCR 识别工具"
+        private const val LEGACY_PROMPT_PREFIX = "你是一个专业的学术与数学公式 OCR 识别工具"  // i18n-ignore
 
         /** 第三代简短默认（i18n 误替换）；升级后回退到当前 [defaultPrompt]。 */
         private fun isThirdGenerationStoredPrompt(stored: String): Boolean {
             val normalized = stored.trim().replace("\r\n", "\n")
-            if (normalized.contains("普通文本与段落")) return false
+            if (normalized.contains("普通文本与段落")) return false  // i18n-ignore
             if (normalized.contains("Plain text and paragraphs")) return false
-            if (normalized.contains("通常のテキストと段落")) return false
-            return normalized.contains("无法辨认时输出空字符串") ||
+            if (normalized.contains("通常のテキストと段落")) return false  // i18n-ignore
+            return normalized.contains("无法辨认时输出空字符串") ||  // i18n-ignore
                 normalized.contains("Output an empty string if unreadable") ||
-                normalized.contains("読めない場合は空文字を出力")
+                normalized.contains("読めない場合は空文字を出力")  // i18n-ignore
         }
     }
 

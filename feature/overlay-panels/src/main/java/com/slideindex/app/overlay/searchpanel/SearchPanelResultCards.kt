@@ -1301,7 +1301,7 @@ private fun clipboardEntryRelativeTime(epochMs: Long): String {
             val now = Calendar.getInstance()
             val then = Calendar.getInstance().apply { timeInMillis = epochMs }
             val pattern = if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR)) {
-                if (locale.language == "zh") "M月d日" else "MMM d"
+                if (locale.language == "zh") "M月d日" else "MMM d"  // i18n-ignore
             } else {
                 "yyyy/M/d"
             }

@@ -39,7 +39,7 @@ object VerificationCodeExtractor {
     const val DEFAULT_KEYWORDS_REGEX = OtpKeywords.DEFAULT_KEYWORDS_REGEX
 
     private val CODE_PATTERN = Regex("(?<!\\d)(\\d{4,8})(?!\\d)")
-    private val AFTER_KEYWORD_CODE_PATTERN = Regex("^[：:\\s为、，,.-]*(\\d{4,8})")
+    private val AFTER_KEYWORD_CODE_PATTERN = Regex("^[：:\\s为、，,.-]*(\\d{4,8})")  // i18n-ignore
     private const val KEYWORD_PROXIMITY_CHARS = 30
 
     fun extract(

@@ -106,7 +106,7 @@ data class ClipboardContentBlock(
  * 为什么写死而不是走字符串资源：**它同时被数据层用**（`ClipboardHtmlParser.buildHtmlFromBlocks`
  * 与剪贴板纯文本），而数据层没有 `Context`。
  */
-const val ClipboardUnsupportedBlockText: String = "[不支持的内容]"
+const val ClipboardUnsupportedBlockText: String = "[不支持的内容]"  // i18n-ignore
 
 /** 毫秒 → `0:12` / `1:05`（**固定 Locale.US**：阿拉伯语环境下用默认 Locale 会输出阿拉伯数字）。 */
 fun formatAudioDuration(durationMs: Long): String {
@@ -115,7 +115,7 @@ fun formatAudioDuration(durationMs: Long): String {
 }
 
 /** 语音块在**纯文本**语境（导出 / 分享 / 剪贴板纯文本 / HTML 兜底）里的可读表示。 */
-fun ClipboardContentBlock.audioText(): String = "[语音 ${formatAudioDuration(durationMs)}]"
+fun ClipboardContentBlock.audioText(): String = "[语音 ${formatAudioDuration(durationMs)}]"  // i18n-ignore
 
 fun ClipboardEntry.resolvedContentBlocks(): List<ClipboardContentBlock> {
     if (contentBlocks.isNotEmpty()) return contentBlocks

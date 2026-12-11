@@ -120,10 +120,10 @@ sealed class PickResultSmartEntity {
 
 object PickResultSmartParser {
     private val phoneRegex = Regex("""(?<!\d)(1[3-9]\d{9}|0\d{2,3}-?\d{7,8})(?!\d)""")
-    private val verifyCodeRegex = Regex("""(?i)(?:验证码|校验码|动态码|code)[:：\s]{0,6}([0-9]{4,6})(?!\d)""")
+    private val verifyCodeRegex = Regex("""(?i)(?:验证码|校验码|动态码|code)[:：\s]{0,6}([0-9]{4,6})(?!\d)""")  // i18n-ignore
     private val tbTokenRegex = Regex("""(￥[a-zA-Z0-9]{8,18}￥|[a-zA-Z0-9]{11}:/)""")
     private val sfExpressRegex = Regex("""(?i)(?:SF\d{10,15})""")
-    private val expressKeywordRegex = Regex("""(?i)(?:快递|单号|运单号|运单|包裹)[:：\s]{0,4}([a-zA-Z0-9]{10,20})""")
+    private val expressKeywordRegex = Regex("""(?i)(?:快递|单号|运单号|运单|包裹)[:：\s]{0,4}([a-zA-Z0-9]{10,20})""")  // i18n-ignore
 
     fun parseSmartEntities(text: String?): List<PickResultSmartEntity> {
         if (text.isNullOrBlank()) return emptyList()
@@ -143,7 +143,7 @@ object PickResultSmartParser {
             entities.add(
                 PickResultSmartEntity.EcommerceEntity(
                     rawToken = token,
-                    appName = "淘宝",
+                    appName = "淘宝",  // i18n-ignore
                     packageName = "com.taobao.taobao"
                 )
             )
@@ -151,7 +151,7 @@ object PickResultSmartParser {
             entities.add(
                 PickResultSmartEntity.EcommerceEntity(
                     rawToken = text.trim(),
-                    appName = "京东",
+                    appName = "京东",  // i18n-ignore
                     packageName = "com.jingdong.app.mall"
                 )
             )
@@ -167,7 +167,7 @@ object PickResultSmartParser {
 
         // 4. 快递单号
         sfExpressRegex.find(text)?.let { match ->
-            entities.add(PickResultSmartEntity.ExpressEntity(match.value, "顺丰"))
+            entities.add(PickResultSmartEntity.ExpressEntity(match.value, "顺丰"))  // i18n-ignore
         } ?: run {
             expressKeywordRegex.find(text)?.let { match ->
                 val num = match.groupValues.getOrNull(1)

@@ -488,7 +488,7 @@ private fun historyReminderDayLabels(count: Int): List<String> {
     val locale = LocalLocale.current.platformLocale
     val today = stringResource(R.string.stash_group_today)
     val tomorrow = stringResource(R.string.stash_remind_tomorrow)
-    val pattern = if (locale.language == "zh") "M月d日" else "MMM d"
+    val pattern = if (locale.language == "zh") "M月d日" else "MMM d"  // i18n-ignore
     return remember(count, locale, today, tomorrow) {
         val format = SimpleDateFormat(pattern, locale)
         val base = Calendar.getInstance()

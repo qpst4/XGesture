@@ -404,8 +404,8 @@ class StashMetaRepository @Inject constructor(
         }
         Log.i(
             TAG,
-            "clearExpiredReminders: 删除 ${expiredRemovals.size} 条过期提醒，" +
-                "按稍后时间顺延 ${overriddenToFuture.size} 条",
+            "clearExpiredReminders: 删除 ${expiredRemovals.size} 条过期提醒，" +  // i18n-ignore
+                "按稍后时间顺延 ${overriddenToFuture.size} 条",  // i18n-ignore
         )
         return expiredRemovals.size
     }
@@ -626,19 +626,19 @@ class StashMetaRepository @Inject constructor(
          */
 
         /** 「完成」动作只出现在带这枚标签的条目上。 */
-        const val TODO_TAG_NAME = "待办"
+        const val TODO_TAG_NAME = "待办"  // i18n-ignore
 
         /** 默认标签「工作」的内部名（显示名走资源，见上方说明）。 */
-        const val WORK_TAG_NAME = "工作"
+        const val WORK_TAG_NAME = "工作"  // i18n-ignore
 
         /** 默认标签「想法」的内部名。 */
-        const val IDEA_TAG_NAME = "想法"
+        const val IDEA_TAG_NAME = "想法"  // i18n-ignore
 
         /** 默认标签「灵感」的内部名。 */
-        const val INSPIRATION_TAG_NAME = "灵感"
+        const val INSPIRATION_TAG_NAME = "灵感"  // i18n-ignore
 
         /** 默认标签「设计」的内部名。 */
-        const val DESIGN_TAG_NAME = "设计"
+        const val DESIGN_TAG_NAME = "设计"  // i18n-ignore
 
         /** 来源：从剪贴板「暂存到闪念」。 */
         const val SOURCE_CLIPBOARD = "clipboard"

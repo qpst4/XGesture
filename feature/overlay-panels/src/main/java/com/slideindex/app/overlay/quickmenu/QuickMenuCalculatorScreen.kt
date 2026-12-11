@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.search.calculator.CalculatorUtils
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
@@ -633,6 +635,9 @@ fun QuickMenuCalculatorScreen() {
                 // 「上一次计算」：只有记下过一条时才渲染这一行（没有就不占位、不留空白）。
                 // 点它 = 把上次的结果填回算式接着算。整行可点，所以给足上下内边距（别让手指点在字缝里）。
                 if (model.lastCalcLabel != null) {
+                    val lastCalcDescription = stringResource(
+                        R.string.quick_menu_calc_last_calc, model.lastCalcLabel,
+                    )
                     Text(
                         text = model.lastCalcLabel,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -645,7 +650,7 @@ fun QuickMenuCalculatorScreen() {
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { pad = QuickMenuCalcPad.openLastCalculation(pad) }
                             .semantics {
-                                contentDescription = "上一次计算 ${model.lastCalcLabel}，点击把结果填回算式"
+                                contentDescription = lastCalcDescription
                             }
                             .padding(vertical = 4.dp, horizontal = 4.dp),
                     )

@@ -211,7 +211,7 @@ fun QuickWheelOverlayContent(
         if (adaptive != null) {
             Log.i(
                 "QuickWheelOverlay",
-                "自适应布局 anchor=(${anchorX.roundToInt()}, ${anchorY.roundToInt()}) " +
+                "自适应布局 anchor=(${anchorX.roundToInt()}, ${anchorY.roundToInt()}) " +  // i18n-ignore
                     "mask=${layout.sectorMask} corner=${layout.rectCorner} expanded=$expandedPrimary",
             )
         }

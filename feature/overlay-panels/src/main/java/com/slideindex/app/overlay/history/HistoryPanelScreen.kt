@@ -250,8 +250,8 @@ private fun openImageEditorForBlock(
     val sourceFile = File(decodedPath)
     Log.i(
         tag,
-        "openImageEditorForBlock blockId=$blockId blockPath=$blockPath 解析后源路径=$decodedPath " +
-            "源文件存在=${sourceFile.isFile} 大小=${sourceFile.length()} 在途=${com.slideindex.app.overlay.panels.PanelRuntimeHooks.isStashImageEditing?.invoke() == true}",
+        "openImageEditorForBlock blockId=$blockId blockPath=$blockPath 解析后源路径=$decodedPath " +  // i18n-ignore
+            "源文件存在=${sourceFile.isFile} 大小=${sourceFile.length()} 在途=${com.slideindex.app.overlay.panels.PanelRuntimeHooks.isStashImageEditing?.invoke() == true}",  // i18n-ignore
     )
     // 闸 1：已经有一次编辑在途（用户连点 / 上一次还没回来）→ 直接忽略，别再叠一个 trampoline。
     // ⚠️ 判据是"在途"标志，它由**发起方同步置位**（见 markEditInFlight），所以连点两下也挡得住。
@@ -266,8 +266,8 @@ private fun openImageEditorForBlock(
     if (StashPanelExternalUi.isSuspended) {
         Log.w(
             tag,
-            "openImageEditorForBlock 忽略：面板正处于外部 UI 挂起态 blockId=$blockId " +
-                "（看门狗会在租约过期后自动恢复，见 StashPanelExternalUi）",
+            "openImageEditorForBlock 忽略：面板正处于外部 UI 挂起态 blockId=$blockId " +  // i18n-ignore
+                "（看门狗会在租约过期后自动恢复，见 StashPanelExternalUi）",  // i18n-ignore
         )
         onMessage(R.string.stash_image_edit_busy)
         return
@@ -283,7 +283,7 @@ private fun openImageEditorForBlock(
     StashPanelExternalUi.suspendForExternalUi(caller = "edit-image-block blockId=$blockId")
     fun onEdited(edited: String?) {
         // ⚠️ 恢复必须是**第一件事**（取消也要恢复，否则面板再也弹不出来）。
-        StashPanelExternalUi.resumeAfterExternalUi(caller = "编辑器结果回调")
+        StashPanelExternalUi.resumeAfterExternalUi(caller = "编辑器结果回调")  // i18n-ignore
         if (edited.isNullOrBlank()) {
             Log.i(tag, "openImageEditorForBlock 回调 cancelled blockId=$blockId（面板已恢复，块不动）")
             return
@@ -293,7 +293,7 @@ private fun openImageEditorForBlock(
         Log.i(
             tag,
             "replaceImageBlockPath blockId=$blockId found=$applied newPath=$edited " +
-                "新文件存在=${file.isFile} 大小=${file.length()}",
+                "新文件存在=${file.isFile} 大小=${file.length()}",  // i18n-ignore
         )
         if (applied) {
             if (blockPath !in existingImageFileNames) {
@@ -1738,7 +1738,7 @@ fun HistoryPanelScreen(
                     // （光标/焦点只活在弹窗里，这里插只能追加到末尾，那就退回老行为了）。
                     StashPanelExternalUi.suspendForExternalUi(caller = "composer-add-image")
                     com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickStashComposerImages?.invoke(appContext) { picked ->
-                        StashPanelExternalUi.resumeAfterExternalUi(caller = "选图回调（弹窗）")
+                        StashPanelExternalUi.resumeAfterExternalUi(caller = "选图回调（弹窗）")  // i18n-ignore
                         if (picked.isNotEmpty()) onPicked(picked.distinct())
                     }
                 },
@@ -1836,7 +1836,7 @@ fun HistoryPanelScreen(
                                 // 静默返回是上一轮的坑：块已经被删掉时也要在日志里留下定论（§0.16.23）。
                                 Log.w(
                                     com.slideindex.app.overlay.panels.PanelRuntimeHooks.stashImageEditLogTag,
-                                    "✎ 忽略：块已不在草稿里 blockId=$blockId（不是图片块）",
+                                    "✎ 忽略：块已不在草稿里 blockId=$blockId（不是图片块）",  // i18n-ignore
                                 )
                             }
                         },
@@ -1998,7 +1998,7 @@ fun HistoryPanelScreen(
                             // （与弹窗完全同一套；在这里插只能追加到末尾，那就退回老行为了）。
                             StashPanelExternalUi.suspendForExternalUi(caller = "editbar-add-image")
                             com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickStashComposerImages?.invoke(appContext) { picked ->
-                                StashPanelExternalUi.resumeAfterExternalUi(caller = "选图回调（编辑条）")
+                                StashPanelExternalUi.resumeAfterExternalUi(caller = "选图回调（编辑条）")  // i18n-ignore
                                 if (picked.isNotEmpty()) onPicked(picked.distinct())
                             }
                         },

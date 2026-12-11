@@ -109,13 +109,13 @@ object NotificationRemoteReply {
     }
 
     private val MARK_AS_READ_TITLES = listOf(
-        "标记为已读",
-        "标记已读",
-        "标为已读",
+        "标记为已读",  // i18n-ignore
+        "标记已读",  // i18n-ignore
+        "标为已读",  // i18n-ignore
         "mark as read",
         "mark read",
-        "既読",
-        "既読にする",
+        "既読",  // i18n-ignore
+        "既読にする",  // i18n-ignore
     )
 
     private fun sendThroughAction(

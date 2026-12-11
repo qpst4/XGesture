@@ -38,8 +38,8 @@ object NotificationMessagingHistory {
         val normalized = title.trim()
         if (normalized.isBlank()) return 0
         val patterns = listOf(
-            Regex("""(\d+)\s*条新消息"""),
-            Regex("""(\d+)\s*条未读"""),
+            Regex("""(\d+)\s*条新消息"""),  // i18n-ignore
+            Regex("""(\d+)\s*条未读"""),  // i18n-ignore
             Regex("""\((\d+)\)"""),
         )
         for (pattern in patterns) {

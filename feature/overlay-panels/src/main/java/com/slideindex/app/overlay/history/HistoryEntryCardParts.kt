@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.clipboard.ClipboardBlockKind
 import com.slideindex.app.clipboard.ClipboardContentBlock
+import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.stash.StashEntryType
 import com.slideindex.app.ui.miuix.CardSegment
 import kotlinx.coroutines.Dispatchers
@@ -718,7 +720,7 @@ fun HistoryCardAppendBlock(text: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         HistoryCardDashedDivider(color = theme.line)
         Text(
-            text = "＋ $text",
+            text = stringResource(R.string.history_entry_card_parts_plus_prefix, text),
             style = androidx.compose.ui.text.TextStyle(fontSize = HistoryFontSizes.meta),
             color = theme.sub,
             modifier = Modifier.padding(top = 9.dp),

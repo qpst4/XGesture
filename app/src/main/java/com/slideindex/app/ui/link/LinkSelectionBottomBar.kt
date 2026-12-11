@@ -18,6 +18,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -61,7 +62,7 @@ fun LinkSelectionBottomBar(
                                 if (allSelected) R.drawable.ic_iconoir_check_square
                                 else R.drawable.ic_iconoir_square,
                             ),
-                            contentDescription = if (allSelected) "取消全选" else "全选",
+                            contentDescription = if (allSelected) stringResource(R.string.link_selection_deselect_all) else stringResource(R.string.link_selection_select_all),
                             tint = if (allSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface,
                         )
@@ -78,7 +79,7 @@ fun LinkSelectionBottomBar(
                                 if (allEnabled) R.drawable.ic_iconoir_toggle_on
                                 else R.drawable.ic_iconoir_toggle_off,
                             ),
-                            contentDescription = if (allEnabled) "批量停用选中" else "批量启用选中",
+                            contentDescription = if (allEnabled) stringResource(R.string.link_selection_batch_disable) else stringResource(R.string.link_selection_batch_enable),
                             tint = if (allEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface,
                         )
@@ -88,26 +89,26 @@ fun LinkSelectionBottomBar(
                 IconButton(onClick = onShare, enabled = anySelected) {
                     Icon(
                         painter = painterResource(R.drawable.ic_iconoir_share_ios),
-                        contentDescription = "分享选中的规则",
+                        contentDescription = stringResource(R.string.link_selection_share),
                     )
                 }
                 IconButton(onClick = onSaveToFile, enabled = anySelected) {
                     Icon(
                         painter = painterResource(R.drawable.ic_iconoir_download),
-                        contentDescription = "导出为文件",
+                        contentDescription = stringResource(R.string.link_selection_export),
                     )
                 }
                 IconButton(onClick = onDuplicate, enabled = anySelected) {
                     Icon(
                         painter = painterResource(R.drawable.ic_iconoir_copy),
-                        contentDescription = "批量复刻",
+                        contentDescription = stringResource(R.string.link_selection_duplicate),
                     )
                 }
                 if (showDelete) {
                     IconButton(onClick = onDelete, enabled = anySelected) {
                         Icon(
                             painter = painterResource(R.drawable.ic_iconoir_trash),
-                            contentDescription = "删除选中",
+                            contentDescription = stringResource(R.string.link_selection_delete),
                             tint = if (anySelected) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                         )

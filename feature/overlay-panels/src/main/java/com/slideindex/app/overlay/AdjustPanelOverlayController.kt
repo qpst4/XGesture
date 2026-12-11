@@ -266,7 +266,7 @@ class AdjustPanelOverlayController(
         // 落在条消失那一刻的点击全部被这扇窗吃掉（用户感受就是"点哪都没反应"）。
         EdgeDiag.log(
             "adjustPanel",
-            "dismiss 开始：立即撤销 presentation 直触 animated=$animated " +
+            "dismiss 开始：立即撤销 presentation 直触 animated=$animated " +  // i18n-ignore
                 "progress=${"%.2f".format(adjustIndicatorProgress)}"
         )
         host.notifyPresentationTouchRequirementChanged()
@@ -334,7 +334,7 @@ class AdjustPanelOverlayController(
 
     private fun finishDismissAdjustPanel() {
         cancelAutoDismiss()
-        EdgeDiag.log("adjustPanel", "dismiss 完成：清状态并交回触摸")
+        EdgeDiag.log("adjustPanel", "dismiss 完成：清状态并交回触摸")  // i18n-ignore
         adjustPanelDismissing = false
         adjustPanelState = null
         adjustPanelExpandedForGesture = false

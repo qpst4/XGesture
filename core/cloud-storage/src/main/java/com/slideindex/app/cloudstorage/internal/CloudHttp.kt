@@ -40,8 +40,8 @@ internal suspend fun <T> Call.awaitResponse(
 internal fun Throwable.asCloudStorageException(action: String): CloudStorageException =
     when (this) {
         is CloudStorageException -> this
-        is IOException -> CloudStorageException("$action 失败：网络错误（${message ?: this::class.simpleName}）", this)
-        else -> CloudStorageException("$action 失败：${message ?: this::class.simpleName}", this)
+        is IOException -> CloudStorageException("$action 失败：网络错误（${message ?: this::class.simpleName}）", this)  // i18n-ignore
+        else -> CloudStorageException("$action 失败：${message ?: this::class.simpleName}", this)  // i18n-ignore
     }
 
 /**

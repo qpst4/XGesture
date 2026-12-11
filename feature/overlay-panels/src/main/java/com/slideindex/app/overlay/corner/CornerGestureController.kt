@@ -904,7 +904,7 @@ class CornerGestureController(
         // 只拦注入回声，不拦用户新点击（旧实现 1500ms 全拦 → 接管区里单击必失效）。
         com.slideindex.app.diagnostic.EdgeDiag.log(
             "passthrough",
-            "角轮盘放行 at=($rawX,$rawY) pending=${ModuleForwardedTouchGate.isInjectionPending()} " +
+            "角轮盘放行 at=($rawX,$rawY) pending=${ModuleForwardedTouchGate.isInjectionPending()} " +  // i18n-ignore
                 "echo=${ModuleForwardedTouchGate.isInjectedEcho(rawX, rawY)}"
         )
         OverlayPassthrough.run(

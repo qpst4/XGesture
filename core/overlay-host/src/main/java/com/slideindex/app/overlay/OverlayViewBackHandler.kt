@@ -115,7 +115,7 @@ class OverlayViewBackHandler(
         if (resolved != appBackDispatch) {
             Log.i(
                 TAG,
-                "返回键口径：${appBackDispatch.label} → ${resolved.label}（按系统实际派发装路，避免魅族注入死循环）",
+                "返回键口径：${appBackDispatch.label} → ${resolved.label}（按系统实际派发装路，避免魅族注入死循环）",  // i18n-ignore
             )
         }
         appBackDispatch = resolved

@@ -84,28 +84,28 @@ object SearchEngineStore {
     fun defaultFileShareEngines(): List<SearchEngineConfig> = listOf(
         SearchEngineConfig(
             id = "file_share_wechat",
-            name = "发送给微信",
+            name = "发送给微信",  // i18n-ignore
             targetPackage = "com.tencent.mm",
             engineType = SearchEngineType.SHARE_FILE_TO_APP,
             sortOrder = 0,
         ),
         SearchEngineConfig(
             id = "file_share_qq",
-            name = "发送给QQ",
+            name = "发送给QQ",  // i18n-ignore
             targetPackage = "com.tencent.mobileqq",
             engineType = SearchEngineType.SHARE_FILE_TO_APP,
             sortOrder = 1,
         ),
         SearchEngineConfig(
             id = "file_share_dingtalk",
-            name = "发送给钉钉",
+            name = "发送给钉钉",  // i18n-ignore
             targetPackage = "com.alibaba.android.rimet",
             engineType = SearchEngineType.SHARE_FILE_TO_APP,
             sortOrder = 2,
         ),
         SearchEngineConfig(
             id = "file_share_lark",
-            name = "发送给飞书",
+            name = "发送给飞书",  // i18n-ignore
             targetPackage = "com.ss.android.lark",
             engineType = SearchEngineType.SHARE_FILE_TO_APP,
             sortOrder = 3,

@@ -294,7 +294,7 @@ class HistoryComposerWindow(
                             )
                             com.slideindex.app.overlay.panels.PanelRuntimeHooks.pickStashComposerImages?.invoke(appContext) { picked ->
                                 StashPanelExternalUi.resumeAfterExternalUi(
-                                    caller = "选图回调（编辑窗）",
+                                    caller = "选图回调（编辑窗）",  // i18n-ignore
                                 )
                                 if (picked.isNotEmpty()) onPicked(picked.distinct())
                             }

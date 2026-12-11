@@ -98,7 +98,7 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
         Log.i(
             LOG_TAG,
             "trampoline onActivityResult resultCode=${result.resultCode} outputPath=$outputPath " +
-                "文件存在=${file?.isFile == true} 大小=${file?.length() ?: 0L}",
+                "文件存在=${file?.isFile == true} 大小=${file?.length() ?: 0L}",  // i18n-ignore
         )
         val path = outputPath?.takeIf { result.resultCode == RESULT_OK && File(it).length() > 0L }
         deliver(path)
@@ -113,8 +113,8 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
         val source = sourcePath?.let { File(it) }
         Log.i(
             LOG_TAG,
-            "trampoline onCreate sourcePath=$sourcePath 源文件存在=${source?.isFile == true} " +
-                "大小=${source?.length() ?: 0L} token=${intent.getStringExtra(TrampolineResultPort.EXTRA_TOKEN) != null}",
+            "trampoline onCreate sourcePath=$sourcePath 源文件存在=${source?.isFile == true} " +  // i18n-ignore
+                "大小=${source?.length() ?: 0L} token=${intent.getStringExtra(TrampolineResultPort.EXTRA_TOKEN) != null}",  // i18n-ignore
         )
         if (source == null || !source.isFile || source.length() <= 0L) {
             // ⚠️ 这条早退也会"没有 EXTRA_RESULT_OUTPUT_PATH 可言"，必须在日志里能一眼认出来：
@@ -153,7 +153,7 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
             "trampoline launch editor input=${input.absolutePath} output=${outputPath} " +
                 // 逐字核实 extra 真的 put 进去了（用户报的 (甲) 假设就靠这一行判读）。
                 "extra=${intent.hasExtra(SlideIndexImageEditorActivity.EXTRA_RESULT_OUTPUT_PATH)} " +
-                "extra值=${intent.getStringExtra(SlideIndexImageEditorActivity.EXTRA_RESULT_OUTPUT_PATH)}",
+                "extra值=${intent.getStringExtra(SlideIndexImageEditorActivity.EXTRA_RESULT_OUTPUT_PATH)}",  // i18n-ignore
         )
         val launched = runCatching { editorLauncher.launch(intent) }
             .onFailure { Log.w(LOG_TAG, "launch editor failed", it) }
@@ -185,7 +185,7 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
         if (editorLaunched && pausedWithEditor && !delivered) {
             Log.w(
                 LOG_TAG,
-                "trampoline onResume 兜底：编辑器已退出但还没有结果 → ${ResumeFallbackDelayMs}ms 后按取消交付",
+                "trampoline onResume 兜底：编辑器已退出但还没有结果 → ${ResumeFallbackDelayMs}ms 后按取消交付",  // i18n-ignore
             )
             leaseHandler.postDelayed(resumeFallback, ResumeFallbackDelayMs)
         }
@@ -218,7 +218,7 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
         Log.i(
             LOG_TAG,
             "trampoline deliver cancelled=${path == null} path=$path " +
-                "文件存在=${path != null && File(path).isFile} 大小=${path?.let { File(it).length() } ?: 0L}",
+                "文件存在=${path != null && File(path).isFile} 大小=${path?.let { File(it).length() } ?: 0L}",  // i18n-ignore
         )
         val token = intent.getStringExtra(TrampolineResultPort.EXTRA_TOKEN).orEmpty()
         if (token.isEmpty()) {
@@ -302,7 +302,7 @@ class StashEditImageTrampolineActivity : ComponentActivity() {
                 val cancelled = payload.getBoolean(TrampolineResultPort.EXTRA_CANCELLED, true)
                 Log.i(
                     LOG_TAG,
-                    "面板侧回调 delivered cancelled=$cancelled path=${payload.getString(EXTRA_PATH)}",
+                    "面板侧回调 delivered cancelled=$cancelled path=${payload.getString(EXTRA_PATH)}",  // i18n-ignore
                 )
                 onResult(if (cancelled) null else payload.getString(EXTRA_PATH))
             }

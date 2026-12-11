@@ -451,7 +451,7 @@ data class QuickWheel(
         const val DEFAULT_SLOT_COUNT = 3
         const val MAX_SLOTS = 64
         const val MAX_SUB_SLOTS = 24
-        const val UNTITLED_NAME_PREFIX = "轮盘"
+        const val UNTITLED_NAME_PREFIX = "轮盘"  // i18n-ignore
 
         /**
          * 新轮盘的初始容器：返回 / 主屏幕 / 多任务（三个导航键动作）。

@@ -28,7 +28,7 @@ object ForegroundNotificationChannels {
 
     /** 渠道为 [NotificationManager.IMPORTANCE_NONE] 时返回该常量，日志里比裸 0 好读。 */
     private fun describeImportance(importance: Int): String =
-        if (importance == NotificationManager.IMPORTANCE_NONE) "NONE(用户已关闭)" else importance.toString()
+        if (importance == NotificationManager.IMPORTANCE_NONE) "NONE(用户已关闭)" else importance.toString()  // i18n-ignore
 
     /**
      * 幂等建渠道；已存在则系统忽略本次调用。
@@ -81,7 +81,7 @@ object ForegroundNotificationChannels {
             context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(id)
         }.getOrNull()
         if (channel == null) {
-            val reason = "channel($id) 创建后回查仍为空：startForeground 会被系统判为非法通知并杀掉进程"
+            val reason = "channel($id) 创建后回查仍为空：startForeground 会被系统判为非法通知并杀掉进程"  // i18n-ignore
             Log.e(tag, reason)
             return Result(exists = false, blocked = false, importance = Int.MIN_VALUE, reason = reason)
         }
@@ -89,8 +89,8 @@ object ForegroundNotificationChannels {
         if (blocked) {
             Log.e(
                 tag,
-                "channel($id) importance=${describeImportance(channel.importance)}：" +
-                    "用户在系统设置里关掉了这个通知渠道，startForeground 通知对用户不可见",
+                "channel($id) importance=${describeImportance(channel.importance)}：" +  // i18n-ignore
+                    "用户在系统设置里关掉了这个通知渠道，startForeground 通知对用户不可见",  // i18n-ignore
             )
         }
         return Result(
@@ -98,8 +98,8 @@ object ForegroundNotificationChannels {
             blocked = blocked,
             importance = channel.importance,
             reason = if (blocked) {
-                "channel($id) 当前可见性为 IMPORTANCE_NONE（用户在系统设置里关掉了这个通知渠道）：" +
-                    "通知不会显示给用户，但 startForeground() 仍应照常调用（不调会超时杀进程）"
+                "channel($id) 当前可见性为 IMPORTANCE_NONE（用户在系统设置里关掉了这个通知渠道）：" +  // i18n-ignore
+                    "通知不会显示给用户，但 startForeground() 仍应照常调用（不调会超时杀进程）"  // i18n-ignore
             } else {
                 null
             },

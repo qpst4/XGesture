@@ -53,14 +53,22 @@ fun FileShareEngineSettingsScreen(
     }
     var deletingEngine by remember { mutableStateOf<SearchEngineConfig?>(null) }
 
+    // Hoisted: the settingsLazy* helpers take a plain String, not a composable lambda.
+    val addSectionTitle = stringResource(R.string.file_share_engine_screen_add_section)
+    val existingEnginesTitle = stringResource(
+        R.string.file_share_engine_screen_existing_title, fileEngines.size,
+    )
+    val shareEngineTip = stringResource(R.string.file_share_engine_screen_tip)
+    val shareEngineEmpty = stringResource(R.string.file_share_engine_screen_empty)
+
     SettingsScreenScaffold(
         title = stringResource(R.string.drag_drop_flow_file_engines_title),
-        subtitle = "管理拖拽音频或文件时的流转分享应用",
+        subtitle = stringResource(R.string.file_share_engine_screen_subtitle),
         onBack = onBack,
     ) {
         settingsLazySmallTitle(
             key = "file-share-add-section",
-            title = "添加目标",
+            title = addSectionTitle,
         )
         groupedCardItems(
             keyPrefix = "file-share-add-group",
@@ -75,7 +83,7 @@ fun FileShareEngineSettingsScreen(
                             )
                         },
                         title = stringResource(R.string.file_share_engine_add_target),
-                        subtitle = "选择支持接收文件分享的应用接口并加入流转栏",
+                        subtitle = stringResource(R.string.file_share_engine_screen_add_subtitle),
                         onClick = onAddTarget,
                     )
                 },
@@ -84,15 +92,15 @@ fun FileShareEngineSettingsScreen(
 
         settingsLazySmallTitle(
             key = "file-share-list-section",
-            title = "已有文件分享引擎 (${fileEngines.size})",
+            title = existingEnginesTitle,
         )
         settingsLazyTipCard(
             key = "file-share-tip",
-            text = "• 拖拽音频或通用文件时，流转栏将按照上方顺序展示已启用的文件分享目标。\n• 长按条目右侧区域即可上下拖拽调整显示顺序。\n• 点击删除可将该应用从文件流转栏移除。",
+            text = shareEngineTip,
         )
 
         if (fileEngines.isEmpty()) {
-            settingsLazyHint(key = "file-share-empty", text = "暂无配置的文件分享引擎，拖拽文件时将提供系统默认选项")
+            settingsLazyHint(key = "file-share-empty", text = shareEngineEmpty)
         } else {
             LazySettingsItem(key = "file-share-list") {
                 SettingsVerticalReorderList(
@@ -102,7 +110,7 @@ fun FileShareEngineSettingsScreen(
                 ) { engine, _, segmentIndex, segmentCount, dragModifier ->
                     val summaryText = engine.targetActivity?.takeIf { it.isNotBlank() }?.let { act ->
                         "${engine.targetPackage} · ${act.substringAfterLast('.')}"
-                    } ?: engine.targetPackage ?: "已安装应用"
+                    } ?: engine.targetPackage ?: stringResource(R.string.file_share_engine_screen_installed_app)
                     BasicComponent(
                         modifier = dragModifier.miuixGroupedCardItem(segmentIndex, segmentCount),
                         title = engine.name,

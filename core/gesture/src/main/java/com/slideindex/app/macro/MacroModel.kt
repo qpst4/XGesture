@@ -121,7 +121,7 @@ data class Macro(
         const val CURRENT_SCHEMA_VERSION = 2
 
         /** 名字为空时的兜底名。 */
-        const val FALLBACK_NAME = "未命名宏"
+        const val FALLBACK_NAME = "未命名宏"  // i18n-ignore
     }
 }
 

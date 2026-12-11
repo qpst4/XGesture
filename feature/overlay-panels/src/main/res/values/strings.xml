@@ -766,4 +766,8 @@
     <string name="clipboard_float_selection_done">Done</string>
     <string name="smart_screenshot_saved_failed">Couldn\'t create the image</string>
     <string name="smart_screenshot_drag_unavailable">Drag isn\'t available right now</string>
+    <string name="file_browser_media_details_separator">%1$s: %2$s</string>
+    <string name="history_entry_card_parts_plus_prefix">+ %1$s</string>
+    <string name="history_panel_chip_add">+</string>
+    <string name="quick_menu_calc_last_calc">Last result %1$s — tap to put it back into the expression</string>
 </resources>

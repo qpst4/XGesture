@@ -289,7 +289,7 @@ object PickResultUrl {
 
     private fun trimTrailingPunctuation(value: String): String {
         return value.trimEnd { ch ->
-            ch in ".,;:!?)」》\"'、，。；：！？"
+            ch in ".,;:!?)」》\"'、，。；：！？"  // i18n-ignore
         }
     }
 }

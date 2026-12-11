@@ -68,7 +68,7 @@ object OverlayHostLease {
             if (consecutiveOwnerFailures < OWNER_LOST_CONFIRMATIONS) {
                 Log.w(
                     TAG,
-                    "浮层宿主疑似失联（$consecutiveOwnerFailures/$OWNER_LOST_CONFIRMATIONS），先观察再拆",
+                    "浮层宿主疑似失联（$consecutiveOwnerFailures/$OWNER_LOST_CONFIRMATIONS），先观察再拆",  // i18n-ignore
                 )
                 scheduleWatchdog()
                 return@Runnable
@@ -76,11 +76,11 @@ object OverlayHostLease {
             val pending = registrations.values.map { it.teardown }
             registrations.clear()
             onHostLost?.invoke(
-                "OverlayHostLease 判定宿主失联（无障碍实例为 null）→ 强制拆卸 ${pending.size} 个宿主",
+                "OverlayHostLease 判定宿主失联（无障碍实例为 null）→ 强制拆卸 ${pending.size} 个宿主",  // i18n-ignore
             )
             Log.w(
                 TAG,
-                "浮层宿主失联（无障碍服务已不在本进程），强制拆卸 ${pending.size} 个宿主"
+                "浮层宿主失联（无障碍服务已不在本进程），强制拆卸 ${pending.size} 个宿主"  // i18n-ignore
             )
             pending.forEach { teardown ->
                 runCatching { teardown() }

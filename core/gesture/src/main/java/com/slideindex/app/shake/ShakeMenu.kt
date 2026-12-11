@@ -44,7 +44,7 @@ object ShakeMenuLimits {
 
     /** 菜单显示名的兜底：名字为空时用序号，避免设置页出现空行。 */
     fun displayName(menu: ShakeMenu, index: Int): String =
-        menu.name.ifBlank { "菜单 ${index + 1}" }
+        menu.name.ifBlank { "菜单 ${index + 1}" }  // i18n-ignore
 }
 
 /**

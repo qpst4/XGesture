@@ -33,18 +33,18 @@ data class SearchPanelSectionAliasSettings(
             put(n.clipboard, SECTION_CLIPBOARD)
             // 内置中文/别名兜底，不被自定义主键覆盖时仍可用
             putIfAbsent("apps", SECTION_APPS)
-            putIfAbsent("应用", SECTION_APPS)
+            putIfAbsent("应用", SECTION_APPS)  // i18n-ignore
             putIfAbsent("contacts", SECTION_CONTACTS)
             putIfAbsent("ct", SECTION_CONTACTS)
-            putIfAbsent("联系人", SECTION_CONTACTS)
+            putIfAbsent("联系人", SECTION_CONTACTS)  // i18n-ignore
             putIfAbsent("files", SECTION_FILES)
-            putIfAbsent("文件", SECTION_FILES)
+            putIfAbsent("文件", SECTION_FILES)  // i18n-ignore
             putIfAbsent("set", SECTION_SETTINGS)
-            putIfAbsent("设置", SECTION_SETTINGS)
+            putIfAbsent("设置", SECTION_SETTINGS)  // i18n-ignore
             putIfAbsent("shortcut", SECTION_SHORTCUTS)
-            putIfAbsent("快捷方式", SECTION_SHORTCUTS)
+            putIfAbsent("快捷方式", SECTION_SHORTCUTS)  // i18n-ignore
             putIfAbsent("clip", SECTION_CLIPBOARD)
-            putIfAbsent("剪贴板", SECTION_CLIPBOARD)
+            putIfAbsent("剪贴板", SECTION_CLIPBOARD)  // i18n-ignore
         }
     }
 

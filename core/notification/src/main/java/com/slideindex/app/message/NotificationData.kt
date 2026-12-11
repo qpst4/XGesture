@@ -132,7 +132,7 @@ data class NotificationData(
 
         fun normalizeConversationTitle(title: String): String =
             title.trim()
-                .replace(Regex("\\(\\d+条新消息\\)$"), "")
+                .replace(Regex("\\(\\d+条新消息\\)$"), "")  // i18n-ignore
                 .trim()
 
         /** C Notice 详情顶栏：优先会话名，避免 TG 等把发言人写进 [Notification.EXTRA_TITLE]。 */
@@ -339,7 +339,7 @@ data class NotificationData(
             }
             val conversationTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
             if (!conversationTitle.isNullOrBlank()) return true
-            return title.trim().matches(Regex(".*\\(\\d+条新消息\\)$"))
+            return title.trim().matches(Regex(".*\\(\\d+条新消息\\)$"))  // i18n-ignore
         }
 
         private fun hasMultipleMessagingEntries(extras: Bundle): Boolean {

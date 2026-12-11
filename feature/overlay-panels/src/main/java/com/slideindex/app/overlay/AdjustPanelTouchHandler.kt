@@ -18,7 +18,7 @@ class AdjustPanelTouchHandler(
                 com.slideindex.app.diagnostic.EdgeDiag.log(
                     "touchDrop",
                     "adjustPanelDismissing action=${MotionEvent.actionToString(action)} " +
-                        "raw=(${event.rawX},${event.rawY}) → 吞掉（窗口尚未让出触摸）"
+                        "raw=(${event.rawX},${event.rawY}) → 吞掉（窗口尚未让出触摸）"  // i18n-ignore
                 )
             }
             return false

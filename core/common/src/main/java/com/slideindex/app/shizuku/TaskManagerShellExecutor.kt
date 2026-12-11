@@ -8,7 +8,7 @@ import com.slideindex.app.shell.ShellRuntimeHooks
 
 object TaskManagerShellExecutor {
 
-    @Deprecated("模块侧不再持有资源 id")
+    @Deprecated("模块侧不再持有资源 id")  // i18n-ignore
     val SHELL_DOWNGRADE_HINT_RES: Int = 0
     const val SHELL_COMMAND_TIMEOUT_MS = 2_500L
 
@@ -17,7 +17,7 @@ object TaskManagerShellExecutor {
 
     data class ShellExecResult(val exitCode: Int, val output: String)
 
-    fun shellDowngradeHint(context: Context): String = ShellRuntimeHooks.stringOf(context, "shell_downgrade_hint") ?: "已降级为 adb/shell 身份"
+    fun shellDowngradeHint(context: Context): String = ShellRuntimeHooks.stringOf(context, "shell_downgrade_hint") ?: "已降级为 adb/shell 身份"  // i18n-ignore
 
     fun shellCommand(vararg cmd: String): Boolean =
         shellCommandWithOutput(*cmd).exitCode == 0
