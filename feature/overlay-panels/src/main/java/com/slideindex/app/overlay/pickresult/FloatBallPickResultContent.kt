@@ -103,7 +103,9 @@ fun FloatBallPickResultContent(
     onTextModeChange: (PickResultTextMode) -> Unit,
     onDismiss: () -> Unit,
     onTextChange: (String) -> Unit,
-    onCopy: (String, keepPanelOpen: Boolean) -> Unit,
+    onCopy: (String, CopyTrigger) -> Unit,
+    /** 「复制后清选择」请求计数，透传到选区状态所有者（PickResultInteractiveTextSection）。 */
+    clearSelectionRequest: Int = 0,
     onShareText: (String) -> Unit,
     /** 点按分享键：有默认目标时直发；返回 false 回退到 [onShareText]（弹面板）。 */
     onShareTextToDefault: ((String) -> Boolean)? = null,
@@ -677,6 +679,7 @@ fun FloatBallPickResultContent(
                 onStartTextDrag = onStartTextDrag,
                 onProcessText = onProcessText,
                 onCopy = onCopy,
+                clearSelectionRequest = clearSelectionRequest,
                 onTranslate = onTranslate,
                 onTranslateLongClick = if (onTranslateTargetSelect != null) {
                     { translateTargetMenuVisible = true }

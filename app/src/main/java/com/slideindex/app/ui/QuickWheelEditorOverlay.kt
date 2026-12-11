@@ -450,7 +450,8 @@ fun QuickWheelEditorOverlay(
                     wheel = wheel,
                     // 配置里把用户留出的空位显示为"空白阴影"（真实呼出时是全透明的）。
                     showPlaceholders = true,
-                    // 有二级容器的一级容器：右上角红点。
+                    // 有二级容器的一级容器：右上角红点。编辑层恒显示（不受「隐藏二级红点」影响），
+                    // 否则看不出哪些容器挂了二级。
                     showSecondaryDots = true,
                     centerModifier = Modifier
                         .alpha(if (editingSecondary) PRIMARY_DIM_ALPHA else 1f)

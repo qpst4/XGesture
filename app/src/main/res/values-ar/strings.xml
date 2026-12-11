@@ -2067,7 +2067,9 @@
     <string name="float_ball_pick_merge_links">دمج الروابط عند تقسيم الكلمات</string>
     <string name="float_ball_pick_merge_links_desc">يُعامل عنوان URL أو الرابط ككتلة واحدة، فتحدده نقرة واحدة بالكامل. عند الإيقاف يُقسَّم عند النقطتين الرأسيتين والشرطة المائلة والنقطة وغيرها. الضغط المطوّل يفكّ الكتلة إلى أحرف.</string>
     <string name="float_ball_pick_copy_dismiss_panel">إغلاق اللوحة تلقائياً بعد النسخ</string>
-    <string name="float_ball_pick_copy_dismiss_panel_desc">عند التفعيل، سيؤدي النقر على «نسخ المحدد» إلى إغلاق لوحة التقاط النص تلقائياً؛ الضغط المطول للنسخ يحتفظ باللوحة</string>
+    <string name="float_ball_pick_copy_dismiss_panel_desc">عند التفعيل: النسخ بلمسة يغلق اللوحة، والنسخ بضغطة طويلة يُبقيها مفتوحة. عند التعطيل: اللمسة تُبقي اللوحة والضغطة الطويلة تغلقها</string>
+    <string name="float_ball_pick_clear_selection_on_copy">مسح التحديد بعد النسخ</string>
+    <string name="float_ball_pick_clear_selection_on_copy_desc">عندما يُبقي النسخُ اللوحةَ مفتوحة، يُمسح التحديد الحالي لتختار النص التالي فورًا</string>
     <string name="float_ball_pick_haptic_enabled">اهتزاز اللوحة</string>
     <string name="float_ball_pick_haptic_enabled_desc">اهتزاز خفيف عند النسخ الناجح وعند تحديد الكلمات في وضع النقر على الكلمات</string>
     <string name="float_ball_drag_pick_enabled">التقاط النص عند سحب الكرة</string>
@@ -5008,6 +5010,8 @@
     <string name="quick_wheel_name_hint">اسم العجلة</string>
     <string name="quick_wheel_long_press_time">مدة الضغط المطوّل</string>
     <string name="quick_wheel_long_press_time_desc">مدة الضغط على الحاوية لتنفيذ الضغطة الطويلة وفتح المستوى الثاني</string>
+    <string name="quick_wheel_hide_secondary_dots">إخفاء نقاط المستوى الثاني</string>
+    <string name="quick_wheel_hide_secondary_dots_desc">إخفاء النقطة الحمراء على الحاويات التي تفتح مستوى ثانيًا لمظهر أكثر بساطة. تبقى النقاط ظاهرة في وضع التحرير.</string>
     <string name="quick_wheel_backdrop_blur">تمويه الخلفية</string>
     <string name="quick_wheel_backdrop_blur_desc">شدة التضبيب؛ يُستبدل بالتلوين فقط عند تعطيل تضبيب النوافذ من النظام</string>
     <string name="quick_wheel_backdrop_tint">لون الخلفية</string>
@@ -5673,6 +5677,10 @@
     <string name="widget_panel_follow_global_title">اتّباع المادة العامة</string>
     <string name="widget_panel_hub_subtitle">لوحات متعددة، اسحب لإعادة الترتيب</string>
     <string name="widget_panel_list_subtitle">اختر لوحة لتحريرها أو أنشئ لوحة جديدة</string>
+    <string name="widget_panel_edit">تحرير</string>
+    <string name="widget_panel_manage">إدارة</string>
+    <string name="widget_panel_delete">حذف اللوحة</string>
+    <string name="widget_panel_delete_confirm_named">حذف «%1$s»؟ ستفتح الإيماءات المرتبطة بهذه اللوحة أول لوحة متبقية بدلًا منها.</string>
     <string name="widget_tab_widgets">عناصر واجهة</string>
     <string name="countdown_keep_screen_on_channel">إبقاء الشاشة مضاءة</string>
     <string name="countdown_keep_screen_on_title">الشاشة مضاءة</string>

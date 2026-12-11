@@ -369,6 +369,12 @@ data class QuickWheel(
      */
     val backdropFeatherDp: Int = QuickWheelLayoutEngine.DEFAULT_BACKDROP_FEATHER_DP,
     /**
+     * 隐藏「有二级轮盘」容器右上角的红点指示（简洁外观选项）。
+     *
+     * 只影响绘制：命中判定、长按展开二级、编辑层的红点都不受影响。
+     */
+    val hideSecondaryDots: Boolean = false,
+    /**
      * 呼出时的展开动画效果。
      *
      * 只影响视觉：命中判定、长按计时都不受它影响。
@@ -638,16 +644,20 @@ object QuickWheelCodec {
         // 色调边缘羽化宽度（dp，0 = 硬边）。
         append(QuickWheelLayoutEngine.clampBackdropFeatherDp(wheel.backdropFeatherDp))
         append(FIELD_SEP)
+        // 隐藏二级红点（1 = 隐藏）：只影响绘制，不影响命中与二级展开。
+        append(if (wheel.hideSecondaryDots) 1 else 0)
+        append(FIELD_SEP)
         // 名称放最后：允许用户名称里出现分隔符
         append(wheel.name)
     }
 
     fun decodeEntry(raw: String): QuickWheel? {
-        val parts = raw.split(FIELD_SEP, limit = 17)
+        val parts = raw.split(FIELD_SEP, limit = 18)
         if (parts.size < 7) return null
         val id = parts[0].takeIf { it.isNotBlank() } ?: return null
         // 兼容旧记录（按段数判有无；名称恒为最后一段）：
-        // 17 段 = 含 backdropFeatherDp（当前）；
+        // 18 段 = 含 hideSecondaryDots（当前）；
+        // 17 段 = 含 backdropFeatherDp；
         // 16 段 = 含 backdropDimScope（模糊 / 色调两个范围分开）；
         // 15 段 = 含单一 backdropScope（旧的"整屏 / 仅轮盘"，读作两者同值）；
         // 14 段 = 含 backdropDimColorArgb；
@@ -662,6 +672,7 @@ object QuickWheelCodec {
         val hasScope = parts.size >= 15
         val hasDimScope = parts.size >= 16
         val hasFeather = parts.size >= 17
+        val hasHideDots = parts.size >= 18
         val primaryShape = QuickWheelShape.fromName(parts[1])
         val secondaryShape = QuickWheelShape.fromName(parts[2])
         val (primaryStyle, primaryAltStyle) = decodeStylePair(parts[3])
@@ -669,6 +680,7 @@ object QuickWheelCodec {
         return QuickWheel(
             id = id,
             name = when {
+                hasHideDots -> parts[17]
                 hasFeather -> parts[16]
                 hasDimScope -> parts[15]
                 hasScope -> parts[14]
@@ -755,6 +767,8 @@ object QuickWheelCodec {
             } else {
                 QuickWheelLayoutEngine.DEFAULT_BACKDROP_FEATHER_DP
             },
+            // 旧记录没有这段 → 显示红点（历史行为）。
+            hideSecondaryDots = hasHideDots && parts[16].trim() == "1",
             openAnimation = if (hasAnimation) {
                 QuickWheelOpenAnimation.fromName(parts[10])
             } else {

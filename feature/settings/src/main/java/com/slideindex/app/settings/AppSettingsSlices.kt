@@ -361,8 +361,10 @@ data class FloatBallSettings(
     val floatBallPickDefaultSearchEngineId: String? = null,
     /** Pick panel: auto-select all text when the panel opens after word pick or screenshot. */
     val floatBallPickAutoSelectAll: Boolean = false,
-    /** Pick panel: dismiss after tapping copy; long-press copy keeps the panel open. */
+    /** Pick panel: tap copy dismisses when on / keeps when off; long-press copy mirrors it. */
     val floatBallPickCopyDismissPanel: Boolean = false,
+    /** Pick panel: clear the current selection after a copy that keeps the panel open. */
+    val floatBallPickClearSelectionOnCopy: Boolean = false,
     /** Pick panel: primary copy chip on the left or right of the bottom action bar. */
     val floatBallPickCopyButtonPosition: PickResultCopyButtonPosition = PickResultCopyButtonPosition.LEFT,
     val floatBallPickImageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,

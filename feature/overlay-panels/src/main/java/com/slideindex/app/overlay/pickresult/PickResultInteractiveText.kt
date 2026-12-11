@@ -163,7 +163,9 @@ fun PickResultInteractiveTextSection(
     onStartDrag: ((String) -> Unit)? = null,
     /** 用其他应用处理；null 时动作条不显示这一项（翻译浮窗等不需要的宿主）。 */
     onProcessText: ((String, PickResultProcessTextTarget) -> Unit)? = null,
-    onCopy: (String, keepPanelOpen: Boolean) -> Unit,
+    onCopy: (String, CopyTrigger) -> Unit,
+    /** 「复制后清选择」请求计数：sink 在"复制且保留面板"且开关打开时自增；按当前模式重置选区。 */
+    clearSelectionRequest: Int = 0,
     onTranslate: (String) -> Unit,
     /** 长按翻译键：切换目标语言；null 时不挂长按。 */
     onTranslateLongClick: (() -> Unit)? = null,
@@ -195,6 +197,26 @@ fun PickResultInteractiveTextSection(
     var selectionEnd by remember { mutableIntStateOf(0) }
     var selectAllRequest by remember { mutableIntStateOf(0) }
     var deselectAllRequest by remember { mutableIntStateOf(0) }
+    // 「复制后清选择」：与取消全选共用各模式的重置口径；EDIT 折叠光标与 IME 回写的时序
+    // 需真机确认一次（沿用 onSelectAll 的既有写法）。
+    var lastClearSelectionRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(clearSelectionRequest) {
+        if (clearSelectionRequest <= lastClearSelectionRequest) return@LaunchedEffect
+        lastClearSelectionRequest = clearSelectionRequest
+        when (textMode) {
+            PickResultTextMode.WORD_TAP -> selectedWordIndices = emptySet()
+            PickResultTextMode.SELECT -> {
+                deselectAllRequest++
+                selectionStart = 0
+                selectionEnd = 0
+            }
+            PickResultTextMode.EDIT -> {
+                textFieldValue = textFieldValue.copy(
+                    selection = TextRange(textFieldValue.text.length),
+                )
+            }
+        }
+    }
     val appContext = LocalContext.current.applicationContext
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
@@ -498,7 +520,7 @@ fun PickResultInteractiveTextSection(
             showSearch = showSearch,
             showShare = true,
             showTranslate = translateEnabled,
-            onCopy = { copied -> onCopy(copied, true) },
+            onCopy = { copied -> onCopy(copied, CopyTrigger.SelectionCopy) },
             onSearch = { query -> onSearch(query) },
             onShare = { value -> onShare(value) },
             onTranslate = { value -> onTranslate(value) },
@@ -591,13 +613,12 @@ fun PickResultInteractiveTextSection(
                     onProcessText = onProcessText?.let { action ->
                         { target -> runOnActiveText { text -> action(text, target) } }
                     },
-                    copyDismissEnabled = appSettings.floatBallPickCopyDismissPanel,
                     copyButtonPosition = appSettings.floatBallPickCopyButtonPosition,
                     iconBarEnabled = appSettings.floatBallPickIconBarEnabled,
                     iconBarOrder = appSettings.floatBallPickTextBarOrder,
                     iconBarHidden = appSettings.floatBallPickTextBarHidden,
-                    onCopy = { runOnActiveText { onCopy(it, false) } },
-                    onCopyKeepOpen = { runOnActiveText { onCopy(it, true) } },
+                    onCopyClick = { runOnActiveText { onCopy(it, CopyTrigger.Click) } },
+                    onCopyLongPress = { runOnActiveText { onCopy(it, CopyTrigger.LongPress) } },
                     onTranslate = { runOnActiveText(onTranslate) },
                     onTranslateLongClick = onTranslateLongClick,
                     onPinToScreen = onPinToScreen,

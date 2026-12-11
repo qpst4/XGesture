@@ -60,14 +60,17 @@ object HapticHelper {
         Event.SHORT_THRESHOLD, Event.COMPOUND_TURN, Event.RETURN_SWIPE, Event.HOVER -> PulseKind.GESTURE
     }
 
+    /** 是否会真的震动：总开关 × 该事件开关。供调用方记录"这次触发已经震过"。 */
+    fun canPlay(settings: AppSettings, event: Event): Boolean =
+        settings.hapticEnabled && settings.isEventEnabled(event)
+
     /** 唯一发声入口：先查总开关、再查该事件开关，最后按事件选脉冲形态。 */
     fun play(view: View, settings: AppSettings, event: Event) {
         playWithKind(view, settings, event, event.toPulseKind())
     }
 
     private fun playWithKind(view: View, settings: AppSettings, event: Event, kind: PulseKind) {
-        if (!settings.hapticEnabled) return
-        if (!settings.isEventEnabled(event)) return
+        if (!canPlay(settings, event)) return
         pulse(view, settings, kind)
     }
 
@@ -89,10 +92,12 @@ object HapticHelper {
 
     fun confirmLaunch(view: View, settings: AppSettings) = play(view, settings, Event.CONFIRM)
 
-    /** 悬浮球手势判定成立：额外受悬浮球专属开关 [AppSettings.floatBallGestureHapticEnabled] 约束。 */
-    fun floatBallGestureStart(view: View, settings: AppSettings) {
-        if (!settings.floatBallGestureHapticEnabled) return
+    /** 悬浮球手势判定成立：额外受悬浮球专属开关 [AppSettings.floatBallGestureHapticEnabled] 约束。返回是否震了。 */
+    fun floatBallGestureStart(view: View, settings: AppSettings): Boolean {
+        if (!settings.floatBallGestureHapticEnabled) return false
+        if (!canPlay(settings, Event.SHORT_THRESHOLD)) return false
         play(view, settings, Event.SHORT_THRESHOLD)
+        return true
     }
 
     /** 悬浮球松手执行动作：额外受悬浮球专属开关 [AppSettings.floatBallGestureHapticEnabled] 约束。 */

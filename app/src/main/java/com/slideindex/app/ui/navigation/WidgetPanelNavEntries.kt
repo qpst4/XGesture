@@ -25,6 +25,12 @@ fun NavEntryBuilder.widgetPanelNavEntries(ctx: MainNavContext) {
             },
             onOpen = { pageId -> ctx.navigate(AppNavKey.WidgetPanelEdit(pageId)) },
             onReorder = { pages -> viewModel.setPages(pages) },
+            onDelete = { pageId ->
+                val index = uiState.pages.indexOfFirst { it.id == pageId }
+                if (index >= 0) {
+                    WidgetPanelMutator.removePage(uiState.pages, index)?.let { viewModel.setPages(it) }
+                }
+            },
         )
     }
 

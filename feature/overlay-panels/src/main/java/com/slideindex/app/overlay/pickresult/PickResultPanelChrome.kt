@@ -689,9 +689,10 @@ fun PickResultTextActionBar(
     onShareToDefault: (() -> Boolean)? = null,
     /** 长按分享键 = 把当前这段文字起成系统拖拽；null 时保持普通分享键。 */
     onStartDrag: (() -> Unit)? = null,
-    copyDismissEnabled: Boolean = false,
-    onCopy: () -> Unit,
-    onCopyKeepOpen: () -> Unit = onCopy,
+    /** 复制按钮点击：收不收面板由 sink 按设置判定，这里只报告手势。 */
+    onCopyClick: () -> Unit,
+    /** 复制按钮长按：与点击互为镜像（开态保留 / 关态收起），判定同样在 sink。 */
+    onCopyLongPress: () -> Unit = onCopyClick,
     onTranslate: () -> Unit,
     /** 长按翻译键：切换目标语言（null 时不挂长按）。 */
     onTranslateLongClick: (() -> Unit)? = null,
@@ -755,11 +756,11 @@ fun PickResultTextActionBar(
     }
     val handleCopyAction: () -> Unit = {
         justCopied = true
-        onCopy()
+        onCopyClick()
     }
-    val handleCopyKeepOpenAction: () -> Unit = {
+    val handleCopyLongPressAction: () -> Unit = {
         justCopied = true
-        onCopyKeepOpen()
+        onCopyLongPress()
     }
 
     val isDark = LocalAppDarkTheme.current
@@ -902,16 +903,10 @@ fun PickResultTextActionBar(
                         scaleY = copyScale
                     }
                     .clip(CircleShape)
-                    .then(
-                        if (copyDismissEnabled) {
-                            Modifier.combinedClickable(
-                                enabled = enabled,
-                                onClick = handleCopyAction,
-                                onLongClick = handleCopyKeepOpenAction,
-                            )
-                        } else {
-                            Modifier.clickable(enabled = enabled, onClick = handleCopyKeepOpenAction)
-                        }
+                    .combinedClickable(
+                        enabled = enabled,
+                        onClick = handleCopyAction,
+                        onLongClick = handleCopyLongPressAction,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1164,19 +1159,10 @@ fun PickResultTextActionBar(
                         }
                         .clip(RoundedCornerShape(20.dp))
                         .background(animatedCopyBg)
-                        .then(
-                            if (copyDismissEnabled) {
-                                Modifier.combinedClickable(
-                                    enabled = enabled,
-                                    onClick = handleCopyAction,
-                                    onLongClick = handleCopyKeepOpenAction,
-                                    )
-                            } else {
-                                Modifier.clickable(
-                                    enabled = enabled,
-                                    onClick = handleCopyKeepOpenAction,
-                                )
-                            }
+                        .combinedClickable(
+                            enabled = enabled,
+                            onClick = handleCopyAction,
+                            onLongClick = handleCopyLongPressAction,
                         )
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1565,16 +1551,10 @@ fun PickResultTextActionBar(
                         )
                         .clip(RoundedCornerShape(19.dp))
                         .background(animatedCopyBg)
-                        .then(
-                            if (copyDismissEnabled) {
-                                Modifier.combinedClickable(
-                                    enabled = enabled,
-                                    onClick = handleCopyAction,
-                                    onLongClick = handleCopyKeepOpenAction,
-                                )
-                            } else {
-                                Modifier.clickable(enabled = enabled, onClick = handleCopyKeepOpenAction)
-                            }
+                        .combinedClickable(
+                            enabled = enabled,
+                            onClick = handleCopyAction,
+                            onLongClick = handleCopyLongPressAction,
                         )
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,

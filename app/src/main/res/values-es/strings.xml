@@ -1221,7 +1221,9 @@
     <string name="float_ball_pick_auto_select_all">Auto-seleccionar todo el texto</string>
     <string name="float_ball_pick_auto_select_all_desc">Seleccione automáticamente todo el texto cuando el panel de selección abra</string>
     <string name="float_ball_pick_copy_dismiss_panel">Cerrar el panel después de copiar</string>
-    <string name="float_ball_pick_copy_dismiss_panel_desc">Cuando está habilitado, tapping Copia selección cierra el panel de selección; copiamantener presionadomantiene abierto el panel</string>
+    <string name="float_ball_pick_copy_dismiss_panel_desc">Activado: copiar con un toque cierra el panel; con pulsación larga lo mantiene abierto. Desactivado: el toque lo mantiene y la pulsación larga lo cierra</string>
+    <string name="float_ball_pick_clear_selection_on_copy">Borrar selección tras copiar</string>
+    <string name="float_ball_pick_clear_selection_on_copy_desc">Si la copia mantiene el panel abierto, borra la selección actual para elegir el siguiente texto enseguida</string>
     <string name="float_ball_pick_copy_button_position">Copie la posición del botón</string>
     <string name="float_ball_pick_copy_button_position_left">Izquierda</string>
     <string name="float_ball_pick_copy_button_position_right">Derecha</string>
@@ -5022,6 +5024,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_name_hint">Nombre de la rueda</string>
     <string name="quick_wheel_long_press_time">TiempoMantener presionado</string>
     <string name="quick_wheel_long_press_time_desc">Tiempo que hay que mantener un contenedor para su acción larga y abrir el segundo nivel</string>
+    <string name="quick_wheel_hide_secondary_dots">Ocultar puntos del segundo nivel</string>
+    <string name="quick_wheel_hide_secondary_dots_desc">Oculta el punto rojo de los contenedores que abren un segundo nivel para un aspecto más limpio. En la vista de edición se mantienen.</string>
     <string name="quick_wheel_backdrop_blur">Borde de fondo</string>
     <string name="quick_wheel_backdrop_blur_desc">Intensidad del desenfoque; si el sistema lo desactiva queda solo el tinte</string>
     <string name="quick_wheel_backdrop_tint">Tono de fondo</string>
@@ -5681,6 +5685,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="widget_panel_follow_global_title">Seguir material global</string>
     <string name="widget_panel_hub_subtitle">Varios paneles; arrastra para reordenar</string>
     <string name="widget_panel_list_subtitle">Elige un panel para editar o crea uno nuevo</string>
+    <string name="widget_panel_edit">Editar</string>
+    <string name="widget_panel_manage">Gestionar</string>
+    <string name="widget_panel_delete">Eliminar panel</string>
+    <string name="widget_panel_delete_confirm_named">¿Eliminar «%1$s»? Los gestos vinculados a este panel abrirán el primer panel restante.</string>
     <string name="widget_tab_widgets">Widgets</string>
     <string name="countdown_keep_screen_on_channel">Pantalla encendida</string>
     <string name="countdown_keep_screen_on_title">Pantalla encendida</string>

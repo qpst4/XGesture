@@ -175,6 +175,7 @@ fun QuickWheelConfigScreen(
             backdropBlurScope = draft.backdropBlurScope,
             backdropDimScope = draft.backdropDimScope,
             backdropFeatherDp = draft.backdropFeatherDp,
+            hideSecondaryDots = draft.hideSecondaryDots,
             // ⚠️ 动画效果 / 速度同理：不并进 effective 的话下拉与滑条都会"点了没反应、拖动被弹回"，
             // dirty 检测不到 → 保存时被静默丢掉。
             openAnimation = draft.openAnimation,
@@ -520,6 +521,18 @@ fun QuickWheelConfigScreen(
                                     unit = "ms",
                                     onValueChange = { value ->
                                         patchDraft { it.copy(longPressMs = value.toInt()) }
+                                    },
+                                )
+                            }
+                        )
+                        add(
+                            settingsCardScopeItem("hide-secondary-dots") {
+                                QuickWheelSwitchRow(
+                                    title = stringResource(R.string.quick_wheel_hide_secondary_dots),
+                                    description = stringResource(R.string.quick_wheel_hide_secondary_dots_desc),
+                                    checked = wheel.hideSecondaryDots,
+                                    onCheckedChange = { checked ->
+                                        patchDraft { d -> d.copy(hideSecondaryDots = checked) }
                                     },
                                 )
                             }
@@ -1100,8 +1113,8 @@ fun QuickWheelConfigScreen(
                     // 调一级参数时 previewSecondarySlots 为 null → 行为与原来完全一致。
                     allowDataLessSecondarySlots = previewSecondarySlots != null,
                     showPlaceholders = true,
-                    // 轮盘预览里：有二级容器的一级容器右上角显示红点。
-                    showSecondaryDots = true,
+                    // 轮盘预览里：红点跟随「隐藏二级红点」开关，与真机呼出一致。
+                    showSecondaryDots = !wheel.hideSecondaryDots,
                 )
             }
 

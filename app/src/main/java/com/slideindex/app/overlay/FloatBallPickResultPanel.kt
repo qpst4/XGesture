@@ -36,6 +36,7 @@ import com.slideindex.app.overlay.compositor.OverlayCompositor
 import com.slideindex.app.overlay.compositor.OverlaySceneController
 import com.slideindex.app.imageeditor.ImageEditorPickReturnContext
 import com.slideindex.app.imageeditor.ImageEditorSavedImageDeleteScheduler
+import com.slideindex.app.overlay.pickresult.CopyTrigger
 import com.slideindex.app.overlay.pickresult.FloatBallPickResultContent
 import com.slideindex.app.overlay.pickresult.PickResultDrag
 import com.slideindex.app.overlay.pickresult.PickResultPanelNotification
@@ -1369,8 +1370,11 @@ object FloatBallPickResultPanel {
                         activeTextHolder.value = text.orEmpty()
                     }
                 }
+                // 「复制后清选择」请求：sink 判定"复制且保留"且开关打开时自增，Content 透传到选区状态所有者。
+                var clearSelectionRequest by remember { mutableIntStateOf(0) }
                 FloatBallPickResultContent(
                     panelShowToken = panelShowToken,
+                    clearSelectionRequest = clearSelectionRequest,
                     panelRevealed = panelRevealed,
                     panelNotification = panelNotificationHolder.value,
                     // 提示条 2 秒后自己清空（Content 侧回调）。写入统一走 showInPanelMessage(msg, success)。
@@ -1499,7 +1503,7 @@ object FloatBallPickResultPanel {
                         }
                     },
                     onTextChange = { textHolder.value = it },
-                    onCopy = { value, keepPanelOpen ->
+                    onCopy = { value, trigger ->
                         FloatBallTextPick.copyText(context, value)
                         // 复制后必须有可见反馈：非分词模式下长按选中文本、点自绘工具条的复制按钮时
                         // 面板**保持打开**，此前只有一次震动（触觉反馈关掉或设备无马达就等于零反馈），
@@ -1533,9 +1537,19 @@ object FloatBallPickResultPanel {
                                 )
                             }
                         }
+                        // 收起判定集中在这一处：点击随「复制后自动收起面板」开关、长按镜像、
+                        // 选中文本工具条复制恒保留（不随开关翻转）。
                         val autoDismiss = settingsHolder.value.floatBallPickCopyDismissPanel
-                        if (autoDismiss && !keepPanelOpen) {
+                        val dismissAfterCopy = when (trigger) {
+                            CopyTrigger.Click -> autoDismiss
+                            CopyTrigger.LongPress -> !autoDismiss
+                            CopyTrigger.SelectionCopy -> false
+                        }
+                        if (dismissAfterCopy) {
                             dismiss()
+                        } else if (settingsHolder.value.floatBallPickClearSelectionOnCopy) {
+                            // 保留面板时清掉当前选区，方便直接选下一段（独立开关，与收起开关正交）。
+                            clearSelectionRequest++
                         }
                     },
                     onShareText = {

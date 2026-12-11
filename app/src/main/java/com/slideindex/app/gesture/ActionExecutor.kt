@@ -196,7 +196,9 @@ class ActionExecutor(
         panelSide: PanelSide? = null,
         // 悬浮球手势的「手指按下位置」；只有悬浮球手势派发会传，其它入口为 null。
         gestureTouchDownRawX: Float? = null,
-        gestureTouchDownRawY: Float? = null
+        gestureTouchDownRawY: Float? = null,
+        // 触发方（悬浮球手势）已经震过：启动器浮层开场不再叠第二下。
+        triggerHapticked: Boolean = false
     ): Boolean {
         val resolvedSide = panelSide ?: side
         val touchDownAnchor = FloatBallOverlayAnchorPolicy.anchorsAtTouchDown(
@@ -342,6 +344,7 @@ class ActionExecutor(
                         anchorRawX = x,
                         anchorRawY = y,
                         externalTracking = continueTouch,
+                        triggerHapticked = triggerHapticked,
                         onLaunch = { item, longPressArmed ->
                             launchQuickItem(
                                 item,

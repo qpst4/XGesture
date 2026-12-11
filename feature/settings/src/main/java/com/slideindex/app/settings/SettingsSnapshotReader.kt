@@ -653,6 +653,8 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_AUTO_SELECT_ALL] ?: false,
             floatBallPickCopyDismissPanel =
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_COPY_DISMISS_PANEL] ?: false,
+            floatBallPickClearSelectionOnCopy =
+                prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_CLEAR_SELECTION_ON_COPY] ?: false,
             floatBallPickCopyButtonPosition =
                 PickResultCopyButtonPosition.fromStorageKey(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_COPY_BUTTON_POSITION],

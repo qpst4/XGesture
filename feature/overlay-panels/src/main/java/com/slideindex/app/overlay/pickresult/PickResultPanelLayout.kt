@@ -627,7 +627,9 @@ fun PickResultPanelTextSlot(
     /** 长按文字底栏的分享键 = 起系统拖拽；null 时不挂。 */
     onStartTextDrag: ((String) -> Unit)? = null,
     onProcessText: (String, PickResultProcessTextTarget) -> Unit,
-    onCopy: (String, keepPanelOpen: Boolean) -> Unit,
+    onCopy: (String, CopyTrigger) -> Unit,
+    /** 「复制后清选择」请求计数，透传到 [PickResultInteractiveTextSection]。 */
+    clearSelectionRequest: Int = 0,
     onTranslate: (String) -> Unit,
     /** 长按翻译键：切换目标语言；null 时不挂长按。 */
     onTranslateLongClick: (() -> Unit)? = null,
@@ -724,6 +726,7 @@ fun PickResultPanelTextSlot(
                 onStartDrag = onStartTextDrag,
                 onProcessText = onProcessText,
                 onCopy = onCopy,
+                clearSelectionRequest = clearSelectionRequest,
                 onTranslate = onTranslate,
                 onTranslateLongClick = onTranslateLongClick,
                 onRemoveSpaces = onRemoveSpaces,
@@ -946,7 +949,9 @@ fun PickResultCollapsePanelColumn(
     /** 长按文字底栏的分享键 = 起系统拖拽；null 时不挂。 */
     onStartTextDrag: ((String) -> Unit)? = null,
     onProcessText: (String, PickResultProcessTextTarget) -> Unit,
-    onCopy: (String, keepPanelOpen: Boolean) -> Unit,
+    onCopy: (String, CopyTrigger) -> Unit,
+    /** 「复制后清选择」请求计数，透传到 [PickResultInteractiveTextSection]。 */
+    clearSelectionRequest: Int = 0,
     onTranslate: (String) -> Unit,
     /** 长按翻译键：切换目标语言；null 时不挂长按。 */
     onTranslateLongClick: (() -> Unit)? = null,
@@ -1358,6 +1363,7 @@ fun PickResultCollapsePanelColumn(
             onStartTextDrag = onStartTextDrag,
             onProcessText = onProcessText,
             onCopy = onCopy,
+            clearSelectionRequest = clearSelectionRequest,
             onTranslate = onTranslate,
             onTranslateLongClick = onTranslateLongClick,
             onRemoveSpaces = onRemoveSpaces,

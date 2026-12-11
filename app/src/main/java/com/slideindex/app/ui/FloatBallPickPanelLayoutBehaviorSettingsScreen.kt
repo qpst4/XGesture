@@ -57,6 +57,7 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     onPickTextFirstPanelChange: (Boolean) -> Unit,
     onPickAutoSelectAllChange: (Boolean) -> Unit,
     onPickCopyDismissPanelChange: (Boolean) -> Unit,
+    onPickClearSelectionOnCopyChange: (Boolean) -> Unit,
     onPickCopyButtonPositionChange: (com.slideindex.app.settings.PickResultCopyButtonPosition) -> Unit,
     onPickImageToolbarPositionChange: (com.slideindex.app.settings.PickResultImageToolbarPosition) -> Unit,
     onPickIconBarEnabledChange: (Boolean) -> Unit,
@@ -523,6 +524,17 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
                             checked = settings.floatBallPickCopyDismissPanel,
                             enabled = true,
                             onCheckedChange = onPickCopyDismissPanelChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("clear-selection-on-copy") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.float_ball_pick_clear_selection_on_copy),
+                            subtitle = stringResource(R.string.float_ball_pick_clear_selection_on_copy_desc),
+                            checked = settings.floatBallPickClearSelectionOnCopy,
+                            enabled = true,
+                            onCheckedChange = onPickClearSelectionOnCopyChange,
                         )
                     },
                 )

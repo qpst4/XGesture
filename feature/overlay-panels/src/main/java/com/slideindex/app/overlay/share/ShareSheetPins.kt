@@ -29,9 +29,6 @@ object ShareSheetPins {
     private val KEY = stringPreferencesKey("pinned_targets")
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** 最多钉 8 个：面板一行 5 格，再多就要占掉两整行、把普通目标挤走。 */
-    const val MAX_PINS = 8
-
     /** 内存缓存：面板是高频打开的，钉住列表不该每次都读一遍 DataStore。 */
     @Volatile
     private var cached: List<String>? = null
@@ -46,7 +43,6 @@ object ShareSheetPins {
                 ?.let { raw -> json.decodeFromString<List<String>>(raw) }
                 .orEmpty()
                 .distinct()
-                .take(MAX_PINS)
         }.getOrDefault(emptyList())
         cached = loaded
         return loaded
@@ -63,7 +59,7 @@ object ShareSheetPins {
                 updated = if (key in current) {
                     current - key
                 } else {
-                    (listOf(key) + current).distinct().take(MAX_PINS)
+                    (listOf(key) + current).distinct()
                 }
                 prefs[KEY] = json.encodeToString(updated)
             }
@@ -85,7 +81,7 @@ object ShareSheetPins {
         if (raw.isBlank()) return
         val decoded = runCatching { json.decodeFromString<List<String>>(raw) }
             .getOrNull() ?: return
-        val sanitized = decoded.distinct().take(MAX_PINS)
+        val sanitized = decoded.distinct()
         runCatching {
             context.shareSheetDataStore.edit { prefs ->
                 prefs[KEY] = json.encodeToString(sanitized)

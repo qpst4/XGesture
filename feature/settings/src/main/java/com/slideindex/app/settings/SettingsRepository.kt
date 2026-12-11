@@ -796,6 +796,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setFloatBallPickCopyDismissPanel(enabled: Boolean) =
         overlay.setFloatBallPickCopyDismissPanel(enabled)
 
+    suspend fun setFloatBallPickClearSelectionOnCopy(enabled: Boolean) =
+        overlay.setFloatBallPickClearSelectionOnCopy(enabled)
+
     suspend fun setFloatBallPickCopyButtonPosition(position: PickResultCopyButtonPosition) =
         overlay.setFloatBallPickCopyButtonPosition(position)
 

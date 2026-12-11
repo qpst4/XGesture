@@ -244,6 +244,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         floatBallPickDefaultSearchEngineId = floatBallPickDefaultSearchEngineId,
         floatBallPickAutoSelectAll = floatBallPickAutoSelectAll,
         floatBallPickCopyDismissPanel = floatBallPickCopyDismissPanel,
+        floatBallPickClearSelectionOnCopy = floatBallPickClearSelectionOnCopy,
         floatBallPickCopyButtonPosition = floatBallPickCopyButtonPosition,
         floatBallPickImageToolbarPosition = floatBallPickImageToolbarPosition,
         floatBallPickIconBarEnabled = floatBallPickIconBarEnabled,

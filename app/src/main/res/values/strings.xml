@@ -1298,7 +1298,9 @@
     <string name="float_ball_pick_auto_select_all">Auto-select all text</string>
     <string name="float_ball_pick_auto_select_all_desc">Automatically select all text when the pick panel opens</string>
     <string name="float_ball_pick_copy_dismiss_panel">Dismiss panel after copy</string>
-    <string name="float_ball_pick_copy_dismiss_panel_desc">When enabled, tapping Copy selection closes the pick panel; long-press copy keeps the panel open</string>
+    <string name="float_ball_pick_copy_dismiss_panel_desc">On: tap copy closes the panel, long-press copy keeps it open. Off: tap copy keeps the panel open, long-press copy closes it</string>
+    <string name="float_ball_pick_clear_selection_on_copy">Clear selection after copy</string>
+    <string name="float_ball_pick_clear_selection_on_copy_desc">When a copy keeps the panel open, clear the current selection so you can pick the next text right away</string>
     <string name="float_ball_pick_copy_button_position">Copy button position</string>
     <string name="float_ball_pick_copy_button_position_left">Left</string>
     <string name="float_ball_pick_copy_button_position_right">Right</string>
@@ -3448,6 +3450,10 @@
     <string name="task_switcher_menu_force_stop">Force stop</string>
     <string name="widget_panel_settings_title">Widget panel</string>
     <string name="widget_panel_list_subtitle">Pick a panel to edit, or create a new one</string>
+    <string name="widget_panel_edit">Edit</string>
+    <string name="widget_panel_manage">Manage</string>
+    <string name="widget_panel_delete">Delete panel</string>
+    <string name="widget_panel_delete_confirm_named">Delete “%1$s”? Gestures bound to this panel will open the first remaining panel instead.</string>
     <string name="widget_panel_hub_subtitle">Multiple panels, drag to reorder</string>
     <string name="widget_panel_follow_global_title">Follow global material</string>
     <string name="widget_panel_follow_global_desc">Blur and look follow Overlay material; turn off to use the panel\'s own settings.</string>
@@ -5304,6 +5310,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_name_hint">Wheel name</string>
     <string name="quick_wheel_long_press_time">Long-press time</string>
     <string name="quick_wheel_long_press_time_desc">How long to press a container to trigger its long-press action and open the second level</string>
+    <string name="quick_wheel_hide_secondary_dots">Hide secondary-wheel dots</string>
+    <string name="quick_wheel_hide_secondary_dots_desc">Hide the red dot on containers that open a second level, for a cleaner look. The editing view keeps the dots.</string>
     <string name="quick_wheel_backdrop_blur">Background blur</string>
     <string name="quick_wheel_backdrop_blur_desc">Blur strength; falls back to tint only when the system blocks cross-window blur</string>
     <string name="quick_wheel_backdrop_tint">Background tint</string>

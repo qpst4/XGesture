@@ -1938,6 +1938,7 @@ object FloatBallOverlay : PickGuardSession {
         panelSide: PanelSide? = null,
         touchRawX: Float = anchorX,
         touchRawY: Float = anchorY,
+        triggerHapticked: Boolean = false,
     ) {
         cancelCursorPickPreview()
         clearSplitIdleChrome()
@@ -1981,6 +1982,7 @@ object FloatBallOverlay : PickGuardSession {
                 // 球触摸区 48dp 见方，锚点却固定在贴边 20dp，拿锚点算会让按在球边天生超阈值。
                 autoSelectOriginX = touchRawX,
                 autoSelectOriginY = touchRawY,
+                triggerHapticked = triggerHapticked,
             )
             GestureAction.HoneycombLauncher -> HoneycombAppPickerOverlayWindow.show(
                 context = hostContext,
@@ -2018,8 +2020,11 @@ object FloatBallOverlay : PickGuardSession {
         // 主页 / 最近任务系统不震，一律由我们播。
         val skipBackHaptic = action == GestureAction.Back &&
             !settings.floatBallBackGestureHapticEnabled
-        if (!skipBackHaptic) {
-            displayView?.let { HapticHelper.floatBallGestureStart(it, settings) }
+        // 记下"触发这一下是否已经震过"：圆环开场自带一次震动，不传这个标记会叠成"两下"。
+        val triggerHapticked = if (!skipBackHaptic) {
+            displayView?.let { HapticHelper.floatBallGestureStart(it, settings) } == true
+        } else {
+            false
         }
         if (action == GestureAction.MoveFloatBall && gestureType == FloatBallGestureType.LONG_PRESS && !fromLineStrip) {
             enterDirectMoveDrag(
@@ -2039,7 +2044,8 @@ object FloatBallOverlay : PickGuardSession {
             touchDownRawX = touchDownRawX,
             touchDownRawY = touchDownRawY,
             // 只有长按才把「悬浮窗启动器」锚到球心（与历史行为一致）。
-            anchorAtBallCenterForLauncher = gestureType == FloatBallGestureType.LONG_PRESS
+            anchorAtBallCenterForLauncher = gestureType == FloatBallGestureType.LONG_PRESS,
+            triggerHapticked = triggerHapticked
         )
     }
 
@@ -2095,7 +2101,8 @@ object FloatBallOverlay : PickGuardSession {
         fromLineStrip: Boolean,
         touchDownRawX: Float?,
         touchDownRawY: Float?,
-        anchorAtBallCenterForLauncher: Boolean
+        anchorAtBallCenterForLauncher: Boolean,
+        triggerHapticked: Boolean = false
     ) {
         if (action is GestureAction.None) return
         if (action is GestureAction.ClickPassthrough) {
@@ -2155,6 +2162,7 @@ object FloatBallOverlay : PickGuardSession {
                 // 抬手坐标 / 按下坐标都等于"圆环弹出那一刻手指的位置"。
                 touchRawX = touchDownRawX ?: rawX,
                 touchRawY = touchDownRawY ?: rawY,
+                triggerHapticked = triggerHapticked,
             )
             return
         }
@@ -2165,7 +2173,8 @@ object FloatBallOverlay : PickGuardSession {
             anchorRawY = rawY,
             panelSide = panelSide,
             gestureTouchDownRawX = touchDownRawX,
-            gestureTouchDownRawY = touchDownRawY
+            gestureTouchDownRawY = touchDownRawY,
+            triggerHapticked = triggerHapticked
         )
     }
 

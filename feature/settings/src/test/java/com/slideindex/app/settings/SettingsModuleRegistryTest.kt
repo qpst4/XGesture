@@ -174,13 +174,14 @@ class SettingsModuleRegistryTest {
         // 779 = 788 + 1 + 1 - 11：悬浮球新增 `float_ball_app_gesture_actions`（FLOAT_BALL +1）、
         //        剪贴板新增 `clipboard_ime_auto_show`（CLIPBOARD +1），并删除 11 个旧
         //        `clipboard_float_*` 键（CLIPBOARD -11）。
-        const val EXPECTED_TOTAL_KEYS = 779
+        // 780 = 779 + 1：取词面板「复制后清选择」`float_ball_pick_clear_selection_on_copy`（FLOAT_BALL）。
+        const val EXPECTED_TOTAL_KEYS = 780
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
-            SettingsModule.FLOAT_BALL to 82,
+            SettingsModule.FLOAT_BALL to 83,
             SettingsModule.FLOATING_POINTER to 54,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 97,

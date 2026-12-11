@@ -292,7 +292,7 @@ class RingLauncherOverlayView(
 
     fun isPinned(): Boolean = panelPinned && sessionActive
 
-    fun beginSession() {
+    fun beginSession(triggerHapticked: Boolean = false) {
         rebuildLayout()
         sessionActive = true
         panelPinned = false
@@ -311,10 +311,11 @@ class RingLauncherOverlayView(
         cancelEditDrag()
         revealAnimator?.cancel()
         if (!externalTracking) {
-            animateMenuReveal()
+            animateMenuReveal(triggerHapticked)
         } else {
             setMenuVisualActive(true)
-            HapticHelper.gestureStart(this, settings)
+            // 触发方（悬浮球手势）已经震过就不再叠第二下。
+            if (!triggerHapticked) HapticHelper.gestureStart(this, settings)
         }
         invalidate()
     }
@@ -758,7 +759,7 @@ class RingLauncherOverlayView(
         onMenuVisualActiveChange(active)
     }
 
-    private fun animateMenuReveal() {
+    private fun animateMenuReveal(triggerHapticked: Boolean = false) {
         revealAnimator?.cancel()
         revealAnimator = ValueAnimator.ofFloat(menuRevealProgress, 1f).apply {
             duration = 180L
@@ -770,7 +771,9 @@ class RingLauncherOverlayView(
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationStart(animation: Animator) {
                     setMenuVisualActive(true)
-                    HapticHelper.gestureStart(this@RingLauncherOverlayView, settings)
+                    if (!triggerHapticked) {
+                        HapticHelper.gestureStart(this@RingLauncherOverlayView, settings)
+                    }
                 }
             })
             start()

@@ -87,6 +87,7 @@ import com.slideindex.app.di.OverlayDependencyAccess
 
 import com.slideindex.app.settings.AppSettings
 
+import com.slideindex.app.overlay.pickresult.CopyTrigger
 import com.slideindex.app.overlay.pickresult.PickResultInteractiveTextSection
 
 import com.slideindex.app.overlay.pickresult.PickResultPanelMaxWidth
@@ -403,7 +404,7 @@ private fun FloatBallTranslatePanelContent(
 
     onTextChange: (String) -> Unit,
 
-    onCopy: (String, keepPanelOpen: Boolean) -> Unit,
+    onCopy: (String, CopyTrigger) -> Unit,
 
     onSearch: (String) -> Unit,
 

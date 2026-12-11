@@ -133,6 +133,7 @@ object RingLauncherOverlayWindow {
         initialHighlightSlot: Int = -1,
         autoSelectOriginX: Float? = null,
         autoSelectOriginY: Float? = null,
+        triggerHapticked: Boolean = false,
     ): Boolean {
         lastSettings = settings
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -150,6 +151,7 @@ object RingLauncherOverlayWindow {
                     initialHighlightSlot,
                     autoSelectOriginX,
                     autoSelectOriginY,
+                    triggerHapticked,
                 )
                 latch.countDown()
             }
@@ -271,6 +273,7 @@ object RingLauncherOverlayWindow {
             initialHighlightSlot = resolvedInitialHighlight,
             autoSelectOriginX = resolvedAutoSelectOriginX,
             autoSelectOriginY = resolvedAutoSelectOriginY,
+            triggerHapticked = triggerHapticked,
             listener = object : RingLauncherOverlayController.Listener {
                 override fun onLaunch(target: com.slideindex.app.overlay.HoneycombRuntimeTarget, longPressArmed: Boolean) {
                     screenOffDismissReceiver.unregister()

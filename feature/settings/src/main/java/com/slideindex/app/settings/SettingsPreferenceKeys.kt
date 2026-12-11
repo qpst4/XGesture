@@ -741,6 +741,7 @@ internal object SettingsPreferenceKeys {
     val FLOAT_BALL_PICK_DEFAULT_SEARCH_ENGINE_ID = stringPreferencesKey("float_ball_pick_default_search_engine_id")
     val FLOAT_BALL_PICK_AUTO_SELECT_ALL = booleanPreferencesKey("float_ball_pick_auto_select_all")
     val FLOAT_BALL_PICK_COPY_DISMISS_PANEL = booleanPreferencesKey("float_ball_pick_copy_dismiss_panel")
+    val FLOAT_BALL_PICK_CLEAR_SELECTION_ON_COPY = booleanPreferencesKey("float_ball_pick_clear_selection_on_copy")
     val FLOAT_BALL_PICK_COPY_BUTTON_POSITION = stringPreferencesKey("float_ball_pick_copy_button_position")
     val FLOAT_BALL_PICK_IMAGE_TOOLBAR_POSITION = stringPreferencesKey("float_ball_pick_image_toolbar_position")
     /** 底栏纯图标模式：文本区与图片区一起切换，开启后两项「位置」设置不再生效。 */

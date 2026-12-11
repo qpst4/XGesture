@@ -885,6 +885,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallPickCopyDismissPanel(enabled)
     }
 
+    fun setFloatBallPickClearSelectionOnCopy(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatBallPickClearSelectionOnCopy(enabled)
+    }
+
     fun setFloatBallPickCopyButtonPosition(position: com.slideindex.app.settings.PickResultCopyButtonPosition) =
         launchSettingsWrite {
             settingsRepository.setFloatBallPickCopyButtonPosition(position)

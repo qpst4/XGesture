@@ -98,6 +98,8 @@ data class OverlaySettings(
     val floatBallPickDefaultSearchEngineId: String? = null,
     val floatBallPickAutoSelectAll: Boolean = false,
     val floatBallPickCopyDismissPanel: Boolean = false,
+    /** 复制且保留面板时清掉当前选区（与收起开关正交）。 */
+    val floatBallPickClearSelectionOnCopy: Boolean = false,
     val floatBallPickCopyButtonPosition: PickResultCopyButtonPosition = PickResultCopyButtonPosition.LEFT,
     val floatBallPickImageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,
     /** 底栏纯图标模式：文本区与图片区一起切换；开启后两项「位置」设置不再生效。 */
@@ -370,6 +372,7 @@ data class OverlaySettings(
             floatBallPickDefaultSearchEngineId = settings.floatBallPickDefaultSearchEngineId,
             floatBallPickAutoSelectAll = settings.floatBallPickAutoSelectAll,
             floatBallPickCopyDismissPanel = settings.floatBallPickCopyDismissPanel,
+            floatBallPickClearSelectionOnCopy = settings.floatBallPickClearSelectionOnCopy,
             floatBallPickCopyButtonPosition = settings.floatBallPickCopyButtonPosition,
             floatBallPickImageToolbarPosition = settings.floatBallPickImageToolbarPosition,
             floatBallPickIconBarEnabled = settings.floatBallPickIconBarEnabled,

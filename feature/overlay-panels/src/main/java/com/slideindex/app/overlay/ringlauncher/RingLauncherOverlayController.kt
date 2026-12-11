@@ -70,6 +70,7 @@ class RingLauncherOverlayController(
         initialHighlightSlot: Int = -1,
         autoSelectOriginX: Float? = null,
         autoSelectOriginY: Float? = null,
+        triggerHapticked: Boolean = false,
     ): Boolean {
         removeNow()
         if (windowManager == null) return false
@@ -155,7 +156,7 @@ class RingLauncherOverlayController(
                     }
                 }
             }
-            next.beginSession()
+            next.beginSession(triggerHapticked)
             true
         } catch (_: Throwable) {
             view = null

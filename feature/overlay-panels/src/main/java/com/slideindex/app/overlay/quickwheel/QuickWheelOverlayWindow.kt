@@ -311,6 +311,7 @@ object QuickWheelOverlayWindow {
                         onDismiss = { dismissForSession(mySession) },
                         externalTracking = externalTracking,
                         showCenter = showCenter,
+                        showSecondaryDots = !wheel.hideSecondaryDots,
                         adaptive = adaptive,
                         secondaryAdaptive = secondaryAdaptive,
                         primarySectorMaskOverride = primarySectorMaskOverride,

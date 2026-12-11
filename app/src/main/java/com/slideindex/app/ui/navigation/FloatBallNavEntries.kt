@@ -1016,6 +1016,7 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onPickTextFirstPanelChange = viewModel::setFloatBallPickTextFirstPanel,
             onPickAutoSelectAllChange = viewModel::setFloatBallPickAutoSelectAll,
             onPickCopyDismissPanelChange = viewModel::setFloatBallPickCopyDismissPanel,
+            onPickClearSelectionOnCopyChange = viewModel::setFloatBallPickClearSelectionOnCopy,
             onPickCopyButtonPositionChange = viewModel::setFloatBallPickCopyButtonPosition,
             onPickImageToolbarPositionChange = viewModel::setFloatBallPickImageToolbarPosition,
             onPickIconBarEnabledChange = viewModel::setFloatBallPickIconBarEnabled,

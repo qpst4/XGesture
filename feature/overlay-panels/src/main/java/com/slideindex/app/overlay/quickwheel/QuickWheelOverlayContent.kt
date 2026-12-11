@@ -106,6 +106,13 @@ fun QuickWheelOverlayContent(
      */
     showCenter: Boolean = false,
     /**
+     * 是否绘制「有二级轮盘」容器右上角的红点指示。
+     *
+     * 真机呼出与配置页预览按轮盘的 `hideSecondaryDots` 取反传入；
+     * 编辑层恒 true（要看得出哪些容器挂了二级）。
+     */
+    showSecondaryDots: Boolean = true,
+    /**
      * 运行时自适应：非 null 时一级 / 二级的扇区（圆形）或网格基准角（矩形）由屏幕空间求解，
      * 保证所有容器都落在屏幕内且贴合触发位置；null（配置页预览）则用轮盘自身配置的扇区。
      */
@@ -626,8 +633,8 @@ fun QuickWheelOverlayContent(
             } else {
                 -1
             },
-            // 有二级容器的容器右上角红点（与配置页预览 / 功能设置编辑层保持一致）。
-            showSecondaryDots = true,
+            // 有二级容器的容器右上角红点；轮盘开了「隐藏二级红点」时不画。
+            showSecondaryDots = showSecondaryDots,
             // 圆形中心容器：真实呼出时全透明（动作仍可命中）；预览时显示。
             showCenter = showCenter,
         )
