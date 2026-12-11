@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -107,6 +108,7 @@ fun LinkRulesScreen(
     onNavigateToExtractionRules: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
 
@@ -181,11 +183,11 @@ fun LinkRulesScreen(
     fun importText(text: String) {
         val backup = LinkConfigTransfer.parseText(text)
         if (backup == null) {
-            Toast.makeText(context, context.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
             return
         }
         if (backup.rules.isEmpty() && backup.extracts.isEmpty() && backup.exempts.isEmpty()) {
-            Toast.makeText(context, context.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
             return
         }
         pendingLinkBackup = backup
@@ -203,7 +205,7 @@ fun LinkRulesScreen(
                     }.getOrNull()
                 }
                 if (text.isNullOrBlank()) {
-                    Toast.makeText(context, context.getString(R.string.link_rules_read_file_failed), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.link_rules_read_file_failed), Toast.LENGTH_SHORT).show()
                 } else {
                     importText(text)
                 }
@@ -230,9 +232,9 @@ fun LinkRulesScreen(
                 Toast.makeText(
                     context,
                     if (ok) {
-                        context.getString(R.string.link_rules_backup_saved)
+                        resources.getString(R.string.link_rules_backup_saved)
                     } else {
-                        context.getString(R.string.link_rules_save_failed)
+                        resources.getString(R.string.link_rules_save_failed)
                     },
                     Toast.LENGTH_SHORT,
                 ).show()
@@ -266,7 +268,7 @@ fun LinkRulesScreen(
         DropdownEntry(
             items = listOf(
                 DropdownItem(
-                    text = context.getString(R.string.link_rules_import_from_clipboard),
+                    text = resources.getString(R.string.link_rules_import_from_clipboard),
                     onClick = {
                         val parsed = LinkConfigTransfer.parseClipboardBackup(context)
                         if (parsed != null && parsed.rules.isNotEmpty()) {
@@ -278,27 +280,27 @@ fun LinkRulesScreen(
                                 if (res.isSuccess) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                                        resources.getString(R.string.link_rules_import_success_count, res.rulesAdded),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
-                                    Toast.makeText(context, context.getString(R.string.link_rules_clipboard_no_valid_rules), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(R.string.link_rules_clipboard_no_valid_rules), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     },
                 ),
                 DropdownItem(
-                    text = context.getString(R.string.link_rules_export_all_to_clipboard),
+                    text = resources.getString(R.string.link_rules_export_all_to_clipboard),
                     onClick = {
                         scope.launch {
                             val ok = LinkConfigTransfer.exportToClipboard(context)
                             Toast.makeText(
                                 context,
                                 if (ok) {
-                                    context.getString(R.string.link_rules_exported_all_to_clipboard)
+                                    resources.getString(R.string.link_rules_exported_all_to_clipboard)
                                 } else {
-                                    context.getString(R.string.link_rules_export_failed)
+                                    resources.getString(R.string.link_rules_export_failed)
                                 },
                                 Toast.LENGTH_SHORT,
                             ).show()
@@ -306,7 +308,7 @@ fun LinkRulesScreen(
                     },
                 ),
                 DropdownItem(
-                    text = context.getString(R.string.link_rules_builtin_rules_recommended),
+                    text = resources.getString(R.string.link_rules_builtin_rules_recommended),
                     onClick = { showBuiltinImportDialog = true },
                 ),
             ),
@@ -427,7 +429,7 @@ fun LinkRulesScreen(
                             putExtra(android.content.Intent.EXTRA_TEXT, json)
                         }
                         context.startActivity(
-                            android.content.Intent.createChooser(send, context.getString(R.string.link_rules_share_selected))
+                            android.content.Intent.createChooser(send, resources.getString(R.string.link_rules_share_selected))
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     },
@@ -441,7 +443,7 @@ fun LinkRulesScreen(
                             val copies = source.mapIndexed { index, rule ->
                                 rule.copy(
                                     id = java.util.UUID.randomUUID().toString(),
-                                    name = context.getString(R.string.link_rules_duplicate_name, rule.name),
+                                    name = resources.getString(R.string.link_rules_duplicate_name, rule.name),
                                     priority = localRules.size + index,
                                     hitCount = 0,
                                     lastHitAt = 0L,
@@ -676,7 +678,7 @@ fun LinkRulesScreen(
                 val res = LinkRuleRepository.importConfig(context, LinkConfigBackup(rules = chosen))
                 Toast.makeText(
                     context,
-                    context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                    resources.getString(R.string.link_rules_import_success_count, res.rulesAdded),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -701,7 +703,7 @@ fun LinkRulesScreen(
                 val res = LinkRuleRepository.importConfig(context, LinkConfigBackup(rules = chosen))
                 Toast.makeText(
                     context,
-                    context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                    resources.getString(R.string.link_rules_import_success_count, res.rulesAdded),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -723,7 +725,7 @@ fun LinkRulesScreen(
                 val text = (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                     ?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
                 if (text.isBlank()) {
-                    Toast.makeText(context, context.getString(R.string.link_rules_clipboard_empty), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.link_rules_clipboard_empty), Toast.LENGTH_SHORT).show()
                 } else {
                     importText(text)
                 }
@@ -748,9 +750,9 @@ fun LinkRulesScreen(
                     Toast.makeText(
                         context,
                         if (ok) {
-                            context.getString(R.string.link_rules_exported_to_clipboard)
+                            resources.getString(R.string.link_rules_exported_to_clipboard)
                         } else {
-                            context.getString(R.string.link_rules_export_failed)
+                            resources.getString(R.string.link_rules_export_failed)
                         },
                         Toast.LENGTH_SHORT,
                     ).show()
@@ -774,11 +776,11 @@ fun LinkRulesScreen(
             val redispatch = previewBackup.rules.count {
                 it.resolveStrategy == LinkResolveStrategy.REDISPATCH
             }
-            append(context.getString(R.string.link_rules_import_preview_summary, redispatch, previewBackup.rules.size - redispatch))
+            append(resources.getString(R.string.link_rules_import_preview_summary, redispatch, previewBackup.rules.size - redispatch))
             if (previewBackup.extracts.isNotEmpty()) {
-                append(context.getString(R.string.link_rules_import_preview_extracts, previewBackup.extracts.size))
+                append(resources.getString(R.string.link_rules_import_preview_extracts, previewBackup.extracts.size))
             }
-            append(context.getString(R.string.link_rules_import_preview_suffix))
+            append(resources.getString(R.string.link_rules_import_preview_suffix))
         },
         onDismissRequest = { previewVisible = false },
         onDismissFinished = { pendingLinkBackup = null },
@@ -794,7 +796,7 @@ fun LinkRulesScreen(
                 localRules = normalizeRuleOrder(LinkRuleRepository.loadRules(context))
                 Toast.makeText(
                     context,
-                    context.getString(R.string.link_rules_new_rules_added, result.rulesAdded, result.extractsAdded),
+                    resources.getString(R.string.link_rules_new_rules_added, result.rulesAdded, result.extractsAdded),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -876,6 +878,7 @@ private fun LinkDispatchRuleItemRow(
     val unsetPatternLabel = stringResource(R.string.link_rules_pattern_not_set)
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     var isAppInstalled by remember(rule.targetPackage) { mutableStateOf(true) }
     LaunchedEffect(rule.targetPackage) {
         if (rule.targetPackage.isNotBlank()) {

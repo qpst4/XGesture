@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -87,6 +88,7 @@ fun LinkExtractionRulesScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val extracts by LinkRuleRepository.observeExtractPatterns(context)
@@ -108,7 +110,7 @@ fun LinkExtractionRulesScreen(
                         pattern.isEnabled && pattern.pattern.isNotBlank() &&
                             runCatching { Regex(pattern.pattern).containsMatchIn(match.url) }
                                 .getOrDefault(false)
-                    }?.name?.ifBlank { context.getString(R.string.link_extract_unnamed_rule) } ?: context.getString(R.string.link_extract_builtin)
+                    }?.name?.ifBlank { resources.getString(R.string.link_extract_unnamed_rule) } ?: resources.getString(R.string.link_extract_builtin)
                     ExtractionTestHit(match.url, ruleName)
                 }
         }

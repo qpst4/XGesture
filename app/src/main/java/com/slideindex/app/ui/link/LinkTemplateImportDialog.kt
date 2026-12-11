@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -90,6 +91,7 @@ fun LinkTemplateImportDialog(
     onImportWithExtracts: ((List<LinkDispatchRule>, List<LinkExtractPattern>) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val listMaxHeight = (screenHeightDp * 0.56f).coerceIn(360f, 540f).dp
     var isLoading by remember { mutableStateOf(true) }
@@ -110,7 +112,7 @@ fun LinkTemplateImportDialog(
                 }.isSuccess)
                 val already = rule.pattern in existingPatterns
                 val appName = if (rule.targetPackage.isBlank()) {
-                    context.getString(R.string.link_tpl_redispatch_rules)
+                    resources.getString(R.string.link_tpl_redispatch_rules)
                 } else {
                     runCatching {
                         val pm = context.packageManager
@@ -448,7 +450,7 @@ fun LinkTemplateImportDialog(
                                 onDismissRequest()
                                 Toast.makeText(
                                     context,
-                                    context.getString(
+                                    resources.getString(
                                         R.string.link_tpl_import_success,
                                         selected.size,
                                         selectedExtracts.size,
@@ -488,6 +490,7 @@ fun LinkExemptsBottomSheet(
     if (!show) return
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     var showAddSheet by remember { mutableStateOf(false) }
 
     MiuixBottomSheet(
@@ -633,7 +636,7 @@ fun LinkExemptsBottomSheet(
                             if (normalized == null) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.link_tpl_domain_invalid),
+                                    resources.getString(R.string.link_tpl_domain_invalid),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                                 return@GlassDialogButton
@@ -641,7 +644,7 @@ fun LinkExemptsBottomSheet(
                             if (exempts.any { it.domain.equals(normalized, ignoreCase = true) }) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.link_tpl_domain_exists),
+                                    resources.getString(R.string.link_tpl_domain_exists),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                                 return@GlassDialogButton

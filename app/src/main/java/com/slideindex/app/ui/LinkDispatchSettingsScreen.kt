@@ -84,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -163,6 +164,7 @@ fun LinkDispatchSettingsScreen(
     onNavigateToHistory: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
 
@@ -469,7 +471,7 @@ fun LinkDispatchSettingsScreen(
                                 onClick = {
                                     val intent = Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
                                     runCatching { context.startActivity(intent) }.onFailure {
-                                        Toast.makeText(context, context.getString(R.string.link_disp_set_default_browser_toast), Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, resources.getString(R.string.link_disp_set_default_browser_toast), Toast.LENGTH_LONG).show()
                                     }
                                 },
                             )
@@ -660,9 +662,9 @@ fun LinkDispatchSettingsScreen(
                                     scope.launch {
                                         val success = LinkConfigTransfer.exportToClipboard(context)
                                         if (success) {
-                                            Toast.makeText(context, context.getString(R.string.link_disp_export_success), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, resources.getString(R.string.link_disp_export_success), Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, context.getString(R.string.link_disp_clipboard_unavailable), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, resources.getString(R.string.link_disp_clipboard_unavailable), Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 },
@@ -682,7 +684,7 @@ fun LinkDispatchSettingsScreen(
                                 onClick = {
                                     val parsed = LinkConfigTransfer.parseClipboardBackup(context)
                                     if (parsed == null || (parsed.rules.isEmpty() && parsed.exempts.isEmpty() && parsed.extracts.isEmpty())) {
-                                        Toast.makeText(context, context.getString(R.string.link_disp_clipboard_invalid), Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, resources.getString(R.string.link_disp_clipboard_invalid), Toast.LENGTH_SHORT).show()
                                     } else {
                                         clipboardParsedBackup = parsed
                                     }

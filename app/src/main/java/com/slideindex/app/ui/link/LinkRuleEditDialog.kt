@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -86,6 +87,7 @@ internal fun LinkAppIcon(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
     var bitmap by remember(packageName, sizePx, com.slideindex.app.ui.IconThemeRevision.value) {
@@ -151,6 +153,7 @@ internal fun LinkRuleIcon(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
 
@@ -246,6 +249,7 @@ fun LinkRuleEditDialog(
     if (!show) return
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     var name by remember(originalRule) { mutableStateOf(originalRule?.name.orEmpty()) }
     var pattern by remember(originalRule) { mutableStateOf(originalRule?.pattern.orEmpty()) }
     var targetPackage by remember(originalRule) { mutableStateOf(originalRule?.targetPackage.orEmpty()) }
@@ -558,13 +562,13 @@ fun LinkRuleEditDialog(
                         val trimmedPattern = pattern.trim()
                         val trimmedPkg = targetPackage.trim()
                         if (trimmedPattern.isEmpty()) {
-                            Toast.makeText(context, context.getString(R.string.link_rule_pattern_required), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.link_rule_pattern_required), Toast.LENGTH_SHORT).show()
                             return@GlassDialogButton
                         }
                         if (matchType == LinkMatchType.REGEX) {
                             val validRegex = runCatching { Regex(trimmedPattern, RegexOption.IGNORE_CASE) }.isSuccess
                             if (!validRegex) {
-                                Toast.makeText(context, context.getString(R.string.link_rule_invalid_regex), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.link_rule_invalid_regex), Toast.LENGTH_SHORT).show()
                                 return@GlassDialogButton
                             }
                         }
@@ -574,7 +578,7 @@ fun LinkRuleEditDialog(
                             LinkResolveStrategy.NONE
                         }
                         if (trimmedPkg.isEmpty() && effectiveStrategy != LinkResolveStrategy.REDISPATCH) {
-                            Toast.makeText(context, context.getString(R.string.link_rule_target_app_required), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.link_rule_target_app_required), Toast.LENGTH_SHORT).show()
                             return@GlassDialogButton
                         }
                         val resultRule = (originalRule ?: LinkDispatchRule(id = UUID.randomUUID().toString())).copy(
@@ -631,6 +635,7 @@ internal fun LinkTargetAppPickerBottomSheet(
     onSelectApp: (packageName: String, label: String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var isLoading by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     var apps by remember { mutableStateOf<List<InstalledAppOption>>(emptyList()) }
