@@ -1,5 +1,6 @@
 package com.slideindex.app.otp
 
+// i18n-ignore-file: 本文件的汉字是 OTP 触发词数据表（匹配用），不是 UI 文案。
 /**
  * 从一条真实的验证码样例里反推规则（触发词 + 正则）。
  *

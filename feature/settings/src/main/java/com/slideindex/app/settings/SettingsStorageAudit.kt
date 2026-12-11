@@ -1,5 +1,6 @@
 package com.slideindex.app.settings
 
+// i18n-ignore-file: 本文件的汉字是存储审计的登记理由（内部元数据，不渲染），不是 UI 文案。
 /** `SettingsStorageAudit` 里一条存储的种类。 */
 internal enum class SettingsStorageKind {
     PREFS,
