@@ -270,13 +270,28 @@ def top_level_arg_spans(masked: str, pairs: dict[int, int], open_paren: int) -> 
     return spans
 
 
-def index_page_keys() -> list[tuple[str, str]]:
-    """从手写的 SettingsSearchIndex.kt 读「页面标题资源 → 路由」，保持表格顺序。"""
+def index_page_keys() -> list[tuple[str, str, str | None]]:
+    """从手写的 SettingsSearchIndex.kt 读「页面标题资源 → 路由 → rowsKey」，保持表格顺序。
+
+    rowsKey：落地页与设置页分离时（如 T9 组件详情），设置行按 rowsKey 的屏幕抽取。
+    """
     text = INDEX_FILE.read_text(encoding="utf-8")
-    pattern = re.compile(
-        r"page\(\s*R\.string\.(\w+),\s*MainBottomNavDestination\.\w+,\s*AppNavKey\.(\w+)"
-    )
-    return [(m.group(1), m.group(2)) for m in pattern.finditer(text)]
+    masked = mask(text)
+    pairs = bracket_pairs(masked)
+    out: list[tuple[str, str, str | None]] = []
+    for m in re.finditer(r"\bpage\s*\(", masked):
+        open_paren = m.end() - 1
+        close = pairs.get(open_paren)
+        if close is None:
+            continue
+        span = text[open_paren + 1:close]
+        tm = re.search(r"R\.string\.(\w+)", span)
+        km = re.search(r"AppNavKey\.(\w+)", span)
+        if not tm or not km:
+            continue
+        rm = re.search(r"rowsKey\s*=\s*AppNavKey\.(\w+)", span)
+        out.append((tm.group(1), km.group(1), rm.group(1) if rm else None))
+    return out
 
 
 def nav_screen_map() -> dict[str, str]:
@@ -447,17 +462,26 @@ def extract_page_rows(key: str, screen: str | None, sources: dict[str, ScreenSou
 
 
 def collect() -> tuple[list[tuple[str, PageRows]], list[str], dict[str, str]]:
-    """返回（按索引顺序的页面行、映射不到屏幕的路由、路由→屏幕）。"""
+    """返回（按索引顺序的页面行、映射不到屏幕的路由、路由→屏幕）。
+
+    行按 rowsKey（缺省即页面 key）的屏幕抽取，生成文件也挂在 rowsKey 下——
+    运行期 page() 用同一个 rowsKey 查表，两边口径一致。
+    """
     pages = index_page_keys()
     nav = nav_screen_map()
     sources = screen_sources()
     out: list[tuple[str, PageRows]] = []
     unmapped: list[str] = []
-    for page_title, key in pages:
-        screen = nav.get(key)
+    seen: set[str] = set()
+    for page_title, key, rows_key in pages:
+        source_key = rows_key or key
+        if source_key in seen:
+            continue
+        seen.add(source_key)
+        screen = nav.get(source_key)
         if not screen or screen not in sources:
-            unmapped.append(key)
-        out.append((page_title, extract_page_rows(key, screen, sources)))
+            unmapped.append(source_key)
+        out.append((page_title, extract_page_rows(source_key, screen, sources)))
     return out, unmapped, nav
 
 

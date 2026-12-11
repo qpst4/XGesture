@@ -163,6 +163,14 @@ internal fun buildSettingsSearchResults(results: List<SettingsSearchItem>): Sett
         rowHits = results.filterNot { it.isPage },
     )
 
+/**
+ * 页面命中的列表 key：**必须带标题**。索引允许多个标题共用同一路由
+ * （「内置动作」与「应用内直达」都落 ActionCenter，剪贴板浮窗一家四口同理），
+ * 只按 page.key 做 key 会在查询同时命中它们时撞 LazyColumn 重复 key 崩溃。
+ */
+internal fun settingsSearchPageItemKey(hit: SettingsSearchItem): String =
+    "page:${hit.page.key}:${hit.title}"
+
 private fun matchTier(title: String, q: String): Int? {
     val lower = title.lowercase()
     return when {

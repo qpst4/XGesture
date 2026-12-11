@@ -23,8 +23,9 @@
 历史教训：2026-11-30 一次性补过 44 个页面的行，12-02 三个功能提交又各漏一次。原因是
 "行"当时也靠手抄，且守卫只查页级。现在行改由生成器接管，漏行会在下面第 4 条被拦下。
 
-只校验**无参路由**（`data object`）：带参路由是 picker / 详情 / 槽位配置，脱离上下文单独打开
-没有意义，本来就不进索引，见 `IGNORED_ROUTES`。
+缺页/忽略名单只针对**无参路由**（`data object`）：带参路由通常是 picker / 槽位配置，
+脱离上下文单独打开没有意义，见 `IGNORED_ROUTES`。例外：参数可静态确定的组件详情页
+（如 T9 → `BuiltinComponentDetail("app_launcher")`）允许进索引，陈旧校验认 `data class` 声明。
 
 用法
 ----
@@ -97,6 +98,7 @@ _DEBUG_PAGES = (
 IGNORED_ROUTES: dict[str, str] = {
     **dict.fromkeys(_FLOW_PAGES, "选择/编辑流程页，脱离上下文打开没有意义"),
     **dict.fromkeys(_DEBUG_PAGES, "调试/结果页，不是设置项"),
+    "AppLauncherSettings": "T9 搜索落库组件详情页（BuiltinComponentDetail），本路由仅行动详情等内部跳转用",
 }
 
 ENTRY_RE = re.compile(r"(?:hiltEntry|entry)<AppNavKey\.(\w+)>")
@@ -104,6 +106,8 @@ INDEX_RE = re.compile(
     r"page\(\s*R\.string\.\w+,\s*MainBottomNavDestination\.\w+,\s*AppNavKey\.(\w+)"
 )
 OBJECT_RE = re.compile(r"@Serializable\s+data\s+object\s+(\w+)\s*:\s*AppNavKey")
+# 参数可静态确定的详情页（索引里以 AppNavKey.X(常量) 出现）也是合法路由声明。
+CLASS_RE = re.compile(r"@Serializable\s+data\s+class\s+(\w+)\s*\(")
 
 
 def nav_sources() -> str:
@@ -255,14 +259,16 @@ def main() -> int:
 
     nav = nav_sources()
     registered = set(ENTRY_RE.findall(nav))
-    objects = set(OBJECT_RE.findall((NAV_DIR / "AppNavKey.kt").read_text(encoding="utf-8")))
+    nav_key_text = (NAV_DIR / "AppNavKey.kt").read_text(encoding="utf-8")
+    objects = set(OBJECT_RE.findall(nav_key_text))
+    classes = set(CLASS_RE.findall(nav_key_text))
     index_text = INDEX_FILE.read_text(encoding="utf-8")
     indexed = set(INDEX_RE.findall(index_text))
 
     routable = registered & objects
     missing = sorted(routable - indexed - set(IGNORED_ROUTES))
     dangling = sorted(indexed - registered)
-    stale = sorted(indexed - objects)
+    stale = sorted(indexed - objects - classes)
     stale_ignores = sorted(set(IGNORED_ROUTES) - routable)
 
     if missing:

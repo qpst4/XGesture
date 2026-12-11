@@ -130,7 +130,7 @@ internal fun SettingsSearchOverlay(
                 groupedCardItems(
                     keyPrefix = "search-pages",
                     items = results.pageHits.map { hit ->
-                        settingsCardItem("page:${hit.page.key}") {
+                        settingsCardItem(settingsSearchPageItemKey(hit)) {
                             SearchResultRow(
                                 title = hit.title,
                                 summary = hit.path,

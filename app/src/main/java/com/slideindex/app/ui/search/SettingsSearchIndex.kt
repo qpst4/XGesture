@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.slideindex.app.R
 import com.slideindex.app.ui.MainBottomNavDestination
 import com.slideindex.app.ui.navigation.AppNavKey
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
 
 /**
  * 设置搜索索引里的一条「页面」。
@@ -11,8 +12,9 @@ import com.slideindex.app.ui.navigation.AppNavKey
  * @param title 页面标题的字符串资源：用页面顶栏那份文案，不另造一份。
  * @param tab 该路由注册在哪个底部 tab 的返回栈里。搜索结果必须先切 tab 再入栈，
  *   否则 `NavDisplay` 会抛 `No entry … registered for`（见 `RegisteredNavEntries`）。
- * @param key 目标路由。只收无参的 `data object`：带参路由基本都是 picker / 详情页，
- *   脱离上下文单独打开没有意义，不适合作为搜索结果。
+ * @param key 目标路由。原则上只收无参的 `data object`：带参路由基本都是 picker / 详情页，
+ *   脱离上下文单独打开没有意义。例外：参数可静态确定的组件详情页
+ *   （如 T9 → `BuiltinComponentDetail("app_launcher")`），它本身就是完整的落地页。
  * @param parent 上一级页面。搜索结果的副标题用"tab › 父页面 › 当前页面"的完整路径，靠它串起来。
  * @param rows 该页里的设置行标题；命中行时同样跳到 [key] 所在页（本轮不做行内定位）。
  */
@@ -51,8 +53,20 @@ internal object SettingsSearchIndex {
         page(R.string.hot_news_title, MainBottomNavDestination.Home, AppNavKey.HotNews)
         page(R.string.hot_news_settings_title, MainBottomNavDestination.Home, AppNavKey.HotNewsSettings)
         page(R.string.notification_center_title, MainBottomNavDestination.Extension, AppNavKey.NotificationCenterSettings)
-        page(R.string.app_launcher_title, MainBottomNavDestination.Extension, AppNavKey.AppLauncherSettings)
-        page(R.string.app_launcher_favorite_apps_title, MainBottomNavDestination.Extension, AppNavKey.AppLauncherFavoriteApps, parent = AppNavKey.AppLauncherSettings)
+        // T9 搜索结果落「库」的组件详情页（实时组件 + 设置抽屉），与库里点 T9 同一落地页；
+        // 设置行仍按 AppLauncherSettingsScreen 的生成结果挂在这一页（rowsKey）。
+        page(
+            R.string.app_launcher_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_APP_LAUNCHER),
+            rowsKey = AppNavKey.AppLauncherSettings,
+        )
+        page(
+            R.string.app_launcher_favorite_apps_title,
+            MainBottomNavDestination.Extension,
+            AppNavKey.AppLauncherFavoriteApps,
+            parent = AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_APP_LAUNCHER),
+        )
         page(R.string.running_status_title, MainBottomNavDestination.Extension, AppNavKey.RunningStatusSettings)
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
@@ -197,10 +211,13 @@ internal object SettingsSearchIndex {
         tab: MainBottomNavDestination,
         key: AppNavKey,
         parent: AppNavKey? = null,
+        /** 设置行按哪个路由的生成结果挂载（落地页与设置页分离时用，如 T9 组件详情）。 */
+        rowsKey: AppNavKey? = null,
     ) {
+        val sourceKey = rowsKey ?: key
         val rows = (
-            SettingsSearchRowsFromSource[key].orEmpty() +
-                SettingsSearchRowOverrides.byPage[key].orEmpty()
+            SettingsSearchRowsFromSource[sourceKey].orEmpty() +
+                SettingsSearchRowOverrides.byPage[sourceKey].orEmpty()
             )
             .distinct()
             .map { SettingsSearchRow(it) }
