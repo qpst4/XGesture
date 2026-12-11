@@ -8,6 +8,97 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.95.0] - 2026-12-11
+
+### Added
+- New "Widget components" gallery: browse every built-in component in one place, preview it, adjust its grid and settings, and copy its deep link
+- New built-in "T9 launcher" component: nine-key and double-pinyin search, swipeable category pages, favourite apps pinned on top, and a pull-down recent-apps row
+- New built-in "Notification center" component: a 24-hour notification timeline grouped by app or flat, with source filters, a long-press menu and one-by-one clearing
+- New built-in "Clipboard" component: single-line and multi-line cards, search, multi-select and image preview, with pinning, paste, share, translation and word segmentation
+- New built-in "Trending" component: multiple trending boards and custom RSS feeds, favourites, a detail page and search, with the widget tinted by each source's accent colour
+- New built-in "System status" component: CPU and memory monitoring, a process list and one-tap cleanup, with per-app force-stop (needs root or Shizuku)
+- New built-in "Image search" component: pick from the gallery, a screenshot, the clipboard or a drop, then search on Sogou, Yandex, Google and others
+- New built-in "AI translation" component: standalone input, clipboard paste and multi-language translation, with a shortcut into screen translation
+- Built-in components are available from the widget panel, the action picker and Library, with Library and the action center listing each component separately
+- Long screenshots gain region selection with square, circle, triangle, heart and star crops, plus horizontal stitching
+- Long screenshots offer manual, semi-automatic and automatic pacing; the capture bar can add a page, finish or cancel, and the result page zooms before saving or sharing
+- New screen-off transition styles: mosaic, flame and glass shatter, plus "Random" to play a different style each time
+- New ongoing notifications for keep-screen-on and timed reminders, with a countdown and a cancel button
+- New auto-fill blacklist: empty slots in the corner wheel and the ring launcher skip the apps you exclude
+- The floating ball's gestures can be configured per app
+- Smart screenshot can drag a long-pressed selection straight into another app
+- The pin toolbar gains "Paste", and text pins can be edited in place
+- Screen drawing gains a remembered default shape and a text background colour
+- Action links run on open, the detail page runs the current configuration in one tap, and a copied link carries the current parameters
+- Link history keeps the full chain: the list shows how many hops a link took and the detail page lists each hop's rule and result
+- The quick launcher leaves edit mode when you long-press empty space
+- New app icon (lime X) with two more icon themes, circle hole and short arms (7 in total); the launch animation differs per theme
+- The message reminder gains an "Open notification center" action
+- The widget panel editor gains "Tidy" to gather scattered components
+
+### Changed
+- Long screenshots use a new stitching approach that keeps each page's app bar out of the image and lines up seams more accurately
+- Flame and glass shatter now burn and break the real screen, falling back to the original effect when a frame cannot be captured
+- Screen translation lets you pick the source and target language, reflows the translation by paragraph, drags it out with a long press, and gives its control bar a frosted-glass look
+- Cloud models are maintained as a catalogue; OpenAI defaults to GPT-6.1 Terra and deprecated models migrate automatically on launch and backup import
+- Built-in component floating windows share one shell: drag by the top three dots, swipe up to close, resize from the bottom-right corner, with size and position remembered per component
+- Built-in component floating windows are pinned by default, and auto-close no longer closes a pinned window
+- Trending drag previews become a 1:1 snapshot of the pressed row
+- Clipboard paste collapses the window first so focus returns to the target input field
+- The clipboard settings page shrinks to 6 items, the old clipboard window is retired, and the keyboard and gesture entries use the built-in component
+- The add pages of the quick launcher, quick wheel and widget panel share a glass tab bar
+- Selector pages use one horizontally scrollable capsule tab row
+- Slot editing in the corner wheel and the ring launcher keeps only the full-page editor
+- The pin toolbar sits right below the pinned content, and the delete target matches the height of the other targets
+- Library's floating button becomes glass, its in-app link and shortcut entries leave room for the bottom bar, and long-pressing an in-app link opens it in a floating window
+- In-app links prepare the floating-window task before launching, so the first window opens faster
+- The launcher's bottom-row icons become line art and the open button is drawn in two colours
+- The About page icon follows the icon theme
+- The link dispatch template now also carries Shell actions and the separate external-trigger switch is gone; non-open actions in old configurations map to Shell commands and migrate automatically
+- The widget panel no longer jumps back to the top when entering edit mode
+- The segmentation panel loads large text on demand, so scrolling stays smooth
+- Floating panels cache their foreground and IME checks, so they take presses and reflow faster
+
+### Fixed
+- Fixed accessibility features failing silently with no notice when the system stops the service or deletes its entry
+- Fixed entries deleted by the system not being written back while keep-alive is on
+- Fixed the daemon becoming unresponsive in root mode when its version is too old, and the main process crashing when the daemon disconnects
+- Fixed the root daemon being judged failed before it finished starting
+- Fixed root state not being re-checked after returning to the foreground
+- Fixed timed reminders failing to create the system countdown in the clock app
+- Fixed the "Jump to Activity" engine going full screen on long press when it targets a non-exported page, instead of honouring the floating-window setting
+- Fixed the quick wheel's "direct trigger" needing the finger to move and disappearing on release
+- Fixed changing the multi-touch trigger area deleting other recorded single-finger gestures
+- Fixed external calls to the quick launcher, quick wheel and widget panel opening the action page instead of running directly
+- Fixed actions fired as a screen opens being treated as background starts and dropped
+- Fixed the quick launcher's add page losing its top bar, back handling and paging after returning from the background
+- Fixed the text-picking panel not closing on a gesture back
+- Fixed the text-picking panel being pushed up by the keyboard when not editing
+- Fixed the widget panel registering a long press on a swipe in edit mode and the component jumping on release
+- Fixed occasional crashes when closing a component's floating window
+- Fixed the extension panel capturing itself in its own screenshot
+- Fixed the transparent clipboard window swallowing touches so the app underneath could not be used
+- Fixed the flow bar accepting drags only inside a rectangle, so drags near the edge did not work
+- Fixed screen-off transition styles 6–9 being reset to an older style
+- Fixed an unresponsive overlay window being retried forever, so the gesture animation never appeared
+- Fixed long screenshots stitching each page's app bar into the image, misaligning seams and repeating content
+- Fixed long screenshots getting stuck after the system closed the overlay, with no way to start one again
+- Fixed the race between tapping and waiting in long screenshots' "add a page"
+- Fixed long screenshots consuming huge memory on very long captures until they crash
+- Fixed the offset of shape crops in long screenshots
+- Fixed the long screenshot selection toolbar buttons shifting when their labels changed
+- Fixed the clipboard creating entries nobody copied on some devices
+- Fixed component floating windows not remembering their position and ignoring the pin state on close
+- Fixed Trending failing to open when the system blocks cleartext HTTP
+- Fixed dead zones at both ends of the floating ball's position slider, and the ball showing only a corner when docked
+- Fixed failures importing external extraction rules, and Shell rules that could not run their test
+- Fixed the screen control jumping when collapsed by dragging, and its handle and dots not following dark-mode colours
+- Fixed two dialogs closing without their exit animation
+- Fixed apps failing to open when their direct floating-window launch failed, with no fallback
+- Fixed parts of the UI not following a system language change until the app restarted
+- Fixed the bottom and top trigger editors writing their titles on the wrong side
+- Fixed wrong haptics when the quick launcher enters and leaves edit mode
+
 ## [1.90.0] - 2026-12-05
 
 ### Added
