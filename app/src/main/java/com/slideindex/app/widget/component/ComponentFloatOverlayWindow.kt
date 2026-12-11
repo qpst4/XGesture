@@ -3,6 +3,7 @@ package com.slideindex.app.widget.component
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -442,7 +443,12 @@ object ComponentFloatOverlayWindow {
                     // alpha < 0.5：关闭窗口模糊，只留内容，避免“20% 还糊着”。
                     blurActive -> view.background = null
 
-                    else -> view.background = ColorDrawable(tintColor)
+                    // 模糊不可用：卡片走不透明实色后，窗口底也必须是不透明 + 同圆角，
+                    // 否则卡片 20dp 圆角外会露出四个方角（越不透明越明显）。
+                    else -> view.background = GradientDrawable().apply {
+                        setColor(spec.solidFallbackColor(isDark))
+                        cornerRadius = cornerRadiusPx
+                    }
                 }
                 applyWindowBackgroundAlpha()
                 // 窗口刚挂上时 setupBackgroundBlur 可能走它自己的 post 重试拿 drawable；

@@ -78,7 +78,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
-import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import kotlinx.coroutines.launch
 
@@ -107,13 +106,12 @@ fun ImageSearchCard(
 
     val isDark = isSystemInDarkTheme()
     val isFloatBlurred = LocalComponentFloatWindowBlur.current
-    val material = rememberOverlayMaterialSpec()
-    val opacityFactor = (material.opacityPercent / 100f).coerceIn(0f, 1f)
     val outerShape = RoundedCornerShape(20.dp)
+    // 模糊不可用时走不透明实色：窗口层只剩一层 tint，半透明底会透出后面的应用。
     val outerFill = when {
         isFloatBlurred -> Color.Transparent
-        isDark -> Color(0xFF1C1D22).copy(alpha = 0.88f * opacityFactor)
-        else -> Color(0xFFF3F5FA).copy(alpha = 0.92f * opacityFactor)
+        isDark -> Color(0xFF1C1D22)
+        else -> Color(0xFFF3F5FA)
     }
     val outerBorder = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.65f)
     val cardBg = if (isDark) Color(0xD6252830) else Color(0xF2FFFFFF)

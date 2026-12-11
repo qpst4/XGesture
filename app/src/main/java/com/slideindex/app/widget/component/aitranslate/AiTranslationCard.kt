@@ -134,10 +134,11 @@ fun AiTranslationCard(
 
     val outerShape = RoundedCornerShape(18.dp)
     val outerBorder = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
+    // 模糊不可用时走不透明实色：窗口层只剩一层 tint，半透明底会透出后面的应用。
     val containerBg = when {
         isFloatBlurred -> Color.Transparent
-        dark -> Color(0xCC1E222B)
-        else -> Color(0xE6EEF1F8)
+        dark -> Color(0xFF1E222B)
+        else -> Color(0xFFEEF1F8)
     }
     val boxBg = if (dark) Color(0xFF282D38) else Color(0xFFF6F7FB)
     val chipBg = if (dark) Color(0xFF313746) else Color.White

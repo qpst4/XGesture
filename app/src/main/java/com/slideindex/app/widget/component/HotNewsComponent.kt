@@ -166,8 +166,12 @@ private fun hotNewsCardPalette(
     if (isDark) {
         HotNewsCardPalette(
             isDark = true,
-            outerContainer = (if (hasWindowBlur) Color(0x521E2026) else Color(0xB81E2026))
-                .withHotNewsMaterialOpacity(materialOpacityFactor),
+            // 模糊不可用时卡片自己兜成不透明实色；此时不能再乘材质不透明度，否则又变回半透明。
+            outerContainer = if (hasWindowBlur) {
+                Color(0x521E2026).withHotNewsMaterialOpacity(materialOpacityFactor)
+            } else {
+                Color(0xFF1E2026)
+            },
             outerBorder = Color(0x3DFFFFFF),
             innerCardBg = Color(0x9E252830).withHotNewsMaterialOpacity(materialOpacityFactor),
             innerCardBorder = Color(0x24FFFFFF),
@@ -185,8 +189,12 @@ private fun hotNewsCardPalette(
     } else {
         HotNewsCardPalette(
             isDark = false,
-            outerContainer = (if (hasWindowBlur) Color(0x48F4F6FA) else Color(0xC8F4F6FA))
-                .withHotNewsMaterialOpacity(materialOpacityFactor),
+            // 同上：不透明兜底不参与材质不透明度缩放。
+            outerContainer = if (hasWindowBlur) {
+                Color(0x48F4F6FA).withHotNewsMaterialOpacity(materialOpacityFactor)
+            } else {
+                Color(0xFFF4F6FA)
+            },
             outerBorder = Color(0x70FFFFFF),
             innerCardBg = Color(0xDEFFFFFF).withHotNewsMaterialOpacity(materialOpacityFactor),
             innerCardBorder = Color(0x52FFFFFF),

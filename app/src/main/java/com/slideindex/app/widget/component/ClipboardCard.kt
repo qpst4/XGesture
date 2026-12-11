@@ -338,9 +338,10 @@ private data class ClipboardCardPalette(
     val badgeBg: Color,
 )
 
-private fun clipboardCardPalette(isDark: Boolean): ClipboardCardPalette = if (isDark) {
+private fun clipboardCardPalette(isDark: Boolean, isFloatBlurred: Boolean): ClipboardCardPalette = if (isDark) {
     ClipboardCardPalette(
-        container = Color(0xB81E2026),
+        // 模糊不可用时兜成不透明实色（窗口层只剩一层 tint）；模糊可用时保持原来的玻璃档。
+        container = if (isFloatBlurred) Color(0xB81E2026) else Color(0xFF1E2026),
         border = Color(0x3DFFFFFF),
         titleColor = Color(0xFFF5F6F8),
         subColor = Color(0xB3F5F6F8),
@@ -349,7 +350,7 @@ private fun clipboardCardPalette(isDark: Boolean): ClipboardCardPalette = if (is
     )
 } else {
     ClipboardCardPalette(
-        container = Color(0xC8F4F6FA),
+        container = if (isFloatBlurred) Color(0xC8F4F6FA) else Color(0xFFF4F6FA),
         border = Color(0x70FFFFFF),
         titleColor = Color(0xFF1A1C20),
         subColor = Color(0x991A1C20),
@@ -588,7 +589,8 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     val cardDragView = LocalView.current
     val scope = rememberCoroutineScope()
     val isDark = isSystemInDarkTheme()
-    val palette = remember(isDark) { clipboardCardPalette(isDark) }
+    val isFloatBlurred = LocalComponentFloatWindowBlur.current
+    val palette = remember(isDark, isFloatBlurred) { clipboardCardPalette(isDark, isFloatBlurred) }
     val scheme = MiuixTheme.colorScheme
 
     // 历史数据走 ClipboardFloatHistoryAccess 端口：没注入（仓库为空 / 极早期启动）时按「未启用」降级。

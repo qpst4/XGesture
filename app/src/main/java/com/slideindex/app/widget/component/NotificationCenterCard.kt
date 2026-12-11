@@ -323,7 +323,8 @@ private fun notificationCenterPalette(
 ): NotificationCenterPalette = if (isDark) {
     NotificationCenterPalette(
         isDark = true,
-        outerContainer = if (hasWindowBlur) Color(0x521E2026) else Color(0xB81E2026),
+        // 模糊不可用时卡片自己兜成不透明实色（窗口层只剩一层 tint，半透明底会透出后面的应用）。
+        outerContainer = if (hasWindowBlur) Color(0x521E2026) else Color(0xFF1E2026),
         outerBorder = Color(0x3DFFFFFF),
         cardGlassFill = Color(0xA6252931).withNotificationCenterMaterialOpacity(materialOpacityFactor),
         cardGlassBorder = Color(0x40FFFFFF),
@@ -342,7 +343,7 @@ private fun notificationCenterPalette(
 } else {
     NotificationCenterPalette(
         isDark = false,
-        outerContainer = if (hasWindowBlur) Color(0x48F4F6FA) else Color(0xC8F4F6FA),
+        outerContainer = if (hasWindowBlur) Color(0x48F4F6FA) else Color(0xFFF4F6FA),
         outerBorder = Color(0x70FFFFFF),
         cardGlassFill = Color(0xCCFFFFFF).withNotificationCenterMaterialOpacity(materialOpacityFactor),
         cardGlassBorder = Color(0x80FFFFFF),

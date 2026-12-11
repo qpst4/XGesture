@@ -99,7 +99,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
-import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.util.PickerAppIconBitmap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -133,12 +132,11 @@ private data class RunningStatusPalette(
 
 @Composable
 private fun rememberRunningStatusPalette(isDark: Boolean, isFloatWindowBlurred: Boolean): RunningStatusPalette {
-    val material = rememberOverlayMaterialSpec()
-    val opacityFactor = (material.opacityPercent / 100f).coerceIn(0f, 1f)
+    // 模糊不可用时走不透明实色：窗口层只剩一层 tint，半透明底会透出后面的应用。
     val cardFill = when {
         isFloatWindowBlurred -> Color.Transparent
-        isDark -> Color(0xFF1C1D22).copy(alpha = 0.88f * opacityFactor)
-        else -> Color(0xFFF6F7FB).copy(alpha = 0.92f * opacityFactor)
+        isDark -> Color(0xFF1C1D22)
+        else -> Color(0xFFF6F7FB)
     }
     return RunningStatusPalette(
         isDark = isDark,
