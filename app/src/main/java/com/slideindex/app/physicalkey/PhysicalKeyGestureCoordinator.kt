@@ -246,7 +246,7 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
             val statusVal = _status.value
             return context.getString(
                 R.string.physical_key_gesture_coordinator_service_not_connected,
-                statusVal.enabled,
+                statusVal.enabled.toString(),
                 statusVal.detail,
                 statusVal.channel.ifBlank { "none" },
             )
