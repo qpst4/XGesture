@@ -181,11 +181,11 @@ fun LinkRulesScreen(
     fun importText(text: String) {
         val backup = LinkConfigTransfer.parseText(text)
         if (backup == null) {
-            Toast.makeText(context, "未找到可导入的规则", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
             return
         }
         if (backup.rules.isEmpty() && backup.extracts.isEmpty() && backup.exempts.isEmpty()) {
-            Toast.makeText(context, "未找到可导入的规则", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.link_rules_nothing_to_import), Toast.LENGTH_SHORT).show()
             return
         }
         pendingLinkBackup = backup
@@ -203,7 +203,7 @@ fun LinkRulesScreen(
                     }.getOrNull()
                 }
                 if (text.isNullOrBlank()) {
-                    Toast.makeText(context, "读取文件失败", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.link_rules_read_file_failed), Toast.LENGTH_SHORT).show()
                 } else {
                     importText(text)
                 }
@@ -229,7 +229,11 @@ fun LinkRulesScreen(
                 }
                 Toast.makeText(
                     context,
-                    if (ok) "备份已保存" else "保存失败",
+                    if (ok) {
+                        context.getString(R.string.link_rules_backup_saved)
+                    } else {
+                        context.getString(R.string.link_rules_save_failed)
+                    },
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -262,7 +266,7 @@ fun LinkRulesScreen(
         DropdownEntry(
             items = listOf(
                 DropdownItem(
-                    text = "从剪贴板导入规则",
+                    text = context.getString(R.string.link_rules_import_from_clipboard),
                     onClick = {
                         val parsed = LinkConfigTransfer.parseClipboardBackup(context)
                         if (parsed != null && parsed.rules.isNotEmpty()) {
@@ -272,25 +276,37 @@ fun LinkRulesScreen(
                             scope.launch {
                                 val res = LinkConfigTransfer.importFromClipboard(context)
                                 if (res.isSuccess) {
-                                    Toast.makeText(context, "成功导入 ${res.rulesAdded} 条规则", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 } else {
-                                    Toast.makeText(context, "未从剪贴板找到有效规则", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.link_rules_clipboard_no_valid_rules), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     },
                 ),
                 DropdownItem(
-                    text = "导出全部规则到剪贴板",
+                    text = context.getString(R.string.link_rules_export_all_to_clipboard),
                     onClick = {
                         scope.launch {
                             val ok = LinkConfigTransfer.exportToClipboard(context)
-                            Toast.makeText(context, if (ok) "已导出全部规则到剪贴板" else "导出失败", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                if (ok) {
+                                    context.getString(R.string.link_rules_exported_all_to_clipboard)
+                                } else {
+                                    context.getString(R.string.link_rules_export_failed)
+                                },
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         }
                     },
                 ),
                 DropdownItem(
-                    text = "内置应用规则库推荐",
+                    text = context.getString(R.string.link_rules_builtin_rules_recommended),
                     onClick = { showBuiltinImportDialog = true },
                 ),
             ),
@@ -328,7 +344,7 @@ fun LinkRulesScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     MiuixText(
-                        text = "完成",
+                        text = stringResource(R.string.link_rules_done),
                         style = MiuixTheme.textStyles.body1,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.primary,
@@ -337,7 +353,7 @@ fun LinkRulesScreen(
                 GlassIconButton(onClick = { showDataManagementSheet = true }) {
                     MiuixSymbolIcon(
                         icon = MiuixIcons.Symbol.Backup.at(330f),
-                        contentDescription = "数据管理",
+                        contentDescription = stringResource(R.string.link_rules_data_management),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
@@ -346,7 +362,7 @@ fun LinkRulesScreen(
                 GlassIconButton(onClick = { showDataManagementSheet = true }) {
                     MiuixSymbolIcon(
                         icon = MiuixIcons.Symbol.Backup.at(330f),
-                        contentDescription = "数据管理",
+                        contentDescription = stringResource(R.string.link_rules_data_management),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
@@ -354,7 +370,7 @@ fun LinkRulesScreen(
                 GlassIconButton(onClick = { showLiveTestSheet = true }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_science_lab),
-                        contentDescription = "规则测试",
+                        contentDescription = stringResource(R.string.link_rules_rule_test),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
@@ -365,7 +381,7 @@ fun LinkRulesScreen(
                 MiuixSettingsFab(
                     onClick = { onNavigateToEditRule(null) },
                     icon = Icons.Default.Add,
-                    contentDescription = "新建规则",
+                    contentDescription = stringResource(R.string.link_rules_new_rule),
                 )
             }
         },
@@ -411,7 +427,7 @@ fun LinkRulesScreen(
                             putExtra(android.content.Intent.EXTRA_TEXT, json)
                         }
                         context.startActivity(
-                            android.content.Intent.createChooser(send, "分享选中的规则")
+                            android.content.Intent.createChooser(send, context.getString(R.string.link_rules_share_selected))
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     },
@@ -425,7 +441,7 @@ fun LinkRulesScreen(
                             val copies = source.mapIndexed { index, rule ->
                                 rule.copy(
                                     id = java.util.UUID.randomUUID().toString(),
-                                    name = "${rule.name} 副本",
+                                    name = context.getString(R.string.link_rules_duplicate_name, rule.name),
                                     priority = localRules.size + index,
                                     hitCount = 0,
                                     lastHitAt = 0L,
@@ -458,10 +474,15 @@ fun LinkRulesScreen(
                         stringResource(R.string.link_rules_search_results_title)
                     },
                     summary = if (searchQuery.isBlank()) {
-                        if (isReorderMode) "已进入选择模式：点击卡片可多选，底部工具栏可批量操作，点击右上角「完成」退出"
-                        else "共 ${rules.size} 条规则 · 短链分发 ${dispatchRules.size} 条 · 应用直达 ${redirectRules.size} 条 · 长按卡片进入多选"
+                        if (isReorderMode) stringResource(R.string.link_rules_selection_mode_hint)
+                        else stringResource(
+                            R.string.link_rules_summary_counts,
+                            rules.size,
+                            dispatchRules.size,
+                            redirectRules.size,
+                        )
                     } else {
-                        "找到 ${filteredRules.size} / ${rules.size} 条规则"
+                        stringResource(R.string.link_rules_search_results_count, filteredRules.size, rules.size)
                     },
                 )
             }
@@ -477,7 +498,7 @@ fun LinkRulesScreen(
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.link_extraction_rules_title),
-                    summary = "从文本中找出链接的正则（当前 ${extracts.size} 项）",
+                    summary = stringResource(R.string.link_rules_extraction_pattern_summary, extracts.size),
                     startAction = {
                         Box(
                             modifier = Modifier.size(40.dp),
@@ -517,7 +538,11 @@ fun LinkRulesScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         MiuixText(
-                            text = if (rules.isEmpty()) "暂无规则，点击右下角「+」或通过菜单导入模板" else "没有找到匹配的规则",
+                            text = if (rules.isEmpty()) {
+                                stringResource(R.string.link_rules_empty_hint)
+                            } else {
+                                stringResource(R.string.link_rules_no_match)
+                            },
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -643,13 +668,17 @@ fun LinkRulesScreen(
     LinkTemplateImportDialog(
         show = showBuiltinImportDialog,
         existingRules = rules,
-        dialogTitle = "导入内置推荐规则",
-        dialogDescription = "精选各主流 App（微信、B站、知乎、小红书、微博、京东等）的高速分发规则",
+        dialogTitle = stringResource(R.string.link_rules_import_builtin_title),
+        dialogDescription = stringResource(R.string.link_rules_import_builtin_desc),
         onDismissRequest = { showBuiltinImportDialog = false },
         onImport = { chosen ->
             scope.launch {
                 val res = LinkRuleRepository.importConfig(context, LinkConfigBackup(rules = chosen))
-                Toast.makeText(context, "成功导入 ${res.rulesAdded} 条规则", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         },
     )
@@ -660,14 +689,21 @@ fun LinkRulesScreen(
         show = clipboardPreviewVisible,
         existingRules = rules,
         customCandidates = clipboardPreviewBackup.rules,
-        dialogTitle = "导入剪贴板规则",
-        dialogDescription = "从剪贴板解析到 ${clipboardPreviewBackup.rules.size} 条规则，请勾选您需要导入的项目",
+        dialogTitle = stringResource(R.string.link_rules_import_clipboard_title),
+        dialogDescription = stringResource(
+            R.string.link_rules_import_clipboard_desc,
+            clipboardPreviewBackup.rules.size,
+        ),
         onDismissRequest = { clipboardPreviewVisible = false },
         onDismissFinished = { clipboardParsedBackup = null },
         onImport = { chosen ->
             scope.launch {
                 val res = LinkRuleRepository.importConfig(context, LinkConfigBackup(rules = chosen))
-                Toast.makeText(context, "成功导入 ${res.rulesAdded} 条规则", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.link_rules_import_success_count, res.rulesAdded),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         },
     )
@@ -687,7 +723,7 @@ fun LinkRulesScreen(
                 val text = (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                     ?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
                 if (text.isBlank()) {
-                    Toast.makeText(context, "剪贴板内容为空", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.link_rules_clipboard_empty), Toast.LENGTH_SHORT).show()
                 } else {
                     importText(text)
                 }
@@ -711,7 +747,11 @@ fun LinkRulesScreen(
                     val ok = LinkConfigTransfer.exportToClipboard(context)
                     Toast.makeText(
                         context,
-                        if (ok) "已导出到剪贴板" else "导出失败",
+                        if (ok) {
+                            context.getString(R.string.link_rules_exported_to_clipboard)
+                        } else {
+                            context.getString(R.string.link_rules_export_failed)
+                        },
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -729,16 +769,16 @@ fun LinkRulesScreen(
         existingRules = localRules,
         customCandidates = previewBackup.rules,
         customExtracts = previewBackup.extracts,
-        dialogTitle = "导入预览",
+        dialogTitle = stringResource(R.string.link_rules_import_preview_title),
         dialogDescription = buildString {
             val redispatch = previewBackup.rules.count {
                 it.resolveStrategy == LinkResolveStrategy.REDISPATCH
             }
-            append("重分发规则 ${redispatch} 条 · 跳转规则 ${previewBackup.rules.size - redispatch} 条")
+            append(context.getString(R.string.link_rules_import_preview_summary, redispatch, previewBackup.rules.size - redispatch))
             if (previewBackup.extracts.isNotEmpty()) {
-                append(" · 提取规则 ${previewBackup.extracts.size} 条")
+                append(context.getString(R.string.link_rules_import_preview_extracts, previewBackup.extracts.size))
             }
-            append("，请选择要导入的项目。")
+            append(context.getString(R.string.link_rules_import_preview_suffix))
         },
         onDismissRequest = { previewVisible = false },
         onDismissFinished = { pendingLinkBackup = null },
@@ -754,7 +794,7 @@ fun LinkRulesScreen(
                 localRules = normalizeRuleOrder(LinkRuleRepository.loadRules(context))
                 Toast.makeText(
                     context,
-                    "新增 ${result.rulesAdded} 条规则 · ${result.extractsAdded} 条提取规则",
+                    context.getString(R.string.link_rules_new_rules_added, result.rulesAdded, result.extractsAdded),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -764,7 +804,7 @@ fun LinkRulesScreen(
     MiuixFormDialog(
         show = showManualImportDialog,
         onDismissRequest = { showManualImportDialog = false },
-        title = "手动输入识别",
+        title = stringResource(R.string.link_rules_manual_import_title),
         confirmEnabled = manualImportText.isNotBlank(),
         onConfirm = {
             showManualImportDialog = false
@@ -774,7 +814,7 @@ fun LinkRulesScreen(
         MiuixLabeledTextField(
             value = manualImportText,
             onValueChange = { manualImportText = it },
-            label = "粘贴规则 JSON",
+            label = stringResource(R.string.link_rules_paste_rules_json),
             singleLine = false,
             minLines = 6,
             maxLines = 12,
@@ -784,8 +824,8 @@ fun LinkRulesScreen(
     MiuixFormDialog(
         show = showDeleteSelectedDialog,
         onDismissRequest = { showDeleteSelectedDialog = false },
-        title = "删除确认",
-        confirmText = "彻底删除",
+        title = stringResource(R.string.link_rules_delete_confirm_title),
+        confirmText = stringResource(R.string.link_rules_delete_permanently),
         onConfirm = {
             showDeleteSelectedDialog = false
             val ids = selectedIds.toSet()
@@ -798,7 +838,7 @@ fun LinkRulesScreen(
             }
         },
     ) {
-        MiuixText(text = "确定要删除选中的 ${selectedIds.size} 条规则吗？此操作无法撤销。")
+        MiuixText(text = stringResource(R.string.link_rules_delete_selected_message, selectedIds.size))
     }
 }
 
@@ -824,11 +864,16 @@ private fun LinkDispatchRuleItemRow(
     onLongClick: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
 ) {
-    val matchLabel = when (rule.matchType) {
-        LinkMatchType.CONTAINS -> "包含"
-        LinkMatchType.REGEX -> "正则"
-        LinkMatchType.EXACT -> "精确"
-    }
+    val matchLabel = stringResource(
+        when (rule.matchType) {
+            LinkMatchType.CONTAINS -> R.string.link_rules_match_contains
+            LinkMatchType.REGEX -> R.string.link_rules_match_regex
+            LinkMatchType.EXACT -> R.string.link_rules_match_exact
+        },
+    )
+    val untitledRuleLabel = stringResource(R.string.link_rules_untitled_rule)
+    val unspecifiedTargetLabel = stringResource(R.string.link_rules_target_app_unspecified)
+    val unsetPatternLabel = stringResource(R.string.link_rules_pattern_not_set)
 
     val context = LocalContext.current
     var isAppInstalled by remember(rule.targetPackage) { mutableStateOf(true) }
@@ -894,7 +939,7 @@ private fun LinkDispatchRuleItemRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         MiuixText(
-                            text = rule.name.ifBlank { "未命名规则" },
+                            text = rule.name.ifBlank { untitledRuleLabel },
                             style = MiuixTheme.textStyles.body1,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -908,7 +953,7 @@ private fun LinkDispatchRuleItemRow(
                                     .padding(horizontal = 4.dp, vertical = 1.dp),
                             ) {
                                 MiuixText(
-                                    text = "未安装",
+                                    text = stringResource(R.string.link_rules_app_not_installed),
                                     style = MiuixTheme.textStyles.footnote2,
                                     color = MiuixTheme.colorScheme.error,
                                 )
@@ -918,9 +963,13 @@ private fun LinkDispatchRuleItemRow(
 
                     MiuixText(
                         text = if (rule.resolveStrategy == LinkResolveStrategy.REDISPATCH) {
-                            if (appName.isNotBlank() && appName != rule.targetPackage) "$appName · 短链分发" else "短链分发"
+                            if (appName.isNotBlank() && appName != rule.targetPackage) {
+                                stringResource(R.string.link_rules_redispatch_with_app, appName)
+                            } else {
+                                stringResource(R.string.link_rules_redispatch_short)
+                            }
                         } else {
-                            appName.ifBlank { "未指定目标应用" }
+                            appName.ifBlank { unspecifiedTargetLabel }
                         },
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -940,7 +989,7 @@ private fun LinkDispatchRuleItemRow(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_iconoir_menu),
-                                contentDescription = "拖拽排序",
+                                contentDescription = stringResource(R.string.link_rules_drag_to_reorder),
                                 tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp),
                             )
@@ -970,7 +1019,7 @@ private fun LinkDispatchRuleItemRow(
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     MiuixText(
-                        text = rule.pattern.ifBlank { "未配置匹配式" },
+                        text = rule.pattern.ifBlank { unsetPatternLabel },
                         style = MiuixTheme.textStyles.footnote2,
                         fontFamily = FontFamily.Monospace,
                         color = MiuixTheme.colorScheme.primary,
@@ -1002,7 +1051,7 @@ private fun LinkDispatchRuleItemRow(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         MiuixText(
-                            text = "短链",
+                            text = stringResource(R.string.link_rules_short_link),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -1018,7 +1067,7 @@ private fun LinkDispatchRuleItemRow(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         MiuixText(
-                            text = "改写",
+                            text = stringResource(R.string.link_rules_rewrite),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -1050,7 +1099,7 @@ private fun LinkDispatchRuleItemRow(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         MiuixText(
-                            text = "${rule.hitCount}次",
+                            text = stringResource(R.string.link_rules_hit_count, rule.hitCount),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )

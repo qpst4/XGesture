@@ -38,11 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.slideindex.app.R
 import com.slideindex.app.link.LinkDispatchRule
 import com.slideindex.app.link.LinkExemptDomain
 import com.slideindex.app.link.LinkExtractPattern
@@ -79,8 +81,8 @@ fun LinkTemplateImportDialog(
     existingRules: List<LinkDispatchRule>,
     customCandidates: List<LinkDispatchRule>? = null,
     customExtracts: List<LinkExtractPattern> = emptyList(),
-    dialogTitle: String = "常用链接模板",
-    dialogDescription: String = "已为你勾选已安装应用的可用规则，可按需调整后导入。",
+    dialogTitle: String = stringResource(R.string.link_tpl_title),
+    dialogDescription: String = stringResource(R.string.link_tpl_default_description),
     preselectAllAvailable: Boolean = false,
     onDismissRequest: () -> Unit,
     onDismissFinished: (() -> Unit)? = null,
@@ -108,7 +110,7 @@ fun LinkTemplateImportDialog(
                 }.isSuccess)
                 val already = rule.pattern in existingPatterns
                 val appName = if (rule.targetPackage.isBlank()) {
-                    "重分发规则"
+                    context.getString(R.string.link_tpl_redispatch_rules)
                 } else {
                     runCatching {
                         val pm = context.packageManager
@@ -178,7 +180,7 @@ fun LinkTemplateImportDialog(
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     MiuixText(
-                        text = "正在检测本机应用与内置规则…",
+                        text = stringResource(R.string.link_tpl_detecting),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -201,7 +203,11 @@ fun LinkTemplateImportDialog(
                             templateItems[index - 1].isRedispatch != item.isRedispatch
                         ) {
                             MiuixText(
-                                text = if (item.isRedispatch) "重分发规则" else "跳转规则",
+                                text = if (item.isRedispatch) {
+                                    stringResource(R.string.link_tpl_redispatch_rules)
+                                } else {
+                                    stringResource(R.string.link_tpl_dispatch_rules)
+                                },
                                 style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.padding(top = if (index == 0) 0.dp else 8.dp),
@@ -209,9 +215,9 @@ fun LinkTemplateImportDialog(
                         }
                         val isSelected = item.rule.id in selectedRuleIds
                         val statusText = when {
-                            item.alreadyPresent -> "已存在"
-                            item.isRedispatch -> "重分发"
-                            !item.isInstalled -> "未安装"
+                            item.alreadyPresent -> stringResource(R.string.link_tpl_status_exists)
+                            item.isRedispatch -> stringResource(R.string.link_tpl_redispatch)
+                            !item.isInstalled -> stringResource(R.string.link_tpl_status_not_installed)
                             else -> ""
                         }
                         val cardBgColor = when {
@@ -292,7 +298,7 @@ fun LinkTemplateImportDialog(
                     if (customExtracts.isNotEmpty()) {
                         item(key = "extract_rules_header") {
                             MiuixText(
-                                text = "提取规则（${customExtracts.size} 条）",
+                                text = stringResource(R.string.link_tpl_extract_rules_count, customExtracts.size),
                                 style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.padding(top = 8.dp),
@@ -300,6 +306,7 @@ fun LinkTemplateImportDialog(
                         }
                         items(customExtracts, key = { "extract_${it.id}" }) { extract ->
                             val isSelected = extract.id in selectedExtractIds
+                            val extractRulesLabel = stringResource(R.string.link_tpl_extract_rules)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -331,7 +338,7 @@ fun LinkTemplateImportDialog(
                                 ) {
                                     MiuixIcon(
                                         painter = painterResource(com.slideindex.app.R.drawable.ic_iconoir_code),
-                                        contentDescription = "提取规则",
+                                        contentDescription = stringResource(R.string.link_tpl_extract_rules),
                                         tint = MiuixTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp),
                                     )
@@ -341,7 +348,7 @@ fun LinkTemplateImportDialog(
                                     verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     MiuixText(
-                                        text = extract.name.ifBlank { "提取规则" },
+                                        text = extract.name.ifBlank { extractRulesLabel },
                                         style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                                         color = MiuixTheme.colorScheme.onSurface,
                                         maxLines = 1,
@@ -375,11 +382,15 @@ fun LinkTemplateImportDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = "已选 $selectedCount 项",
+                        text = stringResource(R.string.link_tpl_selected_count, selectedCount),
                         style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                         color = primaryColor,
                     )
-                    val selectAllLabel = if (selectedCount == availableCount && availableCount > 0) "全不选" else "全选"
+                    val selectAllLabel = if (selectedCount == availableCount && availableCount > 0) {
+                        stringResource(R.string.link_tpl_deselect_all)
+                    } else {
+                        stringResource(R.string.link_tpl_select_all)
+                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -437,7 +448,11 @@ fun LinkTemplateImportDialog(
                                 onDismissRequest()
                                 Toast.makeText(
                                     context,
-                                    "已导入 ${selected.size} 条规则、${selectedExtracts.size} 条提取规则",
+                                    context.getString(
+                                        R.string.link_tpl_import_success,
+                                        selected.size,
+                                        selectedExtracts.size,
+                                    ),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
@@ -447,7 +462,7 @@ fun LinkTemplateImportDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     MiuixText(
-                        text = "导入",
+                        text = stringResource(R.string.link_tpl_import),
                         style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                         color = if (selectedCount > 0) MiuixTheme.colorScheme.onSurface
                         else MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -477,7 +492,7 @@ fun LinkExemptsBottomSheet(
 
     MiuixBottomSheet(
         show = true,
-        title = "豁免域名",
+        title = stringResource(R.string.link_tpl_exempt_domains_title),
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -487,7 +502,7 @@ fun LinkExemptsBottomSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MiuixText(
-                text = "命中的链接会跳过所有规则，直接交给系统默认方式打开。",
+                text = stringResource(R.string.link_tpl_exempts_description),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -505,7 +520,7 @@ fun LinkExemptsBottomSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         MiuixText(
-                            text = "还没有豁免域名",
+                            text = stringResource(R.string.link_tpl_exempt_empty),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -537,7 +552,11 @@ fun LinkExemptsBottomSheet(
                                         color = MiuixTheme.colorScheme.onSurface,
                                     )
                                     MiuixText(
-                                        text = if (item.sourcePackage.isBlank()) "所有应用" else item.sourcePackage,
+                                        text = if (item.sourcePackage.isBlank()) {
+                                            stringResource(R.string.link_tpl_all_apps)
+                                        } else {
+                                            item.sourcePackage
+                                        },
                                         style = MiuixTheme.textStyles.footnote2,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
@@ -547,7 +566,10 @@ fun LinkExemptsBottomSheet(
                                     onCheckedChange = { onToggleExempt(item, it) },
                                 )
                                 IconButton(onClick = { onDeleteExempt(item) }) {
-                                    MiuixIcon(imageVector = Icons.Default.Delete, contentDescription = "删除")
+                                    MiuixIcon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.link_tpl_delete),
+                                    )
                                 }
                             }
                         }
@@ -561,7 +583,7 @@ fun LinkExemptsBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 MiuixText(
-                    text = "+ 添加豁免域名",
+                    text = stringResource(R.string.link_tpl_add_exempt_domain),
                     style = MiuixTheme.textStyles.button,
                     maxLines = 1,
                 )
@@ -573,7 +595,7 @@ fun LinkExemptsBottomSheet(
         var newDomainInput by remember { mutableStateOf("") }
         MiuixBottomSheet(
             show = true,
-            title = "添加豁免域名",
+            title = stringResource(R.string.link_tpl_add_exempt_domain_title),
             onDismissRequest = { showAddSheet = false },
         ) {
             Column(
@@ -585,7 +607,7 @@ fun LinkExemptsBottomSheet(
                 MiuixLabeledTextField(
                     value = newDomainInput,
                     onValueChange = { newDomainInput = it },
-                    label = "域名（如 example.com）",
+                    label = stringResource(R.string.link_tpl_domain_field_label),
                     useLabelAsPlaceholder = false,
                     singleLine = true,
                 )
@@ -599,7 +621,7 @@ fun LinkExemptsBottomSheet(
                         modifier = Modifier.weight(1f),
                     ) {
                         MiuixText(
-                            text = "取消",
+                            text = stringResource(R.string.link_tpl_cancel),
                             style = MiuixTheme.textStyles.button,
                             maxLines = 1,
                         )
@@ -609,11 +631,19 @@ fun LinkExemptsBottomSheet(
                         onClick = {
                             val normalized = normalizeExemptDomain(newDomainInput.trim())
                             if (normalized == null) {
-                                Toast.makeText(context, "请输入有效域名", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.link_tpl_domain_invalid),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                                 return@GlassDialogButton
                             }
                             if (exempts.any { it.domain.equals(normalized, ignoreCase = true) }) {
-                                Toast.makeText(context, "该域名已存在", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.link_tpl_domain_exists),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                                 return@GlassDialogButton
                             }
                             onAddExempt(LinkExemptDomain(id = UUID.randomUUID().toString(), domain = normalized))
@@ -622,7 +652,7 @@ fun LinkExemptsBottomSheet(
                         modifier = Modifier.weight(1f),
                     ) {
                         MiuixText(
-                            text = "添加",
+                            text = stringResource(R.string.link_tpl_add),
                             style = MiuixTheme.textStyles.button,
                             maxLines = 1,
                         )

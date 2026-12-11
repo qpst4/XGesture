@@ -204,19 +204,28 @@ fun EditLinkRuleScreen(
         }
     }
 
-    val iconMenuEntry = remember(iconType, iconValue) {
+    val chooseAppIconLabel = stringResource(R.string.link_edit_choose_app_icon)
+    val pickImageFromGalleryLabel = stringResource(R.string.link_edit_pick_image_from_gallery)
+    val restoreDefaultLabel = stringResource(R.string.link_edit_restore_default)
+    val iconMenuEntry = remember(
+        iconType,
+        iconValue,
+        chooseAppIconLabel,
+        pickImageFromGalleryLabel,
+        restoreDefaultLabel,
+    ) {
         val isCustomized = iconType != LinkDispatchRule.ICON_TYPE_DEFAULT || iconValue.isNotBlank()
         DropdownEntry(
             items = buildList {
                 add(
                     DropdownItem(
-                        text = "选择应用图标",
+                        text = chooseAppIconLabel,
                         onClick = { showAppIconPickerSheet = true },
                     )
                 )
                 add(
                     DropdownItem(
-                        text = "从相册选择图片",
+                        text = pickImageFromGalleryLabel,
                         onClick = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -227,7 +236,7 @@ fun EditLinkRuleScreen(
                 if (isCustomized) {
                     add(
                         DropdownItem(
-                            text = "恢复默认",
+                            text = restoreDefaultLabel,
                             onClick = {
                                 iconType = LinkDispatchRule.ICON_TYPE_DEFAULT
                                 iconValue = ""
@@ -298,7 +307,7 @@ fun EditLinkRuleScreen(
     fun handleSave() {
         val trimmedPattern = pattern.trim()
         if (trimmedPattern.isEmpty()) {
-            Toast.makeText(context, "请填写匹配内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.link_edit_pattern_required), Toast.LENGTH_SHORT).show()
             return
         }
         val trimmedPkg = targetPackage.trim()
@@ -315,7 +324,7 @@ fun EditLinkRuleScreen(
             effectiveStrategy != LinkResolveStrategy.REDISPATCH &&
             ruleAction == LinkRuleAction.OPEN_URL
         ) {
-            Toast.makeText(context, "请选择目标应用", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.link_edit_target_app_required), Toast.LENGTH_SHORT).show()
             return
         }
         val ruleToSave = (originalRule ?: LinkDispatchRule(id = UUID.randomUUID().toString())).copy(
@@ -355,13 +364,17 @@ fun EditLinkRuleScreen(
                     list + ruleToSave.copy(priority = nextPriority)
                 }
             }
-            Toast.makeText(context, "规则已保存", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.link_edit_rule_saved), Toast.LENGTH_SHORT).show()
             onBack()
         }
     }
 
     SettingsScreenScaffold(
-        title = if (originalRule == null) "新建规则" else "编辑规则",
+        title = if (originalRule == null) {
+            stringResource(R.string.link_edit_new_rule)
+        } else {
+            stringResource(R.string.link_edit_edit_rule)
+        },
         onBack = onBack,
         actions = {
             GlassIconButton(
@@ -369,7 +382,7 @@ fun EditLinkRuleScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_science_lab),
-                    contentDescription = "测试规则",
+                    contentDescription = stringResource(R.string.link_edit_test_rule),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -378,7 +391,7 @@ fun EditLinkRuleScreen(
             ) {
                 MiuixSymbolIcon(
                     icon = MiuixIcons.Symbol.Ok.at(305f),
-                    contentDescription = "保存规则",
+                    contentDescription = stringResource(R.string.link_edit_save_rule),
                     tint = MiuixTheme.colorScheme.primary,
                 )
             }
@@ -387,7 +400,7 @@ fun EditLinkRuleScreen(
         // 1. 匹配条件
         settingsLazySmallTitle(
             key = "edit_rule_title_conditions",
-            title = "匹配条件",
+            title = resources.getString(R.string.link_edit_match_conditions),
         )
 
         groupedCardItems(
@@ -414,7 +427,7 @@ fun EditLinkRuleScreen(
                             MiuixLabeledTextField(
                                 value = name,
                                 onValueChange = { name = it },
-                                label = "规则名称",
+                                label = stringResource(R.string.link_edit_rule_name),
                                 useLabelAsPlaceholder = false,
                                 singleLine = true,
                             )
@@ -429,7 +442,7 @@ fun EditLinkRuleScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         MiuixText(
-                            text = "匹配方式",
+                            text = stringResource(R.string.link_edit_match_type),
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -456,14 +469,14 @@ fun EditLinkRuleScreen(
                         MiuixLabeledTextField(
                             value = pattern,
                             onValueChange = { pattern = it },
-                            label = "匹配内容",
+                            label = stringResource(R.string.link_edit_match_content),
                             useLabelAsPlaceholder = false,
                             singleLine = false,
                             minLines = 1,
                             maxLines = 8,
                         )
                         MiuixText(
-                            text = "填写域名、网址片段或正则表达式，例如 b23.tv 或 ^https?://...",
+                            text = stringResource(R.string.link_edit_pattern_hint),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(top = 4.dp),
@@ -484,8 +497,8 @@ fun EditLinkRuleScreen(
                 CardItem("resolve_short_link") {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "解析短链",
-                        summary = "打开前先跟随重定向取得真实地址",
+                        title = stringResource(R.string.link_edit_resolve_short_link),
+                        summary = stringResource(R.string.link_edit_resolve_short_summary),
                         onClick = {
                             val next = !resolveShortLink
                             resolveShortLink = next
@@ -513,7 +526,7 @@ fun EditLinkRuleScreen(
 
         settingsLazySmallTitle(
             key = "edit_rule_title_template",
-            title = "重构模板 (可选)",
+            title = resources.getString(R.string.link_edit_template_section),
         )
 
         val templateCardItems = buildList {
@@ -529,7 +542,7 @@ fun EditLinkRuleScreen(
                         MiuixLabeledTextField(
                             value = extractPattern,
                             onValueChange = { extractPattern = it },
-                            label = "正则提取 (留空提取整个)",
+                            label = stringResource(R.string.link_edit_regex_extract),
                             useLabelAsPlaceholder = false,
                             singleLine = false,
                             minLines = 1,
@@ -565,7 +578,7 @@ fun EditLinkRuleScreen(
                             label = if (ruleAction == LinkRuleAction.RUN_SHELL) {
                                 stringResource(R.string.link_dispatch_rule_shell_command)
                             } else {
-                                "重构链接 (搭配变量使用)"
+                                stringResource(R.string.link_edit_template_label)
                             },
                             useLabelAsPlaceholder = false,
                             singleLine = false,
@@ -586,7 +599,7 @@ fun EditLinkRuleScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             MiuixText(
-                                text = "变换选项 (光标处原位追加)",
+                                text = stringResource(R.string.link_edit_transform_options),
                                 style = MiuixTheme.textStyles.footnote2,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -598,10 +611,10 @@ fun EditLinkRuleScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 val transforms = listOf(
-                                    "_url_enc" to "URL编码",
-                                    "_url_dec" to "URL解码",
-                                    "_b64_enc" to "B64编码",
-                                    "_b64_dec" to "B64解码",
+                                    "_url_enc" to stringResource(R.string.link_edit_transform_url_encode),
+                                    "_url_dec" to stringResource(R.string.link_edit_transform_url_decode),
+                                    "_b64_enc" to stringResource(R.string.link_edit_transform_b64_encode),
+                                    "_b64_dec" to stringResource(R.string.link_edit_transform_b64_decode),
                                 )
                                 transforms.forEach { (tag, label) ->
                                     Box(
@@ -650,7 +663,7 @@ fun EditLinkRuleScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             MiuixText(
-                                text = "常用变量 (点击插入并定位在括号内)",
+                                text = stringResource(R.string.link_edit_common_variables),
                                 style = MiuixTheme.textStyles.footnote2,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -662,11 +675,11 @@ fun EditLinkRuleScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 val vars = listOf(
-                                    "{url}" to "完整链接",
-                                    "{1}" to "提取组1",
-                                    "{2}" to "提取组2",
-                                    "\$1" to "正则组1",
-                                    "\$2" to "正则组2",
+                                    "{url}" to stringResource(R.string.link_edit_var_full_url),
+                                    "{1}" to stringResource(R.string.link_edit_var_extract_group_1),
+                                    "{2}" to stringResource(R.string.link_edit_var_extract_group_2),
+                                    "\$1" to stringResource(R.string.link_edit_var_regex_group_1),
+                                    "\$2" to stringResource(R.string.link_edit_var_regex_group_2),
                                 )
                                 vars.forEach { (tag, desc) ->
                                     Box(
@@ -723,7 +736,7 @@ fun EditLinkRuleScreen(
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             MiuixText(
-                                text = "说明：点击常用变量将在光标处插入并将光标留在花括号内，此时点击变换选项可直接追加后缀；支持多级链式管道：_url_enc (编码)、_url_dec (解码)、_b64_enc (Base64编)、_b64_dec (Base64解)。未指定提取正则时 {1} 自动匹配主正则捕获组。",
+                                text = stringResource(R.string.link_edit_variables_help),
                                 style = MiuixTheme.textStyles.footnote2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 lineHeight = 16.sp,
@@ -747,7 +760,7 @@ fun EditLinkRuleScreen(
         if (resolveStrategy == LinkResolveStrategy.REDISPATCH) {
             settingsLazySmallTitle(
                 key = "edit_rule_title_bridge",
-                title = "桥接分发",
+                title = resources.getString(R.string.link_edit_bridge_dispatch),
             )
             item(key = "edit_rule_bridge_note") {
                 CardSegment(
@@ -757,7 +770,7 @@ fun EditLinkRuleScreen(
                     color = MiuixTheme.colorScheme.surfaceContainer,
                 ) {
                     MiuixText(
-                        text = "桥接模式：解析后将根据得到的新链接重新匹配库中规则，因此无需在此设置目标应用。",
+                        text = stringResource(R.string.link_edit_bridge_mode_note),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(16.dp),
@@ -771,8 +784,8 @@ fun EditLinkRuleScreen(
                 CardItem("redispatch") {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "二次规则分发",
-                        summary = "将改写后的产物作为新链接重新匹配全库规则",
+                        title = stringResource(R.string.link_edit_redispatch),
+                        summary = stringResource(R.string.link_edit_redispatch_summary),
                         onClick = {
                             resolveStrategy = if (resolveStrategy == LinkResolveStrategy.REDISPATCH) {
                                 if (resolveShortLink) LinkResolveStrategy.DIRECT else LinkResolveStrategy.NONE
@@ -803,7 +816,7 @@ fun EditLinkRuleScreen(
         if (resolveStrategy != LinkResolveStrategy.REDISPATCH && ruleAction != LinkRuleAction.RUN_SHELL) {
         settingsLazySmallTitle(
             key = "edit_rule_title_target",
-            title = "打开目标",
+            title = resources.getString(R.string.link_edit_open_target),
         )
 
         val targetCardItems = buildList {
@@ -818,14 +831,14 @@ fun EditLinkRuleScreen(
                         MiuixLabeledTextField(
                             value = targetPackage,
                             onValueChange = { targetPackage = it },
-                            label = "目标应用包名",
+                            label = stringResource(R.string.link_edit_target_package),
                             useLabelAsPlaceholder = false,
                             singleLine = true,
                             trailingIcon = {
                                 IconButton(onClick = { showAppPickerSheet = true }) {
                                     Icon(
                                         imageVector = Icons.Default.Adjust,
-                                        contentDescription = "选择应用",
+                                        contentDescription = stringResource(R.string.link_edit_choose_app),
                                         tint = MiuixTheme.colorScheme.primary,
                                     )
                                 }
@@ -833,9 +846,9 @@ fun EditLinkRuleScreen(
                         )
                         MiuixText(
                             text = if (targetPackage.isBlank() && resolveShortLink && resolveStrategy == LinkResolveStrategy.REDISPATCH) {
-                                "未指定目标应用：短链解析后将重新匹配后续规则库"
+                                stringResource(R.string.link_edit_no_target_redispatch_hint)
                             } else {
-                                "留空为短链重分发或系统默认路由；点击右侧靶心图标可选取应用"
+                                stringResource(R.string.link_edit_target_package_hint)
                             },
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -855,7 +868,7 @@ fun EditLinkRuleScreen(
                         MiuixLabeledTextField(
                             value = component,
                             onValueChange = { component = it },
-                            label = "目标活动 (Activity 类名，可选)",
+                            label = stringResource(R.string.link_edit_target_component),
                             useLabelAsPlaceholder = false,
                             singleLine = false,
                             minLines = 1,
@@ -872,14 +885,14 @@ fun EditLinkRuleScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Adjust,
-                                        contentDescription = "选择活动",
+                                        contentDescription = stringResource(R.string.link_edit_choose_activity),
                                         tint = MiuixTheme.colorScheme.primary,
                                     )
                                 }
                             },
                         )
                         MiuixText(
-                            text = "留空则由系统默认路由；点击右侧靶心图标可从活动列表中选取特定 Activity",
+                            text = stringResource(R.string.link_edit_component_hint),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(top = 2.dp),
@@ -940,8 +953,8 @@ fun EditLinkRuleScreen(
                 CardItem("exclude_from_recents") {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "不显示在最近任务",
-                        summary = "打开目标应用时不保留在系统最近任务列表",
+                        title = stringResource(R.string.link_edit_exclude_from_recents),
+                        summary = stringResource(R.string.link_edit_exclude_from_recents_summary),
                         onClick = { excludeFromRecents = !excludeFromRecents },
                         endActions = {
                             Switch(
@@ -983,7 +996,7 @@ fun EditLinkRuleScreen(
     LinkTargetAppPickerBottomSheet(
         show = showAppIconPickerSheet,
         selectedPackage = if (iconType == LinkDispatchRule.ICON_TYPE_APP) iconValue else "",
-        title = "选择应用图标",
+        title = stringResource(R.string.link_edit_choose_app_icon),
         onDismissRequest = { showAppIconPickerSheet = false },
         onSelectApp = { pkg, _ ->
             iconType = LinkDispatchRule.ICON_TYPE_APP
@@ -1014,11 +1027,11 @@ fun EditLinkRuleScreen(
     // 删除确认弹窗
     MiuixConfirmDialog(
         show = showDeleteConfirmDialog && originalRule != null,
-        title = "删除规则",
-        message = "确定要删除规则「${originalRule?.name}」吗？此操作无法撤销。",
+        title = stringResource(R.string.link_edit_delete_rule),
+        message = stringResource(R.string.link_edit_delete_confirm_message, originalRule?.name.orEmpty()),
         onDismissRequest = { showDeleteConfirmDialog = false },
-        confirmText = "删除",
-        dismissText = "取消",
+        confirmText = stringResource(R.string.link_edit_delete),
+        dismissText = stringResource(R.string.link_edit_cancel),
         onConfirm = {
             showDeleteConfirmDialog = false
             originalRule?.let { rule ->
@@ -1044,6 +1057,7 @@ internal fun LinkRuleLiveTestBottomSheet(
     onDismissRequest: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
 
@@ -1078,7 +1092,11 @@ internal fun LinkRuleLiveTestBottomSheet(
 
     MiuixBottomSheet(
         show = show,
-        title = if (candidateRule != null) "规则实时测试" else "规则测试",
+        title = if (candidateRule != null) {
+            stringResource(R.string.link_edit_live_test_title)
+        } else {
+            stringResource(R.string.link_edit_rule_test_title)
+        },
         onDismissRequest = onDismissRequest,
         scrollUnderHeader = true,
     ) {
@@ -1094,7 +1112,7 @@ internal fun LinkRuleLiveTestBottomSheet(
             MiuixLabeledTextField(
                 value = testUrl,
                 onValueChange = { testUrl = it },
-                label = "输入待测试的链接...",
+                label = stringResource(R.string.link_edit_test_url_label),
                 useLabelAsPlaceholder = false,
                 singleLine = false,
                 minLines = 1,
@@ -1127,12 +1145,12 @@ internal fun LinkRuleLiveTestBottomSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "清空内容",
+                            contentDescription = stringResource(R.string.link_edit_clear_content),
                             tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
                         )
                         MiuixText(
-                            text = "清空内容",
+                            text = stringResource(R.string.link_edit_clear_content),
                             style = MiuixTheme.textStyles.footnote1,
                             fontWeight = FontWeight.SemiBold,
                             color = MiuixTheme.colorScheme.primary,
@@ -1161,12 +1179,12 @@ internal fun LinkRuleLiveTestBottomSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentPaste,
-                            contentDescription = "粘贴最新",
+                            contentDescription = stringResource(R.string.link_edit_paste_latest),
                             tint = MiuixTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(18.dp),
                         )
                         MiuixText(
-                            text = "粘贴最新",
+                            text = stringResource(R.string.link_edit_paste_latest),
                             style = MiuixTheme.textStyles.footnote1,
                             fontWeight = FontWeight.SemiBold,
                             color = MiuixTheme.colorScheme.onPrimary,
@@ -1184,7 +1202,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    MiuixText(text = "正在测试...", style = MiuixTheme.textStyles.footnote1)
+                    MiuixText(text = stringResource(R.string.link_edit_testing), style = MiuixTheme.textStyles.footnote1)
                 }
             } else {
                 val trace = traceResult
@@ -1198,7 +1216,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         MiuixText(
-                            text = "请输入待测试的链接查看推演结果",
+                            text = stringResource(R.string.link_edit_test_url_hint),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -1221,23 +1239,25 @@ internal fun LinkRuleLiveTestBottomSheet(
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
                                     MiuixText(
-                                        text = "未命中",
+                                        text = stringResource(R.string.link_edit_no_match),
                                         style = MiuixTheme.textStyles.footnote2,
                                         fontWeight = FontWeight.Bold,
                                         color = MiuixTheme.colorScheme.error,
                                     )
                                 }
+                                val currentRuleLabel = stringResource(R.string.link_edit_current_rule)
                                 MiuixText(
-                                    text = candidateRule?.name?.ifBlank { "当前规则" } ?: "规则库",
+                                    text = candidateRule?.name?.ifBlank { currentRuleLabel }
+                                        ?: stringResource(R.string.link_edit_rule_library),
                                     style = MiuixTheme.textStyles.body2,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
                             MiuixText(
                                 text = if (candidateRule != null) {
-                                    "当前链接未匹配规则模式「${candidateRule.pattern}」，本条规则不会触发。"
+                                    stringResource(R.string.link_edit_pattern_not_matched, candidateRule.pattern)
                                 } else {
-                                    "当前链接未匹配已启用的任何分发规则，将使用系统默认浏览器打开。"
+                                    stringResource(R.string.link_edit_no_rule_matched)
                                 },
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -1267,22 +1287,36 @@ internal fun LinkRuleLiveTestBottomSheet(
                                             .padding(horizontal = 6.dp, vertical = 2.dp),
                                     ) {
                                         MiuixText(
-                                            text = if (activeRule != null) (if (candidateRule != null) "当前规则" else "命中规则") else "短链解析",
+                                            text = if (activeRule != null) {
+                                                if (candidateRule != null) {
+                                                    stringResource(R.string.link_edit_current_rule)
+                                                } else {
+                                                    stringResource(R.string.link_edit_rule_hit)
+                                                }
+                                            } else {
+                                                stringResource(R.string.link_edit_short_link_resolve)
+                                            },
                                             style = MiuixTheme.textStyles.footnote2,
                                             fontWeight = FontWeight.Bold,
                                             color = MiuixTheme.colorScheme.surface,
                                         )
                                     }
+                                    val matchedRuleLabel = stringResource(R.string.link_edit_matched_rule)
                                     MiuixText(
-                                        text = activeRule?.name?.ifBlank { "匹配规则" } ?: "短链重定向",
+                                        text = activeRule?.name?.ifBlank { matchedRuleLabel }
+                                            ?: stringResource(R.string.link_edit_short_link_redirect),
                                         style = MiuixTheme.textStyles.body2,
                                         fontWeight = FontWeight.Bold,
                                     )
                                     val actionTag = when {
-                                        activeRule?.resolveShortLink == true && activeRule.resolveStrategy == LinkResolveStrategy.REDISPATCH -> "解析并重分发"
-                                        activeRule?.resolveShortLink == true -> "解析"
-                                        !activeRule?.template.isNullOrBlank() -> "改写"
-                                        else -> "直达"
+                                        activeRule?.resolveShortLink == true &&
+                                            activeRule.resolveStrategy == LinkResolveStrategy.REDISPATCH ->
+                                            stringResource(R.string.link_edit_action_resolve_and_redispatch)
+                                        activeRule?.resolveShortLink == true ->
+                                            stringResource(R.string.link_edit_action_resolve)
+                                        !activeRule?.template.isNullOrBlank() ->
+                                            stringResource(R.string.link_edit_action_rewrite)
+                                        else -> stringResource(R.string.link_edit_action_direct)
                                     }
                                     Box(
                                         modifier = Modifier
@@ -1300,14 +1334,22 @@ internal fun LinkRuleLiveTestBottomSheet(
 
                                 // 原始链接
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    MiuixText(text = "原始链接", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                    MiuixText(
+                                        text = stringResource(R.string.link_edit_original_url),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
                                     MiuixText(text = testUrl, style = MiuixTheme.textStyles.footnote1, fontFamily = FontFamily.Monospace)
                                 }
 
                                 // HTTP 解析结果（若有）
                                 if (firstStep?.resolvedUrl != null) {
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        MiuixText(text = "HTTP 解析结果", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                        MiuixText(
+                                            text = stringResource(R.string.link_edit_label_http_resolved),
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1408,7 +1450,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                                         ) {
                                             MiuixText(
-                                                text = "最终匹配",
+                                                text = stringResource(R.string.link_edit_final_match),
                                                 style = MiuixTheme.textStyles.footnote2,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MiuixTheme.colorScheme.surface,
@@ -1422,7 +1464,11 @@ internal fun LinkRuleLiveTestBottomSheet(
                                     val isUrlChanged = res.inputUrl.isNotBlank() && res.inputUrl != testUrl
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         MiuixText(
-                                            text = if (isUrlChanged) "输入链接（短链解析后）" else "输入链接",
+                                            text = if (isUrlChanged) {
+                                                stringResource(R.string.link_edit_input_url_after_resolve)
+                                            } else {
+                                                stringResource(R.string.link_edit_input_url)
+                                            },
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         )
@@ -1456,7 +1502,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                                                             .padding(horizontal = 5.dp, vertical = 1.dp),
                                                     ) {
                                                         MiuixText(
-                                                            text = "不显示在最近任务",
+                                                            text = stringResource(R.string.link_edit_exclude_from_recents),
                                                             style = MiuixTheme.textStyles.footnote2,
                                                             color = MiuixTheme.colorScheme.primary,
                                                         )
@@ -1475,7 +1521,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                                     // 最终跳转地址
                                     Column(modifier = Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         MiuixText(
-                                            text = "最终跳转链接",
+                                            text = stringResource(R.string.link_edit_final_url),
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         )
@@ -1504,20 +1550,28 @@ internal fun LinkRuleLiveTestBottomSheet(
                                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                                         ) {
                                             MiuixText(
-                                                text = "最终匹配",
+                                                text = stringResource(R.string.link_edit_final_match),
                                                 style = MiuixTheme.textStyles.footnote2,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MiuixTheme.colorScheme.surface,
                                             )
                                         }
-                                        MiuixText(text = "默认浏览器", style = MiuixTheme.textStyles.body2, fontWeight = FontWeight.Bold)
+                                        MiuixText(
+                                            text = stringResource(R.string.link_edit_default_browser),
+                                            style = MiuixTheme.textStyles.body2,
+                                            fontWeight = FontWeight.Bold,
+                                        )
                                     }
 
                                     // 输入链接
                                     val isUrlChanged = res.inputUrl.isNotBlank() && res.inputUrl != testUrl
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         MiuixText(
-                                            text = if (isUrlChanged) "输入链接（短链解析后）" else "输入链接",
+                                            text = if (isUrlChanged) {
+                                                stringResource(R.string.link_edit_input_url_after_resolve)
+                                            } else {
+                                                stringResource(R.string.link_edit_input_url)
+                                            },
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         )
@@ -1545,14 +1599,14 @@ internal fun LinkRuleLiveTestBottomSheet(
                                                     modifier = Modifier.size(16.dp),
                                                 )
                                                 MiuixText(
-                                                    text = "后续路径未命中规则库",
+                                                    text = stringResource(R.string.link_edit_no_downstream_rule),
                                                     style = MiuixTheme.textStyles.footnote1,
                                                     fontWeight = FontWeight.Bold,
                                                     color = androidx.compose.ui.graphics.Color(0xFF2E63FF),
                                                 )
                                             }
                                             MiuixText(
-                                                text = "分发链接在规则库中找不到后续接管者，将进入系统默认打开流程。",
+                                                text = stringResource(R.string.link_edit_no_subsequent_handler),
                                                 style = MiuixTheme.textStyles.footnote2,
                                                 color = androidx.compose.ui.graphics.Color(0xFF334A70),
                                                 lineHeight = 16.sp,
@@ -1562,14 +1616,14 @@ internal fun LinkRuleLiveTestBottomSheet(
                                 }
                                 is LinkDispatchResult.Exempted -> {
                                     MiuixText(
-                                        text = "域名在豁免名单中 (${res.domain})，将按系统默认方式打开",
+                                        text = stringResource(R.string.link_edit_domain_exempted, res.domain),
                                         style = MiuixTheme.textStyles.body2,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
                                 }
                                 LinkDispatchResult.Failed -> {
                                     MiuixText(
-                                        text = "分发推演失败（重定向循环或改写结果为空）",
+                                        text = stringResource(R.string.link_edit_dispatch_failed),
                                         style = MiuixTheme.textStyles.body2,
                                         color = MiuixTheme.colorScheme.error,
                                     )
@@ -1612,7 +1666,7 @@ internal fun LinkRuleLiveTestBottomSheet(
                                     }
                                 )
                             }.onFailure {
-                                Toast.makeText(context, "未找到可处理此链接的应用", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.link_edit_no_app_for_link), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
@@ -1624,12 +1678,12 @@ internal fun LinkRuleLiveTestBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = "执行最终跳转测试",
+                        contentDescription = stringResource(R.string.link_edit_run_final_jump_test),
                         tint = MiuixTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                     MiuixText(
-                        text = "执行最终跳转测试",
+                        text = stringResource(R.string.link_edit_run_final_jump_test),
                         style = MiuixTheme.textStyles.body1,
                         fontWeight = FontWeight.Bold,
                         color = MiuixTheme.colorScheme.onPrimary,
@@ -1673,7 +1727,7 @@ private fun LinkTargetActivityPickerBottomSheet(
 
     MiuixBottomSheet(
         show = show,
-        title = "选择目标活动",
+        title = stringResource(R.string.link_edit_choose_target_activity),
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -1691,7 +1745,7 @@ private fun LinkTargetActivityPickerBottomSheet(
                 MiuixLabeledTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = "搜索活动名称或完整类名",
+                    label = stringResource(R.string.link_edit_search_activity),
                     useLabelAsPlaceholder = false,
                     singleLine = true,
                 )
@@ -1714,7 +1768,11 @@ private fun LinkTargetActivityPickerBottomSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     MiuixText(
-                        text = if (activities.isEmpty()) "该应用未声明任何 Activity" else "没有找到匹配的 Activity",
+                        text = if (activities.isEmpty()) {
+                            stringResource(R.string.link_edit_app_has_no_activity)
+                        } else {
+                            stringResource(R.string.link_edit_no_matching_activity)
+                        },
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -1763,7 +1821,7 @@ private fun LinkTargetActivityPickerBottomSheet(
                                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                                         ) {
                                             MiuixText(
-                                                text = "未导出 / 需提权",
+                                                text = stringResource(R.string.link_edit_not_exported),
                                                 style = MiuixTheme.textStyles.footnote2,
                                                 color = MiuixTheme.colorScheme.error,
                                                 fontSize = 10.sp,
@@ -1778,7 +1836,7 @@ private fun LinkTargetActivityPickerBottomSheet(
                                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                                         ) {
                                             MiuixText(
-                                                text = "主入口",
+                                                text = stringResource(R.string.link_edit_launcher_entry),
                                                 style = MiuixTheme.textStyles.footnote2,
                                                 color = MiuixTheme.colorScheme.primary,
                                                 fontSize = 10.sp,

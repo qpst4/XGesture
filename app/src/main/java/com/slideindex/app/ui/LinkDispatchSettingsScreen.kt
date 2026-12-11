@@ -180,7 +180,16 @@ fun LinkDispatchSettingsScreen(
     val fallbackBrowser by LinkRuleRepository.observeFallbackBrowser(context).collectAsStateWithLifecycle(initialValue = null)
 
     val holdValues = listOf(650, 800, 1000, 1250, 1500, 2000, 3000, 0)
-    val holdLabels = listOf("0.65 秒", "0.8 秒", "1 秒", "1.25 秒", "1.5 秒", "2 秒", "3 秒", "始终保持（不自动变黄）")
+    val holdLabels = listOf(
+        stringResource(R.string.link_disp_hold_seconds, "0.65"),
+        stringResource(R.string.link_disp_hold_seconds, "0.8"),
+        stringResource(R.string.link_disp_hold_seconds, "1"),
+        stringResource(R.string.link_disp_hold_seconds, "1.25"),
+        stringResource(R.string.link_disp_hold_seconds, "1.5"),
+        stringResource(R.string.link_disp_hold_seconds, "2"),
+        stringResource(R.string.link_disp_hold_seconds, "3"),
+        stringResource(R.string.link_disp_hold_always),
+    )
     val currentHoldIndex = holdValues.indexOf(radarHoverHoldMs).let { if (it < 0) 2 else it }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -251,7 +260,7 @@ fun LinkDispatchSettingsScreen(
             MiuixTopBarIconButton(onClick = onNavigateToHistory) {
                 Icon(
                     imageVector = Icons.Default.History,
-                    contentDescription = "跳转记录",
+                    contentDescription = stringResource(R.string.link_disp_history_action),
                 )
             }
         },
@@ -278,12 +287,12 @@ fun LinkDispatchSettingsScreen(
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.link_rules_title),
-                    summary = "共 ${rules.size} 条规则 · 已启用 $enabledCount 条",
+                    summary = stringResource(R.string.link_disp_rules_summary, rules.size, enabledCount),
                     onClick = onNavigateToRules,
                     endActions = {
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
-                            contentDescription = "进入规则管理",
+                            contentDescription = stringResource(R.string.link_disp_enter_rules),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(20.dp),
                         )
@@ -323,7 +332,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_radar_pointer),
-                                summary = "指针或悬浮球十字光标靠近屏幕链接时高亮并显示打开气泡，轻点直接跳转",
+                                summary = stringResource(R.string.link_disp_radar_pointer_summary),
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setRadarPointerEnabled(context, !radarPointer) }
                                 },
@@ -353,7 +362,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_radar_hold_title),
-                                summary = "指针停在链接上保持显示横幅的时间，超时自动切换为取词",
+                                summary = stringResource(R.string.link_disp_radar_hold_summary),
                                 endActions = {
                                     MiuixGlassDropdownMenu(entry = holdDropdownEntry) {
                                         Row(
@@ -384,7 +393,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_radar_screen_title),
-                                summary = "全局复制或框选悬浮窗中扫描屏幕链接，轻点直达目标应用",
+                                summary = stringResource(R.string.link_disp_radar_screen_summary),
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setRadarScreenContentEnabled(context, !radarScreenContent) }
                                 },
@@ -401,7 +410,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_small_window_title),
-                                summary = "分发规则触发时优先用自由窗口小窗打开目标应用",
+                                summary = stringResource(R.string.link_disp_small_window_summary),
                                 onClick = {
                                     scope.launch { LinkRuleRepository.setOpenInSmallWindowEnabled(context, !openInSmallWindow) }
                                 },
@@ -427,9 +436,9 @@ fun LinkDispatchSettingsScreen(
             items = listOf(
                 settingsCardScopeItem("block") {
                     val fallbackSummary = if (fallbackBrowser.isNullOrBlank()) {
-                        "未设兜底备选浏览器（未匹配时现场选择）"
+                        stringResource(R.string.link_disp_fallback_none)
                     } else {
-                        "兜底备选: $fallbackAppDisplayName · $fallbackBrowser"
+                        stringResource(R.string.link_disp_fallback_summary, fallbackAppDisplayName, fallbackBrowser.orEmpty())
                     }
                     SettingExpandableRow(
                         title = stringResource(R.string.link_dispatch_fallback_title),
@@ -440,7 +449,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_default_browser_title),
-                                summary = "接管系统外部链接跳转，未匹配规则的网址交由备选浏览器打开",
+                                summary = stringResource(R.string.link_disp_default_browser_summary),
                                 startAction = {
                                     Box(
                                         modifier = Modifier
@@ -460,7 +469,7 @@ fun LinkDispatchSettingsScreen(
                                 onClick = {
                                     val intent = Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
                                     runCatching { context.startActivity(intent) }.onFailure {
-                                        Toast.makeText(context, "请在系统设置中将本应用设为默认浏览器", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, context.getString(R.string.link_disp_set_default_browser_toast), Toast.LENGTH_LONG).show()
                                     }
                                 },
                             )
@@ -469,7 +478,7 @@ fun LinkDispatchSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_fallback_browser_title),
                                 summary = if (fallbackBrowser.isNullOrBlank()) {
-                                    "未指定（未匹配规则时将弹出浏览器选择器）"
+                                    stringResource(R.string.link_disp_fallback_unset)
                                 } else {
                                     "$fallbackAppDisplayName · $fallbackBrowser"
                                 },
@@ -483,7 +492,7 @@ fun LinkDispatchSettingsScreen(
                                 endActions = if (!fallbackBrowser.isNullOrBlank()) {
                                     {
                                         MiuixTextButton(
-                                            text = "清除",
+                                            text = stringResource(R.string.link_disp_fallback_clear),
                                             onClick = {
                                                 scope.launch { LinkRuleRepository.setFallbackBrowser(context, null) }
                                             },
@@ -497,7 +506,7 @@ fun LinkDispatchSettingsScreen(
                                 BasicComponent(
                                     modifier = Modifier.fillMaxWidth(),
                                     title = stringResource(R.string.link_dispatch_selector_timer_title),
-                                    summary = "弹出选择器未操作时自动倒计时，超时以首选应用打开",
+                                    summary = stringResource(R.string.link_disp_selector_timer_summary),
                                     onClick = {
                                         scope.launch {
                                             LinkRuleRepository.setSelectorTimerEnabled(context, !selectorTimerEnabled)
@@ -515,7 +524,11 @@ fun LinkDispatchSettingsScreen(
                                     },
                                 )
                                 if (selectorTimerEnabled) {
-                                    val timerOptions = listOf(3 to "3 秒 (推荐)", 5 to "5 秒", 8 to "8 秒")
+                                    val timerOptions = listOf(
+                                        3 to stringResource(R.string.link_disp_timer_seconds_recommended, 3),
+                                        5 to stringResource(R.string.link_disp_timer_seconds, 5),
+                                        8 to stringResource(R.string.link_disp_timer_seconds, 8),
+                                    )
                                     val timerDropdownEntry = remember(selectorTimerSeconds) {
                                         DropdownEntry(
                                             items = timerOptions.map { (sec, label) ->
@@ -535,7 +548,7 @@ fun LinkDispatchSettingsScreen(
                                     BasicComponent(
                                         modifier = Modifier.fillMaxWidth(),
                                         title = stringResource(R.string.link_dispatch_selector_seconds_title),
-                                        summary = "首位应用外轮廓描边倒计时走满的时长",
+                                        summary = stringResource(R.string.link_disp_selector_seconds_summary),
                                         endActions = {
                                             MiuixGlassDropdownMenu(entry = timerDropdownEntry) {
                                                 Row(
@@ -548,7 +561,7 @@ fun LinkDispatchSettingsScreen(
                                                 ) {
                                                     val currentLabel = timerOptions
                                                         .firstOrNull { it.first == selectorTimerSeconds }?.second
-                                                        ?: "${selectorTimerSeconds} 秒"
+                                                        ?: stringResource(R.string.link_disp_timer_seconds, selectorTimerSeconds)
                                                     MiuixText(
                                                         text = currentLabel,
                                                         style = MiuixTheme.textStyles.footnote1,
@@ -579,7 +592,7 @@ fun LinkDispatchSettingsScreen(
             keyPrefix = "link-tools",
             items = listOf(
                 settingsCardScopeItem("block") {
-                    val toolsSummary = "常用模板 · 豁免域名 (${exempts.size}) · 提取 (${extracts.size}) · 备份与还原"
+                    val toolsSummary = stringResource(R.string.link_disp_tools_summary, exempts.size, extracts.size)
                     SettingExpandableRow(
                         title = stringResource(R.string.link_dispatch_tools_title),
                         subtitle = toolsSummary,
@@ -589,7 +602,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_templates_title),
-                                summary = "一键添加常用站点的深链规则（自动识别已安装应用）",
+                                summary = stringResource(R.string.link_disp_templates_summary),
                                 startAction = {
                                     Icon(
                                         imageVector = Icons.Default.LibraryAdd,
@@ -610,7 +623,11 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_exempt_domains_title),
-                                summary = if (exempts.isEmpty()) "这些域名不会被规则接管" else "当前已配置 ${exempts.size} 项豁免域名",
+                                summary = if (exempts.isEmpty()) {
+                                    stringResource(R.string.link_disp_exempt_summary_empty)
+                                } else {
+                                    stringResource(R.string.link_disp_exempt_count, exempts.size)
+                                },
                                 startAction = {
                                     Icon(
                                         imageVector = Icons.Default.Block,
@@ -631,7 +648,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_export_clipboard),
-                                summary = "复制全部规则、豁免域名与提取规则 JSON 到剪贴板",
+                                summary = stringResource(R.string.link_disp_export_summary),
                                 startAction = {
                                     Icon(
                                         imageVector = Icons.Default.Share,
@@ -643,9 +660,9 @@ fun LinkDispatchSettingsScreen(
                                     scope.launch {
                                         val success = LinkConfigTransfer.exportToClipboard(context)
                                         if (success) {
-                                            Toast.makeText(context, "配置已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.link_disp_export_success), Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, "剪贴板服务不可用", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.link_disp_clipboard_unavailable), Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 },
@@ -654,7 +671,7 @@ fun LinkDispatchSettingsScreen(
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.link_dispatch_import_title),
-                                summary = "识别剪贴板中的备份或 LinkGo 规则 JSON 并勾选导入",
+                                summary = stringResource(R.string.link_disp_import_summary),
                                 startAction = {
                                     Icon(
                                         imageVector = Icons.Default.ContentPaste,
@@ -665,7 +682,7 @@ fun LinkDispatchSettingsScreen(
                                 onClick = {
                                     val parsed = LinkConfigTransfer.parseClipboardBackup(context)
                                     if (parsed == null || (parsed.rules.isEmpty() && parsed.exempts.isEmpty() && parsed.extracts.isEmpty())) {
-                                        Toast.makeText(context, "剪贴板中未找到有效的规则配置", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.link_disp_clipboard_invalid), Toast.LENGTH_SHORT).show()
                                     } else {
                                         clipboardParsedBackup = parsed
                                     }
@@ -707,8 +724,8 @@ fun LinkDispatchSettingsScreen(
         show = activeClipboardBackup != null,
         existingRules = rules,
         customCandidates = activeClipboardBackup?.rules,
-        dialogTitle = "从剪贴板导入规则",
-        dialogDescription = "已解析出 ${activeClipboardBackup?.rules?.size ?: 0} 条规则，请勾选要导入的规则。",
+        dialogTitle = stringResource(R.string.link_disp_clipboard_import_title),
+        dialogDescription = stringResource(R.string.link_disp_parsed_rules, activeClipboardBackup?.rules?.size ?: 0),
         preselectAllAvailable = true,
         onDismissRequest = { clipboardParsedBackup = null },
         onImport = { selectedRules ->
@@ -758,7 +775,7 @@ fun LinkDispatchSettingsScreen(
         }
         MiuixBottomSheet(
             show = true,
-            title = "选择兜底备选浏览器",
+            title = stringResource(R.string.link_disp_browser_picker_title),
             onDismissRequest = { showBrowserPickerSheet = false },
             scrollUnderHeader = true,
         ) {
@@ -768,7 +785,7 @@ fun LinkDispatchSettingsScreen(
             ) {
                 if (installedBrowsers.isEmpty()) {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                        MiuixText(text = "未检测到外部已安装的浏览器", style = MiuixTheme.textStyles.body2)
+                        MiuixText(text = stringResource(R.string.link_disp_browser_none), style = MiuixTheme.textStyles.body2)
                     }
                 } else {
                     LazyColumn(
@@ -817,7 +834,7 @@ private fun LinkExemptsBottomSheet(
 
     MiuixBottomSheet(
         show = true,
-        title = "豁免域名",
+        title = stringResource(R.string.link_disp_exempt_title),
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -827,7 +844,7 @@ private fun LinkExemptsBottomSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MiuixText(
-                text = "属于豁免域名的网址不会被规则接管，直接交由系统默认方式打开。",
+                text = stringResource(R.string.link_disp_exempt_desc),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -841,7 +858,7 @@ private fun LinkExemptsBottomSheet(
                     MiuixLabeledTextField(
                         value = newDomain,
                         onValueChange = { newDomain = it },
-                        label = "添加豁免域名，例如 example.com",
+                        label = stringResource(R.string.link_disp_exempt_hint),
                         useLabelAsPlaceholder = false,
                         singleLine = true,
                     )
@@ -858,7 +875,7 @@ private fun LinkExemptsBottomSheet(
                     },
                 ) {
                     MiuixText(
-                        text = "添加",
+                        text = stringResource(R.string.link_disp_exempt_add),
                         style = MiuixTheme.textStyles.button,
                         maxLines = 1,
                     )
@@ -867,7 +884,7 @@ private fun LinkExemptsBottomSheet(
 
             if (exempts.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                    MiuixText(text = "暂无豁免域名", style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    MiuixText(text = stringResource(R.string.link_disp_exempt_empty), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
             } else {
                 LazyColumn(
@@ -888,7 +905,7 @@ private fun LinkExemptsBottomSheet(
                                         IconButton(onClick = { onDelete(item) }) {
                                             Icon(
                                                 imageVector = Icons.Default.Block,
-                                                contentDescription = "删除",
+                                                contentDescription = stringResource(R.string.link_disp_exempt_delete),
                                                 tint = MiuixTheme.colorScheme.error,
                                                 modifier = Modifier.size(20.dp),
                                             )

@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -171,7 +172,7 @@ internal fun LinkRuleIcon(
         if (bmp != null) {
             Image(
                 bitmap = bmp,
-                contentDescription = "规则图标",
+                contentDescription = stringResource(R.string.link_rule_icon_desc),
                 modifier = modifier
                     .size(size)
                     .clip(shape),
@@ -206,7 +207,7 @@ internal fun LinkRuleIcon(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_hub_primary),
-                contentDescription = "重分发规则图标",
+                contentDescription = stringResource(R.string.link_rule_redispatch_icon_desc),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.size(size * 0.72f),
             )
@@ -221,7 +222,7 @@ internal fun LinkRuleIcon(
         ) {
             Icon(
                 imageVector = Icons.Default.Android,
-                contentDescription = "未安装应用",
+                contentDescription = stringResource(R.string.link_rule_app_not_installed),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
                 modifier = Modifier.padding(size / 5),
             )
@@ -296,7 +297,11 @@ fun LinkRuleEditDialog(
 
     MiuixBottomSheet(
         show = true,
-        title = if (originalRule == null) "新建规则" else "编辑规则",
+        title = if (originalRule == null) {
+            stringResource(R.string.link_rule_title_new)
+        } else {
+            stringResource(R.string.link_rule_title_edit)
+        },
         onDismissRequest = onDismissRequest,
         scrollUnderHeader = true,
     ) {
@@ -310,20 +315,20 @@ fun LinkRuleEditDialog(
         ) {
             // 1. 匹配条件
             SmallTitle(
-                text = "匹配条件",
+                text = stringResource(R.string.link_rule_section_match),
                 insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
             )
 
             MiuixLabeledTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = "规则名称",
+                label = stringResource(R.string.link_rule_name),
                 useLabelAsPlaceholder = false,
                 singleLine = true,
             )
 
             MiuixText(
-                text = "匹配方式",
+                text = stringResource(R.string.link_rule_match_type),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(start = 4.dp, top = 2.dp),
@@ -345,13 +350,13 @@ fun LinkRuleEditDialog(
             MiuixLabeledTextField(
                 value = pattern,
                 onValueChange = { pattern = it },
-                label = "匹配内容",
+                label = stringResource(R.string.link_rule_match_content),
                 useLabelAsPlaceholder = false,
                 singleLine = true,
             )
 
             MiuixText(
-                text = "填写域名、网址片段或正则表达式",
+                text = stringResource(R.string.link_rule_match_content_hint),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(start = 4.dp),
@@ -359,7 +364,7 @@ fun LinkRuleEditDialog(
 
             // 2. 打开目标（严格对齐 gevo bottom_sheet_edit_link_rule.xml：目标应用点击选择 + 链接改写模板）
             SmallTitle(
-                text = "打开目标",
+                text = stringResource(R.string.link_rule_section_target),
                 insideMargin = PaddingValues(start = 4.dp, top = 6.dp, end = 4.dp, bottom = 2.dp),
             )
 
@@ -370,12 +375,12 @@ fun LinkRuleEditDialog(
             ) {
                 BasicComponent(
                     modifier = Modifier.fillMaxWidth(),
-                    title = "目标应用",
+                    title = stringResource(R.string.link_rule_target_app),
                     summary = when {
                         targetPackage.isBlank() && resolveShortLink && resolveStrategy == LinkResolveStrategy.REDISPATCH ->
-                            "未选择（仅解析短链并重新匹配其他规则）"
+                            stringResource(R.string.link_rule_no_target_redispatch)
                         targetPackage.isBlank() ->
-                            "点击选择应用"
+                            stringResource(R.string.link_rule_tap_to_pick_app)
                         targetAppDisplayName.isNotBlank() && targetAppDisplayName != targetPackage ->
                             "$targetAppDisplayName\n$targetPackage"
                         else ->
@@ -395,13 +400,13 @@ fun LinkRuleEditDialog(
             MiuixLabeledTextField(
                 value = template,
                 onValueChange = { template = it },
-                label = "链接改写模板",
+                label = stringResource(R.string.link_rule_template_label),
                 useLabelAsPlaceholder = false,
                 singleLine = true,
             )
 
             MiuixText(
-                text = "留空则直接打开原链接；正则匹配时可用 \$0–\$9 引用分组，或使用 {url}、{url_b64_enc}、{1}",
+                text = stringResource(R.string.link_rule_template_hint),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(start = 4.dp),
@@ -411,7 +416,7 @@ fun LinkRuleEditDialog(
                 MiuixLabeledTextField(
                     value = extractPattern,
                     onValueChange = { extractPattern = it },
-                    label = "参数提取正则（提取 {1} 分组）",
+                    label = stringResource(R.string.link_rule_extract_pattern),
                     useLabelAsPlaceholder = false,
                     singleLine = true,
                 )
@@ -419,7 +424,7 @@ fun LinkRuleEditDialog(
 
             // 3. 处理方式（短链还原与策略）
             SmallTitle(
-                text = "处理方式",
+                text = stringResource(R.string.link_rule_section_handling),
                 insideMargin = PaddingValues(start = 4.dp, top = 6.dp, end = 4.dp, bottom = 2.dp),
             )
 
@@ -431,8 +436,8 @@ fun LinkRuleEditDialog(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "解析短链",
-                        summary = "打开前先跟随重定向取得真实地址",
+                        title = stringResource(R.string.link_rule_resolve_short),
+                        summary = stringResource(R.string.link_rule_resolve_short_desc),
                         onClick = {
                             val next = !resolveShortLink
                             resolveShortLink = next
@@ -461,7 +466,7 @@ fun LinkRuleEditDialog(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             MiuixText(
-                                text = "解析策略",
+                                text = stringResource(R.string.link_rule_resolve_strategy),
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -487,7 +492,7 @@ fun LinkRuleEditDialog(
 
             // 4. 高级设置
             SmallTitle(
-                text = "高级设置",
+                text = stringResource(R.string.link_rule_section_advanced),
                 insideMargin = PaddingValues(start = 4.dp, top = 6.dp, end = 4.dp, bottom = 2.dp),
             )
 
@@ -499,8 +504,8 @@ fun LinkRuleEditDialog(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "不显示在最近任务",
-                        summary = "打开目标应用时不保留在多任务列表",
+                        title = stringResource(R.string.link_rule_exclude_from_recents),
+                        summary = stringResource(R.string.link_rule_exclude_from_recents_desc),
                         onClick = { excludeFromRecents = !excludeFromRecents },
                         endActions = {
                             Switch(
@@ -511,7 +516,7 @@ fun LinkRuleEditDialog(
                     )
                     BasicComponent(
                         modifier = Modifier.fillMaxWidth(),
-                        title = "启用规则",
+                        title = stringResource(R.string.link_rule_enabled),
                         onClick = { isEnabled = !isEnabled },
                         endActions = {
                             Switch(
@@ -541,7 +546,7 @@ fun LinkRuleEditDialog(
                         modifier = Modifier.weight(1f),
                     ) {
                         MiuixText(
-                            text = "删除",
+                            text = stringResource(R.string.link_rule_delete),
                             style = MiuixTheme.textStyles.button,
                             maxLines = 1,
                         )
@@ -553,13 +558,13 @@ fun LinkRuleEditDialog(
                         val trimmedPattern = pattern.trim()
                         val trimmedPkg = targetPackage.trim()
                         if (trimmedPattern.isEmpty()) {
-                            Toast.makeText(context, "请填写匹配内容", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.link_rule_pattern_required), Toast.LENGTH_SHORT).show()
                             return@GlassDialogButton
                         }
                         if (matchType == LinkMatchType.REGEX) {
                             val validRegex = runCatching { Regex(trimmedPattern, RegexOption.IGNORE_CASE) }.isSuccess
                             if (!validRegex) {
-                                Toast.makeText(context, "正则表达式无效", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.link_rule_invalid_regex), Toast.LENGTH_SHORT).show()
                                 return@GlassDialogButton
                             }
                         }
@@ -569,7 +574,7 @@ fun LinkRuleEditDialog(
                             LinkResolveStrategy.NONE
                         }
                         if (trimmedPkg.isEmpty() && effectiveStrategy != LinkResolveStrategy.REDISPATCH) {
-                            Toast.makeText(context, "请选择目标应用", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.link_rule_target_app_required), Toast.LENGTH_SHORT).show()
                             return@GlassDialogButton
                         }
                         val resultRule = (originalRule ?: LinkDispatchRule(id = UUID.randomUUID().toString())).copy(
@@ -591,7 +596,7 @@ fun LinkRuleEditDialog(
                     modifier = Modifier.weight(1f),
                 ) {
                     MiuixText(
-                        text = "保存",
+                        text = stringResource(R.string.link_rule_save),
                         style = MiuixTheme.textStyles.button,
                         maxLines = 1,
                     )
@@ -620,7 +625,7 @@ fun LinkRuleEditDialog(
 internal fun LinkTargetAppPickerBottomSheet(
     show: Boolean,
     selectedPackage: String,
-    title: String = "选择目标应用",
+    title: String = stringResource(R.string.link_rule_pick_target_app),
     allowClearForRedispatch: Boolean = false,
     onDismissRequest: () -> Unit,
     onSelectApp: (packageName: String, label: String) -> Unit,
@@ -674,7 +679,7 @@ internal fun LinkTargetAppPickerBottomSheet(
             MiuixLabeledTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = "搜索应用名称或包名",
+                label = stringResource(R.string.link_rule_search_app_hint),
                 useLabelAsPlaceholder = false,
                 singleLine = true,
             )
@@ -686,7 +691,7 @@ internal fun LinkTargetAppPickerBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     MiuixText(
-                        text = "清空目标应用（仅作为短链重分发）",
+                        text = stringResource(R.string.link_rule_clear_target_app),
                         style = MiuixTheme.textStyles.button,
                         maxLines = 1,
                     )
@@ -738,7 +743,7 @@ internal fun LinkTargetAppPickerBottomSheet(
                                 }
                                 if (isCurrent) {
                                     MiuixText(
-                                        text = "已选",
+                                        text = stringResource(R.string.link_rule_selected),
                                         style = MiuixTheme.textStyles.footnote1,
                                         color = MiuixTheme.colorScheme.primary,
                                     )

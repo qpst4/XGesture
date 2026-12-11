@@ -108,7 +108,7 @@ fun LinkExtractionRulesScreen(
                         pattern.isEnabled && pattern.pattern.isNotBlank() &&
                             runCatching { Regex(pattern.pattern).containsMatchIn(match.url) }
                                 .getOrDefault(false)
-                    }?.name?.ifBlank { "未命名规则" } ?: "内置链接提取"
+                    }?.name?.ifBlank { context.getString(R.string.link_extract_unnamed_rule) } ?: context.getString(R.string.link_extract_builtin)
                     ExtractionTestHit(match.url, ruleName)
                 }
         }
@@ -122,7 +122,7 @@ fun LinkExtractionRulesScreen(
             GlassIconButton(onClick = { showTestSheet = true }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_science_lab),
-                    contentDescription = "测试链接提取",
+                    contentDescription = stringResource(R.string.link_extract_test),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -135,7 +135,7 @@ fun LinkExtractionRulesScreen(
             }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
-                    contentDescription = "恢复默认提取规则",
+                    contentDescription = stringResource(R.string.link_extract_reset_defaults),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
@@ -144,7 +144,7 @@ fun LinkExtractionRulesScreen(
             MiuixSettingsFab(
                 onClick = { showAddDialog = true },
                 icon = Icons.Default.Add,
-                contentDescription = "添加提取规则",
+                contentDescription = stringResource(R.string.link_extract_add_rule),
             )
         },
         fabInset = MiuixSettingsFabInset,
@@ -178,7 +178,7 @@ fun LinkExtractionRulesScreen(
 
         item(key = "extract_hint") {
             MiuixText(
-                text = "正则留空时使用默认链接提取；卡片展开可编辑名称和正则。",
+                text = stringResource(R.string.link_extract_hint),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -189,8 +189,8 @@ fun LinkExtractionRulesScreen(
     MiuixFormDialog(
         show = showAddDialog,
         onDismissRequest = { showAddDialog = false },
-        title = "添加提取规则",
-        confirmText = "添加",
+        title = stringResource(R.string.link_extract_add_rule),
+        confirmText = stringResource(R.string.link_extract_confirm_add),
         confirmEnabled = newRegex.isNotBlank(),
         onConfirm = {
             val trimmed = newRegex.trim()
@@ -211,13 +211,13 @@ fun LinkExtractionRulesScreen(
             MiuixLabeledTextField(
                 value = newName,
                 onValueChange = { newName = it },
-                label = "规则名称",
+                label = stringResource(R.string.link_extract_name_label),
                 singleLine = true,
             )
             MiuixLabeledTextField(
                 value = newRegex,
                 onValueChange = { newRegex = it },
-                label = "正则表达式",
+                label = stringResource(R.string.link_extract_regex_label),
                 singleLine = false,
                 minLines = 2,
                 maxLines = 4,
@@ -227,7 +227,7 @@ fun LinkExtractionRulesScreen(
 
     MiuixBottomSheet(
         show = showTestSheet,
-        title = "测试链接提取效果",
+        title = stringResource(R.string.link_extract_sheet_title),
         onDismissRequest = { showTestSheet = false },
         scrollUnderHeader = true,
     ) {
@@ -242,7 +242,7 @@ fun LinkExtractionRulesScreen(
             MiuixLabeledTextField(
                 value = testInput,
                 onValueChange = { testInput = it },
-                label = "粘贴含链接的文本进行测试…",
+                label = stringResource(R.string.link_extract_input_hint),
                 singleLine = false,
                 minLines = 4,
                 maxLines = 8,
@@ -258,7 +258,7 @@ fun LinkExtractionRulesScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     MiuixText(
-                        text = "清空",
+                        text = stringResource(R.string.link_extract_clear),
                         style = MiuixTheme.textStyles.button,
                         maxLines = 1,
                     )
@@ -271,7 +271,7 @@ fun LinkExtractionRulesScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     MiuixText(
-                        text = "粘贴最新",
+                        text = stringResource(R.string.link_extract_paste_latest),
                         style = MiuixTheme.textStyles.button,
                         maxLines = 1,
                     )
@@ -281,21 +281,21 @@ fun LinkExtractionRulesScreen(
             when {
                 testInput.isBlank() -> {
                     MiuixText(
-                        text = "输入或粘贴文本后会自动提取链接",
+                        text = stringResource(R.string.link_extract_idle_hint),
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
                 testHits.isEmpty() -> {
                     MiuixText(
-                        text = "未提取到链接",
+                        text = stringResource(R.string.link_extract_none),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.error,
                     )
                 }
                 else -> {
                     MiuixText(
-                        text = "提取结果 (${testHits.size})",
+                        text = stringResource(R.string.link_extract_results_count, testHits.size),
                         style = MiuixTheme.textStyles.footnote1,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.primary,
@@ -335,7 +335,7 @@ fun LinkExtractionRulesScreen(
                                     }) {
                                         Icon(
                                             imageVector = Icons.Default.ContentCopy,
-                                            contentDescription = "复制链接",
+                                            contentDescription = stringResource(R.string.link_extract_copy_link),
                                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         )
                                     }
@@ -346,7 +346,7 @@ fun LinkExtractionRulesScreen(
                                     }) {
                                         Icon(
                                             imageVector = Icons.Default.OpenInNew,
-                                            contentDescription = "打开链接",
+                                            contentDescription = stringResource(R.string.link_extract_open_link),
                                             tint = MiuixTheme.colorScheme.primary,
                                         )
                                     }
@@ -358,7 +358,7 @@ fun LinkExtractionRulesScreen(
                                         .padding(horizontal = 8.dp, vertical = 3.dp),
                                 ) {
                                     MiuixText(
-                                        text = "命中规则：${hit.ruleName}",
+                                        text = stringResource(R.string.link_extract_matched_rule, hit.ruleName),
                                         style = MiuixTheme.textStyles.footnote2,
                                         color = MiuixTheme.colorScheme.primary,
                                     )
@@ -424,13 +424,13 @@ private fun ExtractPatternCard(
                     MiuixLabeledTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = "规则名称",
+                        label = stringResource(R.string.link_extract_name_label),
                         singleLine = true,
                     )
                     MiuixLabeledTextField(
                         value = regex,
                         onValueChange = { regex = it },
-                        label = "正则表达式",
+                        label = stringResource(R.string.link_extract_regex_label),
                         singleLine = false,
                         minLines = 2,
                         maxLines = 4,
@@ -445,7 +445,7 @@ private fun ExtractPatternCard(
                             modifier = Modifier.weight(1f),
                         ) {
                             MiuixText(
-                                text = "删除",
+                                text = stringResource(R.string.link_extract_delete),
                                 style = MiuixTheme.textStyles.button,
                                 maxLines = 1,
                             )
@@ -460,7 +460,7 @@ private fun ExtractPatternCard(
                             modifier = Modifier.weight(1f),
                         ) {
                             MiuixText(
-                                text = "保存",
+                                text = stringResource(R.string.link_extract_save),
                                 style = MiuixTheme.textStyles.button,
                                 maxLines = 1,
                             )
