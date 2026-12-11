@@ -97,7 +97,7 @@ class SettingsSearchIndexTest {
     @Test
     fun `row counts stay stable`() {
         val total = SettingsSearchIndex.pages.sumOf { it.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 659, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 664, total)
 
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
@@ -105,12 +105,13 @@ class SettingsSearchIndexTest {
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
-                // 2026-12-11：通知聚合/运行状态/常用应用 3 页 tab 改 Extension（25 行随迁）；
-                // T9 改落库组件详情页（20 行经 rowsKey 挂 Library）；取词「复制后清选择」+1 行（Extension）。
+                // 2026-12-11：7 个内置组件搜索统一落库组件页——热点 4 行、通知 2 行、运行 4 行
+                // 经 rowsKey 挂 Library；热点设置页条目保留（Home，4 行重复计）；HotNews 页移出索引；
+                // 扩展 hub 新增热点入口行 +1（Extension）。
                 MainBottomNavDestination.Home to 368,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 21,
-                MainBottomNavDestination.Extension to 232,
+                MainBottomNavDestination.Library to 31,
+                MainBottomNavDestination.Extension to 227,
             ),
             byTab,
         )

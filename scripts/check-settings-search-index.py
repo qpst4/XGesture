@@ -99,6 +99,9 @@ IGNORED_ROUTES: dict[str, str] = {
     **dict.fromkeys(_FLOW_PAGES, "选择/编辑流程页，脱离上下文打开没有意义"),
     **dict.fromkeys(_DEBUG_PAGES, "调试/结果页，不是设置项"),
     "AppLauncherSettings": "T9 搜索落库组件详情页（BuiltinComponentDetail），本路由仅行动详情等内部跳转用",
+    "NotificationCenterSettings": "搜索落库组件详情页（BuiltinComponentDetail），本路由仅行动详情等内部跳转用",
+    "RunningStatusSettings": "搜索落库组件详情页（BuiltinComponentDetail），本路由仅行动详情等内部跳转用",
+    "HotNews": "热榜页由扩展 hub 入口进入；搜索「热点资讯」落库组件详情页",
 }
 
 ENTRY_RE = re.compile(r"(?:hiltEntry|entry)<AppNavKey\.(\w+)>")

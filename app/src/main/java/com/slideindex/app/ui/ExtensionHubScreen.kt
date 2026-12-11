@@ -45,6 +45,7 @@ fun ExtensionHubScreen(
     onOpenMessageReminder: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
+    onOpenHotNews: () -> Unit = {},
     onOpenExternalInvocations: () -> Unit,
     onOpenStashClipboard: () -> Unit,
     onOpenDragDropFlow: () -> Unit = {},
@@ -110,6 +111,16 @@ fun ExtensionHubScreen(
                         OtpHubEntryCard(
                             outlinedLeadingIcons = true,
                             onClick = onOpenOtpHub,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("hot-news") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Article", contentDescription = label, mirrored = true) },
+                            title = stringResource(R.string.hot_news_title),
+                            subtitle = stringResource(R.string.builtin_component_hot_news_desc),
+                            onClick = onOpenHotNews,
                         )
                     }
                 )

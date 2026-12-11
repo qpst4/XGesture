@@ -708,6 +708,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.freezer_import_frozen_apps,
     ),
     AppNavKey.ExtensionHub to listOf(
+        R.string.hot_news_title,
         R.string.drag_drop_flow_title,
         R.string.link_dispatch_title,
         R.string.extension_freezer_title,

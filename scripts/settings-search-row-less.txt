@@ -27,7 +27,7 @@ HolographicLauncherApps         # 全息球应用列表
 HomeFreeWindowMode              # 启动模式单选页
 HomeHiddenApps                  # 隐藏应用列表
 HomePreviousAppBlacklist        # 上一应用黑名单列表
-HotNews                         # 热榜内容列表，条目来自远端接口
+BuiltinComponentDetail          # 剪贴板/以图搜图/AI翻译组件无设置行（抽屉显示「无设置」提示）
 LauncherAutoFillBlacklist       # 自动填充黑名单列表
 IconThemeSettings               # 图标包列表
 LinkExtractionRules             # 提取规则卡片列表

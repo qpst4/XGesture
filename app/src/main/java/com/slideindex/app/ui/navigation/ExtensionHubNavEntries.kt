@@ -103,6 +103,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
             onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
             onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
+            onOpenHotNews = { ctx.navigate(AppNavKey.HotNews) },
             onOpenExternalInvocations = { ctx.navigate(AppNavKey.ExtensionExternalInvocations) },
             onOpenStashClipboard = { ctx.navigate(AppNavKey.StashClipboard) },
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
@@ -308,6 +309,21 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.RunningStatusSettings> {
         com.slideindex.app.ui.RunningStatusSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
+    // 热榜页在扩展也注册一份（hub 入口跳它）；首页那份保留，悬浮球流程不受影响。
+    // HotNewsSettings 同注册：热榜页右上角「设置」按钮在扩展栈里也要跳得动。
+    hiltEntry<AppNavKey.HotNews> {
+        com.slideindex.app.ui.HotNewsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenSettings = { ctx.navigate(AppNavKey.HotNewsSettings) },
+        )
+    }
+
+    hiltEntry<AppNavKey.HotNewsSettings> {
+        com.slideindex.app.ui.HotNewsSettingsScreen(
             onBack = { ctx.navigateBack() },
         )
     }

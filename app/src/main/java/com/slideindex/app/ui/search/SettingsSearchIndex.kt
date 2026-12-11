@@ -50,9 +50,21 @@ internal object SettingsSearchIndex {
 
     private fun buildPages(): List<SettingsSearchPage> = buildList {
         page(R.string.cloud_translate_settings_title, MainBottomNavDestination.Home, AppNavKey.CloudTranslateSettings, parent = AppNavKey.FloatBallTranslation)
-        page(R.string.hot_news_title, MainBottomNavDestination.Home, AppNavKey.HotNews)
+        // 7 个内置微件组件统一：搜索落「库」的组件详情页（实时组件 + 设置抽屉）；
+        // 有独立设置页的组件用 rowsKey 把设置行挂过来。热榜页（HotNews）另由扩展 hub 入口进入。
+        page(
+            R.string.hot_news_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_HOT_NEWS),
+            rowsKey = AppNavKey.HotNewsSettings,
+        )
         page(R.string.hot_news_settings_title, MainBottomNavDestination.Home, AppNavKey.HotNewsSettings)
-        page(R.string.notification_center_title, MainBottomNavDestination.Extension, AppNavKey.NotificationCenterSettings)
+        page(
+            R.string.notification_center_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER),
+            rowsKey = AppNavKey.NotificationCenterSettings,
+        )
         // T9 搜索结果落「库」的组件详情页（实时组件 + 设置抽屉），与库里点 T9 同一落地页；
         // 设置行仍按 AppLauncherSettingsScreen 的生成结果挂在这一页（rowsKey）。
         page(
@@ -67,7 +79,28 @@ internal object SettingsSearchIndex {
             AppNavKey.AppLauncherFavoriteApps,
             parent = AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_APP_LAUNCHER),
         )
-        page(R.string.running_status_title, MainBottomNavDestination.Extension, AppNavKey.RunningStatusSettings)
+        page(
+            R.string.running_status_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_RUNNING_STATUS),
+            rowsKey = AppNavKey.RunningStatusSettings,
+        )
+        // 无设置行的三个组件：搜索落组件详情页（抽屉显示「无设置」），零行登记在 settings-search-row-less.txt。
+        page(
+            R.string.clipboard_card_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_CLIPBOARD),
+        )
+        page(
+            R.string.image_search_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_IMAGE_SEARCH),
+        )
+        page(
+            R.string.ai_translation_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_AI_TRANSLATION),
+        )
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall)
