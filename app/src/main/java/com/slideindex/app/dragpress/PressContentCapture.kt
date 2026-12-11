@@ -161,11 +161,33 @@ internal class PressContentCapture(
             if (node.isPassword || node.packageName?.toString() != origin || !bounds.contains(x.toInt(), y.toInt())) {
                 return null
             }
+            // 图片控件不走早取文本通道：否则聊天图片会被拖成「图片」两个字，
+            // 且 earlyText 非空时 prepareDrag 直接用文本、根本不会再走 capture() 的图片裁切。
+            if (isImageNode(node)) return null
             return node.text?.toString()?.takeIf(String::isNotBlank)
-                ?: event.text.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) }.joinToString("\n").takeIf(String::isNotBlank)
+                ?: event.text.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) }
+                    .joinToString("\n").takeIf(String::isNotBlank)
+                    ?.takeIf { it.trim().lowercase() !in genericImageLabels }
         } finally {
             node.recycle()
         }
+    }
+
+    /** 泛化的图片无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
+    private val genericImageLabels = setOf("图片", "图像", "image", "photo", "picture")
+
+    /**
+     * 图片控件判定：类名以 ImageView 结尾（含 AppCompatImageView 等子类），
+     * 或「无文本 + 泛化图片描述 + 叶子节点」（部分 App 用自定义 View 类名）。
+     * 命中后跳过文本提取，让 capture() 走截图裁切拖图片的既有链路。
+     */
+    private fun isImageNode(node: AccessibilityNodeInfo): Boolean {
+        val className = node.className?.toString()
+        if (className != null && className.endsWith("ImageView")) return true
+        val text = node.text?.toString()?.trim()
+        if (!text.isNullOrBlank()) return false
+        val desc = node.contentDescription?.toString()?.trim()?.lowercase() ?: return false
+        return node.childCount == 0 && desc in genericImageLabels
     }
 
     private fun findSmallestNodeAt(node: AccessibilityNodeInfo, x: Int, y: Int): AccessibilityNodeInfo? {
@@ -199,6 +221,9 @@ internal class PressContentCapture(
     }
 
     private fun extractText(node: AccessibilityNodeInfo): String? {
+        // 图片节点（含递归到的子节点）不当文本：聊天图片的 contentDescription 是「图片」，
+        // 以前会被当文本拖出去；跳过后 capture() 自然落到截图裁切分支。
+        if (isImageNode(node)) return null
         val text = node.text?.toString()?.trim()
         if (!text.isNullOrBlank()) return text
 

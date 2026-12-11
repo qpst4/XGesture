@@ -1965,6 +1965,7 @@
     <string name="gesture_action_volume_panel">Панель расширения</string>
     <string name="gesture_action_volume_panel_desc">Всплывающая панель яркости, будильника, уведомлений, звонков и медиагромкости</string>
     <string name="volume_panel_brightness">Яркость</string>
+    <string name="expand_panel_brightness_permission_needed">Для переключения автояркости нужно разрешение «Изменение системных настроек»</string>
     <string name="volume_panel_alarm">Будильник</string>
     <string name="volume_panel_notification">Уведомления</string>
     <string name="volume_panel_ring">Звонки</string>
@@ -2242,6 +2243,7 @@
     <string name="expand_panel_shortcut_add">Добавить ярлык</string>
     <string name="expand_panel_shortcut_pick">Выбрать приложение</string>
     <string name="expand_panel_edit_hint">Редактирование: нажмите на слот для изменения, на − для удаления; долгое нажатие на пустое место — выход</string>
+    <string name="expand_panel_slots_downgrade_warning">Слотов больше 8: редактирование слотов в старой версии потеряет приложения с 9-го</string>
     <string name="expand_panel_clear_slot">Очистить этот слот</string>
     <string name="expand_panel_editing_slot">Изменение слота %1$d · %2$s</string>
     <string name="expand_panel_slot_add_label">Добавить</string>

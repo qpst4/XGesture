@@ -1036,6 +1036,55 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 )
             }
         }
+        com.slideindex.app.overlay.panels.ExpandPanelSliderActionsHolder.attach(
+            object : com.slideindex.app.overlay.panels.ExpandPanelSliderActions {
+                override fun showSystemVolumeUi(stream: com.slideindex.app.overlay.panels.PanelAudioStream) {
+                    val ctx = com.slideindex.app.overlay.overlayHostContext() ?: return
+                    val audio = ctx.getSystemService(android.content.Context.AUDIO_SERVICE)
+                        as android.media.AudioManager
+                    val target = when (stream) {
+                        com.slideindex.app.overlay.panels.PanelAudioStream.MEDIA ->
+                            android.media.AudioManager.STREAM_MUSIC
+                        com.slideindex.app.overlay.panels.PanelAudioStream.RING ->
+                            android.media.AudioManager.STREAM_RING
+                        com.slideindex.app.overlay.panels.PanelAudioStream.NOTIFICATION ->
+                            android.media.AudioManager.STREAM_NOTIFICATION
+                        com.slideindex.app.overlay.panels.PanelAudioStream.ALARM ->
+                            android.media.AudioManager.STREAM_ALARM
+                    }
+                    // 少数 ROM 会把 ADJUST_SAME 当 no-op 吞掉（见 SystemGestureActions.openNativeVolumeHud）。
+                    runCatching {
+                        audio.adjustStreamVolume(
+                            target,
+                            android.media.AudioManager.ADJUST_SAME,
+                            android.media.AudioManager.FLAG_SHOW_UI,
+                        )
+                    }
+                }
+
+                override fun toggleAutoBrightness(): Boolean? {
+                    val ctx = com.slideindex.app.overlay.overlayHostContext() ?: return null
+                    if (!com.slideindex.app.util.BrightnessControlHelper.hasAccess(ctx)) {
+                        // 权限门：不静默失败——打开「修改系统设置」授权页，面板侧另有提示。
+                        runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(
+                                    android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                                    android.net.Uri.parse("package:" + ctx.packageName),
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                        return null
+                    }
+                    return com.slideindex.app.util.BrightnessControlHelper.toggleAutoBrightness(ctx)
+                }
+
+                override fun isAutoBrightnessEnabled(): Boolean {
+                    val ctx = com.slideindex.app.overlay.overlayHostContext() ?: return false
+                    return com.slideindex.app.util.BrightnessControlHelper.readAutoBrightnessEnabled(ctx)
+                }
+            }
+        )
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.setExpandPanelSlotAction = { index, action ->
             hookScope.launch {
                 com.slideindex.app.di.OverlayDependencyAccess

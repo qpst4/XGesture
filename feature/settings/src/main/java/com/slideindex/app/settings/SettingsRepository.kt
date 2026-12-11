@@ -344,6 +344,9 @@ class SettingsRepository @Inject constructor(
         edge.clearFreezerAppIntents(packageNames)
     suspend fun setExpandPanelSlotAction(index: Int, action: com.slideindex.app.gesture.GestureAction?) =
         edge.setExpandPanelSlotAction(index, action)
+
+    suspend fun trimExpandPanelTrailingEmptySlots(minKeep: Int = 4) =
+        edge.trimExpandPanelTrailingEmptySlots(minKeep)
     suspend fun removeHiddenApp(packageName: String) = edge.removeHiddenApp(packageName)
     suspend fun addPreviousAppExcludedPackage(packageName: String) =
         edge.addPreviousAppExcludedPackage(packageName)

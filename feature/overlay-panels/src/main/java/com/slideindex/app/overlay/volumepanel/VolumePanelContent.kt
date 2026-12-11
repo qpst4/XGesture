@@ -10,6 +10,7 @@ import com.slideindex.app.ui.theme.LocalAppDarkTheme
  */
 
 import android.content.Context
+import android.widget.Toast
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
@@ -27,18 +28,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +51,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
@@ -78,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.slideindex.app.launcher.ExpandPanelSlotCodec
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.activity.findForLaunchShortcut
@@ -160,6 +167,20 @@ fun VolumePanelContent(
             ?.invoke(index, action)
     }
 
+    fun toggleShortcutsEditMode() {
+        val leaving = isShortcutsEditMode
+        isShortcutsEditMode = !isShortcutsEditMode
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (leaving) {
+            // 退出编辑态收掉末尾空槽（含点了"添加"格却没赋值的那一格）；中间空槽保留作占位。
+            val repository = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsRepository
+                ?.invoke(context)
+            if (repository != null) {
+                scope.launch { repository.trimExpandPanelTrailingEmptySlots() }
+            }
+        }
+    }
+
     ExpandPanelFrostedSurface {
         AnimatedContent(
             targetState = isPickerMode,
@@ -232,7 +253,7 @@ fun VolumePanelContent(
                     modifier = Modifier
                         .padding(horizontal = 14.dp, vertical = 16.dp)
                         .pointerInput(Unit) {
-                            detectTapGestures(onLongPress = { isShortcutsEditMode = !isShortcutsEditMode })
+                            detectTapGestures(onLongPress = { toggleShortcutsEditMode() })
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -255,10 +276,7 @@ fun VolumePanelContent(
                         onClear = { index -> saveSlotAction(index, null) },
                         // 长按槽位进/出编辑模式（"空转才借用"）：长按没被「启动策略」占用时才走这条。
                         // 编辑态里长按同样退出，否则进了编辑模式只能去长按空白才能出来（用户反馈）。
-                        onToggleEditMode = {
-                            isShortcutsEditMode = !isShortcutsEditMode
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
+                        onToggleEditMode = { toggleShortcutsEditMode() },
                     )
                 }
             }
@@ -316,6 +334,12 @@ private fun ExpandPanelSlidersSection() {
     val audioManager = remember {
         context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
+    val sliderActions = remember {
+        com.slideindex.app.overlay.panels.ExpandPanelSliderActionsHolder.get()
+    }
+    var autoBrightness by remember {
+        mutableStateOf(sliderActions?.isAutoBrightnessEnabled() ?: false)
+    }
     var brightness by remember {
         mutableFloatStateOf(com.slideindex.app.overlay.panels.PanelVolumeHooks.readBrightness?.invoke() ?: 0f)
     }
@@ -348,11 +372,21 @@ private fun ExpandPanelSlidersSection() {
     ) {
         ExpandPanelSliderItem(
             label = stringResource(R.string.volume_panel_brightness),
-            icon = Icons.Default.LightMode,
+            icon = if (autoBrightness) Icons.Default.BrightnessAuto else Icons.Default.LightMode,
             value = brightness,
             onValueChange = {
                 brightness = it
                 com.slideindex.app.overlay.panels.PanelVolumeHooks.applyBrightness?.invoke(it)
+            },
+            onTap = {
+                when (val result = sliderActions?.toggleAutoBrightness()) {
+                    null -> Toast.makeText(
+                        context,
+                        R.string.expand_panel_brightness_permission_needed,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    else -> autoBrightness = result
+                }
             },
         )
         ExpandPanelSliderItem(
@@ -363,6 +397,7 @@ private fun ExpandPanelSlidersSection() {
                 alarmVolume = it
                 com.slideindex.app.overlay.panels.PanelVolumeHooks.setVolume?.invoke(PanelAudioStream.ALARM, it)
             },
+            onTap = { sliderActions?.showSystemVolumeUi(PanelAudioStream.ALARM) },
         )
         ExpandPanelSliderItem(
             label = stringResource(R.string.volume_panel_notification),
@@ -372,6 +407,7 @@ private fun ExpandPanelSlidersSection() {
                 notificationVolume = it
                 com.slideindex.app.overlay.panels.PanelVolumeHooks.setVolume?.invoke(PanelAudioStream.NOTIFICATION, it)
             },
+            onTap = { sliderActions?.showSystemVolumeUi(PanelAudioStream.NOTIFICATION) },
         )
         ExpandPanelSliderItem(
             label = stringResource(R.string.volume_panel_ring),
@@ -381,6 +417,7 @@ private fun ExpandPanelSlidersSection() {
                 ringVolume = it
                 com.slideindex.app.overlay.panels.PanelVolumeHooks.setVolume?.invoke(PanelAudioStream.RING, it)
             },
+            onTap = { sliderActions?.showSystemVolumeUi(PanelAudioStream.RING) },
         )
         ExpandPanelSliderItem(
             label = stringResource(R.string.volume_panel_media),
@@ -390,6 +427,7 @@ private fun ExpandPanelSlidersSection() {
                 mediaVolume = it
                 com.slideindex.app.overlay.panels.PanelVolumeHooks.setVolume?.invoke(PanelAudioStream.MEDIA, it)
             },
+            onTap = { sliderActions?.showSystemVolumeUi(PanelAudioStream.MEDIA) },
         )
     }
 }
@@ -400,6 +438,7 @@ private fun ExpandPanelSliderItem(
     icon: ImageVector,
     value: Float,
     onValueChange: (Float) -> Unit,
+    onTap: (() -> Unit)? = null,
 ) {
     var currentValue by remember { mutableFloatStateOf(value) }
     val cornerRadius = 14.dp
@@ -411,6 +450,11 @@ private fun ExpandPanelSliderItem(
             modifier = Modifier
                 .width(52.dp)
                 .height(148.dp)
+                .pointerInput(onTap) {
+                    if (onTap != null) {
+                        detectTapGestures(onTap = { onTap() })
+                    }
+                }
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dragAmount ->
@@ -492,16 +536,22 @@ private fun ExpandPanelShortcutsSection(
                 .padding(vertical = 6.dp),
         )
         Spacer(modifier = Modifier.height(2.dp))
-        ExpandPanelShortcutsGrid(
-            slotActions = slotActions,
-            activityShortcuts = activityShortcuts,
-            isEditMode = isEditMode,
-            settings = settings,
-            onRun = onRun,
-            onAssign = onAssign,
-            onClear = onClear,
-            onToggleEditMode = onToggleEditMode,
-        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // 面板随槽位长高（每行 4 格）；行数超出屏幕预算时网格内部滚动兜底——不越屏、不丢槽。
+            val gridMaxHeight = (maxHeight - ExpandPanelGridChromeReserve)
+                .coerceAtLeast(ExpandPanelGridMinHeight)
+            ExpandPanelShortcutsGrid(
+                slotActions = slotActions,
+                activityShortcuts = activityShortcuts,
+                isEditMode = isEditMode,
+                settings = settings,
+                onRun = onRun,
+                onAssign = onAssign,
+                onClear = onClear,
+                onToggleEditMode = onToggleEditMode,
+                gridMaxHeight = gridMaxHeight,
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -510,7 +560,13 @@ private fun ExpandPanelShortcutsSection(
         ) {
             if (isEditMode) {
                 Text(
-                    text = stringResource(R.string.expand_panel_edit_hint),
+                    text = stringResource(
+                        if (slotActions.size > ExpandPanelSlotCodec.DEFAULT_SLOT_COUNT) {
+                            R.string.expand_panel_slots_downgrade_warning
+                        } else {
+                            R.string.expand_panel_edit_hint
+                        },
+                    ),
                     style = MiuixTheme.textStyles.footnote2,
                     color = expandPanelSecondaryTextColor(),
                     textAlign = TextAlign.Center,
@@ -535,15 +591,27 @@ private fun ExpandPanelShortcutsGrid(
     onAssign: (Int) -> Unit,
     onClear: (Int) -> Unit,
     onToggleEditMode: () -> Unit,
+    gridMaxHeight: Dp,
 ) {
+    // 编辑态末尾多一格"添加"空槽：点它进选择器，赋值即追加（mutator 支持 index == size）；
+    // 没赋值就退出编辑的话，末尾空槽由 trimExpandPanelTrailingEmptySlots 收掉。
+    val cellCount = slotActions.size + if (isEditMode) 1 else 0
+    val rowCount = (cellCount + 3) / 4
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = gridMaxHeight)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        repeat(2) { row ->
+        repeat(rowCount) { row ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 repeat(4) { col ->
                     val index = row * 4 + col
+                    if (index >= cellCount) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        return@repeat
+                    }
                     val action = slotActions.getOrNull(index)
                     ExpandPanelShortcutCell(
                         modifier = Modifier.weight(1f),
@@ -737,6 +805,15 @@ private fun expandPanelSlotLabel(
 private val ExpandPanelSlotIconSize = 40.dp
 private val ExpandPanelSlotIconInner = 24.dp
 private val ExpandPanelSlotLabelHeight = 18.dp
+
+/**
+ * 网格之外固定 chrome 的高度预算（标题 + 滑条 206 + 各级间距 + 编辑提示）+ 安全余量。
+ * 文本行高是估算值，真机需复核；估多了只会提前出滚动条，不会越屏。
+ */
+private val ExpandPanelGridChromeReserve = 352.dp
+
+/** 网格至少放得下两行（8 格），小屏 / 键盘弹起也不塌。 */
+private val ExpandPanelGridMinHeight = 136.dp
 
 @Composable
 private fun ExpandPanelSlotIcon(

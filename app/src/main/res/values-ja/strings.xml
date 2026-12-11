@@ -1164,6 +1164,7 @@
     <string name="gesture_action_volume_panel">展開パネル</string>
     <string name="gesture_action_volume_panel_desc">明るさ、アラーム、通知、着信、メディア音量のポップアップパネル</string>
     <string name="volume_panel_brightness">明るさ</string>
+    <string name="expand_panel_brightness_permission_needed">自動明るさの切り替えには「システム設定の変更」権限が必要です</string>
     <string name="volume_panel_alarm">アラーム</string>
     <string name="volume_panel_notification">通知</string>
     <string name="volume_panel_ring">着信</string>
@@ -1395,6 +1396,7 @@
     <string name="expand_panel_shortcut_add">ショートカットを追加</string>
     <string name="expand_panel_shortcut_pick">アプリを選択</string>
     <string name="expand_panel_edit_hint">編集中：スロットをタップして変更、− をタップして削除。空白部分を長押しで終了</string>
+    <string name="expand_panel_slots_downgrade_warning">スロットが 8 個超：旧バージョンに戻してスロットを編集すると、9 個目以降が失われます</string>
     <string name="expand_panel_clear_slot">このスロットをクリア</string>
     <string name="expand_panel_editing_slot">スロット %1$d を編集中 · %2$s</string>
     <string name="expand_panel_slot_add_label">追加</string>

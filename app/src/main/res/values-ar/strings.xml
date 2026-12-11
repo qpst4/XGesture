@@ -1149,6 +1149,7 @@
     <string name="gesture_action_volume_panel">لوحة موسعة</string>
     <string name="gesture_action_volume_panel_desc">عرض لوحة لضبط السطوع، صوت المنبه/الإشعارات/الرنين/الوسائط</string>
     <string name="volume_panel_brightness">السطوع</string>
+    <string name="expand_panel_brightness_permission_needed">تبديل السطوع التلقائي يتطلب إذن «تعديل إعدادات النظام»</string>
     <string name="volume_panel_alarm">المنبه</string>
     <string name="volume_panel_notification">الإشعارات</string>
     <string name="volume_panel_ring">رنين</string>
@@ -1380,6 +1381,7 @@
     <string name="expand_panel_shortcut_add">إضافة اختصار</string>
     <string name="expand_panel_shortcut_pick">اختيار تطبيق</string>
     <string name="expand_panel_edit_hint">قيد التحرير: انقر على الفتحة للتبديل، انقر على − للإزالة؛ اضغط مطولاً على مساحة فارغة للخروج</string>
+    <string name="expand_panel_slots_downgrade_warning">أكثر من 8 خانات: التحرير في إصدار قديم سيفقد التطبيقات من التاسعة فصاعدًا</string>
     <string name="expand_panel_clear_slot">مسح هذه الفتحة</string>
     <string name="expand_panel_editing_slot">قيد التحرير: الفتحة %1$d · %2$s</string>
     <string name="expand_panel_slot_add_label">إضافة</string>

@@ -1917,6 +1917,7 @@
     <string name="gesture_action_volume_panel">Panel de expansión</string>
     <string name="gesture_action_volume_panel_desc">Panel de popup para brillo, alarma, notificación, anillo y volumen de medios</string>
     <string name="volume_panel_brightness">Brillo</string>
+    <string name="expand_panel_brightness_permission_needed">Para cambiar el brillo automático se necesita el permiso «Modificar ajustes del sistema»</string>
     <string name="volume_panel_alarm">Alarma</string>
     <string name="volume_panel_notification">Notificación</string>
     <string name="volume_panel_ring">Anillo</string>
@@ -2192,6 +2193,7 @@
     <string name="expand_panel_shortcut_add">Añadir acceso directo</string>
     <string name="expand_panel_shortcut_pick">Aplicación de selección</string>
     <string name="expand_panel_edit_hint">Edición: pulsa una ranura para cambiar, pulsar − para eliminar;mantener presionadozona en blanco para salir</string>
+    <string name="expand_panel_slots_downgrade_warning">Más de 8 ranuras: al editar en una versión antigua se perderán las apps de la 9.ª en adelante</string>
     <string name="expand_panel_clear_slot">Limpia esta ranura</string>
     <string name="expand_panel_editing_slot">Edición de ranura %1$d·%2$s</string>
     <string name="expand_panel_slot_add_label">Añadir</string>

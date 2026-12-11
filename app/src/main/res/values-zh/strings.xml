@@ -1251,6 +1251,7 @@
     <string name="gesture_action_volume_panel">扩展面板</string>
     <string name="gesture_action_volume_panel_desc">弹出面板调节亮度、闹钟/通知/铃声/媒体音量</string>
     <string name="volume_panel_brightness">亮度</string>
+    <string name="expand_panel_brightness_permission_needed">切换自动亮度需要「修改系统设置」权限</string>
     <string name="volume_panel_alarm">闹钟</string>
     <string name="volume_panel_notification">通知</string>
     <string name="volume_panel_ring">铃声</string>
@@ -1524,6 +1525,7 @@
     <string name="expand_panel_shortcut_add">添加快捷方式</string>
     <string name="expand_panel_shortcut_pick">选择应用</string>
     <string name="expand_panel_edit_hint">编辑中：点击槽位更换，点 − 移除；长按空白处退出</string>
+    <string name="expand_panel_slots_downgrade_warning">槽位已超过 8 个：装回旧版本后编辑槽位，会丢失第 9 个起的应用</string>
     <string name="expand_panel_clear_slot">清除此槽位</string>
     <string name="expand_panel_editing_slot">正在编辑：第 %1$d 个槽位 · %2$s</string>
     <string name="expand_panel_slot_add_label">添加</string>

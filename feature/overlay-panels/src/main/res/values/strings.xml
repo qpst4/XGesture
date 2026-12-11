@@ -27,6 +27,7 @@
 
     <string name="gesture_action_volume_panel">Expansion panel</string>
     <string name="volume_panel_brightness">Brightness</string>
+    <string name="expand_panel_brightness_permission_needed">The “Modify system settings” permission is required to toggle auto-brightness</string>
     <string name="volume_panel_alarm">Alarm</string>
     <string name="volume_panel_notification">Notification</string>
     <string name="volume_panel_ring">Ring</string>
@@ -35,6 +36,7 @@
     <string name="expand_panel_shortcut_add">Add shortcut</string>
     <string name="expand_panel_shortcut_pick">Pick app</string>
     <string name="expand_panel_edit_hint">Editing: tap a slot to change, tap − to remove; long-press blank area to exit</string>
+    <string name="expand_panel_slots_downgrade_warning">More than 8 slots: editing slots after downgrading to an older version will lose apps from the 9th onward</string>
     <string name="expand_panel_clear_slot">Clear this slot</string>
     <string name="expand_panel_editing_slot">Editing slot %1$d · %2$s</string>
     <string name="expand_panel_slot_add_label">Add</string>

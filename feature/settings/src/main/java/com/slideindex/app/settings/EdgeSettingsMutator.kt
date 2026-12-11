@@ -667,8 +667,20 @@ class EdgeSettingsMutator @Inject constructor(
 
     suspend fun setExpandPanelSlotAction(index: Int, action: com.slideindex.app.gesture.GestureAction?) = editor.edit {
         val current = readExpandPanelSlotActions(it).toMutableList()
-        if (index !in current.indices) return@edit
+        // index == size：追加新槽位（放开 8 个上限）；越界仍拒绝。
+        if (index < 0 || index > current.size) return@edit
+        if (index == current.size) current.add(null)
         current[index] = action?.takeUnless { it is com.slideindex.app.gesture.GestureAction.None }
+        it[SettingsPreferenceKeys.EXPAND_PANEL_SHORTCUTS] =
+            com.slideindex.app.launcher.ExpandPanelSlotCodec.encode(current)
+    }
+
+    /** 退出编辑态时收掉末尾空槽（中间空槽保留作占位）；至少留 [minKeep] 格，面板不会塌没。 */
+    suspend fun trimExpandPanelTrailingEmptySlots(minKeep: Int = 4) = editor.edit {
+        val current = readExpandPanelSlotActions(it).toMutableList()
+        while (current.size > minKeep && current.last() == null) {
+            current.removeAt(current.size - 1)
+        }
         it[SettingsPreferenceKeys.EXPAND_PANEL_SHORTCUTS] =
             com.slideindex.app.launcher.ExpandPanelSlotCodec.encode(current)
     }
