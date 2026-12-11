@@ -86,7 +86,7 @@ class SettingsSearchIndexTest {
     @Test
     fun `row counts stay stable`() {
         val total = SettingsSearchIndex.pages.sumOf { it.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 656, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 658, total)
 
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
@@ -97,7 +97,7 @@ class SettingsSearchIndexTest {
                 MainBottomNavDestination.Home to 393,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 1,
-                MainBottomNavDestination.Extension to 224,
+                MainBottomNavDestination.Extension to 226,
             ),
             byTab,
         )
