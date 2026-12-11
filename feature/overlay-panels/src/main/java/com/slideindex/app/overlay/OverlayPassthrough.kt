@@ -114,7 +114,13 @@ object OverlayPassthrough {
         }
     }
 
-    private const val DEFAULT_FRAMES_BEFORE_INJECT = 5
+    /**
+     * 隐藏触发器后等几帧再注入：等窗口真正退出输入派发，防注入被自己吃掉。
+     * 5 帧（60Hz 约 83ms）是"点击穿透不够即时"反馈的主要延迟源；先阶梯降到 2 帧
+     * （约 33ms），回声仍由 [PassthroughEchoGuard] + ModuleForwardedTouchGate 兜着。
+     * 真机回归（60/120Hz、快速连点）确认无回声后再评估继续降；悬浮球路径另有常量，未动。
+     */
+    private const val DEFAULT_FRAMES_BEFORE_INJECT = 2
     private const val DEFAULT_RESTORE_DELAY_MS = 120L
     private const val SAFETY_RESTORE_MS = 2000L
 

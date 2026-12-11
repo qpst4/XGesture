@@ -55,7 +55,11 @@ object FreeWindowLauncher {
     fun launch(context: Context, intent: Intent, settings: AppSettings, fullscreen: Boolean) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!fullscreen && settings.freeWindowEnabled) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // 只保留 SINGLE_TOP（对齐 GestureEVO 的 freeform 路径）：REORDER_TO_FRONT 会把
+            // 目标 App 已有任务直接前提，setLaunchBounds 被无视，窗口几何交给 ROM 默认
+            // （MagicOS 11 反馈：小窗尺寸与设置值有比例差、总贴左上角）。
+            // 复用还是新建任务交给系统，与 launchShare / launchPackageInFreeWindow 同口径。
+            intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         if (fullscreen || !settings.freeWindowEnabled) {
             context.startActivity(intent)

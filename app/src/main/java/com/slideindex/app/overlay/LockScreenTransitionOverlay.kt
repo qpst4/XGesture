@@ -17,9 +17,12 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.service.ScreenshotCaptureOutcome
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.ScreenOffAnimationStyles
@@ -82,6 +85,9 @@ object LockScreenTransitionOverlay {
     /** 上次真正播过的样式；只用于"随机别连着播同一个"，不落盘。 */
     private var lastPlayedStyle: Int = -1
 
+    /** 埋点序号：每次 show 自增，跨事件关联同一次遮罩的 start/finish/cancel。 */
+    private val diagSeq = java.util.concurrent.atomic.AtomicLong(0)
+
     fun show(
         context: Context,
         style: Int = STYLE_RADIAL,
@@ -115,10 +121,31 @@ object LockScreenTransitionOverlay {
     ) {
         val style = resolvePlaybackStyle(requestedStyle)
         val durationMs = requestedDurationMs.coerceIn(1000L, 3000L)
+        val seq = diagSeq.incrementAndGet()
+        val showStartMs = SystemClock.elapsedRealtime()
         val hostContext = runCatching { MessageOverlayHost.resolveHostContext(context) }
             .getOrNull() ?: context.applicationContext
+        // scale 在请求时刻快照：中途改开发者选项不影响本次判读；直读全局设置，
+        // 不依赖 ValueAnimator 进程内静态值的刷新时机（ROM 间不一致）。
+        val animatorScale = runCatching {
+            Settings.Global.getFloat(
+                hostContext.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
+        fun diag(trigger: String, phase: String) {
+            EdgeDiag.log(
+                "lockAnim",
+                "seq=$seq trigger=$trigger phase=$phase " +
+                    "elapsed=${SystemClock.elapsedRealtime() - showStartMs} " +
+                    "requested=$requestedDurationMs resolved=$durationMs " +
+                    "scale=$animatorScale style=$style",
+            )
+        }
         val windowManager = hostContext.getSystemService(WindowManager::class.java)
         if (windowManager == null) {
+            diag("no-window-manager", "none")
             onFinished()
             return
         }
@@ -156,9 +183,12 @@ object LockScreenTransitionOverlay {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
 
-        fun finish() {
+        fun finish(trigger: String) {
             if (finished) return
             finished = true
+            // 首到达者为准：finish 幂等；tap 引发的 cancel→end 二次进来会被上面挡掉，
+            // 所以 trigger 不会被误记成 animator-end。
+            diag(trigger, if (view.isPriming()) "priming" else "running")
             animator?.cancel()
             view.endPriming()
             // 顺序不能反：先摘遮罩再锁屏，中间会露出亮着的界面（用户看到的"亮一下"）。
@@ -174,8 +204,11 @@ object LockScreenTransitionOverlay {
         }
 
         fun start() {
+            // 早退（含 priming 期 tap 之后 420ms 迟到的那次）不记样本，
+            // 避免日志里出现 finish→start 的倒序假象。
             if (started || finished) return
             started = true
+            diag("start", "running")
             view.endPriming()
             animator = ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = durationMs
@@ -186,7 +219,12 @@ object LockScreenTransitionOverlay {
                 addListener(object : android.animation.AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: android.animation.Animator) {
                         // 等最后一帧（progress=1，全黑）真的画出来，再发锁屏，避免"亮一下"。
-                        view.postOnAnimation { finish() }
+                        view.postOnAnimation { finish("animator-end") }
+                    }
+
+                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                        // finish() 自己 cancel 也会走到这里；按 seq 与 finish 日志关联，不单独定性。
+                        diag("animator-cancel", if (view.isPriming()) "priming" else "running")
                     }
                 })
             }
@@ -194,7 +232,7 @@ object LockScreenTransitionOverlay {
             animator?.start()
         }
 
-        view.onTap = { finish() }
+        view.onTap = { finish("tap") }
 
         val attached = attachment.attach(
             com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
@@ -202,6 +240,7 @@ object LockScreenTransitionOverlay {
             params,
         )
         if (!attached) {
+            diag("attach-fail", "attach")
             onFinished()
             releaseContent()
             return

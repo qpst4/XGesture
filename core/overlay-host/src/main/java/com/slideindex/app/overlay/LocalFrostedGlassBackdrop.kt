@@ -23,7 +23,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -66,12 +69,17 @@ fun LocalFrostedGlassBackdrop(
         Modifier
     }
 
+    // blur 建立失败（反射被拒 / 软件渲染 / 重挂后重建失败）必须回落实色：
+    // 这层 backdrop 常是面板唯一的背景来源，静默失败 = 面板纯透明（用户反馈）。
+    // 一旦失败本次组合生命周期内保持实色（重开面板会重置），不做自动恢复以免反复横跳。
+    var blurFailed by remember { mutableStateOf(false) }
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
             .then(borderModifier)
     ) {
-        if (!canBlurInOverlay()) {
+        if (!canBlurInOverlay() || blurFailed) {
             SolidPanelBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadiusPx = finalCornerRadius,
@@ -88,18 +96,51 @@ fun LocalFrostedGlassBackdrop(
                             }
                         }
                         clipToOutline = true
+                        // setup 内部可能 post 一次重试；检查排在重试之后，仍无 blur 背景才判失败。
+                        val scheduleFailCheck = {
+                            post {
+                                if (background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                                    blurFailed = true
+                                }
+                            }
+                        }
                         viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                             override fun onPreDraw(): Boolean {
                                 viewTreeObserver.removeOnPreDrawListener(this)
-                                setupBackgroundBlur(this@apply, finalCornerRadius, finalBlurRadius, finalTint)
+                                if (!setupBackgroundBlur(this@apply, finalCornerRadius, finalBlurRadius, finalTint)) {
+                                    scheduleFailCheck()
+                                }
                                 postInvalidateOnAnimation()
                                 return true
                             }
                         })
+                        // 窗口被系统摘掉再重挂（ViewRootImpl 更换）时主动重建：
+                        // update 只在重组时跑，侧边面板挂起/恢复可能不触发重组。
+                        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                            override fun onViewAttachedToWindow(v: View) {
+                                v.post {
+                                    if (!setupBackgroundBlur(v, finalCornerRadius, finalBlurRadius, finalTint)) {
+                                        v.post {
+                                            if (v.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                                                blurFailed = true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            override fun onViewDetachedFromWindow(v: View) {}
+                        })
                     }
                 },
                 update = { view ->
-                    setupBackgroundBlur(view, finalCornerRadius, finalBlurRadius, finalTint)
+                    if (!setupBackgroundBlur(view, finalCornerRadius, finalBlurRadius, finalTint)) {
+                        view.post {
+                            if (view.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                                blurFailed = true
+                            }
+                        }
+                    }
                 }
             )
         }
@@ -221,6 +262,13 @@ fun canBlurInOverlay(): Boolean {
  */
 private val blurViewRoots = java.util.WeakHashMap<View, Any>()
 
+/**
+ * 给 [view] 挂系统 BackgroundBlurDrawable。
+ *
+ * 返回**当前是否已有可用的 blur 背景**：false 时调用方必须回落实色底
+ * （这层 backdrop 常是面板唯一背景，静默失败 = 面板纯透明）。
+ * 注意 false 不一定终局：内部可能 post 了一次重试，调用方的失败判定要排在其后。
+ */
 fun setupBackgroundBlur(
     view: View,
     cornerRadiusPx: Float,
@@ -228,7 +276,7 @@ fun setupBackgroundBlur(
     @ColorInt tintColor: Int,
     /** 拿不到 drawable 时最多补 post 重试几次（见下）。 */
     retriesLeft: Int = 1,
-) {
+): Boolean {
     // 软件渲染的窗口不能挂 BackgroundBlurDrawable：绘制期 Canvas.drawRenderNode 会抛
     // IllegalArgumentException（崩溃在 View.draw() 里，外层的 runCatching 兜不住）。
     // 未 attach 时 isHardwareAccelerated 恒为 false，不能据此判定，留给下面的 post 重试。
@@ -242,9 +290,9 @@ fun setupBackgroundBlur(
             view.background = null
             blurViewRoots.remove(view)
         }
-        return
+        return false
     }
-    runCatching {
+    return runCatching {
         val currentViewRootImpl = LocalFrostedGlassDrawable.viewRootImplOf(view)
         val existing = view.background?.takeIf {
             it.javaClass.name.contains("BackgroundBlurDrawable")
@@ -269,7 +317,7 @@ fun setupBackgroundBlur(
                         }
                     }
                 }
-                return
+                return false
             }
             if (existing != null) view.background = null
             view.background = created
@@ -286,7 +334,11 @@ fun setupBackgroundBlur(
         setBlurRadius.invoke(blurDrawable, blurRadiusPx)
         setCornerRadius.invoke(blurDrawable, cornerRadiusPx)
         setColor.invoke(blurDrawable, tintColor)
-    }.onFailure { Log.w("LocalFrostedGlass", "setupBackgroundBlur failed", it) }
+        true
+    }.getOrElse {
+        Log.w("LocalFrostedGlass", "setupBackgroundBlur failed", it)
+        false
+    }
 }
 
 /**

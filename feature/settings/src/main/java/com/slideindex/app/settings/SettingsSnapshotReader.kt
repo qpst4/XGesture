@@ -93,6 +93,22 @@ internal object SettingsSnapshotReader {
         return raw.coerceIn(min, max)
     }
 
+    /**
+     * 锁屏动画时长：写入侧也夹范围，所以夹值只在遗留/导入数据上发生。
+     * 真的夹了才记 raw——否则日志里 resolved=1000 分不清"用户设的"还是"夹出来的"。
+     */
+    private fun readScreenOffAnimationDurationMs(prefs: Preferences): Int {
+        val raw = prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_DURATION_MS] ?: 2600
+        val resolved = raw.coerceIn(1000, 3000)
+        if (raw != resolved) {
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                "lockAnim",
+                "duration-clamped raw=$raw resolved=$resolved",
+            )
+        }
+        return resolved
+    }
+
     fun read(prefs: Preferences, context: Context): AppSettings {
         val legacyWidth = prefs[SettingsPreferenceKeys.EDGE_TRIGGER_WIDTH] ?: 20f
         val legacyTop = prefs[SettingsPreferenceKeys.TRIGGER_TOP] ?: 0.30f
@@ -262,8 +278,7 @@ internal object SettingsSnapshotReader {
             screenOffAnimationStyle = ScreenOffAnimationStyles.coercePersisted(
                 prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_STYLE] ?: 0,
             ),
-            screenOffAnimationDurationMs = (prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_DURATION_MS]
-                ?: 2600).coerceIn(1000, 3000),
+            screenOffAnimationDurationMs = readScreenOffAnimationDurationMs(prefs),
             remindPresetMinutes = RemindPresets.parse(prefs[SettingsPreferenceKeys.REMIND_PRESET_MINUTES]),
             remindUseSystemTimer = prefs[SettingsPreferenceKeys.REMIND_USE_SYSTEM_TIMER] ?: false,
             floatBallEdgeInsetDp = resolveFloatBallEdgeInsetDp(prefs, context),
