@@ -34,10 +34,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Extension
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
@@ -688,9 +685,9 @@ fun AppLauncherCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val tabIcons = listOf(
-                    Triple(AppLauncherPrefs.TAB_APPS, Icons.Default.Apps, stringResource(R.string.app_launcher_tab_apps)),
-                    Triple(AppLauncherPrefs.TAB_SHORTCUTS, Icons.Default.Bolt, stringResource(R.string.app_launcher_tab_shortcuts)),
-                    Triple(AppLauncherPrefs.TAB_OTHER_SHORTCUTS, Icons.Default.Extension, stringResource(R.string.app_launcher_tab_other)),
+                    Triple(AppLauncherPrefs.TAB_APPS, painterResource(R.drawable.ic_launcher_grid_dots), stringResource(R.string.app_launcher_tab_apps)),
+                    Triple(AppLauncherPrefs.TAB_SHORTCUTS, painterResource(R.drawable.ic_launcher_flash), stringResource(R.string.app_launcher_tab_shortcuts)),
+                    Triple(AppLauncherPrefs.TAB_OTHER_SHORTCUTS, painterResource(R.drawable.ic_launcher_puzzle), stringResource(R.string.app_launcher_tab_other)),
                 )
                 tabIcons.forEachIndexed { idx, (tabId, icon, label) ->
                     val selected = currentTab == tabId
@@ -715,7 +712,7 @@ fun AppLauncherCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = icon,
+                            painter = icon,
                             contentDescription = label,
                             tint = if (selected) accentColor else secondaryTextColor,
                             modifier = Modifier.size(21.dp),
@@ -775,12 +772,21 @@ fun AppLauncherCard(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = stringResource(R.string.app_launcher_open_first),
-                        tint = secondaryTextColor,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    // 与一墨一致：方框走次要色、箭头单独染主色（两层叠加）
+                    Box(modifier = Modifier.size(20.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_launcher_open_box),
+                            contentDescription = stringResource(R.string.app_launcher_open_first),
+                            tint = secondaryTextColor,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.ic_launcher_open_arrow),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
