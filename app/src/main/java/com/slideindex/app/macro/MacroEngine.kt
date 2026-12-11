@@ -160,7 +160,7 @@ class MacroEngine(private val context: Context) {
             // 不做前台校验、也不中途终止（反馈）。
             Log.i(
                 TAG,
-                "step[$index/${macro.steps.size}] ${step.javaClass.simpleName} 开始",
+                "step[$index/${macro.steps.size}] ${step.javaClass.simpleName} 开始", // i18n-ignore
             )
 
             val ok = when (step) {

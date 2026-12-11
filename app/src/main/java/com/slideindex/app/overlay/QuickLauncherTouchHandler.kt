@@ -41,8 +41,8 @@ internal class QuickLauncherTouchHandler(
         val continuousPick = host.gestureSession().quickLauncherContinuousPickActive()
         EdgeDiag.log(
             "qlTouch",
-            "面板收到触摸 action=${MotionEvent.actionToString(event.actionMasked)} " +
-                "continuousPick=$continuousPick 高亮=${host.panelGridSession().highlightedIndex} " +
+            "面板收到触摸 action=${MotionEvent.actionToString(event.actionMasked)} " + // i18n-ignore
+                "continuousPick=$continuousPick 高亮=${host.panelGridSession().highlightedIndex} " + // i18n-ignore
                 "local=($localX,$localY) adjustedX=$touchX"
         )
         if (event.actionMasked == MotionEvent.ACTION_UP ||
@@ -403,12 +403,12 @@ internal class QuickLauncherTouchHandler(
     }
 
     private fun endQuickLauncherSessionAnimated() {
-        EdgeDiag.logStack("qlTouch", "endQuickLauncherSessionAnimated：关闭快速启动器面板")
+        EdgeDiag.logStack("qlTouch", "endQuickLauncherSessionAnimated：关闭快速启动器面板") // i18n-ignore
         // 钉住：点面板外 / 面板空白处**不再收起面板**（这正是「钉住」的定义之一）。
         // 但必须把手指跟踪收尾掉 —— 否则会话一直 active，面板永远进不了「钉住空闲态」，
         // 窗口也就不会缩到面板矩形（表现为"面板外点不到下面的应用"）。
         if (host.gestureSession().quickLauncherPinned()) {
-            EdgeDiag.log("qlTouch", "钉住面板：保留面板，仅收尾手指跟踪")
+            EdgeDiag.log("qlTouch", "钉住面板：保留面板，仅收尾手指跟踪") // i18n-ignore
             finishGestureKeepingPinnedPanel()
             return
         }

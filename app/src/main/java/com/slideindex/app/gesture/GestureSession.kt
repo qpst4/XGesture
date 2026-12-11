@@ -284,18 +284,18 @@ class GestureSession(
                     sessionContinuousPick.taskSwitcherActive() ||
                     sessionContinuousPick.shellActive()
                 ) {
-                    EdgeDiag.log("leaveOpen", "跳过收尾：continuousPick 仍活跃 → panel=$sessionPanelMode")
+                    EdgeDiag.log("leaveOpen", "跳过收尾：continuousPick 仍活跃 → panel=$sessionPanelMode") // i18n-ignore
                     return
                 }
                 if (!active && !sessionMoveTimeActionFired) {
-                    EdgeDiag.log("leaveOpen", "跳过收尾：已非按住且未锁定 → panel=$sessionPanelMode")
+                    EdgeDiag.log("leaveOpen", "跳过收尾：已非按住且未锁定 → panel=$sessionPanelMode") // i18n-ignore
                     return
                 }
                 active = false
                 sessionMoveTimeActionFired = false
                 callbacks.cancelDelayed(longPressCheckRunnable)
                 callbacks.onRequestInvalidate()
-                EdgeDiag.log("leaveOpen", "结束手指跟踪并保留 panel=$sessionPanelMode")
+                EdgeDiag.log("leaveOpen", "结束手指跟踪并保留 panel=$sessionPanelMode") // i18n-ignore
                 callbacks.onLeaveOpenFingerTrackingFinished()
             }
             else -> Unit
@@ -424,7 +424,7 @@ class GestureSession(
         applyActiveHandleDistances()
         active = true
         sessionToken++
-        EdgeDiag.marker("触钮 DOWN side=$side handle=$handleId raw=($rawX,$rawY)")
+        EdgeDiag.marker("触钮 DOWN side=$side handle=$handleId raw=($rawX,$rawY)") // i18n-ignore
         sessionIndexMode = false
         sessionAdjustMode = null
         sessionAdjustLayoutAnchorRawY = 0f
@@ -667,7 +667,7 @@ class GestureSession(
 
                 val gestureStartRawY = pathRecognizer.gestureStartRawY()
                 val classification = pathRecognizer.classifyOnUp(rawX, rawY, classifyOptions()) ?: run {
-                    EdgeDiag.log("onUp", "分类失败(null) → endSession，本次手势不触发任何动作")
+                    EdgeDiag.log("onUp", "分类失败(null) → endSession，本次手势不触发任何动作") // i18n-ignore
                     endSession()
                     return
                 }

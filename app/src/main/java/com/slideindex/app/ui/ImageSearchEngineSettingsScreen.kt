@@ -97,12 +97,20 @@ fun ImageSearchEngineSettingsScreen(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             }.getOrNull()
             if (raw.isNullOrBlank()) {
-                Toast.makeText(context, "读取文件失败", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.image_search_engine_settings_screen_read_file_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
             } else {
                 runCatching { SearchEngineImporter.parseJsonText(raw) }
                     .onSuccess { onImportParsed(it) }
                     .onFailure {
-                        Toast.makeText(context, "未找到可导入的分享目标", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.image_search_engine_settings_screen_no_import_target),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     }
             }
         }
@@ -120,7 +128,11 @@ fun ImageSearchEngineSettingsScreen(
             }.getOrDefault(false)
             Toast.makeText(
                 context,
-                if (ok) "备份已保存" else "保存失败",
+                if (ok) {
+                    context.getString(R.string.image_search_engine_settings_screen_backup_saved)
+                } else {
+                    context.getString(R.string.image_search_engine_settings_screen_save_failed)
+                },
                 Toast.LENGTH_SHORT,
             ).show()
         }

@@ -90,7 +90,7 @@ internal fun GestureSession.trackContinuousGesture(
             )
             // 这次手势刚刚把同一个钉住面板关掉了 → 它就是那次关闭手势，不要再把它开回来。
             if (consumeClosedPinnedQuickLauncher(resolvedPanelId)) {
-                EdgeDiag.log("dispatch", "trackContinuousGesture → 钉住面板已被本次手势关闭，吞掉重开")
+                EdgeDiag.log("dispatch", "trackContinuousGesture → 钉住面板已被本次手势关闭，吞掉重开") // i18n-ignore: EdgeDiag 诊断日志
             } else if (sessionPanelMode != OverlayPanelMode.QUICK_LAUNCHER ||
                 sessionQuickLauncherPanelId != resolvedPanelId
             ) {
@@ -342,11 +342,11 @@ internal fun GestureSession.handleClassifiedGesture(
             )
             EdgeDiag.log(
                 "dispatch",
-                "handleClassifiedGesture → QuickLauncher（松手/即时路径直接开面板）panelId='${action.panelId}'"
+                "handleClassifiedGesture → QuickLauncher（松手/即时路径直接开面板）panelId='${action.panelId}'" // i18n-ignore: EdgeDiag 诊断日志
             )
             // 同一手势 = 开关：这一下刚刚关掉了这个钉住面板，就不要再打开它。
             if (consumeClosedPinnedQuickLauncher(resolvedPanelId)) {
-                EdgeDiag.log("dispatch", "handleClassifiedGesture → 钉住面板已被本次手势关闭（开关语义）")
+                EdgeDiag.log("dispatch", "handleClassifiedGesture → 钉住面板已被本次手势关闭（开关语义）") // i18n-ignore: EdgeDiag 诊断日志
                 endSession()
             } else {
                 openQuickLauncherPanel(action)

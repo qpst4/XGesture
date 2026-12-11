@@ -100,9 +100,9 @@ object StashPanelExternalUi {
             if (now >= leaseDeadlineMs) {
                 Log.w(
                     TAG,
-                    "看门狗：挂起超过 ${now - suspendedAtMs}ms 仍未恢复（caller=$suspendedCaller）→ 自动恢复",
+                    "看门狗：挂起超过 ${now - suspendedAtMs}ms 仍未恢复（caller=$suspendedCaller）→ 自动恢复", // i18n-ignore
                 )
-                resumeAfterExternalUi(caller = "看门狗")
+                resumeAfterExternalUi(caller = "看门狗") // i18n-ignore
                 return
             }
             handler.postDelayed(this, WatchdogTickMs)
@@ -120,7 +120,7 @@ object StashPanelExternalUi {
         if (suspended) {
             Log.i(
                 TAG,
-                "suspendForExternalUi 重复调用（幂等忽略） caller=$caller 已在 caller=$suspendedCaller 挂起 ${now - suspendedAtMs}ms",
+                "suspendForExternalUi 重复调用（幂等忽略） caller=$caller 已在 caller=$suspendedCaller 挂起 ${now - suspendedAtMs}ms", // i18n-ignore
             )
             return
         }
@@ -130,7 +130,7 @@ object StashPanelExternalUi {
         leaseDeadlineMs = now + WatchdogTimeoutMs
         Log.i(
             TAG,
-            "suspendForExternalUi caller=$caller 看门狗=${WatchdogTimeoutMs}ms 宿主钩子=${suspend != null}",
+            "suspendForExternalUi caller=$caller 看门狗=${WatchdogTimeoutMs}ms 宿主钩子=${suspend != null}", // i18n-ignore
         )
         suspend?.invoke()
         startWatchdog()
@@ -155,14 +155,14 @@ object StashPanelExternalUi {
         val heldMs = if (wasSuspended) SystemClock.uptimeMillis() - suspendedAtMs else 0L
         // ⚠️ 先把这段拼好再进日志：`"…" + if (…) "…" else "…" + "…"` 里 `else` 分支会把后面的 `+` 一起吃掉，
         // 结果"宿主钩子=…"在挂起过的那些行里会整段消失（判读日志最忌讳这种"某些行少了字段"）。
-        val stateTail = if (wasSuspended) " 挂起时长=${heldMs}ms" else "（幂等空转，不动窗口）"
+        val stateTail = if (wasSuspended) " 挂起时长=${heldMs}ms" else "（幂等空转，不动窗口）" // i18n-ignore
         suspended = false
         suspendedCaller = null
         leaseDeadlineMs = 0L
         stopWatchdog()
         Log.i(
             TAG,
-            "resumeAfterExternalUi 调用点=$caller 之前挂起=$wasSuspended$stateTail 宿主钩子=${resume != null}",
+            "resumeAfterExternalUi 调用点=$caller 之前挂起=$wasSuspended$stateTail 宿主钩子=${resume != null}", // i18n-ignore
         )
         if (wasSuspended) resume?.invoke()
     }
@@ -194,7 +194,7 @@ object StashPanelExternalUi {
         val now = SystemClock.uptimeMillis()
         Log.i(TAG, "suspendForExternalUi caller=宿主自报（面板窗被挂起）")
         suspended = true
-        suspendedCaller = "宿主自报"
+        suspendedCaller = "宿主自报" // i18n-ignore
         suspendedAtMs = now
         leaseDeadlineMs = now + WatchdogTimeoutMs
         startWatchdog()
@@ -210,7 +210,7 @@ object StashPanelExternalUi {
         if (!suspended) return
         Log.i(
             TAG,
-            "resumeAfterExternalUi 调用点=面板重新呼出（宿主自报） 之前挂起时长=${SystemClock.uptimeMillis() - suspendedAtMs}ms",
+            "resumeAfterExternalUi 调用点=面板重新呼出（宿主自报） 之前挂起时长=${SystemClock.uptimeMillis() - suspendedAtMs}ms", // i18n-ignore
         )
         suspended = false
         suspendedCaller = null
@@ -231,7 +231,7 @@ object StashPanelExternalUi {
         if (!suspended) return
         Log.i(
             TAG,
-            "resumeAfterExternalUi 调用点=面板被收起（宿主自报） 之前挂起时长=${SystemClock.uptimeMillis() - suspendedAtMs}ms → 作废挂起态",
+            "resumeAfterExternalUi 调用点=面板被收起（宿主自报） 之前挂起时长=${SystemClock.uptimeMillis() - suspendedAtMs}ms → 作废挂起态", // i18n-ignore
         )
         suspended = false
         suspendedCaller = null
@@ -243,7 +243,7 @@ object StashPanelExternalUi {
     fun clear() {
         Log.i(
             TAG,
-            "clear 面板窗已摘除：清空挂起/恢复钩子（之前挂起=$suspended caller=$suspendedCaller）",
+            "clear 面板窗已摘除：清空挂起/恢复钩子（之前挂起=$suspended caller=$suspendedCaller）", // i18n-ignore
         )
         suspend = null
         resume = null

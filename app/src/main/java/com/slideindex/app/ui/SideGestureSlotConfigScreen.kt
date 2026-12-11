@@ -769,7 +769,7 @@ private fun continuousTrackingActionsSummary(): String {
 
     }
 
-    return labels.joinToString("、")
+    return labels.joinToString(stringResource(R.string.side_gesture_slot_config_screen_action_separator))
 
 }
 

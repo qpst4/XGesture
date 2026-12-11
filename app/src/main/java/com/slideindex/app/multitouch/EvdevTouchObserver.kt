@@ -582,8 +582,8 @@ class EvdevTouchObserver(
         } else {
             candidates.filter { it.eventPath == overridePath }.ifEmpty {
                 val available = candidates.joinToString { it.eventPath }
-                log("指定触摸设备 $overridePath 不在候选里：$available")
-                onDiagnostics("指定设备不存在：$overridePath（候选：$available）")
+                log("指定触摸设备 $overridePath 不在候选里：$available") // i18n-ignore: 观察器日志
+                onDiagnostics("指定设备不存在：$overridePath（候选：$available）") // i18n-ignore: 诊断文本（Shizuku 服务侧无 res/Context，仅供设置页排错展示）
                 return null
             }
         }

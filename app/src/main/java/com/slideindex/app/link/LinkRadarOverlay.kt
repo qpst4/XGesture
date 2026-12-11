@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
+import com.slideindex.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -235,19 +236,24 @@ object LinkRadarOverlay {
         previewJob?.cancel()
         if (hits.size > 1) {
             isResolvingShortLink = false
-            view.show(hits, "释放以选择链接 (${hits.size})")
+            view.show(hits, service.getString(R.string.link_radar_overlay_release_to_select, hits.size))
             onTargetBannerReady?.invoke(radarHoverHoldMs)
             return
         }
         val primary = hits.first()
         isResolvingShortLink = true
-        view.show(hits, "打开链接")
+        view.show(hits, service.getString(R.string.link_radar_overlay_open_link))
         previewJob = sessionScope?.launch {
             val shortRuleName = runCatching {
                 LinkDispatcher.pendingShortLinkRuleName(service, primary.url)
             }.getOrNull()
             if (shortRuleName != null && targets.isNotEmpty()) {
-                view.show(hits, "正在解析短链 ($shortRuleName)…", icon = null, loading = true)
+                view.show(
+                    hits,
+                    service.getString(R.string.link_radar_overlay_resolving_short_link, shortRuleName),
+                    icon = null,
+                    loading = true,
+                )
             }
             val preview = try {
                 predict(service, primary)
@@ -256,7 +262,7 @@ object LinkRadarOverlay {
                 throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "Link target preview failed", e)
-                "打开链接" to null
+                service.getString(R.string.link_radar_overlay_open_link) to null
             }
             isResolvingShortLink = false
             if (targets.isNotEmpty()) {
@@ -269,9 +275,9 @@ object LinkRadarOverlay {
     private suspend fun predict(service: AccessibilityService, link: LinkRegion): Pair<String, Drawable?> {
         val target = previewLinkTarget(service, link.url, link.sourcePackage, link.sourceText)
         return if (target != null) {
-            "在 ${target.label} 中打开" to target.rawIcon
+            service.getString(R.string.link_radar_overlay_open_in_app, target.label) to target.rawIcon
         } else {
-            "打开链接" to null
+            service.getString(R.string.link_radar_overlay_open_link) to null
         }
     }
 

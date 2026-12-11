@@ -1015,7 +1015,7 @@ private fun engineTypeLabel(type: SearchEngineType): String {
         SearchEngineType.EXTERN_JUMP_LINK -> stringResource(R.string.search_engine_type_extern_jump)
         SearchEngineType.SHARE_TO_APP -> stringResource(R.string.search_engine_type_share)
         SearchEngineType.SHARE_IMAGE_TO_APP -> stringResource(R.string.search_engine_type_share_image)
-        SearchEngineType.SHARE_FILE_TO_APP -> "文件分享"
+        SearchEngineType.SHARE_FILE_TO_APP -> stringResource(R.string.search_engine_editor_file_share)
         SearchEngineType.SEARCH_GROUP -> stringResource(R.string.search_group_entry_title)
     }
 }

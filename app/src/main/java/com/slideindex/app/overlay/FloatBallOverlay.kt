@@ -596,7 +596,7 @@ object FloatBallOverlay : PickGuardSession {
         if (isAdjustBarCoveringBall()) {
             EdgeDiag.log(
                 "zorder",
-                "音量条显示中：跳过 chrome 抬升（球让触摸）chromeFront=$chromeZOrderFront",
+                "音量条显示中：跳过 chrome 抬升（球让触摸）chromeFront=$chromeZOrderFront", // i18n-ignore: EdgeDiag 诊断日志
             )
             settingsState?.value?.let { syncBallTouchWindowLayout(it) }
             return
@@ -2103,7 +2103,7 @@ object FloatBallOverlay : PickGuardSession {
             // 只拦"我们自己注入的回声"，不拦用户的新点击（旧实现是 1500ms 全拦，接管区里必失效）。
             EdgeDiag.log(
                 "passthrough",
-                "悬浮球放行 at=($rawX,$rawY) pending=${ModuleForwardedTouchGate.isInjectionPending()} " +
+                "悬浮球放行 at=($rawX,$rawY) pending=${ModuleForwardedTouchGate.isInjectionPending()} " + // i18n-ignore: EdgeDiag 诊断日志
                     "echo=${ModuleForwardedTouchGate.isInjectedEcho(rawX, rawY)}"
             )
             OverlayPassthrough.run(
@@ -2353,14 +2353,14 @@ object FloatBallOverlay : PickGuardSession {
             val startedAt = android.os.SystemClock.elapsedRealtime()
             runCatching {
                 detachWindow(view)
-                EdgeDiag.log("zorder", "窗口 remove+add: ${params.title} 开始")
+                EdgeDiag.log("zorder", "窗口 remove+add: ${params.title} 开始") // i18n-ignore: EdgeDiag 诊断日志
                 attachWindow(view, params, wm)
                 view.requestLayout()
                 view.invalidate()
             }.onFailure { Log.w(TAG, "bringOverlayToFront forceReAdd failed", it) }
             EdgeDiag.log(
                 "zorder",
-                "窗口 remove+add: ${params.title} 完成 cost=${android.os.SystemClock.elapsedRealtime() - startedAt}ms"
+                "窗口 remove+add: ${params.title} 完成 cost=${android.os.SystemClock.elapsedRealtime() - startedAt}ms" // i18n-ignore: EdgeDiag 诊断日志
             )
             com.slideindex.app.perf.OverlayDrawProbe.attach(view, "ball-front")
             return

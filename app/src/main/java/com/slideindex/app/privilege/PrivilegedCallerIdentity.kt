@@ -42,7 +42,7 @@ object PrivilegedCallerIdentity {
             Process.ROOT_UID -> ROOT
             Process.SHELL_UID -> SHELL
             else -> throw IllegalStateException(
-                "必须在 root(0) / shell(2000) 进程里调用，当前 uid=${Process.myUid()}",
+                "必须在 root(0) / shell(2000) 进程里调用，当前 uid=${Process.myUid()}", // i18n-ignore
             )
         }
         cached = identity

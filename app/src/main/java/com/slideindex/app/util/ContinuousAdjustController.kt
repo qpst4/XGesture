@@ -189,7 +189,7 @@ class ContinuousAdjustController(
                         fraction,
                     )
                 }.onFailure {
-                    EdgeDiag.log("volume", "写入抛异常 ${it.javaClass.simpleName}: ${it.message}")
+                    EdgeDiag.log("volume", "写入抛异常 ${it.javaClass.simpleName}: ${it.message}") // i18n-ignore
                 }
                 maybeFlushVolumeTrace()
                 if (pendingVolumeFraction.get() == null) break
@@ -212,7 +212,7 @@ class ContinuousAdjustController(
     }
 
     private fun flushVolumeTrace() {
-        VolumeStepStats.take()?.let { EdgeDiag.log("volume", "手势汇总 $it") }
+        VolumeStepStats.take()?.let { EdgeDiag.log("volume", "手势汇总 $it") } // i18n-ignore
     }
 
     // ---------------------------------------------------------------- 亮度

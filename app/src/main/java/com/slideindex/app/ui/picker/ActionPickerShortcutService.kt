@@ -2,6 +2,7 @@ package com.slideindex.app.ui.picker
 
 import android.content.Context
 import android.content.Intent
+import com.slideindex.app.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.overlay.TaskSwitcherMenuItem
 import com.slideindex.app.overlay.TaskSwitcherMenuItemType
@@ -73,9 +74,13 @@ suspend fun loadActionPickerDynamicPinnedShortcuts(
     )
     ActionPickerShortcutServiceResult(
         catalog = catalog,
-        source = "桌面固化",
+        source = context.getString(R.string.action_picker_shortcut_source_pinned),
         total = groups.sumOf { it.shortcuts.size },
-        error = if (groups.isEmpty()) "尚未在「测试快捷方式 -> 桌面固化」中导入固化快捷方式" else null,
+        error = if (groups.isEmpty()) {
+            context.getString(R.string.action_picker_shortcut_pinned_not_imported)
+        } else {
+            null
+        },
     )
 }
 
@@ -127,17 +132,17 @@ suspend fun loadActionPickerShortcutService(
                 val rootShell = RootShell()
                 try {
                     if (!rootShell.openShell()) {
-                        error = "Root 不可用"
+                        error = context.getString(R.string.action_picker_shortcut_root_unavailable)
                     } else {
                         val documents = ShortcutRootBatchReader.readAll(rootShell)
                         if (documents.isEmpty()) {
-                            error = "Root 未读到快捷方式"
+                            error = context.getString(R.string.action_picker_shortcut_root_no_shortcuts)
                         } else {
                             manager.fromPackageBytes(documents) { }
                         }
                     }
                 } catch (throwable: Throwable) {
-                    error = throwable.message ?: "Root 读取失败"
+                    error = throwable.message ?: context.getString(R.string.action_picker_shortcut_root_read_failed)
                 } finally {
                     rootShell.close()
                 }
@@ -147,19 +152,21 @@ suspend fun loadActionPickerShortcutService(
                 val shizukuShell = ShizukuShell()
                 try {
                     when {
-                        !shizukuShell.isSupported() -> error = "Shizuku 不可用"
-                        shizukuShell.isPermissionDenied() -> error = "Shizuku 未授权"
+                        !shizukuShell.isSupported() ->
+                            error = context.getString(R.string.action_picker_shortcut_shizuku_unavailable)
+                        shizukuShell.isPermissionDenied() ->
+                            error = context.getString(R.string.action_picker_shortcut_shizuku_denied)
                         else -> {
                             val dump = shizukuShell.runAndGetOutput("dumpsys shortcut")
                             if (dump.isBlank()) {
-                                error = "Shizuku 未读到快捷方式"
+                                error = context.getString(R.string.action_picker_shortcut_shizuku_no_shortcuts)
                             } else {
                                 manager.fromShellData(dump) { }
                             }
                         }
                     }
                 } catch (throwable: Throwable) {
-                    error = throwable.message ?: "Shizuku 读取失败"
+                    error = throwable.message ?: context.getString(R.string.action_picker_shortcut_shizuku_read_failed)
                 }
             }
         }
@@ -210,7 +217,7 @@ suspend fun loadActionPickerShortcutService(
             if (fallback != null && (groups.isEmpty() || fallback.groups.isNotEmpty())) {
                 return@withContext ActionPickerShortcutServiceResult(
                     catalog = fallback,
-                    source = "静态",
+                    source = context.getString(R.string.action_picker_shortcut_source_static),
                     total = fallback.groups.sumOf { it.shortcuts.size },
                     error = error,
                 )

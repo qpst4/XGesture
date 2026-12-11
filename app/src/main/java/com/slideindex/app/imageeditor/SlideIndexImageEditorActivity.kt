@@ -637,7 +637,7 @@ class SlideIndexImageEditorActivity : AppCompatActivity() {
             }.getOrDefault(false)
             android.util.Log.i(
                 com.slideindex.app.service.StashEditImageTrampolineActivity.LOG_TAG,
-                "editor save→output outputPath=$outputPath 写入成功=$written 字节=${file.length()}",
+                "editor save→output outputPath=$outputPath 写入成功=$written 字节=${file.length()}", // i18n-ignore
             )
             withContext(Dispatchers.Main) {
                 if (!written) {

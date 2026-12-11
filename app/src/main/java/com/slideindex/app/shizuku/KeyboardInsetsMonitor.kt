@@ -129,7 +129,7 @@ internal class KeyboardInsetsMonitor(
         }.onFailure {
             Log.i(
                 TAG,
-                "WindowInfosListenerForTest 不可用（${it.javaClass.simpleName}），键盘状态改为按需读取",
+                "WindowInfosListenerForTest 不可用（${it.javaClass.simpleName}），键盘状态改为按需读取", // i18n-ignore
             )
         }
     }

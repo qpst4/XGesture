@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import com.slideindex.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -125,7 +126,15 @@ class ScreenContentLinkRadar(
                     }.getOrNull()
                     if (shortRuleName != null && scope === jobScope) {
                         view.post {
-                            view.updateActionPrompt(groupId, "正在解析 ($shortRuleName)…", null, loading = true)
+                            view.updateActionPrompt(
+                                groupId,
+                                service.getString(
+                                    R.string.screen_content_link_radar_parsing,
+                                    shortRuleName,
+                                ),
+                                null,
+                                loading = true,
+                            )
                         }
                     }
                     val preview = previewLinkTarget(
@@ -135,7 +144,11 @@ class ScreenContentLinkRadar(
                         primaryLink.sourceText,
                     )
                     if (scope !== jobScope) return@launch
-                    val label = if (preview != null) "在 ${preview.label} 中打开" else "打开链接"
+                    val label = if (preview != null) {
+                        service.getString(R.string.screen_content_link_radar_open_in, preview.label)
+                    } else {
+                        service.getString(R.string.screen_content_link_radar_open_link)
+                    }
                     view.post {
                         view.updateActionPrompt(groupId, label, preview?.rawIcon, loading = false)
                     }

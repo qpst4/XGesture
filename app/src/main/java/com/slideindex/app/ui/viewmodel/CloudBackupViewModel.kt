@@ -278,7 +278,11 @@ class CloudBackupViewModel @Inject constructor(
 
     private fun showFailure(messageRes: Int, error: Throwable) {
         userMessageBus.showError(
-            appContext.getString(messageRes) + "：" + (error.message ?: error::class.simpleName.orEmpty()),
+            appContext.getString(
+                R.string.cloud_backup_view_model_failure_message,
+                appContext.getString(messageRes),
+                error.message ?: error::class.simpleName.orEmpty(),
+            ),
         )
     }
 }

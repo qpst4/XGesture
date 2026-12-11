@@ -62,10 +62,16 @@ class LinkDispatcherActivity : ComponentActivity() {
                     finish()
                 }
                 is LinkDispatchResult.Exempted -> {
-                    handleFallbackOrSelector(url, "豁免域名: ${result.domain}")
+                    handleFallbackOrSelector(
+                        url,
+                        getString(R.string.link_dispatcher_activity_exempt_domain, result.domain),
+                    )
                 }
                 is LinkDispatchResult.SystemDefault -> {
-                    handleFallbackOrSelector(result.url, "重分发未匹配")
+                    handleFallbackOrSelector(
+                        result.url,
+                        getString(R.string.link_dispatcher_activity_redispatched_unmatched),
+                    )
                 }
                 LinkDispatchResult.NoRule -> {
                     handleFallbackOrSelector(url, null)
@@ -91,7 +97,7 @@ class LinkDispatcherActivity : ComponentActivity() {
                 context = this@LinkDispatcherActivity,
                 rawUrl = url,
                 finalUrl = url,
-                matchedRuleName = reason ?: "兜底备选浏览器",
+                matchedRuleName = reason ?: getString(R.string.link_dispatcher_activity_fallback_browser),
                 targetPackage = fallbackPkg,
                 isSuccess = true,
             )
@@ -112,7 +118,7 @@ class LinkDispatcherActivity : ComponentActivity() {
                     context = this@LinkDispatcherActivity,
                     rawUrl = url,
                     finalUrl = url,
-                    matchedRuleName = reason ?: "单浏览器直达",
+                    matchedRuleName = reason ?: getString(R.string.link_dispatcher_activity_sole_browser),
                     targetPackage = soleBrowser.packageName,
                     isSuccess = true,
                 )

@@ -149,9 +149,15 @@ fun OtpHubScreen(
                 title = stringResource(R.string.otp_lsposed_status_section),
                 pill = pill,
                 tone = tone,
-                detail = "$moduleLabel：${if (moduleReady) okText else badText}" +
-                    " ｜ $smsLabel：${if (phoneReady) okText else badText}" +
-                    " ｜ $injectLabel：$injectSummary",
+                detail = stringResource(
+                    R.string.otp_hub_screen_status_detail,
+                    moduleLabel,
+                    if (moduleReady) okText else badText,
+                    smsLabel,
+                    if (phoneReady) okText else badText,
+                    injectLabel,
+                    injectSummary,
+                ),
                 segmentKey = "otp-lsposed-status",
                 onClick = probe,
             )

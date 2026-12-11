@@ -263,10 +263,14 @@ fun SettingsBackupScreen(
                 sensitiveItems += stringResource(R.string.settings_backup_sensitive_item_shell)
             }
             if (sensitiveItems.isNotEmpty()) {
+                // 按当前语言拼接敏感项（中文用「、」，其他语言用逗号 + 空格）。
+                val sensitiveList = sensitiveItems.reduceOrNull { acc, item ->
+                    stringResource(R.string.settings_backup_sensitive_join, acc, item)
+                }.orEmpty()
                 Text(
                     text = stringResource(
                         R.string.settings_backup_preview_sensitive,
-                        sensitiveItems.joinToString("、"),
+                        sensitiveList,
                     ),
                     color = MiuixTheme.colorScheme.error,
                     style = MiuixTheme.textStyles.body2,

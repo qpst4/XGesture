@@ -32,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -62,6 +64,13 @@ fun LongScreenshotToolbar(
     val density = LocalDensity.current
     val cornerPx = with(density) { 28.dp.toPx() }
     val controlsEnabled = isStarted && !isPaused
+    val title = stringResource(R.string.long_screenshot_toolbar_title)
+    val startLabel = stringResource(R.string.long_screenshot_toolbar_start)
+    val cancelLabel = stringResource(R.string.long_screenshot_toolbar_cancel)
+    val frameCountLabel = stringResource(R.string.long_screenshot_toolbar_frame_count, frameCount)
+    val pauseLabel = stringResource(R.string.long_screenshot_toolbar_pause)
+    val resumeLabel = stringResource(R.string.long_screenshot_toolbar_resume)
+    val finishLabel = stringResource(R.string.long_screenshot_toolbar_finish)
 
     Box(
         modifier = Modifier
@@ -81,7 +90,7 @@ fun LongScreenshotToolbar(
             if (!isStarted) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "长截图",
+                        text = title,
                         color = scheme.onSurface,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
@@ -97,12 +106,12 @@ fun LongScreenshotToolbar(
                             contentColor = scheme.onPrimary,
                         ),
                     ) {
-                        Text("开始", fontWeight = FontWeight.Medium)
+                        Text(startLabel, fontWeight = FontWeight.Medium)
                     }
                     Spacer(Modifier.width(8.dp))
                     ToolbarIconButton(
                         icon = Icons.Filled.Close,
-                        contentDescription = "取消",
+                        contentDescription = cancelLabel,
                         enabled = true,
                         onClick = onCancel,
                         size = 36,
@@ -111,14 +120,14 @@ fun LongScreenshotToolbar(
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "长截图",
+                        text = title,
                         color = scheme.onSurface,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "$frameCount 帧",
+                        text = frameCountLabel,
                         color = scheme.onSurfaceSecondary,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Start,
@@ -134,7 +143,7 @@ fun LongScreenshotToolbar(
                     Spacer(Modifier.width(8.dp))
                     ToolbarIconButton(
                         icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                        contentDescription = if (isPaused) "继续" else "暂停",
+                        contentDescription = if (isPaused) resumeLabel else pauseLabel,
                         enabled = true,
                         onClick = onPauseToggle,
                         size = 40,
@@ -150,12 +159,12 @@ fun LongScreenshotToolbar(
                             contentColor = scheme.onPrimary,
                         ),
                     ) {
-                        Text("完成", fontWeight = FontWeight.Medium)
+                        Text(finishLabel, fontWeight = FontWeight.Medium)
                     }
                     Spacer(Modifier.width(4.dp))
                     ToolbarIconButton(
                         icon = Icons.Filled.Close,
-                        contentDescription = "取消",
+                        contentDescription = cancelLabel,
                         enabled = true,
                         onClick = onCancel,
                         size = 36,
@@ -173,6 +182,8 @@ private fun ArrowSegment(
     onDown: () -> Unit,
 ) {
     val scheme = MiuixTheme.colorScheme
+    val scrollUpLabel = stringResource(R.string.long_screenshot_toolbar_scroll_up)
+    val scrollDownLabel = stringResource(R.string.long_screenshot_toolbar_scroll_down)
     Row(
         modifier = Modifier
             .height(40.dp)
@@ -187,7 +198,7 @@ private fun ArrowSegment(
     ) {
         ArrowButton(
             icon = Icons.Filled.KeyboardArrowUp,
-            contentDescription = "向上滚动一屏",
+            contentDescription = scrollUpLabel,
             enabled = enabled,
             onClick = onUp,
         )
@@ -199,7 +210,7 @@ private fun ArrowSegment(
         )
         ArrowButton(
             icon = Icons.Filled.KeyboardArrowDown,
-            contentDescription = "向下滚动一屏",
+            contentDescription = scrollDownLabel,
             enabled = enabled,
             onClick = onDown,
         )

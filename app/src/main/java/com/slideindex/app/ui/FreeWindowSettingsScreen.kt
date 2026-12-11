@@ -160,7 +160,13 @@ fun FreeWindowSettingsScreen(
                             icon = { label -> SymbolsIcon("AspectRatio", contentDescription = label) },
                             title = stringResource(R.string.free_window_adjust_layout),
                             subtitle = if (layoutApplies) {
-                                "竖屏 ${settings.freeWindow.freeWindowWidthDp}×${settings.freeWindow.freeWindowHeightDp} dp · 横屏 ${settings.freeWindow.freeWindowLandWidthDp}×${settings.freeWindow.freeWindowLandHeightDp} dp"
+                                stringResource(
+                                    R.string.free_window_settings_screen_layout_summary,
+                                    settings.freeWindow.freeWindowWidthDp,
+                                    settings.freeWindow.freeWindowHeightDp,
+                                    settings.freeWindow.freeWindowLandWidthDp,
+                                    settings.freeWindow.freeWindowLandHeightDp,
+                                )
                             } else {
                                 stringResource(R.string.free_window_layout_unsupported)
                             },

@@ -319,9 +319,9 @@ class QuickMenuScanActivity : ComponentActivity() {
             if (seenFrames == 1 || seenFrames % 120 == 0) {
                 Log.i(
                     TAG,
-                    "分析帧#$seenFrames ${image.width}x${image.height} format=${proxy.format} " +
-                        "旋转=${proxy.imageInfo.rotationDegrees} Y行距=${image.planes.firstOrNull()?.rowStride} " +
-                        "Y容量=${image.planes.firstOrNull()?.buffer?.remaining()}",
+                    "分析帧#$seenFrames ${image.width}x${image.height} format=${proxy.format} " + // i18n-ignore
+                        "旋转=${proxy.imageInfo.rotationDegrees} Y行距=${image.planes.firstOrNull()?.rowStride} " + // i18n-ignore
+                        "Y容量=${image.planes.firstOrNull()?.buffer?.remaining()}", // i18n-ignore
                 )
             }
             val now = SystemClock.elapsedRealtime()
@@ -354,8 +354,8 @@ class QuickMenuScanActivity : ComponentActivity() {
             if (frameCount == 1 || frameCount % 60 == 0) {
                 Log.i(
                     TAG,
-                    "帧：流=${image.width}x${image.height} 旋转=$rotation rowStride=$rowStride " +
-                        "检测图=${display.width}x${display.height} 抽样=$step",
+                    "帧：流=${image.width}x${image.height} 旋转=$rotation rowStride=$rowStride " + // i18n-ignore
+                        "检测图=${display.width}x${display.height} 抽样=$step", // i18n-ignore
                 )
             }
 
@@ -398,8 +398,8 @@ class QuickMenuScanActivity : ComponentActivity() {
             val frozen = freezeFrame(image, rotation)
             Log.i(
                 TAG,
-                "锁定：n=${results.size} motion=${motion.toInt()} 流=${image.width}x${image.height} " +
-                    "定格图=${frozen?.width}x${frozen?.height}",
+                "锁定：n=${results.size} motion=${motion.toInt()} 流=${image.width}x${image.height} " + // i18n-ignore
+                    "定格图=${frozen?.width}x${frozen?.height}", // i18n-ignore
             )
             deliver(results, frozen)
         } catch (error: Exception) {
@@ -430,8 +430,8 @@ class QuickMenuScanActivity : ComponentActivity() {
             if (rawFailures++ % 30 == 0) {
                 Log.i(
                     TAG,
-                    "Y 平面数据不足：rowStride=${plane.rowStride} 容量=${plane.buffer.remaining()} " +
-                        "需要=$needed 画面=${width}x$height",
+                    "Y 平面数据不足：rowStride=${plane.rowStride} 容量=${plane.buffer.remaining()} " + // i18n-ignore
+                        "需要=$needed 画面=${width}x$height", // i18n-ignore
                 )
             }
             return null
@@ -534,10 +534,10 @@ class QuickMenuScanActivity : ComponentActivity() {
         if (timedFrames < COST_REPORT_FRAMES) return
         Log.i(
             TAG,
-            "逐帧耗时(平均 ${timedFrames} 帧，${image.width}x${image.height})：" +
+            "逐帧耗时(平均 ${timedFrames} 帧，${image.width}x${image.height})：" + // i18n-ignore
                 "extract=${extractMsSum / timedFrames}ms " +
                 "signature=${signatureMsSum / timedFrames}ms " +
-                "decode=${decodeMsSum / timedFrames}ms（解码间隔下限 ${DECODE_INTERVAL_MS}ms）",
+                "decode=${decodeMsSum / timedFrames}ms（解码间隔下限 ${DECODE_INTERVAL_MS}ms）", // i18n-ignore
         )
         timedFrames = 0
         extractMsSum = 0

@@ -79,7 +79,7 @@ class HotspotDebugReceiver : BroadcastReceiver() {
                     Log.i(TAG, "overlay: lock=$lock host=${host?.javaClass?.simpleName} canDraw=$canDraw enabled=$enabled")
                     ClipboardOverlayWindow.show(
                         appContext,
-                        ClipboardPayload(type = ClipboardEntryType.TEXT, text = "浮窗自测 Overlay"),
+                        ClipboardPayload(type = ClipboardEntryType.TEXT, text = "浮窗自测 Overlay"), // i18n-ignore
                     )
                     Log.i(TAG, "overlay: show() returned")
                 } catch (t: Throwable) {

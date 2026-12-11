@@ -556,7 +556,7 @@ internal class QuickLauncherOverlayController(
             pinnedIdlePanelRect = frozenRect
             EdgeDiag.log(
                 "qlPin",
-                "钉住落位锁定 anchorLocalY=$pinnedIdleAnchorLocalY panel=$frozenRect",
+                "钉住落位锁定 anchorLocalY=$pinnedIdleAnchorLocalY panel=$frozenRect", // i18n-ignore
             )
         }
         val panelRect = pinnedIdlePanelRect ?: return null
@@ -571,7 +571,7 @@ internal class QuickLauncherOverlayController(
         val rect = RectF(left, top, right, bottom)
         if (rect != lastPinnedWindowRect) {
             lastPinnedWindowRect = rect
-            EdgeDiag.log("qlPin", "钉住窗口 rect=$rect panel=$panelRect")
+            EdgeDiag.log("qlPin", "钉住窗口 rect=$rect panel=$panelRect") // i18n-ignore
         }
         return rect
     }
@@ -645,7 +645,7 @@ internal class QuickLauncherOverlayController(
         val pkg = com.slideindex.app.service.OverlayService.foregroundPackage.orEmpty()
         if (pkg.isNotBlank() && pkg != lastPolledForegroundPackage) {
             lastPolledForegroundPackage = pkg
-            EdgeDiag.log("qlPin", "轮询到前台变化 → $pkg")
+            EdgeDiag.log("qlPin", "轮询到前台变化 → $pkg") // i18n-ignore
             onForegroundPackageChanged(pkg)
         }
         scheduleForegroundPolling()
@@ -731,7 +731,7 @@ internal class QuickLauncherOverlayController(
         hiddenByAppSwitch = true
         hiddenPanelId = panelId
         hiddenAnchorRawY = rememberRestoreAnchorRawY()
-        EdgeDiag.log("qlPin", "切走应用 → 暂时隐藏钉住面板 panelId=$panelId")
+        EdgeDiag.log("qlPin", "切走应用 → 暂时隐藏钉住面板 panelId=$panelId") // i18n-ignore
         requestClosePinned()
     }
 
@@ -767,7 +767,7 @@ internal class QuickLauncherOverlayController(
         hiddenAnchorRawY = rememberRestoreAnchorRawY()
         EdgeDiag.log(
             "qlPin",
-            "面板里启动了别的 App → 记下待恢复 panelId=$panelId owner=$pinnedOwnerPackage " +
+            "面板里启动了别的 App → 记下待恢复 panelId=$panelId owner=$pinnedOwnerPackage " + // i18n-ignore
                 "anchorY=$hiddenAnchorRawY",
         )
     }
@@ -779,7 +779,7 @@ internal class QuickLauncherOverlayController(
         hiddenPanelId = ""
         if (panelId.isBlank()) return
         val side = host.side()
-        EdgeDiag.log("qlPin", "回到归属应用 → 恢复钉住面板 panelId=$panelId side=$side")
+        EdgeDiag.log("qlPin", "回到归属应用 → 恢复钉住面板 panelId=$panelId side=$side") // i18n-ignore
         // ⚠️ 不能用 host.post（= View.post）：面板隐藏后视图通常已 detach，
         // detached view 的 runnable 会挂在队列里等 attach，永远不执行（真机表现：恢复毫无反应、
         // 连失败日志都没有）。这里直接用主线程 Handler。
@@ -798,7 +798,7 @@ internal class QuickLauncherOverlayController(
                     panelSide = side,
                 )
             if (!restored) {
-                EdgeDiag.log("qlPin", "恢复失败（该侧挂不上画布），放弃本次恢复 side=$side")
+                EdgeDiag.log("qlPin", "恢复失败（该侧挂不上画布），放弃本次恢复 side=$side") // i18n-ignore
             }
         }
     }
@@ -809,7 +809,7 @@ internal class QuickLauncherOverlayController(
         if (!session.quickLauncherPinned() || !session.quickLauncherPinCurrentApp()) return
         if (pinnedOwnerPackage.isNotBlank()) return
         pinnedOwnerPackage = com.slideindex.app.service.OverlayService.foregroundPackage.orEmpty()
-        EdgeDiag.log("qlPin", "钉住归属 = $pinnedOwnerPackage")
+        EdgeDiag.log("qlPin", "钉住归属 = $pinnedOwnerPackage") // i18n-ignore
     }
 
     private val pinnedScreenOffReceiver = ScreenOffDismissReceiver { requestClosePinned() }
@@ -963,7 +963,7 @@ internal class QuickLauncherOverlayController(
         lastPinnedWindowRect = null
         EdgeDiag.log(
             "qlPin",
-            "冻结落位 anchorLocalY=$pinnedIdleAnchorLocalY panel=$pinnedIdlePanelRect " +
+            "冻结落位 anchorLocalY=$pinnedIdleAnchorLocalY panel=$pinnedIdlePanelRect " + // i18n-ignore
                 "bandSnapshot=${pinnedLayoutSnapshot?.trigger} active=${host.gestureSession().isActive()}",
         )
     }
@@ -1468,7 +1468,7 @@ internal class QuickLauncherOverlayController(
             lastLoggedPanelRect = rect
             EdgeDiag.log(
                 "qlPin",
-                "面板矩形 rect=$rect anchorLocalY=$anchorLocalY " +
+                "面板矩形 rect=$rect anchorLocalY=$anchorLocalY " + // i18n-ignore
                     "active=${session.isActive()} pinned=$pinned " +
                     "bandNow=${host.activeTriggerZoneRect()} " +
                     "bandSnapshot=${pinnedLayoutSnapshot?.trigger} " +

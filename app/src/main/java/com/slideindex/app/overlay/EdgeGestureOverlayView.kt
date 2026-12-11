@@ -431,7 +431,7 @@ class EdgeGestureOverlayView(
     fun cancelForwardedTouch() {
         EdgeDiag.logStack(
             "module",
-            "cancelForwardedTouch（LSPosed 接管会话结束/模块侧取消）→ 会 forceReset 并摘掉刚开的面板"
+            "cancelForwardedTouch（LSPosed 接管会话结束/模块侧取消）→ 会 forceReset 并摘掉刚开的面板" // i18n-ignore
         )
         edgeCaptureTouchActive = false
         if (RegionalPickOverlay.isConsumingEdgeGestureTouch()) {
@@ -666,7 +666,7 @@ class EdgeGestureOverlayView(
         presentationWindowShrunk = shrunk
         com.slideindex.app.diagnostic.EdgeDiag.log(
             "qlPin",
-            "窗口几何生效 origin=($originX,$originY) shrunk=$shrunk view=${width}x${height} " +
+            "窗口几何生效 origin=($originX,$originY) shrunk=$shrunk view=${width}x${height} " + // i18n-ignore
                 "logical=${logicalWidthPx()}x${logicalHeightPx()}",
         )
         invalidate()

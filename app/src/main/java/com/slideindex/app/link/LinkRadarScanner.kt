@@ -246,7 +246,7 @@ object LinkRadarScanner {
         }.getOrDefault("")
 
         // 1. 话题/标签文本拦截：如 "#小米从小鹏挖来欧洲汽车负责人#"、"【#...#】"
-        val cleanTopic = matchedText.removePrefix("【").removeSuffix("】").trim()
+        val cleanTopic = matchedText.removePrefix("【").removeSuffix("】").trim() // i18n-ignore
         if (cleanTopic.startsWith("#") && cleanTopic.endsWith("#") && cleanTopic.length > 2) {
             val rawUrl = match.url.lowercase()
             if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {

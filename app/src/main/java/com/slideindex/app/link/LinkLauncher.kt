@@ -104,7 +104,7 @@ object LinkLauncher {
                         context = context,
                         rawUrl = rawUrl,
                         finalUrl = result.url,
-                        matchedRuleName = "豁免域名",
+                        matchedRuleName = context.getString(R.string.link_launcher_exempt_domain),
                         isSuccess = true,
                     )
                     else -> LinkDispatchHistoryRepository.record(

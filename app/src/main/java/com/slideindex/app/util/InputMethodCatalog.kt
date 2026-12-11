@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
+import com.slideindex.app.R
 
 /**
  * 一个已启用输入法的展示快照。
@@ -56,7 +57,13 @@ object InputMethodCatalog {
             if (entry.label !in duplicatedLabels) {
                 entry
             } else {
-                entry.copy(label = "${entry.label}（${entry.id.substringBefore('/')}）")
+                entry.copy(
+                    label = context.getString(
+                        R.string.input_method_catalog_duplicate_label,
+                        entry.label,
+                        entry.id.substringBefore('/'),
+                    ),
+                )
             }
         }
     }

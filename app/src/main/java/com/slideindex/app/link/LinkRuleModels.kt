@@ -127,20 +127,20 @@ data class LinkExtractPattern(
         fun builtinDefaults(): List<LinkExtractPattern> = listOf(
             LinkExtractPattern(
                 id = BUILTIN_HTTP_ID,
-                name = "标准链接",
+                name = "标准链接", // i18n-ignore
                 pattern = "(?i)(?:[a-zA-Z0-9+.-]+://)[^\\s\\u4e00-\\u9fa5]+(?<![.,!?])",
                 isBuiltin = true
             ),
             LinkExtractPattern(
                 id = BUILTIN_MAGNET_ID,
-                name = "磁力链接",
+                name = "磁力链接", // i18n-ignore
                 pattern = "(?i)magnet:\\?xt=urn:btih:[a-zA-Z0-9]+[^\\s\\u4e00-\\u9fa5<>\\[\\]{}|^]*",
                 isBuiltin = true
             ),
             LinkExtractPattern(
                 id = BUILTIN_CODE_ID,
-                name = "带提取码链接",
-                pattern = "(?i)https?://[^\\s\\u4e00-\\u9fa5<>\\[\\]{}|^]+(?:\\s*(?:提取码|访问码)[：:\\s]\\s*[a-zA-Z0-9]+|\\?pwd=[a-zA-Z0-9]+)",
+                name = "带提取码链接", // i18n-ignore
+                pattern = "(?i)https?://[^\\s\\u4e00-\\u9fa5<>\\[\\]{}|^]+(?:\\s*(?:提取码|访问码)[：:\\s]\\s*[a-zA-Z0-9]+|\\?pwd=[a-zA-Z0-9]+)", // i18n-ignore
                 isBuiltin = true
             )
         )

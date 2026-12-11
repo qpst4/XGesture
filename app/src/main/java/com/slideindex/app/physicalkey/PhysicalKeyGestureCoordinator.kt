@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import com.slideindex.app.R
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.gesture.ActionExecutor
 import com.slideindex.app.gesture.GestureAction
@@ -243,10 +244,17 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         val service = observingService ?: rootService
         if (service == null) {
             val statusVal = _status.value
-            return "特权服务未连接 (enabled=${statusVal.enabled}, detail=${statusVal.detail}, channel=${statusVal.channel.ifBlank { "none" }})"
+            return context.getString(
+                R.string.physical_key_gesture_coordinator_service_not_connected,
+                statusVal.enabled,
+                statusVal.detail,
+                statusVal.channel.ifBlank { "none" },
+            )
         }
         val diag = runCatching { service.getPhysicalKeyDiagnostics() }.getOrDefault("")
-        return diag.ifBlank { "特权服务已就绪，正在扫描硬件按键设备..." }
+        return diag.ifBlank {
+            context.getString(R.string.physical_key_gesture_coordinator_service_ready_scanning)
+        }
     }
 
     fun refreshStatus() {

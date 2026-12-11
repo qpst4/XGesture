@@ -654,7 +654,7 @@ class ActionExecutor(
             GestureAction.VoiceSearch -> VoiceActionHelper.launchVoiceSearch(context)
             GestureAction.VoiceAssistant -> VoiceActionHelper.launchVoiceCommand(context)
             is GestureAction.ToggleAutoRotate -> {
-                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 自动旋转")
+                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 自动旋转") // i18n-ignore
                 if (PrivilegeGateway.isRootMode()) {
                     executeRootAsync { QuickToolsHelper.applyAutoRotate(context, action.mode) }
                 } else {
@@ -662,11 +662,11 @@ class ActionExecutor(
                 }
             }
             GestureAction.ForcePortrait -> {
-                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 强制竖屏")
+                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 强制竖屏") // i18n-ignore
                 QuickToolsHelper.forcePortrait(context)
             }
             GestureAction.ForceLandscape -> {
-                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 强制横屏")
+                com.slideindex.app.diagnostic.EdgeDiag.log("ActionExecutor", "执行动作: 强制横屏") // i18n-ignore
                 QuickToolsHelper.forceLandscape(context)
             }
             is GestureAction.ToggleMute ->

@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.slideindex.app.R
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -55,8 +56,8 @@ class LinkRadarView(context: Context) : FrameLayout(context) {
     private var actionGroups = emptyMap<Int, List<LinkRegion>>()
     private val actionViews = mutableMapOf<Int, TargetBannerView>()
     private var actionBounds = emptyMap<Int, RadarBox>()
-    private var singleActionLabel = "打开链接"
-    private var multipleActionLabel = "选择链接"
+    private var singleActionLabel = context.getString(R.string.link_radar_view_open_link)
+    private var multipleActionLabel = context.getString(R.string.link_radar_view_select_link)
     private var actionLayoutKey: List<Int>? = null
 
     var onLinkClickListener: ((LinkRegion) -> Unit)? = null
@@ -91,16 +92,16 @@ class LinkRadarView(context: Context) : FrameLayout(context) {
         detectedLinks = links
         showActionPrompts(
             groups = links.groupBy { it.groupId },
-            singleLabel = "打开链接",
-            multipleLabel = "选择链接"
+            singleLabel = context.getString(R.string.link_radar_view_open_link),
+            multipleLabel = context.getString(R.string.link_radar_view_select_link)
         )
         invalidate()
     }
 
     fun showActionPrompts(
         groups: Map<Int, List<LinkRegion>>,
-        singleLabel: String = "打开链接",
-        multipleLabel: String = "选择链接",
+        singleLabel: String = context.getString(R.string.link_radar_view_open_link),
+        multipleLabel: String = context.getString(R.string.link_radar_view_select_link),
     ) {
         clearActionPrompts()
         actionGroups = groups

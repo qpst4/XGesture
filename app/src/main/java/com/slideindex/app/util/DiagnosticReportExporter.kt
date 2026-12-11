@@ -99,12 +99,12 @@ object DiagnosticReportExporter {
         }.getOrDefault("state unavailable\n")
         val tail = com.slideindex.app.diagnostic.BrightnessTrace.readTail(appContext)
         return buildString {
-            append("\n==== 亮度诊断 ====\n")
+            append("\n==== 亮度诊断 ====\n") // i18n-ignore: 诊断报告文本（用户复制/分享给开发者排查），不渲染为界面文案
             append(state)
             append("trace bytes=${tail.length}\n")
             append("---- trace tail ----\n")
             append(tail)
-            append("\n==== 亮度诊断结束 ====\n")
+            append("\n==== 亮度诊断结束 ====\n") // i18n-ignore: 诊断报告文本（用户复制/分享给开发者排查），不渲染为界面文案
         }
     }
 

@@ -61,7 +61,7 @@ object ShortcutIconCapture {
         if (drawable == null) {
             Log.i(
                 TAG,
-                "capture miss: ICON_RESOURCE ${iconResource.packageName}/${iconResource.resourceName} 解析失败",
+                "capture miss: ICON_RESOURCE ${iconResource.packageName}/${iconResource.resourceName} 解析失败", // i18n-ignore
             )
             return null
         }

@@ -927,7 +927,7 @@ object ScreenDrawOverlay {
         }
 
         val input = EditText(context).apply {
-            hint = "输入文字"
+            hint = context.getString(R.string.screen_draw_overlay_text_hint)
             setSingleLine(false)
             maxLines = 4
             textSize = 16f
@@ -1273,7 +1273,7 @@ object ScreenDrawOverlay {
             // 兜底：若流转栏没开/没收到这次拖拽，别让会话一直挂着被下一次拖拽误认领。
             // 只清会话，不动画布（拖拽可能还没结束）。
             mainHandler.postDelayed({ DragFlowSession.end(dragFlowSource) }, 30_000L)
-            toast(host, "已抓起，可拖拽流转至操作栏")
+            toast(host, R.string.screen_draw_overlay_drag_picked_up)
         } else {
             DragFlowSession.end(dragFlowSource)
         }

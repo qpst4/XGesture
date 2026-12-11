@@ -121,7 +121,7 @@ internal class EdgeGestureSessionCoordinator(
     override fun onSessionStart(mode: OverlayPanelMode) {
         EdgeDiag.log(
             "session",
-            "onSessionStart mode=$mode（panelMode 即将=${mode}，enter 动画 reset 到 progress=0）"
+            "onSessionStart mode=$mode（panelMode 即将=${mode}，enter 动画 reset 到 progress=0）" // i18n-ignore
         )
         layoutCoordinator.syncZoneLayout()
         panelEnterAnimator.cancel()
@@ -162,8 +162,8 @@ internal class EdgeGestureSessionCoordinator(
                 if (gestureSession.panelMode() != mode) {
                     EdgeDiag.log(
                         "enter",
-                        "闸门拦截：期望 mode=$mode 但当前 panelMode=${gestureSession.panelMode()} " +
-                            "→ 跳过 onLayoutReady/startEnter（面板会停在 progress=0，表现为完全不可见）"
+                        "闸门拦截：期望 mode=$mode 但当前 panelMode=${gestureSession.panelMode()} " + // i18n-ignore
+                            "→ 跳过 onLayoutReady/startEnter（面板会停在 progress=0，表现为完全不可见）" // i18n-ignore
                     )
                     return@runAfterLayout
                 }
@@ -185,7 +185,7 @@ internal class EdgeGestureSessionCoordinator(
                     onQuickLauncherEnterEnded = {
                         EdgeDiag.log(
                             "enter",
-                            "快速启动器进场动画结束 progress=${panelEnterAnimator.progress} " +
+                            "快速启动器进场动画结束 progress=${panelEnterAnimator.progress} " + // i18n-ignore
                                 "panelMode=${gestureSession.panelMode()}"
                         )
                         quickLauncherController.onPanelEnterAnimationEnded()
@@ -196,7 +196,7 @@ internal class EdgeGestureSessionCoordinator(
     }
 
     override fun onSessionEnd() {
-        EdgeDiag.logStack("session", "onSessionEnd（面板窗口会被解除全屏直触/摘除）")
+        EdgeDiag.logStack("session", "onSessionEnd（面板窗口会被解除全屏直触/摘除）") // i18n-ignore
         panelEnterAnimator.cancel()
         adjustPanelController.onSessionEnd()
         panelEnterAnimator.resetToComplete()
@@ -232,7 +232,7 @@ internal class EdgeGestureSessionCoordinator(
     }
 
     override fun onLeaveOpenFingerTrackingFinished() {
-        EdgeDiag.log("leaveOpen", "onLeaveOpenFingerTrackingFinished → 重算触摸/窗口需求")
+        EdgeDiag.log("leaveOpen", "onLeaveOpenFingerTrackingFinished → 重算触摸/窗口需求") // i18n-ignore
         notifyPresentationTouchRequirementChanged()
     }
 

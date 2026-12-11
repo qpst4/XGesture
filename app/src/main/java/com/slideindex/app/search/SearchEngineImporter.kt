@@ -125,7 +125,7 @@ object SearchEngineImporter {
             }
             result += SearchEngineConfig(
                 id = UUID.randomUUID().toString(),
-                name = obj.stringValue("name").orEmpty().ifBlank { "未命名搜索组" },
+                name = obj.stringValue("name").orEmpty().ifBlank { "未命名搜索组" }, // i18n-ignore
                 engineType = SearchEngineType.SEARCH_GROUP,
                 groupKind = SearchGroupKind.TEXT,
                 groupMemberIds = mappedMembers,
@@ -235,7 +235,7 @@ object SearchEngineImporter {
         }
         return SearchEngineConfig(
             id = UUID.randomUUID().toString(),
-            name = name.ifBlank { "未命名引擎" },
+            name = name.ifBlank { "未命名引擎" }, // i18n-ignore
             engineType = engineType,
             searchLink = url.takeIf { engineType == SearchEngineType.DIRECT_LINK && it.isNotBlank() },
             externJumpLink = externLink,

@@ -20,6 +20,9 @@ internal val SETTINGS_SLIDER_PERCENT_KEY_POINTS_01 = listOf(0f, 0.25f, 0.5f, 0.7
 /** MIUIX "Custom Key Points" for 0f..100f percent sliders. */
 internal val SETTINGS_SLIDER_PERCENT_KEY_POINTS_100 = listOf(0f, 25f, 50f, 75f, 100f)
 
+/** 「毫秒」单位后缀：只用来识别标签单位并复用同一后缀拼数值，不是独立文案。 */
+private const val SLIDER_MILLIS_SUFFIX = " 毫秒" // i18n-ignore
+
 internal fun settingsSliderDefaultFormatLabel(
     valueRange: ClosedFloatingPointRange<Float>,
 ): (Float) -> String {
@@ -69,8 +72,8 @@ internal fun settingsSliderInferFormatLabel(
             return { value -> String.format(Locale.US, "%.0f sp", snap(value)) }
         trimmed.endsWith(" ms") ->
             return { value -> "${snap(value).roundToInt()} ms" }
-        trimmed.endsWith(" 毫秒") ->
-            return { value -> "${snap(value).roundToInt()} 毫秒" }
+        trimmed.endsWith(SLIDER_MILLIS_SUFFIX) ->
+            return { value -> "${snap(value).roundToInt()}$SLIDER_MILLIS_SUFFIX" }
         trimmed.endsWith(" px") ->
             return { value -> "${snap(value).roundToInt()} px" }
         else -> {

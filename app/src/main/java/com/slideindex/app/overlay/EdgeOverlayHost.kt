@@ -108,7 +108,7 @@ class EdgeOverlayHost(
         }
         if (previous == null || previous === this) return
         Log.w(TAG, "start: 上一代 EdgeOverlayHost 仍存活 → 先 stop，避免两套触钮窗口叠加")
-        EdgeDiag.log("host", "start: 上一代 host 仍存活，先 stop 再启动新宿主")
+        EdgeDiag.log("host", "start: 上一代 host 仍存活，先 stop 再启动新宿主") // i18n-ignore
         runCatching { previous.stop() }
             .onFailure { Log.e(TAG, "stop previous host failed", it) }
     }
@@ -486,7 +486,7 @@ class EdgeOverlayHost(
     private fun teardownOverlayWindows() {
         EdgeDiag.logStack(
             "host",
-            "teardownOverlayWindows：拆掉整个浮层宿主（面板/触钮全没，且在重挂前不会再出现）"
+            "teardownOverlayWindows：拆掉整个浮层宿主（面板/触钮全没，且在重挂前不会再出现）" // i18n-ignore
         )
         runCatching { com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.dismiss() }
         runCatching { com.slideindex.app.overlay.movescreen.MoveScreenOverlay.cancel() }

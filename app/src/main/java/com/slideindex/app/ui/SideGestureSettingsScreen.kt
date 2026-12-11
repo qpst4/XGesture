@@ -506,20 +506,26 @@ private fun sideGestureCompoundPathItems(
                 val target = path.tiers.firstOrNull { actions[it] !is GestureAction.None }
                     ?: path.shortTrigger
                 val summaries = path.tiers.map { tier ->
-                    val prefix = if (path.tiers.size > 1) {
+                    val summary = compoundTierSummary(settings, slotSide, tier, handleId)
+                    if (path.tiers.size > 1) {
                         stringResource(
-                            if (tier.isLongDistance) {
-                                R.string.side_gestures_direction_long_slot
-                            } else {
-                                R.string.side_gestures_direction_short_slot
-                            },
-                        ) + "："
+                            R.string.side_gestures_compound_tier_line,
+                            stringResource(
+                                if (tier.isLongDistance) {
+                                    R.string.side_gestures_direction_long_slot
+                                } else {
+                                    R.string.side_gestures_direction_short_slot
+                                },
+                            ),
+                            summary,
+                        )
                     } else {
-                        ""
+                        summary
                     }
-                    prefix + compoundTierSummary(settings, slotSide, tier, handleId)
                 }
-                val subtitle = summaries.joinToString(" ｜ ")
+                val compoundSeparator =
+                    stringResource(R.string.side_gestures_compound_summary_separator)
+                val subtitle = summaries.joinToString(" $compoundSeparator ")
                 GestureSlotRow(
                     side = side,
                     trigger = target,

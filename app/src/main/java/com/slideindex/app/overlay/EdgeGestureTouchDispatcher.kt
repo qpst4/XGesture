@@ -46,8 +46,8 @@ internal class EdgeGestureTouchDispatcher(
         if (gestureSession.panelMode() != OverlayPanelMode.NONE && !gestureSession.isActive()) {
             EdgeDiag.logStack(
                 "touch",
-                "捕获条 DOWN：面板 ${gestureSession.panelMode()} 仍是 leave-open → " +
-                    "forceReset(notifySessionEnd=true)（会直接把面板关掉）"
+                "捕获条 DOWN：面板 ${gestureSession.panelMode()} 仍是 leave-open → " + // i18n-ignore
+                    "forceReset(notifySessionEnd=true)（会直接把面板关掉）" // i18n-ignore
             )
             gestureSession.forceReset(notifySessionEnd = true)
         }
@@ -168,11 +168,11 @@ internal class EdgeGestureTouchDispatcher(
                 if (!edgeCaptureTouchActive()) return false
                 val actionName = MotionEvent.actionToString(event.actionMasked)
                 if (RegionalPickOverlay.forwardContinuedTouch(event)) {
-                    EdgeDiag.log("route", "multi-touch $actionName → 区域取词（取消暂停，回红）")
+                    EdgeDiag.log("route", "multi-touch $actionName → 区域取词（取消暂停，回红）") // i18n-ignore
                     return true
                 }
                 if (FloatingPointerOverlayWindow.forwardContinuedTouch(event)) {
-                    EdgeDiag.log("route", "multi-touch $actionName → 悬浮指针（取消暂停，回红）")
+                    EdgeDiag.log("route", "multi-touch $actionName → 悬浮指针（取消暂停，回红）") // i18n-ignore
                     return true
                 }
                 return false
