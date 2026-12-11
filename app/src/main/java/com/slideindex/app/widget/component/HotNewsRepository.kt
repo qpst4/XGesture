@@ -2,6 +2,7 @@ package com.slideindex.app.widget.component
 
 import android.content.Context
 import android.util.Xml
+import com.slideindex.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -82,7 +83,7 @@ class HotNewsRepository(
                             items = cached?.items.orEmpty(),
                             fromCache = cached != null,
                             fetchedAt = cached?.savedAt ?: now,
-                            error = "未解析到内容",
+                            error = context.getString(R.string.hot_news_add_custom_empty_feed),
                             publishedAt = cached?.publishedAt.orEmpty(),
                         )
                     } else {
@@ -279,13 +280,13 @@ class HotNewsRepository(
                 lastError = t
             }
         }
-        throw lastError ?: IllegalStateException("没有可用的聚合地址")
+        throw lastError ?: IllegalStateException(context.getString(R.string.hot_news_no_aggregate_url))
     }
 
     // ---------------------------------------------------------------- RSS
 
     private fun fetchRss(source: HotSource): Fetched {
-        if (source.endpoint.isBlank()) error("缺少 feed 地址")
+        if (source.endpoint.isBlank()) error(context.getString(R.string.hot_news_missing_feed_url))
         val conn = open(source.endpoint, "application/rss+xml, application/xml, text/xml")
         conn.inputStream.use { input ->
             val parser = Xml.newPullParser()

@@ -166,7 +166,7 @@ fun LinkDispatchHistoryScreen(
                             } else null,
                             endActions = {
                                 val chipText = when {
-                                    item.steps.size > 1 -> "${item.steps.size} 跳"
+                                    item.steps.size > 1 -> stringResource(R.string.link_dispatch_steps_count, item.steps.size)
                                     item.isReDispatch -> "重分发"
                                     else -> null
                                 }
@@ -224,7 +224,7 @@ fun LinkDispatchHistoryScreen(
                 // 桥接链路：下一跳的输入就是上一跳的产物，末跳产物取 finalUrl
                 if (detail.steps.size > 1) {
                     Column {
-                        MiuixText(text = "跳转链路", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        MiuixText(text = stringResource(R.string.link_dispatch_redirect_chain), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

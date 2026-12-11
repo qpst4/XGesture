@@ -178,10 +178,10 @@ object ImageSearchSessionBus {
                     tabId = tabId,
                 )
             }.getOrElse { error ->
-                val detail = error.message?.takeIf { it.isNotBlank() } ?: "网络异常"
+                val detail = error.message?.takeIf { it.isNotBlank() } ?: "Network error"
                 ImageSearchResponse(
                     provider = provider,
-                    errorMessage = "识图请求失败：$detail",
+                    errorMessage = "Image search failed: $detail",
                 )
             }
 
@@ -198,7 +198,7 @@ object ImageSearchSessionBus {
     fun onWebViewDomExtracted(provider: WebImageSearchProvider, rawJson: String) {
         Log.i(
             WebImageSearchClient.TRACE_TAG,
-            "DOM 抽取回传 provider=${provider.id} len=${rawJson.length}",
+            "DOM 抽取回传 provider=${provider.id} len=${rawJson.length}", // i18n-ignore
         )
         if (rawJson.isBlank()) return
         val requestId = _state.value.requestId
@@ -208,7 +208,7 @@ object ImageSearchSessionBus {
             }
             Log.i(
                 WebImageSearchClient.TRACE_TAG,
-                "DOM 解析完成 provider=${provider.id} items=${items.size}",
+                "DOM 解析完成 provider=${provider.id} items=${items.size}", // i18n-ignore
             )
             if (items.isEmpty() || _state.value.requestId != requestId) return@launch
             _state.update { state ->

@@ -148,7 +148,7 @@ class OverlayViewBackHandler(
         }
         refreshAppBackDispatch()
         if (shouldUseOnBackInvoked()) {
-            backLog("attachKeyFallback 跳过：系统口径是 OnBackInvoked，按键路与它不能并存")
+            backLog("attachKeyFallback 跳过：系统口径是 OnBackInvoked，按键路与它不能并存") // i18n-ignore
             return
         }
         keyFallbackInstalled = true
@@ -158,7 +158,7 @@ class OverlayViewBackHandler(
             if (event.action == KeyEvent.ACTION_UP) dispatchBack("keyFallback")
             true
         }
-        backLog("attachKeyFallback 已安装 setOnKeyListener（Compose 消费 Key.Back 时仍能兜住）")
+        backLog("attachKeyFallback 已安装 setOnKeyListener（Compose 消费 Key.Back 时仍能兜住）") // i18n-ignore
     }
 
     private fun shouldUseOnBackInvoked(): Boolean =
@@ -178,9 +178,9 @@ class OverlayViewBackHandler(
             } else {
                 // 日志包：这是"返回彻底失效"最安静的一种死法 —— 重试耗尽后以前什么都不打，
                 // 现场只剩"按了没反应"。必须留下"没拿到 dispatcher"这一行。
-                val message = "OnBackInvoked 注册放弃：重试 $MAX_ON_BACK_REGISTER_ATTEMPTS 次仍拿不到 dispatcher" +
-                    "（attached=${view.isAttachedToWindow} focusable=${view.isFocusable}）" +
-                    " —— 本窗收不到系统返回，只剩按键路可用"
+                val message = "OnBackInvoked 注册放弃：重试 $MAX_ON_BACK_REGISTER_ATTEMPTS 次仍拿不到 dispatcher" + // i18n-ignore
+                    "（attached=${view.isAttachedToWindow} focusable=${view.isFocusable}）" + // i18n-ignore
+                    " —— 本窗收不到系统返回，只剩按键路可用" // i18n-ignore
                 Log.w(TAG, message)
                 OverlayBackTrace.record(message)
             }
@@ -222,7 +222,7 @@ class OverlayViewBackHandler(
             OnBackInvokedDispatcher.PRIORITY_OVERLAY,
             callback,
         )
-        backLog("OnBackInvoked 已注册（PRIORITY_OVERLAY）：系统返回会派给本窗")
+        backLog("OnBackInvoked 已注册（PRIORITY_OVERLAY）：系统返回会派给本窗") // i18n-ignore
     }
 
     /**
@@ -291,7 +291,7 @@ class OverlayViewBackHandler(
         val frame = Rect().also { view.getWindowVisibleDisplayFrame(it) }
         backLog(
             "ime gate: insetsImeBottom=$insetsBottom rootHeight=${view.rootView.height}" +
-                " visibleFrameBottom=${frame.bottom} → 只收键盘，本次返回不关面板",
+                " visibleFrameBottom=${frame.bottom} → 只收键盘，本次返回不关面板", // i18n-ignore
         )
         runCatching { imm.hideSoftInputFromWindow(token, 0) }
         return true
@@ -331,7 +331,7 @@ class OverlayViewBackHandler(
         }
         unhandledKeyListener = keyListener
         ViewCompat.addOnUnhandledKeyEventListener(view, keyListener)
-        backLog("legacy 路已安装 OnUnhandledKeyEventListener（收系统注入的 KEYCODE_BACK；Compose 先消费就收不到）")
+        backLog("legacy 路已安装 OnUnhandledKeyEventListener（收系统注入的 KEYCODE_BACK；Compose 先消费就收不到）") // i18n-ignore
     }
 
     fun detach() {
@@ -339,7 +339,7 @@ class OverlayViewBackHandler(
     }
 
     private fun detachInternal(clearHandlingFlag: Boolean) {
-        backLog("detach: clearHandlingFlag=$clearHandlingFlag（本窗的返回装配被摘掉）")
+        backLog("detach: clearHandlingFlag=$clearHandlingFlag（本窗的返回装配被摘掉）") // i18n-ignore
         attachListener?.let { view.removeOnAttachStateChangeListener(it) }
         attachListener = null
         registerAttempts = 0

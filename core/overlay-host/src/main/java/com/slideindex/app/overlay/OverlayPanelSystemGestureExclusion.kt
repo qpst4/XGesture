@@ -87,7 +87,7 @@ object OverlayPanelSystemGestureExclusion {
             Log.i(
                 TAG,
                 "gesture exclusion: excludeLeftBackEdge=$excludeLeft width=$width height=$height" +
-                    " rects=$label（矩形内的边缘手势归本窗，系统返回手势进不来）",
+                    " rects=$label（矩形内的边缘手势归本窗，系统返回手势进不来）", // i18n-ignore
             )
         }
         ViewCompat.setSystemGestureExclusionRects(view, rects)

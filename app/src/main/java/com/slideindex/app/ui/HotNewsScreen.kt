@@ -88,6 +88,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -168,6 +169,7 @@ fun HotNewsScreen(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val repository = remember(context) {
         HotNewsRepository(context, HotNewsPrefs.aggregateBases(context))
@@ -331,7 +333,11 @@ fun HotNewsScreen(
                             }
                         }
                         if (failure == null && loaded.items.isEmpty() && loaded.error != null) {
-                            failure = "${source.name}：${loaded.error}"
+                            failure = resources.getString(
+                                R.string.hot_news_source_error,
+                                source.name,
+                                loaded.error.orEmpty(),
+                            )
                         }
                         source.id to loaded.items.filter { item ->
                             item.title.contains(trimmedQuery, ignoreCase = true) ||
@@ -867,9 +873,9 @@ private fun HotNewsPage(
                             loading = !tab.favorite && result == null,
                             error = if (tab.favorite) null else result?.error,
                             message = if (tab.favorite) {
-                                "还没有收藏，长按条目可收藏"
+                                stringResource(R.string.hot_news_empty_favorites)
                             } else {
-                                "暂无内容，点卡片右上角刷新"
+                                stringResource(R.string.hot_news_empty_items)
                             },
                             onRetry = onRetry,
                         )
@@ -1495,7 +1501,7 @@ private fun sortHotItems(
 }
 
 /** 热度文本里的数字：兼容 `12.3万` / `1.2w` / `10k` / 纯数字；没有数字返回 null。 */
-private val HotValueRegex = Regex("""(\d+(?:\.\d+)?)\s*([万亿wWkK]?)""")
+private val HotValueRegex = Regex("""(\d+(?:\.\d+)?)\s*([万亿wWkK]?)""") // i18n-ignore
 
 private fun parseHotValue(raw: String?): Long? {
     val text = raw?.trim()?.replace(",", "").orEmpty()
@@ -1503,8 +1509,8 @@ private fun parseHotValue(raw: String?): Long? {
     val match = HotValueRegex.find(text) ?: return null
     val base = match.groupValues[1].toDoubleOrNull() ?: return null
     return when (match.groupValues[2]) {
-        "万", "w", "W" -> (base * 10_000L).toLong()
-        "亿" -> (base * 100_000_000L).toLong()
+        "万", "w", "W" -> (base * 10_000L).toLong() // i18n-ignore
+        "亿" -> (base * 100_000_000L).toLong() // i18n-ignore
         "k", "K" -> (base * 1_000L).toLong()
         else -> base.toLong()
     }
@@ -1620,5 +1626,10 @@ private fun buildHotTabs(context: Context): List<HotTab> {
             source = HotSource(custom.id, custom.name, HotSourceKind.RSS, custom.url),
         )
     }
-    return builtins + customs + HotTab(id = HOT_FAVORITES_TAB_ID, label = "收藏", source = null, favorite = true)
+    return builtins + customs + HotTab(
+        id = HOT_FAVORITES_TAB_ID,
+        label = context.getString(R.string.hot_news_favorite),
+        source = null,
+        favorite = true,
+    )
 }

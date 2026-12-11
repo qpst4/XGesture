@@ -108,7 +108,7 @@ fun CompanionSearchWebView(
                                     } else {
                                         Log.i(
                                             WebImageSearchClient.TRACE_TAG,
-                                            "DOM 抽取超时放弃 provider=${latestProvider.id}",
+                                            "DOM 抽取超时放弃 provider=${latestProvider.id}", // i18n-ignore
                                         )
                                     }
                                 }

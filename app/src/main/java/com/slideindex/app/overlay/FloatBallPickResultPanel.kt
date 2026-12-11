@@ -1241,7 +1241,7 @@ object FloatBallPickResultPanel {
 
     private fun deactivatePanelBackHandling() {
         if (backHandler != null) {
-            backLog("pick panel back binding: deactivate（面板转被动外壳，返回不再归它）")
+            backLog("pick panel back binding: deactivate（面板转被动外壳，返回不再归它）") // i18n-ignore
         }
         backHandler?.detach()
         backHandler = null

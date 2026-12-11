@@ -54,7 +54,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("stash_remind_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒闹钟镜像：提醒本身在 stash_meta 里，恢复后重排"),
         SettingsStorageEntry("stash_remind_snooze_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒稍后提醒镜像：运行态，恢复后由 stash_meta 重排"),
         SettingsStorageEntry("stash_remind_notified_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "收纳提醒已通知镜像：运行态，恢复后由 stash_meta 重排"),
-        SettingsStorageEntry("remind_pending", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "提醒排程镜像：分钟数→触发时间，到点/取消/开机补排后清空，可由用户重新设置"),
+        SettingsStorageEntry("remind_pending", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "提醒排程镜像：分钟数→触发时间，到点/取消/开机补排后清空，可由用户重新设置"), // i18n-ignore
         SettingsStorageEntry("drag_file_mirror_records", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "拖放文件临时镜像：每次拖放重建，不是用户设置"),
         SettingsStorageEntry("media_projection_store", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "屏幕录制授权是一次性系统状态，恢复后必须重新授权"),
         SettingsStorageEntry("module_bridge_status", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "LSPosed 模块探测结果：运行时重新探测，跨设备无意义"),
@@ -63,8 +63,8 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("slide_index_image_editor", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "图片编辑器上次工具/颜色/线宽：可重建的编辑状态，不是设置页选项"),
         SettingsStorageEntry("accessibility_rebind_state", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "无障碍条目改写账本：中断标记有 10 分钟 TTL、写入轨迹只留 12 条，补回或过期即清空，换设备无意义"), // i18n-ignore
 
-        SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"),
-        SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"),
+        SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"), // i18n-ignore
+        SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"), // i18n-ignore
 
         // —— SharedPreferences：已由专用分区覆盖 ——
         SettingsStorageEntry("multitouch_gesture_settings", SettingsStorageKind.PREFS, SettingsStoragePolicy.COVERED, "由备份里的 multiTouchGestureJson 分区覆盖（开关、避边、宽度、条目）"),

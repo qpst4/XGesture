@@ -76,6 +76,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -1095,19 +1096,19 @@ private fun BoxScope.ComponentFloatChromePanel(
         ) {
             ComponentFloatChromeIconButton(
                 iconRes = R.drawable.ic_iconoir_pin,
-                description = "钉住",
+                description = stringResource(R.string.component_float_pin),
                 tint = if (pinned) accent else contentColor,
                 onClick = onTogglePinned,
             )
             ComponentFloatChromeIconButton(
                 iconRes = R.drawable.ic_iconoir_reduce,
-                description = "收起成球",
+                description = stringResource(R.string.component_float_collapse),
                 tint = contentColor,
                 onClick = onCollapse,
             )
             Spacer(Modifier.width(4.dp))
             Text(
-                text = "透明度 ${(contentAlpha * 100).roundToInt()}%",
+                text = stringResource(R.string.component_float_alpha_percent, (contentAlpha * 100).roundToInt()),
                 color = contentColor,
                 fontSize = 10.sp,
                 maxLines = 1,
@@ -1115,7 +1116,7 @@ private fun BoxScope.ComponentFloatChromePanel(
             )
             ComponentFloatChromeIconButton(
                 iconRes = R.drawable.ic_iconoir_xmark,
-                description = "关闭",
+                description = stringResource(R.string.component_float_close),
                 tint = contentColor,
                 onClick = onClose,
             )

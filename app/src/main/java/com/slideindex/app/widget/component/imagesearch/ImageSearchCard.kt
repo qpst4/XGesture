@@ -68,13 +68,16 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import kotlinx.coroutines.launch
@@ -97,6 +100,7 @@ fun ImageSearchCard(
     onRestoreHostAfterCapture: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val hostView = LocalView.current
     val scope = rememberCoroutineScope()
     val state by ImageSearchSessionBus.state.collectAsState()
@@ -121,7 +125,8 @@ fun ImageSearchCard(
     var showSourceMenu by remember { mutableStateOf(false) }
     var activeMenuItem by remember { mutableStateOf<ImageSearchResultItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var previewTitle by remember { mutableStateOf("待搜原图预览") }
+    val defaultPreviewTitle = stringResource(R.string.image_search_preview_title)
+    var previewTitle by remember { mutableStateOf(defaultPreviewTitle) }
     var dragOver by remember { mutableStateOf(false) }
 
     // 绑定外部图片拖入监听
@@ -175,7 +180,7 @@ fun ImageSearchCard(
             }.onFailure { err ->
                 ImageSearchPlatformActions.showToast(
                     context,
-                    err.message ?: "剪贴板中暂无图片",
+                    err.message ?: resources.getString(R.string.image_search_clipboard_empty),
                 )
             }
         }
@@ -208,7 +213,7 @@ fun ImageSearchCard(
                         if (full != null) {
                             ImageSearchSessionBus.submitBitmap(full)
                         } else {
-                            ImageSearchPlatformActions.showToast(context, "图片读取失败")
+                            ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_read_failed))
                         }
                     }
                 },
@@ -257,7 +262,10 @@ fun ImageSearchCard(
                         when {
                             isLoading -> {
                                 LoadingStateView(
-                                    message = "正在通过${provider.displayName}...",
+                                    message = stringResource(
+                                        R.string.image_search_searching_via,
+                                        stringResource(provider.displayNameRes),
+                                    ),
                                     webUrl = webUrl,
                                     cardBg = cardBg,
                                     textSecondary = textSecondary,
@@ -267,7 +275,7 @@ fun ImageSearchCard(
                             }
                             isGoogleExtracting -> {
                                 LoadingStateView(
-                                    message = "谷歌识图已上传，正在提取相似图卡片...",
+                                    message = stringResource(R.string.image_search_google_extracting),
                                     webUrl = webUrl,
                                     cardBg = cardBg,
                                     textSecondary = textSecondary,
@@ -302,7 +310,7 @@ fun ImageSearchCard(
                                     onTagClick = { tag ->
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText("ImageSearchTag", tag))
-                                        ImageSearchPlatformActions.showToast(context, "已复制词条：$tag")
+                                        ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_tag_copied, tag))
                                     },
                                     onItemMoreClick = { item -> activeMenuItem = item },
                                     onItemLongDrag = { item ->
@@ -324,7 +332,9 @@ fun ImageSearchCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = if (isLoading) "正在上传图片获取网页地址..." else "暂无可用网页视图",
+                                text = stringResource(
+                                    if (isLoading) R.string.image_search_uploading_web else R.string.image_search_no_web_view,
+                                ),
                                 color = textHint,
                                 fontSize = 14.sp,
                             )
@@ -361,7 +371,7 @@ fun ImageSearchCard(
                     onOpenSourceMenu = { showSourceMenu = !showSourceMenu },
                     onLongPressSourceThumb = {
                         state.sourceBitmap?.let { bmp ->
-                            previewTitle = "待搜原图预览"
+                            previewTitle = defaultPreviewTitle
                             previewBitmap = bmp
                         }
                     },
@@ -390,7 +400,7 @@ fun ImageSearchCard(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
-                    text = "释放图片以开始识图",
+                    text = stringResource(R.string.image_search_drop_to_search),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -405,7 +415,7 @@ fun ImageSearchCard(
                 onDismiss = { showSourceMenu = false },
                 onPreviewOriginal = {
                     state.sourceBitmap?.let { bmp ->
-                        previewTitle = "待搜原图预览"
+                        previewTitle = defaultPreviewTitle
                         previewBitmap = bmp
                     }
                 },
@@ -432,7 +442,7 @@ fun ImageSearchCard(
                         if (bmp != null) {
                             ImageSearchPlatformActions.pinBitmapToScreen(context, bmp)
                         } else {
-                            ImageSearchPlatformActions.showToast(context, "图片加载失败")
+                            ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_load_failed))
                         }
                     }
                 },
@@ -444,7 +454,7 @@ fun ImageSearchCard(
                         if (bmp != null) {
                             ImageSearchPlatformActions.copyBitmapToClipboard(context, bmp)
                         } else {
-                            ImageSearchPlatformActions.showToast(context, "图片加载失败")
+                            ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_load_failed))
                         }
                     }
                 },
@@ -456,7 +466,7 @@ fun ImageSearchCard(
                         if (bmp != null) {
                             ImageSearchPlatformActions.saveBitmapToGallery(context, bmp)
                         } else {
-                            ImageSearchPlatformActions.showToast(context, "图片加载失败")
+                            ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_load_failed))
                         }
                     }
                 },
@@ -468,7 +478,7 @@ fun ImageSearchCard(
                         if (bmp != null) {
                             ImageSearchSessionBus.submitBitmap(bmp)
                         } else {
-                            ImageSearchPlatformActions.showToast(context, "图片加载失败")
+                            ImageSearchPlatformActions.showToast(context, resources.getString(R.string.image_search_load_failed))
                         }
                     }
                 },
@@ -525,8 +535,8 @@ private fun StandbyContent(
         ) {
             StandbyEntryCard(
                 icon = Icons.Rounded.PhotoLibrary,
-                title = "相册选图",
-                subtitle = "本地图库",
+                title = stringResource(R.string.image_search_pick_gallery_title),
+                subtitle = stringResource(R.string.image_search_pick_gallery_sub),
                 cardBg = cardBg,
                 titleColor = textPrimary,
                 subtitleColor = textSecondary,
@@ -534,8 +544,8 @@ private fun StandbyContent(
             )
             StandbyEntryCard(
                 icon = Icons.Rounded.Crop,
-                title = "屏幕截图",
-                subtitle = "当前画面",
+                title = stringResource(R.string.image_search_pick_screenshot_title),
+                subtitle = stringResource(R.string.image_search_pick_screenshot_sub),
                 cardBg = cardBg,
                 titleColor = textPrimary,
                 subtitleColor = textSecondary,
@@ -543,8 +553,8 @@ private fun StandbyContent(
             )
             StandbyEntryCard(
                 icon = Icons.Rounded.ContentPaste,
-                title = "剪贴板图片",
-                subtitle = "最近复制",
+                title = stringResource(R.string.image_search_pick_clipboard_title),
+                subtitle = stringResource(R.string.image_search_pick_clipboard_sub),
                 cardBg = cardBg,
                 titleColor = textPrimary,
                 subtitleColor = textSecondary,
@@ -560,12 +570,12 @@ private fun StandbyContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "最近剪贴板图片",
+                text = stringResource(R.string.image_search_recent_clipboard),
                 color = textSecondary,
                 fontSize = 12.sp,
             )
             Text(
-                text = "支持从外部直接拖入图片",
+                text = stringResource(R.string.image_search_drag_supported),
                 color = textHint,
                 fontSize = 11.5.sp,
             )
@@ -581,7 +591,7 @@ private fun StandbyContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "点击上方入口选图，或从任意应用拖入图片识图",
+                    text = stringResource(R.string.image_search_empty_guide),
                     color = textHint,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
@@ -609,7 +619,7 @@ private fun StandbyContent(
                         if (!thumb.bitmap.isRecycled) {
                             Image(
                                 bitmap = thumb.bitmap.asImageBitmap(),
-                                contentDescription = "剪贴板图片",
+                                contentDescription = stringResource(R.string.image_search_pick_clipboard_title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -704,8 +714,8 @@ private fun LoadingStateView(
         if (webUrl.isNotBlank()) {
             Spacer(modifier = Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CapsuleButton("切换网页视图", cardBg, BrandBlue, onSwitchWeb)
-                CapsuleButton("浏览器打开", cardBg, Color(0xCC000000), onOpenBrowser)
+                CapsuleButton(stringResource(R.string.image_search_switch_web), cardBg, BrandBlue, onSwitchWeb)
+                CapsuleButton(stringResource(R.string.clipboard_card_menu_browser), cardBg, Color(0xCC000000), onOpenBrowser)
             }
         }
     }
@@ -733,12 +743,12 @@ private fun ErrorStateView(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "可切换其他源重试",
+            text = stringResource(R.string.image_search_try_other_source),
             color = textHint,
             fontSize = 12.sp,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        CapsuleButton("重试", cardBg, BrandBlue, onRetry)
+        CapsuleButton(stringResource(R.string.hot_news_retry), cardBg, BrandBlue, onRetry)
     }
 }
 
@@ -756,16 +766,16 @@ private fun EmptyResultView(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "未找到匹配的相似图片",
+            text = stringResource(R.string.image_search_no_similar_found),
             color = textHint,
             fontSize = 14.sp,
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (webUrl.isNotBlank()) {
-                CapsuleButton("网页视图", cardBg, BrandBlue, onSwitchWeb)
+                CapsuleButton(stringResource(R.string.image_search_web_view_short), cardBg, BrandBlue, onSwitchWeb)
             }
-            CapsuleButton("重试", cardBg, BrandBlue, onRetry)
+            CapsuleButton(stringResource(R.string.hot_news_retry), cardBg, BrandBlue, onRetry)
         }
     }
 }
@@ -911,7 +921,7 @@ private fun ResultStaggeredCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "更多操作",
+                    contentDescription = stringResource(R.string.clipboard_card_more),
                     tint = Color(0xE6000000),
                     modifier = Modifier.size(16.dp),
                 )
@@ -920,7 +930,7 @@ private fun ResultStaggeredCard(
 
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)) {
             Text(
-                text = item.title.ifBlank { item.domain.ifBlank { "相似图片" } },
+                text = item.title.ifBlank { item.domain.ifBlank { stringResource(R.string.image_search_similar_image) } },
                 color = textPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -971,7 +981,7 @@ private fun GoogleSubTabBar(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = tab.label,
+                    text = stringResource(tab.labelRes),
                     color = if (selected) Color.White else textColor,
                     fontSize = 12.5.sp,
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
@@ -1026,7 +1036,7 @@ private fun SearchBottomBar(
                 if (sourceBitmap != null && !sourceBitmap.isRecycled) {
                     Image(
                         bitmap = sourceBitmap.asImageBitmap(),
-                        contentDescription = "待搜原图",
+                        contentDescription = stringResource(R.string.image_search_source_image_cd),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -1035,7 +1045,7 @@ private fun SearchBottomBar(
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = "图片来源",
+                contentDescription = stringResource(R.string.image_search_source_menu_cd),
                 tint = textSecondary,
                 modifier = Modifier.size(16.dp),
             )
@@ -1065,7 +1075,7 @@ private fun SearchBottomBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = provider.shortLabel,
+                        text = stringResource(provider.shortLabelRes),
                         color = if (selected) Color.White else textPrimary,
                         fontSize = 12.5.sp,
                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
@@ -1088,7 +1098,9 @@ private fun SearchBottomBar(
         ) {
             Icon(
                 imageVector = if (isWeb) Icons.Rounded.GridView else Icons.Rounded.OpenInNew,
-                contentDescription = if (isWeb) "切换卡片视图" else "切换网页视图",
+                contentDescription = stringResource(
+                    if (isWeb) R.string.image_search_switch_card else R.string.image_search_switch_web,
+                ),
                 tint = if (isWeb) BrandBlue else textPrimary,
                 modifier = Modifier.size(19.dp),
             )

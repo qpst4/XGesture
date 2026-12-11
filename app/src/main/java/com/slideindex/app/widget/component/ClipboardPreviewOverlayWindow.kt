@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardImageStore
 import com.slideindex.app.clipboard.resolvedImageFileNames
@@ -236,6 +239,7 @@ private fun ClipboardPreviewBody(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val appContext = remember(context) { context.applicationContext }
     val scope = rememberCoroutineScope()
     val scrimInteraction = remember { MutableInteractionSource() }
@@ -249,8 +253,12 @@ private fun ClipboardPreviewBody(
     val imageBitmap = remember(imageState) {
         (imageState as? PreviewImageState.Loaded)?.bitmap?.asImageBitmap()
     }
-    val timeLabel = remember(entry.id, entry.createdAtEpochMs) {
-        relativeTimeLabel(nowMs = System.currentTimeMillis(), epochMs = entry.createdAtEpochMs)
+    val timeLabel = remember(entry.id, entry.createdAtEpochMs, resources) {
+        relativeTimeLabel(
+            resources = resources,
+            nowMs = System.currentTimeMillis(),
+            epochMs = entry.createdAtEpochMs,
+        )
     }
 
     // 预览底条 = 剪贴板工具条同一套动作：置顶 / 收藏 / 分享 / 钉住 / 编辑 / 保存 / 删除 / 分词。
@@ -267,8 +275,8 @@ private fun ClipboardPreviewBody(
     val actionBar = remember(actions) {
         ClipboardActionBarState().apply { showStatic(entry, actions) }
     }
-    val toast: (String) -> Unit = { message ->
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    val toast: (Int) -> Unit = { resId ->
+        Toast.makeText(context, resources.getString(resId), Toast.LENGTH_SHORT).show()
     }
 
     val handleAction: (ClipboardAction) -> Unit = { action ->
@@ -281,34 +289,50 @@ private fun ClipboardPreviewBody(
                 }
                 ClipboardWidgetPrefs.setFavorites(context, updated)
                 favoriteIds = updated
-                toast(if (entry.id in updated) "已收藏" else "已取消收藏")
+                toast(
+                    if (entry.id in updated) {
+                        R.string.clipboard_preview_favorited
+                    } else {
+                        R.string.clipboard_preview_unfavorited
+                    },
+                )
             }
 
             ClipboardAction.PIN_TOP, ClipboardAction.UNPIN_TOP -> {
                 val repo = ClipboardFloatHistoryAccess.source?.invoke(context)
                 if (repo == null) {
-                    toast("置顶失败")
+                    toast(R.string.clipboard_preview_pin_top_failed)
                 } else {
                     scope.launch {
                         val target = !pinned
                         val failed = runCatching { repo.setPinned(entry.id, target) }.isFailure
                         if (failed) {
-                            toast("置顶失败")
+                            toast(R.string.clipboard_preview_pin_top_failed)
                         } else {
                             pinned = target
-                            toast(if (target) "已置顶" else "已取消置顶")
+                            toast(
+                                if (target) {
+                                    R.string.clipboard_preview_pinned_top
+                                } else {
+                                    R.string.clipboard_preview_unpinned_top
+                                },
+                            )
                         }
                     }
                 }
             }
 
             ClipboardAction.SHARE -> {
-                if (shareClipboardEntry(context, entry)) onDismiss() else toast("分享失败")
+                if (shareClipboardEntry(context, entry)) {
+                    onDismiss()
+                } else {
+                    toast(R.string.clipboard_preview_share_failed)
+                }
             }
 
             ClipboardAction.PIN -> {
                 if (!Settings.canDrawOverlays(context)) {
-                    toast("需要悬浮窗权限才能钉住")
+                    toast(R.string.clipboard_card_pin_failed)
                 } else {
                     scope.launch {
                         val bitmap = withContext(Dispatchers.IO) {
@@ -319,7 +343,7 @@ private fun ClipboardPreviewBody(
                         } else {
                             ScreenPinManager.pinClipboardEntry(context, entry)
                         }
-                        toast("已钉住")
+                        toast(R.string.clipboard_card_pinned)
                     }
                 }
             }
@@ -330,7 +354,7 @@ private fun ClipboardPreviewBody(
                         loadClipboardEntryOriginalBitmap(appContext, entry)
                     }
                     if (bitmap == null) {
-                        toast("编辑失败")
+                        toast(R.string.clipboard_preview_edit_failed)
                     } else {
                         ClipboardOverlayIntents.launchBuiltinImageEditor(context, bitmap)
                     }
@@ -342,7 +366,13 @@ private fun ClipboardPreviewBody(
                     val saved = withContext(Dispatchers.IO) {
                         saveClipboardImageToGallery(appContext, entry)
                     }
-                    toast(if (saved) "已保存到相册" else "保存失败")
+                    toast(
+                        if (saved) {
+                            R.string.clipboard_card_saved_to_gallery
+                        } else {
+                            R.string.clipboard_card_save_failed
+                        },
+                    )
                     if (saved) onDismiss()
                 }
             }
@@ -353,11 +383,17 @@ private fun ClipboardPreviewBody(
                 favoriteIds = remaining
                 val repo = ClipboardFloatHistoryAccess.source?.invoke(context)
                 if (repo == null) {
-                    toast("删除失败")
+                    toast(R.string.clipboard_preview_delete_failed)
                 } else {
                     scope.launch {
                         val failed = runCatching { repo.delete(entry.id) }.isFailure
-                        toast(if (failed) "删除失败" else "已删除")
+                        toast(
+                            if (failed) {
+                                R.string.clipboard_preview_delete_failed
+                            } else {
+                                R.string.clipboard_preview_deleted
+                            },
+                        )
                         if (!failed) onDismiss()
                     }
                 }
@@ -370,8 +406,8 @@ private fun ClipboardPreviewBody(
                 scope.launch {
                     when (openClipboardSegmentPanel(context, entry)) {
                         ClipboardSegmentOutcome.OPENED -> Unit
-                        ClipboardSegmentOutcome.NO_TEXT -> toast("没有可分词文字")
-                        ClipboardSegmentOutcome.PANEL_UNAVAILABLE -> toast("分词面板不可用")
+                        ClipboardSegmentOutcome.NO_TEXT -> toast(R.string.clipboard_preview_no_segment_text)
+                        ClipboardSegmentOutcome.PANEL_UNAVAILABLE -> toast(R.string.clipboard_card_segment_unavailable)
                     }
                 }
             }
@@ -392,7 +428,7 @@ private fun ClipboardPreviewBody(
         if (imageBitmap != null) {
             Image(
                 bitmap = imageBitmap,
-                contentDescription = "剪贴板图片",
+                contentDescription = stringResource(R.string.clipboard_preview_image_cd),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -400,7 +436,7 @@ private fun ClipboardPreviewBody(
             )
         } else if (imageState == PreviewImageState.Failed) {
             Text(
-                text = "图片加载失败",
+                text = stringResource(R.string.clipboard_preview_image_load_failed),
                 color = PreviewFailureTextColor,
                 fontSize = 14.sp,
                 modifier = Modifier.align(Alignment.Center),
@@ -425,7 +461,7 @@ private fun ClipboardPreviewBody(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "图片 · $timeLabel",
+                text = stringResource(R.string.clipboard_preview_image_title, timeLabel),
                 color = PreviewTitleColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -494,13 +530,17 @@ private fun calculateInSampleSize(width: Int, height: Int, maxSidePx: Int): Int 
 }
 
 /** 「刚刚 / N 分钟前 / N 小时前 / N 天前 / yyyy-MM-dd」，与仓库里其它相对时间的口径一致。 */
-private fun relativeTimeLabel(nowMs: Long, epochMs: Long): String {
+private fun relativeTimeLabel(
+    resources: android.content.res.Resources,
+    nowMs: Long,
+    epochMs: Long,
+): String {
     val elapsedMs = (nowMs - epochMs).coerceAtLeast(0L)
     return when {
-        elapsedMs < MINUTE_MS -> "刚刚"
-        elapsedMs < HOUR_MS -> "${elapsedMs / MINUTE_MS} 分钟前"
-        elapsedMs < DAY_MS -> "${elapsedMs / HOUR_MS} 小时前"
-        elapsedMs < WEEK_MS -> "${elapsedMs / DAY_MS} 天前"
+        elapsedMs < MINUTE_MS -> resources.getString(R.string.clipboard_preview_time_just_now)
+        elapsedMs < HOUR_MS -> resources.getString(R.string.clipboard_preview_time_minutes_ago, (elapsedMs / MINUTE_MS).toInt())
+        elapsedMs < DAY_MS -> resources.getString(R.string.clipboard_preview_time_hours_ago, (elapsedMs / HOUR_MS).toInt())
+        elapsedMs < WEEK_MS -> resources.getString(R.string.clipboard_preview_time_days_ago, (elapsedMs / DAY_MS).toInt())
         else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(epochMs))
     }
 }

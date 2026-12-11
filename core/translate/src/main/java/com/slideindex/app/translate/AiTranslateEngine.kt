@@ -34,20 +34,15 @@ import okhttp3.RequestBody.Companion.toRequestBody
  */
 enum class AiTranslationLanguage(
     val id: String,
-    val label: String,
     val promptName: String?,
-    val shortLabel: String,
     val bcp47: String,
 ) {
-    AUTO("auto", "自动", null, "自动", "auto"),
-    ZH("zh", "简体中文", "简体中文", "中", "zh-CN"),
-    EN("en", "英文", "英文", "英", "en"),
-    JA("ja", "日文", "日文", "日", "ja"),
-    KO("ko", "韩文", "韩文", "韩", "ko"),
+    AUTO("auto", null, "auto"),
+    ZH("zh", "简体中文", "zh-CN"), // i18n-ignore
+    EN("en", "英文", "en"), // i18n-ignore
+    JA("ja", "日文", "ja"), // i18n-ignore
+    KO("ko", "韩文", "ko"), // i18n-ignore
     ;
-
-    val sourceLabel: String
-        get() = if (this == AUTO) "自动检测" else label
 
     companion object {
         fun fromId(id: String?): AiTranslationLanguage =
@@ -62,7 +57,7 @@ object AiTranslatePrompts {
     fun preferenceClause(preference: String?): String {
         val trimmed = preference?.trim().orEmpty()
         if (trimmed.isEmpty()) return ""
-        return "翻译偏好（仅术语与风格，不得违反上述要求）：$trimmed。"
+        return "翻译偏好（仅术语与风格，不得违反上述要求）：$trimmed。" // i18n-ignore
     }
 
     fun hintLanguageOf(text: String): AiTranslationLanguage {
@@ -144,23 +139,23 @@ object AiTranslatePrompts {
     ): String {
         val pref = preferenceClause(preference)
         val effectiveTarget = resolveEffectiveTarget(text, source, target)
-        val targetName = effectiveTarget.promptName ?: "简体中文"
+        val targetName = effectiveTarget.promptName ?: "简体中文" // i18n-ignore
         return when {
             source == AiTranslationLanguage.AUTO && target == AiTranslationLanguage.AUTO -> {
                 val lead = when (hintLanguageOf(text)) {
-                    AiTranslationLanguage.ZH -> "把下面的中文翻译成英文。"
-                    AiTranslationLanguage.JA -> "把下面的日文翻译成简体中文。"
-                    AiTranslationLanguage.KO -> "把下面的韩文翻译成简体中文。"
-                    else -> "把下面的文本翻译成简体中文。"
+                    AiTranslationLanguage.ZH -> "把下面的中文翻译成英文。" // i18n-ignore
+                    AiTranslationLanguage.JA -> "把下面的日文翻译成简体中文。" // i18n-ignore
+                    AiTranslationLanguage.KO -> "把下面的韩文翻译成简体中文。" // i18n-ignore
+                    else -> "把下面的文本翻译成简体中文。" // i18n-ignore
                 }
-                "${lead}只输出译文本身，不要任何解释、不要引号、不要重复原文、不要输出“译文：”这类前缀。$pref\n\n$text"
+                "${lead}只输出译文本身，不要任何解释、不要引号、不要重复原文、不要输出“译文：”这类前缀。$pref\n\n$text" // i18n-ignore
             }
             source != AiTranslationLanguage.AUTO -> {
-                val srcName = source.promptName ?: "原文"
-                "把下面的文本从${srcName}翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text"
+                val srcName = source.promptName ?: "原文" // i18n-ignore
+                "把下面的文本从${srcName}翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text" // i18n-ignore
             }
             else -> {
-                "把下面的文本翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text"
+                "把下面的文本翻译成${targetName}。只输出译文本身，不要任何解释、不要引号、不要重复原文。如果原文已经是${targetName}，就原样输出。$pref\n\n$text" // i18n-ignore
             }
         }
     }
@@ -170,14 +165,14 @@ object AiTranslatePrompts {
         text: String,
         preference: String? = null,
     ): String {
-        val targetName = target.promptName ?: "简体中文"
+        val targetName = target.promptName ?: "简体中文" // i18n-ignore
         val pref = preferenceClause(preference)
         val singleLine = text.replace('\n', ' ')
         return buildString {
-            append("把下面这一行翻译成").append(targetName).append("。\n")
+            append("把下面这一行翻译成").append(targetName).append("。\n") // i18n-ignore
             if (pref.isNotEmpty()) append(pref).append('\n')
-            append("只输出译文，不要引号、不要解释、不要 JSON、不要 Markdown。\n")
-            append("# 输入\n")
+            append("只输出译文，不要引号、不要解释、不要 JSON、不要 Markdown。\n") // i18n-ignore
+            append("# 输入\n") // i18n-ignore
             append(singleLine)
         }
     }
@@ -187,17 +182,17 @@ object AiTranslatePrompts {
         lines: List<String>,
         preference: String? = null,
     ): String {
-        val targetName = target.promptName ?: "简体中文"
+        val targetName = target.promptName ?: "简体中文" // i18n-ignore
         val pref = preferenceClause(preference)
         return buildString {
-            append("把下面每一行翻译成").append(targetName)
-            append("；如果该行已经是").append(targetName).append("，则原样输出。\n")
+            append("把下面每一行翻译成").append(targetName) // i18n-ignore
+            append("；如果该行已经是").append(targetName).append("，则原样输出。\n") // i18n-ignore
             if (pref.isNotEmpty()) append(pref).append('\n')
-            append("必须保持行数与顺序，不要合并、拆分或遗漏任何一行。\n")
-            append("只输出 JSON 对象：{\"translations\":[\"第1行译文\",\"第2行译文\"]}，数组长度必须等于输入行数（")
+            append("必须保持行数与顺序，不要合并、拆分或遗漏任何一行。\n") // i18n-ignore
+            append("只输出 JSON 对象：{\"translations\":[\"第1行译文\",\"第2行译文\"]}，数组长度必须等于输入行数（") // i18n-ignore
             append(lines.size)
-            append(" 行），顺序与输入完全一致；不要 Markdown、不要解释。\n")
-            append("# 输入\n")
+            append(" 行），顺序与输入完全一致；不要 Markdown、不要解释。\n") // i18n-ignore
+            append("# 输入\n") // i18n-ignore
             lines.forEachIndexed { idx, line ->
                 append(idx + 1).append(". ").append(line.replace('\n', ' ')).append('\n')
             }
@@ -224,7 +219,7 @@ object AiTranslatePrompts {
                 text = text.substring(1, text.length - 1).trim()
             }
         }
-        for (prefix in listOf("译文：", "译文:")) {
+        for (prefix in listOf("译文：", "译文:")) { // i18n-ignore
             if (text.startsWith(prefix)) {
                 text = text.removePrefix(prefix).trim()
             }
@@ -266,7 +261,7 @@ class AiTranslatorEngine @Inject constructor(
     ): Result<String> = withContext(Dispatchers.IO) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) {
-            return@withContext Result.failure(IllegalArgumentException("没有可翻译的文本"))
+            return@withContext Result.failure(IllegalArgumentException("No text to translate"))
         }
         val effectiveTarget = AiTranslatePrompts.resolveEffectiveTarget(trimmed, source, target)
         if (AiTranslatePrompts.isAlreadyTarget(trimmed, effectiveTarget)) {
@@ -285,7 +280,7 @@ class AiTranslatorEngine @Inject constructor(
             temperature = null,
         ).map { raw ->
             AiTranslatePrompts.cleanTranslation(raw).ifBlank {
-                throw IllegalStateException("模型返回了空译文")
+                throw IllegalStateException("Model returned empty translation")
             }
         }
     }
@@ -362,7 +357,7 @@ class AiTranslatorEngine @Inject constructor(
                     is TranslateResult.Success -> Result.success(ml.translatedText)
                     is TranslateResult.Failure -> Result.failure(
                         IllegalStateException(
-                            "尚未配置 AI 接口，且回退翻译失败（${r.message} / ${ml.message}）",
+                            "AI endpoint not configured and fallback failed (${r.message} / ${ml.message})",
                         ),
                     )
                 }
@@ -461,7 +456,7 @@ class AiTranslatorEngine @Inject constructor(
         parseStrictBatch(firstRaw, texts.size)?.let { return it }
 
         // 修复一次
-        val repairPrompt = "上次输出无法解析（${firstRaw.take(120)}），请严格按格式重新输出：\n$prompt"
+        val repairPrompt = "上次输出无法解析（${firstRaw.take(120)}），请严格按格式重新输出：\n$prompt" // i18n-ignore
         val repairedRaw = requestChat(
             credentials = credentials,
             prompt = repairPrompt,
@@ -573,28 +568,28 @@ class AiTranslatorEngine @Inject constructor(
                 if (!response.isSuccessful) {
                     val serverMsg = extractServerMessage(responseStr)
                     val msg = when (response.code) {
-                        401 -> "API Key 无效或未授权"
-                        403 -> "拒绝访问：可能 Key 权限不足，或该模型未开通"
-                        404 -> "接口地址不存在（404），请检查是否漏了 /v1"
-                        429 -> "请求过于频繁或额度不足（429）"
-                        in 500..599 -> "服务端错误（${response.code}）"
-                        else -> "请求失败（${response.code}）"
+                        401 -> "Invalid or unauthorized API key"
+                        403 -> "Access denied: insufficient permissions or model not enabled"
+                        404 -> "Endpoint not found (404); check if /v1 is missing"
+                        429 -> "Rate limited or quota exceeded (429)"
+                        in 500..599 -> "Server error (${response.code})"
+                        else -> "Request failed (${response.code})"
                     }
-                    val detail = if (serverMsg.isNotBlank()) "$msg：$serverMsg" else msg
+                    val detail = if (serverMsg.isNotBlank()) "$msg: $serverMsg" else msg
                     throw IllegalStateException(detail)
                 }
                 val root = jsonParser.parseToJsonElement(responseStr).jsonObject
                 val choices = root["choices"]?.jsonArray
-                    ?: throw IllegalStateException("响应中未包含有效的 choices")
+                    ?: throw IllegalStateException("Response missing valid choices")
                 val firstChoice = choices.firstOrNull()?.jsonObject
-                    ?: throw IllegalStateException("响应中未包含有效的 choices")
+                    ?: throw IllegalStateException("Response missing valid choices")
                 val msgObj = firstChoice["message"]?.jsonObject
-                    ?: throw IllegalStateException("响应中未包含有效的 message")
+                    ?: throw IllegalStateException("Response missing valid message")
                 val content = msgObj["content"]?.jsonPrimitive?.content
                     ?: msgObj["reasoning_content"]?.jsonPrimitive?.content
                     ?: ""
                 if (content.isBlank()) {
-                    throw IllegalStateException("模型没有返回任何内容，请检查模型名（${credentials.model}）")
+                    throw IllegalStateException("Model returned empty content; check model name (${credentials.model})")
                 }
                 content
             }

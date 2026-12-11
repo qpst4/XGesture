@@ -396,7 +396,7 @@ internal object FvRegionOverlay {
                     FvShape.HEART -> Icons.Filled.FavoriteBorder
                     FvShape.STAR -> Icons.Filled.StarBorder
                 },
-                label = shape.shortName(),
+                label = stringResource(shape.shortNameRes()),
                 onClick = onCycleShape,
             )
             RegionBarIconOption(
@@ -476,12 +476,13 @@ internal object FvRegionOverlay {
         }
     }
 
-    private fun FvShape.shortName(): String = when (this) {
-        FvShape.RECT -> "矩形"
-        FvShape.CIRCLE -> "圆形"
-        FvShape.TRIANGLE -> "三角"
-        FvShape.HEART -> "心形"
-        FvShape.STAR -> "星形"
+    @androidx.annotation.StringRes
+    private fun FvShape.shortNameRes(): Int = when (this) {
+        FvShape.RECT -> R.string.fv_shape_rect
+        FvShape.CIRCLE -> R.string.fv_shape_circle
+        FvShape.TRIANGLE -> R.string.fv_shape_triangle
+        FvShape.HEART -> R.string.fv_shape_heart
+        FvShape.STAR -> R.string.fv_shape_star
     }
 
     private fun FvLongShotMode.next(): FvLongShotMode = when (this) {

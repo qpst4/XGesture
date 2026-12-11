@@ -208,7 +208,6 @@ app/src/main/java/com/slideindex/app/service/StashEditImageTrampolineActivity.kt
 app/src/main/java/com/slideindex/app/service/StashEditImageTrampolineActivity.kt	"文件存在=${path != null && File(path).isFile} 大小=${path?.let { File(it).length() } ?: 0L}"
 app/src/main/java/com/slideindex/app/service/StashEditImageTrampolineActivity.kt	"面板侧回调 delivered cancelled=$cancelled path=${payload.getString(EXTRA_PATH)}"
 app/src/main/java/com/slideindex/app/shizuku/KeyboardInsetsMonitor.kt	"WindowInfosListenerForTest 不可用（${it.javaClass.simpleName}），键盘状态改为按需读取"
-app/src/main/java/com/slideindex/app/translate/overlay/ScreenTranslationOverlayManager.kt	":./年月日时分秒-｜"
 app/src/main/java/com/slideindex/app/ui/DragDropFlowSettingsScreen.kt	"1 秒"
 app/src/main/java/com/slideindex/app/ui/DragDropFlowSettingsScreen.kt	"1.25 秒"
 app/src/main/java/com/slideindex/app/ui/DragDropFlowSettingsScreen.kt	"1.5 秒"

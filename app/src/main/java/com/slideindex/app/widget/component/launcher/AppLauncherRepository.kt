@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.activity.ActivityShortcutLauncher
 import com.slideindex.app.activity.ManagedShortcutIconResolver
@@ -258,14 +259,14 @@ object AppLauncherRepository {
             val shortcuts = deps.settingsRepository.readSnapshot().activityShortcuts
             val pm = context.packageManager
             val result = shortcuts.mapIndexed { idx, sc ->
-                val label = sc.label.ifBlank { "未命名直达" }
+                val label = sc.label.ifBlank { context.getString(R.string.app_launcher_unnamed_shortcut) }
                 val groupName = if (sc.packageName.isNotBlank()) {
                     runCatching {
                         val ai = pm.getApplicationInfo(sc.packageName, 0)
                         pm.getApplicationLabel(ai).toString()
-                    }.getOrDefault("已添加直达")
+                    }.getOrDefault(context.getString(R.string.app_launcher_shortcut_added))
                 } else {
-                    "已添加直达"
+                    context.getString(R.string.app_launcher_shortcut_added)
                 }
                 LauncherShortcutEntry(
                     id = "${sc.id}:$idx",

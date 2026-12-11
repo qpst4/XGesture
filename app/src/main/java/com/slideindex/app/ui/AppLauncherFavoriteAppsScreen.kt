@@ -103,10 +103,11 @@ fun AppLauncherFavoriteAppsScreen(onBack: () -> Unit) {
     val loadingText = stringResource(R.string.loading)
     val emptyAppsText = stringResource(R.string.no_apps)
     val orderTitle = stringResource(R.string.search_panel_pinned_order_title)
+    val allAppsTitle = stringResource(R.string.app_launcher_fav_all_apps_count, selectedKeys.size, allApps.size)
 
     SettingsLazyScreenScaffoldWithExpandableSearch(
-        title = "常用应用",
-        pageHint = "勾选并长按拖动排序，将在启动器顶部置顶展示",
+        title = stringResource(R.string.app_launcher_favorite_apps_title),
+        pageHint = stringResource(R.string.app_launcher_favorite_apps_hint),
         searchQuery = searchQuery,
         onSearchQueryChange = { searchQuery = it },
         onBack = onBack,
@@ -222,7 +223,7 @@ fun AppLauncherFavoriteAppsScreen(onBack: () -> Unit) {
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
-                                                    contentDescription = "移除",
+                                                    contentDescription = stringResource(R.string.app_launcher_favorite_apps_remove),
                                                     modifier = Modifier.size(11.dp),
                                                 )
                                             }
@@ -247,7 +248,7 @@ fun AppLauncherFavoriteAppsScreen(onBack: () -> Unit) {
 
         settingsLazySmallTitle(
             key = "launcher-fav-all-title",
-            title = "全部应用 (${selectedKeys.size}/${allApps.size})",
+            title = allAppsTitle,
         )
 
         appChecklistItems(

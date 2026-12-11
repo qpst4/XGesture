@@ -1,32 +1,34 @@
 package com.slideindex.app.widget.component.imagesearch
 
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
+import com.slideindex.app.R
 
 /**
  * 以图搜图支持的识图引擎。
  */
 enum class WebImageSearchProvider(
     val id: String,
-    val shortLabel: String,
-    val displayName: String,
+    @StringRes val shortLabelRes: Int,
+    @StringRes val displayNameRes: Int,
     val defaultTabId: String,
 ) {
     SOGOU(
         id = "sogou",
-        shortLabel = "搜狗",
-        displayName = "搜狗识图",
+        shortLabelRes = R.string.image_search_provider_sogou_short,
+        displayNameRes = R.string.image_search_provider_sogou_name,
         defaultTabId = "all",
     ),
     YANDEX(
         id = "yandex",
-        shortLabel = "Yandex",
-        displayName = "Yandex",
+        shortLabelRes = R.string.image_search_provider_yandex,
+        displayNameRes = R.string.image_search_provider_yandex,
         defaultTabId = "all",
     ),
     GOOGLE(
         id = "google",
-        shortLabel = "谷歌",
-        displayName = "谷歌识图",
+        shortLabelRes = R.string.image_search_provider_google_short,
+        displayNameRes = R.string.image_search_provider_google_name,
         defaultTabId = "all",
     );
 
@@ -37,10 +39,10 @@ enum class WebImageSearchProvider(
 
     companion object {
         val GOOGLE_TABS: List<WebImageSearchTab> = listOf(
-            WebImageSearchTab(id = "ai", label = "AI 模式", udm = "50", opensWebView = true),
-            WebImageSearchTab(id = "all", label = "全部", udm = "26", isDefault = true),
-            WebImageSearchTab(id = "exact", label = "完全匹配", udm = "48"),
-            WebImageSearchTab(id = "visual", label = "外观匹配", udm = "44"),
+            WebImageSearchTab(id = "ai", labelRes = R.string.image_search_tab_ai, udm = "50", opensWebView = true),
+            WebImageSearchTab(id = "all", labelRes = R.string.image_search_tab_all, udm = "26", isDefault = true),
+            WebImageSearchTab(id = "exact", labelRes = R.string.image_search_tab_exact, udm = "48"),
+            WebImageSearchTab(id = "visual", labelRes = R.string.image_search_tab_visual, udm = "44"),
         )
 
         fun fromId(id: String?): WebImageSearchProvider =
@@ -50,7 +52,7 @@ enum class WebImageSearchProvider(
 
 data class WebImageSearchTab(
     val id: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val udm: String? = null,
     val opensWebView: Boolean = false,
     val isDefault: Boolean = false,

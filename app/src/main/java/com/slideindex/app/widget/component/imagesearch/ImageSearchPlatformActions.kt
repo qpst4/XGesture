@@ -22,6 +22,7 @@ import android.view.DragEvent
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardImageStore
 import com.slideindex.app.clipboard.resolvedImageFileNames
@@ -157,7 +158,7 @@ object ImageSearchPlatformActions {
             val full = loadFullThumbBitmap(appContext, recent)
             if (full != null) return Result.success(full)
         }
-        return Result.failure(IllegalStateException("剪贴板中暂无图片"))
+        return Result.failure(IllegalStateException(context.getString(R.string.image_search_clipboard_empty)))
     }
 
     suspend fun captureScreenForSearch(
@@ -177,19 +178,19 @@ object ImageSearchPlatformActions {
                     ImageSearchSessionBus.submitBitmap(outcome.bitmap)
                 }
                 ScreenshotCaptureOutcome.ServiceUnavailable -> {
-                    showToast(appContext, "请先开启无障碍服务以使用屏幕截图，或点击相册选图")
+                    showToast(appContext, appContext.getString(R.string.image_search_need_accessibility))
                 }
                 ScreenshotCaptureOutcome.Throttled -> {
-                    showToast(appContext, "截图失败：系统截屏过于频繁，请稍后重试")
+                    showToast(appContext, appContext.getString(R.string.image_search_screenshot_rate_limited))
                 }
                 is ScreenshotCaptureOutcome.Failed -> {
-                    showToast(appContext, "截图失败：错误码 ${outcome.errorCode}")
+                    showToast(appContext, appContext.getString(R.string.image_search_screenshot_error_code, outcome.errorCode))
                 }
             }
         }
         if (!started) {
             onAfterCapture()
-            showToast(appContext, "请先开启无障碍服务以使用屏幕截图，或点击相册选图")
+            showToast(appContext, appContext.getString(R.string.image_search_need_accessibility))
         }
     }
 
@@ -205,7 +206,7 @@ object ImageSearchPlatformActions {
 
     fun pinBitmapToScreen(context: Context, bitmap: Bitmap) {
         if (bitmap.isRecycled) {
-            showToast(context, "没有可钉住的图片")
+            showToast(context, context.getString(R.string.image_search_no_image_to_pin))
             return
         }
         ScreenPinManager.pinImage(context.applicationContext, bitmap)
@@ -217,14 +218,14 @@ object ImageSearchPlatformActions {
             writeCacheImageUri(appContext, bitmap, "img_search_copy")
         }
         if (uri == null) {
-            showToast(appContext, "图片复制失败")
+            showToast(appContext, appContext.getString(R.string.image_search_copy_failed))
             return
         }
         val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(
             ClipData.newUri(appContext.contentResolver, "FloatWidget_Screen", uri),
         )
-        showToast(appContext, "图片已复制到剪贴板")
+        showToast(appContext, appContext.getString(R.string.image_search_copied))
     }
 
     suspend fun saveBitmapToGallery(context: Context, bitmap: Bitmap) {
@@ -254,7 +255,12 @@ object ImageSearchPlatformActions {
                 true
             }.getOrDefault(false)
         }
-        showToast(appContext, if (saved) "图片已保存到相册" else "图片保存失败")
+        showToast(
+    appContext,
+    appContext.getString(
+        if (saved) R.string.clipboard_card_saved_to_gallery else R.string.image_search_save_failed,
+    ),
+)
     }
 
     fun openExternalUrl(context: Context, url: String) {
@@ -265,7 +271,7 @@ object ImageSearchPlatformActions {
             }
             context.startActivity(intent)
         }.onFailure {
-            showToast(context, "无法打开链接")
+            showToast(context, context.getString(R.string.image_search_open_link_failed))
         }
     }
 
@@ -281,7 +287,7 @@ object ImageSearchPlatformActions {
             withContext(Dispatchers.IO) { writeCacheImageUri(appContext, it, "img_search_drag") }
         }
         if (uri == null || bitmap == null) {
-            showToast(appContext, "无法准备拖曳图片缓存")
+            showToast(appContext, appContext.getString(R.string.image_search_drag_cache_failed))
             return
         }
         val clip = ClipData.newUri(appContext.contentResolver, "FloatWidget_ImageSearch", uri)
@@ -293,7 +299,7 @@ object ImageSearchPlatformActions {
             View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
         )
         if (!ok) {
-            showToast(appContext, "拖出启动失败，请重试")
+            showToast(appContext, appContext.getString(R.string.hot_news_drag_start_failed))
         }
     }
 

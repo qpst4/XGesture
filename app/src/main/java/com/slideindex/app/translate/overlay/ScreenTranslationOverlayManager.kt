@@ -49,12 +49,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.slideindex.app.R
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.ocr.MlKitTextRecognizer
 import com.slideindex.app.ocr.OcrDependencyAccess
@@ -177,7 +179,7 @@ class ScreenTranslationOverlayManager {
             if (!active) return@post
             val created = attachResultWindow() && attachControlBarWindow(prefs.ballXRatio, prefs.ballYRatio)
             if (!created) {
-                Toast.makeText(service, "无法显示屏幕翻译", Toast.LENGTH_SHORT).show()
+                Toast.makeText(service, service.getString(R.string.screen_translate_cannot_show), Toast.LENGTH_SHORT).show()
                 dismiss(showToast = false)
                 return@post
             }
@@ -210,7 +212,7 @@ class ScreenTranslationOverlayManager {
             OverlaySceneController.onContentPanelHidden()
             ScreenTranslationController.onManagerDismissed(this)
             if (showToast) {
-                Toast.makeText(service, "屏幕翻译已关闭", Toast.LENGTH_SHORT).show()
+                Toast.makeText(service, service.getString(R.string.screen_translate_closed), Toast.LENGTH_SHORT).show()
             }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -305,7 +307,7 @@ class ScreenTranslationOverlayManager {
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = "交互模式 · 长按译文拖出，空白处拖出全部",
+                                text = stringResource(R.string.screen_translate_interaction_hint),
                                 color = if (dark) androidx.compose.ui.graphics.Color(0xFFF2F4F8)
                                 else androidx.compose.ui.graphics.Color(0xFF1C1E23),
                                 fontSize = 13.sp,
@@ -549,7 +551,7 @@ class ScreenTranslationOverlayManager {
 
     private fun applyInteractionMode(enabled: Boolean) {
         if (enabled && currentBlocks.isEmpty() && screenshotBitmap == null) {
-            Toast.makeText(service, "没有可拖出的内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(service, service.getString(R.string.screen_translate_nothing_to_drag), Toast.LENGTH_SHORT).show()
             return
         }
         isInteractionMode = enabled
@@ -587,7 +589,7 @@ class ScreenTranslationOverlayManager {
         }
         val bmp = screenshotBitmap
         if (bmp == null || currentBlocks.isEmpty()) {
-            Toast.makeText(service, "没有可拖出的内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(service, service.getString(R.string.screen_translate_nothing_to_drag), Toast.LENGTH_SHORT).show()
             return
         }
         val uri = ScreenTranslateLayoutProcessor.renderCombinedShareUri(
@@ -598,7 +600,7 @@ class ScreenTranslationOverlayManager {
             rtl = currentRtl,
         )
         if (uri == null) {
-            Toast.makeText(service, "没有可拖出的内容", Toast.LENGTH_SHORT).show()
+            Toast.makeText(service, service.getString(R.string.screen_translate_nothing_to_drag), Toast.LENGTH_SHORT).show()
             return
         }
         runCatching { canvasView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
@@ -686,7 +688,7 @@ class ScreenTranslationOverlayManager {
                 if (captured == null) {
                     withContext(Dispatchers.Main) {
                         isTranslating = false
-                        Toast.makeText(service, "截屏失败，请重试", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(service, service.getString(R.string.screen_translate_capture_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -699,7 +701,7 @@ class ScreenTranslationOverlayManager {
                     captured.recycle()
                     withContext(Dispatchers.Main) {
                         isTranslating = false
-                        Toast.makeText(service, "未识别到可翻译的文字", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(service, service.getString(R.string.screen_translate_no_text), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -709,7 +711,7 @@ class ScreenTranslationOverlayManager {
                     captured.recycle()
                     withContext(Dispatchers.Main) {
                         isTranslating = false
-                        Toast.makeText(service, "翻译服务未就绪", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(service, service.getString(R.string.screen_translate_service_not_ready), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -724,7 +726,7 @@ class ScreenTranslationOverlayManager {
                     captured.recycle()
                     withContext(Dispatchers.Main) {
                         isTranslating = false
-                        Toast.makeText(service, err.message ?: "翻译失败", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(service, err.message ?: service.getString(R.string.screen_translate_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -777,7 +779,7 @@ class ScreenTranslationOverlayManager {
                     resultContainer?.visibility = View.VISIBLE
                     resultCanvasView?.updateBlocks(blocks, rtl)
                     if (blocks.isEmpty()) {
-                        Toast.makeText(service, "内容已为目标语言或无需翻译", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(service, service.getString(R.string.screen_translate_no_change), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: CancellationException) {
@@ -785,7 +787,7 @@ class ScreenTranslationOverlayManager {
             } catch (t: Throwable) {
                 withContext(Dispatchers.Main) {
                     isTranslating = false
-                    Toast.makeText(service, t.message ?: "屏幕翻译失败", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(service, t.message ?: service.getString(R.string.screen_translate_screen_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -594,7 +594,7 @@ object RunningStatusRepository {
     }
 
     private fun formatProcessState(stateChar: String, isForeground: Boolean): String {
-        if (isForeground) return "前台运行"
+        if (isForeground) return "Foreground"
         return when (stateChar) {
             "R" -> "Running"
             "S" -> "Sleeping"

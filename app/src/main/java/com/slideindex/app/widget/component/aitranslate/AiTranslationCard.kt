@@ -65,17 +65,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.translate.AiTranslationLanguage
 import com.slideindex.app.translate.TranslateDependencyAccess
 import com.slideindex.app.translate.overlay.TranslateTextDragShadowBuilder
+import com.slideindex.app.translate.overlay.labelRes
+import com.slideindex.app.translate.overlay.sourceLabelRes
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import kotlinx.coroutines.launch
 
@@ -98,6 +103,7 @@ fun AiTranslationCard(
     onDismissHostForScreenTranslate: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val hostView = LocalView.current
     val density = LocalDensity.current.density
     val focusManager = LocalFocusManager.current
@@ -149,13 +155,13 @@ fun AiTranslationCard(
         clearInputFocus()
         val trimmed = input.trim()
         if (trimmed.isEmpty()) {
-            errorText = "请先输入或粘贴文本"
+            errorText = resources.getString(R.string.ai_translation_input_empty)
             return
         }
         if (loading) return
         val engine = TranslateDependencyAccess.aiTranslatorEngine(context)
         if (engine == null) {
-            errorText = "翻译服务未就绪"
+            errorText = resources.getString(R.string.screen_translate_service_not_ready)
             return
         }
         scope.launch {
@@ -172,7 +178,7 @@ fun AiTranslationCard(
                 result = translated
                 errorText = null
             }.onFailure { err ->
-                errorText = err.message ?: "翻译失败"
+                errorText = err.message ?: resources.getString(R.string.screen_translate_failed)
             }
         }
     }
@@ -186,7 +192,7 @@ fun AiTranslationCard(
             ""
         }
         if (text.isBlank()) {
-            errorText = "剪贴板中没有可翻译的文字"
+            errorText = resources.getString(R.string.ai_translation_clipboard_empty)
             return
         }
         input = text
@@ -198,7 +204,7 @@ fun AiTranslationCard(
         if (text.isEmpty()) return
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText("ai_translation", text))
-        Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.clipboard_card_copied), Toast.LENGTH_SHORT).show()
     }
 
     Column(
@@ -240,7 +246,7 @@ fun AiTranslationCard(
                     )
                 }
                 Text(
-                    text = "AI 翻译",
+                    text = stringResource(R.string.ai_translation_title),
                     color = primaryText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -260,7 +266,7 @@ fun AiTranslationCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = sourceLang.sourceLabel,
+                        text = stringResource(sourceLang.sourceLabelRes()),
                         color = primaryText,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -271,7 +277,7 @@ fun AiTranslationCard(
                     )
                     Icon(
                         imageVector = Icons.Filled.SwapHoriz,
-                        contentDescription = "互换语言",
+                        contentDescription = stringResource(R.string.ai_translation_swap_languages),
                         tint = primaryText,
                         modifier = Modifier
                             .size(15.dp)
@@ -288,7 +294,7 @@ fun AiTranslationCard(
                         },
                     ) {
                         Text(
-                            text = targetLang.label,
+                            text = stringResource(targetLang.labelRes()),
                             color = primaryText,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -320,7 +326,7 @@ fun AiTranslationCard(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = if (isSource) lang.sourceLabel else lang.label,
+                                        text = stringResource(if (isSource) lang.sourceLabelRes() else lang.labelRes()),
                                         color = if (selected) accentBlue else primaryText,
                                         fontSize = 13.sp,
                                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
@@ -390,7 +396,7 @@ fun AiTranslationCard(
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (input.isEmpty()) {
                             Text(
-                                text = "点此输入或粘贴要翻译的内容",
+                                text = stringResource(R.string.ai_translation_input_hint),
                                 color = secondaryText,
                                 fontSize = 13.sp,
                             )
@@ -402,7 +408,7 @@ fun AiTranslationCard(
             if (input.isNotEmpty()) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = "清空输入",
+                    contentDescription = stringResource(R.string.ai_translation_clear_input),
                     tint = secondaryText,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -425,7 +431,7 @@ fun AiTranslationCard(
                     if (isEditMode) return@Button
                     clearInputFocus()
                     if (SlideIndexAccessibilityService.accessibilityInstance() == null) {
-                        Toast.makeText(context, "无障碍服务未连接，无法屏幕翻译", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.ai_translation_accessibility_needed), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     onDismissHostForScreenTranslate?.invoke()
@@ -447,7 +453,7 @@ fun AiTranslationCard(
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(4.dp))
-                Text(text = "屏幕翻译", fontSize = 12.sp, maxLines = 1)
+                Text(text = stringResource(R.string.ai_translation_screen_translate), fontSize = 12.sp, maxLines = 1)
             }
 
             Button(
@@ -468,7 +474,7 @@ fun AiTranslationCard(
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(4.dp))
-                Text(text = "粘贴", fontSize = 12.sp, maxLines = 1)
+                Text(text = stringResource(R.string.clipboard_card_menu_paste), fontSize = 12.sp, maxLines = 1)
             }
 
             Button(
@@ -493,7 +499,9 @@ fun AiTranslationCard(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = if (loading) "翻译中" else "翻译",
+                    text = stringResource(
+                        if (loading) R.string.ai_translation_translating else R.string.screen_translate_action_translate,
+                    ),
                     fontSize = 12.sp,
                     maxLines = 1,
                 )
@@ -534,7 +542,7 @@ fun AiTranslationCard(
             when {
                 loading -> {
                     Text(
-                        text = "翻译中…",
+                        text = stringResource(R.string.ai_translation_translating_ellipsis),
                         color = secondaryText,
                         fontSize = 13.sp,
                     )
@@ -551,7 +559,7 @@ fun AiTranslationCard(
                 }
                 result.isEmpty() -> {
                     Text(
-                        text = "译文会显示在这里，长按可拖出",
+                        text = stringResource(R.string.ai_translation_result_hint),
                         color = secondaryText,
                         fontSize = 13.sp,
                     )
@@ -568,7 +576,7 @@ fun AiTranslationCard(
                     )
                     Icon(
                         imageVector = Icons.Filled.ContentCopy,
-                        contentDescription = "复制译文",
+                        contentDescription = stringResource(R.string.ai_translation_copy_result),
                         tint = accentBlue,
                         modifier = Modifier
                             .align(Alignment.CenterEnd)

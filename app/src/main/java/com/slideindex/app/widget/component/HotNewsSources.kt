@@ -1,3 +1,4 @@
+// i18n-ignore-file
 package com.slideindex.app.widget.component
 
 /** 热榜条目。id = 规范化 URL 的 SHA-1 前 30 位，同时用作收藏主键。 */

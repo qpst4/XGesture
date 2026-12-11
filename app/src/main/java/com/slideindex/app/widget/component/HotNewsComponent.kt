@@ -90,13 +90,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -217,6 +220,7 @@ fun HotNewsCard(
     onDragStarted: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
@@ -309,7 +313,7 @@ fun HotNewsCard(
                         fetchedAtBySource[source.id] = System.currentTimeMillis()
                     }
                 } else if (force) {
-                    Toast.makeText(context, "刷新失败，已保留缓存", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.hot_news_refresh_failed_cached), Toast.LENGTH_SHORT).show()
                 }
             } finally {
                 refreshingIds.remove(source.id)
@@ -372,7 +376,7 @@ fun HotNewsCard(
         if (started) {
             onDragStarted()
         } else {
-            Toast.makeText(context, "拖出启动失败，请重试", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.hot_news_drag_start_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -479,7 +483,11 @@ fun HotNewsCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (isFavoriteTab) "我的收藏" else (currentSource?.name ?: "热点资讯"),
+                            text = if (isFavoriteTab) {
+                                stringResource(R.string.hot_news_my_favorites)
+                            } else {
+                                currentSource?.name ?: stringResource(R.string.hot_news_title)
+                            },
                             color = palette.titleColor,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -495,17 +503,20 @@ fun HotNewsCard(
                         if (!isFavoriteTab && sortMode != HotNewsPrefs.SORT_DEFAULT) {
                             Spacer(Modifier.width(4.dp))
                             HeaderBadge(
-                                text = if (sortMode == HotNewsPrefs.SORT_HOT) "热度" else "最新",
+                                text = stringResource(
+                                    if (sortMode == HotNewsPrefs.SORT_HOT) R.string.hot_news_badge_hot else R.string.hot_news_badge_latest,
+                                ),
                                 palette = palette,
                             )
                         }
                     }
                     val subtitle = if (isFavoriteTab) {
-                        "${favorites.size} 条收藏"
+                        stringResource(R.string.hot_news_card_favorites, favorites.size)
                     } else {
                         val res = currentSource?.let { results[it.id] }
                         val loadedAt = currentSource?.let { fetchedAtBySource[it.id] } ?: nowMs
                         formatHeaderSubtitle(
+                            resources = resources,
                             loading = currentRefreshing && res == null,
                             result = res,
                             loadedAt = loadedAt,
@@ -538,7 +549,7 @@ fun HotNewsCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
-                    contentDescription = "刷新",
+                    contentDescription = stringResource(R.string.hot_news_detail_refresh),
                     tint = palette.titleColor.copy(alpha = 0.85f),
                     modifier = Modifier
                         .size(18.dp)
@@ -557,7 +568,7 @@ fun HotNewsCard(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Sort,
-                        contentDescription = "排序方式",
+                        contentDescription = stringResource(R.string.hot_news_sort_mode_cd),
                         tint = if (sortMode == HotNewsPrefs.SORT_DEFAULT) {
                             palette.titleColor.copy(alpha = 0.85f)
                         } else {
@@ -571,9 +582,9 @@ fun HotNewsCard(
                     onDismissRequest = { showSortMenu = false },
                 ) {
                     val options = listOf(
-                        HotNewsPrefs.SORT_DEFAULT to "默认排序",
-                        HotNewsPrefs.SORT_HOT to "按热度优先",
-                        HotNewsPrefs.SORT_TIME to "按发布时间",
+                        HotNewsPrefs.SORT_DEFAULT to stringResource(R.string.hot_news_sort_default),
+                        HotNewsPrefs.SORT_HOT to stringResource(R.string.hot_news_sort_hot),
+                        HotNewsPrefs.SORT_TIME to stringResource(R.string.hot_news_sort_time_short),
                     )
                     options.forEach { (mode, label) ->
                         DropdownMenuItem(
@@ -648,11 +659,13 @@ fun HotNewsCard(
                     }
                     when {
                         sortedItems.isEmpty() && (res == null || isPageLoading) -> {
-                            CenterHint("正在拉取热点…", palette)
+                            CenterHint(stringResource(R.string.hot_news_fetching), palette)
                         }
                         sortedItems.isEmpty() -> {
                             CenterHint(
-                                if (res?.error != null) "拉取失败，点右上角刷新" else "暂无内容",
+                                stringResource(
+                                    if (res?.error != null) R.string.hot_news_fetch_failed_hint else R.string.hot_news_empty_content,
+                                ),
                                 palette,
                             )
                         }
@@ -788,13 +801,13 @@ private fun BottomSourceBar(
         ) {
             Icon(
                 imageVector = if (favSelected) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                contentDescription = "收藏",
+                contentDescription = stringResource(R.string.hot_news_favorite),
                 tint = if (favSelected) FavoriteHeartColor else palette.subColor,
                 modifier = Modifier.size(13.dp),
             )
             Spacer(Modifier.width(4.dp))
             Text(
-                text = "收藏",
+                text = stringResource(R.string.hot_news_favorite),
                 color = if (favSelected) palette.tabSelectedFg else palette.subColor,
                 fontSize = 11.sp,
                 fontWeight = if (favSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -932,7 +945,9 @@ private fun HotNewsWidgetRow(
             ) {
                 Icon(
                     imageVector = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = if (favorite) "取消收藏" else "收藏",
+                    contentDescription = stringResource(
+                        if (favorite) R.string.hot_news_unfavorite else R.string.hot_news_favorite,
+                    ),
                     tint = if (favorite) FavoriteHeartColor else palette.subColor.copy(alpha = 0.7f),
                     modifier = Modifier.size(14.dp),
                 )
@@ -960,7 +975,7 @@ private fun FavoritePage(
     onToggleFavorite: (HotItem) -> Unit,
 ) {
     if (items.isEmpty()) {
-        CenterHint("还没有收藏，点条右侧心形即可加入", palette)
+        CenterHint(stringResource(R.string.hot_news_empty_favorites_hint), palette)
         return
     }
     LazyColumn(
@@ -999,22 +1014,23 @@ private fun CenterHint(text: String, palette: HotNewsCardPalette) {
 }
 
 private fun formatHeaderSubtitle(
+    resources: android.content.res.Resources,
     loading: Boolean,
     result: HotNewsRepository.LoadResult?,
     loadedAt: Long,
     nowMs: Long,
 ): String {
-    if (loading || result == null) return "正在拉取热点…"
-    if (result.error != null && result.items.isEmpty()) return "刷新失败，请稍后重试"
-    if (result.error != null) return "刷新失败，已保留缓存 · ${result.items.size} 条"
+    if (loading || result == null) return resources.getString(R.string.hot_news_fetching)
+    if (result.error != null && result.items.isEmpty()) return resources.getString(R.string.hot_news_refresh_failed_retry)
+    if (result.error != null) return resources.getString(R.string.hot_news_refresh_failed_cached_count, result.items.size)
     val elapsedMs = (nowMs - loadedAt).coerceAtLeast(0L)
     val timeText = when {
-        elapsedMs < 60_000L -> "刚刚更新"
-        elapsedMs < 3_600_000L -> "${elapsedMs / 60_000L} 分钟前更新"
-        elapsedMs < 86_400_000L -> "${elapsedMs / 3_600_000L} 小时前更新"
-        else -> "${elapsedMs / 86_400_000L} 天前更新"
+        elapsedMs < 60_000L -> resources.getString(R.string.hot_news_update_just_now)
+        elapsedMs < 3_600_000L -> resources.getString(R.string.hot_news_update_minutes, (elapsedMs / 60_000L).toInt())
+        elapsedMs < 86_400_000L -> resources.getString(R.string.hot_news_update_hours, (elapsedMs / 3_600_000L).toInt())
+        else -> resources.getString(R.string.hot_news_update_days, (elapsedMs / 86_400_000L).toInt())
     }
-    return "$timeText · ${result.items.size} 条"
+    return resources.getString(R.string.hot_news_card_subtitle_with_count, timeText, result.items.size)
 }
 
 private fun applySort(items: List<HotItem>, sortMode: Int): List<HotItem> = when (sortMode) {
@@ -1029,32 +1045,32 @@ private fun parseHotScore(raw: String?): Double {
     val match = Regex("""(\d+(?:\.\d+)?)""").find(cleaned) ?: return -1.0
     val base = match.groupValues[1].toDoubleOrNull() ?: return -1.0
     return when {
-        cleaned.contains("亿") -> base * 100_000_000.0
-        cleaned.contains("万") || cleaned.contains("w", ignoreCase = true) -> base * 10_000.0
+        cleaned.contains("亿") -> base * 100_000_000.0 // i18n-ignore
+        cleaned.contains("万") || cleaned.contains("w", ignoreCase = true) -> base * 10_000.0 // i18n-ignore
         cleaned.contains("k", ignoreCase = true) -> base * 1_000.0
         else -> base
     }
 }
 
 private fun shortTabLabel(source: HotSource): String = when (source.id) {
-    "baidu" -> "百度"
-    "toutiao" -> "头条"
-    "bili" -> "B站"
+    "baidu" -> "百度" // i18n-ignore
+    "toutiao" -> "头条" // i18n-ignore
+    "bili" -> "B站" // i18n-ignore
     "github" -> "GitHub"
-    "juejin" -> "掘金"
-    "weibo" -> "微博"
-    "zhihu" -> "知乎"
-    "douyin" -> "抖音"
-    "thepaper" -> "澎湃"
-    "tieba" -> "贴吧"
-    "hupu" -> "虎扑"
+    "juejin" -> "掘金" // i18n-ignore
+    "weibo" -> "微博" // i18n-ignore
+    "zhihu" -> "知乎" // i18n-ignore
+    "douyin" -> "抖音" // i18n-ignore
+    "thepaper" -> "澎湃" // i18n-ignore
+    "tieba" -> "贴吧" // i18n-ignore
+    "hupu" -> "虎扑" // i18n-ignore
     "v2ex" -> "V2EX"
-    "xueqiu" -> "雪球"
-    "ithome" -> "IT之家"
-    "sspai" -> "少数派"
-    "ifanr" -> "爱范儿"
-    "geekpark" -> "极客"
-    "leiphone" -> "雷峰"
+    "xueqiu" -> "雪球" // i18n-ignore
+    "ithome" -> "IT之家" // i18n-ignore
+    "sspai" -> "少数派" // i18n-ignore
+    "ifanr" -> "爱范儿" // i18n-ignore
+    "geekpark" -> "极客" // i18n-ignore
+    "leiphone" -> "雷峰" // i18n-ignore
     "solidot" -> "Solidot"
     else -> source.name.take(4)
 }

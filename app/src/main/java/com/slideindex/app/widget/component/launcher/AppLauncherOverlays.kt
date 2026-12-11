@@ -62,11 +62,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -138,7 +140,7 @@ fun LauncherPullDownRecentDrawer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "最近应用",
+                text = stringResource(R.string.app_launcher_recent_title),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = primaryTextColor,
@@ -152,7 +154,13 @@ fun LauncherPullDownRecentDrawer(
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = if (sortMode == AppLauncherPrefs.RECENT_SORT_BY_COUNT) "按次数" else "按时间",
+                    text = stringResource(
+                    if (sortMode == AppLauncherPrefs.RECENT_SORT_BY_COUNT) {
+                        R.string.app_launcher_recent_sort_chip_count
+                    } else {
+                        R.string.app_launcher_recent_sort_chip_time
+                    },
+                ),
                     fontSize = 11.sp,
                     color = primaryTextColor,
                 )
@@ -168,7 +176,7 @@ fun LauncherPullDownRecentDrawer(
             ) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = "收起最近应用",
+                    contentDescription = stringResource(R.string.app_launcher_recent_collapse),
                     tint = primaryTextColor,
                     modifier = Modifier.size(16.dp),
                 )
@@ -185,7 +193,7 @@ fun LauncherPullDownRecentDrawer(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "暂无最近使用记录",
+                    text = stringResource(R.string.app_launcher_recent_empty),
                     fontSize = 12.sp,
                     color = secondaryTextColor,
                 )
@@ -261,17 +269,25 @@ fun LauncherQuickCapsuleOverlay(
             }
 
             val isCancelled = state.phase == CapsulePhase.CANCELLED
-            val altOpenLabel = if (clickToOpenFreeform) "全屏" else "小窗"
-            val altOpenHint = if (clickToOpenFreeform) "全屏打开" else "小窗打开"
-            val freezeLabel = if (state.app.isFrozen) "解冻" else "冻结"
-            val freezeHint = if (state.app.isFrozen) "解冻应用" else "冻结应用"
+            val altOpenLabel = stringResource(
+                if (clickToOpenFreeform) R.string.running_status_click_fullscreen else R.string.running_status_click_window,
+            )
+            val altOpenHint = stringResource(
+                if (clickToOpenFreeform) R.string.app_launcher_open_fullscreen_hint else R.string.app_launcher_open_window_hint,
+            )
+            val freezeLabel = stringResource(
+                if (state.app.isFrozen) R.string.app_launcher_unfreeze else R.string.app_launcher_freeze,
+            )
+            val freezeHint = stringResource(
+                if (state.app.isFrozen) R.string.app_launcher_unfreeze_hint else R.string.app_launcher_freeze_hint,
+            )
 
             val hintText = when {
-                isCancelled -> "松手 · 取消"
-                state.hoveredIndex == 0 -> "松手 · $altOpenHint"
-                state.hoveredIndex == 1 -> "松手 · 分享安装包"
-                state.hoveredIndex == 2 -> "松手 · $freezeHint"
-                else -> "松手 · 应用详情"
+                isCancelled -> stringResource(R.string.app_launcher_release_cancel)
+                state.hoveredIndex == 0 -> stringResource(R.string.app_launcher_release_action, altOpenHint)
+                state.hoveredIndex == 1 -> stringResource(R.string.app_launcher_release_share_apk)
+                state.hoveredIndex == 2 -> stringResource(R.string.app_launcher_release_action, freezeHint)
+                else -> stringResource(R.string.app_launcher_release_app_info)
             }
             val hintIcon = when {
                 isCancelled -> null
@@ -335,9 +351,9 @@ fun LauncherQuickCapsuleOverlay(
                             if (clickToOpenFreeform) Icons.Default.Fullscreen else Icons.AutoMirrored.Filled.OpenInNew,
                             0,
                         ),
-                        Triple("分享", Icons.Default.Share, 1),
+                        Triple(stringResource(R.string.app_launcher_share), Icons.Default.Share, 1),
                         Triple(freezeLabel, Icons.Default.AcUnit, 2),
-                        Triple("详情", Icons.Default.Info, 3),
+                        Triple(stringResource(R.string.running_status_click_detail), Icons.Default.Info, 3),
                     )
                     slots.forEach { (label, icon, idx) ->
                         val active = !isCancelled && state.hoveredIndex == idx
@@ -394,9 +410,13 @@ fun LauncherBottomDragMenuOverlay(
     modifier: Modifier = Modifier,
 ) {
     if (state == null) return
-    val altOpenLabel = if (clickToOpenFreeform) "全屏" else "小窗"
+    val altOpenLabel = stringResource(
+        if (clickToOpenFreeform) R.string.running_status_click_fullscreen else R.string.running_status_click_window,
+    )
     val altOpenIcon = if (clickToOpenFreeform) Icons.Default.Fullscreen else Icons.AutoMirrored.Filled.OpenInNew
-    val freezeLabel = if (state.app.isFrozen) "解冻" else "冻结"
+    val freezeLabel = stringResource(
+        if (state.app.isFrozen) R.string.app_launcher_unfreeze else R.string.app_launcher_freeze,
+    )
 
     Box(
         modifier = modifier
@@ -430,7 +450,7 @@ fun LauncherBottomDragMenuOverlay(
                     modifier = Modifier.weight(1f),
                 )
                 BottomMenuTile(
-                    label = "分享",
+                    label = stringResource(R.string.app_launcher_share),
                     icon = Icons.Default.Share,
                     active = state.hoveredIndex == 1,
                     accentColor = accentColor,
@@ -457,7 +477,7 @@ fun LauncherBottomDragMenuOverlay(
                     modifier = Modifier.weight(1f),
                 )
                 BottomMenuTile(
-                    label = "详情",
+                    label = stringResource(R.string.running_status_click_detail),
                     icon = Icons.Default.Info,
                     active = state.hoveredIndex == 3,
                     accentColor = accentColor,
@@ -554,7 +574,9 @@ fun LauncherFreezeConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     if (app == null) return
-    val actionWord = if (app.isFrozen) "解冻" else "冻结"
+    val actionWord = stringResource(
+        if (app.isFrozen) R.string.app_launcher_unfreeze else R.string.app_launcher_freeze,
+    )
     // 悬浮窗上下文没有 Activity Token，禁止使用系统 AlertDialog；改用容器内联遮罩卡片。
     Box(
         modifier = Modifier
@@ -573,14 +595,14 @@ fun LauncherFreezeConfirmDialog(
                 .padding(horizontal = 18.dp, vertical = 16.dp),
         ) {
             Text(
-                text = "确定$actionWord？",
+                text = stringResource(R.string.app_launcher_freeze_confirm_dialog_title, actionWord),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = primaryTextColor,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "确定要$actionWord「${app.name}」吗？",
+                text = stringResource(R.string.app_launcher_freeze_confirm_dialog_body, actionWord, app.name),
                 fontSize = 13.sp,
                 color = secondaryTextColor,
             )
@@ -590,7 +612,7 @@ fun LauncherFreezeConfirmDialog(
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("取消", color = secondaryTextColor)
+                    Text(stringResource(R.string.app_launcher_cancel), color = secondaryTextColor)
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 TextButton(onClick = { onConfirm(app) }) {

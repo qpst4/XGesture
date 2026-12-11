@@ -32,9 +32,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -460,7 +462,7 @@ private fun KeyboardKey(
         if (isBackspace) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Backspace,
-                contentDescription = "删除",
+                contentDescription = stringResource(R.string.app_launcher_kb_delete),
                 tint = primaryTextColor,
                 modifier = Modifier.size(20.dp),
             )

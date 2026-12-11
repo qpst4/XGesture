@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,9 +78,10 @@ internal fun ScreenTranslateControlBarContent(
     val accentBlue = Color(0xFF1E78FF)
 
     val languageShort = when {
-        sourceLanguage == AiTranslationLanguage.AUTO && targetLanguage == AiTranslationLanguage.AUTO -> "自动"
-        sourceLanguage == AiTranslationLanguage.AUTO -> targetLanguage.shortLabel
-        else -> "${sourceLanguage.shortLabel}/${targetLanguage.shortLabel}"
+        sourceLanguage == AiTranslationLanguage.AUTO && targetLanguage == AiTranslationLanguage.AUTO ->
+            stringResource(R.string.screen_translate_lang_auto)
+        sourceLanguage == AiTranslationLanguage.AUTO -> stringResource(targetLanguage.shortLabelRes())
+        else -> "${stringResource(sourceLanguage.shortLabelRes())}/${stringResource(targetLanguage.shortLabelRes())}"
     }
 
     Column(
@@ -137,7 +139,9 @@ internal fun ScreenTranslateControlBarContent(
                 painter = painterResource(
                     if (isResultVisible) R.drawable.ic_iconoir_eye else R.drawable.ic_iconoir_eye_closed,
                 ),
-                contentDescription = if (isResultVisible) "隐藏译文" else "显示译文",
+                contentDescription = stringResource(
+                    if (isResultVisible) R.string.screen_translate_hide_result else R.string.screen_translate_show_result,
+                ),
                 tint = iconColor,
                 modifier = Modifier.size(18.dp),
             )
@@ -161,7 +165,7 @@ internal fun ScreenTranslateControlBarContent(
             } else {
                 Icon(
                     imageVector = Icons.Filled.Translate,
-                    contentDescription = "翻译",
+                    contentDescription = stringResource(R.string.screen_translate_action_translate),
                     tint = iconColor,
                     modifier = Modifier.size(18.dp),
                 )
@@ -187,7 +191,13 @@ internal fun ScreenTranslateControlBarContent(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_iconoir_cursor_pointer),
-                contentDescription = if (isInteractionMode) "退出交互模式" else "进入交互模式",
+                contentDescription = stringResource(
+                    if (isInteractionMode) {
+                        R.string.screen_translate_exit_interaction
+                    } else {
+                        R.string.screen_translate_enter_interaction
+                    },
+                ),
                 tint = iconColor,
                 modifier = Modifier.size(18.dp),
             )
@@ -204,7 +214,7 @@ internal fun ScreenTranslateControlBarContent(
         ) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "关闭屏幕翻译",
+                contentDescription = stringResource(R.string.screen_translate_close),
                 tint = Color(0xFFE53935),
                 modifier = Modifier.size(18.dp),
             )
@@ -248,7 +258,7 @@ internal fun ScreenTranslateLanguagePickerPanel(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "原文",
+                    text = stringResource(R.string.screen_translate_lang_source),
                     color = primaryText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -269,7 +279,7 @@ internal fun ScreenTranslateLanguagePickerPanel(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = lang.shortLabel,
+                                text = stringResource(lang.shortLabelRes()),
                                 color = if (selected) Color.White else primaryText,
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -279,7 +289,7 @@ internal fun ScreenTranslateLanguagePickerPanel(
                 }
 
                 Text(
-                    text = "目标",
+                    text = stringResource(R.string.screen_translate_lang_target),
                     color = primaryText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -300,7 +310,7 @@ internal fun ScreenTranslateLanguagePickerPanel(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = lang.shortLabel,
+                                text = stringResource(lang.shortLabelRes()),
                                 color = if (selected) Color.White else primaryText,
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -347,3 +357,25 @@ internal fun snapControlBarToEdge(
     val denomY = (screenHeight - barHeightPx).coerceAtLeast(1).toFloat()
     onSnapped(targetX / denomX, clampedY / denomY)
 }
+
+@androidx.annotation.StringRes
+internal fun AiTranslationLanguage.labelRes(): Int = when (this) {
+    AiTranslationLanguage.AUTO -> R.string.screen_translate_lang_auto
+    AiTranslationLanguage.ZH -> R.string.ai_lang_zh
+    AiTranslationLanguage.EN -> R.string.ai_lang_en
+    AiTranslationLanguage.JA -> R.string.ai_lang_ja
+    AiTranslationLanguage.KO -> R.string.ai_lang_ko
+}
+
+@androidx.annotation.StringRes
+internal fun AiTranslationLanguage.shortLabelRes(): Int = when (this) {
+    AiTranslationLanguage.AUTO -> R.string.screen_translate_lang_auto
+    AiTranslationLanguage.ZH -> R.string.ai_lang_zh_short
+    AiTranslationLanguage.EN -> R.string.ai_lang_en_short
+    AiTranslationLanguage.JA -> R.string.ai_lang_ja_short
+    AiTranslationLanguage.KO -> R.string.ai_lang_ko_short
+}
+
+@androidx.annotation.StringRes
+internal fun AiTranslationLanguage.sourceLabelRes(): Int =
+    if (this == AiTranslationLanguage.AUTO) R.string.ai_lang_auto_detect else labelRes()

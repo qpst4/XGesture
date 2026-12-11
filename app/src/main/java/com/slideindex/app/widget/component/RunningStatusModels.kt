@@ -1,21 +1,24 @@
 package com.slideindex.app.widget.component
 
+import androidx.annotation.StringRes
+import com.slideindex.app.R
+
 /**
  * 「运行情况」微件的特权执行通道。
  */
-enum class PrivilegeChannel(val label: String) {
-    SHIZUKU("Shizuku"),
-    ROOT("Root"),
-    NONE("基础模式"),
+enum class PrivilegeChannel(@StringRes val labelRes: Int) {
+    SHIZUKU(R.string.running_status_channel_shizuku),
+    ROOT(R.string.running_status_channel_root),
+    NONE(R.string.running_status_channel_none),
 }
 
 /**
  * 进程分类（顺序即默认分组排序优先级：应用 → 后台 → 系统）。
  */
-enum class ProcessCategory(val label: String) {
-    APP("应用"),
-    BACKGROUND("后台"),
-    SYSTEM("系统"),
+enum class ProcessCategory(@StringRes val labelRes: Int) {
+    APP(R.string.running_status_category_app),
+    BACKGROUND(R.string.running_status_category_background),
+    SYSTEM(R.string.running_status_category_system),
 }
 
 /**

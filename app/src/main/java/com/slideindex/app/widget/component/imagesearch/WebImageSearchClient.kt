@@ -304,7 +304,7 @@ object WebImageSearchClient {
         val uploadedImageUrl = httpClient.newCall(uploadReq).execute().use { resp ->
             val raw = resp.body?.string().orEmpty().trim().trim('"')
             if (!resp.isSuccessful || !raw.startsWith("http")) {
-                throw IllegalStateException("搜狗图片上传失败 (HTTP ${resp.code})")
+                throw IllegalStateException("Sogou image upload failed (HTTP ${resp.code})")
             }
             raw
         }
@@ -379,7 +379,7 @@ object WebImageSearchClient {
                 .ifBlank { obj.optString("markedTitle") }
                 .ifBlank { obj.optString("content") }
             val domain = extractDomain(page).ifBlank { extractDomain(original) }
-            val title = cleanHtmlText(rawTitle).ifBlank { domain.ifBlank { "相似图片" } }
+            val title = cleanHtmlText(rawTitle).ifBlank { domain }
 
             val width = obj.optString("width").toIntOrNull() ?: obj.optInt("width", 0)
             val height = obj.optString("height").toIntOrNull() ?: obj.optInt("height", 0)
@@ -427,10 +427,10 @@ object WebImageSearchClient {
         httpClient.newCall(uploadReq).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
-                throw IllegalStateException("Yandex 上传失败 (HTTP ${resp.code})")
+                throw IllegalStateException("Yandex upload failed (HTTP ${resp.code})")
             }
             val json = runCatching { JSONObject(raw) }.getOrNull()
-                ?: throw IllegalStateException("Yandex 返回非 JSON 数据")
+                ?: throw IllegalStateException("Yandex returned non-JSON response")
             val blocks = json.optJSONArray("blocks")
             val params = blocks?.optJSONObject(0)?.optJSONObject("params")
             cbirId = params?.optString("cbirId").orEmpty().trim()
@@ -438,7 +438,7 @@ object WebImageSearchClient {
         }
 
         if (cbirId.isBlank()) {
-            throw IllegalStateException("Yandex 未返回有效 cbirId")
+            throw IllegalStateException("Yandex did not return a valid cbirId")
         }
 
         val resultUrl = "https://yandex.com/images/search?rpt=imageview&cbir_id=${urlEncode(cbirId)}"
@@ -452,7 +452,7 @@ object WebImageSearchClient {
         val tags = mutableListOf<String>()
         httpClient.newCall(pageReq).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IllegalStateException("Yandex 结果页请求失败 (HTTP ${resp.code})")
+                throw IllegalStateException("Yandex result page request failed (HTTP ${resp.code})")
             }
             val html = resp.body?.string().orEmpty()
             parseYandexHtml(html, items, tags)
@@ -516,7 +516,7 @@ object WebImageSearchClient {
                         ?: thumbObj?.optInt("height", 0) ?: 0
                     val domain = site.optString("domain").trim().ifBlank { extractDomain(page) }
                     val title = cleanHtmlText(site.optString("title")).ifBlank {
-                        if (width > 0 && height > 0) "${width}×${height}" else domain.ifBlank { "相似图片" }
+                        if (width > 0 && height > 0) "${width}×${height}" else domain
                     }
 
                     siteItems.add(
@@ -602,7 +602,7 @@ object WebImageSearchClient {
                 jpegBytes = jpegBytes,
                 extraDimensions = null,
             )
-        } ?: throw IllegalStateException("Google Lens 上传失败，请检查网络")
+        } ?: throw IllegalStateException("Google Lens upload failed; check network")
 
         val udm = WebImageSearchProvider.GOOGLE_TABS
             .firstOrNull { it.id == tabId }
@@ -657,7 +657,7 @@ object WebImageSearchClient {
                 }
                 Log.i(
                     TRACE_TAG,
-                    "谷歌上传响应 code=${resp.code} loc=${resolved.take(80)} cookies=${cookies.size}",
+                    "谷歌上传响应 code=${resp.code} loc=${resolved.take(80)} cookies=${cookies.size}", // i18n-ignore
                 )
                 if (resolved.isBlank()) null else resolved to cookies
             }
@@ -703,7 +703,7 @@ object WebImageSearchClient {
             if (thumb.isBlank() || page.isBlank()) continue
             val original = obj.optString("originalUrl").trim().ifBlank { thumb }
             val domain = obj.optString("domain").trim().ifBlank { extractDomain(page) }
-            val title = obj.optString("title").trim().ifBlank { domain.ifBlank { "识图结果" } }
+            val title = obj.optString("title").trim().ifBlank { domain }
             val width = obj.optInt("width", 0)
             val height = obj.optInt("height", 0)
             out.add(

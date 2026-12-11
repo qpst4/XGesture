@@ -98,7 +98,12 @@ fun RunningStatusSettingsBody(
                         RunningStatusPrefs.CLICK_FORCE_STOP,
                     ),
                     selected = defaultClick,
-                    labels = listOf("全屏", "小窗", "详情", "停止"),
+                    labels = listOf(
+                        stringResource(R.string.running_status_click_fullscreen),
+                        stringResource(R.string.running_status_click_window),
+                        stringResource(R.string.running_status_click_detail),
+                        stringResource(R.string.running_status_click_stop),
+                    ),
                     onSelect = { action ->
                         defaultClick = action
                         RunningStatusPrefs.setDefaultClick(context, action)
@@ -134,7 +139,12 @@ fun RunningStatusSettingsBody(
                         RunningStatusPrefs.SORT_COLUMN_MEMORY,
                     ),
                     selected = sortColumn,
-                    labels = listOf("进程名称", "CPU", "内存", "记忆"),
+                    labels = listOf(
+                        stringResource(R.string.running_status_sort_name),
+                        "CPU",
+                        stringResource(R.string.running_status_sort_memory),
+                        stringResource(R.string.running_status_sort_remember),
+                    ),
                     onSelect = { col ->
                         sortColumn = col
                         RunningStatusPrefs.setSortColumn(context, col)
@@ -151,7 +161,10 @@ fun RunningStatusSettingsBody(
                         subtitle = sortDirectionSubtitle,
                         items = listOf(true, false),
                         selected = sortAscending,
-                        labels = listOf("升序", "降序"),
+                        labels = listOf(
+                            stringResource(R.string.running_status_sort_asc),
+                            stringResource(R.string.running_status_sort_desc),
+                        ),
                         onSelect = { asc ->
                             sortAscending = asc
                             RunningStatusPrefs.setSortAscending(context, asc)

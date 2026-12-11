@@ -784,10 +784,9 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                 },
             )
             add(
-                // 标签就是「粘贴」两个字：本次改动不新增 string 资源（只动这几个文件）。
                 ClipboardItemMenuEntry.Action(
                     R.drawable.ic_iconoir_paste_clipboard,
-                    "粘贴",
+                    resources.getString(R.string.clipboard_card_menu_paste),
                 ) {
                     pasteClipboardEntry(context, target)
                 },
@@ -1086,7 +1085,9 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                 // 多选：进入后卡头出现勾选框、底部出现批量操作条。搜索与多选互斥，
                 // 进入多选先退出搜索（否则键盘 + 勾选同时抢焦点）。
                 Text(
-                    text = if (selecting) "取消" else "多选",
+                    text = stringResource(
+                        if (selecting) R.string.clipboard_card_action_cancel else R.string.clipboard_card_action_multi_select,
+                    ),
                     color = if (selecting) scheme.primary else palette.subColor,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -1426,7 +1427,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "已选 ${selectedIds.size} 项",
+                    text = stringResource(R.string.clipboard_card_selected_count, selectedIds.size),
                     color = scheme.onSurface,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -2226,12 +2227,15 @@ private fun ClipboardSelectionCheck(
     onClick: () -> Unit,
 ) {
     val scheme = MiuixTheme.colorScheme
+    val selectionCd = stringResource(
+        if (selected) R.string.clipboard_card_unselect else R.string.clipboard_card_select,
+    )
     Box(
         modifier = Modifier
             .size(17.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = if (selected) "取消选择" else "选择" },
+            .semantics { contentDescription = selectionCd },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

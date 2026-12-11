@@ -70,9 +70,13 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -611,7 +615,7 @@ fun AppLauncherCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (searchTokens.isEmpty()) "搜索..." else searchTokens.joinToString("'"),
+                    text = if (searchTokens.isEmpty()) stringResource(R.string.app_launcher_search_placeholder) else searchTokens.joinToString("'"),
                     fontSize = 14.sp,
                     color = if (searchTokens.isEmpty()) secondaryTextColor else primaryTextColor,
                     maxLines = 1,
@@ -624,7 +628,9 @@ fun AppLauncherCard(
                     } else {
                         Icons.Default.KeyboardArrowUp
                     },
-                    contentDescription = if (keyboardExpanded) "收起键盘" else "展开键盘",
+                    contentDescription = stringResource(
+                    if (keyboardExpanded) R.string.app_launcher_collapse_keyboard else R.string.app_launcher_expand_keyboard,
+                ),
                     tint = secondaryTextColor,
                     modifier = Modifier.size(20.dp),
                 )
@@ -633,7 +639,11 @@ fun AppLauncherCard(
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Text(
-                        text = if (searchTokens.isEmpty()) "共 $currentItemCount 项" else "找到 $currentItemCount 项",
+                        text = if (searchTokens.isEmpty()) {
+                stringResource(R.string.app_launcher_item_count, currentItemCount)
+            } else {
+                stringResource(R.string.app_launcher_found_count, currentItemCount)
+            },
                         fontSize = 12.sp,
                         color = secondaryTextColor,
                     )
@@ -673,9 +683,9 @@ fun AppLauncherCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val tabIcons = listOf(
-                    Triple(AppLauncherPrefs.TAB_APPS, Icons.Default.Apps, "应用"),
-                    Triple(AppLauncherPrefs.TAB_SHORTCUTS, Icons.Default.Bolt, "快捷"),
-                    Triple(AppLauncherPrefs.TAB_OTHER_SHORTCUTS, Icons.Default.Extension, "其他"),
+                    Triple(AppLauncherPrefs.TAB_APPS, Icons.Default.Apps, stringResource(R.string.app_launcher_tab_apps)),
+                    Triple(AppLauncherPrefs.TAB_SHORTCUTS, Icons.Default.Bolt, stringResource(R.string.app_launcher_tab_shortcuts)),
+                    Triple(AppLauncherPrefs.TAB_OTHER_SHORTCUTS, Icons.Default.Extension, stringResource(R.string.app_launcher_tab_other)),
                 )
                 tabIcons.forEachIndexed { idx, (tabId, icon, label) ->
                     val selected = currentTab == tabId
@@ -762,7 +772,7 @@ fun AppLauncherCard(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = "打开首项",
+                        contentDescription = stringResource(R.string.app_launcher_open_first),
                         tint = secondaryTextColor,
                         modifier = Modifier.size(20.dp),
                     )
@@ -832,7 +842,7 @@ private fun AppsTabPage(
     val cols = 4
     if (apps.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("没有找到相关应用", fontSize = 13.sp, color = secondaryTextColor)
+            Text(stringResource(R.string.app_launcher_empty_apps), fontSize = 13.sp, color = secondaryTextColor)
         }
         return
     }
@@ -861,12 +871,13 @@ private fun AppsTabPage(
         }
     } else {
         // 列表模式：常用置顶 + A-Z/# 字母分组头 + 每组 4 列网格
-        val grouped = remember(apps) {
+        val favSectionTitle = stringResource(R.string.app_launcher_section_favorites)
+        val grouped = remember(apps, favSectionTitle) {
             val favs = apps.filter { it.isFavorite }
             val others = apps.filter { !it.isFavorite }.groupBy { it.letter }
             buildList<Any> {
                 if (favs.isNotEmpty()) {
-                    add("常用")
+                    add(favSectionTitle)
                     addAll(favs.chunked(cols))
                 }
                 val sortedKeys = others.keys.sortedWith { a, b ->
@@ -1039,7 +1050,7 @@ private fun QuickShortcutsTabPage(
     val context = LocalContext.current
     if (shortcuts.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("暂无快捷方式", fontSize = 13.sp, color = secondaryTextColor)
+            Text(stringResource(R.string.app_launcher_empty_shortcuts), fontSize = 13.sp, color = secondaryTextColor)
         }
         return
     }
@@ -1165,7 +1176,7 @@ private fun SystemShortcutsTabPage(
     val context = LocalContext.current
     if (groups.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("暂无应用快捷方式", fontSize = 13.sp, color = secondaryTextColor)
+            Text(stringResource(R.string.app_launcher_empty_app_shortcuts), fontSize = 13.sp, color = secondaryTextColor)
         }
         return
     }

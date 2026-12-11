@@ -87,7 +87,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +98,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.util.PickerAppIconBitmap
 import kotlin.math.roundToInt
@@ -165,6 +168,7 @@ fun RunningStatusCard(
     isPreview: Boolean = false,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val isDark = isSystemInDarkTheme()
@@ -212,13 +216,13 @@ fun RunningStatusCard(
                 RunningStatusPrefs.CLICK_FULLSCREEN -> {
                     val ok = RunningStatusRepository.launchFullscreen(context, proc.packageName)
                     if (ok) onDismissHost()
-                    else Toast.makeText(context, "无法启动 ${proc.name}", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(context, resources.getString(R.string.running_status_launch_failed, proc.name), Toast.LENGTH_SHORT).show()
                 }
                 RunningStatusPrefs.CLICK_FREE_WINDOW -> {
                     scope.launch {
                         val ok = RunningStatusRepository.launchFreeWindow(context, proc.packageName)
                         if (ok) onDismissHost()
-                        else Toast.makeText(context, "无法以小窗启动 ${proc.name}", Toast.LENGTH_SHORT).show()
+                        else Toast.makeText(context, resources.getString(R.string.running_status_launch_window_failed, proc.name), Toast.LENGTH_SHORT).show()
                     }
                 }
                 RunningStatusPrefs.CLICK_APP_DETAILS -> {
@@ -229,7 +233,11 @@ fun RunningStatusCard(
                     scope.launch {
                         val ok = RunningStatusRepository.forceStopPackage(proc.packageName)
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val msg = if (ok) "已停止 ${proc.name}" else "停止失败或无特权"
+                        val msg = if (ok) {
+                resources.getString(R.string.running_status_stopped_proc, proc.name)
+            } else {
+                resources.getString(R.string.running_status_stop_failed)
+            }
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         if (ok) {
                             snapshot = RunningStatusRepository.collectSnapshot(context)
@@ -292,7 +300,11 @@ fun RunningStatusCard(
                                 val ok = RunningStatusRepository.killAllBackground(context)
                                 memPercentAnim.animateTo(snapshot.memPercent, animationSpec = tween(320))
                                 boostAnimating = false
-                                val msg = if (ok) "已清理后台缓存进程" else "清理失败或无特权"
+                                val msg = if (ok) {
+                resources.getString(R.string.running_status_cleaned_bg)
+            } else {
+                resources.getString(R.string.running_status_clean_failed)
+            }
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                 if (ok) {
                                     snapshot = RunningStatusRepository.collectSnapshot(context)
@@ -423,7 +435,7 @@ private fun RunningStatusHeader(
         Spacer(modifier = Modifier.width(6.dp))
 
         Text(
-            text = "运行情况",
+            text = stringResource(R.string.running_status_title),
             color = palette.primaryText,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -449,7 +461,7 @@ private fun RunningStatusHeader(
         ) {
             Icon(
                 imageVector = if (currentPage == 0) Icons.Rounded.FormatListBulleted else Icons.Rounded.GridView,
-                contentDescription = "切换视图",
+                contentDescription = stringResource(R.string.running_status_switch_view),
                 tint = palette.secondaryText,
                 modifier = Modifier.size(19.dp),
             )
@@ -479,7 +491,7 @@ private fun PrivilegeStatusBadge(channel: PrivilegeChannel) {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = channel.label,
+            text = stringResource(channel.labelRes),
             color = dotColor,
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
@@ -520,7 +532,7 @@ private fun DashboardOverviewView(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "CPU 处理器",
+                    text = stringResource(R.string.running_status_cpu_title),
                     color = palette.secondaryText,
                     fontSize = 11.sp,
                     maxLines = 1,
@@ -558,7 +570,7 @@ private fun DashboardOverviewView(
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "运行\n内存\nRAM",
+                        text = stringResource(R.string.running_status_ram_vertical),
                         color = palette.secondaryText,
                         fontSize = 10.5.sp,
                         lineHeight = 13.sp,
@@ -593,7 +605,7 @@ private fun DashboardOverviewView(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
             Text(
-                text = "高占用进程",
+                text = stringResource(R.string.running_status_high_usage),
                 color = palette.primaryText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -607,9 +619,9 @@ private fun DashboardOverviewView(
                 ) {
                     Text(
                         text = if (snapshot.channel == PrivilegeChannel.NONE) {
-                            "基础模式：授权 Shizuku/Root 可查看进程"
+                            stringResource(R.string.running_status_basic_hint)
                         } else {
-                            "暂无活跃进程"
+                            stringResource(R.string.running_status_no_active_proc)
                         },
                         color = palette.secondaryText,
                         fontSize = 11.sp,
@@ -734,7 +746,7 @@ private fun ArcProgressGauge(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Bolt,
-                contentDescription = "一键清理",
+                contentDescription = stringResource(R.string.running_status_one_tap_clean),
                 tint = Color(0xFF2196F3),
                 modifier = Modifier.size(17.dp),
             )
@@ -857,6 +869,7 @@ private fun MiniTaskManagerView(
     onMenuCancel: () -> Unit,
 ) {
     val context = LocalContext.current
+    val managerResources = LocalResources.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -919,7 +932,7 @@ private fun MiniTaskManagerView(
                     packageName = pkg,
                     name = first.name.substringBefore(" ("),
                     pid = -1,
-                    state = "${sortedChildren.size} 个进程",
+                    state = managerResources.getString(R.string.running_status_proc_count, sortedChildren.size),
                     threads = sortedChildren.sumOf { it.threads },
                     cpuPercent = sortedChildren.sumOf { it.cpuPercent.toDouble() }.toFloat(),
                     memoryMb = sortedChildren.sumOf { it.memoryMb.toDouble() }.toFloat(),
@@ -957,7 +970,8 @@ private fun MiniTaskManagerView(
         }
     }
 
-    val categoryTitle = selectedCategory?.label ?: "全部"
+    val categoryTitle = selectedCategory?.let { stringResource(it.labelRes) }
+        ?: stringResource(R.string.running_status_all)
     val sortArrow = if (sortAscending) "▲" else "▼"
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -981,7 +995,7 @@ private fun MiniTaskManagerView(
 
             Text(
                 text = buildString {
-                    append("进程名称·")
+                    append(stringResource(R.string.running_status_proc_name_dot))
                     append(categoryTitle)
                     if (sortColumn == RunningStatusPrefs.SORT_COLUMN_NAME) append(" $sortArrow")
                 },
@@ -1009,7 +1023,11 @@ private fun MiniTaskManagerView(
             Spacer(modifier = Modifier.width(TableColGap))
 
             Text(
-                text = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) "内存 $sortArrow" else "内存",
+                text = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) {
+                    stringResource(R.string.running_status_mem_arrow, sortArrow)
+                } else {
+                    stringResource(R.string.running_status_sort_memory)
+                },
                 color = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) palette.primaryText else palette.secondaryText,
                 fontSize = 10.5.sp,
                 fontWeight = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) FontWeight.SemiBold else FontWeight.Normal,
@@ -1041,9 +1059,9 @@ private fun MiniTaskManagerView(
             ) {
                 Text(
                     text = if (snapshot.channel == PrivilegeChannel.NONE) {
-                        "基础模式：授权 Shizuku/Root 后可查看完整进程"
+                        stringResource(R.string.running_status_basic_full_hint)
                     } else {
-                        "无匹配进程"
+                        stringResource(R.string.running_status_no_matching_proc)
                     },
                     color = palette.secondaryText,
                     fontSize = 11.sp,
@@ -1125,7 +1143,7 @@ private fun MiniTaskManagerView(
                 Box(modifier = Modifier.weight(1f)) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = "搜索进程或包名",
+                            text = stringResource(R.string.running_status_search_hint),
                             color = palette.secondaryText,
                             fontSize = 11.5.sp,
                         )
@@ -1144,7 +1162,7 @@ private fun MiniTaskManagerView(
                 if (searchQuery.isNotEmpty()) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "清空",
+                        contentDescription = stringResource(R.string.running_status_clear),
                         tint = palette.secondaryText,
                         modifier = Modifier
                             .size(16.dp)
@@ -1153,7 +1171,7 @@ private fun MiniTaskManagerView(
                     Spacer(modifier = Modifier.width(6.dp))
                 }
                 Text(
-                    text = "收起",
+                    text = stringResource(R.string.running_status_collapse),
                     color = palette.accentBlue,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
@@ -1170,28 +1188,32 @@ private fun MiniTaskManagerView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CategoryTabChip(
-                    label = "全部",
+                    label = stringResource(R.string.running_status_all),
                     selected = selectedCategory == null,
                     palette = palette,
                     onClick = { selectedCategory = null },
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 CategoryTabChip(
-                    label = "应用 $appCount",
+                    label = stringResource(R.string.running_status_cat_app_count, appCount),
                     selected = selectedCategory == ProcessCategory.APP,
                     palette = palette,
                     onClick = { selectedCategory = ProcessCategory.APP },
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 CategoryTabChip(
-                    label = "后台 $bgCount",
+                    label = stringResource(R.string.running_status_cat_bg_count, bgCount),
                     selected = selectedCategory == ProcessCategory.BACKGROUND,
                     palette = palette,
                     onClick = { selectedCategory = ProcessCategory.BACKGROUND },
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 CategoryTabChip(
-                    label = if (showSystem) "系统 $sysCount" else "系统",
+                    label = if (showSystem) {
+                        stringResource(R.string.running_status_cat_sys_count, sysCount)
+                    } else {
+                        stringResource(R.string.running_status_category_system)
+                    },
                     selected = selectedCategory == ProcessCategory.SYSTEM,
                     palette = palette,
                     onClick = { selectedCategory = ProcessCategory.SYSTEM },
@@ -1208,7 +1230,7 @@ private fun MiniTaskManagerView(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = "搜索",
+                        contentDescription = stringResource(R.string.running_status_search_cd),
                         tint = palette.secondaryText,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1321,7 +1343,7 @@ private fun ProcessTableRow(
                 Spacer(modifier = Modifier.width(2.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = "展开",
+                    contentDescription = stringResource(R.string.running_status_expand_cd),
                     tint = palette.secondaryText,
                     modifier = Modifier
                         .size(14.dp)
@@ -1445,10 +1467,10 @@ private fun RunningStatusUpwardActionMenu(
     val clampedTop = desiredTop.coerceIn(minTopPx, maxTopPx).roundToInt()
 
     val items = listOf(
-        Triple(Icons.Rounded.Fullscreen, "全屏", false),
-        Triple(Icons.Rounded.OpenInNew, "小窗", false),
-        Triple(Icons.Rounded.Info, "详情", false),
-        Triple(Icons.Rounded.Close, "停止", true),
+        Triple(Icons.Rounded.Fullscreen, stringResource(R.string.running_status_click_fullscreen), false),
+        Triple(Icons.Rounded.OpenInNew, stringResource(R.string.running_status_click_window), false),
+        Triple(Icons.Rounded.Info, stringResource(R.string.running_status_click_detail), false),
+        Triple(Icons.Rounded.Close, stringResource(R.string.running_status_click_stop), true),
     )
 
     Row(

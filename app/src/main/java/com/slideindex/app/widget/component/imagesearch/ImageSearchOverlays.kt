@@ -47,10 +47,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
 
 /**
  * 图六：点击底栏左下角原图缩略图弹出的「图片来源」局部毛玻璃菜单。
@@ -96,26 +98,26 @@ fun ImageSourceMenuOverlay(
                 .padding(vertical = 6.dp),
         ) {
             Text(
-                text = "图片来源",
+                text = stringResource(R.string.image_search_source_menu_cd),
                 color = headerColor,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             if (hasSourceImage) {
-                SourceMenuItemRow("预览原图", textColor) {
+                SourceMenuItemRow(stringResource(R.string.image_search_menu_preview_source), textColor) {
                     onDismiss()
                     onPreviewOriginal()
                 }
             }
-            SourceMenuItemRow("相册选图", textColor) {
+            SourceMenuItemRow(stringResource(R.string.image_search_pick_gallery_title), textColor) {
                 onDismiss()
                 onPickGallery()
             }
-            SourceMenuItemRow("屏幕截图", textColor) {
+            SourceMenuItemRow(stringResource(R.string.image_search_pick_screenshot_title), textColor) {
                 onDismiss()
                 onCaptureScreen()
             }
-            SourceMenuItemRow("剪贴板图片", textColor) {
+            SourceMenuItemRow(stringResource(R.string.image_search_pick_clipboard_title), textColor) {
                 onDismiss()
                 onPickClipboard()
             }
@@ -193,7 +195,7 @@ fun ImageResultActionMenuOverlay(
             val hasPage = item.pageUrl.isNotBlank()
             ResultActionMenuRow(
                 icon = Icons.Rounded.OpenInNew,
-                label = "打开来源网页",
+                label = stringResource(R.string.image_search_menu_open_page),
                 enabled = hasPage,
                 color = if (hasPage) textColor else disabledColor,
                 onClick = {
@@ -203,7 +205,7 @@ fun ImageResultActionMenuOverlay(
             )
             ResultActionMenuRow(
                 icon = Icons.Rounded.PushPin,
-                label = "钉在屏幕上",
+                label = stringResource(R.string.image_search_menu_pin),
                 enabled = true,
                 color = textColor,
                 onClick = {
@@ -213,7 +215,7 @@ fun ImageResultActionMenuOverlay(
             )
             ResultActionMenuRow(
                 icon = Icons.Rounded.ContentCopy,
-                label = "复制图片",
+                label = stringResource(R.string.image_search_menu_copy),
                 enabled = true,
                 color = textColor,
                 onClick = {
@@ -223,7 +225,7 @@ fun ImageResultActionMenuOverlay(
             )
             ResultActionMenuRow(
                 icon = Icons.Rounded.Download,
-                label = "保存到相册",
+                label = stringResource(R.string.image_search_menu_save),
                 enabled = true,
                 color = textColor,
                 onClick = {
@@ -233,7 +235,7 @@ fun ImageResultActionMenuOverlay(
             )
             ResultActionMenuRow(
                 icon = Icons.Rounded.ImageSearch,
-                label = "以此图搜图",
+                label = stringResource(R.string.image_search_menu_search_this),
                 enabled = true,
                 color = textColor,
                 onClick = {
@@ -284,7 +286,7 @@ private fun ResultActionMenuRow(
 @Composable
 fun ImageOriginalPreviewOverlay(
     bitmap: Bitmap,
-    title: String = "待搜原图预览",
+    title: String = stringResource(R.string.image_search_preview_title),
     onDismiss: () -> Unit,
     onPin: () -> Unit,
     onCopy: () -> Unit,
@@ -340,7 +342,7 @@ fun ImageOriginalPreviewOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "关闭预览",
+                        contentDescription = stringResource(R.string.image_search_close_preview),
                         tint = titleColor,
                         modifier = Modifier.size(18.dp),
                     )
@@ -381,9 +383,9 @@ fun ImageOriginalPreviewOverlay(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PreviewActionChip("钉图", chipBg, titleColor, onPin)
-                PreviewActionChip("复制", chipBg, titleColor, onCopy)
-                PreviewActionChip("保存", chipBg, titleColor, onSave)
+                PreviewActionChip(stringResource(R.string.image_search_chip_pin), chipBg, titleColor, onPin)
+                PreviewActionChip(stringResource(R.string.clipboard_card_menu_copy), chipBg, titleColor, onCopy)
+                PreviewActionChip(stringResource(R.string.clipboard_card_action_save_image), chipBg, titleColor, onSave)
             }
         }
     }
