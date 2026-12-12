@@ -682,13 +682,13 @@ class ActionExecutor(
                 VolumeControlHelper.applyRingerTarget(context, RingerMode.SILENT, action.mode)
             GestureAction.LockScreenAndSilenceRing -> {
                 SystemGestureActions.silenceRinger(context)
-                lockWithTransition(context, settings) {
+                lockWithTransition(context, settings, source = "LockScreenAndSilenceRing") {
                     SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
                 }
             }
             GestureAction.LockScreenAndMuteAll -> {
                 SystemGestureActions.muteAllVolumes(context)
-                lockWithTransition(context, settings) {
+                lockWithTransition(context, settings, source = "LockScreenAndMuteAll") {
                     SlideIndexAccessibilityService.perform(GestureAction.LockScreen)
                 }
             }
@@ -778,7 +778,7 @@ class ActionExecutor(
                     SlideIndexAccessibilityService.perform(action)
                 }
             GestureAction.LockScreen ->
-                lockWithTransition(context, settings) {
+                lockWithTransition(context, settings, source = "LockScreen") {
                     SlideIndexAccessibilityService.perform(action)
                 }
             GestureAction.PreviousApp,
@@ -1122,6 +1122,7 @@ class ActionExecutor(
 private fun lockWithTransition(
     context: Context,
     settings: AppSettings,
+    source: String,
     lock: () -> Boolean,
 ): Boolean {
     if (!settings.screenOffAnimationEnabled) return lock()
@@ -1129,6 +1130,7 @@ private fun lockWithTransition(
         context = context,
         style = settings.screenOffAnimationStyle,
         durationMs = settings.screenOffAnimationDurationMs.toLong(),
+        source = source,
     ) { lock() }
     return true
 }

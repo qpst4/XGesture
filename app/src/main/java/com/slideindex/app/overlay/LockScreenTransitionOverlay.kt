@@ -88,16 +88,34 @@ object LockScreenTransitionOverlay {
     /** 埋点序号：每次 show 自增，跨事件关联同一次遮罩的 start/finish/cancel。 */
     private val diagSeq = java.util.concurrent.atomic.AtomicLong(0)
 
+    /** 最近一次 show 的时间/时长：穿透注入靠它判断"别往锁屏动画里打点击"。 */
+    @Volatile private var lastShowUptimeMs = 0L
+    @Volatile private var lastShowDurationMs = 0L
+
+    /**
+     * 锁屏动画是否还在播（含收尾后 800ms 的保险余量）。
+     *
+     * 用"时间窗"而不是计数器：遮罩被系统摘掉/异常退出时不需要配对减一，不会永久卡住穿透。
+     */
+    fun isShowing(): Boolean {
+        val last = lastShowUptimeMs
+        if (last == 0L) return false
+        return SystemClock.uptimeMillis() - last < lastShowDurationMs + 800L
+    }
+
     fun show(
         context: Context,
         style: Int = STYLE_RADIAL,
         durationMs: Long = 2600L,
+        source: String = "unknown",
         onFinished: () -> Unit,
     ) {
+        // 谁触发的锁屏：栈帧直接回答"哪个动作、哪条路径"，不再靠时序猜。
+        com.slideindex.app.diagnostic.EdgeDiag.logStack("lockAnim", "show src=$source")
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            showInternal(context, style, durationMs, onFinished)
+            showInternal(context, style, durationMs, source, onFinished)
         } else {
-            mainHandler.post { showInternal(context, style, durationMs, onFinished) }
+            mainHandler.post { showInternal(context, style, durationMs, source, onFinished) }
         }
     }
 
@@ -117,12 +135,17 @@ object LockScreenTransitionOverlay {
         context: Context,
         requestedStyle: Int,
         requestedDurationMs: Long,
+        source: String,
         onFinished: () -> Unit,
     ) {
         val style = resolvePlaybackStyle(requestedStyle)
         val durationMs = requestedDurationMs.coerceIn(1000L, 3000L)
+        lastShowDurationMs = durationMs
+        lastShowUptimeMs = SystemClock.uptimeMillis()
         val seq = diagSeq.incrementAndGet()
         val showStartMs = SystemClock.elapsedRealtime()
+        // 双击触钮的第二下/多余一下会落在刚挂上的遮罩上：开头 300ms 内的 DOWN 不算"点按跳过"。
+        val tapIgnoreUntilMs = SystemClock.uptimeMillis() + 300L
         val hostContext = runCatching { MessageOverlayHost.resolveHostContext(context) }
             .getOrNull() ?: context.applicationContext
         // scale 在请求时刻快照：中途改开发者选项不影响本次判读；直读全局设置，
@@ -134,13 +157,20 @@ object LockScreenTransitionOverlay {
                 1f,
             )
         }.getOrDefault(1f)
-        fun diag(trigger: String, phase: String) {
+        fun diag(trigger: String, phase: String, touch: MotionEvent? = null) {
+            // 触摸上下文：tap 是"遮罩收到 ACTION_DOWN"，没有坐标就分不清真点按和幽灵触摸。
+            val touchInfo = touch?.let {
+                " touch=x=${it.x.toInt()} y=${it.y.toInt()} " +
+                    "raw=${it.rawX.toInt()},${it.rawY.toInt()} " +
+                    "pc=${it.pointerCount} dev=${it.deviceId} src=${it.source} " +
+                    "et=${it.eventTime} dt=${it.downTime}"
+            } ?: ""
             EdgeDiag.log(
                 "lockAnim",
                 "seq=$seq trigger=$trigger phase=$phase " +
                     "elapsed=${SystemClock.elapsedRealtime() - showStartMs} " +
                     "requested=$requestedDurationMs resolved=$durationMs " +
-                    "scale=$animatorScale style=$style",
+                    "scale=$animatorScale style=$style src=$source$touchInfo",
             )
         }
         val windowManager = hostContext.getSystemService(WindowManager::class.java)
@@ -183,12 +213,12 @@ object LockScreenTransitionOverlay {
             if (!bitmap.isRecycled) bitmap.recycle()
         }
 
-        fun finish(trigger: String) {
+        fun finish(trigger: String, touch: MotionEvent? = null) {
             if (finished) return
             finished = true
             // 首到达者为准：finish 幂等；tap 引发的 cancel→end 二次进来会被上面挡掉，
             // 所以 trigger 不会被误记成 animator-end。
-            diag(trigger, if (view.isPriming()) "priming" else "running")
+            diag(trigger, if (view.isPriming()) "priming" else "running", touch)
             animator?.cancel()
             view.endPriming()
             // 顺序不能反：先摘遮罩再锁屏，中间会露出亮着的界面（用户看到的"亮一下"）。
@@ -232,7 +262,16 @@ object LockScreenTransitionOverlay {
             animator?.start()
         }
 
-        view.onTap = { finish("tap") }
+        view.onTap = { event ->
+            val phase = if (view.isPriming()) "priming" else "running"
+            when {
+                // finish 之后再来的 DOWN：动画早就结束了，触摸还在往遮罩上打 —— 幽灵触摸的直接证据。
+                finished -> diag("touch-after-finish", phase, event)
+                // 双击触钮后 100~200ms 的那一下会落在刚挂上的遮罩上：开头 300ms 不算点按跳过。
+                SystemClock.uptimeMillis() < tapIgnoreUntilMs -> diag("tap-ignored-early", phase, event)
+                else -> finish("tap", event)
+            }
+        }
 
         val attached = attachment.attach(
             com.slideindex.app.overlay.WindowAttachment.fromWindowManager(windowManager),
@@ -273,7 +312,7 @@ object LockScreenTransitionOverlay {
     /** 各种收暗样式的绘制。progress 从 0 到 1。 */
     private class LockScreenScrimView(context: Context, private val style: Int) : View(context) {
 
-        var onTap: (() -> Unit)? = null
+        var onTap: ((MotionEvent) -> Unit)? = null
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1042,7 +1081,7 @@ object LockScreenTransitionOverlay {
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                onTap?.invoke()
+                onTap?.invoke(event)
             }
             return true
         }

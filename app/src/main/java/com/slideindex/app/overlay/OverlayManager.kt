@@ -833,6 +833,13 @@ class OverlayManager(
     }
 
     private fun performClickPassthrough(rawX: Float, rawY: Float, onComplete: () -> Unit) {
+        // 锁屏动画播放中绝不放行/注入：点击会落到全屏遮罩上，被当成「点按跳过」，
+        // 动画 1 秒就断（反馈者「突然意外中断黑屏」的直接成因）。
+        if (LockScreenTransitionOverlay.isShowing()) {
+            EdgeDiag.log("passthrough", "skip: lock-anim showing at=($rawX,$rawY)")  // i18n-ignore
+            onComplete()
+            return
+        }
         // 旧实现在这里用「最近 1500ms 有过模块转发」整段跳过注入——接管区里的单击必然由模块转发，
         // 于是每次单击都被跳过（只有振动、点击不生效）。现在只拦**我们自己注入的回声**
         // （见 ModuleForwardedTouchGate），用户的新点击一律放行。
