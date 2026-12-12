@@ -22,6 +22,8 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.overlay.layout.FvIconShape
+import com.slideindex.app.overlay.layout.IconShapeGeometry
 import com.slideindex.app.ui.gestureActionImageVector
 
 enum class GestureActionPlateShape(val cornerRadiusRatio: Float) {
@@ -62,8 +64,9 @@ object GestureActionIconBitmap {
         outlined: Boolean = false,
         withPlate: Boolean = false,
         plateShape: GestureActionPlateShape = GestureActionPlateShape.ROUNDED_RECT,
+        fvShape: FvIconShape? = null,
     ) {
-        get(action, sizePx, tintArgb, outlined, withPlate, plateShape)
+        get(action, sizePx, tintArgb, outlined, withPlate, plateShape, fvShape)
     }
 
     fun get(
@@ -73,12 +76,18 @@ object GestureActionIconBitmap {
         outlined: Boolean = false,
         withPlate: Boolean = false,
         plateShape: GestureActionPlateShape = GestureActionPlateShape.ROUNDED_RECT,
+        /**
+         * 面板的图标形状。非空时背板**用面板同一套几何**画（[IconShapeGeometry]），
+         * 不再走 [plateShape] 的圆角矩形；这样面板那层掩膜裁的就是同一条轮廓，不会二次切边。
+         * null = 保持历史行为（只按 [plateShape] 烤圆角矩形）。
+         */
+        fvShape: FvIconShape? = null,
     ): Bitmap {
         val safeSize = sizePx.coerceAtLeast(1)
-        val cacheKey = cacheKey(action, safeSize, tintArgb, outlined, withPlate, plateShape)
+        val cacheKey = cacheKey(action, safeSize, tintArgb, outlined, withPlate, plateShape, fvShape)
         cache.get(cacheKey)?.let { return it }
         val imageVector = gestureActionImageVector(action, outlined)
-        val bitmap = render(imageVector, safeSize, tintArgb, withPlate, plateShape, action)
+        val bitmap = render(imageVector, safeSize, tintArgb, withPlate, plateShape, action, fvShape)
         cache.put(cacheKey, bitmap)
         return bitmap
     }
@@ -94,8 +103,9 @@ object GestureActionIconBitmap {
         outlined: Boolean,
         withPlate: Boolean,
         plateShape: GestureActionPlateShape,
+        fvShape: FvIconShape?,
     ): String =
-        "$CACHE_VERSION:${action.type.id}:${action.payload}:$sizePx:$tintArgb:$outlined:$withPlate:$plateShape:${com.slideindex.app.ui.IconPlateModeState.mode}:${com.slideindex.app.ui.IconPlateModeState.lastResolvedDark}"
+        "$CACHE_VERSION:${action.type.id}:${action.payload}:$sizePx:$tintArgb:$outlined:$withPlate:$plateShape:${fvShape?.name}:${com.slideindex.app.ui.IconPlateModeState.mode}:${com.slideindex.app.ui.IconPlateModeState.lastResolvedDark}"
 
     /**
      * 该动作类型的底板渐变色（start → end）。
@@ -186,6 +196,7 @@ object GestureActionIconBitmap {
         withPlate: Boolean,
         plateShape: GestureActionPlateShape,
         action: GestureAction,
+        fvShape: FvIconShape? = null,
     ): Bitmap {
         val isDark = com.slideindex.app.ui.IconPlateModeState.currentDark()
         // 浅色底板必须配深色线条，否则白线画在浅底上会灰蒙蒙
@@ -197,13 +208,13 @@ object GestureActionIconBitmap {
 
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
-        if (withPlate) drawPlate(canvas, sizePx, plateShape, action, isDark)
+        if (withPlate) drawPlate(canvas, sizePx, plateShape, action, isDark, fvShape)
         drawGlyph(canvas, imageVector, sizePx, effectiveTint, withPlate, plateShape)
         return bitmap
     }
 
     /**
-     * 自适应底板：竖向渐变 + 按 [plateShape] 的轮廓。
+     * 自适应底板：竖向渐变 + 按 [plateShape]（或面板的 [fvShape]）的轮廓。
      *
      * ⚠️ 这里**不画描边**。早先底板最外沿有一圈 20% 白（浅色 10% 黑）的内描边，
      * 但底板是铺满整张位图的，描边外沿就是位图外沿；面板拿到成品图后还会按
@@ -211,6 +222,9 @@ object GestureActionIconBitmap {
      * 圆和圆角矩形只在四个边中点相切，于是深色模式下四条边各剩一小段白线，
      * 看起来像图标被裁坏了。描边要保留就得让烤图知道面板形状（两次形状一致），
      * 这里选择直接不画，边缘只留底板自身的抗锯齿。
+     *
+     * [fvShape] 非空时用 [IconShapeGeometry] 画**和面板掩膜同一条轮廓**：这是"两次形状一致"
+     * 的正解——以前固定按 22% 圆角矩形烤，面板选方圆/超椭圆时就会切出新的直边和缺角。
      */
     private fun drawPlate(
         canvas: Canvas,
@@ -218,6 +232,7 @@ object GestureActionIconBitmap {
         plateShape: GestureActionPlateShape,
         action: GestureAction,
         isDark: Boolean,
+        fvShape: FvIconShape? = null,
     ) {
         val plateRect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
         val cornerRadius = sizePx * plateShape.cornerRadiusRatio
@@ -236,10 +251,18 @@ object GestureActionIconBitmap {
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.shader = shader
         }
-        if (plateShape == GestureActionPlateShape.CIRCLE) {
-            canvas.drawCircle(center, center, plateRadius, bgPaint)
-        } else {
-            canvas.drawRoundRect(plateRect, cornerRadius, cornerRadius, bgPaint)
+        when {
+            fvShape != null -> {
+                // 与面板掩膜共用 IconShapeGeometry：底板和掩膜是同一条路径，不会被二次切边。
+                val path = android.graphics.Path()
+                IconShapeGeometry.outlinePath(fvShape, plateRect, path)
+                canvas.drawPath(path, bgPaint)
+            }
+
+            plateShape == GestureActionPlateShape.CIRCLE ->
+                canvas.drawCircle(center, center, plateRadius, bgPaint)
+
+            else -> canvas.drawRoundRect(plateRect, cornerRadius, cornerRadius, bgPaint)
         }
         // 仅底板，不画内描边：见上方说明（会被面板的二次形状裁剪切成四段浅线）。
     }

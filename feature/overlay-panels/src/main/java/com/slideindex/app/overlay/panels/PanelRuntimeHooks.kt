@@ -224,7 +224,12 @@ object PanelRuntimeHooks {
     var refreshRecentTasks:
         ((com.slideindex.app.data.AppRepository, (List<com.slideindex.app.util.RecentAppEntry>) -> Unit) -> Unit)? = null
 
-    /** 快捷启动项图标的最终解析（7 参数版，`:app` 的 QuickLauncherIconResolver.iconBitmap）。 */
+    /**
+     * 快捷启动项图标的最终解析（8 参数版，`:app` 的 QuickLauncherIconResolver.iconBitmap）。
+     *
+     * 最后一个参数是**面板的图标形状**：动作图标的背板按同一条轮廓烤，面板那层掩膜才不会再切一次。
+     * null = 不传形状（轮盘 / 快捷菜单等自成一体的面板，保持原行为）。
+     */
     @Volatile
     var quickLauncherIconBitmap: (
         (
@@ -234,6 +239,7 @@ object PanelRuntimeHooks {
             Context,
             List<com.slideindex.app.activity.ActivityShortcut>,
             List<com.slideindex.app.shell.ShellCommand>,
+            com.slideindex.app.overlay.layout.FvIconShape?,
         ) -> android.graphics.Bitmap?
     )? = null
 

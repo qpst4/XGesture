@@ -162,6 +162,8 @@ object QuickWheelIconResolver {
                         context,
                         emptyList(),
                         emptyList(),
+                        // 轮盘容器自己有一套形状（圆形/矩形容器底板），不跟随面板图标形状
+                        null,
                     )
                     ?.asImageBitmap()
 

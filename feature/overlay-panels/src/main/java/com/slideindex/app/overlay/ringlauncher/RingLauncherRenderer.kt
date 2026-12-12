@@ -162,6 +162,7 @@ object RingLauncherRenderer {
                         resolvedIcon = target.icon,
                         appRepository = appRepository,
                         iconOverride = slotIconOverrides[slot],
+                        iconShape = layout.iconShape,
                     )
                     drawAppIcon(
                         canvas = canvas,
@@ -225,6 +226,7 @@ object RingLauncherRenderer {
                     resolvedIcon = dragTarget.icon,
                     appRepository = appRepository,
                     iconOverride = slotIconOverrides[editDragFromSlot],
+                    iconShape = layout.iconShape,
                 )
                 drawAppIcon(
                     canvas = canvas,
@@ -259,6 +261,7 @@ object RingLauncherRenderer {
                     resolvedIcon = target.icon,
                     appRepository = appRepository,
                     iconOverride = slotIconOverrides[highlightedSlot],
+                    iconShape = layout.iconShape,
                 )
                 val previewBadgeInfo = drawSelectionPreview(
                     canvas = canvas,

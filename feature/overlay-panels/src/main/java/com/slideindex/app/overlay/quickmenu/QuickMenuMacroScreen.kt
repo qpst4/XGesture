@@ -99,6 +99,8 @@ private fun QuickMenuMacroRow(
                     context,
                     emptyList(),
                     emptyList(),
+                    // 快捷菜单是 Compose 列表，不做形状掩膜，保持历史底板
+                    null,
                 )
                 ?.asImageBitmap()
         }

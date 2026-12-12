@@ -8,6 +8,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.overlay.layout.FvIconShape
+import com.slideindex.app.overlay.layout.IconShapeGeometry
 import com.slideindex.app.util.ImageDecodeGuard
 
 /**
@@ -26,11 +28,12 @@ object ActionIconBitmap {
         sizePx: Int,
         tintArgb: Int = Color.WHITE,
         withPlate: Boolean = false,
+        fvShape: FvIconShape? = null,
     ): Bitmap? {
         val darkPlate = IconPlateModeState.isDark(context)
         // 面板图标 → 动作类型图标 → 应用图标，统一在 ActionIconKeyResolver 里判。
         val key = ActionIconKeyResolver.resolve(context, action) ?: return null
-        return loadByKey(context, key, sizePx, tintArgb, withPlate, action, darkPlate)
+        return loadByKey(context, key, sizePx, tintArgb, withPlate, action, darkPlate, fvShape)
     }
 
     fun loadByKey(
@@ -41,6 +44,8 @@ object ActionIconBitmap {
         withPlate: Boolean = false,
         action: GestureAction? = null,
         darkPlate: Boolean = true,
+        /** 面板的图标形状；非空时背板与面板掩膜共用 [IconShapeGeometry]。 */
+        fvShape: FvIconShape? = null,
     ): Bitmap? {
         if (sizePx <= 0) return null
         // 1) 图片文件
@@ -51,7 +56,7 @@ object ActionIconBitmap {
         }
         // 2) 文字图标
         if (key.startsWith("t:")) {
-            return renderText(key.removePrefix("t:"), sizePx, null, tintArgb, withPlate, action, darkPlate)
+            return renderText(key.removePrefix("t:"), sizePx, null, tintArgb, withPlate, action, darkPlate, fvShape)
         }
         // 3) 字体图标
         val library = IconFontLibrary.fromKey(key) ?: return null
@@ -68,6 +73,7 @@ object ActionIconBitmap {
             withPlate,
             action,
             darkPlate,
+            fvShape,
         )
     }
 
@@ -79,6 +85,7 @@ object ActionIconBitmap {
         withPlate: Boolean,
         action: GestureAction?,
         darkPlate: Boolean = true,
+        fvShape: FvIconShape? = null,
     ): Bitmap? {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -98,8 +105,16 @@ object ActionIconBitmap {
                     color = Color.argb(0xE6, 0x1C, 0x1C, 0x1E)
                 }
             }
-            val corner = sizePx * 0.22f
-            canvas.drawRoundRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), corner, corner, platePaint)
+            if (fvShape != null) {
+                // 与面板掩膜同一条轮廓，避免面板再裁一刀切出直边/缺角
+                val rect = android.graphics.RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
+                val path = android.graphics.Path()
+                IconShapeGeometry.outlinePath(fvShape, rect, path)
+                canvas.drawPath(path, platePaint)
+            } else {
+                val corner = sizePx * 0.22f
+                canvas.drawRoundRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), corner, corner, platePaint)
+            }
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (darkPlate) tintArgb else Color.BLACK

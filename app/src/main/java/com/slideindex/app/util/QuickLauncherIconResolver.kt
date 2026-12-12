@@ -24,6 +24,7 @@ import com.slideindex.app.gesture.RingerMode
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.launcher.QuickLauncherItemType
+import com.slideindex.app.overlay.layout.IconShapeGeometry
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellCommandIconResolver
 
@@ -54,12 +55,19 @@ object QuickLauncherIconResolver {
         actionIconTintArgb: Int = Color.WHITE,
         activityShortcuts: List<ActivityShortcut> = emptyList(),
         shellCommands: List<ShellCommand> = emptyList(),
+        /**
+         * 面板的图标形状；非空时动作图标的**背板**按它烤（与面板掩膜同一条轮廓）。
+         * null = 保持历史行为（22% 圆角矩形）。
+         */
+        fvShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
     ): Bitmap? {
         val cacheKey = buildString {
             append(item.type.id).append('\u0000').append(item.payload).append('\u0000').append(item.label)
             append('\u0000').append(size).append('\u0000').append(actionIconTintArgb)
             append('\u0000').append(activityShortcuts.size).append(':').append(activityShortcuts.hashCode())
             append('\u0000').append(shellCommands.size).append(':').append(shellCommands.hashCode())
+            // 背板形状变了必须换 key：位图里已经按形状画死了
+            append('\u0000').append(fvShape?.name)
             // 图标覆盖变更后必须换 key，否则会一直命中改图标前的旧缓存
             append('\u0000').append(com.slideindex.app.ui.IconThemeRevision.value)
             append('\u0000').append(com.slideindex.app.ui.GlobalIconStore.revision)
@@ -87,6 +95,7 @@ object QuickLauncherIconResolver {
             context = context,
             activityShortcuts = activityShortcuts,
             shellCommands = shellCommands,
+            fvShape = fvShape,
         )
         if (bitmap != null) {
             bitmapCache.put(cacheKey, bitmap)
@@ -101,19 +110,21 @@ object QuickLauncherIconResolver {
         context: Context?,
         activityShortcuts: List<ActivityShortcut>,
         shellCommands: List<ShellCommand>,
+        fvShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
     ): Bitmap? {
         // 全局图标覆盖优先（扩展 → 图标库）：面板格子是 Canvas 绘制，这里先转 Bitmap
-    if (item.type == QuickLauncherItemType.ACTION && context != null) {
-        QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
-            com.slideindex.app.ui.ActionIconBitmap.load(
-                context = context,
-                action = action,
-                sizePx = size,
-                tintArgb = android.graphics.Color.WHITE,
-                withPlate = true,
-            )?.let { return it }
+        if (item.type == QuickLauncherItemType.ACTION && context != null) {
+            QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
+                com.slideindex.app.ui.ActionIconBitmap.load(
+                    context = context,
+                    action = action,
+                    sizePx = size,
+                    tintArgb = android.graphics.Color.WHITE,
+                    withPlate = true,
+                    fvShape = fvShape,
+                )?.let { return it }
+            }
         }
-    }
 
         // 「运行宏」也属于"有应用身份"的动作：它只存宏 id，需要按宏表反查目标 App。
         // 放在通用矢量图标之前，否则永远只会画到「运行宏」的播放键。
@@ -134,6 +145,7 @@ object QuickLauncherIconResolver {
                 context = context,
                 activityShortcuts = activityShortcuts,
                 shellCommands = shellCommands,
+                fvShape = fvShape,
             )
         }
         if (item.type == QuickLauncherItemType.ACTION &&
@@ -146,6 +158,7 @@ object QuickLauncherIconResolver {
                 tintArgb = Color.WHITE,
                 outlined = true,
                 withPlate = true,
+                fvShape = fvShape,
             )
         }
         val drawable = iconDrawable(item, appsByPackage, context, activityShortcuts, shellCommands) ?: return null
@@ -436,6 +449,7 @@ object QuickLauncherIconResolver {
         context: Context?,
         activityShortcuts: List<ActivityShortcut>,
         shellCommands: List<ShellCommand>,
+        fvShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
     ): Bitmap {
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
@@ -457,8 +471,19 @@ object QuickLauncherIconResolver {
             size - strokePaint.strokeWidth / 2f,
             size - strokePaint.strokeWidth / 2f,
         )
-        canvas.drawRoundRect(plateRect, corner, corner, bgPaint)
-        canvas.drawRoundRect(plateRect, corner, corner, strokePaint)
+        if (fvShape != null) {
+            // 与面板掩膜同一条轮廓：铺满整张位图，描边再内缩，避免面板二次裁剪切出碎边
+            val fullRect = RectF(0f, 0f, size.toFloat(), size.toFloat())
+            val bgPath = Path()
+            IconShapeGeometry.outlinePath(fvShape, fullRect, bgPath)
+            canvas.drawPath(bgPath, bgPaint)
+            val strokePath = Path()
+            IconShapeGeometry.outlinePath(fvShape, plateRect, strokePath)
+            canvas.drawPath(strokePath, strokePaint)
+        } else {
+            canvas.drawRoundRect(plateRect, corner, corner, bgPaint)
+            canvas.drawRoundRect(plateRect, corner, corner, strokePaint)
+        }
 
         if (children.isEmpty()) {
             val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -924,7 +924,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
             }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap =
-            { item, appsByPackage, sizePx, ctx, shortcuts, shells ->
+            { item, appsByPackage, sizePx, ctx, shortcuts, shells, fvShape ->
                 com.slideindex.app.util.QuickLauncherIconResolver.iconBitmap(
                     item = item,
                     appsByPackage = appsByPackage,
@@ -933,6 +933,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     actionIconTintArgb = android.graphics.Color.WHITE,
                     activityShortcuts = shortcuts,
                     shellCommands = shells,
+                    fvShape = fvShape,
                 )
             }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.cachedRecentTasks = {

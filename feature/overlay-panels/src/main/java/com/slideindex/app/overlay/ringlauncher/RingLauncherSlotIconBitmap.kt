@@ -12,6 +12,7 @@ import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.launcher.QuickLauncherItemType
 import com.slideindex.app.overlay.RingerLiveIcons
+import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.settings.FvRingLauncherSlotIconOverride
 import com.slideindex.app.shell.ShellCommand
 
@@ -32,6 +33,11 @@ object RingLauncherSlotIconBitmap {
         resolvedIcon: Drawable? = null,
         appRepository: AppRepository? = null,
         iconOverride: FvRingLauncherSlotIconOverride? = null,
+        /**
+         * 面板当前的图标形状：动作图标的背板要按它烤，才能和面板掩膜是同一条轮廓。
+         * null / ORIGINAL = 不传（面板本来就"不裁"，背板保持历史圆角矩形）。
+         */
+        iconShape: FvIconShape? = null,
     ): Bitmap {
         // 图标覆盖变更后必须换 key，否则一直是旧缓存
         // 「声音模式 · 切换」还要把系统铃声状态算进 key，否则响铃→振动后会命中旧图。
@@ -40,7 +46,10 @@ object RingLauncherSlotIconBitmap {
             QuickLauncherItemCodec.parseActionPayload(item.payload),
         )
         // 图标底板模式 / 明暗已经包含在 iconCacheRevision 里，不要再单独拼一段。
-        val cacheKey = "${item.type}:${item.payload}:${item.label}:$sizePx:${iconOverride?.iconPath}:${iconOverride?.textIcon}:${com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision?.invoke()}:$ringerKeyPart"
+        // 图标形状同理：背板是按形状烤死的，换了形状必须换 key。
+        // ORIGINAL = 面板本来就不裁，背板保持历史圆角矩形（不跟着传系统掩膜，否则观感又变一套）。
+        val effectiveShape = iconShape?.takeIf { !it.isOriginal }
+        val cacheKey = "${item.type}:${item.payload}:${item.label}:$sizePx:${iconOverride?.iconPath}:${iconOverride?.textIcon}:${com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision?.invoke()}:$ringerKeyPart:${effectiveShape?.name}"
         cache.get(cacheKey)?.let { return it }
         val bitmap = resolveBitmap(
             context = context,
@@ -52,6 +61,7 @@ object RingLauncherSlotIconBitmap {
             resolvedIcon = resolvedIcon,
             appRepository = appRepository,
             iconOverride = iconOverride,
+            iconShape = effectiveShape,
         ) ?: createPlaceholderBitmap(sizePx, item.label.ifBlank { item.payload })
         // 分身黄点不烘进位图：圆环按圆形/圆角裁剪图标，角上的点会被裁掉。
         // 由 RingLauncherRenderer 在裁剪之外按 target.isClone 绘制。
@@ -69,6 +79,7 @@ object RingLauncherSlotIconBitmap {
         resolvedIcon: Drawable?,
         appRepository: AppRepository?,
         iconOverride: FvRingLauncherSlotIconOverride?,
+        iconShape: FvIconShape? = null,
     ): Bitmap? {
         iconOverride?.takeIf { it.isConfigured() }?.let { override ->
             FvRingLauncherSlotIconResolver.resolveBitmap(
@@ -92,7 +103,7 @@ object RingLauncherSlotIconBitmap {
             item.type == QuickLauncherItemType.ACTION
         ) {
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap
-                ?.invoke(item, appsByPackage, sizePx, context, activityShortcuts, shellCommands)
+                ?.invoke(item, appsByPackage, sizePx, context, activityShortcuts, shellCommands, iconShape)
                 ?.let { return it }
         }
         resolvedIcon?.let { return drawableToBitmap(it, sizePx) }
@@ -102,7 +113,7 @@ object RingLauncherSlotIconBitmap {
             appRepository.peekLaunchIconDrawable(packageName)?.let { return drawableToBitmap(it, sizePx) }
         }
         return com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap
-            ?.invoke(item, appsByPackage, sizePx, context, activityShortcuts, shellCommands)
+            ?.invoke(item, appsByPackage, sizePx, context, activityShortcuts, shellCommands, iconShape)
     }
 
     private fun createPlaceholderBitmap(sizePx: Int, label: String): Bitmap {
