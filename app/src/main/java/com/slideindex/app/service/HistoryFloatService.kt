@@ -536,12 +536,27 @@ class HistoryFloatService : Service() {
     /** 把手纵向中心（px）：peek 与输入槽都贴着它对齐。 */
     private fun handleCenterY(): Int = positionY + estimateHandleHeightPx() / 2
 
-    /** 长按把手：弹出完整的「记一条」编辑窗（懒创建窗口）。 */
+    /**
+     * 长按把手：弹出完整的「记一条」编辑窗（懒创建窗口）。
+     *
+     * 材质与面板里那四块浮窗**同源**：卡面磨砂看「侧边面板模糊」的面板档（仅面板 / 全部），
+     * 窗口级背景虚化看它的背景档（仅背景 / 全部）× 「全屏背景模糊」总开关 ——
+     * 与 `FloatBallStashPanel` 对面板窗的那份判定逐字一致，免得同一档设置两处糊出两种观感。
+     */
     private fun showComposerWindow() {
+        val settings = deps.settingsRepository.readSnapshot()
+        val mode = settings.stashPanelBlurMode
         val window = composerWindow ?: HistoryComposerWindow(this, windowManager).also {
             composerWindow = it
         }
-        window.show()
+        window.show(
+            cardFrosted = mode.isPanelBlurEnabled,
+            windowBlurRadiusDp = if (mode.isBackdropBlurEnabled && settings.backdropBlurEnabled) {
+                settings.backdropBlurRadiusDp
+            } else {
+                0
+            },
+        )
     }
 
     private fun ensurePeekWindow(): HistorySavePeekWindow =

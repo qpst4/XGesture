@@ -1705,6 +1705,7 @@ fun HistoryPanelScreen(
             val showPanelLayers = reminderPicker == null
             HistoryTagManagerModal(
                 open = tagManagerOpen && showPanelLayers,
+                frosted = isLocalBlurActive,
                 tags = availableTags,
                 imeBottom = overlayImeBottom,
                 haptics = haptics,
@@ -1718,6 +1719,7 @@ fun HistoryPanelScreen(
             )
             HistoryComposerModal(
                 open = composerOpen && showPanelLayers,
+                frosted = isLocalBlurActive,
                 // §0.16.16：正文按**块序列**进出 —— 弹窗内部的插入/切块/退格删图都通过
                 // `onBlocksChange` 落回单例的 `updateBlocks`（它同时刷新 text / imagePaths 两条镜像）。
                 blocks = composerBlocks,
@@ -1815,7 +1817,7 @@ fun HistoryPanelScreen(
                         target = barTarget,
                         availableTags = availableTags,
                         imeBottom = overlayImeBottom,
-                        blurActive = panelBlurActive,
+                        frosted = isLocalBlurActive,
                         /**
                          * §0.16.17：正文是**块序列**（唯一真相在 [EditSessionDraft.blocks]，这里直接引用）。
                          *
@@ -2052,6 +2054,7 @@ fun HistoryPanelScreen(
             // 提醒时间选择器（§0.16.9）：编辑条的「提醒」与加号弹窗的 ⏰ 胶囊都打开它。
             HistoryReminderPickerModal(
                 open = reminderPicker != null,
+                frosted = isLocalBlurActive,
                 currentAtMs = reminderPicker?.initialAtMs,
                 imeBottom = overlayImeBottom,
                 onPick = applyReminder,

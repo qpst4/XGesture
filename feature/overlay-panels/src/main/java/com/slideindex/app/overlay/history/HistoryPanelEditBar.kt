@@ -91,7 +91,8 @@ fun HistoryPanelEditBar(
     target: HistoryEditTarget,
     availableTags: List<StashTag>,
     imeBottom: Dp,
-    blurActive: Boolean,
+    /** 卡面是否走磨砂（仅面板 / 全部）；见 [HistoryModalCard]。 */
+    frosted: Boolean,
     /**
      * 正文/图片块**每次变化**都回调（打字 / 语音 / 插图 / 删图；给的是新的块序列）。
      *
@@ -181,21 +182,15 @@ fun HistoryPanelEditBar(
     }
 
     val theme = historyTheme()
-    Column(
+    HistoryModalCard(
+        frosted = frosted,
+        // 设计稿的就地编辑条是 `.editbar.g`：玻璃底、没有投影与描边（保持原样）。
+        shadowElevation = 0.dp,
+        drawBorder = false,
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = imeBottom)
-            .onGloballyPositioned { onHeightChanged(with(density) { it.size.height.toDp() }) }
-            .clip(
-                // 现在是**屏幕居中的大浮窗**（不再是贴底抽屉）：四角都圆。
-                RoundedCornerShape(28.dp),
-            )
-            // 卡片本体吃点击：不然点在卡片空白处会穿到"点空白关闭"的遮罩上（§0.16.9）。
-            .historyConsumeTaps()
-            // 设计稿的就地编辑条是 `.editbar.g` —— 同样用玻璃底。
-            .background(theme.glassSolid)
-            // 设计稿编辑条是 `padding: 14px 14px 12px`；这里是贴底抽屉，所以底部留出安全边。
-            .padding(start = 26.dp, end = 26.dp, top = 26.dp, bottom = 22.dp),
+            .onGloballyPositioned { onHeightChanged(with(density) { it.size.height.toDp() }) },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -188,6 +189,8 @@ fun HistoryComposerModal(
      */
     focusEpoch: Int = 0,
     onBarHeightChanged: (Dp) -> Unit = {},
+    /** 卡面是否走磨砂（仅面板 / 全部）；见 [HistoryModalCard]。 */
+    frosted: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val theme = historyTheme()
@@ -208,20 +211,14 @@ fun HistoryComposerModal(
         enter = fadeIn() + scaleIn(initialScale = 0.94f),
         exit = fadeOut() + scaleOut(targetScale = 0.96f),
     ) {
-        val shape = RoundedCornerShape(28.dp)
-        Column(
+        HistoryModalCard(
+            frosted = frosted,
             modifier = modifier
                 .padding(bottom = imeBottom)
-                .shadow(18.dp, shape)
-                .clip(shape)
-                // 卡片本体吃点击：不然点在卡片空白处会穿到"点空白关闭"的遮罩上（§0.16.9）。
-                .historyConsumeTaps()
-                .background(theme.glassSolid)
-                .border(1.dp, theme.glassBorder, shape)
-                .padding(horizontal = 26.dp, vertical = 24.dp)
                 .onGloballyPositioned {
                     onBarHeightChanged(with(density) { it.size.height.toDp() })
                 },
+            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 24.dp),
         ) {
             // ---- 复用就地编辑条那一套壳：标题行 / 块编辑器 / 标签行 / 底部整行主按钮 ----
             Text(

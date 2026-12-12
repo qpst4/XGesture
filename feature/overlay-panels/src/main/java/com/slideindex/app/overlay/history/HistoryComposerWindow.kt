@@ -77,26 +77,34 @@ class HistoryComposerWindow(
      */
     private val openEpoch = mutableIntStateOf(0)
 
-    fun show() {
+    /**
+     * 打开编辑窗。
+     *
+     * @param cardFrosted 卡面走磨砂（「侧边面板模糊」= 仅面板 / 全部），与面板里那四块浮窗同一套。
+     * @param windowBlurRadiusDp 窗口级背景虚化半径（dp，0 = 不糊）。由调用方按
+     *   「侧边面板模糊」×「全屏背景模糊」算好传进来 —— 这扇窗自己**不读设置**，
+     *   免得和面板各自维护一份语义（它俩本来就被要求表现一致）。
+     */
+    fun show(cardFrosted: Boolean = true, windowBlurRadiusDp: Int = 0) {
+        this.cardFrosted.value = cardFrosted
+        // 复用上一扇宿主（窗收起后对象留着）：重建 Compose 树比每次 new 一个宿主便宜，
+        // 也让"第二次长按"能正常重开（老实现 `host ?:` 拿到的是已 dismiss 的宿主 → 直接 return）。
         val dialogHost = host ?: OverlayComposeDialogHost(
             context = context,
             fullScreen = true,
-        ).also { created ->
-            created.show(
-                // 返回键：交给内容层决定（有未保存内容时先问一句），并且**消费掉**这次返回
-                // —— 不消费的话会继续落到系统返回（把桌面 App 也返回一层）。
-                onBackPressed = {
-                    requestClose()
-                    true
-                },
-                onDismiss = { StashPanelExternalUi.clear() },
-            ) { ComposerWindowContent() }
-            if (created.isShowing) {
-                host = created
-                // 只有窗真的挂上之后才注册挂起 / 恢复钩子：窗没了还留着钩子 = 叫不动任何东西。
-                registerExternalUiHooks(created)
-            }
-        }
+            windowBlurRadiusDp = windowBlurRadiusDp,
+        ).also { host = it }
+        // 先落半径再 show：`buildLayoutParams` 会在挂窗时把它写进窗口参数。
+        dialogHost.setWindowBlurRadiusDp(windowBlurRadiusDp)
+        dialogHost.show(
+            // 返回键：交给内容层决定（有未保存内容时先问一句），并且**消费掉**这次返回
+            // —— 不消费的话会继续落到系统返回（把桌面 App 也返回一层）。
+            onBackPressed = {
+                requestClose()
+                true
+            },
+            onDismiss = { StashPanelExternalUi.clear() },
+        ) { ComposerWindowContent() }
         if (!dialogHost.isShowing) {
             // 挂不上（拿不到宿主 WindowManager / 悬浮窗权限被收回）：把 host 丢掉，下次长按重建，
             // 别留一个永远弹不出来的空壳。
@@ -104,6 +112,8 @@ class HistoryComposerWindow(
             Log.w(TAG, "编辑窗没挂上：宿主 WindowManager 拿不到（悬浮窗权限？），本次长按忽略")
             return
         }
+        // 只有窗真的挂上之后才注册挂起 / 恢复钩子：窗没了还留着钩子 = 叫不动任何东西。
+        registerExternalUiHooks(dialogHost)
         openEpoch.intValue++
         dialogHost.requestFocus()
     }
@@ -154,6 +164,9 @@ class HistoryComposerWindow(
 
     /** 内容层看到它 → 弹"要丢弃吗"的确认。 */
     private val pendingClose = mutableStateOf(false)
+
+    /** 卡面材质（磨砂 / 实心）：由 [show] 按「侧边面板模糊」每次打开时刷新。 */
+    private val cardFrosted = mutableStateOf(true)
 
     // -----------------------------------------------------------------------------------------
     // 内容
@@ -273,6 +286,7 @@ class HistoryComposerWindow(
                 key(openEpoch.intValue) {
                     HistoryComposerModal(
                         open = true,
+                        frosted = cardFrosted.value,
                         blocks = blocks,
                         onBlocksChange = { transform -> StashComposerDraft.updateBlocks(transform) },
                         onSubmit = submit,
@@ -320,6 +334,7 @@ class HistoryComposerWindow(
             if (reminderPickerOpen) {
                 HistoryReminderPickerModal(
                     open = true,
+                    frosted = cardFrosted.value,
                     currentAtMs = reminderAtMs,
                     imeBottom = imeBottom,
                     onPick = { at ->

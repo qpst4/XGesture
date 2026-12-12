@@ -73,6 +73,8 @@ fun HistoryReminderPickerModal(
     imeBottom: Dp,
     onPick: (Long?) -> Unit,
     onDismiss: () -> Unit,
+    /** 卡面是否走磨砂（仅面板 / 全部）；见 [HistoryModalCard]。 */
+    frosted: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val theme = historyTheme()
@@ -109,16 +111,9 @@ fun HistoryReminderPickerModal(
         enter = fadeIn() + scaleIn(initialScale = 0.94f),
         exit = fadeOut() + scaleOut(targetScale = 0.96f),
     ) {
-        val shape = RoundedCornerShape(28.dp)
-        Column(
-            modifier = modifier
-                .padding(bottom = imeBottom)
-                .shadow(18.dp, shape)
-                .clip(shape)
-                .historyConsumeTaps()
-                .background(theme.glassSolid)
-                .border(1.dp, theme.glassBorder, shape)
-                .padding(start = 26.dp, end = 26.dp, top = 26.dp, bottom = 22.dp),
+        HistoryModalCard(
+            frosted = frosted,
+            modifier = modifier.padding(bottom = imeBottom),
         ) {
             if (!customMode) {
                 Row(

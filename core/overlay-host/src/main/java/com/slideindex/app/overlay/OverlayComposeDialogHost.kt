@@ -21,6 +21,8 @@ import android.view.View
 
 import android.view.WindowManager
 
+import kotlin.math.roundToInt
+
 import androidx.compose.runtime.Composable
 
 import androidx.compose.ui.platform.ComposeView
@@ -47,10 +49,21 @@ class OverlayComposeDialogHost(
     /** 非全屏时的纵向偏移（dp），便于紧贴胶囊挂系统模糊而不在 Compose 内留透明 padding。 */
     private val yOffsetDp: Int = 0,
 
+    /** 窗口级跨窗模糊半径（dp，0 = 不糊）；运行中改走 [setWindowBlurRadiusDp]。 */
+    windowBlurRadiusDp: Int = 0,
+
 ) {
 
     private val appContext: android.app.Application =
         context.applicationContext as android.app.Application
+
+    /**
+     * 当前窗口级模糊半径（dp）。
+     *
+     * 是可变的：宿主挂的多是**常驻窗**（记一条编辑窗、快捷启动器…），用户可能在窗开着时改
+     * 「侧边面板模糊」/「全屏背景与遮罩」，[setWindowBlurRadiusDp] 要能原地更新。
+     */
+    private var blurRadiusDp: Int = windowBlurRadiusDp.coerceAtLeast(0)
 
     private fun themedContext(): Context = OverlayCompose.themedContext(appContext)
 
@@ -242,6 +255,73 @@ class OverlayComposeDialogHost(
 
     }
 
+    /**
+     * 原地改窗口级跨窗模糊（dp；0 = 关）。
+     *
+     * 走系统 `FLAG_BLUR_BEHIND`（见 [applyWindowBlur]），只影响**这一扇窗的背后**，
+     * 窗内内容保持清晰 —— 所以它是"给居中浮窗补背景虚化"的正确工具，而不是在窗里再画一层糊图。
+     *
+     * 必须在窗已挂上时调用才有效果；窗没挂上时只记住值，等下一次 [show] 生效
+     * （[buildLayoutParams] 会带上它）。
+     */
+    fun setWindowBlurRadiusDp(radiusDp: Int) {
+
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+
+            mainHandler.post { setWindowBlurRadiusDp(radiusDp) }
+
+            return
+
+        }
+
+        blurRadiusDp = radiusDp.coerceAtLeast(0)
+
+        val view = composeView ?: return
+
+        val params = layoutParams ?: return
+
+        val wm = windowManager() ?: return
+
+        if (detachedFromWindow) return
+
+        applyWindowBlur(params, blurRadiusDp)
+
+        runCatching { wm.updateViewLayout(view, params) }
+            .onFailure { error -> Log.e(TAG, "Failed to update window blur", error) }
+
+    }
+
+    /**
+     * 把"要不要糊、糊多强"落到窗口参数上。
+     *
+     * 与面板窗（`OverlayFullScreenPanelHost.updateBackgroundBlur`）同一套语义：
+     * 半径 > 0 **且**系统允许跨窗模糊（[OverlayBlurGate]）才挂 flag；否则清掉并留 0，
+     * 调用方自己退化成"只压暗"。
+     */
+    private fun applyWindowBlur(params: WindowManager.LayoutParams, radiusDp: Int) {
+
+        val wantsBlur = radiusDp > 0 && OverlayBlurGate.isSystemBlurEnabled(windowManager())
+
+        if (wantsBlur) {
+
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+
+            val density = appContext.resources.displayMetrics.density
+
+            val rawBlurPx = (radiusDp * density).roundToInt()
+
+            params.setBlurBehindRadius(rawBlurPx.coerceIn(1, MAX_BLUR_BEHIND_PX))
+
+        } else {
+
+            params.flags = params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+
+            params.setBlurBehindRadius(0)
+
+        }
+
+    }
+
 
 
     fun dismiss() {
@@ -398,6 +478,11 @@ class OverlayComposeDialogHost(
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 
+        }.also { params ->
+
+            // 窗口级模糊必须在 addView 之前写进参数：挂上之后再改要走 updateViewLayout。
+            applyWindowBlur(params, blurRadiusDp)
+
         }
 
     }
@@ -427,6 +512,12 @@ class OverlayComposeDialogHost(
     companion object {
 
         private const val TAG = "OverlayComposeDialogHost"
+
+        /**
+         * `setBlurBehindRadius` 的上限（px）：与面板窗同一条 clamp（面板也是 80），
+         * 免得同一档设置在不同浮层上糊出两种浓度。
+         */
+        private const val MAX_BLUR_BEHIND_PX = 80
 
     }
 
