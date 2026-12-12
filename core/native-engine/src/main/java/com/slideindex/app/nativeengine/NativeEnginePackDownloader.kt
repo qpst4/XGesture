@@ -96,9 +96,12 @@ class NativeEnginePackDownloader @Inject constructor(
         val zipFile = repository.downloadZipFile(packId)
         if (zipFile.exists()) zipFile.delete()
 
+        // 主源（GitHub 直链）优先：海外用户不必绕第三方加速站；国内失败后再走镜像。
+        // 主源被黑洞（握手后不发首帧）时，由 NativeEnginePackHttpDownloader 的短超时
+        // 探测先判死，不会把 60s connectTimeout / 15min readTimeout 吃满。
         val urls = buildList {
-            addAll(entry.mirrorUrls)
             add(entry.url)
+            addAll(entry.mirrorUrls)
         }.distinct()
 
         onState(

@@ -3,10 +3,12 @@ package com.slideindex.app.nativeengine
 import java.io.File
 import java.net.ServerSocket
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,31 +36,87 @@ class NativeEnginePackHttpDownloaderTest {
     }
 
     @Test
-    fun downloadFileWithFallback_usesMirrorBeforePrimary() = runBlocking {
+    fun downloadFileWithFallback_usesPrimaryWhenReachable() = runBlocking {
         val output = File(outputDir, "pack.zip")
-        server.enqueue(MockResponse().setResponseCode(500))
-        server.enqueue(MockResponse().setBody("zip-bytes"))
+        server.enqueue(MockResponse().setResponseCode(200)) // 探测
+        server.enqueue(MockResponse().setBody("from-primary"))
 
         downloader.downloadFileWithFallback(
-            urls = listOf(server.url("/mirror").toString(), server.url("/primary").toString()),
+            urls = listOf(server.url("/primary").toString(), server.url("/mirror").toString()),
             output = output,
             onProgress = {},
         )
 
-        assertEquals("zip-bytes", output.readText())
+        assertEquals("from-primary", output.readText())
         assertEquals(2, server.requestCount)
+        // 第一条是探测（HEAD），第二条才是真实下载（GET）
+        assertEquals("HEAD", server.takeRequest().method)
+        assertEquals("GET", server.takeRequest().method)
+    }
+
+    @Test
+    fun downloadFileWithFallback_fallsBackWhenPrimaryReturnsError() = runBlocking {
+        val output = File(outputDir, "pack.zip")
+        server.enqueue(MockResponse().setResponseCode(200)) // 探测：可达
+        server.enqueue(MockResponse().setResponseCode(500)) // 真实下载失败
+        server.enqueue(MockResponse().setBody("from-mirror")) // 镜像（最后一条不探测）
+
+        downloader.downloadFileWithFallback(
+            urls = listOf(server.url("/primary").toString(), server.url("/mirror").toString()),
+            output = output,
+            onProgress = {},
+        )
+
+        assertEquals("from-mirror", output.readText())
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test
+    fun downloadFileWithFallback_skipsUnreachablePrimary() = runBlocking {
+        val output = File(outputDir, "pack.zip")
+        val deadPort = ServerSocket(0).use { it.localPort }
+        server.enqueue(MockResponse().setBody("from-mirror"))
+
+        downloader.downloadFileWithFallback(
+            urls = listOf("http://127.0.0.1:$deadPort/pack.zip", server.url("/mirror").toString()),
+            output = output,
+            onProgress = {},
+        )
+
+        assertEquals("from-mirror", output.readText())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun downloadFileWithFallback_boundsProbeWithoutResponse() = runBlocking {
+        // 主源接受连接但永不出响应：没有探测上界时要等满 readTimeout（15 分钟）。
+        val bounded = NativeEnginePackHttpDownloader(
+            client = OkHttpClient(),
+            probeTimeout = 500.milliseconds,
+        )
+        val output = File(outputDir, "pack.zip")
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        server.enqueue(MockResponse().setBody("from-mirror"))
+
+        bounded.downloadFileWithFallback(
+            urls = listOf(server.url("/primary").toString(), server.url("/mirror").toString()),
+            output = output,
+            onProgress = {},
+        )
+
+        assertEquals("from-mirror", output.readText())
     }
 
     @Test
     fun downloadFileWithFallback_reportsLastFailedUrl() = runBlocking {
         val output = File(outputDir, "pack.zip")
-        server.enqueue(MockResponse().setResponseCode(404))
-        server.enqueue(MockResponse().setResponseCode(403))
-        val lastUrl = server.url("/primary").toString()
+        val firstPort = ServerSocket(0).use { it.localPort }
+        val lastPort = ServerSocket(0).use { it.localPort }
+        val lastUrl = "http://127.0.0.1:$lastPort/pack.zip"
 
         val error = runCatching {
             downloader.downloadFileWithFallback(
-                urls = listOf(server.url("/mirror").toString(), lastUrl),
+                urls = listOf("http://127.0.0.1:$firstPort/pack.zip", lastUrl),
                 output = output,
                 onProgress = {},
             )
