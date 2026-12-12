@@ -286,7 +286,6 @@ object FloatBallStashPanel {
                     gravityEnd = gravityEnd,
                     panelTargetVisible = panelTargetVisible,
                     panelBlurActive = panelBlurActive,
-                    windowBlurActive = windowBlurActive,
                     blurRadiusDp = blurRadiusDp,
                     onDismiss = onDismiss,
                     onToggleSide = onToggleSide,

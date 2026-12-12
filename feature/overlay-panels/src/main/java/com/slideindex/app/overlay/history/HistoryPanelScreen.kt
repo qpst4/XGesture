@@ -314,8 +314,6 @@ fun HistoryPanelScreen(
     gravityEnd: Boolean,
     panelTargetVisible: Boolean,
     panelBlurActive: Boolean = false,
-    /** 仅背景/全部模式：窗口级模糊已打开，面板底要用半透明版把背后的虚化透出来。 */
-    windowBlurActive: Boolean = false,
     blurRadiusDp: Int = 57,
     onDismiss: () -> Unit,
     onToggleSide: () -> Unit,
@@ -1320,8 +1318,9 @@ fun HistoryPanelScreen(
                 .clip(panelShape)
                 // 设计稿 `[data-glass="off"] .g { background: var(--g-solid) }`：
                 // 毛玻璃关掉时必须换成**不透明**底，否则底下的 App 会清清楚楚透出来。
-                // 模糊关闭/未生效时必须用不透明底：只剩半透明 fill 就是「面板透明」。
-                .background(if (isLocalBlurActive || windowBlurActive) theme.glassFill else theme.glassSolid)
+                // 只有「面板自身磨砂」才用半透明底：模糊关闭/仅背景模式都用不透明底，
+                // 否则背后的 App（或被整屏虚化的背景）会清清楚楚透出来。
+                .background(if (isLocalBlurActive) theme.glassFill else theme.glassSolid)
                 .border(width = 1.dp, color = theme.glassBorder, shape = panelShape)
                 // `.g::before`：左上一团白色高光（径向渐变）+ 顶部一层竖向高光。
                 .drawWithContent {
