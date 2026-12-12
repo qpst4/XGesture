@@ -894,7 +894,6 @@ internal object SettingsPreferenceKeys {
     val CLIPBOARD_FLOAT_PASTE_FAIL_COUNT = intPreferencesKey("clipboard_float_paste_fail_count")
     val CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED = booleanPreferencesKey("clipboard_float_auto_dim_unfocused")
     val CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS = intPreferencesKey("clipboard_float_auto_close_seconds")
-    val STASH_PANEL_BACKGROUND_BLUR_ENABLED = booleanPreferencesKey("stash_panel_background_blur_enabled")
     val STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP = intPreferencesKey("stash_panel_background_blur_radius_dp")
 
     /** 侧边面板（暂存/剪贴板）模糊模式（[OverlayBlurMode] 的 id）。默认仅面板。 */

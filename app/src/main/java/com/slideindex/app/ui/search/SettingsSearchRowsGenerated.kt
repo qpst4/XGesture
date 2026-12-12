@@ -390,7 +390,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.expand_panel_blur_mode_title,
         R.string.pick_result_blur_mode_title,
         R.string.widget_panel_blur_mode_title,
-        R.string.stash_panel_background_blur,
+        R.string.stash_panel_blur_mode_title,
     ),
     AppNavKey.HomeSystemBackGestureWidth to listOf(
         R.string.secure_settings_title,

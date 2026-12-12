@@ -1006,9 +1006,6 @@ class SettingsRepository @Inject constructor(
     suspend fun recordClipboardFloatPasteResult(success: Boolean) =
         overlay.recordClipboardFloatPasteResult(success)
 
-    suspend fun setStashPanelBackgroundBlurEnabled(enabled: Boolean) =
-        overlay.setStashPanelBackgroundBlurEnabled(enabled)
-
     suspend fun setStashPanelBackgroundBlurRadiusDp(value: Int) =
         overlay.setStashPanelBackgroundBlurRadiusDp(value)
 

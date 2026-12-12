@@ -1755,10 +1755,6 @@ class OverlaySettingsMutator @Inject constructor(
         it[key] = (it[key] ?: 0) + 1
     }
 
-    suspend fun setStashPanelBackgroundBlurEnabled(enabled: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_ENABLED] = enabled
-    }
-
     suspend fun setOverlayBlurEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.OVERLAY_BLUR_ENABLED] = enabled
     }

@@ -4329,8 +4329,8 @@
     <string name="stash_panel_settings_desc">Настройки краевого маркера и боковой панели</string>
     <string name="clipboard_float_settings_desc">Внешний вид и взаимодействие плавающего окна буфера обмена; настройки ниже также применяются при открытии через жесты.</string>
     <string name="stash_panel_section_appearance">Боковая панель</string>
-    <string name="stash_panel_background_blur">Размытие фона</string>
-    <string name="stash_panel_background_blur_desc">Android 12+ размывает содержимое за панелью; заголовок размывает содержимое панели при прокрутке</string>
+    <string name="stash_panel_blur_mode_title">Размытие боковой панели</string>
+    <string name="stash_panel_blur_mode_desc">Режим размытия боковой панели (заметки / буфер обмена)</string>
     <string name="overlay_blur_enabled">Размытие панели</string>
     <string name="overlay_blur_enabled_desc">Матовое стекло за плавающими панелями. Отключите для сплошных панелей: системное межоконное размытие и размытие внутри панели отключаются. Размытие обоев не затрагивается</string>
     <string name="clipboard_background_monitoring_section">Фоновый мониторинг</string>

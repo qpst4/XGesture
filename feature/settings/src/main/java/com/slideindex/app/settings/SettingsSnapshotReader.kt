@@ -866,8 +866,6 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED] ?: false,
             clipboardFloatAutoCloseSeconds =
                 (prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS] ?: 0).coerceAtLeast(0),
-            stashPanelBackgroundBlurEnabled =
-                prefs[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_ENABLED] ?: false,
             stashPanelBackgroundBlurRadiusDp = (
                 prefs[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP]
                     ?: AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP

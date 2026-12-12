@@ -4499,8 +4499,8 @@
     <string name="stash_panel_settings_desc">贴边把手与侧边面板相关设置</string>
     <string name="clipboard_float_settings_desc">配置浮动剪贴板的外观与交互；通过手势打开的小窗同样适用下方设置。</string>
     <string name="stash_panel_section_appearance">侧边面板</string>
-    <string name="stash_panel_background_blur">背景模糊</string>
-    <string name="stash_panel_background_blur_desc">Android 12+ 模糊面板后方窗口内容；顶栏在列表滚动时会模糊面板内内容</string>
+    <string name="stash_panel_blur_mode_title">侧边面板模糊</string>
+    <string name="stash_panel_blur_mode_desc">侧边面板（闪念 / 剪贴板）的模糊渲染模式</string>
     <string name="overlay_blur_enabled">面板毛玻璃</string>
     <string name="overlay_blur_enabled_desc">悬浮面板的毛玻璃背景。关闭后改用实色面板：系统跨窗模糊与面板内模糊一并关闭。壁纸模糊不受影响</string>
     <string name="overlay_blur_radius_title">面板模糊强度</string>

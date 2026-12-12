@@ -4080,8 +4080,8 @@
     <string name="stash_panel_settings_desc">مقبض الحافة وإعدادات اللوحة الجانبية</string>
     <string name="clipboard_float_settings_desc">مظهر وتفاعل نافذة الحافظة العائمة؛ الإعدادات أدناه تنطبق أيضاً عند الفتح بالإيماءات.</string>
     <string name="stash_panel_section_appearance">اللوحة الجانبية</string>
-    <string name="stash_panel_background_blur">ضبابية الخلفية</string>
-    <string name="stash_panel_background_blur_desc">Android 12+ يقوم بتمويه محتوى النافذة خلف اللوحة؛ ويتم تمويه محتوى اللوحة نفسها في الشريط العلوي عند التمرير</string>
+    <string name="stash_panel_blur_mode_title">تمويه اللوحة الجانبية</string>
+    <string name="stash_panel_blur_mode_desc">وضع تمويه اللوحة الجانبية (الملاحظات / الحافظة)</string>
     <string name="overlay_blur_enabled">ضبابية اللوحات العائمة</string>
     <string name="overlay_blur_enabled_desc">تأثير الزجاج المصنفر خلف اللوحات العائمة. عند الإيقاف تصبح اللوحات بلون صلب: يتم تعطيل تمويه النظام العابر للنوافذ وتمويه اللوحة معاً. لا يتأثر تمويه الخلفية</string>
     <string name="clipboard_background_monitoring_section">المراقبة في الخلفية</string>

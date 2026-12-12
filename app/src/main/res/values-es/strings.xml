@@ -4214,8 +4214,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="stash_panel_settings_desc">Mango de borde y configuración del panel lateral</string>
     <string name="clipboard_float_settings_desc">Apariencia e interacción para la ventana de portapapeles flotante; los ajustes a continuación también se aplican cuando se abren a través de gestos.</string>
     <string name="stash_panel_section_appearance">Panel lateral</string>
-    <string name="stash_panel_background_blur">Borde de fondo</string>
-    <string name="stash_panel_background_blur_desc">Android 12+ desdibuja el contenido detrás del panel; el encabezado desdibuja el contenido del panel mientras se desplaza</string>
+    <string name="stash_panel_blur_mode_title">Desenfoque del panel lateral</string>
+    <string name="stash_panel_blur_mode_desc">Modo de desenfoque del panel lateral (notas / portapapeles)</string>
     <string name="overlay_blur_enabled">Difunción del panel</string>
     <string name="overlay_blur_enabled_desc">Cristal roto detrás de paneles flotantes. Apaga para usar paneles sólidos: el sistema se desdibuja de la ventana y el desenfoque en el panel están ambos deshabilitados. El borrón de papel pintado no se ve afectado</string>
     <string name="clipboard_background_monitoring_section">Supervisión de los antecedentes</string>

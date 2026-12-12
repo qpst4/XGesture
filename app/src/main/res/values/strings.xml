@@ -4468,8 +4468,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="stash_panel_settings_desc">Edge handle and side panel settings</string>
     <string name="clipboard_float_settings_desc">Appearance and interaction for the floating clipboard window; settings below also apply when opened via gestures.</string>
     <string name="stash_panel_section_appearance">Side panel</string>
-    <string name="stash_panel_background_blur">Background blur</string>
-    <string name="stash_panel_background_blur_desc">Android 12+ blurs content behind the panel; the header blurs in-panel content while scrolling</string>
+    <string name="stash_panel_blur_mode_title">Side panel blur</string>
+    <string name="stash_panel_blur_mode_desc">Blur rendering mode for the side panel (stash / clipboard)</string>
     <string name="overlay_blur_enabled">Panel blur</string>
     <string name="overlay_blur_enabled_desc">Frosted glass behind floating panels. Turn off to use solid panels: system cross-window blur and in-panel blur are both disabled. Wallpaper blur is not affected</string>
     <string name="overlay_blur_radius_title">Panel blur radius</string>

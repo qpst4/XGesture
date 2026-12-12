@@ -500,7 +500,6 @@ data class AppSettings(
     val clipboardFloatPasteFailCount get() = clipboard.clipboardFloatPasteFailCount
     val clipboardFloatAutoDimWhenUnfocused get() = clipboard.clipboardFloatAutoDimWhenUnfocused
     val clipboardFloatAutoCloseSeconds get() = clipboard.clipboardFloatAutoCloseSeconds
-    val stashPanelBackgroundBlurEnabled get() = clipboard.stashPanelBackgroundBlurEnabled
     val stashPanelBackgroundBlurRadiusDp get() = clipboard.stashPanelBackgroundBlurRadiusDp
     val stashPanelHandleOpenTab get() = clipboard.stashPanelHandleOpenTab
     val stashPanelWidthMode get() = clipboard.stashPanelWidthMode

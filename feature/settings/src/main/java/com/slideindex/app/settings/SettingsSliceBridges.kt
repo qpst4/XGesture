@@ -313,7 +313,6 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         clipboardFloatPasteFailCount = clipboardFloatPasteFailCount,
         clipboardFloatAutoDimWhenUnfocused = clipboardFloatAutoDimWhenUnfocused,
         clipboardFloatAutoCloseSeconds = clipboardFloatAutoCloseSeconds,
-        stashPanelBackgroundBlurEnabled = stashPanelBackgroundBlurEnabled,
         stashPanelBackgroundBlurRadiusDp = stashPanelBackgroundBlurRadiusDp,
         stashPanelHandleOpenTab = stashPanelHandleOpenTab,
         stashPanelWidthMode = stashPanelWidthMode,

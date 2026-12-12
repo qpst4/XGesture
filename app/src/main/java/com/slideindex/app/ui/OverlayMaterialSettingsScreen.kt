@@ -88,8 +88,8 @@ fun OverlayMaterialSettingsScreen(
     val pickResultBlurModeDesc = stringResource(R.string.pick_result_blur_mode_desc)
     val widgetPanelBlurModeTitle = stringResource(R.string.widget_panel_blur_mode_title)
     val widgetPanelBlurModeDesc = stringResource(R.string.widget_panel_blur_mode_desc)
-    val stashPanelBlurModeTitle = stringResource(R.string.stash_panel_background_blur)
-    val stashPanelBlurModeDesc = stringResource(R.string.stash_panel_background_blur_desc)
+    val stashPanelBlurModeTitle = stringResource(R.string.stash_panel_blur_mode_title)
+    val stashPanelBlurModeDesc = stringResource(R.string.stash_panel_blur_mode_desc)
     val blurModeLabels = listOf(
         stringResource(R.string.overlay_blur_mode_disabled),
         stringResource(R.string.overlay_blur_mode_all),

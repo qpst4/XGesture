@@ -598,8 +598,6 @@ data class ClipboardSettings(
     val clipboardFloatPasteFailCount: Int = 0,
     val clipboardFloatAutoDimWhenUnfocused: Boolean = false,
     val clipboardFloatAutoCloseSeconds: Int = 0,
-    /** Cross-window blur behind stash/history side panel (API 31+). */
-    val stashPanelBackgroundBlurEnabled: Boolean = false,
     val stashPanelBackgroundBlurRadiusDp: Int = AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP,
     /**
      * 从贴边指示条打开收纳面板时先显示哪个页签。

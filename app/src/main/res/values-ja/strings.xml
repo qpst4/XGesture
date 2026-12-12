@@ -4096,8 +4096,8 @@
     <string name="stash_panel_settings_desc">エッジハンドルとサイドパネル設定</string>
     <string name="clipboard_float_settings_desc">フローティングクリップボードの外観と操作。ジェスチャで開いた小ウィンドウにも下の設定が適用されます。</string>
     <string name="stash_panel_section_appearance">サイドパネル</string>
-    <string name="stash_panel_background_blur">背景ぼかし</string>
-    <string name="stash_panel_background_blur_desc">Android 12 以降でパネル背面をぼかし。スクロール中はヘッダーがパネル内コンテンツをぼかします</string>
+    <string name="stash_panel_blur_mode_title">サイドパネルのぼかし</string>
+    <string name="stash_panel_blur_mode_desc">サイドパネル（メモ・クリップボード）のぼかし表示モード</string>
     <string name="overlay_blur_enabled">フローティングパネルのぼかし</string>
     <string name="overlay_blur_enabled_desc">フローティングパネル背面のすりガラス。オフにすると実色パネルになります（システムのクロスウィンドウぼかしとパネル内ぼかしをまとめて無効化。壁紙のぼかしは対象外）</string>
     <string name="clipboard_background_monitoring_section">バックグラウンド監視</string>

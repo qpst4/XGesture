@@ -177,12 +177,6 @@ class StashClipboardSettingsViewModel @Inject constructor(
         }
     }
 
-    fun setStashPanelBackgroundBlurEnabled(enabled: Boolean) = launchOptimisticSettingsWrite(
-        optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(stashPanelBackgroundBlurEnabled = enabled)) },
-    ) {
-        settingsRepository.setStashPanelBackgroundBlurEnabled(enabled)
-    }
-
     fun setStashPanelBackgroundBlurRadiusDp(value: Int) = launchOptimisticSettingsWrite(
         optimisticUpdate = {
             it.copy(
