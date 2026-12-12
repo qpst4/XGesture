@@ -47,10 +47,11 @@ internal class OcrModelHttpDownloader(
                 if (output.exists() && size < minBytes) output.delete()
             }
         }
-        throw IOException(
-            "download_failed:${lastError?.message ?: "unknown"}",
-            lastError,
-        )
+        // 原因里已含 URL（http_404:<url>）就不重复拼；OkHttp 原文不含域名，
+        // 补上最后尝试的 URL，否则用户只看到一句英文，无从判断挂在哪个源。
+        val cause = lastError?.message ?: "unknown"
+        val urlSuffix = lastUrl?.takeUnless { cause.contains(it) }?.let { " @ $it" }.orEmpty()
+        throw IOException("download_failed:$cause$urlSuffix", lastError)
     }
 
     suspend fun downloadFile(

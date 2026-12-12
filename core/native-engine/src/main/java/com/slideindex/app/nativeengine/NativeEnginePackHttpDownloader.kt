@@ -24,8 +24,10 @@ internal class NativeEnginePackHttpDownloader(
         onProgress: (Long) -> Unit,
     ) = withContext(Dispatchers.IO) {
         var lastError: Throwable? = null
+        var lastUrl: String? = null
         for (url in urls) {
             try {
+                lastUrl = url
                 downloadFile(url, output, onProgress)
                 return@withContext
             } catch (error: Throwable) {
@@ -33,7 +35,12 @@ internal class NativeEnginePackHttpDownloader(
                 if (output.exists()) output.delete()
             }
         }
-        throw IOException("download_failed:${lastError?.message ?: "unknown"}")
+        // 原因里已含 URL（http_404:<url>）就不重复拼；OkHttp 原文（如
+        // "Required SETTINGS preface not received"）不含地址，补上最后尝试的 URL，
+        // 否则用户反馈里分不清挂在镜像还是 GitHub。
+        val cause = lastError?.message ?: "unknown"
+        val urlSuffix = lastUrl?.takeUnless { cause.contains(it) }?.let { " @ $it" }.orEmpty()
+        throw IOException("download_failed:$cause$urlSuffix")
     }
 
     private fun downloadFile(url: String, output: File, onProgress: (Long) -> Unit) {

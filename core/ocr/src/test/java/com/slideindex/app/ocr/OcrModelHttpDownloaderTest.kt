@@ -1,6 +1,7 @@
 package com.slideindex.app.ocr
 
 import java.io.File
+import java.net.ServerSocket
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -94,5 +95,32 @@ class OcrModelHttpDownloaderTest {
 
         assertTrue(error is java.io.IOException)
         assertTrue(error?.message?.contains("download_failed") == true)
+        assertTrue(
+            "message should carry the last tried url, was ${error?.message}",
+            error?.message?.contains(server.url("/b").toString()) == true,
+        )
+    }
+
+    @Test
+    fun downloadFileWithFallback_appendsUrlWhenCauseHasNone() = runBlocking {
+        // OkHttp 的传输层失败不带 URL，用必然被拒绝的端口复现，确认失败信息补上了地址。
+        val output = File(outputDir, "no-host.yml")
+        val deadPort = ServerSocket(0).use { it.localPort }
+        val deadUrl = "http://127.0.0.1:$deadPort/model.yml"
+
+        val error = runCatching {
+            downloader.downloadFileWithFallback(
+                urls = listOf(deadUrl),
+                output = output,
+                relativePath = "rec/inference.yml",
+                onProgress = {},
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is java.io.IOException)
+        assertTrue(
+            "message should append the url, was ${error?.message}",
+            error?.message?.contains(deadUrl) == true,
+        )
     }
 }
