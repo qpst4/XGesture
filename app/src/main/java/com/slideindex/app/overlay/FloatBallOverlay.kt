@@ -1860,19 +1860,33 @@ object FloatBallOverlay : PickGuardSession {
     }
 
 
+    /**
+     * 结束「长按 → 圆环 / 蜂窝接管手势」，并收尾触摸窗与可见性。
+     *
+     * ⚠ 顺序不变量：球图标显示与否由 [syncDisplayBallLayout] 里的
+     * `ballVisible && !isLauncherCaptureActive()` 决定，所以**可见性只能在接管标记解除之后重算**。
+     * 圆环的恢复流程（`FloatBallCaptureChrome.restoreChromeAfterRingLauncher`）同样跑在抬手调用栈里，
+     * 那时候标记还在——谁抢在解除之前算，球就会被重新写成 GONE，而且之后没有人再算第二次。
+     * 真机表现：长按呼出圆环、原地松手取消后，悬浮球消失且不再出现。
+     */
     private fun releaseFloatBallLauncherCapture(fromLineStrip: Boolean) {
-        settingsState?.value?.let { syncDisplayBallLayout(it, layoutOnly = true) }
         if (fromLineStrip) {
             lineTouchHost?.cancelLauncherCaptureMode()
         } else {
             touchHost?.cancelLauncherCaptureMode()
         }
         if (RingLauncherOverlayWindow.isShowing || HoneycombAppPickerOverlayWindow.isShowing) {
+            // 启动器还在：球继续藏（display 窗由启动器侧收，不在这里恢复，免得盖住圆环），
+            // 只重算一次球图标 + 收触摸窗，避免全屏触摸层继续抢事件。
+            settingsState?.value?.let { syncDisplayBallLayout(it, layoutOnly = true) }
             suppressTouchHostsForLauncherOverlay()
-        } else {
-            clearLauncherAssociatedDragState()
-            releaseAllTouchCaptures()
+            return
         }
+        clearLauncherAssociatedDragState()
+        releaseAllTouchCaptures()
+        // 接管已解除、启动器已关闭：统一重算一次可见性（球 / 线条 / 触摸窗）。
+        // 少了这一下，球图标会一直停在接管期间写下的 GONE。
+        settingsState?.value?.let { updateChromeVisibility(it) }
     }
 
     internal fun isLauncherCaptureActive(): Boolean =
