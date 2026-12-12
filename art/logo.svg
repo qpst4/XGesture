@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-labelledby="title">
   <title id="title">XGesture app logo</title>
-  <path fill="#DDF6A5" d="M30,0H78A30,30 0,0 1,108 30V78A30,30 0,0 1,78 108H30A30,30 0,0 1,0 78V30A30,30 0,0 1,30 0Z"/>
+  <path fill="#DDF6A5" d="M30,0 L78,0 C98,0 108,10 108,30 L108,78 C108,98 98,108 78,108 L30,108 C10,108 0,98 0,78 L0,30 C0,10 10,0 30,0 Z"/>
   <g fill="none" stroke="#20251C" stroke-width="14" stroke-linecap="round">
     <path d="M60.718,47.282L74.011,33.989M47.282,47.282L33.989,33.989M47.282,60.718L33.989,74.011M60.718,60.718L74.011,74.011"/>
   </g>
