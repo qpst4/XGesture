@@ -164,17 +164,46 @@ internal class PressContentCapture(
             // 图片控件不走早取文本通道：否则聊天图片会被拖成「图片」两个字，
             // 且 earlyText 非空时 prepareDrag 直接用文本、根本不会再走 capture() 的图片裁切。
             if (isImageNode(node)) return null
+            // 事件 source 可能是气泡容器而非图片控件本身（QQ 表情包长按）：
+            // 按坐标再查一次节点树，坐标处是图片就不让容器把描述带进早取文本通道。
+            if (isImageAt(x.toInt(), y.toInt())) return null
             return node.text?.toString()?.takeIf(String::isNotBlank)
                 ?: event.text.mapNotNull { it?.toString()?.takeIf(String::isNotBlank) }
                     .joinToString("\n").takeIf(String::isNotBlank)
-                    ?.takeIf { it.trim().lowercase() !in genericImageLabels }
+                    ?.takeIf { !isGenericImageDesc(it) }
         } finally {
             node.recycle()
         }
     }
 
-    /** 泛化的图片无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
-    private val genericImageLabels = setOf("图片", "图像", "image", "photo", "picture")
+    /** 泛化的图片/表情无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
+    private val genericImageLabels = setOf(
+        "图片", "图像", "image", "photo", "picture",
+        "表情", "动画表情", "表情包", "emoji", "sticker",
+    )
+
+    /** 表情[动画表情] / [动画表情] / [图片] 这类带括号的描述：拆开后每段都是泛化标签才算。 */
+    private fun isGenericImageDesc(desc: String): Boolean {
+        val d = desc.trim().lowercase()
+        if (d in genericImageLabels) return true
+        val parts = d.split(Regex("""[\[\]]""")).map { it.trim() }.filter { it.isNotEmpty() }
+        return parts.isNotEmpty() && parts.all { it in genericImageLabels }
+    }
+
+    /** 坐标处是否图片节点：早取通道的 event.source 可能是容器，用节点树兜底判定。 */
+    private fun isImageAt(x: Int, y: Int): Boolean {
+        val root = service.rootInActiveWindow ?: return false
+        try {
+            val node = findSmallestNodeAt(root, x, y) ?: return false
+            try {
+                return isImageNode(node)
+            } finally {
+                node.recycle()
+            }
+        } finally {
+            root.recycle()
+        }
+    }
 
     /**
      * 图片控件判定：类名以 ImageView 结尾（含 AppCompatImageView 等子类），
@@ -186,8 +215,8 @@ internal class PressContentCapture(
         if (className != null && className.endsWith("ImageView")) return true
         val text = node.text?.toString()?.trim()
         if (!text.isNullOrBlank()) return false
-        val desc = node.contentDescription?.toString()?.trim()?.lowercase() ?: return false
-        return node.childCount == 0 && desc in genericImageLabels
+        val desc = node.contentDescription?.toString()?.trim() ?: return false
+        return node.childCount == 0 && isGenericImageDesc(desc)
     }
 
     private fun findSmallestNodeAt(node: AccessibilityNodeInfo, x: Int, y: Int): AccessibilityNodeInfo? {
@@ -228,7 +257,8 @@ internal class PressContentCapture(
         if (!text.isNullOrBlank()) return text
 
         val desc = node.contentDescription?.toString()?.trim()
-        if (!desc.isNullOrBlank()) return desc
+        // 泛化图片/表情描述不当文本：容器边缘取到节点时也不把「表情[动画表情]」拖出去。
+        if (!desc.isNullOrBlank() && !isGenericImageDesc(desc)) return desc
 
         val sb = StringBuilder()
         for (i in 0 until node.childCount) {
