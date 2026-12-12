@@ -350,8 +350,13 @@ private fun WelcomeScreenPage(
                         shape = RoundedCornerShape(24.dp),
                         spotColor = Color(0x2A000000),
                     )
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White),
+                    .clip(RoundedCornerShape(24.dp)),
+                // ⚠️ 这里不要再垫一层 background(Color.White)。
+                // 图标预览矢量（ic_launcher_preview_*）自带不透明底板，四角是透明的，
+                // 而它的底板圆角是 30/108 ≈ 27.8%，比外层 24dp/96dp = 25% 更圆：
+                // 一旦垫白底，四个角就会各漏出一条约 0.8dp（对角线约 1.1dp）的白边，
+                // 深色主题下尤其刺眼（新用户默认主题是 LIME，正好是圆弧角那一个）。
+                // 不垫白底时，角落露出的是页面渐变，四角就是图标自己的形状。
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
