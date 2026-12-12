@@ -500,7 +500,6 @@ data class AppSettings(
     val clipboardFloatPasteFailCount get() = clipboard.clipboardFloatPasteFailCount
     val clipboardFloatAutoDimWhenUnfocused get() = clipboard.clipboardFloatAutoDimWhenUnfocused
     val clipboardFloatAutoCloseSeconds get() = clipboard.clipboardFloatAutoCloseSeconds
-    val stashPanelBackgroundBlurRadiusDp get() = clipboard.stashPanelBackgroundBlurRadiusDp
     val stashPanelHandleOpenTab get() = clipboard.stashPanelHandleOpenTab
     val stashPanelWidthMode get() = clipboard.stashPanelWidthMode
     val stashPanelHeightMode get() = clipboard.stashPanelHeightMode
@@ -608,9 +607,6 @@ data class AppSettings(
         const val WIDGET_PANEL_DIM_MIN_PERCENT = 0
         const val WIDGET_PANEL_DIM_MAX_PERCENT = 60
         const val WIDGET_PANEL_DIM_DEFAULT_PERCENT = 22
-        const val STASH_PANEL_BLUR_RADIUS_MIN_DP = HoneycombDisplaySettings.MIN_BLUR_DP
-        const val STASH_PANEL_BLUR_RADIUS_MAX_DP = HoneycombDisplaySettings.MAX_BLUR_DP
-        const val STASH_PANEL_BLUR_RADIUS_DEFAULT_DP = HoneycombDisplaySettings.DEFAULT_BLUR_DP
         const val SEARCH_PANEL_DIM_MIN_PERCENT = HoneycombDisplaySettings.MIN_DIM_PERCENT
         const val SEARCH_PANEL_DIM_MAX_PERCENT = HoneycombDisplaySettings.MAX_DIM_PERCENT
         const val SEARCH_PANEL_DIM_DEFAULT_PERCENT = HoneycombDisplaySettings.DEFAULT_DIM_PERCENT

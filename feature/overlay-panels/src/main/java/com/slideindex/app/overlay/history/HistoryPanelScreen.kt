@@ -314,6 +314,8 @@ fun HistoryPanelScreen(
     gravityEnd: Boolean,
     panelTargetVisible: Boolean,
     panelBlurActive: Boolean = false,
+    /** 背景暗化百分比（「全局背景与遮罩」那张卡），0 = 不压暗。 */
+    backdropDimPercent: Int = 15,
     blurRadiusDp: Int = 57,
     onDismiss: () -> Unit,
     onToggleSide: () -> Unit,
@@ -1245,9 +1247,12 @@ fun HistoryPanelScreen(
         // 面板宽度 = 窗口宽 × 当前动态比例（封顶 PANEL_WIDTH_MAX）。
         val panelWidth = minOf(maxWidth * dynamicFraction, PANEL_WIDTH_MAX)
         val panelWidthPx = with(density) { panelWidth.toPx() }
-        // 遮罩：整屏压暗 20%，跟手时按进度淡入（拖动期间不压暗，避免"手指刚动整屏先暗"）。
+        // 遮罩：整屏压暗，强度跟「全局背景与遮罩」的暗化百分比；跟手时按进度淡入
+        // （拖动期间不压暗，避免"手指刚动整屏先暗"）。
         val scrimAlpha by animateFloatAsState(
-            targetValue = if (HistoryPanelReveal.dragging) 0f else theme.scrim.alpha * revealProgress,
+            targetValue = if (HistoryPanelReveal.dragging) 0f else {
+                (backdropDimPercent.coerceIn(0, 100) / 100f) * revealProgress
+            },
             animationSpec = tween(HistoryDurations.d2),
             label = "panelScrim",
         )

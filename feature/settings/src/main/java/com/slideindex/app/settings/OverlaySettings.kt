@@ -169,7 +169,6 @@ data class OverlaySettings(
     val clipboardFloatPasteFailCount: Int = 0,
     val clipboardFloatAutoDimWhenUnfocused: Boolean = false,
     val clipboardFloatAutoCloseSeconds: Int = 0,
-    val stashPanelBackgroundBlurRadiusDp: Int = AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP,
     /** 从贴边指示条打开收纳面板时先显示哪个页签，见 [StashPanelHandleOpenTab]。 */
     val stashPanelHandleOpenTab: StashPanelHandleOpenTab = StashPanelHandleOpenTab.CLIPBOARD,
     /** 侧拉面板宽度档位，见 [StashPanelWidthMode]。 */
@@ -438,7 +437,6 @@ data class OverlaySettings(
             clipboardFloatPasteFailCount = settings.clipboardFloatPasteFailCount,
             clipboardFloatAutoDimWhenUnfocused = settings.clipboardFloatAutoDimWhenUnfocused,
             clipboardFloatAutoCloseSeconds = settings.clipboardFloatAutoCloseSeconds,
-            stashPanelBackgroundBlurRadiusDp = settings.stashPanelBackgroundBlurRadiusDp,
             stashPanelHandleOpenTab = settings.stashPanelHandleOpenTab,
             stashPanelWidthMode = settings.stashPanelWidthMode,
             stashPanelHeightMode = settings.stashPanelHeightMode,

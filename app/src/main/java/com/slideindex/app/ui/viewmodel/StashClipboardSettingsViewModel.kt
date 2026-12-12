@@ -177,21 +177,6 @@ class StashClipboardSettingsViewModel @Inject constructor(
         }
     }
 
-    fun setStashPanelBackgroundBlurRadiusDp(value: Int) = launchOptimisticSettingsWrite(
-        optimisticUpdate = {
-            it.copy(
-                clipboard = it.clipboard.copy(
-                    stashPanelBackgroundBlurRadiusDp = value.coerceIn(
-                        AppSettings.STASH_PANEL_BLUR_RADIUS_MIN_DP,
-                        AppSettings.STASH_PANEL_BLUR_RADIUS_MAX_DP,
-                    ),
-                ),
-            )
-        },
-    ) {
-        settingsRepository.setStashPanelBackgroundBlurRadiusDp(value)
-    }
-
     fun setStashPanelHandleOpenTab(tab: StashPanelHandleOpenTab) = launchOptimisticSettingsWrite(
         optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(stashPanelHandleOpenTab = tab)) },
     ) {

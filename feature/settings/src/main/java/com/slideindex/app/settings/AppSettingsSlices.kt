@@ -598,7 +598,6 @@ data class ClipboardSettings(
     val clipboardFloatPasteFailCount: Int = 0,
     val clipboardFloatAutoDimWhenUnfocused: Boolean = false,
     val clipboardFloatAutoCloseSeconds: Int = 0,
-    val stashPanelBackgroundBlurRadiusDp: Int = AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP,
     /**
      * 从贴边指示条打开收纳面板时先显示哪个页签。
      * 默认 [StashPanelHandleOpenTab.CLIPBOARD] = 加这条设置之前的历史行为（点指示条一直开剪贴板）。

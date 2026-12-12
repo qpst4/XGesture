@@ -1823,13 +1823,6 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.WIDGET_PANEL_BLUR_MODE_ID] = modeId
     }
 
-    suspend fun setStashPanelBackgroundBlurRadiusDp(value: Int) = editor.edit {
-        it[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP] = value.coerceIn(
-            AppSettings.STASH_PANEL_BLUR_RADIUS_MIN_DP,
-            AppSettings.STASH_PANEL_BLUR_RADIUS_MAX_DP,
-        )
-    }
-
     /** 从贴边指示条打开收纳面板时先显示哪个页签，见 [StashPanelHandleOpenTab]。 */
     suspend fun setStashPanelHandleOpenTab(tab: StashPanelHandleOpenTab) = editor.edit {
         it[SettingsPreferenceKeys.STASH_PANEL_HANDLE_OPEN_TAB] = tab.name

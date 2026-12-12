@@ -250,8 +250,10 @@ object FloatBallStashPanel {
         }
         val stashBlurMode = settings.stashPanelBlurMode
         val panelBlurActive = stashBlurMode.isPanelBlurEnabled
-        val windowBlurActive = stashBlurMode.isBackdropBlurEnabled
-        val blurRadiusDp = settings.stashPanelBackgroundBlurRadiusDp
+        // 整屏背景虚化归「全局背景与遮罩」管：总开关 + 全局半径。
+        val windowBlurActive = stashBlurMode.isBackdropBlurEnabled && settings.backdropBlurEnabled
+        val backdropDimPercent = settings.backdropDimPercent
+        val blurRadiusDp = settings.backdropBlurRadiusDp
 
         // 窗口级模糊只跟随模式开关：仅背景/全部才打开整窗模糊（满屏窗口 → 整屏虚化），
         // 其余模式必须清掉 flag，否则面板收起后整屏还是糊的。
@@ -286,6 +288,7 @@ object FloatBallStashPanel {
                     gravityEnd = gravityEnd,
                     panelTargetVisible = panelTargetVisible,
                     panelBlurActive = panelBlurActive,
+                    backdropDimPercent = backdropDimPercent,
                     blurRadiusDp = blurRadiusDp,
                     onDismiss = onDismiss,
                     onToggleSide = onToggleSide,

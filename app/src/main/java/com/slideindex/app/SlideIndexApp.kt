@@ -185,6 +185,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.perf.PerfBuildFlags.debugBuild = com.slideindex.app.BuildConfig.DEBUG
         com.slideindex.app.perf.PerfBuildFlags.appVersionName = com.slideindex.app.BuildConfig.VERSION_NAME
         com.slideindex.app.perf.PerfBuildFlags.appVersionCode = com.slideindex.app.BuildConfig.VERSION_CODE
+        // 调试出口（仅 debug 包）：一条广播把 EdgeDiag 落盘，详见 DebugDiagDump。
+        com.slideindex.app.diagnostic.DebugDiagDump.register(this)
         // 渠道必须先于任何 startForeground 存在：AMS 在 ServiceRecord.postNotification() 里
         // 查不到渠道就直接 killMisbehavingService()（Bad notification for startForeground），
         // 而这个判定发生在 AMS 的 handler 线程，服务侧 try/catch 抓不住。

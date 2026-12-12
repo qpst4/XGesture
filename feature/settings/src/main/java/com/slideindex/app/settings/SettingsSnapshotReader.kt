@@ -866,13 +866,6 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED] ?: false,
             clipboardFloatAutoCloseSeconds =
                 (prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_CLOSE_SECONDS] ?: 0).coerceAtLeast(0),
-            stashPanelBackgroundBlurRadiusDp = (
-                prefs[SettingsPreferenceKeys.STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP]
-                    ?: AppSettings.STASH_PANEL_BLUR_RADIUS_DEFAULT_DP
-                ).coerceIn(
-                AppSettings.STASH_PANEL_BLUR_RADIUS_MIN_DP,
-                AppSettings.STASH_PANEL_BLUR_RADIUS_MAX_DP,
-            ),
             stashPanelHandleOpenTab = prefs[SettingsPreferenceKeys.STASH_PANEL_HANDLE_OPEN_TAB]
                 ?.let { name -> runCatching { StashPanelHandleOpenTab.valueOf(name) }.getOrNull() }
                 ?: StashPanelHandleOpenTab.CLIPBOARD,
