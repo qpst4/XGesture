@@ -15,6 +15,10 @@ import android.graphics.RectF
  * - 正圆（Circle，50% 圆形）
  * - 圆角矩形（RoundedRect，22% 标准圆角）
  * - 原始自适应（Original，不进行二次几何遮罩，原样呈现）
+ *
+ * ⚠️ 几何只实现一次：真正的路径在这里**没有**，全部在 [IconShapeGeometry]。
+ * 本对象保留下来只是因为它的名字已经散落在 6 个调用点；新增调用请直接用 [IconShapeGeometry]，
+ * 不要再往这里加第二套算法（历史上就是两份实现口径不一致，同一个"圆"在两边一个按宽、一个按短边）。
  */
 object IconShapeNormalizer {
 
@@ -26,32 +30,7 @@ object IconShapeNormalizer {
         shape: FvIconShape,
         bounds: RectF,
         out: Path = Path(),
-    ): Path? {
-        if (shape.isOriginal) return null
-        out.reset()
-        val width = bounds.width()
-        val height = bounds.height()
-        val minDim = minOf(width, height)
-        when (shape) {
-            FvIconShape.CIRCLE -> {
-                out.addCircle(bounds.centerX(), bounds.centerY(), minDim / 2f, Path.Direction.CW)
-            }
-            FvIconShape.SQUIRCLE -> {
-                val cr = minDim * 0.35f
-                out.addRoundRect(bounds, cr, cr, Path.Direction.CW)
-            }
-            FvIconShape.ROUNDED_RECT -> {
-                val cr = minDim * 0.22f
-                out.addRoundRect(bounds, cr, cr, Path.Direction.CW)
-            }
-            FvIconShape.SQUARE -> {
-                val cr = minDim * 0.08f
-                out.addRoundRect(bounds, cr, cr, Path.Direction.CW)
-            }
-            FvIconShape.ORIGINAL -> return null
-        }
-        return out
-    }
+    ): Path? = IconShapeGeometry.createClipPath(shape, bounds, out)
 
     /**
      * 将位图按目标形状规范裁切。若为 [FvIconShape.ORIGINAL]，直接返回原图。
