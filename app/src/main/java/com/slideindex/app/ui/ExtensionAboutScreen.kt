@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.slideindex.app.BuildConfig
 import com.slideindex.app.R
+import com.slideindex.app.ui.icon.AppIconSquircleShape
 import com.slideindex.app.ui.icon.AppIconTheme
 import com.slideindex.app.ui.miuix.AdaptiveTopAppBar
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
@@ -624,7 +625,8 @@ private fun AppIconPickerBottomSheet(
                         contentDescription = null,
                         modifier = Modifier
                             .size(54.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            // 图标自己的方圆曲线，别用 RoundedCornerShape 近似：25% ≠ 资源的角
+                            .clip(AppIconSquircleShape)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {

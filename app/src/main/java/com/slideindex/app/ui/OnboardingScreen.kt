@@ -78,6 +78,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.slideindex.app.R
 import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.ui.icon.AppIconSquircleShape
 import com.slideindex.app.ui.icon.AppIconTheme
 import com.slideindex.app.ui.miuix.effect.BgEffectBackground
 import com.slideindex.app.ui.navigation.NavPermissionSnapshot
@@ -345,17 +346,19 @@ private fun WelcomeScreenPage(
             Box(
                 modifier = Modifier
                     .size(96.dp)
+                    // 投影体和图标用**同一条**方圆曲线（AppIconSquircleShape）：以前是
+                    // RoundedCornerShape(24.dp) = 25%，比资源自身的角更方，投影体就比可见图标
+                    // 大一圈，四角露出"图标 → 空隙 → 阴影"。
                     .shadow(
                         elevation = 14.dp,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = AppIconSquircleShape,
                         spotColor = Color(0x2A000000),
                     )
-                    .clip(RoundedCornerShape(24.dp)),
+                    .clip(AppIconSquircleShape),
                 // ⚠️ 这里不要再垫一层 background(Color.White)。
                 // 图标预览矢量（ic_launcher_preview_*）自带不透明底板，四角是透明的，
-                // 而它的底板圆角是 30/108 ≈ 27.8%，比外层 24dp/96dp = 25% 更圆：
-                // 一旦垫白底，四个角就会各漏出一条约 0.8dp（对角线约 1.1dp）的白边，
-                // 深色主题下尤其刺眼（新用户默认主题是 LIME，正好是圆弧角那一个）。
+                // 一旦垫白底，任何"裁剪形状 ≠ 图标形状"的偏差都会从四角漏出一条白边
+                // （深色主题下尤其刺眼，新用户默认主题是 LIME）。
                 // 不垫白底时，角落露出的是页面渐变，四角就是图标自己的形状。
                 contentAlignment = Alignment.Center,
             ) {
