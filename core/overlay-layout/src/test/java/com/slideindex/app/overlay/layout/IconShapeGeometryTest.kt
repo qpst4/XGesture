@@ -4,6 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.pow
 
 /**
  * 形状几何的口径表。
@@ -46,5 +49,77 @@ class IconShapeGeometryTest {
         // FOLLOW_GLOBAL 必须原样透传全局值，不能被面板默认值覆盖。
         assertEquals(FvIconShape.SQUIRCLE, PanelIconShape.FOLLOW_GLOBAL.resolve(FvIconShape.SQUIRCLE))
         assertEquals(FvIconShape.CIRCLE, PanelIconShape.FOLLOW_GLOBAL.resolve(FvIconShape.CIRCLE))
+    }
+
+    // ── 超椭圆（SQUIRCLE）────────────────────────────────────────────────────────
+
+    private fun boundary(
+        exponent: Float,
+        left: Float = 0f,
+        top: Float = 0f,
+        right: Float = 200f,
+        bottom: Float = 200f,
+        segments: Int = 128,
+    ): FloatArray {
+        val out = FloatArray(segments * 2)
+        assertEquals(segments, IconShapeGeometry.superEllipseBoundary(exponent, left, top, right, bottom, segments, out))
+        return out
+    }
+
+    /** `|x/a|^n + |y/b|^n = 1` 是超椭圆的定义式，采样点必须落在它上面。 */
+    @Test
+    fun superEllipseBoundary_liesOnImplicitCurve() {
+        val n = 4f
+        val pts = boundary(n)
+        val a = 100f
+        for (i in 0 until pts.size / 2) {
+            val x = pts[2 * i]
+            val y = pts[2 * i + 1]
+            val lattice = abs((x - 100f) / a).toDouble().pow(n.toDouble()) +
+                abs((y - 100f) / a).toDouble().pow(n.toDouble())
+            assertEquals("点 ($x,$y) 不在超椭圆上", 1.0, lattice, 0.01)
+        }
+    }
+
+    @Test
+    fun superEllipseBoundary_touchesFourEdgeMidpoints() {
+        val pts = boundary(4f)
+        val xs = (0 until pts.size / 2).map { pts[2 * it] }
+        val ys = (0 until pts.size / 2).map { pts[2 * it + 1] }
+        assertEquals(0f, xs.min(), 0.01f)
+        assertEquals(200f, xs.max(), 0.01f)
+        assertEquals(0f, ys.min(), 0.01f)
+        assertEquals(200f, ys.max(), 0.01f)
+    }
+
+    /** 折线要贴着曲线（否则圆角会被切成多边形）：相邻两点连线的中点，代入定义式应仍接近 1。 */
+    @Test
+    fun superEllipseBoundary_polylineHugsCurve() {
+        val pts = boundary(4f, segments = 128)
+        val count = pts.size / 2
+        for (i in 0 until count) {
+            val j = (i + 1) % count
+            val mx = (pts[2 * i] + pts[2 * j]) / 2f
+            val my = (pts[2 * i + 1] + pts[2 * j + 1]) / 2f
+            val lattice = abs((mx - 100f) / 100f).toDouble().pow(4.0) +
+                abs((my - 100f) / 100f).toDouble().pow(4.0)
+            assertTrue("弦中点偏离曲线过多: $lattice", lattice > 0.995)
+        }
+    }
+
+    /** n = 2 必须退化成正圆（用来验证参数方程本身没写错）。 */
+    @Test
+    fun superEllipseBoundary_exponentTwoIsACircle() {
+        val pts = boundary(2f, segments = 64)
+        for (i in 0 until pts.size / 2) {
+            val r = hypot(pts[2 * i] - 100f, pts[2 * i + 1] - 100f)
+            assertEquals("半径应恒为 100", 100f, r, 0.05f)
+        }
+    }
+
+    @Test
+    fun squircleExponent_isDocumentedValue() {
+        // 改这个常量等于改 7 个面板的观感，必须显式改这里（不是随手调数值）。
+        assertEquals(4f, IconShapeGeometry.SQUIRCLE_EXPONENT, 0.0001f)
     }
 }
