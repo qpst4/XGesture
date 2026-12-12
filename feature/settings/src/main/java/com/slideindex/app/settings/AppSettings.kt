@@ -565,6 +565,8 @@ data class AppSettings(
     val pickResultBlurMode get() = OverlayBlurMode.fromId(overlayBlur.pickResultBlurModeId)
     val widgetPanelBlurModeId get() = overlayBlur.widgetPanelBlurModeId
     val widgetPanelBlurMode get() = OverlayBlurMode.fromId(overlayBlur.widgetPanelBlurModeId)
+    val stashPanelBlurModeId get() = overlayBlur.stashPanelBlurModeId
+    val stashPanelBlurMode get() = OverlayBlurMode.fromId(overlayBlur.stashPanelBlurModeId)
 
     val dragDropFlowEnabled get() = dragDropFlow.dragDropFlowEnabled
     val dragDropFlowPositionId get() = dragDropFlow.dragDropFlowPositionId

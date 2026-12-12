@@ -249,6 +249,10 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setExpandPanelBlurModeId(mode.id)
     }
 
+    fun setStashPanelBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {
+        settingsRepository.setStashPanelBlurModeId(mode.id)
+    }
+
     fun setPickResultBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {
         settingsRepository.setPickResultBlurModeId(mode.id)
     }

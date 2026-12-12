@@ -344,6 +344,8 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onPickResultBlurModeChange = viewModel::setPickResultBlurMode,
             widgetPanelBlurModeId = settings.widgetPanelBlurModeId,
             onWidgetPanelBlurModeChange = viewModel::setWidgetPanelBlurMode,
+            stashPanelBlurModeId = settings.stashPanelBlurModeId,
+            onStashPanelBlurModeChange = viewModel::setStashPanelBlurMode,
         )
     }
 

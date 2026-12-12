@@ -80,6 +80,7 @@ data class HomeMainSettings(
     val expandPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     val widgetPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
+    val stashPanelBlurModeId: Int = OverlayBlurMode.PANEL_ONLY.id,
 ) {
     val bottomNavBlurRadiusDp: Float
         get() = when (BottomNavStyle.fromId(bottomNavStyleId)) {
@@ -156,6 +157,7 @@ data class HomeMainSettings(
             expandPanelBlurModeId = settings.expandPanelBlurModeId,
             pickResultBlurModeId = settings.pickResultBlurModeId,
             widgetPanelBlurModeId = settings.widgetPanelBlurModeId,
+            stashPanelBlurModeId = settings.stashPanelBlurModeId,
         )
     }
 }

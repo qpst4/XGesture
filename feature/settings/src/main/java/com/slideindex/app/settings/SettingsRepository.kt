@@ -1069,6 +1069,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setExpandPanelBlurModeId(modeId: Int) =
         overlay.setExpandPanelBlurModeId(modeId)
 
+    suspend fun setStashPanelBlurModeId(modeId: Int) =
+        overlay.setStashPanelBlurModeId(modeId)
+
     suspend fun setPickResultBlurModeId(modeId: Int) =
         overlay.setPickResultBlurModeId(modeId)
 

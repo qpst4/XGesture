@@ -57,6 +57,8 @@ fun OverlayMaterialSettingsScreen(
     onPickResultBlurModeChange: (OverlayBlurMode) -> Unit,
     widgetPanelBlurModeId: Int,
     onWidgetPanelBlurModeChange: (OverlayBlurMode) -> Unit,
+    stashPanelBlurModeId: Int,
+    onStashPanelBlurModeChange: (OverlayBlurMode) -> Unit,
 ) {
     // 顶层提取所有文本资源，不在 buildList 内部触发 @Composable
     val pageTitle = stringResource(R.string.overlay_material_settings_title)
@@ -86,6 +88,8 @@ fun OverlayMaterialSettingsScreen(
     val pickResultBlurModeDesc = stringResource(R.string.pick_result_blur_mode_desc)
     val widgetPanelBlurModeTitle = stringResource(R.string.widget_panel_blur_mode_title)
     val widgetPanelBlurModeDesc = stringResource(R.string.widget_panel_blur_mode_desc)
+    val stashPanelBlurModeTitle = stringResource(R.string.stash_panel_background_blur)
+    val stashPanelBlurModeDesc = stringResource(R.string.stash_panel_background_blur_desc)
     val blurModeLabels = listOf(
         stringResource(R.string.overlay_blur_mode_disabled),
         stringResource(R.string.overlay_blur_mode_all),
@@ -306,6 +310,22 @@ fun OverlayMaterialSettingsScreen(
                             selectedIndex = selectedWidgetIndex,
                             onSelectedIndexChange = { index ->
                                 onWidgetPanelBlurModeChange(blurModeOptions[index])
+                            },
+                        )
+                    }
+                )
+                // 5. 侧边面板（暂存/剪贴板）模糊
+                val currentStashMode = OverlayBlurMode.fromId(stashPanelBlurModeId)
+                val selectedStashIndex = blurModeOptions.indexOf(currentStashMode).coerceAtLeast(0)
+                add(
+                    settingsCardScopeItem("stash-panel-blur-mode") {
+                        SettingDropdownRow(
+                            title = stashPanelBlurModeTitle,
+                            subtitle = stashPanelBlurModeDesc,
+                            items = blurModeLabels,
+                            selectedIndex = selectedStashIndex,
+                            onSelectedIndexChange = { index ->
+                                onStashPanelBlurModeChange(blurModeOptions[index])
                             },
                         )
                     }

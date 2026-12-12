@@ -1815,6 +1815,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.EXPAND_PANEL_BLUR_MODE_ID] = modeId
     }
 
+    suspend fun setStashPanelBlurModeId(modeId: Int) = editor.edit {
+        it[SettingsPreferenceKeys.STASH_PANEL_BLUR_MODE_ID] = modeId
+    }
+
     suspend fun setPickResultBlurModeId(modeId: Int) = editor.edit {
         it[SettingsPreferenceKeys.PICK_RESULT_BLUR_MODE_ID] = modeId
     }

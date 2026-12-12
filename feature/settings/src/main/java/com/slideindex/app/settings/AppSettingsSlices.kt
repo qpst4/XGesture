@@ -808,6 +808,13 @@ data class OverlayBlurSettings(
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     /** 小组件面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */
     val widgetPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
+    /**
+     * 侧边面板（暂存/剪贴板）模糊模式：0=关闭, 1=仅背景, 2=仅面板, 3=全部。
+     *
+     * 默认仅面板(2)：自绘磨砂只糊面板那块，不动整屏。老用户升级后因为从未写过这个 key，
+     * 读到的就是默认值 → 自动开（面板不再透明）。
+     */
+    val stashPanelBlurModeId: Int = OverlayBlurMode.PANEL_ONLY.id,
 )
 
 /**

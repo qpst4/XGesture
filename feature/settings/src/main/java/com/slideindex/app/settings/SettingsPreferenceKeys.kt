@@ -897,6 +897,9 @@ internal object SettingsPreferenceKeys {
     val STASH_PANEL_BACKGROUND_BLUR_ENABLED = booleanPreferencesKey("stash_panel_background_blur_enabled")
     val STASH_PANEL_BACKGROUND_BLUR_RADIUS_DP = intPreferencesKey("stash_panel_background_blur_radius_dp")
 
+    /** 侧边面板（暂存/剪贴板）模糊模式（[OverlayBlurMode] 的 id）。默认仅面板。 */
+    val STASH_PANEL_BLUR_MODE_ID = intPreferencesKey("stash_panel_blur_mode_id")
+
     /** 从贴边指示条打开收纳面板时先显示哪个页签（[StashPanelHandleOpenTab] 的 name）。 */
     val STASH_PANEL_HANDLE_OPEN_TAB = stringPreferencesKey("stash_panel_handle_open_tab")
 

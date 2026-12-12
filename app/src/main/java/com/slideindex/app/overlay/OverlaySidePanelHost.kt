@@ -584,6 +584,16 @@ class OverlaySidePanelHost(
     fun updateBackgroundBlur(context: Context, blurRadiusDp: Int, userEnabled: Boolean = true): Boolean =
         panelHost.updateBackgroundBlur(context, blurRadiusDp, userEnabled)
 
+    /**
+     * 窗口级模糊（仅背景/全部模式用）。
+     *
+     * 面板窗口是满屏的，开了就是整屏虚化；所以关闭/仅面板模式必须显式清掉 flag，
+     * 否则面板收起后整屏还糊着。
+     */
+    fun setWindowBlur(context: Context, enabled: Boolean, radiusDp: Int) {
+        updateBackgroundBlur(context, if (enabled) radiusDp else 0, userEnabled = enabled)
+    }
+
     companion object {
         private const val SHOW_DEBOUNCE_MS = 300L
 
