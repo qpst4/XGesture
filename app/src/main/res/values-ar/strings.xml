@@ -928,6 +928,14 @@
     <string name="side_gestures_tab_long_distance">طويلة المدى</string>
     <string name="side_gestures_tab_compound">مجمعة</string>
     <string name="side_gestures_swipe_directions_section">إيماءات السحب</string>
+    <string name="side_gestures_slot_copy">نسخ إعدادات هذا الإيماءة</string>
+    <string name="side_gestures_slot_paste">لصق في هذا الإيماءة</string>
+    <string name="side_gestures_slot_copy_done">تم النسخ إلى الحافظة</string>
+    <string name="side_gestures_slot_paste_done">تم اللصق</string>
+    <string name="side_gestures_slot_paste_empty">لا توجد إعدادات إيماءة في الحافظة</string>
+    <string name="side_gestures_slot_clipboard_summary">يُنسخ «نوع الإجراء + وضع التشغيل» فقط، ويمكن لصقه في أي إيماءة بأي زر</string>
+    <string name="side_gestures_slot_long_press_label">اضغط مطولاً لإدارة هذا الإيماءة</string>
+
     <string name="side_gestures_direction_straight_section">السحب المستقيم</string>
     <string name="side_gestures_direction_pause_section">السحب القصير ثم التوقف</string>
     <string name="side_gestures_direction_short_slot">السحب القصير</string>

@@ -2522,6 +2522,14 @@
     <string name="side_gestures_tab_long_distance">Длинные</string>
     <string name="side_gestures_tab_compound">Составные</string>
     <string name="side_gestures_swipe_directions_section">Жесты свайпа</string>
+    <string name="side_gestures_slot_copy">Копировать настройки жеста</string>
+    <string name="side_gestures_slot_paste">Вставить в этот жест</string>
+    <string name="side_gestures_slot_copy_done">Скопировано в буфер обмена</string>
+    <string name="side_gestures_slot_paste_done">Вставлено</string>
+    <string name="side_gestures_slot_paste_empty">В буфере обмена нет настроек жеста</string>
+    <string name="side_gestures_slot_clipboard_summary">Копируются только «тип действия + режим срабатывания»; можно вставить в любой жест любого триггера</string>
+    <string name="side_gestures_slot_long_press_label">Долгое нажатие — управление жестом</string>
+
     <string name="side_gestures_direction_straight_section">Прямой свайп</string>
     <string name="side_gestures_direction_pause_section">Задержка после короткого свайпа</string>
     <string name="side_gestures_direction_short_slot">Короткий свайп</string>

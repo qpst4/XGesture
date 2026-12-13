@@ -2619,6 +2619,14 @@
     <string name="side_gestures_tab_long_distance">Long</string>
     <string name="side_gestures_tab_compound">Compound</string>
     <string name="side_gestures_swipe_directions_section">Swipe gestures</string>
+    <string name="side_gestures_slot_copy">Copy this gesture</string>
+    <string name="side_gestures_slot_paste">Paste into this gesture</string>
+    <string name="side_gestures_slot_copy_done">Copied to clipboard</string>
+    <string name="side_gestures_slot_paste_done">Pasted</string>
+    <string name="side_gestures_slot_paste_empty">No gesture settings in the clipboard</string>
+    <string name="side_gestures_slot_clipboard_summary">Copies only the action type and trigger mode; paste into any gesture on any button</string>
+    <string name="side_gestures_slot_long_press_label">Long press to manage this gesture</string>
+
     <string name="side_gestures_direction_straight_section">Straight swipe</string>
     <string name="side_gestures_direction_pause_section">Hover after short swipe</string>
     <string name="side_gestures_direction_short_slot">Short swipe</string>

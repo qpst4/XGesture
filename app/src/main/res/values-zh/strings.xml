@@ -1005,6 +1005,14 @@
     <string name="side_gestures_tab_long_distance">长距</string>
     <string name="side_gestures_tab_compound">组合</string>
     <string name="side_gestures_swipe_directions_section">滑动手势</string>
+    <string name="side_gestures_slot_copy">复制此手势设置</string>
+    <string name="side_gestures_slot_paste">粘贴到此手势</string>
+    <string name="side_gestures_slot_copy_done">已复制到剪贴板</string>
+    <string name="side_gestures_slot_paste_done">已粘贴</string>
+    <string name="side_gestures_slot_paste_empty">剪贴板里没有手势设置</string>
+    <string name="side_gestures_slot_clipboard_summary">只复制「操作类型 + 触发模式」，可粘贴到任意触钮的任意手势</string>
+    <string name="side_gestures_slot_long_press_label">长按管理此手势</string>
+
     <string name="side_gestures_direction_straight_section">直滑</string>
     <string name="side_gestures_direction_pause_section">短滑后悬停</string>
     <string name="side_gestures_direction_short_slot">短滑</string>

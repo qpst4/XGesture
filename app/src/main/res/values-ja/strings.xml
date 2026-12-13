@@ -948,6 +948,14 @@
     <string name="side_gestures_tab_long_distance">長</string>
     <string name="side_gestures_tab_compound">複合</string>
     <string name="side_gestures_swipe_directions_section">スワイプジェスチャー</string>
+    <string name="side_gestures_slot_copy">このジェスチャーの設定をコピー</string>
+    <string name="side_gestures_slot_paste">このジェスチャーに貼り付け</string>
+    <string name="side_gestures_slot_copy_done">クリップボードにコピーしました</string>
+    <string name="side_gestures_slot_paste_done">貼り付けました</string>
+    <string name="side_gestures_slot_paste_empty">クリップボードにジェスチャー設定がありません</string>
+    <string name="side_gestures_slot_clipboard_summary">「操作タイプ + トリガーモード」のみコピーします。任意のボタンの任意のジェスチャーに貼り付けできます</string>
+    <string name="side_gestures_slot_long_press_label">長押しでこのジェスチャーを管理</string>
+
     <string name="side_gestures_direction_straight_section">直線スワイプ</string>
     <string name="side_gestures_direction_pause_section">短スワイプ後のホバー</string>
     <string name="side_gestures_direction_short_slot">短スワイプ</string>
