@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
 import java.io.File
+import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.nio.channels.FileLock
 import kotlinx.coroutines.CoroutineScope
@@ -132,6 +133,33 @@ object CrossProcessStore {
 
     private class LockHolder<T> {
         var value: T? = null
+    }
+
+    /**
+     * 原子写：先写 `<name>.tmp` 并 `fsync`，再 `rename` 覆盖目标文件。
+     *
+     * 为什么必须有这个函数：[mutate] 的契约要求 `write` 是原子写，但调用方普遍用的是
+     * `File.writeText`——它先截断再写。进程在"截断之后、写完之前"被杀（后台 LRU、用户划掉、
+     * 磁盘满），磁盘上就留下半截 JSON；下次读盘解析失败时，仓库层往往把"读失败"当成
+     * "没有历史"，再以空列表为基准写回，**一次写坏变成永久丢失**（2026-12 审计通知历史）。
+     *
+     * rename 在同一目录内是原子的：要么看到旧文件，要么看到完整的新文件，不会看到半截。
+     */
+    fun writeAtomically(file: File, text: String) {
+        val parent = file.parentFile
+        if (parent != null && !parent.exists()) parent.mkdirs()
+        val temp = File(parent ?: file, "${file.name}.tmp")
+        FileOutputStream(temp).use { out ->
+            out.write(text.toByteArray(Charsets.UTF_8))
+            out.flush()
+            // rename 前把数据刷到磁盘：否则断电后可能出现"rename 成功但内容为空"。
+            runCatching { out.fd.sync() }
+        }
+        if (!temp.renameTo(file)) {
+            // 少数文件系统 / 文件被占用时 rename 会失败：退化成覆盖写，仍删掉临时文件。
+            temp.copyTo(file, overwrite = true)
+            temp.delete()
+        }
     }
 
     fun notifyChanged(context: Context?, file: File) {

@@ -35,6 +35,9 @@ class NotificationHistoryRepository @Inject constructor(
 ) {
     private val appContext = context.applicationContext
     private val historyFile = File(appContext.filesDir, HISTORY_FILE_NAME)
+
+    /** 文件层：原子写 + 损坏隔离（`decode` 不抛异常，必须用原始文本判损坏）。 */
+    private val historyStore = NotificationHistoryStore(historyFile)
     private val mutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
@@ -65,19 +68,17 @@ class NotificationHistoryRepository @Inject constructor(
     /**
      * 读-改-写整套在跨进程文件锁内完成：以磁盘最新内容为基准做 [transform]，
      * 写完广播通知其它进程重载，避免两边各按自己的内存副本写回导致丢数据。
+     *
+     * 读走 [NotificationHistoryStore.read]（损坏隔离），写走它的原子写——
+     * 契约见 `CrossProcessStore.mutate` 的 KDoc。
      */
     private suspend fun mutateOnDisk(
         transform: (List<NotificationHistoryItem>) -> List<NotificationHistoryItem>,
     ): List<NotificationHistoryItem> {
         val next = com.slideindex.app.util.CrossProcessStore.mutate(
             file = historyFile,
-            read = {
-                runCatching {
-                    if (historyFile.exists()) NotificationHistoryCodec.decode(historyFile.readText())
-                    else emptyList()
-                }.getOrDefault(emptyList())
-            },
-            write = { items -> historyFile.writeText(NotificationHistoryCodec.encode(items)) },
+            read = { historyStore.read() },
+            write = { items -> historyStore.write(items) },
             transform = transform,
         )
         com.slideindex.app.util.CrossProcessStore.notifyChanged(appContext, historyFile)
@@ -678,14 +679,11 @@ class NotificationHistoryRepository @Inject constructor(
     }
 
     private suspend fun readFromDisk(): List<NotificationHistoryItem> = withContext(Dispatchers.IO) {
-        if (!historyFile.exists()) return@withContext emptyList()
-        runCatching {
-            NotificationHistoryCodec.decode(historyFile.readText())
-        }.getOrDefault(emptyList())
+        historyStore.read()
     }
 
     private suspend fun writeToDisk(items: List<NotificationHistoryItem>) = withContext(Dispatchers.IO) {
-        historyFile.writeText(NotificationHistoryCodec.encode(items))
+        historyStore.write(items)
     }
 
     companion object {
