@@ -10,6 +10,7 @@ import com.slideindex.app.clipboard.monitor.ClipboardMonitorController
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorProcess
 import com.slideindex.app.settings.ClipboardMonitoringMode
 import com.slideindex.app.settings.effectiveClipboardMonitoringMode
+import com.slideindex.app.widget.component.ClipboardWidgetPrefs
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.xposed.bridge.ModuleBridgeStatusStore
 import com.slideindex.app.xposed.bridge.ModuleBridgeStatusProbe
@@ -74,6 +75,7 @@ class ClipboardHistoryRepository @Inject constructor(
         ClipboardAccess.repository = this
         com.slideindex.app.clipboard.ClipboardService.query = this
         migrateLegacyJsonIfNeeded()
+        runCatching { migrateLegacyFavoritesIfNeeded() }
         refreshEntryCount()
         clipboardMonitorController.onPayloadCaptured = { payload, trusted ->
             ingestPayload(payload, showOverlay = true, trustedTrigger = trusted)
@@ -184,6 +186,26 @@ class ClipboardHistoryRepository @Inject constructor(
         writeMutex.withLock {
             if (!store.setPinned(id, pinned)) return@withLock
             bumpRevisionLocked()
+        }
+    }
+
+    /**
+     * 收藏 / 取消收藏。
+     *
+     * 与 [setPinned] 同一套：只写 `starred` 列 + bump 版本号，卡片靠重拉拿新状态
+     * （不再维护一份卡片内的 id 集合，避免与别的窗口不同步）。
+     */
+    suspend fun setStarred(id: String, starred: Boolean) {
+        if (id.isEmpty()) return
+        setStarred(listOf(id), starred)
+    }
+
+    /** 批量收藏（多选工具条）：一次写多行，只 bump 一次版本号。 */
+    suspend fun setStarred(ids: Collection<String>, starred: Boolean) {
+        if (ids.isEmpty()) return
+        writeMutex.withLock {
+            val updated = store.setStarred(ids, starred)
+            if (updated > 0) bumpRevisionLocked()
         }
     }
 
@@ -607,7 +629,23 @@ class ClipboardHistoryRepository @Inject constructor(
             refreshEntryCountLocked()
             bumpRevisionLocked()
         }
+        // 旧备份里的收藏还在 `clipboard_widget` 偏好里，且它排在剪贴板历史**之后**恢复
+        //（`SettingsBackupExternalStore` 的枚举顺序），此处的 prefs 还没有备份带回来的收藏。
+        // 合并交给恢复流程的最后一步（`BackupImportApplier` 调 [mergeLegacyFavoritesFromPrefs]）。
         true
+    }
+
+    /**
+     * 把旧 `SharedPreferences` 里的收藏并进 `starred` 列（合并后清掉旧键）。
+     *
+     * 两个时机：启动时的 [migrateLegacyFavoritesIfNeeded]，以及**备份恢复完成之后**——
+     * 后者是必需的，因为恢复顺序是"先剪贴板历史（条目表）、后 `clipboard_widget`（旧收藏键）"，
+     * 条目表写入时还读不到备份里的收藏。
+     */
+    suspend fun mergeLegacyFavoritesFromPrefs() = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            if (mergeLegacyFavorites() > 0) bumpRevisionLocked()
+        }
     }
 
     suspend fun peekLatestEntry(): ClipboardEntry? = withContext(Dispatchers.IO) {
@@ -625,14 +663,21 @@ class ClipboardHistoryRepository @Inject constructor(
             store.count(filter)
         }
 
+    /**
+     * 取一页。
+     *
+     * [filter] 是内容形态筛选；[starredOnly] 是"只看已收藏"这条独立的轴（卡片「收藏」页用），
+     * 两者可同时给（取交集），互不改变对方语义。
+     */
     suspend fun loadHistoryPage(
         createdBeforeMs: Long? = null,
         limit: Int,
         filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All,
+        starredOnly: Boolean = false,
     ): ClipboardHistoryPage = withContext(Dispatchers.IO) {
         val pageSize = limit.coerceAtLeast(1)
-        val total = store.count(filter)
-        val slice = store.queryPageBefore(createdBeforeMs, pageSize, filter)
+        val total = store.count(filter, starredOnly)
+        val slice = store.queryPageBefore(createdBeforeMs, pageSize, filter, starredOnly)
         ClipboardHistoryPage(
             entries = slice,
             totalCount = total,
@@ -819,6 +864,41 @@ class ClipboardHistoryRepository @Inject constructor(
         return kept
     }
 
+    /**
+     * 旧版本把收藏存在 `SharedPreferences`（`ClipboardWidgetPrefs.favorites`）。
+     *
+     * v7 起 `starred` 列是**唯一真相**：启动时把旧集合一次性并进库，然后清掉旧键。
+     * 标记写在 `clipboard_meta`，保证只合并一次 —— 否则用户取消收藏后，下次启动会被旧集合
+     * 重新标回收藏。收藏了但条目已被容量裁剪的 id 无处安放，直接丢弃并记日志。
+     */
+    private fun migrateLegacyFavoritesIfNeeded() {
+        val migrated =
+            store.readMeta(ClipboardHistoryStore.META_KEY_FAVORITES_MIGRATED) == META_VALUE_TRUE
+        if (migrated) return
+        mergeLegacyFavorites()
+        store.writeMeta(ClipboardHistoryStore.META_KEY_FAVORITES_MIGRATED, META_VALUE_TRUE)
+    }
+
+    /**
+     * 把旧 prefs 里的收藏并进 `starred` 列，然后清空旧键。
+     *
+     * 返回真正被标成收藏的条数（旧集合里已被容量裁剪掉的 id 不计入）。
+     */
+    private fun mergeLegacyFavorites(): Int {
+        val legacy = ClipboardWidgetPrefs.favorites(context)
+        if (legacy.isEmpty()) {
+            ClipboardWidgetPrefs.clearFavorites(context)
+            return 0
+        }
+        val merged = store.setStarred(legacy, true)
+        val dropped = legacy.size - merged
+        if (dropped > 0) {
+            Log.i(TAG, "legacy favorites merged=$merged dropped=$dropped (entries trimmed)")
+        }
+        ClipboardWidgetPrefs.clearFavorites(context)
+        return merged
+    }
+
     private fun refreshEntryCount() {
         _entryCount.value = store.count()
     }
@@ -834,6 +914,8 @@ class ClipboardHistoryRepository @Inject constructor(
 
     companion object {
         private const val TAG = "ClipboardRepo"
+        /** `clipboard_meta` 里的布尔真值（与 `ClipboardHistoryStore` 的 meta 约定一致）。 */
+        private const val META_VALUE_TRUE = "1"
         private const val DIR_NAME = "clipboard"
         private const val INDEX_FILE_NAME = "history.json"
         private const val SAME_CLIP_DEDUP_MS = 400L

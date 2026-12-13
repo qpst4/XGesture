@@ -21,6 +21,14 @@ data class ClipboardEntry(
      * 反序列化时必须落回 false（`ClipboardHistoryStore` 还会用 `pinned` 列覆盖它）。
      */
     val pinned: Boolean = false,
+    /**
+     * 是否已收藏（星标）。
+     *
+     * 与 [pinned] 是两件事：置顶改展示排序，收藏只影响「收藏」筛选。
+     * 同样放末尾且带默认值：旧版本写进 `entry_json` 的数据没有这个字段，反序列化落回 false
+     * （`ClipboardHistoryStore` 用 `starred` 列覆盖它，列是唯一真相）。
+     */
+    val starred: Boolean = false,
 ) {
     fun contentKey(): String = ClipboardContentKey.forEntry(this)
 
