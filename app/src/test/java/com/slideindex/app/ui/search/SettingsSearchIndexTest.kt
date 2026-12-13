@@ -97,11 +97,10 @@ class SettingsSearchIndexTest {
     @Test
     fun `row counts stay stable`() {
         val total = SettingsSearchIndex.pages.sumOf { it.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 665, total)
-
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 678, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -109,10 +108,11 @@ class SettingsSearchIndexTest {
                 // 经 rowsKey 挂 Library；热点设置页条目保留（Home，4 行重复计）；HotNews 页移出索引；
                 // 扩展 hub 新增热点入口行 +1（Extension）。
                 // 2026-12-12：侧边面板模糊模式接入「悬浮面板模式」卡片（Home +1）。
+                // 2026-12-13：剪贴板链接胶囊外观设置（链接分发页，Extension +13）。
                 MainBottomNavDestination.Home to 369,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 31,
-                MainBottomNavDestination.Extension to 227,
+                MainBottomNavDestination.Extension to 240,
             ),
             byTab,
         )
