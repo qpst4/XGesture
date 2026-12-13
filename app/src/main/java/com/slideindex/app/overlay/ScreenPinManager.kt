@@ -154,7 +154,6 @@ private const val TEXT_PIN_SIZE_EPSILON_DP = 2f
 private const val RICH_PIN_MAX_HEIGHT_FRACTION = 0.5f
 private const val RICH_PIN_IMAGE_MAX_HEIGHT_DP = 220f
 private const val PIN_CONTROL_ALPHA_MIN = 0.1f
-private const val EDGE_DOCK_SIZE_DP = 50f
 private const val EDGE_SNAP_ANIM_MS = 200L
 private const val PIN_CONTROL_BAR_MIN_WIDTH_DP = 240f
 private const val PIN_CONTROL_BAR_SLOT_HEIGHT_DP = 56f
@@ -1499,25 +1498,14 @@ object ScreenPinManager {
         val y = instance.params.y
 
         if (instance.uiState.isEdgeDocked.value) {
-            val substantiallyOnScreen = x > -width / 2 &&
-                x + width < screenW + width / 2 &&
-                y > -height / 2 &&
-                y + height < screenH + height / 2
-            if (substantiallyOnScreen) {
+            if (isSubstantiallyOnScreen(x, y, width, height, screenW, screenH)) {
                 restoreFromEdge(instance)
             }
             return
         }
 
-        val threshold = -width / 3
-        val rightGap = screenW - (x + width)
-        val bottomGap = screenH - (y + height)
-        when {
-            x < threshold -> snapToEdge(instance, horizontal = true, toStart = true, metrics)
-            rightGap < threshold -> snapToEdge(instance, horizontal = true, toStart = false, metrics)
-            y < threshold -> snapToEdge(instance, horizontal = false, toStart = true, metrics)
-            bottomGap < threshold -> snapToEdge(instance, horizontal = false, toStart = false, metrics)
-        }
+        val snap = edgeSnapFor(x, y, width, height, screenW, screenH) ?: return
+        snapToEdge(instance, snap.horizontal, snap.toStart, metrics)
     }
 
     private fun snapToEdge(
@@ -1527,40 +1515,26 @@ object ScreenPinManager {
         metrics: DisplayMetrics
     ) {
         if (instance.uiState.isEdgeDocked.value) return
-        val screenW = metrics.widthPixels
-        val screenH = metrics.heightPixels
-        val dockSize = (EDGE_DOCK_SIZE_DP * metrics.density).roundToInt().coerceAtLeast(1)
-        val halfDock = dockSize / 2
         val expandedW = instance.uiState.expandedWidthPx.coerceAtLeast(currentPinWidth(instance))
         val expandedH = instance.uiState.expandedHeightPx.coerceAtLeast(currentPinHeight(instance))
         if (instance.uiState.expandedWidthPx <= 0 || instance.uiState.expandedHeightPx <= 0) {
             instance.uiState.expandedWidthPx = expandedW
             instance.uiState.expandedHeightPx = expandedH
         }
-        val targetX: Int
-        val targetY: Int
-        val targetDisplayW: Int
-        val targetDisplayH: Int
-        val dockedPanelW: Int
-        val dockedPanelH: Int
-        if (horizontal) {
-            targetDisplayW = dockSize
-            targetDisplayH = expandedH
-            dockedPanelW = dockSize
-            dockedPanelH = expandedH
-            targetY = instance.params.y.coerceIn(0, (screenH - dockedPanelH).coerceAtLeast(0))
-            targetX = if (toStart) -(dockedPanelW - halfDock) else screenW - halfDock
-        } else {
-            targetDisplayW = expandedW
-            targetDisplayH = dockSize
-            dockedPanelW = expandedW
-            dockedPanelH = dockSize
-            targetX = instance.params.x.coerceIn(0, (screenW - dockedPanelW).coerceAtLeast(0))
-            targetY = if (toStart) -(dockedPanelH - halfDock) else screenH - halfDock
-        }
+        val layout = dockedPinLayout(
+            horizontal = horizontal,
+            toStart = toStart,
+            currentX = instance.params.x,
+            currentY = instance.params.y,
+            expandedWidth = expandedW,
+            expandedHeight = expandedH,
+            screenW = metrics.widthPixels,
+            screenH = metrics.heightPixels,
+            dockSizePx = edgeDockSizePx(metrics.density),
+        )
         instance.uiState.isEdgeDocked.value = true
         instance.uiState.showControls.value = false
-        animatePinLayout(instance, targetX, targetY, targetDisplayW, targetDisplayH)
+        animatePinLayout(instance, layout.targetX, layout.targetY, layout.displayWidth, layout.displayHeight)
     }
 
     private fun restoreFromEdge(instance: PinInstance) {
@@ -1574,16 +1548,14 @@ object ScreenPinManager {
         val screenH = metrics.heightPixels
         val x = instance.params.x
         val y = instance.params.y
-        val targetX = when {
-            x < 0 -> 0
-            x + panelW > screenW -> (screenW - panelW).coerceAtLeast(0)
-            else -> x
-        }
-        val targetY = when {
-            y < 0 -> 0
-            y + panelH > screenH -> (screenH - panelH).coerceAtLeast(0)
-            else -> y
-        }
+        val (targetX, targetY) = restoredPinPosition(
+            x = x,
+            y = y,
+            panelW = panelW,
+            panelH = panelH,
+            screenW = screenW,
+            screenH = screenH,
+        )
         animatePinLayout(
             instance,
             targetX,
