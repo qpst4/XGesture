@@ -323,6 +323,40 @@ data class AppSettings(
     val floatingPointerClickVisualFeedbackEnabled get() = floatingPointer.floatingPointerClickVisualFeedbackEnabled
     val floatingPointerClickHapticEnabled get() = floatingPointer.floatingPointerClickHapticEnabled
     val floatingPointerRippleColorArgb get() = floatingPointer.floatingPointerRippleColorArgb
+    val floatingPointerTextPointerColorArgb
+        get() = floatingPointer.floatingPointerTextPointerColorArgb
+    val floatingPointerTextIconColorArgb
+        get() = floatingPointer.floatingPointerTextIconColorArgb
+    val floatingPointerTextIconBgColorArgb
+        get() = floatingPointer.floatingPointerTextIconBgColorArgb
+    val floatingPointerTextBorderColorArgb
+        get() = floatingPointer.floatingPointerTextBorderColorArgb
+    val floatingPointerTextFillColorArgb
+        get() = floatingPointer.floatingPointerTextFillColorArgb
+    val floatingPointerTextBorderStyleId
+        get() = floatingPointer.floatingPointerTextBorderStyleId
+    val floatingPointerTextIconText
+        get() = floatingPointer.floatingPointerTextIconText
+    val floatingPointerTextIconBackgroundEnabled
+        get() = floatingPointer.floatingPointerTextIconBackgroundEnabled
+    val floatingPointerHoverBorderColorArgb
+        get() = floatingPointer.floatingPointerHoverBorderColorArgb
+    val floatingPointerHoverBorderStyleId
+        get() = floatingPointer.floatingPointerHoverBorderStyleId
+    val floatingPointerHoverFillColorArgb
+        get() = floatingPointer.floatingPointerHoverFillColorArgb
+    val floatingPointerCaptureBorderColorArgb
+        get() = floatingPointer.floatingPointerCaptureBorderColorArgb
+    val floatingPointerCaptureBorderStyleId
+        get() = floatingPointer.floatingPointerCaptureBorderStyleId
+    val floatingPointerCaptureFillColorArgb
+        get() = floatingPointer.floatingPointerCaptureFillColorArgb
+    val floatingPointerTextBorderFlowEnabled
+        get() = floatingPointer.floatingPointerTextBorderFlowEnabled
+    val floatingPointerHoverBorderFlowEnabled
+        get() = floatingPointer.floatingPointerHoverBorderFlowEnabled
+    val floatingPointerCaptureBorderFlowEnabled
+        get() = floatingPointer.floatingPointerCaptureBorderFlowEnabled
     val floatingPointerRippleSizeDp get() = floatingPointer.floatingPointerRippleSizeDp
     val floatingPointerRippleDurationMs get() = floatingPointer.floatingPointerRippleDurationMs
     val floatingPointerTrailTypeId get() = floatingPointer.floatingPointerTrailTypeId

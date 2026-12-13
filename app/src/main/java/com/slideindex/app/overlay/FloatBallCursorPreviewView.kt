@@ -40,6 +40,128 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
         color = COLOR_HINT_BADGE
     }
 
+    /**
+     * 文本识别态的三处颜色（滑到输入框上时）：
+     * 指针本身、文本标识图标底色、输入框边框。默认沿用原来的黄 `0xFFFFC107`。
+     */
+    var textModePointerColor: Int = COLOR_PAUSED
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var textModeIconColor: Int = COLOR_HINT_BADGE
+        set(value) {
+            field = value
+            // 色值作用在**图标本身**（tint），徽标底色保持原黄，否则图标与底色同色看不见。
+            hintIconTint = value
+            invalidate()
+        }
+
+    private var hintIconTint: Int = COLOR_HINT_BADGE
+
+    /** 文本标识图标的**背景**（徽标圆底）颜色；与图标 tint 分开配。 */
+    var textModeIconBackgroundColor: Int = COLOR_HINT_BADGE
+        set(value) {
+            field = value
+            hintFillPaint.color = value
+            invalidate()
+        }
+    var textModeBorderColor: Int = COLOR_PAUSED
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 虚线边框是否流动（蚂蚁线）：三套各一份。 */
+    var textModeBorderFlow: Boolean = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var hoverBorderFlow: Boolean = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var captureBorderFlow: Boolean = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 蚂蚁线相位（每帧推进，形成"流动"）。 */
+    private var flowPhasePx = 0f
+    /** 本帧是否有需要流动的虚线边框（决定要不要继续请求下一帧）。 */
+    private var flowThisFrame = false
+
+    /** 截图态（文本态里拖出来的框选）：边框色 / 风格 / 填充色。 */
+    var captureBorderColor: Int = COLOR_PAUSED
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var captureBorderStyleId: Int = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var captureFillColor: Int = COLOR_REGIONAL_FILL
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 普通控件高亮（指针滑过任意控件，非文本态）：边框色 / 风格 / 填充色。 */
+    var hoverBorderColor: Int = COLOR_ACTIVE
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var hoverBorderStyleId: Int = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
+    var hoverFillColor: Int = 0x00000000
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 边框风格：0 实线 / 1 虚线 / 2 长虚线 / 3 点线。 */
+    var textModeBorderStyleId: Int = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 文本标识图标里显示的内容（文本 / emoji），默认「A」。 */
+    var textModeIconText: String = "A"
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 文本标识图标的圆底是否绘制。 */
+    var textModeIconBackgroundEnabled: Boolean = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 画图标文本/emoji 的画笔。 */
+    private val hintTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        color = COLOR_HINT_BADGE
+    }
+
+    /** 文本控件填充色；默认全透明（alpha=0 时跳过绘制，不额外开销）。 */
+    var textModeFillColor: Int = 0x00000000
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private val textHintIcon: Drawable? =
         ResourcesCompat.getDrawable(context.resources, R.drawable.float_ball_hint_text, null)
     private val screenshotHintIcon: Drawable? =
@@ -132,6 +254,7 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        flowThisFrame = false
         if (layerVisible) {
             drawPreviewBounds(canvas)
         }
@@ -140,6 +263,12 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
         }
         if (hintMode != HintMode.HIDDEN) {
             drawHint(canvas, pickAnchorX, pickAnchorY)
+        }
+        // 本帧画了"要流动"的虚线边框 → 推进相位并请求下一帧，形成蚂蚁线。
+        if (flowThisFrame) {
+            flowPhasePx += strokePx * 0.6f
+            if (flowPhasePx > 1000f) flowPhasePx = 0f
+            postInvalidateOnAnimation()
         }
     }
 
@@ -155,9 +284,20 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
             val previewRight = bounds.right.toFloat()
             val previewBottom = bounds.bottom.toFloat()
             if (previewRight > previewLeft && previewBottom > previewTop) {
-                strokePaint.color = COLOR_PAUSED
+                // 先铺填充（默认透明，跳过），再描边：这条分支才是"识别到的控件边界"。
+                if ((textModeFillColor ushr 24) != 0) {
+                    fillPaint.color = textModeFillColor
+                    canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, fillPaint)
+                }
+                strokePaint.color = textModeBorderColor
                 strokePaint.strokeWidth = strokePx
+                strokePaint.pathEffect = borderPathEffect(
+                    styleId = textModeBorderStyleId,
+                    strokeWidthPx = strokePx,
+                    flow = textModeBorderFlow,
+                )
                 canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, strokePaint)
+                strokePaint.pathEffect = null
             }
             return
         }
@@ -168,9 +308,21 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
             val previewRight = bounds.right.toFloat()
             val previewBottom = bounds.bottom.toFloat()
             if (previewRight > previewLeft && previewBottom > previewTop) {
-                strokePaint.color = if (paused) COLOR_PAUSED else COLOR_ACTIVE
+                // 文本态走 textMode*，其余控件走 hover*（两套参数互不影响）。
+                val fill = if (paused) textModeFillColor else hoverFillColor
+                if ((fill ushr 24) != 0) {
+                    fillPaint.color = fill
+                    canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, fillPaint)
+                }
+                strokePaint.color = if (paused) textModeBorderColor else hoverBorderColor
                 strokePaint.strokeWidth = strokePx
+                strokePaint.pathEffect = borderPathEffect(
+                    styleId = if (paused) textModeBorderStyleId else hoverBorderStyleId,
+                    strokeWidthPx = strokePx,
+                    flow = if (paused) textModeBorderFlow else hoverBorderFlow,
+                )
                 canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, strokePaint)
+                strokePaint.pathEffect = null
             }
             return
         }
@@ -181,11 +333,20 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
             val previewRight = max(selectionStartX, pickAnchorX)
             val previewBottom = max(selectionStartY, pickAnchorY)
             if (previewRight > previewLeft && previewBottom > previewTop) {
-                fillPaint.color = COLOR_REGIONAL_FILL
-                canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, fillPaint)
-                strokePaint.color = COLOR_PAUSED
+                // 截图态的框选：填充 / 边框色 / 边框风格都可配（默认沿用原来的黄）。
+                if ((captureFillColor ushr 24) != 0) {
+                    fillPaint.color = captureFillColor
+                    canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, fillPaint)
+                }
+                strokePaint.color = captureBorderColor
                 strokePaint.strokeWidth = strokePx
+                strokePaint.pathEffect = borderPathEffect(
+                    styleId = captureBorderStyleId,
+                    strokeWidthPx = strokePx,
+                    flow = captureBorderFlow,
+                )
                 canvas.drawRect(previewLeft, previewTop, previewRight, previewBottom, strokePaint)
+                strokePaint.pathEffect = null
             }
         }
     }
@@ -193,19 +354,23 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
     private fun drawCross(canvas: Canvas, anchorX: Float, anchorY: Float) {
         val alphaByte = (crossAlpha * 255f).roundToInt().coerceIn(0, 255)
         crossPaint.alpha = alphaByte
-        crossPaint.color = if (crossPaused) COLOR_PAUSED else COLOR_ACTIVE
+        crossPaint.color = if (crossPaused) textModePointerColor else COLOR_ACTIVE
         crossPaint.strokeWidth = crossStrokePx
         canvas.drawLine(anchorX - crossArmPx, anchorY, anchorX + crossArmPx, anchorY, crossPaint)
         canvas.drawLine(anchorX, anchorY - crossArmPx, anchorX, anchorY + crossArmPx, crossPaint)
     }
 
     private fun drawHint(canvas: Canvas, anchorX: Float, anchorY: Float) {
+        if (hintMode == HintMode.HIDDEN) return
+        // 文本态显示用户自定义的文本/emoji（默认「A」）；其它态仍用矢量图标。
+        val useCustomText = hintMode == HintMode.TEXT
         val icon = when (hintMode) {
             HintMode.TEXT -> textHintIcon
             HintMode.PASTE -> pasteHintIcon
             HintMode.SCREENSHOT -> screenshotHintIcon
             HintMode.HIDDEN -> return
-        } ?: return
+        }
+        if (!useCustomText && icon == null) return
 
         val crossHalf = crossArmPx
         val hintScale = crossArmDp / REFERENCE_CROSS_HALF_DP
@@ -214,17 +379,51 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
         val centerX = anchorX - crossHalf + HINT_OFFSET_X_DP * density * hintScale + hintHalf
         val centerY = anchorY - crossHalf - HINT_OFFSET_Y_DP * density * hintScale + hintHalf
 
-        canvas.drawCircle(centerX, centerY, hintHalf, hintFillPaint)
+        // 文本态可以关掉圆底（只留文字/emoji）；其它态始终画底。
+        if (!useCustomText || textModeIconBackgroundEnabled) {
+            canvas.drawCircle(centerX, centerY, hintHalf, hintFillPaint)
+        }
 
+        if (useCustomText) {
+            val glyph = textModeIconText.ifBlank { "A" }
+            hintTextPaint.color = hintIconTint
+            hintTextPaint.textSize = hintHalf * 1.15f
+            val metrics = hintTextPaint.fontMetrics
+            val baseline = centerY - (metrics.ascent + metrics.descent) / 2f
+            canvas.drawText(glyph, centerX, baseline, hintTextPaint)
+            return
+        }
+
+        // 图标着色：粘贴/截图两种提示跟这个颜色走。
+        runCatching { icon?.setTint(hintIconTint) }
         val iconSize = (hintHalf * 1.25f).roundToInt()
         val half = iconSize / 2
-        icon.setBounds(
+        icon?.setBounds(
             (centerX - half).roundToInt(),
             (centerY - half).roundToInt(),
             (centerX + half).roundToInt(),
             (centerY + half).roundToInt()
         )
-        icon.draw(canvas)
+        icon?.draw(canvas)
+    }
+
+    /** 文本态边框：按风格返回虚线效果（0 = 实线返回 null）。 */
+    private fun borderPathEffect(
+        styleId: Int,
+        strokeWidthPx: Float,
+        flow: Boolean = false,
+    ): android.graphics.PathEffect? {
+        if (styleId == 0) return null
+        val on = (strokeWidthPx * 3f).coerceAtLeast(6f)
+        val off = (strokeWidthPx * 2f).coerceAtLeast(4f)
+        val phase = if (flow) flowPhasePx else 0f
+        if (flow) flowThisFrame = true
+        return when (styleId) {
+            1 -> android.graphics.DashPathEffect(floatArrayOf(on, off), phase)
+            2 -> android.graphics.DashPathEffect(floatArrayOf(on * 2.4f, off * 1.6f), phase)
+            3 -> android.graphics.DashPathEffect(floatArrayOf(strokeWidthPx, off * 1.5f), phase)
+            else -> null
+        }
     }
 
     private fun rectsEqual(left: Rect?, right: Rect?): Boolean {

@@ -459,6 +459,40 @@ class SettingsRepository @Inject constructor(
         overlay.setFloatingPointerClickVisualFeedbackEnabled(enabled)
     suspend fun setFloatingPointerClickHapticEnabled(enabled: Boolean) = overlay.setFloatingPointerClickHapticEnabled(enabled)
     suspend fun setFloatingPointerRippleColor(argb: Int) = overlay.setFloatingPointerRippleColor(argb)
+    suspend fun setFloatingPointerTextPointerColor(argb: Int) =
+        overlay.setFloatingPointerTextPointerColor(argb)
+    suspend fun setFloatingPointerTextIconColor(argb: Int) =
+        overlay.setFloatingPointerTextIconColor(argb)
+    suspend fun setFloatingPointerTextIconBgColor(argb: Int) =
+        overlay.setFloatingPointerTextIconBgColor(argb)
+    suspend fun setFloatingPointerTextBorderColor(argb: Int) =
+        overlay.setFloatingPointerTextBorderColor(argb)
+    suspend fun setFloatingPointerTextFillColor(argb: Int) =
+        overlay.setFloatingPointerTextFillColor(argb)
+    suspend fun setFloatingPointerTextBorderStyle(styleId: Int) =
+        overlay.setFloatingPointerTextBorderStyle(styleId)
+    suspend fun setFloatingPointerTextIconText(text: String) =
+        overlay.setFloatingPointerTextIconText(text)
+    suspend fun setFloatingPointerTextIconBackgroundEnabled(enabled: Boolean) =
+        overlay.setFloatingPointerTextIconBackgroundEnabled(enabled)
+    suspend fun setFloatingPointerHoverBorderColor(argb: Int) =
+        overlay.setFloatingPointerHoverBorderColor(argb)
+    suspend fun setFloatingPointerHoverBorderStyle(styleId: Int) =
+        overlay.setFloatingPointerHoverBorderStyle(styleId)
+    suspend fun setFloatingPointerHoverFillColor(argb: Int) =
+        overlay.setFloatingPointerHoverFillColor(argb)
+    suspend fun setFloatingPointerCaptureBorderColor(argb: Int) =
+        overlay.setFloatingPointerCaptureBorderColor(argb)
+    suspend fun setFloatingPointerCaptureBorderStyle(styleId: Int) =
+        overlay.setFloatingPointerCaptureBorderStyle(styleId)
+    suspend fun setFloatingPointerCaptureFillColor(argb: Int) =
+        overlay.setFloatingPointerCaptureFillColor(argb)
+    suspend fun setFloatingPointerTextBorderFlow(enabled: Boolean) =
+        overlay.setFloatingPointerTextBorderFlow(enabled)
+    suspend fun setFloatingPointerHoverBorderFlow(enabled: Boolean) =
+        overlay.setFloatingPointerHoverBorderFlow(enabled)
+    suspend fun setFloatingPointerCaptureBorderFlow(enabled: Boolean) =
+        overlay.setFloatingPointerCaptureBorderFlow(enabled)
     suspend fun setFloatingPointerRippleSizeDp(value: Float) = overlay.setFloatingPointerRippleSizeDp(value)
     suspend fun setFloatingPointerRippleDurationMs(value: Int) = overlay.setFloatingPointerRippleDurationMs(value)
     suspend fun setFloatingPointerTrailType(type: FloatingPointerTrailType) = overlay.setFloatingPointerTrailType(type)
