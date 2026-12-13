@@ -5285,6 +5285,8 @@
     <string name="screen_draw_shape_arrow">سهم</string>
     <string name="screen_draw_text_background_title">خلفية النص</string>
     <string name="screen_draw_text_background_summary">تُطبّق على النص الجديد فقط؛ شفافة افتراضيًا</string>
+    <string name="screen_draw_background_blur">قوة التمويه</string>
+    <string name="screen_draw_background_fill">تعبئة بلون واحد</string>
     <string name="screen_draw_tool_desc_doodle">اسحب للرسم الحر المتواصل</string>
     <string name="screen_draw_tool_desc_shape">اسحب لإنشاء شكل ثم عدّل حجمه</string>
     <string name="screen_draw_tool_desc_text">انقر على موضع ثم اكتب النص</string>

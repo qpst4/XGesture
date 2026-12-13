@@ -2136,6 +2136,8 @@
     <string name="screen_draw_shape_arrow">Arrow</string>
     <string name="screen_draw_text_background_title">Text background</string>
     <string name="screen_draw_text_background_summary">Applied to new text only; transparent by default</string>
+    <string name="screen_draw_background_blur">Blur strength</string>
+    <string name="screen_draw_background_fill">Solid fill</string>
     <string name="screen_draw_tool_desc_doodle">Drag to draw freehand strokes</string>
     <string name="screen_draw_tool_desc_shape">Drag to create a shape, resize it after selecting</string>
     <string name="screen_draw_tool_desc_text">Tap a spot, then type</string>

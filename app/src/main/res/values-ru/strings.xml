@@ -2053,6 +2053,8 @@
     <string name="screen_draw_shape_arrow">Стрелка</string>
     <string name="screen_draw_text_background_title">Фон текста</string>
     <string name="screen_draw_text_background_summary">Только для нового текста; по умолчанию прозрачный</string>
+    <string name="screen_draw_background_blur">Сила размытия</string>
+    <string name="screen_draw_background_fill">Сплошная заливка</string>
     <string name="screen_draw_tool_desc_doodle">Перетаскивайте, чтобы рисовать от руки</string>
     <string name="screen_draw_tool_desc_shape">Перетащите, чтобы создать фигуру, затем измените размер</string>
     <string name="screen_draw_tool_desc_text">Коснитесь места и введите текст</string>

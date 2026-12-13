@@ -5281,6 +5281,8 @@
     <string name="screen_draw_shape_arrow">矢印</string>
     <string name="screen_draw_text_background_title">テキストの背景色</string>
     <string name="screen_draw_text_background_summary">新しく入力するテキストにのみ適用されます。既定は透明です。</string>
+    <string name="screen_draw_background_blur">ぼかしの強さ</string>
+    <string name="screen_draw_background_fill">単色塗りつぶし</string>
     <string name="screen_draw_tool_desc_doodle">ドラッグで連続して手描きできます</string>
     <string name="screen_draw_tool_desc_shape">ドラッグで図形を作成し、選択後にサイズを調整できます</string>
     <string name="screen_draw_tool_desc_text">位置をタップして文字を入力します</string>

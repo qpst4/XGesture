@@ -2003,6 +2003,8 @@
     <string name="screen_draw_shape_arrow">Flecha</string>
     <string name="screen_draw_text_background_title">Fondo del texto</string>
     <string name="screen_draw_text_background_summary">Solo se aplica al texto nuevo; transparente de forma predeterminada</string>
+    <string name="screen_draw_background_blur">Intensidad del desenfoque</string>
+    <string name="screen_draw_background_fill">Relleno de color</string>
     <string name="screen_draw_tool_desc_doodle">Arrastra para dibujar trazos continuos</string>
     <string name="screen_draw_tool_desc_shape">Arrastra para crear una figura y luego ajustar su tamaño</string>
     <string name="screen_draw_tool_desc_text">Toca un punto y escribe el texto</string>

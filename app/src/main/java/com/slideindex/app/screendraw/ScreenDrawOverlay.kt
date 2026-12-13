@@ -99,6 +99,10 @@ object ScreenDrawOverlay {
     private val textFontSizeState = mutableStateOf(24f)
     private val numberSizeState = mutableStateOf(48f)
     private val mosaicRadiusState = mutableStateOf(28f)
+    /** 「背景」工具的毛玻璃模糊强度 0..100（0 = 关闭）。 */
+    private val backgroundBlurState = mutableStateOf(0f)
+    /** 「背景」工具的纯色填充色；透明 = 不填充。 */
+    private val backgroundColorState = mutableStateOf(Color.TRANSPARENT)
     private val eraserRadiusState = mutableStateOf(20f)
     private val colorState = mutableStateOf(ScreenDrawCanvasView.DEFAULT_COLOR)
     private val shapeState = mutableStateOf(ScreenDrawShape.RECTANGLE)
@@ -192,6 +196,8 @@ object ScreenDrawOverlay {
         textFontSizeState.value = 24f
         numberSizeState.value = 48f
         mosaicRadiusState.value = 28f
+        backgroundBlurState.value = 0f
+        backgroundColorState.value = Color.TRANSPARENT
         eraserRadiusState.value = 20f
         colorState.value = ScreenDrawCanvasView.DEFAULT_COLOR
         shapeState.value = ScreenDrawPrefs.resolveInitialShape(host)
@@ -259,6 +265,8 @@ object ScreenDrawOverlay {
                             numberStyle = numberStyleState.value,
                             numberSizeDp = numberSizeState.value,
                             mosaicRadiusDp = mosaicRadiusState.value,
+                            backgroundBlurStrength = backgroundBlurState.value,
+                            backgroundColor = backgroundColorState.value,
                             eraserMode = eraserModeState.value,
                             eraserRadiusDp = eraserRadiusState.value,
                             onShape = {
@@ -296,6 +304,15 @@ object ScreenDrawOverlay {
                             onMosaicRadius = {
                                 mosaicRadiusState.value = it
                                 canvas?.mosaicRadiusPx = it * density
+                            },
+                            onBackgroundBlur = {
+                                backgroundBlurState.value = it
+                                // 画布内部再按 0..100 收敛；这里整型化是为了让同值拖动不重建模糊图。
+                                canvas?.backgroundBlurStrength = it.roundToInt()
+                            },
+                            onBackgroundColor = {
+                                backgroundColorState.value = it
+                                canvas?.backgroundFillColor = it
                             },
                             onEraserMode = {
                                 eraserModeState.value = it
@@ -407,7 +424,13 @@ object ScreenDrawOverlay {
                         },
                         onUndo = { canvas?.undo() },
                         onRedo = { canvas?.redo() },
-                        onClear = { canvas?.clear() },
+                        onClear = {
+                            canvas?.clear()
+                            // 背景调整属于"这一张画"：清空时一起还原，浮窗上的两个值也要归零。
+                            canvas?.resetBackground()
+                            backgroundBlurState.value = 0f
+                            backgroundColorState.value = Color.TRANSPARENT
+                        },
                         onTogglePassthrough = { setPassthrough(!passthrough) },
                         onToggleOrientation = { toggleOrientation() },
                         onMinimize = { minimizeDraw() },

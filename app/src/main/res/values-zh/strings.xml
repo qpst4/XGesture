@@ -1368,6 +1368,8 @@
     <string name="screen_draw_shape_arrow">箭头</string>
     <string name="screen_draw_text_background_title">文字背景色</string>
     <string name="screen_draw_text_background_summary">只影响新输入的文字；默认透明</string>
+    <string name="screen_draw_background_blur">模糊强度</string>
+    <string name="screen_draw_background_fill">纯色填充</string>
     <string name="screen_draw_tool_desc_doodle">拖动即可连续手绘笔迹</string>
     <string name="screen_draw_tool_desc_shape">拖动新建图形，选中后可调整大小</string>
     <string name="screen_draw_tool_desc_text">点按位置后输入文字</string>
