@@ -26,7 +26,7 @@ python scripts/check-all.py --list
 | `check-hardcoded-strings.py` | Compose 新增中文字面量 | ✅ | — | 抽到 `strings*.xml`；确实是数据就 `// i18n-ignore` |
 | `check-settings-search-index.py` | 设置搜索索引生成文件落后 / 页面零行未登记 | ✅ | ✅ | `python scripts/gen-settings-search-index.py` 后一起提交 |
 | `check-backup-coverage.py` | 新开 prefs / DataStore / 目录没登记备份（AGENTS 八） | ✅ | ✅ | 可备份 → `SettingsBackupExternalStores`；不备份 → `SettingsStorageAudit` + 可验证理由 |
-| `check-ui-patterns.py` | 空 summary 导航行、只靠 `remember(revision)` 刷新、假页面 | ✅ | ✅（仅暂存） | 按 `docs/ui-page-review-checklist.md` 改 |
+| `check-ui-patterns.py` | 空 summary 导航行、只靠 `remember(revision)` 刷新、假页面、直接 `import Card` | ✅（全树+基线） | ✅（仅暂存） | 按 `docs/ui-page-review-checklist.md` 改；修掉存量后 `--write-baseline` 收紧 `scripts/ui-patterns-baseline.txt`（现 22 条） |
 | `check-notices-sync.py` | `THIRD_PARTY_NOTICES.md` 与 `assets/licenses/third_party_notices.md` 不一致 | ✅ | — | 两份同步改 |
 | `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | 本地（HIGH 才失败） | — | 传 `color = MiuixTheme.colorScheme...`；WARN 逐条复核 |
 
@@ -65,3 +65,4 @@ HIGH 才是"必然错色"，等 WARN 清到两位数以下再接。
 | 裸 Card | 2026-11-20 全工程卡片重构：手拼 `Card` 破坏 Lazy 虚拟化 |
 | 钩子台账 | 121 个 `@Volatile` 槽位，依赖隐式、测试无法替换（AGENTS 4.4） |
 | 搜索索引 | 2026-11-30 补 44 页；12-02 三个功能提交又各漏一次 |
+| UI 模式门锁假绿 | 2026-12 审计：CI 里无参数运行 → 干净检出 0 文件 → 恒打印"通过"，全树实扫有 22 处存量命中；改为全树+基线后第一次上膛 |

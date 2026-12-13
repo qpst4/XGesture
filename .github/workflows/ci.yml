@@ -44,9 +44,12 @@ jobs:
       - name: Check runtime hook budget
         run: python scripts/check-runtime-hooks.py
 
-      # pre-commit 只扫暂存文件，`--no-verify` 提交的违规会留在树上；这里全仓兜底。
+      # 这条以前是假门锁：无参数运行时脚本走 `git status --porcelain`，CI 干净检出恒为
+      # 0 个文件，于是每天都打印"通过"却一个文件没扫（2026-12 审计发现时说它是全绿 job 里
+      # 唯一"永远通过"的一条，全树实扫当时有 22 处存量命中）。
+      # 现在改成全树 + 基线：存量钉在 scripts/ui-patterns-baseline.txt，新增命中直接红。
       - name: Check UI patterns
-        run: python scripts/check-ui-patterns.py
+        run: python scripts/check-ui-patterns.py --all --baseline scripts/ui-patterns-baseline.txt --strict
 
       # 两份第三方许可正文必须逐行一致（0.2 秒）。
       - name: Check third-party notices consistency

@@ -84,7 +84,15 @@ CHECKS: list[Check] = [
     Check(
         "ui-patterns",
         "AGENTS 第 5 节的 UI 模式（裸 Card / 空 summary / 假页面）",
-        ["scripts/check-ui-patterns.py"],
+        # 必须带 --all：不带参数时脚本只看工作区改动，干净树会"跳过"，
+        # 于是本地自检也是假绿（2026-12 修）。全树 + 基线才能和 CI 同口径。
+        [
+            "scripts/check-ui-patterns.py",
+            "--all",
+            "--baseline",
+            "scripts/ui-patterns-baseline.txt",
+            "--strict",
+        ],
     ),
     Check(
         "notices",

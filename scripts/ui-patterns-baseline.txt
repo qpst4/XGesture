@@ -1,0 +1,24 @@
+# check-ui-patterns.py 的存量基线：每行 `<相对路径>\t<模式>`。
+# 只许变短：修掉一处就重跑 --write-baseline；新增条目等于给自己开后门。
+app/src/main/java/com/slideindex/app/activity/ShortcutImagePreviewActivity.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/freezer/FreezerGridUi.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/screensearch/ScreenSearchPanelCard.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/CornerGestureSlotEditorHost.kt	AnimatedContent
+app/src/main/java/com/slideindex/app/ui/CornerGestureSlotSettingsScreen.kt	summary = ""
+app/src/main/java/com/slideindex/app/ui/OnboardingScreen.kt	AnimatedContent
+app/src/main/java/com/slideindex/app/ui/OnboardingScreen.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/QuickWheelSlotEditorScreen.kt	AnimatedContent
+app/src/main/java/com/slideindex/app/ui/SearchPanelAppSearchSettingsScreen.kt	remember(revision)
+app/src/main/java/com/slideindex/app/ui/ShellCommandPanelDialogs.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/notificationhistory/NotificationHistoryAppGroupHeader.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/notificationhistory/NotificationHistoryFilterBar.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/notificationrule/NotificationRuleActionPicker.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/notificationrule/NotificationRuleConditionEditor.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/onboarding/OnboardingPracticeStep.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/picker/PickerSubNavTransitions.kt	AnimatedContent
+app/src/main/java/com/slideindex/app/ui/quicklauncher/QuickLauncherAddOverlaySections.kt	AnimatedContent
+app/src/main/java/com/slideindex/app/ui/ringlauncher/RingLauncherSlotIconEditorScreen.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+app/src/main/java/com/slideindex/app/ui/settings/components/PermissionCard.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+core/design/src/main/java/com/slideindex/app/ui/miuix/MiuixSettingsCards.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+core/design/src/main/java/com/slideindex/app/ui/miuix/MiuixSettingsTipCard.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
+core/design/src/main/java/com/slideindex/app/ui/miuix/SettingsPageHintCard.kt	import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$
