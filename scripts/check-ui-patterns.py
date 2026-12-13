@@ -135,7 +135,9 @@ def scan(files: list[Path]) -> tuple[list[tuple[str, str]], list[str], int]:
 
 def main() -> int:
     # Windows 默认 GBK 控制台打不出下面的中文括号与表格符号，统一兜底。
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    # 注意 StringIO（单测里替换 sys.stdout）没有 reconfigure，不能无条件调用。
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     argv = sys.argv[1:]
     strict = "--strict" in argv
