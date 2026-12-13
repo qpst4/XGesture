@@ -924,6 +924,12 @@ internal object SettingsSnapshotReader {
                 dragDropFlowRingOffsetYDp =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] ?: 0f)
                         .coerceIn(-200f, 200f),
+                dragDropFlowRingSpacingDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_SPACING_DP] ?: 72f)
+                        .coerceIn(DragDropFlowRingLimits.MIN_SPACING_DP, DragDropFlowRingLimits.MAX_SPACING_DP),
+                dragDropFlowRingIconSizeDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ICON_SIZE_DP] ?: 44f)
+                        .coerceIn(DragDropFlowRingLimits.MIN_ICON_DP, DragDropFlowRingLimits.MAX_ICON_DP),
                 dragDropFlowHapticEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_HAPTIC] ?: true,
                 dragDropFlowActionsInline = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ACTIONS_INLINE] ?: true,
                 dragDropFlowGlobalPressEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_ENABLED] ?: false,

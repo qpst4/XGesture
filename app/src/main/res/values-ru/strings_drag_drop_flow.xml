@@ -25,6 +25,8 @@
     <string name="drag_drop_flow_ring_anchor_center">Центр экрана</string>
     <string name="drag_drop_flow_ring_anchor_follow">Следовать за касанием</string>
     <string name="drag_drop_flow_ring_offset_y">Вертикальное смещение</string>
+    <string name="drag_drop_flow_ring_spacing">Шаг по кольцу</string>
+    <string name="drag_drop_flow_ring_icon_size">Размер значка</string>
     <string name="drag_drop_flow_haptic_title">Виброотклик</string>
     <string name="drag_drop_flow_haptic_summary">Лёгкая вибрация при наведении на цель, «Отмена» или «Восстановить».</string>
     <string name="drag_drop_flow_inline_actions_title">Показывать встроенные действия сразу</string>

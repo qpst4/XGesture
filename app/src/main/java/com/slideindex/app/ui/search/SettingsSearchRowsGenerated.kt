@@ -657,6 +657,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.drag_drop_flow_show_labels,
         R.string.drag_drop_flow_ring_anchor_mode,
         R.string.drag_drop_flow_ring_offset_y,
+        R.string.drag_drop_flow_ring_spacing,
+        R.string.drag_drop_flow_ring_icon_size,
         R.string.drag_drop_flow_haptic_title,
         R.string.drag_drop_flow_inline_actions_title,
         R.string.drag_drop_flow_text_engines_title,

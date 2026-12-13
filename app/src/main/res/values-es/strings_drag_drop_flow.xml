@@ -22,6 +22,8 @@
     <string name="drag_drop_flow_ring_anchor_center">Centro de la pantalla</string>
     <string name="drag_drop_flow_ring_anchor_follow">Seguir el dedo</string>
     <string name="drag_drop_flow_ring_offset_y">Desplazamiento vertical</string>
+    <string name="drag_drop_flow_ring_spacing">Espaciado de la corona</string>
+    <string name="drag_drop_flow_ring_icon_size">Tamaño del icono</string>
     <string name="drag_drop_flow_haptic_title">Retroalimentación háptica</string>
     <string name="drag_drop_flow_haptic_summary">Una vibración sutil cuando mueves un objetivo, Cancelar o Restaurar.</string>
     <string name="drag_drop_flow_inline_actions_title">Mostrar acciones integradas en línea</string>

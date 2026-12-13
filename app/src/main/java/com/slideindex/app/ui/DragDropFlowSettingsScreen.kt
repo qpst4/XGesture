@@ -112,6 +112,10 @@ fun DragDropFlowSettingsScreen(
     onShowLabelsChange: (Boolean) -> Unit,
     onRingAnchorModeChange: (com.slideindex.app.settings.RingAnchorMode) -> Unit,
     onRingOffsetYChange: (Float) -> Unit,
+    /** 圈距：相邻图标沿圆周的间距（dp）。 */
+    onRingSpacingChange: (Float) -> Unit,
+    /** 图标大小（dp，图标方块边长）。 */
+    onRingIconSizeChange: (Float) -> Unit,
     onHapticChange: (Boolean) -> Unit,
     onActionsInlineChange: (Boolean) -> Unit,
     onActionOrderChange: ((List<String>) -> Unit)? = null,
@@ -312,6 +316,34 @@ fun DragDropFlowSettingsScreen(
                             enabled = settings.dragDropFlowEnabled,
                             label = "${settings.dragDropFlowRingOffsetYDp.toInt()} dp",
                             onValueChange = onRingOffsetYChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-spacing") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_spacing),
+                            value = settings.dragDropFlowRingSpacingDp,
+                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_SPACING_DP..
+                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_SPACING_DP,
+                            steps = 0,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingSpacingDp.toInt()} dp",
+                            onValueChange = onRingSpacingChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-icon-size") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_icon_size),
+                            value = settings.dragDropFlowRingIconSizeDp,
+                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_ICON_DP..
+                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_ICON_DP,
+                            steps = 0,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingIconSizeDp.toInt()} dp",
+                            onValueChange = onRingIconSizeChange,
                         )
                     },
                 )

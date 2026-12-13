@@ -451,6 +451,8 @@ class DragDropFlowController(
                         showLabels = latestSettings.dragDropFlowShowLabels,
                         ringAnchorMode = latestSettings.dragDropFlowRingAnchorMode,
                         ringOffsetYDp = latestSettings.dragDropFlowRingOffsetYDp,
+                        ringSpacingDp = latestSettings.dragDropFlowRingSpacingDp,
+                        ringIconSizeDp = latestSettings.dragDropFlowRingIconSizeDp,
                         onHoverChanged = { id ->
                             currentHoveredId = id
                             updateHoldTracking(id)

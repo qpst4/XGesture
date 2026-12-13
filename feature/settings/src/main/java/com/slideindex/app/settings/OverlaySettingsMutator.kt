@@ -2485,6 +2485,16 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] = value.coerceIn(-200f, 200f)
     }
 
+    suspend fun setDragDropFlowRingSpacingDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_SPACING_DP] =
+            value.coerceIn(DragDropFlowRingLimits.MIN_SPACING_DP, DragDropFlowRingLimits.MAX_SPACING_DP)
+    }
+
+    suspend fun setDragDropFlowRingIconSizeDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ICON_SIZE_DP] =
+            value.coerceIn(DragDropFlowRingLimits.MIN_ICON_DP, DragDropFlowRingLimits.MAX_ICON_DP)
+    }
+
     suspend fun setDragDropFlowHapticEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_HAPTIC] = enabled
     }

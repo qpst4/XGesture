@@ -574,6 +574,8 @@ data class AppSettings(
     val dragDropFlowShowLabels get() = dragDropFlow.dragDropFlowShowLabels
     val dragDropFlowRingAnchorMode get() = dragDropFlow.dragDropFlowRingAnchorMode
     val dragDropFlowRingOffsetYDp get() = dragDropFlow.dragDropFlowRingOffsetYDp
+    val dragDropFlowRingSpacingDp get() = dragDropFlow.dragDropFlowRingSpacingDp
+    val dragDropFlowRingIconSizeDp get() = dragDropFlow.dragDropFlowRingIconSizeDp
     val dragDropFlowHapticEnabled get() = dragDropFlow.dragDropFlowHapticEnabled
     val dragDropFlowActionsInline get() = dragDropFlow.dragDropFlowActionsInline
     val dragDropFlowActionOrder: List<String> get() = dragDropFlow.dragDropFlowActionOrder

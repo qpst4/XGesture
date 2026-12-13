@@ -354,6 +354,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onShowLabelsChange = viewModel::setDragDropFlowShowLabels,
             onRingAnchorModeChange = viewModel::setDragDropFlowRingAnchorMode,
             onRingOffsetYChange = viewModel::setDragDropFlowRingOffsetYDp,
+            onRingSpacingChange = viewModel::setDragDropFlowRingSpacingDp,
+            onRingIconSizeChange = viewModel::setDragDropFlowRingIconSizeDp,
             onHapticChange = viewModel::setDragDropFlowHapticEnabled,
             onActionsInlineChange = viewModel::setDragDropFlowActionsInline,
             onActionOrderChange = viewModel::setDragDropFlowActionOrder,

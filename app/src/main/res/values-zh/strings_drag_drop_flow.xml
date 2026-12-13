@@ -25,6 +25,8 @@
     <string name="drag_drop_flow_ring_anchor_center">屏幕中心</string>
     <string name="drag_drop_flow_ring_anchor_follow">跟随触点</string>
     <string name="drag_drop_flow_ring_offset_y">竖直偏移</string>
+    <string name="drag_drop_flow_ring_spacing">圈距</string>
+    <string name="drag_drop_flow_ring_icon_size">图标大小</string>
     <string name="drag_drop_flow_haptic_title">触觉震动反馈</string>
     <string name="drag_drop_flow_haptic_summary">拖动至应用图标、取消或恢复按钮时提供细腻震动</string>
     <string name="drag_drop_flow_inline_actions_title">内置操作直接显示</string>
