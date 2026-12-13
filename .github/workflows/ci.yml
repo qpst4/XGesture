@@ -44,6 +44,14 @@ jobs:
       - name: Check runtime hook budget
         run: python scripts/check-runtime-hooks.py
 
+      # pre-commit 只扫暂存文件，`--no-verify` 提交的违规会留在树上；这里全仓兜底。
+      - name: Check UI patterns
+        run: python scripts/check-ui-patterns.py
+
+      # 两份第三方许可正文必须逐行一致（0.2 秒）。
+      - name: Check third-party notices consistency
+        run: python scripts/check-notices-sync.py
+
   build-release:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
     name: Build (${{ matrix.variant }})
@@ -184,6 +192,11 @@ jobs:
       # app/build.gradle.kts disables MissingTranslation / ExtraTranslation.
       - name: Check locale completeness & values structure
         run: python scripts/check-translations.py
+
+      # 守卫脚本自己也要有测试：占位符规则里「位置参数 / 裸 %d / %% / translatable=false」
+      # 这几条只要写错一处，要么漏掉真实崩溃，要么把合法译文报成错误。
+      - name: Run guard script tests
+        run: python -m unittest discover -s scripts/tests -v
 
       # lint's HardcodedText only inspects XML layouts, and check-translations.py only sees
       # resources that exist: a Compose literal that never became a resource was invisible to
