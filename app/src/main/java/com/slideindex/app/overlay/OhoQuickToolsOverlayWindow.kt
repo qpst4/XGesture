@@ -66,6 +66,14 @@ object OhoQuickToolsOverlayWindow {
     private val screenOffDismissReceiver = ScreenOffDismissReceiver { dismiss() }
     private var appContext: Context? = null
 
+    /**
+     * 收起动画期挂起的拆窗任务。
+     *
+     * 必须持有句柄：旧代码是 `postDelayed({ cleanup() }, DURATION)`，既不取消也管不住——
+     * 用户在这段窗口期内再次唤起时，旧任务稍后会把**新**窗口拆掉。
+     */
+    private var pendingCleanup: Runnable? = null
+
     val isShowing: Boolean get() = composeView != null && visibleState?.value == true
 
     fun show(
@@ -84,12 +92,19 @@ object OhoQuickToolsOverlayWindow {
             runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
             return result
         }
-        if (isShowing) {
-            if (visibleState?.value == true) {
+        // 三种进入方式见 [ohoShowAction]：REUSE 只刷新；RECLAIM 先拆掉收起动画期残留的窗口
+        // （否则下面的 attach 会按"重复挂载"拒绝，show() 恒返回 false）；CREATE 正常新建。
+        when (ohoShowAction(isShowing = isShowing, hasAttachedView = composeView != null)) {
+            OhoShowAction.REUSE -> {
                 panelState?.refresh()
                 return true
             }
-            cleanup()
+            OhoShowAction.RECLAIM -> {
+                Log.d(TAG, "show: reclaiming window from dismissing panel")
+                cancelPendingCleanup()
+                cleanup()
+            }
+            OhoShowAction.CREATE -> Unit
         }
         if (!PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) {
             Log.w(TAG, "show: accessibility service not enabled")
@@ -174,7 +189,23 @@ object OhoQuickToolsOverlayWindow {
         visible.value = false
         blockingTouchesState?.value = false
         panelState?.stopLiveSync()
-        mainHandler.postDelayed({ cleanup() }, OverlayPanelEnterAnimation.DURATION_MS.toLong())
+        scheduleCleanup(OverlayPanelEnterAnimation.DURATION_MS.toLong())
+    }
+
+    /** 收起动画结束后再拆窗；句柄可取消，避免迟到的那次清理拆掉新窗口。 */
+    private fun scheduleCleanup(delayMs: Long) {
+        cancelPendingCleanup()
+        val runnable = Runnable {
+            pendingCleanup = null
+            cleanup()
+        }
+        pendingCleanup = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun cancelPendingCleanup() {
+        pendingCleanup?.let { mainHandler.removeCallbacks(it) }
+        pendingCleanup = null
     }
 
     private fun handleEvent(settings: AppSettings, event: OhoPanelEvent) {
@@ -229,6 +260,8 @@ object OhoQuickToolsOverlayWindow {
     }
 
     private fun cleanup() {
+        // 取消挂起的延时清理：它属于上一份窗口，晚到会把刚建好的新窗口拆掉。
+        cancelPendingCleanup()
         val view = composeView
         // 挂载器负责 removeView 与存活计数；拆卸失败会保留计数供诊断。
         attachment.detach()
