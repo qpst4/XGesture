@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorController
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorProcess
 import com.slideindex.app.settings.ClipboardMonitoringMode
@@ -67,7 +68,6 @@ class ClipboardHistoryRepository @Inject constructor(
     private var outgoingWriteFingerprint: String? = null
     private var outgoingWriteSuppressUntilMs: Long = 0L
     private var suppressedOutgoingEntryId: String? = null
-    private var skipIngestRemaining: Int = 0
     private val inFlightFingerprints = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     init {
@@ -256,7 +256,6 @@ class ClipboardHistoryRepository @Inject constructor(
             promoteExistingOnMatch = false,
             fromPassiveRefresh = false,
             showOverlay = false,
-            bypassOutgoingSkip = true,
         )
     }
 
@@ -270,7 +269,6 @@ class ClipboardHistoryRepository @Inject constructor(
         outgoingWriteFingerprint = fingerprint
         suppressedOutgoingEntryId = entry.id
         outgoingWriteSuppressUntilMs = System.currentTimeMillis() + 4_000L
-        skipIngestRemaining = 3
         clipboardMonitorController.config.ignoreOwnClipboardWrite()
     }
 
@@ -295,15 +293,14 @@ class ClipboardHistoryRepository @Inject constructor(
         promoteExistingOnMatch: Boolean = true,
         fromPassiveRefresh: Boolean = false,
         showOverlay: Boolean = false,
-        bypassOutgoingSkip: Boolean = false,
         trustedTrigger: Boolean = true,
     ) {
-        if (!bypassOutgoingSkip && consumeOutgoingWriteSkip()) return
         if (payload.text.trim().isEmpty() &&
             payload.uri.isNullOrBlank() &&
             payload.intentUri.isNullOrBlank() &&
             !payload.hasImageContent()
         ) {
+            Log.d(TAG, "ingest skip: empty payload")
             return
         }
         val contentKey = payload.contentKey()
@@ -312,6 +309,7 @@ class ClipboardHistoryRepository @Inject constructor(
         if (!trustedTrigger &&
             (contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint)
         ) {
+            Log.d(TAG, "ingest skip: untrusted duplicate")
             return
         }
         val now = System.currentTimeMillis()
@@ -329,6 +327,7 @@ class ClipboardHistoryRepository @Inject constructor(
                 lastCapturedKey = contentKey
                 lastCapturedFingerprint = fingerprint
                 lastCapturedAtMs = now
+                Log.d(TAG, "ingest skip: own outgoing write")
                 return
             }
             suppressedOutgoingEntryId?.let { entryId ->
@@ -337,11 +336,13 @@ class ClipboardHistoryRepository @Inject constructor(
                     lastCapturedKey = contentKey
                     lastCapturedFingerprint = fingerprint
                     lastCapturedAtMs = now
+                    Log.d(TAG, "ingest skip: own outgoing entry")
                     return
                 }
             }
         }
         if (!inFlightFingerprints.add(fingerprint)) {
+            Log.d(TAG, "ingest skip: in-flight duplicate")
             if (promoteExistingOnMatch) {
                 promoteExistingPayloadIfNeeded(payload, fromPassiveRefresh)
             }
@@ -365,7 +366,10 @@ class ClipboardHistoryRepository @Inject constructor(
         fromPassiveRefresh: Boolean,
         showOverlay: Boolean,
     ) {
-        if (!showOverlay || fromPassiveRefresh) return
+        if (!showOverlay || fromPassiveRefresh) {
+            Log.d(TAG, "overlay skip: show=$showOverlay passive=$fromPassiveRefresh")
+            return
+        }
         if (!settingsRepository.readSnapshot().clipboardOverlayEnabled) return
         mainHandler.post {
             com.slideindex.app.clipboardoverlay.ClipboardOverlayWindow.show(context, payload)
@@ -681,12 +685,6 @@ class ClipboardHistoryRepository @Inject constructor(
         return top.hasImageContent()
     }
 
-    private fun consumeOutgoingWriteSkip(): Boolean {
-        if (skipIngestRemaining <= 0) return false
-        skipIngestRemaining--
-        return true
-    }
-
     private fun findMatchingEntry(payload: ClipboardPayload): ClipboardEntry? {
         val fingerprint = ClipboardContentEquivalence.fingerprint(payload)
         if (fingerprint.isNotEmpty()) {
@@ -822,6 +820,7 @@ class ClipboardHistoryRepository @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "ClipboardRepo"
         private const val DIR_NAME = "clipboard"
         private const val INDEX_FILE_NAME = "history.json"
         private const val SAME_CLIP_DEDUP_MS = 400L
