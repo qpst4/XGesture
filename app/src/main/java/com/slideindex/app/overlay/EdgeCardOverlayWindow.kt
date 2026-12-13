@@ -835,6 +835,8 @@ object EdgeCardOverlayWindow {
 
     private fun removeEntry(entry: EdgeCardEntry, notifyDismiss: Boolean) {
         cancelAutoCollapse(entry)
+        // 卡片要没了，触摸流不会再来 UP：不复位就会让 interacting 永久为 true。
+        entry.interacting = false
         entry.spring?.cancel()
         entry.spring = null
         entry.view?.cancelEntrance()
@@ -972,13 +974,18 @@ object EdgeCardOverlayWindow {
             return
         }
         Log.d(TAG, "autoCollapse armed: ${delayMs}ms")
+        val token = entry.autoCollapseGate.arm()
         val runnable = object : Runnable {
             override fun run() {
-                entry.autoCollapse = null
+                // 代次校验：被重排 / 被 removeEntry 作废后，这一份回调必须自己退出，
+                // 否则会每 1.5s 空转一次并一直强引用 entry。
+                if (!entry.autoCollapseGate.isCurrent(token)) return
                 if (entry.interacting) {
+                    // 按住期间不收起，但要保留句柄与代次（旧实现这里把句柄置 null，之后再也取消不掉）。
                     mainHandler.postDelayed(this, USER_INTERACTION_GRACE_MS)
                     return
                 }
+                entry.autoCollapse = null
                 entry.state = entry.state.collapse()
                 applyEntry(entry, animated = true)
             }
@@ -988,6 +995,8 @@ object EdgeCardOverlayWindow {
     }
 
     private fun cancelAutoCollapse(entry: EdgeCardEntry) {
+        // 先作废代次：句柄可能已经被"重排的那一份"替换掉，只靠 removeCallbacks 抓不全。
+        entry.autoCollapseGate.invalidate()
         entry.autoCollapse?.let { mainHandler.removeCallbacks(it) }
         entry.autoCollapse = null
     }
@@ -1095,6 +1104,9 @@ private class EdgeCardEntry(
     var params: WindowManager.LayoutParams? = null
     var spring: SpringAnimation? = null
     var autoCollapse: Runnable? = null
+
+    /** 自动收起的代次闸门：重排/取消后，迟到的回调必须自行退出（见 [AutoCollapseGate]）。 */
+    val autoCollapseGate = AutoCollapseGate()
     var actionCallback: ((MessageAction) -> Unit)? = null
     var dismissCallback: (() -> Unit)? = null
     var interacting: Boolean = false
