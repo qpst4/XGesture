@@ -125,6 +125,21 @@ internal fun QuickMenuColorPickerScreen(state: QuickMenuColorPickerState) {
     val captureThrottled = stringResource(R.string.quick_menu_scan_capture_throttled)
     val captureFailedTemplate = stringResource(R.string.quick_menu_scan_capture_failed)
 
+    // 「屏幕取色」手势动作直接落本页：标记消费一次，进页面就开始截屏取色（少一次点击）。
+    // 失败文案仍走页面内联提示，按钮也还在，用户可重试。
+    LaunchedEffect(state.autoPickPending) {
+        if (!state.autoPickPending) return@LaunchedEffect
+        startFullScreenPick(
+            context = context,
+            state = state,
+            unavailable = captureUnavailable,
+            throttled = captureThrottled,
+            failedTemplate = captureFailedTemplate,
+        )
+        // 先发起再清标记：清标记会改 key 取消本效应，放最后就不会打断已经开始的那次截图。
+        state.autoPickPending = false
+    }
+
     ToolScaffold {
         Text(
             text = stringResource(R.string.quick_menu_color_desc),
@@ -196,6 +211,14 @@ internal class QuickMenuColorPickerState {
      * 默认 0.5；全屏取色层底部那个速度胶囊改的就是它，改动会落盘、下次沿用。
      */
     var gain: Float by mutableStateOf(QuickMenuColorGainStore.DEFAULT)
+
+    /**
+     * 「屏幕取色」动作要求"进页面就开始取色"的一次性标记。
+     *
+     * 由 `QuickMenuOverlayWindow.show(initialTool = COLOR_PICKER)` 置位，页面消费后立刻清掉：
+     * 用户随后从「快捷菜单」正常打开时仍然是原来的两步（先看历史，再点按钮）。
+     */
+    var autoPickPending: Boolean by mutableStateOf(false)
 }
 
 /** 收起浮层后到截屏之间的等待：对齐识码页那条路（等一帧 + 120ms）的既有节奏。 */

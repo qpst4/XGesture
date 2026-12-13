@@ -171,6 +171,8 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         // 区域 / 全屏截图取词本质是识别，跟截图放在一起会让人以为只是截图。
         GestureActionType.REGIONAL_SCREENSHOT_PICK, GestureActionType.FULLSCREEN_SCREENSHOT_PICK,
         GestureActionType.SCREEN_SEARCH, GestureActionType.SCREEN_TRANSLATE,
+        // 「屏幕取色」：从快捷菜单里提出来，跟取词/翻译放在同一张「识别与翻译」卡。
+        GestureActionType.SCREEN_COLOR_PICKER,
         GestureActionType.UNIVERSAL_COPY, GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
         GestureActionType.MAGNIFIER, GestureActionType.GALLERY_IMAGE_EDIT,
     ),

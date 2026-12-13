@@ -41,6 +41,7 @@ import com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow
 import com.slideindex.app.overlay.OhoQuickToolsOverlayWindow
 import com.slideindex.app.overlay.filebrowser.FileBrowserOverlayWindow
 import com.slideindex.app.overlay.quickmenu.QuickMenuOverlayWindow
+import com.slideindex.app.overlay.quickmenu.QuickMenuTool
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.overlay.WidgetPopupOverlayWindow
 import com.slideindex.app.copy.UniversalCopyOverlay
@@ -313,6 +314,23 @@ class ActionExecutor(
                 } else {
                     overlayPanels.showStandaloneOverlay(anchorRawY) { y ->
                         QuickMenuOverlayWindow.show(context, settings, resolvedSide, y)
+                    }
+                }
+            GestureAction.ScreenColorPicker ->
+                // 「屏幕取色」= 快捷菜单 + 预置到取色页：绑定后一次触发就能开始取色，不用再点一层。
+                // 收起语义与「快捷菜单」保持一致（面板已经开着就关掉），否则连点两下会像没反应。
+                if (QuickMenuOverlayWindow.isShowing) {
+                    QuickMenuOverlayWindow.dismiss()
+                    true
+                } else {
+                    overlayPanels.showStandaloneOverlay(anchorRawY) { y ->
+                        QuickMenuOverlayWindow.show(
+                            context = context,
+                            settings = settings,
+                            side = resolvedSide,
+                            anchorRawY = y,
+                            initialTool = QuickMenuTool.COLOR_PICKER,
+                        )
                     }
                 }
             GestureAction.HoneycombLauncher ->
