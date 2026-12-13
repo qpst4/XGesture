@@ -394,37 +394,19 @@ fun PickResultInteractiveTextSection(
     }
 
     fun activeText(): String {
-        return when (textMode) {
-            PickResultTextMode.WORD_TAP -> {
-                if (selectedWordIndices.isEmpty()) text
-                else if (effectiveWordTokens.isNotEmpty() && selectedWordIndices.size == effectiveWordTokens.size) text
-                else selectedWordIndices.sorted().joinToString(separator = "") { index ->
-                    val token = effectiveWordTokens.getOrElse(index) { "" }
-                    if (PickResultWordTokenizer.isWhitespaceToken(token)) token else token.trim()
-                }.ifBlank { text }
-            }
-            PickResultTextMode.SELECT -> {
-                if (selectionEnd > selectionStart) {
-                    text.substring(
-                        selectionStart.coerceAtLeast(0),
-                        selectionEnd.coerceAtMost(text.length),
-                    )
-                } else {
-                    text
-                }
-            }
-            PickResultTextMode.EDIT -> {
-                val selection = textFieldValue.selection
-                if (!selection.collapsed) {
-                    textFieldValue.text.substring(
-                        selection.min.coerceAtLeast(0),
-                        selection.max.coerceAtMost(textFieldValue.text.length),
-                    )
-                } else {
-                    textFieldValue.text.ifBlank { text }
-                }
-            }
-        }
+        // 计算搬到 [pickResultActiveText]：纯函数才测得了越界夹取（见该文件 KDoc 的事故）。
+        return pickResultActiveText(
+            mode = textMode,
+            text = text,
+            wordTokens = effectiveWordTokens,
+            selectedWordIndices = selectedWordIndices,
+            selectionStart = selectionStart,
+            selectionEnd = selectionEnd,
+            fieldText = textFieldValue.text,
+            fieldSelectionStart = textFieldValue.selection.min,
+            fieldSelectionEnd = textFieldValue.selection.max,
+            fieldSelectionCollapsed = textFieldValue.selection.collapsed,
+        )
     }
 
     fun runOnActiveText(action: (String) -> Unit) {
