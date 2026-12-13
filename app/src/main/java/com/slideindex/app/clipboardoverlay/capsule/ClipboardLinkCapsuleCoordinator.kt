@@ -142,13 +142,21 @@ internal object ClipboardLinkCapsuleCoordinator {
                     Log.i(TAG, "[CAPSULE-DEEP-REFRESH] ${fast?.label} -> ${deep.label}")
                 }
                 // 未命中任何分发规则、且用户选了「收起」：直接撤掉胶囊和通知，不再显示手动选择。
+                // 例外：这次真的做了短链解析（deep 为 null 说明走了网络解析、只是超时/失败）——
+                // 短链即使最后没命中规则也保留胶囊，收起只针对普通链接。
                 val resolvedRoute = deep?.route ?: fast?.route
+                val resolvedShortLink = deep == null || deep.resolvedShortLink
                 if (settings.clipboardLinkCapsuleHideWhenUnmatched &&
                     resolvedRoute !is LinkDispatchResult.Routed
                 ) {
-                    ClipboardLinkActivityNotification.dismiss(appContext)
-                    ClipboardLinkCapsuleOverlay.dismiss()
-                    return@launch
+                    if (resolvedShortLink) {
+                        Log.i(TAG, "[CAPSULE-KEEP-SHORT-LINK] 短链解析过，未命中也不收")
+                    } else {
+                        Log.i(TAG, "[CAPSULE-HIDE-UNMATCHED] route=$resolvedRoute")
+                        ClipboardLinkActivityNotification.dismiss(appContext)
+                        ClipboardLinkCapsuleOverlay.dismiss()
+                        return@launch
+                    }
                 }
                 // 无论有没有变化都 update 一次：把图标位的 spinner 换回图标/结果。
                 ClipboardLinkCapsuleOverlay.updateChip(

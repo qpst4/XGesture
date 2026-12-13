@@ -8,6 +8,7 @@ import com.slideindex.app.link.LinkDispatchResult
 import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkRuleAction
+import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.util.toSafeImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +43,17 @@ internal object ClipboardLinkCapsuleTargets {
             )
         }.getOrNull()
 
+        // 这次是否**真的发生了短链解析**：直接从路由结果判断，**不额外发网络请求**。
+        // `routeRulesWithTrace` 里只有「命中了带 resolveShortLink 的规则」才会调解析器；
+        // 解析后继续匹配、若最终没命中任何规则，会返回 `SystemDefault(新URL)` 而不是 `NoRule`；
+        // 命中豁免域名则返回 `Exempted(新URL)`。普通未命中的链接只会是 `NoRule`，不会误判。
+        val normalized = PickResultUrl.normalizeOpenableUrl(url) ?: url
+        val resolvedShortLink = when (result) {
+            is LinkDispatchResult.SystemDefault -> result.url != normalized
+            is LinkDispatchResult.Exempted -> result.url != normalized
+            else -> false
+        }
+
         val target = when (result) {
             is LinkDispatchResult.Routed -> {
                 val rule = result.rule
@@ -63,15 +75,19 @@ internal object ClipboardLinkCapsuleTargets {
             }
             is LinkDispatchResult.Exempted -> resolveApp(appContext, result.url, null, null)
                 ?: manualTarget(appContext)
-            is LinkDispatchResult.SystemDefault -> resolveApp(appContext, result.url, null, null)
-                ?: manualTarget(appContext)
-            LinkDispatchResult.NoRule -> resolveApp(appContext, url, null, null)
-                ?: manualTarget(appContext)
+            // 没命中任何规则（含短链解析后仍未命中）：不替用户选浏览器，文案就是「选择应用」，
+            // 点击时现路由一次、由选择器决定用哪个 App。
+            is LinkDispatchResult.SystemDefault -> manualTarget(appContext)
+            LinkDispatchResult.NoRule -> manualTarget(appContext)
             LinkDispatchResult.Failed -> manualTarget(appContext)
             null -> manualTarget(appContext)
         }
         // 把这次预测用的分发结果一并带上，点击时直接执行（所见即所得）。
-        target.copy(route = result)
+        // 「选择应用」不钉 route：否则点了会直接按 NoRule 开默认浏览器，和文案对不上。
+        target.copy(
+            route = result.takeIf { target.kind != CapsuleChipKind.MANUAL },
+            resolvedShortLink = resolvedShortLink,
+        )
     }
 
     private fun manualTarget(context: Context): CapsuleTarget =

@@ -53,6 +53,13 @@ internal data class CapsuleTarget(
     val icon: ImageBitmap? = null,
     /** 这次预测对应的分发结果；点击时直接执行，避免二次路由。 */
     val route: LinkDispatchResult? = null,
+    /**
+     * 这次深预测是否**真的做成了短链解析**（解析前后地址不同）。
+     *
+     * 「未命中规则时收起」只用于普通链接：短链解析过但没命中规则时仍要保留胶囊，
+     * 所以收起判断要看这个标记。
+     */
+    val resolvedShortLink: Boolean = false,
 )
 
 internal object ClipboardLinkCapsulePlanner {
