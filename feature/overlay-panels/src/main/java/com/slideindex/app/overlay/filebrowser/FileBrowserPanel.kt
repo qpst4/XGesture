@@ -1427,6 +1427,9 @@ private fun FileBrowserHeader(
             Text(
                 text = stringResource(R.string.file_browser_title),
                 style = MiuixTheme.textStyles.title4,
+                // 面板标题原先靠 ModuleTheme 根部下发的 material3 LocalContentColor 蒙对颜色；
+                // 显式取 miuix 的 onBackground，才跟密度的面板底色同源。
+                color = MiuixTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

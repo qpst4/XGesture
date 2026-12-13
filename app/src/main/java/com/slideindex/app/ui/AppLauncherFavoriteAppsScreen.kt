@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.R
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.ui.compose.appChecklistItems
@@ -125,6 +126,9 @@ fun AppLauncherFavoriteAppsScreen(onBack: () -> Unit) {
                             Text(
                                 text = orderTitle,
                                 style = MaterialTheme.typography.titleSmall,
+                                // material3 Text 读的是 material3 的 LocalContentColor，
+                                // 而外层 CardSegment 下发的是 miuix 的 —— 不传色就落到默认黑。
+                                color = MiuixTheme.colorScheme.onSurfaceContainer,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -232,6 +236,7 @@ fun AppLauncherFavoriteAppsScreen(onBack: () -> Unit) {
                                         Text(
                                             text = label,
                                             fontSize = 11.sp,
+                                            color = MiuixTheme.colorScheme.onSurfaceContainer,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             textAlign = TextAlign.Center,

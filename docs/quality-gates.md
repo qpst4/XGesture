@@ -22,24 +22,25 @@ python scripts/check-all.py --list
 | `check-cards.py` | 业务页面直接 `import Card` / 手写 `Card(...)`（AGENTS 5.1） | ✅ | — | 用 `groupedCardItems` / `CardSegment` |
 | `check-runtime-hooks.py` | `PanelRuntimeHooks` 等 `@Volatile` 槽位增加（AGENTS 4.4） | ✅ | 暂存含 `*Hooks/*Access` 时 | 删除旧槽位后 `--write-baseline`；新增槽位应改构造注入 |
 | `check-translations.py` | 语言缺 key、values 结构坏、默认语言 GBK 乱码、**格式占位符跨语言不一致** | ✅ | 改了 `res/values*` 时 | 补译文；占位符按默认语言逐索引对齐（顺序可变、类型不可变） |
-| `scripts/tests/`（unittest，80 例） | 守卫脚本自身的规则写错：占位符 / `%%` / 裸 `%d`、`i18n-ignore` / baseline 双向、卡片漏判与误判、备份名字解析、GBK 乱码启发式、搜索索引抽取原语、声明文件行尾 | ✅ | — | 修规则或改期望，别删用例 |
+| `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | ✅（`--max-warn 0`） | — | 补 `color = MiuixTheme.colorScheme...`；改规则前先看 `scripts/tests/test_check_material_text_color.py` |
+| `scripts/tests/`（unittest，91 例） | 守卫脚本自身的规则写错：占位符 / `%%` / 裸 `%d`、`i18n-ignore` / baseline 双向、卡片漏判与误判、备份名字解析、GBK 乱码启发式、搜索索引抽取原语、声明文件行尾、UI 模式基线与 0 文件、material3 容器归属与嵌套 | ✅ | — | 修规则或改期望，别删用例 |
 | `check-hardcoded-strings.py` | Compose 新增中文字面量 | ✅ | — | 抽到 `strings*.xml`；确实是数据就 `// i18n-ignore` |
 | `check-settings-search-index.py` | 设置搜索索引生成文件落后 / 页面零行未登记 | ✅ | ✅ | `python scripts/gen-settings-search-index.py` 后一起提交 |
 | `check-backup-coverage.py` | 新开 prefs / DataStore / 目录没登记备份（AGENTS 八） | ✅ | ✅ | 可备份 → `SettingsBackupExternalStores`；不备份 → `SettingsStorageAudit` + 可验证理由 |
 | `check-ui-patterns.py` | 空 summary 导航行、只靠 `remember(revision)` 刷新、假页面、直接 `import Card` | ✅（全树+基线） | ✅（仅暂存） | 按 `docs/ui-page-review-checklist.md` 改；修掉存量后 `--write-baseline` 收紧 `scripts/ui-patterns-baseline.txt`（现 22 条） |
 | `check-notices-sync.py` | `THIRD_PARTY_NOTICES.md` 与 `assets/licenses/third_party_notices.md` 不一致 | ✅ | — | 两份同步改 |
-| `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | 本地（HIGH 才失败） | — | 传 `color = MiuixTheme.colorScheme...`；WARN 逐条复核 |
+| `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | ✅（`--max-warn 0`） | — | 补 `color = MiuixTheme.colorScheme...`；改规则先看 `scripts/tests/test_check_material_text_color.py` |
 
-`check-material-text-color.py` 没有接 CI 的原因：它当前输出 95 条 WARN、2 条 MEDIUM，进 CI 只是刷日志；
-HIGH 才是"必然错色"，等 WARN 清到两位数以下再接。
+**2026-12 修正（这条门锁之前是"统计工具"不是"门锁"）**：它原先输出 95 条 WARN、2 条 MEDIUM，
+从未接 CI，理由是"进 CI 只是刷日志"。复算发现 **81/95 是规则自己的误报**——material3 的
+`TextButton` / `Card` 被当成"会换色的容器"，而它们下发的是 material3 自己的
+`LocalContentColor`，颜色本来就是对的；另有嵌套容器误判（material3 `OutlinedButton` 套在
+miuix `Button` 的 lambda 里，`Surface` / Chip 族同理）。规则改对之后真正要修的只有 15 处
+（13 处 `CardSegment` 内文案 + 1 处 miuix 按钮内标题 + 1 处面板标题），均已补显式 color，
+门锁以 `--max-warn 0` 接入 CI。
 
-2026-12-13 复核过 2 条 MEDIUM，都不是错色，不改：
-
-- `ActionDetailScreen.kt:513`：material3 `Button` 里的 `Text`，颜色由 Button 的 `contentColor` 提供；
-- `FileBrowserPanel.kt:1427`：面板标题，宿主是 `OverlayAwareModuleTheme`，`ModuleTheme` 根部已经把
-  material3 的 `LocalContentColor` 设为 `materialScheme.onBackground`。
-
-两条都是"miuix 字体样式 + material3 颜色"的混用，视觉一致性问题，随页面迁到 Miuix 按钮 / 标题时一并消失。
+教训：**"输出太多所以先不接 CI"往往是规则写错了**。先把分级和容器归属改对，再看阈值；
+否则一条永远不红的门锁会一直显示"通过"。
 
 ## 新增一条门锁的步骤
 

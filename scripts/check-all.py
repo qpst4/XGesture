@@ -102,8 +102,9 @@ CHECKS: list[Check] = [
     Check(
         "text-color",
         "miuix 容器里的 material3 Text 不静默错色",
-        ["scripts/check-material-text-color.py"],
-        local_only=True,
+        # 规则 2026-12 修正（material3 容器算继承、嵌套取最内层）后误报清零，
+        # 存量 15 处已补显式 color，这里用 --max-warn 0 锁住，和 CI 同口径。
+        ["scripts/check-material-text-color.py", "--max-warn", "0"],
     ),
     Check(
         "guard-tests",

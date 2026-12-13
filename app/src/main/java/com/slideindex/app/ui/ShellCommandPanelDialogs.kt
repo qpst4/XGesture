@@ -514,6 +514,7 @@ fun ShellResultScreen(
                         Text(
                             text = stringResource(R.string.shell_panel_result_section_output),
                             style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MiuixTheme.colorScheme.onSurfaceContainer,
                         )
                         Surface(
                             shape = MaterialTheme.shapes.small,

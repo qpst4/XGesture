@@ -816,6 +816,7 @@ private fun DragFlowTryItCard() {
             Text(
                 text = stringResource(R.string.drag_drop_flow_demo_title),
                 style = MaterialTheme.typography.titleSmall,
+                color = MiuixTheme.colorScheme.onSurfaceContainer,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(4.dp))

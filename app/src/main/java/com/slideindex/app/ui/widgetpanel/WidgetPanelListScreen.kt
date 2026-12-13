@@ -221,6 +221,7 @@ fun WidgetPanelListScreen(
                                         stringResource(R.string.quick_launcher_panel_default_name, index + 1)
                                     },
                                     style = MaterialTheme.typography.titleMedium,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )

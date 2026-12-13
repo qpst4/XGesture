@@ -493,6 +493,7 @@ private fun DragFlowBarCard(
                                 Text(
                                     text = engine.name,
                                     style = MaterialTheme.typography.labelSmall,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,

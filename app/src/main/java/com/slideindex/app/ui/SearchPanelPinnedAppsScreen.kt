@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.R
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.settings.SearchPanelPinnedAppsCodec
@@ -177,6 +178,7 @@ fun SearchPanelPinnedAppsScreen(
                             Text(
                                 text = orderTitle,
                                 style = MaterialTheme.typography.titleSmall,
+                                color = MiuixTheme.colorScheme.onSurfaceContainer,
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -265,6 +267,7 @@ fun SearchPanelPinnedAppsScreen(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelSmall,
+                                            color = MiuixTheme.colorScheme.onSurfaceContainer,
                                             fontSize = 10.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.settings.components.LazySettingsItem
@@ -118,6 +119,7 @@ fun ThirdPartyNoticesScreen(
                     Text(
                         text = section.title,
                         style = MaterialTheme.typography.titleMedium,
+                        color = MiuixTheme.colorScheme.onSurfaceContainer,
                         fontWeight = FontWeight.SemiBold,
                     )
                     section.items.forEach { item ->
@@ -177,6 +179,7 @@ private fun ThirdPartyEntryCard(
         Text(
             text = entry.title,
             style = MaterialTheme.typography.titleMedium,
+            color = MiuixTheme.colorScheme.onSurfaceContainer,
             fontWeight = FontWeight.SemiBold,
         )
 
@@ -223,6 +226,7 @@ private fun ThirdPartyEntryCard(
                 Text(
                     text = markdownInlineAnnotatedString(field.markdown),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_BODY_LINES,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
