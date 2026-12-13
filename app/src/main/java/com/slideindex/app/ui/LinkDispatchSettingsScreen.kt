@@ -378,7 +378,7 @@ fun LinkDispatchSettingsScreen(
                                 range = ClipboardLinkCapsuleLimits.AUTO_DISMISS_MIN_SECONDS.toFloat()..
                                     ClipboardLinkCapsuleLimits.AUTO_DISMISS_MAX_SECONDS.toFloat(),
                                 formatLabel = { value ->
-                                    context.getString(
+                                    resources.getString(
                                         R.string.clipboard_link_capsule_seconds,
                                         value.roundToInt(),
                                     )
@@ -399,7 +399,7 @@ fun LinkDispatchSettingsScreen(
                                 range = ClipboardLinkCapsuleLimits.MAX_ITEMS_MIN.toFloat()..
                                     ClipboardLinkCapsuleLimits.MAX_ITEMS_MAX.toFloat(),
                                 formatLabel = { value ->
-                                    context.getString(
+                                    resources.getString(
                                         R.string.clipboard_link_capsule_items_value,
                                         value.roundToInt(),
                                     )

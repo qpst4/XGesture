@@ -91,7 +91,7 @@ internal object ClipboardLinkActivityNotification {
         val pickerIntent = pickerIntent(appContext, distinct)
         val builder = baseBuilder(appContext, autoDismissMs)
             .setContentTitle(title)
-            .setContentText(appContext.getString(R.string.clipboard_link_capsule_notify_multi_text, distinct.size))
+            .setContentText(appContext.getString(R.string.clipboard_link_capsule_notify_multi_text))
             .setStyle(Notification.BigTextStyle().bigText(preview))
             .setContentIntent(pickerIntent)
             .addAction(
