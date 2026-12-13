@@ -935,7 +935,10 @@ private fun SelectorModeTabs(
         cornerRadius = 14.dp,
         colors = TabRowDefaults.tabRowColors(
             backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-            selectedBackgroundColor = MiuixTheme.colorScheme.surface,
+            // 必须用 background 而不是 surface：miuix 的 BottomSheetDefaults.backgroundColor 取的是
+            // colorScheme.background（深色/浅色下都比 surface 略偏色），用 surface 会在弹窗底上
+            // 露出一块不同色的"脏白"滑块。
+            selectedBackgroundColor = MiuixTheme.colorScheme.background,
             contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             selectedContentColor = MiuixTheme.colorScheme.primary,
         ),
