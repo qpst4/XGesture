@@ -300,13 +300,34 @@ fun cutTextFieldValue(
 ): TextFieldValue {
     val selected = selectedText(value.text, value.selection) ?: return value
     onCopy(selected)
-    val start = value.selection.min
-    val end = value.selection.max
+    // 与 selectedText 用同一套夹取：IME / 组合态可能瞬时给出越界 selection，
+    // 这里直接 substring 会 IndexOutOfBounds，而"剪掉选中的那一段"本身仍有确定语义。
+    val start = value.selection.min.coerceIn(0, value.text.length)
+    val end = value.selection.max.coerceIn(0, value.text.length)
     val newText = buildString {
         append(value.text.substring(0, start))
         append(value.text.substring(end))
     }
     return TextFieldValue(newText, TextRange(start))
+}
+
+/**
+ * 把 [insert] 替换进当前选区（粘贴的纯文本部分）。
+ *
+ * 拆成纯函数是为了能单测：粘贴流程剩下的只有「从系统剪贴板取文本」这一步。
+ * 选区越界时按文本长度夹取，不允许 `substring` 抛异常。
+ */
+fun insertTextFieldValue(value: TextFieldValue, insert: String): TextFieldValue {
+    if (insert.isEmpty()) return value
+    val start = value.selection.min.coerceIn(0, value.text.length)
+    val end = value.selection.max.coerceIn(0, value.text.length)
+    val newText = buildString {
+        append(value.text.substring(0, start))
+        append(insert)
+        append(value.text.substring(end))
+    }
+    val cursor = start + insert.length
+    return TextFieldValue(newText, TextRange(cursor))
 }
 
 fun pasteIntoTextFieldValue(
@@ -315,16 +336,7 @@ fun pasteIntoTextFieldValue(
 ): TextFieldValue {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return value
     val clipText = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-    if (clipText.isEmpty()) return value
-    val start = value.selection.min
-    val end = value.selection.max
-    val newText = buildString {
-        append(value.text.substring(0, start))
-        append(clipText)
-        append(value.text.substring(end))
-    }
-    val cursor = start + clipText.length
-    return TextFieldValue(newText, TextRange(cursor))
+    return insertTextFieldValue(value, clipText)
 }
 
 fun copyTextToClipboard(context: android.content.Context, text: String) {
