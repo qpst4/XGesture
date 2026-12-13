@@ -58,6 +58,24 @@ glyphs are visible on screen and no byte pattern is left to match.
 If a legitimate default string ever trips the heuristic, add its resource name (optionally
 qualified as `module:name`) to `MOJIBAKE_ALLOWLIST`.
 
+Format specifiers
+-----------------
+Missing *names* are only half of what a translation can break. A translated string may keep the
+name and still be unfillable:
+
+* dropping `%1$s` makes the value silently disappear from the UI;
+* adding `%2$s` throws `MissingFormatArgumentException` as soon as the caller passes the
+  default's argument count;
+* changing `%1$s` to `%1$d` throws `IllegalFormatConversionException`.
+
+This bit the project once already: the floating-browser branch shipped a
+`UnknownFormatConversionException` crash from a mangled format string (an escaped `%` became a
+live conversion). The check compares `%<index>$<type>` *positionally and per type* between the
+default and each translation; argument order is free (`%2$s … %1$s` is legal). Only strings whose
+default carries positional specifiers are checked, so plain percentages ("85% 的屏幕") are never
+mistaken for format arguments. `translatable="false"` entries are skipped, matching the rest of
+this script.
+
 Usage
 -----
     python scripts/check-translations.py                 # exit 1 on any missing translation
@@ -68,6 +86,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -237,6 +256,98 @@ def parse_values(path: Path):
     return entries, problems
 
 
+# 位置参数：`%1$s` / `%2$d` / `%1$.2f` / `%1$tY`。
+# 只认带索引的写法：项目里带参文案全部这么写（`%%` 是字面量），而 "85% 的屏幕"
+# 这类裸百分号不会被当成格式符。
+FORMAT_SPEC_RE = re.compile(r"%(\d+)\$[-#+ 0,(]*\d*(?:\.\d+)?([tT])?([A-Za-z])")
+# 非位置写法（`%d` / `%1s` 之外的 `%s`）。只用于判断"译文整体沿用了旧式写法"，
+# 不做逐项比对：项目里 `values-zh/plurals.xml` 一直写 `%d`，而默认语言写 `%1$d`，
+# 单参数下两者等价，不该报错。
+BARE_SPEC_RE = re.compile(r"%(?!\d+\$)[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEcgbhaA]")
+
+
+def positional_specs(text: str) -> dict[int, set[str]]:
+    """argument index -> conversion letters used by `text` (lowercased)."""
+    specs: dict[int, set[str]] = {}
+    for match in FORMAT_SPEC_RE.finditer(text):
+        index = int(match.group(1))
+        # %1$tY：转换符是 t/T，后面的字母只是日期/时间后缀。
+        conversion = "t" if match.group(2) else match.group(3).lower()
+        specs.setdefault(index, set()).add(conversion)
+    return specs
+
+
+def format_texts(path: Path) -> dict[str, list[str]]:
+    """resource name -> text chunks, for <string> and <plurals> (each <item> is one chunk)."""
+    try:
+        root = ET.fromstring(path.read_text(encoding="utf-8"))
+    except (ET.ParseError, UnicodeDecodeError, OSError):
+        return {}
+    out: dict[str, list[str]] = {}
+    for child in root:
+        if child.tag not in ("string", "plurals"):
+            continue
+        name = child.get("name")
+        if name is None or child.get("translatable", "true").lower() == "false":
+            continue
+        nodes = [child] if child.tag == "string" else list(child)
+        out[name] = ["".join(node.itertext()) for node in nodes]
+    return out
+
+
+def format_mismatches(default_path: Path, locale_path: Path, repo_root: Path) -> list[str]:
+    """Compare positional format specifiers of one locale file against the default.
+
+    Only strings whose *default* carries positional specifiers are checked, so a plain
+    percentage ("85% 的屏幕") never reaches the comparison. Three failures matter at runtime:
+
+    * the translation drops an index -> the value silently disappears from the UI;
+    * the translation adds an index  -> `MissingFormatArgumentException` when the caller
+      passes the default's argument count;
+    * the conversion type changes    -> `IllegalFormatConversionException`
+      (`%1$s` translated as `%1$d`).
+
+    Argument order may differ (`%2$s … %1$s` is legal): only the per-index type is compared.
+    """
+    base = format_texts(default_path)
+    translated = format_texts(locale_path)
+    rel = locale_path.relative_to(repo_root)
+    problems: list[str] = []
+    for name, base_chunks in base.items():
+        if name not in translated:
+            continue  # missing names are reported by check_module
+        base_specs = positional_specs("".join(base_chunks))
+        if not base_specs:
+            continue
+        tr_specs = positional_specs("".join(translated[name]))
+        if not tr_specs and BARE_SPEC_RE.search("".join(translated[name])):
+            # 旧式非位置写法（`%d` 而不是 `%1$d`）：单参数下与默认等价，
+            # `values-zh/plurals.xml` 一直是这个写法，不能算翻译缺陷。
+            continue
+        missing = sorted(set(base_specs) - set(tr_specs))
+        if missing:
+            problems.append(
+                f"{rel}: {name} drops format placeholder(s) "
+                f"{', '.join(f'%{i}$' for i in missing)} (value silently disappears)"
+            )
+        extra = sorted(set(tr_specs) - set(base_specs))
+        if extra:
+            problems.append(
+                f"{rel}: {name} adds format placeholder(s) "
+                f"{', '.join(f'%{i}$' for i in extra)} not in the default "
+                f"(MissingFormatArgumentException at runtime)"
+            )
+        for index in sorted(set(base_specs) & set(tr_specs)):
+            if base_specs[index] != tr_specs[index]:
+                problems.append(
+                    f"{rel}: {name} placeholder %{index}$ changes type "
+                    f"{''.join(sorted(base_specs[index]))} -> "
+                    f"{''.join(sorted(tr_specs[index]))} "
+                    f"(IllegalFormatConversionException at runtime)"
+                )
+    return problems
+
+
 def default_names(res_dirs: list[Path]) -> set[str]:
     """Every resource name defined by *any* module's default `values/`.
 
@@ -291,6 +402,8 @@ def check_module(res_dir: Path, repo_root: Path, all_default_names: set[str]):
             entries, problems = parse_values(locale_path)
             for problem in problems:
                 yield "error", f"{locale_path.relative_to(repo_root)}: {problem}"
+            for message in format_mismatches(default_path, locale_path, repo_root):
+                yield "error", message
 
             missing = sorted(required - set(entries))
             for name in missing:
