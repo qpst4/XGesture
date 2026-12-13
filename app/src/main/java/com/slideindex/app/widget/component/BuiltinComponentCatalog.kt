@@ -70,4 +70,38 @@ object BuiltinComponentCatalog {
         TYPE_AI_TRANSLATION -> 4 to 3
         else -> 4 to 2
     }
+
+    /**
+     * 悬浮窗的设计画布单元格（dp）：与 `ScalableFrameLayout` 的 `STANDARD_CELL_*` 保持一致。
+     * 组件的真实布局永远按这个画布尺寸算，再整体缩放；预览也必须按它渲染，否则内容会被裁。
+     */
+    const val DESIGN_CELL_DP = 90
+    const val DESIGN_CELL_GAP_DP = 8
+
+    /**
+     * 悬浮窗默认尺寸（dp），与 `ComponentFloatOverlayWindow` 的 `DEFAULT_WIDTH_DP/HEIGHT_DP`
+     * 一致。组件预览（详情页 / 微件组件画廊）按这个比例出卡，才是“缩小版真实悬浮窗”。
+     */
+    const val FLOAT_DEFAULT_WIDTH_DP = 310
+    const val FLOAT_DEFAULT_HEIGHT_DP = 420
+
+    /** 该组件的设计画布尺寸（dp）：`spanX*90 + (spanX-1)*8` × `spanY*90 + (spanY-1)*8`。 */
+    fun designSizeDp(type: String): Pair<Int, Int> {
+        val (spanX, spanY) = defaultSpan(type)
+        return (spanX * DESIGN_CELL_DP + (spanX - 1) * DESIGN_CELL_GAP_DP) to
+            (spanY * DESIGN_CELL_DP + (spanY - 1) * DESIGN_CELL_GAP_DP)
+    }
+
+    /**
+     * 悬浮窗预览的**内容**画布：宽按 span 设计宽度，高按悬浮窗默认高度。
+     *
+     * 与 `ScalableFrameLayout` 的 `max(设计尺寸, 槽位)` 对齐——悬浮窗默认是 310×420，
+     * 比 4×2 的 188 高得多，所以内容按 384×420 布局再缩放到卡里，才和真机一致。
+     */
+    fun previewContentSizeDp(type: String): Pair<Int, Int> =
+        designSizeDp(type).first to FLOAT_DEFAULT_HEIGHT_DP
+
+    /** 预览卡（与悬浮窗同比例）的宽高。 */
+    fun previewAspect(type: String): Float =
+        designSizeDp(type).first.toFloat() / FLOAT_DEFAULT_HEIGHT_DP
 }

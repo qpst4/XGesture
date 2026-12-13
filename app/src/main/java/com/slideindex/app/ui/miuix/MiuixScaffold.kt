@@ -283,6 +283,15 @@ fun MiuixSettingsScreenScaffold(
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要它来定位 from/to 项）。 */
     listState: LazyListState? = null,
     contentTopPadding: Dp = 0.dp,
+    /**
+     * 自定义滚动内容槽：非空时**不再**创建内部 LazyColumn，由 body 自己承担滚动。
+     *
+     * 给「页面主体本身就是另一个 LazyColumn」的场景用（如数据源页复用
+     * `HotNewsSettingsBody`）。嵌套两层滚动会让内层列表底部溢出视口、滚到底也够不到，
+     * 所以按参考实现（miuix 示例 / Mishka）统一成一层滚动：body 收到 Scaffold 的
+     * innerPadding，顶栏折叠仍用 [listState]（把 body 里那条列表的状态一并传进来）。
+     */
+    body: (@Composable (PaddingValues) -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
@@ -324,46 +333,65 @@ fun MiuixSettingsScreenScaffold(
             floatingActionButton = floatingActionButton,
             bottomBar = bottomBar,
         ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            val listModifier = Modifier
-                .fillMaxSize()
-                // 同上：layerBackdrop 必须先于 inset/padding（Mishka 迁移指南 §6.1）。
-                .then(
-                    if (!overlayMode) {
-                        barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
-                    } else {
-                        Modifier
-                    },
-                )
-                .horizontalCutoutPadding()
-                .scrollEndHaptic()
-                .miuixOverScrollVertical(scrollBehavior)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-            val lazyContent: LazyListScope.() -> Unit = {
-                settingsPageHeaderItems(pageHint = pageHint, subtitle = subtitle)
-                content()
-                item(key = "settings-bottom-inset") {
-                    Spacer(Modifier.height(8.dp + bottomContentPadding + fabInset))
+            if (body != null) {
+                // 一层滚动：body 自己就是列表，Scaffold 只提供顶栏/底栏 inset 与背板。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 同上：layerBackdrop 必须先于 inset/padding（Mishka 迁移指南 §6.1）。
+                        .then(
+                            if (!overlayMode) {
+                                barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .horizontalCutoutPadding(),
+                ) {
+                    body(innerPadding)
                 }
-            }
-            if (overlayMode) {
-                LazyColumn(
-                    state = resolvedListState,
-                    modifier = listModifier,
-                    contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
-                    overscrollEffect = null,
-                    userScrollEnabled = scrollContent,
-                    content = lazyContent,
-                )
             } else {
-                LazyColumn(
-                    state = resolvedListState,
-                    modifier = listModifier,
-                    contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
-                    overscrollEffect = null,
-                    userScrollEnabled = scrollContent,
-                    content = lazyContent,
-                )
+                val layoutDirection = LocalLayoutDirection.current
+                val listModifier = Modifier
+                    .fillMaxSize()
+                    // 同上：layerBackdrop 必须先于 inset/padding（Mishka 迁移指南 §6.1）。
+                    .then(
+                        if (!overlayMode) {
+                            barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .horizontalCutoutPadding()
+                    .scrollEndHaptic()
+                    .miuixOverScrollVertical(scrollBehavior)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                val lazyContent: LazyListScope.() -> Unit = {
+                    settingsPageHeaderItems(pageHint = pageHint, subtitle = subtitle)
+                    content()
+                    item(key = "settings-bottom-inset") {
+                        Spacer(Modifier.height(8.dp + bottomContentPadding + fabInset))
+                    }
+                }
+                if (overlayMode) {
+                    LazyColumn(
+                        state = resolvedListState,
+                        modifier = listModifier,
+                        contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
+                        overscrollEffect = null,
+                        userScrollEnabled = scrollContent,
+                        content = lazyContent,
+                    )
+                } else {
+                    LazyColumn(
+                        state = resolvedListState,
+                        modifier = listModifier,
+                        contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
+                        overscrollEffect = null,
+                        userScrollEnabled = scrollContent,
+                        content = lazyContent,
+                    )
+                }
             }
         }
     }
@@ -376,6 +404,14 @@ fun MiuixHubScaffold(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = 0.dp,
+    /**
+     * 顶栏与列表第一张内容之间的额外间距。
+     *
+     * 首项是 `SmallTitle`（首页 / 扩展 hub）时不用传：它自带 8dp，加上顶栏 4dp 正好 12dp。
+     * 首项直接是卡片时必须传 [MiuixTopBarContentDefaults.ContentTopPadding]，否则只有 4dp
+     * （库 hub 就是这种结构）。
+     */
+    contentTopPadding: Dp = 0.dp,
     /**
      * 作用在页面 Scaffold（不含 [overlay]）上的 modifier。
      *
@@ -404,6 +440,7 @@ fun MiuixHubScaffold(
             bandOverhang = bandOverhang,
             topBarContentModifier = topBarContentModifier,
             bottomContentPadding = 8.dp + bottomContentPadding,
+            contentTopPadding = contentTopPadding,
             content = content,
         )
         overlay()

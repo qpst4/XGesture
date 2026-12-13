@@ -22,6 +22,8 @@
     <string name="action_center_panel_other">Otros paneles</string>
     <string name="action_category_advanced_tools">Herramientas avanzadas</string>
     <string name="library_tab_shortcuts">Accesos directos</string>
+    <string name="library_section_actions">Acciones y widgets</string>
+    <string name="library_section_shortcuts">Accesos y enlaces</string>
     <string name="main_nav_extension">Extensiones</string>
     <string name="extension_section_launch_panel">Lanzadores y paneles</string>
     <string name="extension_section_shortcuts">Accesos directos y acciones</string>
@@ -5877,7 +5879,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="hot_news_category_news">Noticias</string>
     <string name="hot_news_copy_link">Copiar enlace</string>
     <string name="hot_news_custom_delete">Eliminar «%1$s»</string>
-    <string name="hot_news_custom_empty">Sin fuentes personalizadas aún; pulsa + abajo para añadir una URL RSS</string>
     <string name="hot_news_custom_section">Fuentes personalizadas</string>
     <string name="hot_news_detail_browser">Navegador</string>
     <string name="hot_news_detail_close">Cerrar</string>
@@ -5916,6 +5917,9 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="hot_news_sort_menu">Ordenar</string>
     <string name="hot_news_sort_time">Más recientes primero</string>
     <string name="hot_news_sources_subtitle">Todas las fuentes (%1$d/%2$d activas) · Arrastra para ordenar</string>
+    <string name="hot_news_sources_enabled_count">%1$d fuentes activadas</string>
+    <string name="hot_news_source_disabled">Deshabilitada</string>
+    <string name="hot_news_source_pending">Esperando actualización</string>
     <string name="hot_news_sources_title">Fuentes de datos</string>
     <string name="hot_news_title">Noticias</string>
     <string name="hot_news_unfavorite">Quitar de favoritos</string>

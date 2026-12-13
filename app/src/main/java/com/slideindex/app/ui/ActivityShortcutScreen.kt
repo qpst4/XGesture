@@ -91,10 +91,8 @@ fun ActivityShortcutScreen(
     onAddFile: () -> Unit = {},
     onOpenPresets: () -> Unit,
     onEdit: (ActivityShortcut) -> Unit,
-    /** 覆盖顶栏标题：库 tab 里统一叫「库」。 */
+    /** 覆盖顶栏标题：库 tab 里叫「应用内直达」。 */
     title: String? = null,
-    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
-    bottomContent: (@Composable () -> Unit)? = null,
     /** 宿主底栏高度（不含系统导航条）；用于给列表尾部、宿主 FAB 让位。 */
     bottomContentPadding: Dp = 0.dp,
     /** 添加弹窗显隐由库容器持有：FAB 在宿主 Scaffold 里，点击只上提这个状态。 */
@@ -216,7 +214,6 @@ fun ActivityShortcutScreen(
         title = title ?: stringResource(R.string.activity_shortcut_title),
         pageHint = stringResource(R.string.activity_shortcut_entry_desc),
         onBack = onBack,
-        bottomContent = { bottomContent?.invoke() },
         // FAB 现在由宿主 Scaffold 渲染（与底栏同层），页面只给列表尾部预留出
         // 「宿主底栏 + 栏上方 68dp FAB」的总高度，避免最后一行被压。
         fabInset = bottomContentPadding + MiuixSettingsFabInset,

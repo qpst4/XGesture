@@ -58,7 +58,7 @@ internal object SettingsSearchIndex {
             AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_HOT_NEWS),
             rowsKey = AppNavKey.HotNewsSettings,
         )
-        page(R.string.hot_news_settings_title, MainBottomNavDestination.Home, AppNavKey.HotNewsSettings)
+        page(R.string.hot_news_settings_title, MainBottomNavDestination.Extension, AppNavKey.HotNewsSettings)
         page(
             R.string.notification_center_title,
             MainBottomNavDestination.Library,
@@ -183,9 +183,13 @@ internal object SettingsSearchIndex {
         page(R.string.otp_records_title, MainBottomNavDestination.Extension, AppNavKey.OtpRecords, parent = AppNavKey.OtpHub)
         page(R.string.otp_match_rules_entry_title, MainBottomNavDestination.Extension, AppNavKey.OtpRules, parent = AppNavKey.OtpHub)
         page(R.string.otp_sms_blacklist_section, MainBottomNavDestination.Extension, AppNavKey.OtpSmsBlacklist, parent = AppNavKey.OtpExtraction)
-        page(R.string.extension_action_center_title, MainBottomNavDestination.Extension, AppNavKey.ActionCenter)
-        page(R.string.activity_shortcut_presets_title, MainBottomNavDestination.Library, AppNavKey.ActivityShortcutPresets, parent = AppNavKey.ActionCenter)
-        page(R.string.activity_shortcut_title, MainBottomNavDestination.Library, AppNavKey.ActionCenter)
+        // 库 tab：根是四个入口的 hub，四个栏目各自成页（2026-12-13 从分段改为正常页面）。
+        page(R.string.main_nav_library, MainBottomNavDestination.Library, AppNavKey.LibraryHub)
+        page(R.string.extension_action_center_title, MainBottomNavDestination.Library, AppNavKey.ActionCenter, parent = AppNavKey.LibraryHub)
+        page(R.string.builtin_component_gallery_title, MainBottomNavDestination.Library, AppNavKey.LibraryBuiltinComponents, parent = AppNavKey.LibraryHub)
+        page(R.string.library_tab_shortcuts, MainBottomNavDestination.Library, AppNavKey.LibraryShortcuts, parent = AppNavKey.LibraryHub)
+        page(R.string.activity_shortcut_title, MainBottomNavDestination.Library, AppNavKey.LibraryDirectLinks, parent = AppNavKey.LibraryHub)
+        page(R.string.activity_shortcut_presets_title, MainBottomNavDestination.Library, AppNavKey.ActivityShortcutPresets, parent = AppNavKey.LibraryDirectLinks)
         page(R.string.app_carousel_settings_title, MainBottomNavDestination.Extension, AppNavKey.AppCarouselSwitcherSettings)
         page(R.string.clipboard_float_app_blacklist, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatBlacklist, parent = AppNavKey.ClipboardFloatSettings)
         page(R.string.clipboard_float_section, MainBottomNavDestination.Extension, AppNavKey.ClipboardFloatSettings, parent = AppNavKey.StashClipboard)
@@ -198,7 +202,8 @@ internal object SettingsSearchIndex {
         page(R.string.settings_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionBackup)
         page(R.string.cloud_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudBackup, parent = AppNavKey.ExtensionBackup)
         page(R.string.cloud_storage_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudStorageSettings, parent = AppNavKey.ExtensionCloudBackup)
-        page(R.string.composite_library_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCompositePresets)
+        // 2026-12-13：组合动作搬进库（属“动作与组件”组）。
+        page(R.string.composite_library_title, MainBottomNavDestination.Library, AppNavKey.ExtensionCompositePresets, parent = AppNavKey.LibraryHub)
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)
@@ -223,15 +228,16 @@ internal object SettingsSearchIndex {
         page(R.string.link_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkRules, parent = AppNavKey.LinkDispatchSettings)
         page(R.string.macro_list_title, MainBottomNavDestination.Extension, AppNavKey.MacroList)
         page(R.string.page_scroll_prefs_title, MainBottomNavDestination.Extension, AppNavKey.PageScrollSettings)
-        page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Extension, AppNavKey.QuickLauncher)
-        page(R.string.quick_wheel_title, MainBottomNavDestination.Extension, AppNavKey.QuickWheelList)
+        // 2026-12-13：启动器/面板的设置入口搬进库（属“面板与启动”组）。
+        page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.QuickLauncher, parent = AppNavKey.LibraryHub)
+        page(R.string.quick_wheel_title, MainBottomNavDestination.Library, AppNavKey.QuickWheelList, parent = AppNavKey.LibraryHub)
         page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Extension, AppNavKey.RingLauncherSettings)
         page(R.string.share_sheet_settings_title, MainBottomNavDestination.Extension, AppNavKey.ShareSheetSettings)
-        page(R.string.shell_panel_history_title, MainBottomNavDestination.Extension, AppNavKey.ShellCommandHistory, parent = AppNavKey.ShellCommands)
-        page(R.string.shell_panel_title, MainBottomNavDestination.Extension, AppNavKey.ShellCommands)
+        page(R.string.shell_panel_history_title, MainBottomNavDestination.Library, AppNavKey.ShellCommandHistory, parent = AppNavKey.ShellCommands)
+        page(R.string.shell_panel_title, MainBottomNavDestination.Library, AppNavKey.ShellCommands, parent = AppNavKey.LibraryHub)
         page(R.string.stash_clipboard_settings_title, MainBottomNavDestination.Extension, AppNavKey.StashClipboard)
         page(R.string.floating_panel_title, MainBottomNavDestination.Extension, AppNavKey.StashPanelSettings, parent = AppNavKey.StashClipboard)
-        page(R.string.widget_panel_settings_title, MainBottomNavDestination.Extension, AppNavKey.WidgetPanel)
+        page(R.string.widget_panel_settings_title, MainBottomNavDestination.Library, AppNavKey.WidgetPanel, parent = AppNavKey.LibraryHub)
     }
 
     /**

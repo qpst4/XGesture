@@ -32,6 +32,8 @@
     <string name="action_center_panel_other">その他のパネル</string>
     <string name="action_category_advanced_tools">高度なツール</string>
     <string name="library_tab_shortcuts">ショートカット</string>
+    <string name="library_section_actions">アクションとウィジェット</string>
+    <string name="library_section_shortcuts">ショートカットと直リンク</string>
     <string name="main_nav_extension">拡張機能</string>
     <string name="extension_section_launch_panel">ランチャーとパネル</string>
     <string name="extension_section_shortcuts">ショートカットとアクション</string>
@@ -5865,7 +5867,6 @@
     <string name="hot_news_category_news">ニュース</string>
     <string name="hot_news_copy_link">リンクをコピー</string>
     <string name="hot_news_custom_delete">「%1$s」を削除</string>
-    <string name="hot_news_custom_empty">カスタムソースがありません。右下の + から RSS URL を追加してください</string>
     <string name="hot_news_custom_section">カスタムソース</string>
     <string name="hot_news_detail_browser">ブラウザ</string>
     <string name="hot_news_detail_close">閉じる</string>
@@ -5904,6 +5905,9 @@
     <string name="hot_news_sort_menu">並び替え</string>
     <string name="hot_news_sort_time">新着順</string>
     <string name="hot_news_sources_subtitle">すべてのソース（%1$d/%2$d 有効）· 右のハンドルで並び替え</string>
+    <string name="hot_news_sources_enabled_count">%1$d 件のソースを有効化</string>
+    <string name="hot_news_source_disabled">無効</string>
+    <string name="hot_news_source_pending">更新待ち</string>
     <string name="hot_news_sources_title">データソース</string>
     <string name="hot_news_title">トレンドニュース</string>
     <string name="hot_news_unfavorite">お気に入り解除</string>

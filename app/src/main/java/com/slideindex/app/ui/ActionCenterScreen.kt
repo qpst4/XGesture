@@ -61,6 +61,7 @@ import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixCardSpacing
 import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.miuix.MiuixSectionSpacing
@@ -71,10 +72,9 @@ import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 库页「动作」格：筛选行（默认「面板与启动」）+ 六段动作卡片。
+ * 库 → 内置动作页：筛选行（默认「面板与启动」）+ 六段动作卡片。
  *
- * 它是 **tab 根页**，所以用 [MiuixListScaffold] 而不是带返回箭头的设置页骨架：
- * 无返回按钮、预留底栏留白、重按 tab 回顶。
+ * 2026-12-13 起它是库 hub 下的正常子页（不再是 tab 根页）：顶栏带返回箭头，返回库 hub。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -82,8 +82,7 @@ fun ActionCenterScreen(
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
     onOpenActionDetail: (GestureAction) -> Unit,
-    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
-    bottomContent: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // 用名字保存选中项：空 tab 会被隐藏，索引会漂移。
@@ -154,8 +153,9 @@ fun ActionCenterScreen(
     )
 
     MiuixListScaffold(
-        title = stringResource(R.string.main_nav_library),
+        title = stringResource(R.string.extension_action_center_title),
         modifier = Modifier.fillMaxSize(),
+        navigationIcon = onBack?.let { back -> { MiuixGlassBackNavigationIcon(back) } },
         actions = {
             MiuixExpandableSearchIconAction(
                 expanded = searchExpanded,
@@ -183,7 +183,6 @@ fun ActionCenterScreen(
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     focusRequester = searchFocusRequester,
-                    extraContent = bottomContent,
                 )
                 if (!searching) {
                     ActionCenterTabRow(

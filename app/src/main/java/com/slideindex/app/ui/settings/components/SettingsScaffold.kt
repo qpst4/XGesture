@@ -76,7 +76,12 @@ fun SettingsScreenScaffold(
     fabInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要）。 */
     listState: androidx.compose.foundation.lazy.LazyListState? = null,
-    content: LazyListScope.() -> Unit,
+    /**
+     * 自定义滚动内容槽：非空时不再创建内部 LazyColumn，body 自己就是唯一滚动区
+     * （见 [MiuixSettingsScreenScaffold] 的 `body`）。此时 `content` 不生效。
+     */
+    body: (@Composable (PaddingValues) -> Unit)? = null,
+    content: LazyListScope.() -> Unit = {},
 ) {
     if (embedded) {
         error("embedded SettingsScreenScaffold is not supported with LazyListScope content")
@@ -97,6 +102,7 @@ fun SettingsScreenScaffold(
         fabInset = fabInset,
         listState = listState,
         contentTopPadding = contentTopPadding,
+        body = body,
         content = content,
     )
 }

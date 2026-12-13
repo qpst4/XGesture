@@ -208,7 +208,8 @@ internal fun MainTabPagerHost(
         },
         floatingActionButton = {
             // 底栏在同一个 Scaffold 的 bottomBar 槽里，miuix 会把 FAB 自动摆到栏上方。
-            if (isRootDestination && currentTab == MainBottomNavDestination.Library) {
+            // 库 tab 的 FAB 只属于「应用内直达」页（其余三个栏目没有添加动作）。
+            if (backStacks[currentTab]?.currentAppNavKey() == AppNavKey.LibraryDirectLinks) {
                 MainTabFab(state = mainTabFab, backdrop = activeBackdrop)
             }
         },

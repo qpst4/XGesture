@@ -246,15 +246,32 @@ internal class ClipboardOverlayController(
     }
 
     private fun maybeShowRemoteCopy(clipData: ClipData) {
-        val remoteCopyIntent = ClipboardOverlayIntents.resolveRemoteCopyIntent(clipData, context)
-        if (remoteCopyIntent != null) {
+        val nearbyShareIntent = ClipboardOverlayIntents.resolveNearbyShareIntent(context, clipData)
+        if (nearbyShareIntent != null) {
             view.setRemoteCopyVisibility(true)
-            onRemoteCopyTapped = {
-                context.startActivity(remoteCopyIntent)
-                animateOut()
-            }
+            onRemoteCopyTapped = { launchNearbyShare(clipData) }
         } else {
             view.setRemoteCopyVisibility(false)
+        }
+    }
+
+    /**
+     * 点击「发送到附近设备」：点击时再解析一次（显示时的解析结果可能已过期），
+     * 启动失败时回落到应用内分享面板（附近分享在里面），不再静默失败。
+     */
+    private fun launchNearbyShare(clipData: ClipData) {
+        val intent = ClipboardOverlayIntents.resolveNearbyShareIntent(context, clipData)
+        val launched = intent != null && runCatching { context.startActivity(intent) }.isSuccess
+        if (launched) {
+            animateOut()
+            return
+        }
+        val payload = ClipboardOverlayIntents.sharePayload(context, clipData)
+        if (payload != null) {
+            ShareSheetLauncher.share(context, payload, dismissSource = { animateOut() })
+        } else {
+            Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
+            animateOut()
         }
     }
 

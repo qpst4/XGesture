@@ -32,7 +32,6 @@ internal object SettingsSearchRowOverrides {
         AppNavKey.ExtensionHub to listOf(
             R.string.about_open_source_license_title,
             R.string.about_third_party_notices_title,
-            R.string.extension_quick_wheel_entry_title,
             R.string.privacy_policy_entry_title,
         ),
         AppNavKey.ExtensionMissingPermissions to listOf(

@@ -73,7 +73,7 @@ fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
         }
         com.slideindex.app.ui.quicklauncher.QuickLauncherListScreen(
             panels = panels,
-            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
+            onBack = { ctx.navigateBack() },
             onCreate = {
                 val updated = com.slideindex.app.launcher.QuickLauncherPanelMutator.addPanel(
                     panels = panels,

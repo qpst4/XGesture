@@ -155,15 +155,13 @@ private data class UnifiedShortcutRowData(
 )
 
 @Composable
-fun ShortcutPortPage(
+fun ShortcutPortScreen(
     savedShortcuts: List<ActivityShortcut> = emptyList(),
     onSaveShortcuts: (List<ActivityShortcut>) -> Unit = {},
-    /** null = 作为 tab 根页使用（不显示返回箭头）。 */
+    /** null = 不显示返回箭头（目前只有库 hub 下的正常页面会传）。 */
     onBack: (() -> Unit)? = null,
-    /** 覆盖顶栏标题：库 tab 里统一叫「库」。 */
+    /** 覆盖顶栏标题：库 tab 里叫「快捷方式」。 */
     title: String? = null,
-    /** 顶栏 bottomContent 追加内容（库 tab 的分段条）。 */
-    extraBottomContent: (@Composable () -> Unit)? = null,
     /** 宿主底栏高度（不含系统导航条）；列表尾部要让开，最后一行才不会被底栏压住。 */
     bottomContentPadding: Dp = 0.dp,
 ) {
@@ -602,7 +600,6 @@ fun ShortcutPortPage(
         onSearchQueryChange = { searchQuery = it },
         onBack = onBack,
         hintResId = R.string.shortcut_test_search_hint,
-        extraBottomContent = extraBottomContent,
         extraActions = {
             if (testMode == ShortcutTestMode.DYNAMIC && pinnedRecords.isNotEmpty()) {
                 MiuixTopBarIconButton(

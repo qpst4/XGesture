@@ -26,11 +26,7 @@ import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.ActionCenterCatalog
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
-import com.slideindex.app.activity.ActivityShortcutFileSupport
-import com.slideindex.app.activity.ActivityShortcutImageSupport
 import com.slideindex.app.ui.ActionCenterScreen
-import com.slideindex.app.ui.LibraryScreen
-import com.slideindex.app.ui.viewmodel.ActivityShortcutPickerViewModel
 import com.slideindex.app.ui.ActionDetailScreen
 import com.slideindex.app.ui.AppCarouselSwitcherSettingsScreen
 import com.slideindex.app.ui.CloudBackupScreen
@@ -66,7 +62,6 @@ import com.slideindex.app.multitouch.encodePathStrokes
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import com.slideindex.app.ui.PrivacyPolicyScreen
 import com.slideindex.app.ui.SettingsBackupScreen
-import com.slideindex.app.ui.ShortcutTestScreen
 import com.slideindex.app.ui.ThirdPartyNoticesScreen
 import com.slideindex.app.ui.viewmodel.CloudBackupViewModel
 import com.slideindex.app.ui.viewmodel.CloudStorageSettingsViewModel
@@ -78,7 +73,6 @@ import com.slideindex.app.ui.viewmodel.HomeDetailSettingsViewModel
 import com.slideindex.app.ui.viewmodel.MultiTouchGestureViewModel
 import com.slideindex.app.ui.viewmodel.SettingsBackupViewModel
 import com.slideindex.app.settings.SearchEngineType
-import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.ui.viewmodel.SearchEngineSettingsViewModel
 
 fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
@@ -110,9 +104,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
-            onOpenWidgetPanel = { ctx.navigate(AppNavKey.WidgetPanel) },
             onOpenMacro = { ctx.navigate(AppNavKey.MacroList) },
-            onOpenCompositePresets = { ctx.navigate(AppNavKey.ExtensionCompositePresets) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onOpenDiagnosticLogs = { ctx.navigate(AppNavKey.ExtensionDiagnosticLogs) },
@@ -125,7 +117,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.ExtensionCompositePresets> {
         com.slideindex.app.ui.composite.CompositeActionPresetsScreen(
-            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
+            onBack = { ctx.navigateBack() },
             onEditPreset = { preset ->
                 ctx.navigate(AppNavKey.CompositePresetEditor(preset?.id))
             },
@@ -233,48 +225,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
-    hiltEntry<AppNavKey.ActionCenter> {
-        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
-        val pickerViewModel: ActivityShortcutPickerViewModel = hiltViewModel(ctx.activity)
-        val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
-        val settings = gestureSettings.toMinimalAppSettings()
-        LibraryScreen(
-            mainTabFab = ctx.mainTabFab,
-            bottomContentPadding = ctx.rootBottomContentPadding,
-            bottomNavReselectCount = ctx.bottomNavReselectCount,
-            onOpenActionDetail = { action ->
-                ctx.navigate(
-                    AppNavKey.ActionDetail(
-                        actionType = action.type.name,
-                        componentType = (action as? GestureAction.FloatComponent)?.componentType,
-                    ),
-                )
-            },
-            onOpenBuiltinComponent = { componentType ->
-                ctx.navigate(AppNavKey.BuiltinComponentDetail(componentType))
-            },
-            savedShortcuts = settings.activityShortcuts,
-            onSaveShortcuts = viewModel::setActivityShortcuts,
-            activityShortcutSettings = settings,
-            onAddDirectShortcut = { ctx.navigate(AppNavKey.ActivityShortcutPickApp) },
-            onAddDirectAppShortcut = { ctx.navigate(AppNavKey.ActivityShortcutPickAppShortcut) },
-            onAddDirectShellCommand = { ctx.navigate(AppNavKey.ActivityShortcutPickShell) },
-            onAddDirectImage = { ctx.navigate(AppNavKey.ActivityShortcutAddImage) },
-            onAddDirectFile = { ctx.navigate(AppNavKey.ActivityShortcutAddFile) },
-            onOpenDirectPresets = { ctx.navigate(AppNavKey.ActivityShortcutPresets) },
-            onEditDirectShortcut = { shortcut ->
-                pickerViewModel.consume()
-                if (ActivityShortcutImageSupport.isImageShortcut(shortcut)) {
-                    ctx.navigate(AppNavKey.ActivityShortcutEditImage(shortcut.id))
-                } else if (ActivityShortcutFileSupport.isFileShortcut(shortcut)) {
-                    ctx.navigate(AppNavKey.ActivityShortcutEditFile(shortcut.id))
-                } else {
-                    ctx.navigate(AppNavKey.ActivityShortcutEdit(shortcut.id))
-                }
-            },
-        )
-    }
-
     hiltEntry<AppNavKey.BuiltinComponentDetail> { key ->
         val context = LocalContext.current
         val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
@@ -284,6 +234,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBack() },
             onPreviewFloat = { action -> runActionTest(context, action, settings) },
             onOpenAppLauncherFavorites = { ctx.navigate(AppNavKey.AppLauncherFavoriteApps) },
+            onOpenHotNewsSources = { ctx.navigate(AppNavKey.HotNewsSettings) },
         )
     }
 

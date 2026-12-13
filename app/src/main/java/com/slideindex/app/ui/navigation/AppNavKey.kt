@@ -337,8 +337,23 @@ sealed interface AppNavKey : NavKey {
 
     // Extension tab
     @Serializable data object ExtensionHub : AppNavKey
-    /** 内置动作浏览页：按动作类型全量列出。 */
+
+    // Library tab
+    /**
+     * 库 tab 根页：四个入口的导航页（内置动作 / 微件组件 / 快捷方式 / 应用内直达）。
+     *
+     * 2026-12-13 从「分段切换」改回「hub + 正常页面」：四个分段各有自己的返回箭头与
+     * 路由，返回栈里才有它们；否则搜索只能落到 [ActionCenter]（库根）而落在错误的段上。
+     */
+    @Serializable data object LibraryHub : AppNavKey
+    /** 内置动作浏览页：按动作类型全量列出（原库根页）。 */
     @Serializable data object ActionCenter : AppNavKey
+    /** 库「微件组件」画廊页：实时预览 + 进入单组件详情。 */
+    @Serializable data object LibraryBuiltinComponents : AppNavKey
+    /** 库「快捷方式」页：扫描系统快捷方式，支持执行 / 固化 / 添加到应用内直达。 */
+    @Serializable data object LibraryShortcuts : AppNavKey
+    /** 库「应用内直达」列表页：自定义直达条目 + 添加 FAB。 */
+    @Serializable data object LibraryDirectLinks : AppNavKey
     /**
      * 动作详情页。
      *
@@ -866,7 +881,7 @@ enum class FloatingPointerRadialActionTarget {
 fun AppNavKey.isRootDestination(): Boolean = when (this) {
     AppNavKey.HomeMain,
     AppNavKey.ShakeGestures,
-    AppNavKey.ActionCenter,
+    AppNavKey.LibraryHub,
     AppNavKey.ExtensionHub,
     -> true
     else -> false
@@ -874,7 +889,12 @@ fun AppNavKey.isRootDestination(): Boolean = when (this) {
 
 fun AppNavKey.toBottomNavDestination(): MainBottomNavDestination = when (this) {
     AppNavKey.ShakeGestures -> MainBottomNavDestination.Shake
-    AppNavKey.ActionCenter -> MainBottomNavDestination.Library
+    AppNavKey.LibraryHub,
+    AppNavKey.ActionCenter,
+    AppNavKey.LibraryBuiltinComponents,
+    AppNavKey.LibraryShortcuts,
+    AppNavKey.LibraryDirectLinks,
+    -> MainBottomNavDestination.Library
     AppNavKey.ExtensionHub,
     AppNavKey.NotificationHub,
     -> MainBottomNavDestination.Extension
@@ -884,7 +904,7 @@ fun AppNavKey.toBottomNavDestination(): MainBottomNavDestination = when (this) {
 fun MainBottomNavDestination.toRootNavKey(): AppNavKey = when (this) {
     MainBottomNavDestination.Home -> AppNavKey.HomeMain
     MainBottomNavDestination.Shake -> AppNavKey.ShakeGestures
-    MainBottomNavDestination.Library -> AppNavKey.ActionCenter
+    MainBottomNavDestination.Library -> AppNavKey.LibraryHub
     MainBottomNavDestination.Extension -> AppNavKey.ExtensionHub
 }
 

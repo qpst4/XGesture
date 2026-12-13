@@ -2,6 +2,7 @@ package com.slideindex.app.ui.search
 
 import android.app.Application
 import com.slideindex.app.ui.MainBottomNavDestination
+import com.slideindex.app.ui.navigation.AppNavKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,12 +59,19 @@ class SettingsSearchIndexTest {
 
     @Test
     fun `shared-key pages get unique result keys`() {
-        // 「内」同时命中「内置动作」与「应用内直达」（都落 ActionCenter）：
+        // 索引允许多个标题共用同一路由（历史上的「内置动作」与「应用内直达」都落库根）：
         // 列表 key 必须带标题，否则 LazyColumn 抛重复 key（2026-12-11 真机崩溃）。
-        val results = buildSettingsSearchResults(rankSettingsSearch(items, "内"))
-        val shared = results.pageHits.groupBy { it.page.key }.filterValues { it.size > 1 }
-        assertTrue("查询「内」应命中共用同一路由的多个页面", shared.isNotEmpty())
-        val keys = results.pageHits.map { settingsSearchPageItemKey(it) }
+        // 现网索引已拆成各自路由，这条守卫用构造数据钉住 `settingsSearchPageItemKey` 的行为。
+        val sharedPage = SettingsSearchPage(
+            title = 0,
+            tab = MainBottomNavDestination.Library,
+            key = AppNavKey.LibraryHub,
+        )
+        val hits = listOf(
+            SettingsSearchItem("内置动作", "库", "库", sharedPage, isPage = true),
+            SettingsSearchItem("应用内直达", "库", "库", sharedPage, isPage = true),
+        )
+        val keys = hits.map { settingsSearchPageItemKey(it) }
         assertEquals("页面命中 key 重复", keys.size, keys.distinct().size)
     }
 
@@ -100,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 678, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 690, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -109,10 +117,15 @@ class SettingsSearchIndexTest {
                 // 扩展 hub 新增热点入口行 +1（Extension）。
                 // 2026-12-12：侧边面板模糊模式接入「悬浮面板模式」卡片（Home +1）。
                 // 2026-12-13：剪贴板链接胶囊外观设置（链接分发页，Extension +13）。
-                MainBottomNavDestination.Home to 369,
+                // 2026-12-13：库 hub 拆四个正常页面——库根 4 行 + 快捷方式页 4 行（Library +8），
+                // 「内置动作」从扩展移回库（0 行，两 tab 都不变）。
+                // 2026-12-13：扩展 → 库收口——组合动作/快速启动器/快捷轮盘/小组件面板/Shell 命令面板
+                // 连带各自设置行改挂库（Library +），热点资讯数据源页改为库/扩展共用入口，
+                // 扩展 hub 删「快捷轮盘」残留搜索行。
+                MainBottomNavDestination.Home to 365,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 31,
-                MainBottomNavDestination.Extension to 240,
+                MainBottomNavDestination.Library to 49,
+                MainBottomNavDestination.Extension to 238,
             ),
             byTab,
         )

@@ -23,6 +23,8 @@
     <string name="action_center_panel_other">Other panels</string>
     <string name="action_category_advanced_tools">Advanced tools</string>
     <string name="library_tab_shortcuts">Shortcuts</string>
+    <string name="library_section_actions">Actions &amp; widgets</string>
+    <string name="library_section_shortcuts">Shortcuts &amp; links</string>
     <string name="main_nav_extension">Extensions</string>
     <string name="extension_section_launch_panel">Launchers &amp; panels</string>
     <string name="extension_section_shortcuts">Shortcuts &amp; actions</string>
@@ -5159,7 +5161,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="activity_shortcut_pick_app_desc">Pick an installed app to add a shortcut from</string>
     <string name="settings_backup_preview_cloud_config">Includes cloud OCR/translation API keys, endpoints, and prompts</string>
     <string name="clipboard_overlay_screenshot_editor" translatable="false" />
-    <string name="clipboard_overlay_remote_copy_package" translatable="false">com.google.android.gms/.nearby.sharing.RemoteCopyShareSheetActivity</string>
     <string name="clipboard_monitoring_mode_lsposed">LSPosed · System allowlist</string>
     <string name="clipboard_monitoring_mode_lsposed_desc">Uses the LSPosed module to make allowlisted apps look like the default IME, so they can read the clipboard in the background without stealing focus; the module must be active with System Framework scope</string>
     <string name="clipboard_lsposed_whitelist">LSPosed allowlist</string>
@@ -5815,13 +5816,15 @@ or revoke permanent Root for Shell in APatch.</string>
     <!-- 热点资讯 · 数据源页 -->
     <string name="hot_news_sources_title">Sources</string>
     <string name="hot_news_sources_subtitle">All sources (%1$d of %2$d enabled) · drag the handle on the right to reorder</string>
+    <string name="hot_news_sources_enabled_count">%1$d sources enabled</string>
+    <string name="hot_news_source_disabled">Disabled</string>
+    <string name="hot_news_source_pending">Waiting for refresh</string>
     <string name="hot_news_drag_handle">Drag to reorder</string>
     <string name="hot_news_keep_one_source">Keep at least one source</string>
     <string name="hot_news_category_hot">Hot list</string>
     <string name="hot_news_category_news">News</string>
     <string name="hot_news_category_community">Community</string>
     <string name="hot_news_custom_section">Custom sources</string>
-    <string name="hot_news_custom_empty">No custom sources yet. Tap + at the bottom right to add one by RSS URL.</string>
     <string name="hot_news_custom_delete">Delete \"%1$s\"</string>
     <string name="hot_news_add_custom_title">Add custom RSS</string>
     <string name="hot_news_add_custom_feed_label">Feed URL</string>

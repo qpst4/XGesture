@@ -12,16 +12,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,9 +58,8 @@ import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.miuix.miuixGroupedRowInsets
-import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.StatusPill
@@ -73,10 +73,11 @@ import com.slideindex.app.widget.component.HotNewsRepository
 import com.slideindex.app.widget.component.HotNewsSources
 import com.slideindex.app.widget.component.HotSource
 import com.slideindex.app.widget.component.HotSourceKind
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
@@ -92,8 +93,9 @@ private const val SourceItemKeyPrefix = "hot-news-source-"
  * 页面区域 → 组件映射（AGENTS 5.3）：
  * | 区域 | 组件 | 理由 |
  * | --- | --- | --- |
- * | 数据源列表（可拖拽排序） | `CardSegment` + `miuixGroupedRowInsets` + `ReorderableItem` / `longPressDraggableHandle` | 行内要同时放「28dp 源图标 + 名称 + 两枚徽标 + 开关 + 三横线手柄」，`BasicComponent` 的字符串槽位放不下徽标；按 AGENTS 7.2「必须保留分段信息」，首/末段圆角与 12dp 组间距交给 `CardSegment` |
- * | 自定义源 | `groupedCardItems` + `BasicComponent` | 常规设置列表项，`startAction` 放同款源图标，带删除 `endActions` |
+ * | 页面滚动区 | `SettingsScreenScaffold(body = …)` | 页面主体本身就是 LazyColumn，只保留一层滚动（miuix 示例 / Mishka 同款）；body 自己吃 `innerPadding` 与 FAB inset |
+ * | 数据源列表（可拖拽排序） | 每源一张 `CardSegment` + `ReorderableItem` / `longPressDraggableHandle` | 行内要同时放「28dp 源图标 + 名称 + 两枚徽标 + 开关 + 三横线手柄」，`BasicComponent` 的字符串槽位放不下徽标；独立卡让拖动整卡跟手，卡间距 12dp；行内两行（标题+徽标 / meta），上下内边距 12dp |
+ * | 自定义源 | 同上（独立 `CardSegment`，右侧删除按钮） | 紧跟在内置源后，不再单独起「自定义源」段标题 |
  * | 页面与更新 | `groupedCardItems` + `SettingSegmentedRow` / `MiuixNavigationRow` | 行内控制型行（分段控件）与跳转型行（标准箭头 + 非空 summary） |
  * | 添加自定义 RSS / 聚合实例地址 | `MiuixFormDialog` | 弹窗表单自带内边距，内部不再叠 12dp（AGENTS 5.2 / 5.7） |
  *
@@ -105,17 +107,18 @@ fun HotNewsSettingsScreen(onBack: () -> Unit) {
     var enabledCount by remember { mutableIntStateOf(HotNewsPrefs.enabledSources(context).size) }
     var addCustomTrigger by remember { mutableIntStateOf(0) }
     val addCustomTitle = stringResource(R.string.hot_news_add_custom_title)
+    val subtitle = stringResource(
+        R.string.hot_news_sources_subtitle,
+        enabledCount,
+        HotNewsSources.ALL.size,
+    )
+    // body 自己就是唯一滚动区：顶栏折叠要跟同一条列表状态，底部要让开 FAB。
+    val listState = rememberLazyListState()
 
     SettingsScreenScaffold(
         title = stringResource(R.string.hot_news_sources_title),
-        subtitle = stringResource(
-            R.string.hot_news_sources_subtitle,
-            enabledCount,
-            HotNewsSources.ALL.size,
-        ),
         onBack = onBack,
-        scrollContent = false,
-        fabInset = MiuixSettingsFabInset,
+        listState = listState,
         floatingActionButton = {
             MiuixSettingsFab(
                 onClick = { addCustomTrigger++ },
@@ -123,24 +126,46 @@ fun HotNewsSettingsScreen(onBack: () -> Unit) {
                 contentDescription = addCustomTitle,
             )
         },
-    ) {
-        LazySettingsItem(key = "hot-news-settings-body", fillParentMaxSize = true) {
+        body = { innerPadding ->
             HotNewsSettingsBody(
                 modifier = Modifier.fillMaxSize(),
+                listState = listState,
+                subtitle = subtitle,
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 8.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp + MiuixSettingsFabInset,
+                ),
                 addCustomTrigger = addCustomTrigger,
+                // 「组件样式」属于组件详情页（那里有实时预览），数据源页不再重复。
+                showWidgetStyle = false,
                 onSettingChanged = {
                     enabledCount = HotNewsPrefs.enabledSources(context).size
                 },
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
 fun HotNewsSettingsBody(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 24.dp),
+    /**
+     * 列表滚动状态。数据源页把 body 当唯一滚动区时，需要把同一条状态交给 Scaffold，
+     * 顶栏折叠 / 玻璃材质才跟得上（见 `MiuixSettingsScreenScaffold` 的 body 槽）。
+     */
+    listState: LazyListState = rememberLazyListState(),
+    /** 页面级说明（数据源页的「全部数据源（已启用 N/M）· 拖动排序」）；作为列表首项滚动。 */
+    subtitle: String? = null,
     addCustomTrigger: Int = 0,
+    /** false = 不渲染源列表 / 自定义源（微件组件详情页只留组件级设置 + 一个入口行）。 */
+    showSources: Boolean = true,
+    /** false = 不渲染「组件样式」（数据源页不重复组件外观设置）。 */
+    showWidgetStyle: Boolean = true,
+    /** false = 不渲染「聚合实例」（属数据源配置，只在数据源页）。 */
+    showAggregate: Boolean = true,
+    /** 非空时在列表底部渲染「数据源管理」行，点击跳数据源页。 */
+    onOpenDataSources: (() -> Unit)? = null,
     onSettingChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -158,6 +183,18 @@ fun HotNewsSettingsBody(
     var refreshMinutes by remember { mutableStateOf(HotNewsPrefs.refreshMinutes(context)) }
     var aggregateBases by remember { mutableStateOf(HotNewsPrefs.aggregateBases(context)) }
     var customSources by remember { mutableStateOf(HotNewsPrefs.customSources(context)) }
+
+    // 每源缓存摘要（条数 + 保存时间）：只读磁盘缓存、不联网，用于行内 meta。
+    var sourceSummaries by remember { mutableStateOf<Map<String, Pair<Int, Long>>>(emptyMap()) }
+    var summariesRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(summariesRevision) {
+        val repository = HotNewsRepository(context)
+        sourceSummaries = withContext(Dispatchers.IO) {
+            HotNewsSources.ALL.mapNotNull { source ->
+                repository.cachedSummary(source.id)?.let { source.id to it }
+            }.toMap()
+        }
+    }
 
     // 拖动期间只改本地副本，松手才写 prefs（AGENTS 7.4）。
     var dragOrder by remember { mutableStateOf<List<String>?>(null) }
@@ -196,6 +233,7 @@ fun HotNewsSettingsBody(
                 refreshMinutes = HotNewsPrefs.refreshMinutes(context)
                 aggregateBases = HotNewsPrefs.aggregateBases(context)
                 customSources = HotNewsPrefs.customSources(context)
+                summariesRevision++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -222,7 +260,6 @@ fun HotNewsSettingsBody(
 
     // ------------------------------------------------ 拖拽排序
 
-    val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(lazyListState = listState) { from, to ->
         val fromId = (from.key as? String)?.removePrefix(SourceItemKeyPrefix)
         val toId = (to.key as? String)?.removePrefix(SourceItemKeyPrefix)
@@ -239,8 +276,6 @@ fun HotNewsSettingsBody(
     // ------------------------------------------------ 文案
 
     val pageSectionTitle = stringResource(R.string.hot_news_page_section)
-    val customSectionTitle = stringResource(R.string.hot_news_custom_section)
-    val customEmptyHint = stringResource(R.string.hot_news_custom_empty)
     val openModeTitle = stringResource(R.string.hot_news_open_mode_title)
     val openModeSubtitle = stringResource(R.string.hot_news_open_mode_subtitle)
     val openInAppLabel = stringResource(R.string.hot_news_open_mode_in_app)
@@ -288,140 +323,147 @@ fun HotNewsSettingsBody(
         modifier = modifier,
         contentPadding = contentPadding,
     ) {
-        // 数据源（可拖拽排序）：每行一段 CardSegment，首/末段圆角 + 末段 12dp 组间距。
-        displayOrder.forEachIndexed { index, sourceId ->
-            val source = HotNewsSources.byId(sourceId)
-            val itemKey = SourceItemKeyPrefix + sourceId
-            item(key = itemKey) {
-                ReorderableItem(state = reorderState, key = itemKey) { _ ->
-                    val haptic = LocalHapticFeedback.current
-                    HotNewsSourceRow(
-                        source = source,
-                        enabled = sourceId in enabledIds,
-                        isFirst = index == 0,
-                        isLast = index == displayOrder.lastIndex,
-                        onEnabledChange = { enabled -> setSourceEnabled(sourceId, enabled) },
-                        dragHandleModifier = Modifier.longPressDraggableHandle(
-                            onDragStarted = {
-                                dragOrder = displayOrder.toList()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            onDragStopped = {
-                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                val committed = dragOrder
-                                dragOrder = null
-                                if (committed != null && committed != sourceOrder) {
-                                    sourceOrder = committed
-                                    persistSourceOrder(committed, enabledIds)
-                                }
-                            },
-                        ),
+        if (subtitle != null) {
+            settingsLazyHint(key = "hot-news-subtitle", text = subtitle)
+        }
+        if (showSources) {
+            // 数据源（可拖拽排序）：每源一张独立卡，12dp 卡间距。
+            displayOrder.forEach { sourceId ->
+                val source = HotNewsSources.byId(sourceId)
+                val itemKey = SourceItemKeyPrefix + sourceId
+                item(key = itemKey) {
+                    ReorderableItem(state = reorderState, key = itemKey) { _ ->
+                        val haptic = LocalHapticFeedback.current
+                        HotNewsSourceRow(
+                            source = source,
+                            enabled = sourceId in enabledIds,
+                            cached = sourceSummaries[sourceId],
+                            onEnabledChange = { enabled -> setSourceEnabled(sourceId, enabled) },
+                            dragHandleModifier = Modifier.longPressDraggableHandle(
+                                onDragStarted = {
+                                    dragOrder = displayOrder.toList()
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                    val committed = dragOrder
+                                    dragOrder = null
+                                    if (committed != null && committed != sourceOrder) {
+                                        sourceOrder = committed
+                                        persistSourceOrder(committed, enabledIds)
+                                    }
+                                },
+                            ),
+                        )
+                    }
+                }
+            }
+
+            // 自定义源：紧跟在内置源后面，每源一张独立卡，不再单独起「自定义源」段（对齐参考应用）。
+            customSources.forEach { custom ->
+                item(key = "custom-${custom.id}") {
+                    HotNewsCustomSourceRow(
+                        custom = custom,
+                        onDelete = {
+                            HotNewsPrefs.removeCustomSource(context, custom.id)
+                            customSources = HotNewsPrefs.customSources(context)
+                        },
                     )
                 }
             }
-        }
-
-        // 自定义源（可删除）
-        settingsLazySmallTitle(key = "hot-news-custom-title", title = customSectionTitle)
-        if (customSources.isEmpty()) {
-            settingsLazyHint(key = "hot-news-custom-empty", text = customEmptyHint)
-        } else {
-            groupedCardItems(
-                keyPrefix = "hot-news-custom",
-                items = customSources.map { custom ->
-                    settingsCardScopeItem("custom-${custom.id}") {
-                        BasicComponent(
-                            title = custom.name,
-                            summary = custom.url,
-                            onClick = {},
-                            startAction = {
-                                HotNewsSourceFavicon(
-                                    sourceId = custom.id,
-                                    label = custom.name,
-                                )
-                            },
-                            endActions = {
-                                IconButton(
-                                    onClick = {
-                                        HotNewsPrefs.removeCustomSource(context, custom.id)
-                                        customSources = HotNewsPrefs.customSources(context)
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(
-                                            R.string.hot_news_custom_delete,
-                                            custom.name,
-                                        ),
-                                        tint = MiuixTheme.colorScheme.error,
-                                    )
-                                }
-                            },
-                        )
-                    }
-                },
-            )
         }
 
         // 页面与更新
         settingsLazySmallTitle(key = "hot-news-page-title", title = pageSectionTitle)
         groupedCardItems(
             keyPrefix = "hot-news-page-settings",
-            items = listOf(
-                settingsCardScopeItem("hot-news-widget-style") {
-                    SettingSegmentedRow(
-                        title = stringResource(R.string.hot_news_widget_style_title),
-                        subtitle = widgetStyleSubtitle,
-                        items = listOf(HotNewsPrefs.WIDGET_STYLE_DIFFUSE, HotNewsPrefs.WIDGET_STYLE_MINIMAL),
-                        selected = widgetStyle,
-                        labels = listOf(widgetStyleDiffuse, widgetStyleMinimal),
-                        onSelect = { style ->
-                            widgetStyle = style
-                            HotNewsPrefs.setWidgetStyle(context, style)
-                            onSettingChanged()
+            items = buildList {
+                if (showWidgetStyle) {
+                    add(
+                        settingsCardScopeItem("hot-news-widget-style") {
+                            SettingSegmentedRow(
+                                title = stringResource(R.string.hot_news_widget_style_title),
+                                subtitle = widgetStyleSubtitle,
+                                items = listOf(HotNewsPrefs.WIDGET_STYLE_DIFFUSE, HotNewsPrefs.WIDGET_STYLE_MINIMAL),
+                                selected = widgetStyle,
+                                labels = listOf(widgetStyleDiffuse, widgetStyleMinimal),
+                                onSelect = { style ->
+                                    widgetStyle = style
+                                    HotNewsPrefs.setWidgetStyle(context, style)
+                                    onSettingChanged()
+                                },
+                            )
                         },
                     )
-                },
-                settingsCardScopeItem("hot-news-open-mode") {
-                    SettingSegmentedRow(
-                        title = stringResource(R.string.hot_news_open_mode_title),
-                        subtitle = openModeSubtitle,
-                        items = listOf(true, false),
-                        selected = openInApp,
-                        labels = listOf(openInAppLabel, openInBrowserLabel),
-                        onSelect = { inApp ->
-                            openInApp = inApp
-                            HotNewsPrefs.setOpenInApp(context, inApp)
-                            onSettingChanged()
+                }
+                add(
+                    settingsCardScopeItem("hot-news-open-mode") {
+                        SettingSegmentedRow(
+                            title = stringResource(R.string.hot_news_open_mode_title),
+                            subtitle = openModeSubtitle,
+                            items = listOf(true, false),
+                            selected = openInApp,
+                            labels = listOf(openInAppLabel, openInBrowserLabel),
+                            onSelect = { inApp ->
+                                openInApp = inApp
+                                HotNewsPrefs.setOpenInApp(context, inApp)
+                                onSettingChanged()
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("hot-news-refresh-interval") {
+                        SettingSegmentedRow(
+                            title = stringResource(R.string.hot_news_refresh_title),
+                            subtitle = refreshSubtitle,
+                            items = refreshOptions,
+                            selected = refreshMinutes,
+                            labels = refreshLabels,
+                            onSelect = { minutes ->
+                                refreshMinutes = minutes
+                                HotNewsPrefs.setRefreshMinutes(context, minutes)
+                                onSettingChanged()
+                            },
+                        )
+                    },
+                )
+                if (showAggregate) {
+                    add(
+                        settingsCardScopeItem("hot-news-aggregate") {
+                            MiuixNavigationRow(
+                                title = stringResource(R.string.hot_news_aggregate_title),
+                                summary = aggregateSummary,
+                                onClick = {
+                                    aggregateDraft = aggregateBases.joinToString("\n")
+                                    showAggregateDialog = true
+                                },
+                            )
                         },
                     )
-                },
-                settingsCardScopeItem("hot-news-refresh-interval") {
-                    SettingSegmentedRow(
-                        title = stringResource(R.string.hot_news_refresh_title),
-                        subtitle = refreshSubtitle,
-                        items = refreshOptions,
-                        selected = refreshMinutes,
-                        labels = refreshLabels,
-                        onSelect = { minutes ->
-                            refreshMinutes = minutes
-                            HotNewsPrefs.setRefreshMinutes(context, minutes)
-                            onSettingChanged()
-                        },
-                    )
-                },
-                settingsCardScopeItem("hot-news-aggregate") {
-                    MiuixNavigationRow(
-                        title = stringResource(R.string.hot_news_aggregate_title),
-                        summary = aggregateSummary,
-                        onClick = {
-                            aggregateDraft = aggregateBases.joinToString("\n")
-                            showAggregateDialog = true
-                        },
-                    )
-                },
-            ),
+                }
+            },
         )
+
+        // 组件详情页的入口：只留一行，真正的源管理在数据源页（带 + 添加 / 拖拽排序）。
+        if (onOpenDataSources != null) {
+            groupedCardItems(
+                keyPrefix = "hot-news-data-sources",
+                items = listOf(
+                    settingsCardScopeItem("hot-news-data-sources") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Article", contentDescription = label, mirrored = true) },
+                            title = stringResource(R.string.hot_news_sources_title),
+                            subtitle = stringResource(
+                                R.string.hot_news_sources_enabled_count,
+                                enabledIds.size,
+                            ),
+                            onClick = onOpenDataSources,
+                        )
+                    },
+                ),
+            )
+        }
     }
 
     // ------------------------------------------------ 弹窗
@@ -550,29 +592,28 @@ fun HotNewsSettingsBody(
  * 数据源单行：最左 28dp 源图标（favicon，失败/未知源回退首字圆牌）、名称 + 两枚徽标、
  * 右侧开关、最右三横线拖拽手柄。
  *
- * 分段信息（首/末段圆角、12dp 组间距）由 [CardSegment] 提供；行内边距统一走
- * [miuixGroupedRowInsets]（= `BasicComponentDefaults.InsideMargin`），不手写横向 padding。
+ * 每个源一张独立卡（含 12dp 卡间距）；行内两行：标题 + 徽标（同行）、meta（条数 · 更新时间）。
+ * 横向 16dp / 纵向 12dp 内边距 → 卡高约 66dp（对齐参考应用）。
  */
 @Composable
 private fun HotNewsSourceRow(
     source: HotSource,
     enabled: Boolean,
-    isFirst: Boolean,
-    isLast: Boolean,
+    cached: Pair<Int, Long>?,
     onEnabledChange: (Boolean) -> Unit,
     dragHandleModifier: Modifier,
 ) {
     CardSegment(
-        isFirst = isFirst,
-        isLast = isLast,
-        // 组间距 12dp 只由最后一段负责，避免与下一个段标题叠成 20dp+（AGENTS 7.3）。
-        outerBottomPadding = if (isLast) 12.dp else 0.dp,
+        // 每个源一张独立卡（对齐参考应用）：不再拼成一张长卡，卡间距 12dp。
+        isFirst = true,
+        isLast = true,
+        outerBottomPadding = 12.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .miuixGroupedRowInsets()
-                .heightIn(min = 56.dp),
+                // 横向沿用 InsideMargin 的 16dp，纵向压到 12dp（卡高 88dp → 66dp）。
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HotNewsSourceFavicon(sourceId = source.id, label = source.name)
@@ -581,35 +622,123 @@ private fun HotNewsSourceRow(
                     .weight(1f)
                     .padding(horizontal = 12.dp),
             ) {
-                MiuixText(
-                    text = source.name,
-                    style = MiuixTheme.textStyles.title4,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusPill(text = source.kind.label, tone = StatusTone.Good)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MiuixText(
+                        text = source.name,
+                        style = MiuixTheme.textStyles.title4,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    StatusPill(text = source.kind.label, tone = StatusTone.Neutral)
+                    Spacer(Modifier.width(6.dp))
                     StatusPill(
                         text = stringResource(source.categoryLabelRes()),
                         tone = StatusTone.Neutral,
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                MiuixText(
+                    text = sourceRowMeta(enabled = enabled, cached = cached),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Switch(checked = enabled, onCheckedChange = onEnabledChange)
             Box(
                 modifier = dragHandleModifier.size(40.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Default.DragHandle,
-                    contentDescription = stringResource(R.string.hot_news_drag_handle),
+                // 三横线（参考应用同款）；「Menu」只是形状，语义由 contentDescription 兜底。
+                SymbolsIcon(
+                    name = "Menu",
+                    size = 22.dp,
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.size(22.dp),
+                    contentDescription = stringResource(R.string.hot_news_drag_handle),
+                )
+            }
+        }
+    }
+}
+
+/** 行内 meta：未启用 / 等待刷新 / `N 条 · X 分钟前更新`（全部来自磁盘缓存，不联网）。 */
+@Composable
+private fun sourceRowMeta(enabled: Boolean, cached: Pair<Int, Long>?): String {
+    if (!enabled) return stringResource(R.string.hot_news_source_disabled)
+    if (cached == null) return stringResource(R.string.hot_news_source_pending)
+    val (count, savedAt) = cached
+    val elapsedMs = (System.currentTimeMillis() - savedAt).coerceAtLeast(0L)
+    val timeText = when {
+        elapsedMs < 60_000L -> stringResource(R.string.hot_news_update_just_now)
+        elapsedMs < 3_600_000L -> {
+            val minutes = (elapsedMs / 60_000L).toInt()
+            pluralStringResource(R.plurals.hot_news_update_minutes, minutes, minutes)
+        }
+        elapsedMs < 86_400_000L -> {
+            val hours = (elapsedMs / 3_600_000L).toInt()
+            pluralStringResource(R.plurals.hot_news_update_hours, hours, hours)
+        }
+        else -> {
+            val days = (elapsedMs / 86_400_000L).toInt()
+            pluralStringResource(R.plurals.hot_news_update_days, days, days)
+        }
+    }
+    return pluralStringResource(R.plurals.hot_news_card_subtitle_with_count, count, timeText, count)
+}
+
+/**
+ * 自定义源一行：与内置源同款独立卡，右侧换成删除按钮。
+ */
+@Composable
+private fun HotNewsCustomSourceRow(
+    custom: HotNewsPrefs.CustomSource,
+    onDelete: () -> Unit,
+) {
+    CardSegment(
+        isFirst = true,
+        isLast = true,
+        outerBottomPadding = 12.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HotNewsSourceFavicon(sourceId = custom.id, label = custom.name)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+            ) {
+                MiuixText(
+                    text = custom.name,
+                    style = MiuixTheme.textStyles.title4,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                MiuixText(
+                    text = custom.url,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(
+                        R.string.hot_news_custom_delete,
+                        custom.name,
+                    ),
+                    tint = MiuixTheme.colorScheme.error,
                 )
             }
         }

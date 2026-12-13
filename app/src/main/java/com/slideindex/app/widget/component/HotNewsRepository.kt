@@ -452,6 +452,14 @@ class HotNewsRepository(
     private fun cacheFile(sourceId: String): File =
         File(cacheDir, sourceId.replace(Regex("[^a-zA-Z0-9_-]"), "_") + ".json")
 
+    /**
+     * 设置页行内 meta 用：只读磁盘缓存摘要（条数 + 保存时间），**不触发网络**。
+     *
+     * 返回 null 表示该源还没有可用缓存（页面上显示「等待刷新」）。调用方负责放到 IO 线程。
+     */
+    fun cachedSummary(sourceId: String): Pair<Int, Long>? =
+        readCache(sourceId)?.let { it.items.size to it.savedAt }
+
     private fun readCache(sourceId: String): CachedItems? {
         val f = cacheFile(sourceId)
         if (!f.exists()) return null

@@ -32,6 +32,8 @@
     <string name="action_center_panel_other">لوحات أخرى</string>
     <string name="action_category_advanced_tools">أدوات متقدمة</string>
     <string name="library_tab_shortcuts">اختصارات</string>
+    <string name="library_section_actions">الإجراءات والأدوات</string>
+    <string name="library_section_shortcuts">الاختصارات والروابط</string>
     <string name="main_nav_extension">الإضافات</string>
     <string name="extension_section_launch_panel">التشغيل واللوحات</string>
     <string name="extension_section_shortcuts">إجراءات الاختصارات</string>
@@ -5869,7 +5871,6 @@
     <string name="hot_news_category_news">أخبار</string>
     <string name="hot_news_copy_link">نسخ الرابط</string>
     <string name="hot_news_custom_delete">حذف «%1$s»</string>
-    <string name="hot_news_custom_empty">لا توجد مصادر مخصصة بعد؛ اضغط + في الأسفل لإضافة رابط RSS</string>
     <string name="hot_news_custom_section">مصادر مخصصة</string>
     <string name="hot_news_detail_browser">المتصفح</string>
     <string name="hot_news_detail_close">إغلاق</string>
@@ -5908,6 +5909,9 @@
     <string name="hot_news_sort_menu">فرز</string>
     <string name="hot_news_sort_time">الأحدث نشرًا</string>
     <string name="hot_news_sources_subtitle">كل المصادر (%1$d/%2$d مفعّل) · اسحب المقبض يمينًا للترتيب</string>
+    <string name="hot_news_sources_enabled_count">تم تمكين %1$d مصدرًا</string>
+    <string name="hot_news_source_disabled">معطّل</string>
+    <string name="hot_news_source_pending">بانتظار التحديث</string>
     <string name="hot_news_sources_title">مصادر البيانات</string>
     <string name="hot_news_title">الأخبار الرائجة</string>
     <string name="hot_news_unfavorite">إزالة من المفضلة</string>

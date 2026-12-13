@@ -33,6 +33,8 @@
     <string name="action_center_panel_other">Другие панели</string>
     <string name="action_category_advanced_tools">Расширенные инструменты</string>
     <string name="library_tab_shortcuts">Ярлыки</string>
+    <string name="library_section_actions">Действия и виджеты</string>
+    <string name="library_section_shortcuts">Ярлыки и переходы</string>
     <string name="main_nav_extension">Расширения</string>
     <string name="extension_section_launch_panel">Лаунчеры и панели</string>
     <string name="extension_section_shortcuts">Ярлыки и действия</string>
@@ -5897,7 +5899,6 @@
     <string name="hot_news_category_news">Новости</string>
     <string name="hot_news_copy_link">Копировать ссылку</string>
     <string name="hot_news_custom_delete">Удалить «%1$s»</string>
-    <string name="hot_news_custom_empty">Своих источников пока нет; нажмите +, чтобы добавить RSS</string>
     <string name="hot_news_custom_section">Свои источники</string>
     <string name="hot_news_detail_browser">Браузер</string>
     <string name="hot_news_detail_close">Закрыть</string>
@@ -5936,6 +5937,9 @@
     <string name="hot_news_sort_menu">Сортировка</string>
     <string name="hot_news_sort_time">Сначала новые</string>
     <string name="hot_news_sources_subtitle">Все источники (%1$d/%2$d вкл.) · Перетаскивайте за ручку справа</string>
+    <string name="hot_news_sources_enabled_count">Включено источников: %1$d</string>
+    <string name="hot_news_source_disabled">Отключён</string>
+    <string name="hot_news_source_pending">Ожидание обновления</string>
     <string name="hot_news_sources_title">Источники данных</string>
     <string name="hot_news_title">Новости</string>
     <string name="hot_news_unfavorite">Убрать из избранного</string>

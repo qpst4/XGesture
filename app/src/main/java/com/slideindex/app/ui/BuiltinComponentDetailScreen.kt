@@ -78,6 +78,8 @@ fun BuiltinComponentDetailScreen(
     onBack: () -> Unit,
     onPreviewFloat: (GestureAction) -> Unit,
     onOpenAppLauncherFavorites: () -> Unit,
+    /** 热点资讯：抽屉底部「数据源管理」跳数据源页（加源/删源/排序都在那边）。 */
+    onOpenHotNewsSources: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -138,18 +140,17 @@ fun BuiltinComponentDetailScreen(
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val (spanX, spanY) = BuiltinComponentCatalog.defaultSpan(spec.type)
-                        val cardWidth: Dp = (outerMaxWidth - 40.dp).coerceIn(0.dp, 360.dp)
-                        // 先算上界、再夹下界：矮窗口里上界可能小于 180dp，直接 coerceIn(180.dp, 上界)
-                        // 会抛「Cannot coerce value to an empty range」。
-                        val maxCardHeight: Dp = (previewAreaHeight - 16.dp).coerceAtLeast(0.dp)
-                        val minCardHeight: Dp = 180.dp.coerceAtMost(maxCardHeight)
-                        val idealHeight: Dp = (cardWidth * spanY / spanX.coerceAtLeast(1))
-                            .coerceIn(minCardHeight, maxCardHeight)
+                        // 卡形必须等于预览内容比例（设计宽 384 × 悬浮窗高 420）：内容按设计画布布局再
+                        // 整体缩放，否则固定 dp 的表头/行高不会缩，会被裁成半行（2026-12 预览扁掉的 bug）。
+                        val aspect = BuiltinComponentCatalog.previewAspect(spec.type)
+                        val availableWidth: Dp = (outerMaxWidth - 40.dp).coerceIn(0.dp, 360.dp)
+                        val availableHeight: Dp = (previewAreaHeight - 16.dp).coerceAtLeast(0.dp)
+                        val cardWidth: Dp = minOf(availableWidth, availableHeight * aspect)
+                        val cardHeight: Dp = cardWidth / aspect
                         Box(
                             modifier = Modifier
                                 .width(cardWidth)
-                                .height(idealHeight)
+                                .height(cardHeight)
                                 .shadow(8.dp, RoundedCornerShape(24.dp))
                                 .clip(RoundedCornerShape(24.dp))
                                 .background(MaterialTheme.colorScheme.surface)
@@ -160,7 +161,7 @@ fun BuiltinComponentDetailScreen(
                                 ),
                         ) {
                             key(spec.type, settingsVersion) {
-                                BuiltinComponentLiveContent(
+                                BuiltinComponentDesignCanvas(
                                     componentType = spec.type,
                                     modifier = Modifier.fillMaxSize(),
                                     isPreview = false,
@@ -242,6 +243,7 @@ fun BuiltinComponentDetailScreen(
                                     BuiltinComponentDrawerSettingsBody(
                                         componentType = spec.type,
                                         onOpenAppLauncherFavorites = onOpenAppLauncherFavorites,
+                                        onOpenHotNewsSources = onOpenHotNewsSources,
                                         onSettingChanged = { settingsVersion++ },
                                         modifier = Modifier
                                             .weight(1f)
@@ -334,6 +336,7 @@ private fun DeeplinkRowCard(
 private fun BuiltinComponentDrawerSettingsBody(
     componentType: String,
     onOpenAppLauncherFavorites: () -> Unit,
+    onOpenHotNewsSources: () -> Unit,
     onSettingChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -348,6 +351,10 @@ private fun BuiltinComponentDrawerSettingsBody(
         BuiltinComponentCatalog.TYPE_HOT_NEWS -> HotNewsSettingsBody(
             modifier = modifier,
             contentPadding = contentPadding,
+            // 详情页只留组件级设置；源列表/自定义源/聚合都在数据源页，底部一行带过去。
+            showSources = false,
+            showAggregate = false,
+            onOpenDataSources = onOpenHotNewsSources,
             onSettingChanged = onSettingChanged,
         )
         BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER -> NotificationCenterSettingsBody(

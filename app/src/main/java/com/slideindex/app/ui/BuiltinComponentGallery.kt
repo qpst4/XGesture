@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
@@ -130,7 +132,8 @@ fun BuiltinComponentLiveContent(
 }
 
 /**
- * 实时微件缩略预览：按预览容器实际宽高比构建真实组件画布并等比缩放铺满，保证真实观感且不留大片空白。
+ * 实时微件缩略预览：走 [BuiltinComponentDesignCanvas]（设计尺寸布局 + 等比缩放），
+ * 与悬浮窗观感一致，不会因为容器比例不同把内容裁掉。
  */
 @Composable
 fun BuiltinComponentScaledPreview(
@@ -138,30 +141,12 @@ fun BuiltinComponentScaledPreview(
     modifier: Modifier = Modifier,
     onPreviewClick: (() -> Unit)? = null,
 ) {
-    BoxWithConstraints(
-        modifier = modifier.clipToBounds(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val ratio = (maxHeight / maxWidth.coerceAtLeast(1.dp)).coerceIn(0.45f, 1.35f)
-        val virtualWidth: Dp = 300.dp
-        val virtualHeight: Dp = (300f * ratio).dp
-        val scale = (maxWidth / virtualWidth).coerceIn(0.1f, 1f)
-        Box(
-            modifier = Modifier
-                .requiredSize(virtualWidth, virtualHeight)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-        ) {
-            BuiltinComponentLiveContent(
-                componentType = componentType,
-                modifier = Modifier.fillMaxSize(),
-                isPreview = true,
-                onPreviewClick = onPreviewClick,
-            )
-        }
-    }
+    BuiltinComponentDesignCanvas(
+        componentType = componentType,
+        modifier = modifier,
+        isPreview = true,
+        onPreviewClick = onPreviewClick,
+    )
 }
 
 /**
@@ -190,7 +175,8 @@ fun BuiltinComponentPreviewTile(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(100.dp)
+                    // 预览卡与悬浮窗同比例（310×420），不再用固定高度把内容压扁。
+                    .aspectRatio(BuiltinComponentCatalog.previewAspect(spec.type))
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(6.dp),
@@ -249,7 +235,8 @@ fun BuiltinComponentGridCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(126.dp)
+                    // 预览卡与悬浮窗同比例（310×420），不再用固定高度把内容压扁。
+                    .aspectRatio(BuiltinComponentCatalog.previewAspect(spec.type))
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(8.dp),
@@ -325,20 +312,20 @@ fun BuiltinComponentGalleryGrid(
 }
 
 /**
- * 库 Tab 内的「微件组件」画廊页。
+ * 库 →「微件组件」画廊页（库 hub 下的正常子页，顶栏带返回箭头）。
  */
 @Composable
 fun BuiltinComponentGalleryTabScreen(
     title: String,
     bottomContentPadding: Dp = 0.dp,
-    bottomContent: (@Composable () -> Unit)? = null,
     onSelectComponent: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val headerText = stringResource(R.string.builtin_component_section_title)
     MiuixListScaffold(
         title = title,
         modifier = Modifier.fillMaxSize(),
-        bottomContent = bottomContent ?: {},
+        navigationIcon = onBack?.let { back -> { MiuixGlassBackNavigationIcon(back) } },
     ) {
         LazySettingsItem(key = "builtin-gallery-grid", fillParentMaxSize = true) {
             BuiltinComponentGalleryGrid(

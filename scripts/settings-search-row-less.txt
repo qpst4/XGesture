@@ -27,10 +27,12 @@ HolographicLauncherApps         # 全息球应用列表
 HomeFreeWindowMode              # 启动模式单选页
 HomeHiddenApps                  # 隐藏应用列表
 HomePreviousAppBlacklist        # 上一应用黑名单列表
-BuiltinComponentDetail          # 剪贴板/以图搜图/AI翻译组件无设置行（抽屉显示「无设置」提示）
+BuiltinComponentDetail          # 抽屉里的设置体在别的文件（HotNewsSettingsBody 等），生成器跟进不去
 LauncherAutoFillBlacklist       # 自动填充黑名单列表
 IconThemeSettings               # 图标包列表
 LinkExtractionRules             # 提取规则卡片列表
+LibraryBuiltinComponents        # 组件画廊是网格卡片，条目来自 BuiltinComponentCatalog
+LibraryDirectLinks              # 应用内直达列表是用户数据，不是设置项
 MacroList                       # 宏列表
 MessageReminderAllowedApps      # 应用列表
 MessageReminderDndApps          # 应用列表

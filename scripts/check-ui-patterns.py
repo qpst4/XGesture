@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,8 +19,12 @@ PATTERNS = [
     ('summary = ""', "导航行/控制行 summary 为空"),
     ("AnimatedContent", "业务页面用 AnimatedContent 冒充页面导航"),
     ("remember(revision)", "列表只靠本地 revision 刷新"),
-    ("import top.yukonga.miuix.kmp.basic.Card", "业务页面直接 import Card"),
+    # 精确匹配「import Card」这一行：CardDefaults / CardSegment 是允许的，不能被前缀误判。
+    (r"import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$", "业务页面直接 import Card"),
 ]
+
+# 以 `import ` 开头的模式按正则匹配（精确到符号名），其余按字面量包含判断。
+_REGEX_PATTERNS = {pattern for pattern, _ in PATTERNS if pattern.startswith("import ")}
 
 
 def is_overlay_path(path: Path) -> bool:
@@ -57,7 +62,11 @@ def main() -> int:
             # overlay 面板内部的模式转场（如扩展面板选择器）不是页面导航，不在该规则范围内。
             if pattern == "AnimatedContent" and is_overlay_path(path):
                 continue
-            if pattern in text:
+            if pattern in _REGEX_PATTERNS:
+                hit = re.search(pattern, text, re.MULTILINE) is not None
+            else:
+                hit = pattern in text
+            if hit:
                 hits.append(f"{path}: {reason}  <{pattern}>")
     if hits:
         print("UI 模式检查命中：")

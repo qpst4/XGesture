@@ -22,6 +22,8 @@
     <string name="action_center_panel_other">其他面板</string>
     <string name="action_category_advanced_tools">高级工具</string>
     <string name="library_tab_shortcuts">快捷方式</string>
+    <string name="library_section_actions">动作与组件</string>
+    <string name="library_section_shortcuts">快捷与直达</string>
     <string name="main_nav_extension">扩展</string>
     <string name="extension_section_launch_panel">启动与面板</string>
     <string name="extension_section_shortcuts">快捷操作</string>
@@ -4577,7 +4579,6 @@
     <string name="clipboard_overlay_send_nearby_description">发送到附近设备</string>
     <string name="clipboard_overlay_dismiss_description">关闭剪贴板预览</string>
     <string name="clipboard_overlay_image_preview">剪贴板图片预览</string>
-    <string name="clipboard_overlay_remote_copy_package" translatable="false">com.google.android.gms/.nearby.sharing.RemoteCopyShareSheetActivity</string>
     <string name="clipboard_background_monitoring_mode_title">监听方式</string>
     <string name="clipboard_monitoring_mode_follow_privilege">跟随特权模式（推荐）</string>
     <string name="clipboard_monitoring_mode_follow_privilege_desc">跟随「特权执行方式」，当前为 %1$s</string>
@@ -5897,7 +5898,6 @@ adb 模式应返回 uid=2000。
     <string name="hot_news_category_news">资讯</string>
     <string name="hot_news_copy_link">复制链接</string>
     <string name="hot_news_custom_delete">删除「%1$s」</string>
-    <string name="hot_news_custom_empty">还没有自定义源，点右下角 + 用 RSS 地址添加</string>
     <string name="hot_news_custom_section">自定义源</string>
     <string name="hot_news_detail_browser">浏览器</string>
     <string name="hot_news_detail_close">关闭</string>
@@ -5936,6 +5936,9 @@ adb 模式应返回 uid=2000。
     <string name="hot_news_sort_menu">排序</string>
     <string name="hot_news_sort_time">按发布时间最新</string>
     <string name="hot_news_sources_subtitle">全部数据源（已启用 %1$d/%2$d）· 拖动右侧手柄排序</string>
+    <string name="hot_news_sources_enabled_count">已启用 %1$d 个源</string>
+    <string name="hot_news_source_disabled">未启用</string>
+    <string name="hot_news_source_pending">等待刷新</string>
     <string name="hot_news_sources_title">数据源</string>
     <string name="hot_news_title">热点资讯</string>
     <string name="hot_news_unfavorite">取消收藏</string>
