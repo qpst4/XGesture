@@ -22,7 +22,6 @@ data class PickResultCollapseHeights(
     val searchDividerHeight: Dp,
     val searchGridHeight: Dp,
     val textBodyHeight: Dp,
-    val fillTextSpace: Boolean
 )
 
 fun computePickResultCollapseHeights(
@@ -34,7 +33,6 @@ fun computePickResultCollapseHeights(
     textImageDividerBaseHeight: Dp,
     searchDividerBaseHeight: Dp,
     expandedSearchGridContentHeight: Dp,
-    idealTextBodyHeight: Dp,
     minTextBodyHeight: Dp,
     actionBarBottomPadding: Dp = 0.dp,
     imageExpansionFraction: Float,
@@ -93,9 +91,7 @@ fun computePickResultCollapseHeights(
     }
 
     // 文字区最大高度按屏幕剩余空间自适应展开，当图片区收起时动态借调释放的空间
-    val compactTextBodyHeight = rawTextBodyHeight.coerceAtLeast(0.dp)
-    val fillTextSpace = false
-    val textBodyHeight = compactTextBodyHeight
+    val textBodyHeight = rawTextBodyHeight.coerceAtLeast(0.dp)
 
     return PickResultCollapseHeights(
         imageSectionHeight = imageSectionHeight.coerceAtLeast(0.dp),
@@ -103,7 +99,6 @@ fun computePickResultCollapseHeights(
         searchDividerHeight = searchDividerHeight.coerceAtLeast(0.dp),
         searchGridHeight = searchGridHeight.coerceAtLeast(0.dp),
         textBodyHeight = textBodyHeight,
-        fillTextSpace = fillTextSpace
     )
 }
 
@@ -117,7 +112,6 @@ fun computePickResultExpandedPanelOuterHeight(
     textImageDividerBaseHeight: Dp,
     searchGridSectionPrefixHeight: Dp,
     expandedSearchGridContentHeight: Dp,
-    idealTextBodyHeight: Dp,
     minTextBodyHeight: Dp,
     actionBarBottomPadding: Dp = 0.dp,
     landscapeDualColumn: Boolean = false,
@@ -134,7 +128,6 @@ fun computePickResultExpandedPanelOuterHeight(
         textImageDividerBaseHeight = textImageDividerBaseHeight,
         searchDividerBaseHeight = searchGridSectionPrefixHeight,
         expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-        idealTextBodyHeight = idealTextBodyHeight,
         minTextBodyHeight = minTextBodyHeight,
         actionBarBottomPadding = actionBarBottomPadding,
         imageExpansionFraction = 1f,

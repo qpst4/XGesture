@@ -482,7 +482,6 @@ fun FloatBallPickResultContent(
         textImageDividerBaseHeight,
         searchGridSectionPrefixHeight,
         expandedSearchGridContentHeight,
-        idealTextBodyHeight,
         minTextBodyHeight,
         showTextSection,
         maxPanelHeight,
@@ -499,7 +498,6 @@ fun FloatBallPickResultContent(
                 textImageDividerBaseHeight = textImageDividerBaseHeight,
                 searchGridSectionPrefixHeight = searchGridSectionPrefixHeight,
                 expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-                idealTextBodyHeight = idealTextBodyHeight,
                 minTextBodyHeight = minTextBodyHeight,
                 landscapeDualColumn = landscapeDualColumn,
                 showTabBar = showTabBar

@@ -934,7 +934,6 @@ fun PickResultCollapsePanelColumn(
         textImageDividerBaseHeight,
         searchGridSectionPrefixHeight,
         expandedSearchGridContentHeight,
-        idealTextBodyHeight,
         minTextBodyHeight,
         landscapeDualColumn,
         showTabBar
@@ -951,7 +950,6 @@ fun PickResultCollapsePanelColumn(
                 textImageDividerBaseHeight = textImageDividerBaseHeight,
                 searchGridSectionPrefixHeight = searchGridSectionPrefixHeight,
                 expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-                idealTextBodyHeight = idealTextBodyHeight,
                 minTextBodyHeight = minTextBodyHeight,
                 landscapeDualColumn = landscapeDualColumn,
                 showTabBar = showTabBar
@@ -996,7 +994,6 @@ fun PickResultCollapsePanelColumn(
         textImageDividerBaseHeight = textImageDividerBaseHeight,
         searchDividerBaseHeight = searchGridSectionPrefixHeight,
         expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-        idealTextBodyHeight = idealTextBodyHeight,
         minTextBodyHeight = minTextBodyHeight,
         actionBarBottomPadding = actionBarBottomInset,
         imageExpansionFraction = imageExpansionFraction,

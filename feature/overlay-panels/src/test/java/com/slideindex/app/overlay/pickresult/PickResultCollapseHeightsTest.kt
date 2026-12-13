@@ -42,7 +42,6 @@ class PickResultCollapseHeightsTest {
         textImageDividerBaseHeight = textImageDividerBaseHeight,
         searchDividerBaseHeight = searchDividerBaseHeight,
         expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-        idealTextBodyHeight = 999.dp,
         minTextBodyHeight = minTextBodyHeight,
         actionBarBottomPadding = actionBarBottomPadding,
         imageExpansionFraction = imageExpansionFraction,
@@ -193,7 +192,6 @@ class PickResultCollapseHeightsTest {
             textImageDividerBaseHeight = 10.dp,
             searchGridSectionPrefixHeight = 8.dp,
             expandedSearchGridContentHeight = 100.dp,
-            idealTextBodyHeight = 999.dp,
             minTextBodyHeight = 0.dp,
         )
         assertEquals(500f, outer.value, 0.01f)
@@ -211,7 +209,6 @@ class PickResultCollapseHeightsTest {
             // 无搜索区时调用方把前缀/网格高度传 0（FloatBallPickResultContent 的既有算法）。
             searchGridSectionPrefixHeight = 0.dp,
             expandedSearchGridContentHeight = 0.dp,
-            idealTextBodyHeight = 999.dp,
             minTextBodyHeight = 0.dp,
             landscapeDualColumn = true,
         )
@@ -231,7 +228,6 @@ class PickResultCollapseHeightsTest {
             textImageDividerBaseHeight = 0.dp,
             searchGridSectionPrefixHeight = 0.dp,
             expandedSearchGridContentHeight = 0.dp,
-            idealTextBodyHeight = 0.dp,
             minTextBodyHeight = 0.dp,
             showTabBar = true,
         )
