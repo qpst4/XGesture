@@ -137,9 +137,17 @@ private fun NavigationBarInsetBox(
     val needsInset = enabled &&
         navigationBarBottom >= with(density) { SolidNavigationBarMinHeight.roundToPx() } &&
         imeBottom == 0
-    if (needsInset) {
-        Box(Modifier.navigationBarsPadding()) { content() }
-    } else {
+    // ⚠️ 这里必须恒定一层 Box，只切换 modifier。
+    //
+    // 以前写成 `if (needsInset) Box(...) { content() } else content()`：键盘一弹出，
+    // `imeBottom` 从 0 变成非 0 → needsInset 翻转 → 内容整棵子树被**换到另一个组合位置**而重建，
+    // Box 里那个 TextField 随之销毁重建 → 丢焦点 → 系统把键盘收起 → 下一帧 imeBottom 又变 0 →
+    // 再翻回来。表现就是"输入法弹出后立刻自己消失"（抽屉里的输入框全中招，页面里的正常）。
+    //
+    // 现在结构固定，只有 padding 这一个 modifier 在变：焦点节点保留，键盘不再被顶掉。
+    Box(
+        modifier = if (needsInset) Modifier.navigationBarsPadding() else Modifier,
+    ) {
         content()
     }
 }
