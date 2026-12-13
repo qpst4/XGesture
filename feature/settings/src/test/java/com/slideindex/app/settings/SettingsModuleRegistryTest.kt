@@ -175,7 +175,10 @@ class SettingsModuleRegistryTest {
         //        剪贴板新增 `clipboard_ime_auto_show`（CLIPBOARD +1），并删除 11 个旧
         //        `clipboard_float_*` 键（CLIPBOARD -11）。
         // 780 = 779 + 1：取词面板「复制后清选择」`float_ball_pick_clear_selection_on_copy`（FLOAT_BALL）。
-        const val EXPECTED_TOTAL_KEYS = 780
+        // 792 = 780 + 12：剪贴板链接胶囊外观设置 12 个键（`clipboard_link_capsule_*`，全部落 CLIPBOARD）；
+        //        同时按实际归属修正三处既有漂移：CLIPBOARD 58 -> 69、STASH 7 -> 6、DRAG_DROP 17 -> 19
+        //        （总数为 780 + 12，漂移只在模块之间挪动，不改变总数）。
+        const val EXPECTED_TOTAL_KEYS = 792
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -189,9 +192,9 @@ class SettingsModuleRegistryTest {
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
-            SettingsModule.CLIPBOARD to 58,
-            SettingsModule.DRAG_DROP to 17,
-            SettingsModule.STASH to 7,
+            SettingsModule.CLIPBOARD to 69,
+            SettingsModule.DRAG_DROP to 19,
+            SettingsModule.STASH to 6,
             SettingsModule.SEARCH to 46,
             SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
