@@ -1541,6 +1541,59 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_GLASS_ENABLED] = enabled
     }
 
+    suspend fun setClipboardLinkCapsuleEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_ENABLED] = enabled
+    }
+
+    suspend fun setClipboardLinkCapsuleAutoDismissSeconds(seconds: Int) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_AUTO_DISMISS_SECONDS] =
+            ClipboardLinkCapsuleLimits.coerceAutoDismissSeconds(seconds)
+    }
+
+    suspend fun setClipboardLinkCapsuleMaxItems(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_MAX_ITEMS] =
+            ClipboardLinkCapsuleLimits.coerceMaxItems(count)
+    }
+
+    suspend fun setClipboardLinkCapsuleDismissOnTouchOutside(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_DISMISS_ON_TOUCH_OUTSIDE] = enabled
+    }
+
+    /**
+     * 记住胶囊停靠位置：贴哪条竖边 + 纵向归一化比例（胶囊中心）。
+     *
+     * 脏值直接夹回取值域：窗口每次都是按这份配置重算坐标的，越界值会让胶囊落在屏幕外。
+     */
+    suspend fun setClipboardLinkCapsuleAnchor(edge: String, yRatio: Float) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_EDGE] =
+            ClipboardLinkCapsuleLimits.normalizeEdge(edge)
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_Y_RATIO] =
+            ClipboardLinkCapsuleLimits.coerceYRatio(yRatio)
+    }
+
+    suspend fun setClipboardLinkCapsuleNotifyEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_NOTIFY_ENABLED] = enabled
+    }
+
+    suspend fun setClipboardLinkCapsuleSizeDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_SIZE_DP] =
+            ClipboardLinkCapsuleLimits.coerceSizeDp(value)
+    }
+
+    suspend fun setClipboardLinkCapsuleSpacingDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_SPACING_DP] =
+            ClipboardLinkCapsuleLimits.coerceSpacingDp(value)
+    }
+
+    suspend fun setClipboardLinkCapsuleDisplayStyle(style: String) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_DISPLAY_STYLE] =
+            ClipboardLinkCapsuleLimits.normalizeDisplayStyle(style)
+    }
+
+    suspend fun setClipboardLinkCapsuleHideWhenUnmatched(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_HIDE_WHEN_UNMATCHED] = enabled
+    }
+
     suspend fun setClipboardScreenshotMonitoring(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_SCREENSHOT_MONITORING] = enabled
     }

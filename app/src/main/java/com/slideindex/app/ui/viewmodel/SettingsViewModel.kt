@@ -31,9 +31,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 abstract class SettingsViewModel(
     protected val settingsRepository: SettingsRepository,
@@ -125,10 +127,21 @@ abstract class SettingsViewModel(
         @StringRes failureMessageRes: Int = R.string.settings_save_failed,
         block: suspend () -> Result<Unit>,
     ) {
+        // 写入成功后不能立刻撤销乐观层：DataStore 的 settings 流此时可能还没发出新值，
+        // 撤销后 UI 会先回旧值、下一帧再跳到新值——开关会“左右横跳”。
+        // 先算出期望值，等仓库真的发出它（或 500ms 超时兜底）再撤销。
+        val expected = runCatching { optimisticUpdate(settings.value) }.getOrNull()
         optimisticTransform.value = optimisticUpdate
         viewModelScope.launch {
             block()
-                .onSuccess { optimisticTransform.value = null }
+                .onSuccess {
+                    if (expected != null) {
+                        withTimeoutOrNull(500L) {
+                            settingsRepository.settings.first { it == expected }
+                        }
+                    }
+                    optimisticTransform.value = null
+                }
                 .onFailure { error ->
                     optimisticTransform.value = null
                     if (error is CancellationException) return@onFailure

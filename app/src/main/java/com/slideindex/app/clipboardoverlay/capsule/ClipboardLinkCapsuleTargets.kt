@@ -1,0 +1,127 @@
+package com.slideindex.app.clipboardoverlay.capsule
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import com.slideindex.app.R
+import com.slideindex.app.link.LinkDispatchResult
+import com.slideindex.app.link.LinkDispatcher
+import com.slideindex.app.link.LinkLauncher
+import com.slideindex.app.link.LinkRuleAction
+import com.slideindex.app.util.toSafeImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * 胶囊的目标应用预测：**本地快预测 + 后台深度解析**两段式，与 LinkGo-X
+ * `WindowRouter.predictTargetFastLocal` / `predictTargetDeepResolve` 同构。
+ *
+ * - 快预测：[LinkDispatcher.route] 走 `resolveShortLinks = false`，不发任何网络请求，
+ *   只用本地规则 + 包管理器；胶囊首帧靠它。
+ * - 深度预测：允许短链 302/HTML 跳转解析，命中目标变了再原地刷新胶囊与通知。
+ *
+ * 这里刻意不复用 `previewLinkTarget()`：那个函数只回 label/icon，丢掉了「命中 Shell 规则」
+ * 这类需要换文案的分支，而胶囊要按 [CapsuleChipKind] 渲染不同前缀。
+ */
+internal object ClipboardLinkCapsuleTargets {
+
+    suspend fun predict(
+        context: Context,
+        url: String,
+        sourceText: String?,
+        deep: Boolean,
+    ): CapsuleTarget = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val result = runCatching {
+            LinkDispatcher.route(
+                context = appContext,
+                rawUrl = url,
+                sourcePackage = "",
+                sourceText = sourceText,
+                resolveShortLinks = deep,
+            )
+        }.getOrNull()
+
+        val target = when (result) {
+            is LinkDispatchResult.Routed -> {
+                val rule = result.rule
+                // Shell / 分发型规则没有目标应用可展示：文案退回「由 <规则名> 分发」。
+                if (rule.action == LinkRuleAction.RUN_SHELL && rule.targetPackage.isBlank()) {
+                    CapsuleTarget(
+                        label = rule.name.takeIf(String::isNotBlank),
+                        kind = CapsuleChipKind.RULE,
+                        icon = manualIcon(appContext),
+                    )
+                } else {
+                    resolveApp(
+                        context = appContext,
+                        url = result.url,
+                        targetPackage = rule.targetPackage.takeIf(String::isNotBlank),
+                        component = rule.component,
+                    ) ?: manualTarget(appContext)
+                }
+            }
+            is LinkDispatchResult.Exempted -> resolveApp(appContext, result.url, null, null)
+                ?: manualTarget(appContext)
+            is LinkDispatchResult.SystemDefault -> resolveApp(appContext, result.url, null, null)
+                ?: manualTarget(appContext)
+            LinkDispatchResult.NoRule -> resolveApp(appContext, url, null, null)
+                ?: manualTarget(appContext)
+            LinkDispatchResult.Failed -> manualTarget(appContext)
+            null -> manualTarget(appContext)
+        }
+        // 把这次预测用的分发结果一并带上，点击时直接执行（所见即所得）。
+        target.copy(route = result)
+    }
+
+    private fun manualTarget(context: Context): CapsuleTarget =
+        CapsuleTarget(label = null, kind = CapsuleChipKind.MANUAL, icon = manualIcon(context))
+
+    private fun manualIcon(context: Context) = runCatching {
+        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_clipboard_overlay_open)
+            ?.toSafeImageBitmap(ICON_PX)
+    }.getOrNull()
+
+    /**
+     * 按「显式包名 / 组件 → 默认处理应用」的顺序定位目标应用；定位不到返回 null
+     * （调用方按 [CapsuleChipKind.MANUAL] 处理，点击时交给系统选择器）。
+     */
+    private fun resolveApp(
+        context: Context,
+        url: String,
+        targetPackage: String?,
+        component: String?,
+    ): CapsuleTarget? {
+        val intent = LinkLauncher.buildLaunchIntent(
+            url = url,
+            targetPackage = targetPackage.orEmpty(),
+            excludeFromRecents = false,
+            component = component,
+        ) ?: return null
+        val manager = context.packageManager
+        val resolvedPackage = intent.component?.packageName
+            ?: intent.`package`
+            ?: manager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo
+                ?.packageName
+                ?.takeUnless { it == "android" || it.contains("ResolverActivity") || it.contains("ChooserActivity") }
+            ?: return null
+        val info = runCatching { manager.getApplicationInfo(resolvedPackage, 0) }.getOrNull() ?: return null
+        val label = runCatching { manager.getApplicationLabel(info).toString() }
+            .getOrNull()
+            ?.takeIf(String::isNotBlank)
+            ?: return null
+        val icon = runCatching { manager.getApplicationIcon(info).toSafeImageBitmap(ICON_PX) }.getOrNull()
+        return CapsuleTarget(label = label, kind = CapsuleChipKind.APP, icon = icon)
+    }
+
+    private const val ICON_PX = 96
+
+    /** 供通知内容点击时复用同一套路由（`LinkDispatcherActivity` 已经是完整分发入口）。 */
+    fun openIntent(context: Context, url: String): Intent =
+        Intent(context, com.slideindex.app.link.LinkDispatcherActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = android.net.Uri.parse(url)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        }
+}

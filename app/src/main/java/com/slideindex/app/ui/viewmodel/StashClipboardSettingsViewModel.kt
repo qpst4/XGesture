@@ -6,6 +6,7 @@ import com.slideindex.app.clipboardfloat.ClipboardFloatImeCoordinator
 import com.slideindex.app.service.HistoryFloatLifecycle
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.ClipboardLinkCapsuleLimits
 import com.slideindex.app.settings.ClipboardMonitoringMode
 import com.slideindex.app.settings.ClipboardMonitoringCapture
 import com.slideindex.app.settings.ClipboardMonitoringChannel
@@ -78,6 +79,136 @@ class StashClipboardSettingsViewModel @Inject constructor(
         },
     ) {
         settingsRepository.setClipboardOverlayGlassEnabled(enabled)
+    }
+
+    fun setClipboardLinkCapsuleEnabled(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(clipboardLinkCapsuleEnabled = enabled))
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleEnabled(enabled).also { result ->
+            // 关掉就立刻收掉当前这颗，别让它挂着等倒计时。
+            if (result.isSuccess && !enabled) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
+                    .dismissAll(appContext)
+            }
+        }
+    }
+
+    fun setClipboardLinkCapsuleAutoDismissSeconds(seconds: Int) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardLinkCapsuleAutoDismissSeconds =
+                        ClipboardLinkCapsuleLimits.coerceAutoDismissSeconds(seconds),
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleAutoDismissSeconds(seconds)
+    }
+
+    fun setClipboardLinkCapsuleMaxItems(count: Int) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardLinkCapsuleMaxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(count),
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleMaxItems(count)
+    }
+
+    fun setClipboardLinkCapsuleDismissOnTouchOutside(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(clipboardLinkCapsuleDismissOnTouchOutside = enabled))
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleDismissOnTouchOutside(enabled)
+    }
+
+    fun setClipboardLinkCapsuleNotifyEnabled(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(clipboardLinkCapsuleNotifyEnabled = enabled))
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleNotifyEnabled(enabled).also { result ->
+            if (result.isSuccess && !enabled) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkActivityNotification
+                    .dismiss(appContext)
+            }
+        }
+    }
+
+    fun setClipboardLinkCapsuleSizeDp(value: Float) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardLinkCapsuleSizeDp = ClipboardLinkCapsuleLimits.coerceSizeDp(value),
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleSizeDp(value).also { result ->
+            // 尺寸立即生效：收掉当前这颗，下次按新尺寸弹。
+            if (result.isSuccess) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleOverlay.dismiss()
+            }
+        }
+    }
+
+    fun setClipboardLinkCapsuleSpacingDp(value: Float) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardLinkCapsuleSpacingDp = ClipboardLinkCapsuleLimits.coerceSpacingDp(value),
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleSpacingDp(value).also { result ->
+            if (result.isSuccess) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleOverlay.dismiss()
+            }
+        }
+    }
+
+    fun setClipboardLinkCapsuleDisplayStyle(style: String) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardLinkCapsuleDisplayStyle =
+                        ClipboardLinkCapsuleLimits.normalizeDisplayStyle(style),
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleDisplayStyle(style).also { result ->
+            if (result.isSuccess) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleOverlay.dismiss()
+            }
+        }
+    }
+
+    fun setClipboardLinkCapsuleHideWhenUnmatched(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(clipboard = it.clipboard.copy(clipboardLinkCapsuleHideWhenUnmatched = enabled))
+        },
+    ) {
+        settingsRepository.setClipboardLinkCapsuleHideWhenUnmatched(enabled)
+    }
+
+    /** 「重置胶囊位置」：只清停靠锚点，不动开关与时长；顺手收掉当前这颗让新位置立即生效。 */
+    fun resetClipboardLinkCapsulePosition() = launchSettingsWrite {
+        settingsRepository.setClipboardLinkCapsuleAnchor(
+            edge = ClipboardLinkCapsuleLimits.EDGE_DEFAULT,
+            yRatio = ClipboardLinkCapsuleLimits.Y_RATIO_DEFAULT,
+        ).also { result ->
+            if (result.isSuccess) {
+                com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleOverlay.dismiss()
+            }
+        }
     }
 
     fun setClipboardScreenshotMonitoring(enabled: Boolean) = launchOptimisticSettingsWrite(

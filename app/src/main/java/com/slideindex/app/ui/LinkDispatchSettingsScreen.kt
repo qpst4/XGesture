@@ -113,12 +113,10 @@ import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRouteTrace
-import com.slideindex.app.link.LinkCapsuleAnimation
-import com.slideindex.app.link.LinkCapsuleDisplay
-import com.slideindex.app.link.LinkCapsuleLimits
-import com.slideindex.app.link.LinkCapsuleSettings
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.ClipboardLinkCapsuleLimits
+import com.slideindex.app.settings.ClipboardSettings
 import com.slideindex.app.ui.link.LinkAppIcon
 import com.slideindex.app.ui.link.LinkRuleIcon
 import com.slideindex.app.ui.link.LinkTemplateImportDialog
@@ -138,6 +136,7 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -148,6 +147,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -165,10 +165,21 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun LinkDispatchSettingsScreen(
     settings: AppSettings,
+    capsule: ClipboardSettings = ClipboardSettings(),
     onBack: () -> Unit,
     onNavigateToRules: () -> Unit = {},
     onNavigateToEditRule: (String?) -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
+    onCapsuleEnabledChange: (Boolean) -> Unit = {},
+    onCapsuleAutoDismissSecondsChange: (Int) -> Unit = {},
+    onCapsuleMaxItemsChange: (Int) -> Unit = {},
+    onCapsuleDismissOnTouchOutsideChange: (Boolean) -> Unit = {},
+    onCapsuleNotifyEnabledChange: (Boolean) -> Unit = {},
+    onCapsuleSizeChange: (Float) -> Unit = {},
+    onCapsuleSpacingChange: (Float) -> Unit = {},
+    onCapsuleDisplayStyleChange: (String) -> Unit = {},
+    onCapsuleHideWhenUnmatchedChange: (Boolean) -> Unit = {},
+    onResetCapsulePosition: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -187,8 +198,9 @@ fun LinkDispatchSettingsScreen(
         initialValue = LinkRuleRepository.DEFAULT_RADAR_HOVER_HOLD_MS,
     )
     val fallbackBrowser by LinkRuleRepository.observeFallbackBrowser(context).collectAsStateWithLifecycle(initialValue = null)
-    val capsuleSettings by LinkRuleRepository.observeCapsuleSettings(context)
-        .collectAsStateWithLifecycle(initialValue = LinkCapsuleSettings())
+    val overlayGranted = remember(context) {
+        android.provider.Settings.canDrawOverlays(context)
+    }
 
     val holdValues = listOf(650, 800, 1000, 1250, 1500, 2000, 3000, 0)
     val holdLabels = listOf(
@@ -314,121 +326,131 @@ fun LinkDispatchSettingsScreen(
         }
 
         // ==========================================
-        // 胶囊消息：紧挨「分发规则」，展开调外观（尺寸 / 队列间距 / 显示内容）
+        // 胶囊消息：紧挨「分发规则」，展开调外观
         // ==========================================
+        val capsuleDisplayStyles = listOf(
+            ClipboardLinkCapsuleLimits.DISPLAY_SENTENCE,
+            ClipboardLinkCapsuleLimits.DISPLAY_ICON,
+            ClipboardLinkCapsuleLimits.DISPLAY_NAME,
+            ClipboardLinkCapsuleLimits.DISPLAY_ICON_AND_NAME,
+        )
+        val capsuleDisplayIndex = capsuleDisplayStyles
+            .indexOf(capsule.clipboardLinkCapsuleDisplayStyle)
+            .coerceAtLeast(0)
         groupedCardItems(
             keyPrefix = "link-capsule",
             items = listOf(
                 settingsCardScopeItem("capsule-appearance") {
-                val capsuleSummary = if (!capsuleSettings.enabled) {
-                    stringResource(R.string.link_capsule_enable_summary)
-                } else {
-                    stringResource(R.string.link_capsule_summary) + " · " +
-                        capsuleSettings.sizeDp.toInt() + "dp / " +
-                        capsuleSettings.spacingDp.toInt() + "dp"
-                }
-                SettingExpandableRow(
-                    title = stringResource(R.string.link_capsule_title),
-                    subtitle = capsuleSummary,
-                    expanded = capsuleExpanded,
-                    onExpandedChange = { capsuleExpanded = it },
-                    expandedContent = {
-                        // 总开关放最上面：关掉时下面几个控件仍可调（提前配好，下次打开就生效）。
-                        BasicComponent(
-                            modifier = Modifier.fillMaxWidth(),
-                            title = stringResource(R.string.link_capsule_enable),
-                            summary = stringResource(R.string.link_capsule_enable_summary),
-                            onClick = {
-                                val next = !capsuleSettings.enabled
-                                scope.launch { LinkRuleRepository.setCapsuleEnabled(context, next) }
-                                if (!next) com.slideindex.app.link.LinkCapsuleOverlay.dismiss()
-                            },
-                            endActions = {
-                                Switch(
-                                    checked = capsuleSettings.enabled,
-                                    onCheckedChange = { checked ->
-                                        scope.launch {
-                                            LinkRuleRepository.setCapsuleEnabled(context, checked)
-                                        }
-                                        if (!checked) {
-                                            com.slideindex.app.link.LinkCapsuleOverlay.dismiss()
-                                        }
-                                    },
-                                )
-                            },
-                        )
-                        CapsuleSliderRow(
-                            title = stringResource(R.string.link_capsule_size),
-                            value = capsuleSettings.sizeDp,
-                            range = LinkCapsuleLimits.MIN_SIZE_DP..LinkCapsuleLimits.MAX_SIZE_DP,
-                            label = "${capsuleSettings.sizeDp.toInt()} dp",
-                            onValueChange = { value ->
-                                scope.launch { LinkRuleRepository.setCapsuleSizeDp(context, value) }
-                            },
-                        )
-                        CapsuleSliderRow(
-                            title = stringResource(R.string.link_capsule_duration),
-                            value = capsuleSettings.dismissSeconds,
-                            range = LinkCapsuleLimits.MIN_DURATION_SECONDS..
-                                LinkCapsuleLimits.MAX_DURATION_SECONDS,
-                            label = stringResource(
-                                R.string.link_capsule_duration_value,
-                                capsuleSettings.dismissSeconds.toInt(),
-                            ),
-                            onValueChange = { value ->
-                                scope.launch {
-                                    LinkRuleRepository.setCapsuleDismissSeconds(context, value)
-                                }
-                            },
-                        )
-                        CapsuleSliderRow(
-                            title = stringResource(R.string.link_capsule_spacing),
-                            value = capsuleSettings.spacingDp,
-                            range = LinkCapsuleLimits.MIN_SPACING_DP..LinkCapsuleLimits.MAX_SPACING_DP,
-                            label = "${capsuleSettings.spacingDp.toInt()} dp",
-                            onValueChange = { value ->
-                                scope.launch { LinkRuleRepository.setCapsuleSpacingDp(context, value) }
-                            },
-                        )
-                        // 「显示内容」「弹出动画」都是三选一，横向排开比三行竖排省一半高度。
-                        CapsuleSegmentedRow(
-                            title = stringResource(R.string.link_capsule_display),
-                            options = listOf(
-                                stringResource(R.string.link_capsule_display_icon),
-                                stringResource(R.string.link_capsule_display_name),
-                                stringResource(R.string.link_capsule_display_both),
-                            ),
-                            selectedIndex = LinkCapsuleDisplay.entries
-                                .indexOf(capsuleSettings.display)
-                                .coerceAtLeast(0),
-                            onSelect = { index ->
-                                LinkCapsuleDisplay.entries.getOrNull(index)?.let { display ->
-                                    scope.launch {
-                                        LinkRuleRepository.setCapsuleDisplay(context, display)
-                                    }
-                                }
-                            },
-                        )
-                        CapsuleSegmentedRow(
-                            title = stringResource(R.string.link_capsule_animation),
-                            options = listOf(
-                                stringResource(R.string.link_capsule_animation_slide),
-                                stringResource(R.string.link_capsule_animation_fade),
-                                stringResource(R.string.link_capsule_animation_scale),
-                            ),
-                            selectedIndex = LinkCapsuleAnimation.entries
-                                .indexOf(capsuleSettings.animation)
-                                .coerceAtLeast(0),
-                            onSelect = { index ->
-                                LinkCapsuleAnimation.entries.getOrNull(index)?.let { animation ->
-                                    scope.launch {
-                                        LinkRuleRepository.setCapsuleAnimation(context, animation)
-                                    }
-                                }
-                            },
-                        )
-},
-                )
+                    val capsuleSummary = if (!capsule.clipboardLinkCapsuleEnabled) {
+                        stringResource(R.string.clipboard_link_capsule_enabled)
+                    } else {
+                        stringResource(R.string.clipboard_link_capsule_section) + " · " +
+                            capsule.clipboardLinkCapsuleSizeDp.toInt() + "dp / " +
+                            capsule.clipboardLinkCapsuleSpacingDp.toInt() + "dp"
+                    }
+                    SettingExpandableRow(
+                        title = stringResource(R.string.clipboard_link_capsule_section),
+                        subtitle = capsuleSummary,
+                        expanded = capsuleExpanded,
+                        onExpandedChange = { capsuleExpanded = it },
+                        expandedContent = {
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.clipboard_link_capsule_enabled),
+                                summary = if (overlayGranted) {
+                                    stringResource(R.string.clipboard_link_capsule_enabled_desc)
+                                } else {
+                                    stringResource(R.string.clipboard_link_capsule_enabled_desc_no_overlay)
+                                },
+                                checked = capsule.clipboardLinkCapsuleEnabled,
+                                onCheckedChange = onCapsuleEnabledChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.link_capsule_size),
+                                value = capsule.clipboardLinkCapsuleSizeDp,
+                                range = ClipboardLinkCapsuleLimits.SIZE_MIN_DP..
+                                    ClipboardLinkCapsuleLimits.SIZE_MAX_DP,
+                                formatLabel = { value -> "${value.toInt()} dp" },
+                                onValueChange = onCapsuleSizeChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.clipboard_link_capsule_auto_dismiss_title),
+                                value = capsule.clipboardLinkCapsuleAutoDismissSeconds.toFloat(),
+                                range = ClipboardLinkCapsuleLimits.AUTO_DISMISS_MIN_SECONDS.toFloat()..
+                                    ClipboardLinkCapsuleLimits.AUTO_DISMISS_MAX_SECONDS.toFloat(),
+                                formatLabel = { value ->
+                                    context.getString(
+                                        R.string.clipboard_link_capsule_seconds,
+                                        value.roundToInt(),
+                                    )
+                                },
+                                onValueChange = { onCapsuleAutoDismissSecondsChange(it.roundToInt()) },
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.link_capsule_spacing),
+                                value = capsule.clipboardLinkCapsuleSpacingDp,
+                                range = ClipboardLinkCapsuleLimits.SPACING_MIN_DP..
+                                    ClipboardLinkCapsuleLimits.SPACING_MAX_DP,
+                                formatLabel = { value -> "${value.toInt()} dp" },
+                                onValueChange = onCapsuleSpacingChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.clipboard_link_capsule_max_items_title),
+                                value = capsule.clipboardLinkCapsuleMaxItems.toFloat(),
+                                range = ClipboardLinkCapsuleLimits.MAX_ITEMS_MIN.toFloat()..
+                                    ClipboardLinkCapsuleLimits.MAX_ITEMS_MAX.toFloat(),
+                                formatLabel = { value ->
+                                    context.getString(
+                                        R.string.clipboard_link_capsule_items_value,
+                                        value.roundToInt(),
+                                    )
+                                },
+                                onValueChange = { onCapsuleMaxItemsChange(it.roundToInt()) },
+                            )
+                            CapsuleSegmentedRow(
+                                title = stringResource(R.string.link_capsule_display),
+                                options = listOf(
+                                    stringResource(R.string.link_capsule_display_sentence),
+                                    stringResource(R.string.link_capsule_display_icon),
+                                    stringResource(R.string.link_capsule_display_name),
+                                    stringResource(R.string.link_capsule_display_both),
+                                ),
+                                selectedIndex = capsuleDisplayIndex,
+                                onSelect = { index ->
+                                    capsuleDisplayStyles.getOrNull(index)?.let(onCapsuleDisplayStyleChange)
+                                },
+                            )
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.clipboard_link_capsule_hide_unmatched_title),
+                                summary = stringResource(
+                                    R.string.clipboard_link_capsule_hide_unmatched_summary,
+                                ),
+                                checked = capsule.clipboardLinkCapsuleHideWhenUnmatched,
+                                onCheckedChange = onCapsuleHideWhenUnmatchedChange,
+                            )
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.clipboard_link_capsule_dismiss_outside_title),
+                                summary = stringResource(
+                                    R.string.clipboard_link_capsule_dismiss_outside_summary,
+                                ),
+                                checked = capsule.clipboardLinkCapsuleDismissOnTouchOutside,
+                                onCheckedChange = onCapsuleDismissOnTouchOutsideChange,
+                            )
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.clipboard_link_capsule_notify_title),
+                                summary = stringResource(R.string.clipboard_link_capsule_notify_summary),
+                                checked = capsule.clipboardLinkCapsuleNotifyEnabled,
+                                onCheckedChange = onCapsuleNotifyEnabledChange,
+                            )
+                            BasicComponent(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = stringResource(R.string.clipboard_link_capsule_reset_position),
+                                summary = stringResource(
+                                    R.string.clipboard_link_capsule_reset_position_summary,
+                                ),
+                                onClick = onResetCapsulePosition,
+                            )
+                        },
+                    )
                 },
             ),
         )
@@ -1053,15 +1075,48 @@ private fun LinkExemptsBottomSheet(
     }
 }
 
-/** 胶囊设置里的滑杆行（标题 + 当前值 + 滑杆），风格与页面其它行一致。 */
+/**
+ * 胶囊设置里的开关行。
+ *
+ * 用 Miuix 的 [SwitchPreference]（与 `SettingSwitchRow` 同一套），整行点击和开关由组件内部
+ * 统一处理，只回调一次；不要再写成 `BasicComponent(onClick = 切换) + Switch(onCheckedChange)`
+ * —— 两个回调并存时一次点击会写两次，开关会左右横跳。
+ */
+@Composable
+private fun CapsuleSwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SwitchPreference(
+        modifier = Modifier.fillMaxWidth(),
+        title = title,
+        summary = summary,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
+}
+
+/**
+ * 胶囊设置里的滑杆行（标题 + 当前值 + 滑杆）。
+ *
+ * 拖动期间只改本地草稿，**松手才回调写入**（`onValueChangeFinished`）：
+ * 若每帧都写 DataStore，设置流来回刷新会把滑块拽回旧值，表现就是“滞后回放”。
+ */
 @Composable
 private fun CapsuleSliderRow(
     title: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    label: String,
+    formatLabel: (Float) -> String,
     onValueChange: (Float) -> Unit,
 ) {
+    var draft by remember { mutableFloatStateOf(value.coerceIn(range.start, range.endInclusive)) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(value, dragging) {
+        if (!dragging) draft = value.coerceIn(range.start, range.endInclusive)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1074,14 +1129,21 @@ private fun CapsuleSliderRow(
         ) {
             MiuixText(text = title, style = MiuixTheme.textStyles.body2)
             MiuixText(
-                text = label,
+                text = formatLabel(draft),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.primary,
             )
         }
         Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
+            value = draft,
+            onValueChange = {
+                dragging = true
+                draft = it
+            },
+            onValueChangeFinished = {
+                dragging = false
+                onValueChange(draft)
+            },
             valueRange = range,
         )
     }

@@ -1,0 +1,220 @@
+package com.slideindex.app.clipboardoverlay.capsule
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardPayload
+import com.slideindex.app.clipboardoverlay.ClipboardLinkPickerOverlay
+import com.slideindex.app.link.LinkDispatchResult
+import com.slideindex.app.link.LinkLauncher
+import com.slideindex.app.overlay.pickresult.PickResultUrl
+import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.ClipboardLinkCapsuleLimits
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * 剪贴板链接悬浮胶囊的编排层（对应 LinkGo-X `ClipboardHandler` 里 `process` / `show*UrlCapsule` 那段）。
+ *
+ * 链路：剪贴板入库 → 提取 URL → 本地快预测目标应用 → 弹胶囊 + 实时活动通知 → 后台深度解析短链 →
+ * 原地刷新胶囊与通知 → 点击直达 / 下滑小窗 / 汇总进链接选择。
+ *
+ * 与「已复制」预览浮窗**互不取代**：两条反馈各由自己的开关控制，同一次复制可以同时出现。
+ */
+internal object ClipboardLinkCapsuleCoordinator {
+
+    private const val TAG = "ClipboardLinkCapsule"
+
+    /** 同一段文本的重复回调去重窗口：剪贴板多通道（Shizuku / LSPosed / 无障碍）会重复回调。 */
+    private const val DEDUP_WINDOW_MS = 2_500L
+
+    /** 深解析超时：短链服务不响应时不能让胶囊一直转圈。 */
+    private const val DEEP_RESOLVE_TIMEOUT_MS = 4_000L
+
+    private var lastTextHash: Int? = null
+    private var lastAtMs = 0L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * 一次剪贴板入库后的链接反馈入口。
+     *
+     * [settings] 必须是调用方当场读到的快照（0ms 同步读，链路里不要再回读 DataStore）。
+     */
+    fun onClipboardCaptured(
+        context: Context,
+        payload: ClipboardPayload,
+        settings: AppSettings,
+    ) {
+        if (!settings.clipboardLinkCapsuleEnabled) return
+        val text = payload.text
+        if (text.isBlank()) return
+        val now = SystemClock.elapsedRealtime()
+        val hash = text.hashCode()
+        if (hash == lastTextHash && now - lastAtMs < DEDUP_WINDOW_MS) return
+        lastTextHash = hash
+        lastAtMs = now
+        val appContext = context.applicationContext
+        scope.launch {
+            val urls = withContext(Dispatchers.Default) {
+                runCatching { PickResultUrl.extractOpenableUrls(text) }.getOrDefault(emptyList())
+            }.map(String::trim).filter(String::isNotEmpty).distinct()
+            if (urls.isEmpty()) return@launch
+            Log.i(TAG, "[URL-EXTRACTED] count=${urls.size} first=${urls.first().take(64)}")
+
+            val manualLabel = appContext.getString(R.string.clipboard_link_capsule_manual)
+            val summaryLabel = appContext.getString(R.string.clipboard_link_capsule_summary)
+            val targets = withContext(Dispatchers.IO) {
+                urls.map { url ->
+                    runCatching {
+                        ClipboardLinkCapsuleTargets.predict(appContext, url, text, deep = false)
+                    }.getOrNull()
+                }
+            }
+            val plan = ClipboardLinkCapsulePlanner.plan(
+                urls = urls,
+                maxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(settings.clipboardLinkCapsuleMaxItems),
+                targets = targets.map { it ?: CapsuleTarget(null, CapsuleChipKind.MANUAL) },
+                manualLabel = manualLabel,
+                summaryLabel = summaryLabel,
+            )
+            if (plan.isEmpty) return@launch
+
+            val autoDismissMs = ClipboardLinkCapsuleLimits.coerceAutoDismissSeconds(
+                settings.clipboardLinkCapsuleAutoDismissSeconds,
+            ) * 1_000L
+
+            // 单链接会做后台深解析：先让图标位转起来，解析完成/超时后由 updateChip 清掉。
+            val resolvingPlan = if (plan.urls.size == 1) {
+                plan.copy(chips = plan.chips.map { it.copy(resolving = true) })
+            } else {
+                plan
+            }
+            val capsuleShown = ClipboardLinkCapsuleOverlay.show(
+                context = appContext,
+                plan = resolvingPlan,
+                settings = settings,
+            ) { chip, reverse -> handleChipAction(appContext, chip, plan, text, reverse) }
+
+            if (settings.clipboardLinkCapsuleNotifyEnabled) {
+                if (plan.urls.size == 1) {
+                    val chip = plan.chips.first()
+                    ClipboardLinkActivityNotification.showSingle(
+                        context = appContext,
+                        label = chip.label.takeIf { chip.kind == CapsuleChipKind.APP },
+                        url = plan.urls.first(),
+                        iconBitmap = chip.icon?.toNotificationBitmap(),
+                        autoDismissMs = autoDismissMs,
+                    )
+                } else {
+                    ClipboardLinkActivityNotification.showMulti(
+                        context = appContext,
+                        urls = plan.urls,
+                        iconBitmap = null,
+                        autoDismissMs = autoDismissMs,
+                    )
+                }
+            }
+
+            // 单链接：后台深度解析短链，命中目标变了就原地刷新（胶囊宽度动画 + 通知内容一起换）。
+            if (plan.urls.size == 1 && capsuleShown) {
+                val url = plan.urls.first()
+                val fast = targets.firstOrNull()
+                val deep = withTimeoutOrNull(DEEP_RESOLVE_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            ClipboardLinkCapsuleTargets.predict(appContext, url, text, deep = true)
+                        }.getOrNull()
+                    }
+                }
+                val changed = deep != null && (fast == null || deep.label != fast.label || deep.kind != fast.kind)
+                if (deep == null) {
+                    Log.i(TAG, "[CAPSULE-DEEP-TIMEOUT] 保留快预测结果")
+                } else if (changed) {
+                    Log.i(TAG, "[CAPSULE-DEEP-REFRESH] ${fast?.label} -> ${deep.label}")
+                }
+                // 未命中任何分发规则、且用户选了「收起」：直接撤掉胶囊和通知，不再显示手动选择。
+                val resolvedRoute = deep?.route ?: fast?.route
+                if (settings.clipboardLinkCapsuleHideWhenUnmatched &&
+                    resolvedRoute !is LinkDispatchResult.Routed
+                ) {
+                    ClipboardLinkActivityNotification.dismiss(appContext)
+                    ClipboardLinkCapsuleOverlay.dismiss()
+                    return@launch
+                }
+                // 无论有没有变化都 update 一次：把图标位的 spinner 换回图标/结果。
+                ClipboardLinkCapsuleOverlay.updateChip(
+                    index = 0,
+                    target = deep ?: fast ?: CapsuleTarget(null, CapsuleChipKind.MANUAL),
+                )
+                if (changed && deep != null && settings.clipboardLinkCapsuleNotifyEnabled) {
+                    ClipboardLinkActivityNotification.showSingle(
+                        context = appContext,
+                        label = deep.label.takeIf { deep.kind == CapsuleChipKind.APP },
+                        url = url,
+                        iconBitmap = deep.icon?.toNotificationBitmap(),
+                        autoDismissMs = autoDismissMs,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleChipAction(
+        context: Context,
+        chip: CapsuleChip,
+        plan: CapsulePlan,
+        sourceText: String,
+        reverse: Boolean,
+    ) {
+        ClipboardLinkActivityNotification.dismiss(context)
+        if (chip.kind == CapsuleChipKind.SUMMARY) {
+            ClipboardLinkPickerOverlay.show(context, plan.urls)
+            return
+        }
+        val url = chip.url ?: return
+        scope.launch {
+            runCatching {
+                // 下滑 = 「反转」打开：本项目里对应小窗模式（LinkGo-X 的 reverse 语义）。
+                val windowMode = if (reverse) false else null
+                val pinned = chip.route
+                if (pinned != null && !chip.resolving) {
+                    // 所见即所得：直接用弹窗时算好的结果，不再重新路由。
+                    LinkLauncher.openRouted(
+                        context = context,
+                        rawUrl = url,
+                        result = pinned,
+                        forceWindowMode = windowMode,
+                    )
+                } else {
+                    // 还在解析（或没有结果）：现算一次，避免锁住首帧快预测。
+                    LinkLauncher.openUrl(
+                        context = context,
+                        rawUrl = url,
+                        sourcePackage = "",
+                        sourceText = sourceText,
+                        forceWindowMode = windowMode,
+                    )
+                }
+            }.onFailure { Log.w(TAG, "dispatch failed: ${url.take(64)}", it) }
+        }
+    }
+
+    /** 通知的大图标要 android.graphics.Bitmap；胶囊里存的是 Compose 的 ImageBitmap。 */
+    private fun ImageBitmap.toNotificationBitmap(): Bitmap? =
+        runCatching { asAndroidBitmap() }.getOrNull()
+
+    /** 设置页关掉开关时立刻收掉当前胶囊与通知（不清历史，也不影响预览浮窗）。 */
+    fun dismissAll(context: Context) {
+        ClipboardLinkCapsuleOverlay.dismiss()
+        ClipboardLinkActivityNotification.dismiss(context)
+    }
+}

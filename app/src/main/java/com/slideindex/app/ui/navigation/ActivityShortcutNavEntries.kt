@@ -36,6 +36,7 @@ import com.slideindex.app.ui.picker.ActivityShortcutPickShellScreen
 import com.slideindex.app.ui.picker.PresetShortcutsFolderScreen
 import com.slideindex.app.ui.viewmodel.ActivityShortcutPickerViewModel
 import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
+import com.slideindex.app.ui.viewmodel.StashClipboardSettingsViewModel
 
 fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.ActivityShortcutEdit> { key ->
@@ -354,8 +355,11 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
         val viewModel: ExtensionSettingsViewModel = hiltViewModel()
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val settings = gestureSettings.toMinimalAppSettings()
+        val clipboardViewModel: StashClipboardSettingsViewModel = hiltViewModel()
+        val clipboardSettings by clipboardViewModel.settings.collectAsStateWithLifecycle()
         LinkDispatchSettingsScreen(
             settings = settings,
+            capsule = clipboardSettings.clipboard,
             onBack = { ctx.backStack.removeLastOrNull() },
             onNavigateToRules = {
                 ctx.navigate(AppNavKey.LinkRules)
@@ -366,6 +370,19 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
             onNavigateToHistory = {
                 ctx.navigate(AppNavKey.LinkDispatchHistory)
             },
+            onCapsuleEnabledChange = clipboardViewModel::setClipboardLinkCapsuleEnabled,
+            onCapsuleAutoDismissSecondsChange =
+                clipboardViewModel::setClipboardLinkCapsuleAutoDismissSeconds,
+            onCapsuleMaxItemsChange = clipboardViewModel::setClipboardLinkCapsuleMaxItems,
+            onCapsuleDismissOnTouchOutsideChange =
+                clipboardViewModel::setClipboardLinkCapsuleDismissOnTouchOutside,
+            onCapsuleNotifyEnabledChange = clipboardViewModel::setClipboardLinkCapsuleNotifyEnabled,
+            onCapsuleSizeChange = clipboardViewModel::setClipboardLinkCapsuleSizeDp,
+            onCapsuleSpacingChange = clipboardViewModel::setClipboardLinkCapsuleSpacingDp,
+            onCapsuleDisplayStyleChange = clipboardViewModel::setClipboardLinkCapsuleDisplayStyle,
+            onCapsuleHideWhenUnmatchedChange =
+                clipboardViewModel::setClipboardLinkCapsuleHideWhenUnmatched,
+            onResetCapsulePosition = clipboardViewModel::resetClipboardLinkCapsulePosition,
         )
     }
 

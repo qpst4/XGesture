@@ -469,6 +469,18 @@ data class AppSettings(
     val clipboardOverlayLandscapePosXFraction get() = clipboard.clipboardOverlayLandscapePosXFraction
     val clipboardOverlayLandscapePosYFraction get() = clipboard.clipboardOverlayLandscapePosYFraction
     val clipboardOverlayGlassEnabled get() = clipboard.clipboardOverlayGlassEnabled
+    val clipboardLinkCapsuleEnabled get() = clipboard.clipboardLinkCapsuleEnabled
+    val clipboardLinkCapsuleAutoDismissSeconds get() = clipboard.clipboardLinkCapsuleAutoDismissSeconds
+    val clipboardLinkCapsuleMaxItems get() = clipboard.clipboardLinkCapsuleMaxItems
+    val clipboardLinkCapsuleDismissOnTouchOutside get() =
+        clipboard.clipboardLinkCapsuleDismissOnTouchOutside
+    val clipboardLinkCapsuleEdge get() = clipboard.clipboardLinkCapsuleEdge
+    val clipboardLinkCapsuleYRatio get() = clipboard.clipboardLinkCapsuleYRatio
+    val clipboardLinkCapsuleNotifyEnabled get() = clipboard.clipboardLinkCapsuleNotifyEnabled
+    val clipboardLinkCapsuleSizeDp get() = clipboard.clipboardLinkCapsuleSizeDp
+    val clipboardLinkCapsuleSpacingDp get() = clipboard.clipboardLinkCapsuleSpacingDp
+    val clipboardLinkCapsuleDisplayStyle get() = clipboard.clipboardLinkCapsuleDisplayStyle
+    val clipboardLinkCapsuleHideWhenUnmatched get() = clipboard.clipboardLinkCapsuleHideWhenUnmatched
     val clipboardScreenshotMonitoring get() = clipboard.clipboardScreenshotMonitoring
     val clipboardHistoryMaxEntries get() = clipboard.clipboardHistoryMaxEntries
     val clipboardHistoryFloatEnabled get() = clipboard.clipboardHistoryFloatEnabled

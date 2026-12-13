@@ -987,6 +987,11 @@
             android:name=".receiver.OtpCodeCopyReceiver"
             android:exported="false" />
 
+        <!-- 剪贴板链接胶囊：实时活动通知上的「进入选择 / 复制链接」按钮。 -->
+        <receiver
+            android:name=".receiver.ClipboardLinkCapsuleReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".receiver.ModuleHookBridgeReceiver"
             android:exported="true"

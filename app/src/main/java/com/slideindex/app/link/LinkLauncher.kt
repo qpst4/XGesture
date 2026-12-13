@@ -59,34 +59,46 @@ object LinkLauncher {
         rawUrl: String,
         sourcePackage: String = "",
         sourceText: String? = null,
-        bypassRules: Boolean = false
+        bypassRules: Boolean = false,
+        /**
+         * 覆盖「是否全屏打开」：null = 跟随规则设置；false = 小窗。
+         *
+         * 供「剪贴板链接胶囊下滑」这类显式手势使用（LinkGo-X 里那一下叫 reverse，
+         * 本项目对应的能力是小窗模式）。
+         */
+        forceWindowMode: Boolean? = null,
     ): Boolean {
         if (bypassRules) {
-            return launch(context, rawUrl, "", false)
+            return launch(context, rawUrl, "", false, forceWindowMode = forceWindowMode)
         }
         val trace = LinkDispatcher.routeWithTrace(context, rawUrl, sourcePackage, sourceText)
-        return openRouted(context, rawUrl, trace.finalResult, trace.steps)
+        return openRouted(context, rawUrl, trace.finalResult, trace.steps, forceWindowMode)
     }
 
     /**
      * 执行一次已经算好的分发结果。
      *
      * [steps] 是这次路由的完整链路，写进跳转记录后详情页才能看出「跑了几跳、每跳是谁」。
+     * [forceWindowMode] 见 [openUrl]。
      */
     internal suspend fun openRouted(
         context: Context,
         rawUrl: String,
         result: LinkDispatchResult,
         steps: List<LinkRouteStep> = emptyList(),
+        forceWindowMode: Boolean? = null,
     ): Boolean {
         if (result is LinkDispatchResult.Routed) {
-            return openRoutedRule(context, rawUrl, result, steps)
+            return openRoutedRule(context, rawUrl, result, steps, forceWindowMode)
         }
 
         val dispatched = when (result) {
-            is LinkDispatchResult.Exempted -> launch(context, result.url, "", false)
-            is LinkDispatchResult.SystemDefault -> launch(context, result.url, "", false)
-            LinkDispatchResult.NoRule -> launch(context, rawUrl, "", false)
+            is LinkDispatchResult.Exempted ->
+                launch(context, result.url, "", false, forceWindowMode = forceWindowMode)
+            is LinkDispatchResult.SystemDefault ->
+                launch(context, result.url, "", false, forceWindowMode = forceWindowMode)
+            LinkDispatchResult.NoRule ->
+                launch(context, rawUrl, "", false, forceWindowMode = forceWindowMode)
             LinkDispatchResult.Failed -> {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, R.string.link_dispatch_no_app, Toast.LENGTH_SHORT).show()
@@ -126,6 +138,7 @@ object LinkLauncher {
         rawUrl: String,
         result: LinkDispatchResult.Routed,
         steps: List<LinkRouteStep> = emptyList(),
+        forceWindowMode: Boolean? = null,
     ): Boolean {
         val rule = result.rule.migrateLegacyShell()
         val needsShell = rule.action == LinkRuleAction.RUN_SHELL
@@ -139,6 +152,7 @@ object LinkLauncher {
                 targetPackage = rule.targetPackage,
                 excludeFromRecents = rule.excludeFromRecents,
                 component = rule.component,
+                forceWindowMode = forceWindowMode,
                 preheatEnabled = rule.isPreheatEnabled,
                 preheatDelayMs = rule.preheatDelayMillis,
             )

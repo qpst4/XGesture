@@ -790,6 +790,40 @@ internal object SettingsSnapshotReader {
                     ?: CLIPBOARD_OVERLAY_POS_UNSET,
             clipboardOverlayGlassEnabled =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_OVERLAY_GLASS_ENABLED] ?: false,
+            clipboardLinkCapsuleEnabled =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_ENABLED] ?: true,
+            clipboardLinkCapsuleAutoDismissSeconds = ClipboardLinkCapsuleLimits.coerceAutoDismissSeconds(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_AUTO_DISMISS_SECONDS]
+                    ?: ClipboardLinkCapsuleLimits.AUTO_DISMISS_DEFAULT_SECONDS,
+            ),
+            clipboardLinkCapsuleMaxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_MAX_ITEMS]
+                    ?: ClipboardLinkCapsuleLimits.MAX_ITEMS_DEFAULT,
+            ),
+            clipboardLinkCapsuleDismissOnTouchOutside =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_DISMISS_ON_TOUCH_OUTSIDE] ?: true,
+            clipboardLinkCapsuleEdge = ClipboardLinkCapsuleLimits.normalizeEdge(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_EDGE],
+            ),
+            clipboardLinkCapsuleYRatio = ClipboardLinkCapsuleLimits.coerceYRatio(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_Y_RATIO]
+                    ?: ClipboardLinkCapsuleLimits.Y_RATIO_DEFAULT,
+            ),
+            clipboardLinkCapsuleNotifyEnabled =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_NOTIFY_ENABLED] ?: true,
+            clipboardLinkCapsuleSizeDp = ClipboardLinkCapsuleLimits.coerceSizeDp(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_SIZE_DP]
+                    ?: ClipboardLinkCapsuleLimits.SIZE_DEFAULT_DP,
+            ),
+            clipboardLinkCapsuleSpacingDp = ClipboardLinkCapsuleLimits.coerceSpacingDp(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_SPACING_DP]
+                    ?: ClipboardLinkCapsuleLimits.SPACING_DEFAULT_DP,
+            ),
+            clipboardLinkCapsuleDisplayStyle = ClipboardLinkCapsuleLimits.normalizeDisplayStyle(
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_DISPLAY_STYLE],
+            ),
+            clipboardLinkCapsuleHideWhenUnmatched =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_LINK_CAPSULE_HIDE_WHEN_UNMATCHED] ?: false,
             clipboardScreenshotMonitoring = prefs[SettingsPreferenceKeys.CLIPBOARD_SCREENSHOT_MONITORING] ?: false,
             clipboardHistoryMaxEntries = ClipboardHistoryCapacity.coerce(
                 prefs[SettingsPreferenceKeys.CLIPBOARD_HISTORY_MAX_ENTRIES] ?: 100,

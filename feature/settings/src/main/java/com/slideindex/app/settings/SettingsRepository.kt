@@ -913,6 +913,36 @@ class SettingsRepository @Inject constructor(
     suspend fun setClipboardOverlayGlassEnabled(enabled: Boolean) =
         overlay.setClipboardOverlayGlassEnabled(enabled)
 
+    suspend fun setClipboardLinkCapsuleEnabled(enabled: Boolean) =
+        overlay.setClipboardLinkCapsuleEnabled(enabled)
+
+    suspend fun setClipboardLinkCapsuleAutoDismissSeconds(seconds: Int) =
+        overlay.setClipboardLinkCapsuleAutoDismissSeconds(seconds)
+
+    suspend fun setClipboardLinkCapsuleMaxItems(count: Int) =
+        overlay.setClipboardLinkCapsuleMaxItems(count)
+
+    suspend fun setClipboardLinkCapsuleDismissOnTouchOutside(enabled: Boolean) =
+        overlay.setClipboardLinkCapsuleDismissOnTouchOutside(enabled)
+
+    suspend fun setClipboardLinkCapsuleAnchor(edge: String, yRatio: Float) =
+        overlay.setClipboardLinkCapsuleAnchor(edge, yRatio)
+
+    suspend fun setClipboardLinkCapsuleNotifyEnabled(enabled: Boolean) =
+        overlay.setClipboardLinkCapsuleNotifyEnabled(enabled)
+
+    suspend fun setClipboardLinkCapsuleSizeDp(value: Float) =
+        overlay.setClipboardLinkCapsuleSizeDp(value)
+
+    suspend fun setClipboardLinkCapsuleSpacingDp(value: Float) =
+        overlay.setClipboardLinkCapsuleSpacingDp(value)
+
+    suspend fun setClipboardLinkCapsuleDisplayStyle(style: String) =
+        overlay.setClipboardLinkCapsuleDisplayStyle(style)
+
+    suspend fun setClipboardLinkCapsuleHideWhenUnmatched(enabled: Boolean) =
+        overlay.setClipboardLinkCapsuleHideWhenUnmatched(enabled)
+
     suspend fun setClipboardScreenshotMonitoring(enabled: Boolean) =
         overlay.setClipboardScreenshotMonitoring(enabled)
 

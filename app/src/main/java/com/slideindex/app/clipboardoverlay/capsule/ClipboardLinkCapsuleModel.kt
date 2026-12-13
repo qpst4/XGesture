@@ -1,0 +1,115 @@
+package com.slideindex.app.clipboardoverlay.capsule
+
+import androidx.compose.ui.graphics.ImageBitmap
+import com.slideindex.app.link.LinkDispatchResult
+
+/**
+ * 剪贴板链接悬浮胶囊的数据模型与阵列规划（纯逻辑，无 Android 依赖，便于单测）。
+ *
+ * 移植自 LinkGo-X `overlay/ClipboardCapsuleOverlay.kt` 的 `CapsuleItemData` / `showArray`：
+ * 单链接只弹一个胶囊；多链接纵向阵列，超出「展示数量」预算的收进末尾的汇总胶囊，
+ * 汇总胶囊点击后进链接选择面板。
+ */
+internal enum class CapsuleChipKind {
+    /** 命中规则 / 默认处理应用，文案「在 X 中打开」。 */
+    APP,
+
+    /** 定位不到应用，文案是「选择应用」，点击后交给系统选择器。 */
+    MANUAL,
+
+    /** 命中 Shell / 分发型规则，文案「由 X 分发」。 */
+    RULE,
+
+    /** 多链接汇总，文案「链接选择」+ 数量角标。 */
+    SUMMARY,
+}
+
+/** 一个胶囊要展示的内容（label 已按 [CapsuleChipKind] 语义归一，渲染时才拼前缀后缀）。 */
+internal data class CapsuleChip(
+    val label: String,
+    val kind: CapsuleChipKind,
+    val badge: String? = null,
+    /** 该胶囊对应的链接；汇总胶囊为 null（它代表 [CapsulePlan.urls] 的所有链接）。 */
+    val url: String? = null,
+    val icon: ImageBitmap? = null,
+    /** 正在后台解析短链：图标位显示 spinner，解析完成/超时后由 `updateChip` 清掉。 */
+    val resolving: Boolean = false,
+    /** 显示这一刻算好的分发结果；点击直接执行它（所见即所得），不再重新路由。 */
+    val route: LinkDispatchResult? = null,
+)
+
+/** 一次展示的完整规划：胶囊列表 + 原始（去重后）链接顺序。 */
+internal data class CapsulePlan(
+    val chips: List<CapsuleChip>,
+    val urls: List<String>,
+) {
+    val isEmpty: Boolean get() = chips.isEmpty()
+}
+
+/** 单条链接的目标预测结果；[label] 为 null 表示"定位不到应用"。 */
+internal data class CapsuleTarget(
+    val label: String?,
+    val kind: CapsuleChipKind,
+    val icon: ImageBitmap? = null,
+    /** 这次预测对应的分发结果；点击时直接执行，避免二次路由。 */
+    val route: LinkDispatchResult? = null,
+)
+
+internal object ClipboardLinkCapsulePlanner {
+
+    /** 角标超过一位数就收成「9+」，避免多链接时角标把胶囊撑宽（与 LinkGo-X 一致）。 */
+    fun badgeFor(count: Int): String = if (count > 9) "9+" else count.coerceAtLeast(0).toString()
+
+    /**
+     * 规划胶囊阵列。
+     *
+     * 与 LinkGo-X `showMultiUrlCapsule` 的分支保持一致：
+     * - 展示预算 [maxItems] **大于等于**链接数：每条链接一个胶囊，没有汇总；
+     * - 否则：前 `maxItems - 1` 条各一个胶囊，末尾放汇总胶囊（角标是链接总数）；
+     * - 预算为 1 时只剩汇总胶囊。
+     *
+     * @param urls 已去重、保序的链接列表（调用方负责提取与去重）。
+     * @param targets 与 [urls] 一一对应的预测结果；越界/缺失按"定位不到"处理。
+     */
+    fun plan(
+        urls: List<String>,
+        maxItems: Int,
+        targets: List<CapsuleTarget>,
+        manualLabel: String,
+        summaryLabel: String,
+    ): CapsulePlan {
+        val distinct = urls.map(String::trim).filter(String::isNotEmpty).distinct()
+        if (distinct.isEmpty()) return CapsulePlan(chips = emptyList(), urls = emptyList())
+        val budget = maxItems.coerceIn(1, 10)
+        fun chipAt(index: Int): CapsuleChip {
+            val url = distinct[index]
+            val target = targets.getOrNull(index)
+            val kind = target?.kind ?: CapsuleChipKind.MANUAL
+            val label = target?.label?.takeIf(String::isNotBlank) ?: manualLabel
+            return CapsuleChip(
+                label = label,
+                kind = if (target == null) CapsuleChipKind.MANUAL else kind,
+                url = url,
+                icon = target?.icon,
+                route = target?.route,
+            )
+        }
+
+        val chips = if (distinct.size <= budget) {
+            distinct.indices.map(::chipAt)
+        } else {
+            val directCount = (budget - 1).coerceAtLeast(0)
+            buildList {
+                for (index in 0 until directCount) add(chipAt(index))
+                add(
+                    CapsuleChip(
+                        label = summaryLabel,
+                        kind = CapsuleChipKind.SUMMARY,
+                        badge = badgeFor(distinct.size),
+                    ),
+                )
+            }
+        }
+        return CapsulePlan(chips = chips, urls = distinct)
+    }
+}
