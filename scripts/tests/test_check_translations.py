@@ -131,5 +131,43 @@ class LocaleDirTest(unittest.TestCase):
         self.assertFalse(check_translations.is_locale_dir("values-v31"))
 
 
+class MojibakeTest(unittest.TestCase):
+    """GBK 乱码启发式。三个真值案例都来自 `values/strings.xml` 的历史事故。"""
+
+    def test_known_mangled_strings_are_flagged(self):
+        for text in ("Toggle Wi鈥慒i", "group鈥檚 settings", "px 路 Dot"):
+            self.assertTrue(check_translations.looks_like_gbk_mojibake(text), text)
+
+    def test_legit_multilingual_defaults_are_not_flagged(self):
+        # 这是"合法性守卫"：原生多语言串里含 GBK 编不出来的字符，不该进往返判定。
+        for text in (
+            "简体中文 · العربية · 한국어 · XGesture",
+            "plain ascii text",
+            "设置",
+            "中文",
+            "Wi\u2011Fi",  # 非断行连字符
+        ):
+            self.assertFalse(check_translations.looks_like_gbk_mojibake(text), text)
+
+    def test_already_damaged_text_is_skipped(self):
+        self.assertFalse(check_translations.looks_like_gbk_mojibake("already \ufffd damaged"))
+
+
+class FindMojibakeTest(unittest.TestCase):
+    def test_error_names_the_resource(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            values = root / "app" / "src" / "main" / "res" / "values"
+            values.mkdir(parents=True)
+            path = values / "strings.xml"
+            path.write_text(
+                '<resources><string name="wifi_toggle">Toggle Wi鈥慒i</string></resources>',
+                encoding="utf-8",
+            )
+            errors = list(check_translations.find_mojibake(path, root, "app"))
+            self.assertEqual(1, len(errors))
+            self.assertIn("wifi_toggle", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()

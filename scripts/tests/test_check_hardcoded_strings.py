@@ -12,7 +12,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -98,15 +100,21 @@ class BaselineTest(unittest.TestCase):
     def write_baseline(self, *entries: str) -> None:
         self.baseline.write_text("\n".join(entries) + "\n", encoding="utf-8")
 
+    def run_baseline(self) -> int:
+        """`check_baseline` 的结论走 stdout/stderr，测试里收起来，免得输出像 CI 真的红了。"""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            return check_hardcoded.check_baseline(self.root, self.hits(), str(self.baseline))
+
     def test_matching_baseline_passes(self):
         self.write_kt('val a = "中文"\n')
         self.write_baseline('app/src/main/java/Foo.kt\t"中文"')
-        self.assertEqual(0, check_hardcoded.check_baseline(self.root, self.hits(), str(self.baseline)))
+        self.assertEqual(0, self.run_baseline())
 
     def test_new_literal_fails(self):
         self.write_kt('val a = "中文"\nval b = "中文2"\n')
         self.write_baseline('app/src/main/java/Foo.kt\t"中文"')
-        self.assertEqual(1, check_hardcoded.check_baseline(self.root, self.hits(), str(self.baseline)))
+        self.assertEqual(1, self.run_baseline())
 
     def test_stale_baseline_entry_fails(self):
         self.write_kt('val a = "中文"\n')
@@ -114,12 +122,15 @@ class BaselineTest(unittest.TestCase):
             'app/src/main/java/Foo.kt\t"中文"',
             'app/src/main/java/Foo.kt\t"早就删了"',
         )
-        self.assertEqual(1, check_hardcoded.check_baseline(self.root, self.hits(), str(self.baseline)))
+        self.assertEqual(1, self.run_baseline())
 
     def test_unreadable_baseline_is_an_error_not_a_pass(self):
         self.write_kt('val a = "中文"\n')
         missing = self.root / "nope.txt"
-        self.assertEqual(2, check_hardcoded.check_baseline(self.root, self.hits(), str(missing)))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = check_hardcoded.check_baseline(self.root, self.hits(), str(missing))
+        self.assertEqual(2, code)
 
 
 if __name__ == "__main__":
