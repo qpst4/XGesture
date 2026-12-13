@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.link.LinkDispatchRule
+import com.slideindex.app.link.sameBehavior
 import com.slideindex.app.link.LinkExemptDomain
 import com.slideindex.app.link.LinkExtractPattern
 import com.slideindex.app.link.LinkGoRuleConverter
@@ -102,7 +103,8 @@ fun LinkTemplateImportDialog(
     LaunchedEffect(existingRules, customCandidates, customExtracts, preselectAllAvailable) {
         isLoading = true
         withContext(Dispatchers.IO) {
-            val existingPatterns = existingRules.map { it.pattern }.toSet()
+            // 「已存在」= 匹配内容与动作都一样；同一链接配不同动作时仍然可以导入。
+            val existingRuleList = existingRules
             val sourceRules = (customCandidates ?: LinkGoRuleConverter.loadBuiltin(context))
                 .sortedByDescending { it.resolveStrategy == com.slideindex.app.link.LinkResolveStrategy.REDISPATCH }
             val items = sourceRules.map { rule ->
@@ -110,7 +112,7 @@ fun LinkTemplateImportDialog(
                 val isInstalled = isRedispatch || (rule.targetPackage.isNotBlank() && runCatching {
                     context.packageManager.getPackageInfo(rule.targetPackage, 0)
                 }.isSuccess)
-                val already = rule.pattern in existingPatterns
+                val already = existingRuleList.any { it.sameBehavior(rule) }
                 val appName = if (rule.targetPackage.isBlank()) {
                     resources.getString(R.string.link_tpl_redispatch_rules)
                 } else {

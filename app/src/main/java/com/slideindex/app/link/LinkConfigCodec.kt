@@ -72,14 +72,18 @@ object LinkConfigCodec {
         existingExtracts: List<LinkExtractPattern>,
         incoming: LinkConfigBackup
     ): Pair<LinkConfigBackup, LinkImportResult> {
-        val knownPatterns = existingRules.map { it.pattern }.toMutableSet()
+        // 判重键从 pattern 换成「行为相同」：同一匹配内容允许存在多条不同动作的规则。
+        val acceptedRules = existingRules.toMutableList()
         val knownDomains = existingExempts.map { it.domain.lowercase() to it.sourcePackage }.toMutableSet()
         val knownExtractIds = existingExtracts.map { it.id }.toMutableSet()
         val knownExtractPatterns = existingExtracts.map { it.pattern }.toMutableSet()
 
         val nextPriority = (existingRules.maxOfOrNull { it.priority } ?: -1) + 1
         val newRules = incoming.rules.filter { rule ->
-            rule.pattern.isNotBlank() && knownPatterns.add(rule.pattern)
+            if (rule.pattern.isBlank()) return@filter false
+            if (acceptedRules.any { it.sameBehavior(rule) }) return@filter false
+            acceptedRules.add(rule)
+            true
         }.mapIndexed { index, rule ->
             rule.copy(id = UUID.randomUUID().toString(), priority = nextPriority + index)
         }
