@@ -24,6 +24,9 @@
     python scripts/check-ui-patterns.py --all --baseline scripts/ui-patterns-baseline.txt --strict
     python scripts/check-ui-patterns.py --all --write-baseline scripts/ui-patterns-baseline.txt
 
+仓库基线（`scripts/ui-patterns-baseline.txt`）默认生效：显式传文件时也会先扣掉存量，
+否则 pre-commit 会把"这个文件本来就有 22 处存量之一"误报成新增命中而挡住提交。
+
 基线文件格式：每行 `<相对路径>\t<模式>`，路径统一用 `/`，保证 Windows 与 CI 的
 基线可以互认（否则本地生成的基线在 Linux 上一条都对不上）。
 """
@@ -182,7 +185,9 @@ def main() -> int:
         )
         return 0
 
-    baseline = load_baseline(baseline_path) if baseline_path is not None else set()
+    baseline = load_baseline(baseline_path) if baseline_path is not None else load_baseline(
+        Path(DEFAULT_BASELINE)
+    )
     new_hits = [(f, p) for (f, p), line in zip(keys, lines) if (f, p) not in baseline]
     baselined = len(keys) - len(new_hits)
 
