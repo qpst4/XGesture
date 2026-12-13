@@ -5631,6 +5631,22 @@
     <string name="settings_search_section_rows">عناصر الإعدادات</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">قواعد توجيه الروابط</string>
+    <string name="link_capsule_title">رسالة كبسولة</string>
+    <string name="link_capsule_enable">تفعيل رسالة الكبسولة</string>
+    <string name="link_capsule_enable_summary">عند الإيقاف لن تظهر كبسولة جانبية عند مطابقة قاعدة</string>
+    <string name="link_capsule_summary">مظهر الكبسولة الجانبية عند مطابقة قاعدة</string>
+    <string name="link_capsule_size">حجم الكبسولة</string>
+    <string name="link_capsule_spacing">تباعد القائمة</string>
+    <string name="link_capsule_display">المحتوى</string>
+    <string name="link_capsule_display_icon">الأيقونة فقط</string>
+    <string name="link_capsule_display_name">اسم القاعدة فقط</string>
+    <string name="link_capsule_display_both">الأيقونة + اسم القاعدة</string>
+    <string name="link_capsule_duration">مدة العرض</string>
+    <string name="link_capsule_duration_value">%1$d ث</string>
+    <string name="link_capsule_animation">حركة الظهور</string>
+    <string name="link_capsule_animation_slide">انزلاق</string>
+    <string name="link_capsule_animation_fade">تلاشي</string>
+    <string name="link_capsule_animation_scale">تكبير</string>
     <string name="link_rules_reorder_title">تم تحديد %1$d</string>
     <string name="link_extraction_rules_title">قواعد استخراج الروابط</string>
     <string name="link_extraction_rules_subtitle">تعبيرات نمطية للعثور على الروابط في النص، تُطابَق بالترتيب</string>

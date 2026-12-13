@@ -764,6 +764,13 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.LinkDispatchSettings to listOf(
         R.string.link_rules_title,
+        R.string.link_capsule_title,
+        R.string.link_capsule_enable,
+        R.string.link_capsule_size,
+        R.string.link_capsule_duration,
+        R.string.link_capsule_spacing,
+        R.string.link_capsule_display,
+        R.string.link_capsule_animation,
         R.string.link_dispatch_behavior_title,
         R.string.link_dispatch_radar_pointer,
         R.string.link_dispatch_radar_hold_title,

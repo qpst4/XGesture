@@ -5627,6 +5627,22 @@
     <string name="settings_search_section_rows">設定項目</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">振り分けルール</string>
+    <string name="link_capsule_title">カプセルメッセージ</string>
+    <string name="link_capsule_enable">カプセルメッセージを有効化</string>
+    <string name="link_capsule_enable_summary">オフにするとルール一致時に横のカプセルを出しません</string>
+    <string name="link_capsule_summary">ルールに一致したとき横から出るカプセルの外観</string>
+    <string name="link_capsule_size">カプセルサイズ</string>
+    <string name="link_capsule_spacing">キューの間隔</string>
+    <string name="link_capsule_display">表示内容</string>
+    <string name="link_capsule_display_icon">アイコンのみ</string>
+    <string name="link_capsule_display_name">ルール名のみ</string>
+    <string name="link_capsule_display_both">アイコン + ルール名</string>
+    <string name="link_capsule_duration">表示時間</string>
+    <string name="link_capsule_duration_value">%1$d 秒</string>
+    <string name="link_capsule_animation">表示アニメーション</string>
+    <string name="link_capsule_animation_slide">スライドイン</string>
+    <string name="link_capsule_animation_fade">フェードイン</string>
+    <string name="link_capsule_animation_scale">スケールイン</string>
     <string name="link_rules_reorder_title">%1$d 件選択中</string>
     <string name="link_extraction_rules_title">リンク抽出ルール</string>
     <string name="link_extraction_rules_subtitle">テキストからリンクを検出する正規表現（上から順に照合）</string>

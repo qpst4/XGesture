@@ -5731,6 +5731,22 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="settings_search_section_rows">Settings items</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Link dispatch rules</string>
+    <string name="link_capsule_title">Capsule message</string>
+    <string name="link_capsule_enable">Enable capsule message</string>
+    <string name="link_capsule_enable_summary">When off, matching dispatch rules no longer show side capsules</string>
+    <string name="link_capsule_summary">Appearance of the side capsule shown when a dispatch rule matches</string>
+    <string name="link_capsule_size">Capsule size</string>
+    <string name="link_capsule_spacing">Queue spacing</string>
+    <string name="link_capsule_display">Content</string>
+    <string name="link_capsule_display_icon">Icon only</string>
+    <string name="link_capsule_display_name">Rule name only</string>
+    <string name="link_capsule_display_both">Icon + rule name</string>
+    <string name="link_capsule_duration">Stay duration</string>
+    <string name="link_capsule_duration_value">%1$d s</string>
+    <string name="link_capsule_animation">Entrance animation</string>
+    <string name="link_capsule_animation_slide">Slide in</string>
+    <string name="link_capsule_animation_fade">Fade in</string>
+    <string name="link_capsule_animation_scale">Scale in</string>
     <string name="link_rules_reorder_title">%1$d selected</string>
     <string name="link_extraction_rules_title">Link extraction rules</string>
     <string name="link_extraction_rules_subtitle">Regexes that find links in text, matched from top to bottom</string>

@@ -5639,6 +5639,22 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="settings_search_section_rows">Opciones de ajustes</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Reglas de despacho de enlaces</string>
+    <string name="link_capsule_title">Mensaje cápsula</string>
+    <string name="link_capsule_enable">Activar mensaje cápsula</string>
+    <string name="link_capsule_enable_summary">Si se desactiva, las reglas coincidentes no muestran cápsulas laterales</string>
+    <string name="link_capsule_summary">Aspecto de la cápsula lateral al coincidir una regla</string>
+    <string name="link_capsule_size">Tamaño de la cápsula</string>
+    <string name="link_capsule_spacing">Espaciado de la cola</string>
+    <string name="link_capsule_display">Contenido</string>
+    <string name="link_capsule_display_icon">Solo icono</string>
+    <string name="link_capsule_display_name">Solo nombre de la regla</string>
+    <string name="link_capsule_display_both">Icono + nombre de la regla</string>
+    <string name="link_capsule_duration">Duración</string>
+    <string name="link_capsule_duration_value">%1$d s</string>
+    <string name="link_capsule_animation">Animación de entrada</string>
+    <string name="link_capsule_animation_slide">Deslizar</string>
+    <string name="link_capsule_animation_fade">Fundido</string>
+    <string name="link_capsule_animation_scale">Escalar</string>
     <string name="link_rules_reorder_title">%1$d seleccionados</string>
     <string name="link_extraction_rules_title">Reglas de extracción de enlaces</string>
     <string name="link_extraction_rules_subtitle">Expresiones regulares que encuentran enlaces en el texto, en orden</string>

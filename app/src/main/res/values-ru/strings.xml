@@ -5659,6 +5659,22 @@
     <string name="settings_search_section_rows">Пункты настроек</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Правила перенаправления ссылок</string>
+    <string name="link_capsule_title">Капсула-сообщение</string>
+    <string name="link_capsule_enable">Включить капсулу-сообщение</string>
+    <string name="link_capsule_enable_summary">Если выключено, совпавшие правила не показывают капсулу сбоку</string>
+    <string name="link_capsule_summary">Вид капсулы сбоку при совпадении правила</string>
+    <string name="link_capsule_size">Размер капсулы</string>
+    <string name="link_capsule_spacing">Интервал в очереди</string>
+    <string name="link_capsule_display">Содержимое</string>
+    <string name="link_capsule_display_icon">Только значок</string>
+    <string name="link_capsule_display_name">Только название правила</string>
+    <string name="link_capsule_display_both">Значок + название</string>
+    <string name="link_capsule_duration">Время показа</string>
+    <string name="link_capsule_duration_value">%1$d с</string>
+    <string name="link_capsule_animation">Анимация появления</string>
+    <string name="link_capsule_animation_slide">Выезд</string>
+    <string name="link_capsule_animation_fade">Проявление</string>
+    <string name="link_capsule_animation_scale">Масштаб</string>
     <string name="link_rules_reorder_title">Выбрано: %1$d</string>
     <string name="link_extraction_rules_title">Правила извлечения ссылок</string>
     <string name="link_extraction_rules_subtitle">Регулярные выражения для поиска ссылок в тексте, по порядку</string>

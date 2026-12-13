@@ -19,6 +19,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -92,6 +93,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.ui.miuix.MiuixSettingsTipCard
@@ -111,6 +113,10 @@ import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRouteTrace
+import com.slideindex.app.link.LinkCapsuleAnimation
+import com.slideindex.app.link.LinkCapsuleDisplay
+import com.slideindex.app.link.LinkCapsuleLimits
+import com.slideindex.app.link.LinkCapsuleSettings
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.link.LinkAppIcon
@@ -140,6 +146,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
@@ -180,6 +187,8 @@ fun LinkDispatchSettingsScreen(
         initialValue = LinkRuleRepository.DEFAULT_RADAR_HOVER_HOLD_MS,
     )
     val fallbackBrowser by LinkRuleRepository.observeFallbackBrowser(context).collectAsStateWithLifecycle(initialValue = null)
+    val capsuleSettings by LinkRuleRepository.observeCapsuleSettings(context)
+        .collectAsStateWithLifecycle(initialValue = LinkCapsuleSettings())
 
     val holdValues = listOf(650, 800, 1000, 1250, 1500, 2000, 3000, 0)
     val holdLabels = listOf(
@@ -208,6 +217,7 @@ fun LinkDispatchSettingsScreen(
 
     // Gevo 风格全折叠仪表盘状态（默认全部折叠）
     var behaviorExpanded by rememberSaveable { mutableStateOf(false) }
+    var capsuleExpanded by rememberSaveable { mutableStateOf(false) }
     var fallbackExpanded by rememberSaveable { mutableStateOf(false) }
     var toolsExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -302,6 +312,126 @@ fun LinkDispatchSettingsScreen(
                 )
             }
         }
+
+        // ==========================================
+        // 胶囊消息：紧挨「分发规则」，展开调外观（尺寸 / 队列间距 / 显示内容）
+        // ==========================================
+        groupedCardItems(
+            keyPrefix = "link-capsule",
+            items = listOf(
+                settingsCardScopeItem("capsule-appearance") {
+                val capsuleSummary = if (!capsuleSettings.enabled) {
+                    stringResource(R.string.link_capsule_enable_summary)
+                } else {
+                    stringResource(R.string.link_capsule_summary) + " · " +
+                        capsuleSettings.sizeDp.toInt() + "dp / " +
+                        capsuleSettings.spacingDp.toInt() + "dp"
+                }
+                SettingExpandableRow(
+                    title = stringResource(R.string.link_capsule_title),
+                    subtitle = capsuleSummary,
+                    expanded = capsuleExpanded,
+                    onExpandedChange = { capsuleExpanded = it },
+                    expandedContent = {
+                        // 总开关放最上面：关掉时下面几个控件仍可调（提前配好，下次打开就生效）。
+                        BasicComponent(
+                            modifier = Modifier.fillMaxWidth(),
+                            title = stringResource(R.string.link_capsule_enable),
+                            summary = stringResource(R.string.link_capsule_enable_summary),
+                            onClick = {
+                                val next = !capsuleSettings.enabled
+                                scope.launch { LinkRuleRepository.setCapsuleEnabled(context, next) }
+                                if (!next) com.slideindex.app.link.LinkCapsuleOverlay.dismiss()
+                            },
+                            endActions = {
+                                Switch(
+                                    checked = capsuleSettings.enabled,
+                                    onCheckedChange = { checked ->
+                                        scope.launch {
+                                            LinkRuleRepository.setCapsuleEnabled(context, checked)
+                                        }
+                                        if (!checked) {
+                                            com.slideindex.app.link.LinkCapsuleOverlay.dismiss()
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        CapsuleSliderRow(
+                            title = stringResource(R.string.link_capsule_size),
+                            value = capsuleSettings.sizeDp,
+                            range = LinkCapsuleLimits.MIN_SIZE_DP..LinkCapsuleLimits.MAX_SIZE_DP,
+                            label = "${capsuleSettings.sizeDp.toInt()} dp",
+                            onValueChange = { value ->
+                                scope.launch { LinkRuleRepository.setCapsuleSizeDp(context, value) }
+                            },
+                        )
+                        CapsuleSliderRow(
+                            title = stringResource(R.string.link_capsule_duration),
+                            value = capsuleSettings.dismissSeconds,
+                            range = LinkCapsuleLimits.MIN_DURATION_SECONDS..
+                                LinkCapsuleLimits.MAX_DURATION_SECONDS,
+                            label = stringResource(
+                                R.string.link_capsule_duration_value,
+                                capsuleSettings.dismissSeconds.toInt(),
+                            ),
+                            onValueChange = { value ->
+                                scope.launch {
+                                    LinkRuleRepository.setCapsuleDismissSeconds(context, value)
+                                }
+                            },
+                        )
+                        CapsuleSliderRow(
+                            title = stringResource(R.string.link_capsule_spacing),
+                            value = capsuleSettings.spacingDp,
+                            range = LinkCapsuleLimits.MIN_SPACING_DP..LinkCapsuleLimits.MAX_SPACING_DP,
+                            label = "${capsuleSettings.spacingDp.toInt()} dp",
+                            onValueChange = { value ->
+                                scope.launch { LinkRuleRepository.setCapsuleSpacingDp(context, value) }
+                            },
+                        )
+                        // 「显示内容」「弹出动画」都是三选一，横向排开比三行竖排省一半高度。
+                        CapsuleSegmentedRow(
+                            title = stringResource(R.string.link_capsule_display),
+                            options = listOf(
+                                stringResource(R.string.link_capsule_display_icon),
+                                stringResource(R.string.link_capsule_display_name),
+                                stringResource(R.string.link_capsule_display_both),
+                            ),
+                            selectedIndex = LinkCapsuleDisplay.entries
+                                .indexOf(capsuleSettings.display)
+                                .coerceAtLeast(0),
+                            onSelect = { index ->
+                                LinkCapsuleDisplay.entries.getOrNull(index)?.let { display ->
+                                    scope.launch {
+                                        LinkRuleRepository.setCapsuleDisplay(context, display)
+                                    }
+                                }
+                            },
+                        )
+                        CapsuleSegmentedRow(
+                            title = stringResource(R.string.link_capsule_animation),
+                            options = listOf(
+                                stringResource(R.string.link_capsule_animation_slide),
+                                stringResource(R.string.link_capsule_animation_fade),
+                                stringResource(R.string.link_capsule_animation_scale),
+                            ),
+                            selectedIndex = LinkCapsuleAnimation.entries
+                                .indexOf(capsuleSettings.animation)
+                                .coerceAtLeast(0),
+                            onSelect = { index ->
+                                LinkCapsuleAnimation.entries.getOrNull(index)?.let { animation ->
+                                    scope.launch {
+                                        LinkRuleRepository.setCapsuleAnimation(context, animation)
+                                    }
+                                }
+                            },
+                        )
+},
+                )
+                },
+            ),
+        )
 
         // ==========================================
         // 模块 2：【分发与雷达行为】（折叠控制台）
@@ -917,6 +1047,112 @@ private fun LinkExemptsBottomSheet(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** 胶囊设置里的滑杆行（标题 + 当前值 + 滑杆），风格与页面其它行一致。 */
+@Composable
+private fun CapsuleSliderRow(
+    title: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    label: String,
+    onValueChange: (Float) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiuixText(text = title, style = MiuixTheme.textStyles.body2)
+            MiuixText(
+                text = label,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onValueChange,
+            valueRange = range,
+        )
+    }
+}
+
+/**
+ * 胶囊设置里的横向分段选择（显示内容 / 弹出动画）。
+ *
+ * 三选一竖向排列要占 3 行（≈150dp），横排成一行分段按钮只要 ≈50dp，
+ * 折叠卡展开后不至于长到需要滚动。
+ */
+@Composable
+private fun CapsuleSegmentedRow(
+    title: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        MiuixText(
+            text = title,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEachIndexed { index, option ->
+                val selected = index == selectedIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (selected) {
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            } else {
+                                MiuixTheme.colorScheme.surface
+                            },
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) {
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.55f)
+                            } else {
+                                MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.6f)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                        )
+                        .clickable { onSelect(index) }
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MiuixText(
+                        text = option,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (selected) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        },
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
