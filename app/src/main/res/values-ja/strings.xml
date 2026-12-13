@@ -6513,7 +6513,10 @@
     <string name="browser_selector_hidden_apps_header">非表示のアプリ（タップで再表示）</string>
     <string name="browser_selector_hint_manage">タップで表示/非表示を切り替え · アイコンを長押しして並べ替え</string>
     <string name="browser_selector_hint_tap_fullscreen_longpress_small">タップで全画面 · 長押しで小窓</string>
+    <string name="browser_selector_hint_rule_mode">アプリをタップして、そのアプリのジャンプルールを作成</string>
     <string name="browser_selector_hint_tap_small_longpress_full">タップで小窓 · 長押しで全画面</string>
+    <string name="browser_selector_mode_jump">ジャンプ</string>
+    <string name="browser_selector_mode_rule">ルール</string>
     <string name="browser_selector_history_fullscreen_open">全画面で開く: %1$s</string>
     <string name="browser_selector_history_longpress_fullscreen">長押しで全画面に切り替え: %1$s</string>
     <string name="browser_selector_history_longpress_small_window">長押しで小窓に切り替え: %1$s</string>

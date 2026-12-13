@@ -6546,7 +6546,10 @@ RAM</string>
     <string name="browser_selector_hidden_apps_header">Скрытые приложения (нажмите, чтобы показать)</string>
     <string name="browser_selector_hint_manage">Нажатие — скрыть или показать · Удержание значка — изменение порядка</string>
     <string name="browser_selector_hint_tap_fullscreen_longpress_small">Нажатие — на весь экран · Удержание — малое окно</string>
+    <string name="browser_selector_hint_rule_mode">Нажмите на приложение, чтобы создать для него правило перехода</string>
     <string name="browser_selector_hint_tap_small_longpress_full">Нажатие — малое окно · Удержание — на весь экран</string>
+    <string name="browser_selector_mode_jump">Переход</string>
+    <string name="browser_selector_mode_rule">Правила</string>
     <string name="browser_selector_history_fullscreen_open">Открыто на весь экран: %1$s</string>
     <string name="browser_selector_history_longpress_fullscreen">Удержание переключило на весь экран: %1$s</string>
     <string name="browser_selector_history_longpress_small_window">Удержание переключило в малое окно: %1$s</string>

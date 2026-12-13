@@ -178,8 +178,8 @@ internal class PressContentCapture(
 
     /** 泛化的图片/表情无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
     private val genericImageLabels = setOf(
-        "图片", "图像", "image", "photo", "picture",
-        "表情", "动画表情", "表情包", "emoji", "sticker",
+        "图片", "图像", "image", "photo", "picture", // i18n-ignore
+        "表情", "动画表情", "表情包", "emoji", "sticker", // i18n-ignore
     )
 
     /** 表情[动画表情] / [动画表情] / [图片] 这类带括号的描述：拆开后每段都是泛化标签才算。 */

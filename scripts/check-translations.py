@@ -237,7 +237,24 @@ def parse_values(path: Path):
     return entries, problems
 
 
-def check_module(res_dir: Path, repo_root: Path):
+def default_names(res_dirs: list[Path]) -> set[str]:
+    """Every resource name defined by *any* module's default `values/`.
+
+    A locale file may legitimately override a library's default: `app/values-ar/strings.xml`
+    carries translations for keys whose English default lives in
+    `feature/overlay-panels/values/` (resource merging picks the app translation for `ar`).
+    Comparing a locale file against its own module's default alone called those overrides
+    "extra", which kept ~40 warnings alive and buried the real ones.
+    """
+    names: set[str] = set()
+    for res_dir in res_dirs:
+        for path in (res_dir / "values").glob("*.xml"):
+            entries, _problems = parse_values(path)
+            names.update(entries)
+    return names
+
+
+def check_module(res_dir: Path, repo_root: Path, all_default_names: set[str]):
     """Yield (severity, message) for one module."""
     default_dir = res_dir / "values"
     locales = sorted(
@@ -280,11 +297,11 @@ def check_module(res_dir: Path, repo_root: Path):
                 yield "error", (
                     f"{locale_path.relative_to(repo_root)}: missing {name}"
                 )
-            extra = sorted(set(entries) - set(default_entries))
+            extra = sorted(set(entries) - all_default_names)
             for name in extra:
                 yield "warning", (
                     f"{locale_path.relative_to(repo_root)}: "
-                    f"{name} is not in the default locale"
+                    f"{name} is not in any default locale"
                 )
 
 
@@ -417,10 +434,11 @@ def main() -> int:
 
     errors: list[str] = []
     warnings: list[str] = []
+    all_default_names = default_names(res_dirs)
 
     for res_dir in res_dirs:
         module = res_dir.relative_to(repo_root).parent.parent.parent
-        results = list(check_module(res_dir, repo_root))
+        results = list(check_module(res_dir, repo_root, all_default_names))
         module_errors = [m for s, m in results if s == "error"]
         module_warnings = [m for s, m in results if s == "warning"]
         if not args.quiet:

@@ -6518,7 +6518,10 @@ RAM</string>
     <string name="browser_selector_hidden_apps_header">التطبيقات المخفية (اضغط لإظهارها)</string>
     <string name="browser_selector_hint_manage">اضغط للإخفاء أو الإظهار · اضغط مطوّلاً على الأيقونة لإعادة الترتيب</string>
     <string name="browser_selector_hint_tap_fullscreen_longpress_small">اضغط لملء الشاشة · اضغط مطوّلاً للنافذة الصغيرة</string>
+    <string name="browser_selector_hint_rule_mode">اضغط على تطبيق لإنشاء قاعدة انتقال له</string>
     <string name="browser_selector_hint_tap_small_longpress_full">اضغط للنافذة الصغيرة · اضغط مطوّلاً لملء الشاشة</string>
+    <string name="browser_selector_mode_jump">انتقال</string>
+    <string name="browser_selector_mode_rule">القواعد</string>
     <string name="browser_selector_history_fullscreen_open">فتح بملء الشاشة: %1$s</string>
     <string name="browser_selector_history_longpress_fullscreen">الضغط المطوّل بدّل إلى ملء الشاشة: %1$s</string>
     <string name="browser_selector_history_longpress_small_window">الضغط المطوّل بدّل إلى نافذة صغيرة: %1$s</string>
