@@ -259,6 +259,7 @@ object GestureActionCatalog {
         GestureActionType.SIMULATE_POINTER_SWIPE,
         GestureActionType.SHELL_COMMAND_PANEL,
         GestureActionType.EXECUTE_SHELL_COMMAND,
+        GestureActionType.INJECT_TEXT,
         GestureActionType.COMPOSITE,
         GestureActionType.RUN_MACRO,
         GestureActionType.SIMULATE_KEY_EVENT,
@@ -445,6 +446,9 @@ object GestureActionCatalog {
         GestureAction.ScreenControl,
         GestureAction.ShellCommandPanel,
         GestureAction.ExecuteShellCommand(),
+        // 「注入文本」：面板或单条绑定。原来只进了动作库树、没进这张选择器清单，
+        // 所以手势 / 轮盘里根本选不到它。
+        GestureAction.InjectText(),
         GestureAction.SimulateKeyEvent(),
         GestureAction.FreezerPanel,
         GestureAction.Refreeze,

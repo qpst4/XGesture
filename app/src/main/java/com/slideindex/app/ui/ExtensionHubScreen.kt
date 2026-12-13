@@ -56,6 +56,7 @@ fun ExtensionHubScreen(
     onOpenWidgetPanel: () -> Unit = {},
     onOpenMacro: () -> Unit = {},
     onOpenCompositePresets: () -> Unit = {},
+    onOpenInjectText: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
@@ -206,6 +207,16 @@ fun ExtensionHubScreen(
                             title = stringResource(R.string.composite_library_title),
                             subtitle = stringResource(R.string.composite_library_hub_subtitle),
                             onClick = onOpenCompositePresets,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("inject-text") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Input", contentDescription = label) },
+                            title = stringResource(R.string.gesture_action_inject_text),
+                            subtitle = stringResource(R.string.inject_text_hub_subtitle),
+                            onClick = onOpenInjectText,
                         )
                     }
                 )

@@ -472,6 +472,12 @@ sealed interface AppNavKey : NavKey {
 /** 组合动作库（命名保存的组合）。 */
 @Serializable data object ExtensionCompositePresets : AppNavKey
 
+/** 「注入文本」管理页（面板外观 + 分组/条目库）。 */
+@Serializable data object InjectTextSettings : AppNavKey
+
+/** 「注入文本」某个分组内部的条目列表。 */
+@Serializable data class InjectTextGroupEntries(val groupId: String) : AppNavKey
+
 /** 组合动作新建/编辑页；[presetId] 为空表示新建。 */
 @Serializable data class CompositePresetEditor(val presetId: String?) : AppNavKey
 

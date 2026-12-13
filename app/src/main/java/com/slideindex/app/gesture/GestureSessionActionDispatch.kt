@@ -99,6 +99,20 @@ internal fun GestureSession.trackContinuousGesture(
             }
         }
 
+        is GestureAction.InjectText -> {
+            // 与「执行 Shell 命令」面板同一套：阈值处开面板，之后的滑动与松手都不影响它
+            // （面板是独立窗口，不需要跟着手指走）。
+            if (!sessionContinuousPick.injectText) {
+                sessionContinuousPick.injectText = true
+                com.slideindex.app.inject.InjectTextOverlayWindow.show(
+                    sessionActionExecutor.context,
+                )
+            } else {
+                // 面板已开：把手指位置喂过去 —— 划过分组标签就切组，划过条目就高亮。
+                com.slideindex.app.inject.InjectTextOverlayWindow.onPointerMove(rawX, rawY)
+            }
+        }
+
         GestureAction.ShellCommandPanel -> {
             if (!sessionContinuousPick.shell) {
                 sessionContinuousPick.shell = true
@@ -586,6 +600,7 @@ internal fun GestureSession.handleClassifiedGesture(
         GestureAction.QuickToolsOverlay,
         GestureAction.QuickMenu,
         GestureAction.ScreenColorPicker,
+        is GestureAction.InjectText,
         GestureAction.HolographicLauncher,
         is GestureAction.WidgetPopupOverlay,
         GestureAction.StashPanel,

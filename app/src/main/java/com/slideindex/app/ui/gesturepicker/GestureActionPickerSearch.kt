@@ -102,6 +102,14 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "colour picker",
         "eyedropper",
         "colorize",
+    )
+    GestureActionType.INJECT_TEXT -> listOf(
+        context.getString(R.string.gesture_action_inject_text),
+        "inject",
+        "inject text",
+        "paste text",
+        "text snippet",
+        "shell output",
         "hex",
         context.getString(R.string.quick_menu_color_desc),
         context.getString(R.string.quick_menu_color_start),
@@ -336,6 +344,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.APP_CAROUSEL_SWITCHER -> context.getString(R.string.gesture_action_app_carousel_switcher_desc)
     GestureActionType.QUICK_MENU -> context.getString(R.string.gesture_action_quick_menu_desc)
     GestureActionType.SCREEN_COLOR_PICKER -> context.getString(R.string.quick_menu_color_desc)
+        GestureActionType.INJECT_TEXT -> context.getString(R.string.gesture_action_inject_text_desc)
         GestureActionType.FINGERTIP_RING -> context.getString(R.string.gesture_action_fingertip_ring_desc)
         GestureActionType.SCREEN_OFF_KEEP_AWAKE -> context.getString(R.string.gesture_action_screen_off_keep_awake_desc)
         GestureActionType.TOUCH_BLOCK -> context.getString(R.string.gesture_action_touch_block_desc)
@@ -593,6 +602,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.QUICK_TOOLS_OVERLAY -> context.getString(R.string.gesture_action_quick_tools_overlay)
     GestureActionType.QUICK_MENU -> context.getString(R.string.gesture_action_quick_menu)
     GestureActionType.SCREEN_COLOR_PICKER -> context.getString(R.string.quick_menu_color_title)
+        GestureActionType.INJECT_TEXT -> context.getString(R.string.gesture_action_inject_text)
         GestureActionType.WIDGET_POPUP_OVERLAY -> context.getString(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> context.getString(R.string.gesture_action_stash_panel)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> context.getString(R.string.gesture_action_clipboard_panel)
@@ -844,6 +854,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.QUICK_TOOLS_OVERLAY -> stringResource(R.string.gesture_action_quick_tools_overlay)
     GestureActionType.QUICK_MENU -> stringResource(R.string.gesture_action_quick_menu)
     GestureActionType.SCREEN_COLOR_PICKER -> stringResource(R.string.quick_menu_color_title)
+        GestureActionType.INJECT_TEXT -> stringResource(R.string.gesture_action_inject_text)
         GestureActionType.WIDGET_POPUP_OVERLAY -> stringResource(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> stringResource(R.string.gesture_action_stash_panel)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> stringResource(R.string.gesture_action_clipboard_panel)
@@ -1228,6 +1239,11 @@ fun gestureActionPermissionHintText(
         }
         GestureActionType.SCREEN_COLOR_PICKER -> {
             // 取色 = 无障碍截图（冻结帧）+ 无障碍浮层宿主（面板），两者都挂在无障碍服务上。
+            if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null
+            context.getString(R.string.gesture_action_quick_menu_permission)
+        }
+        GestureActionType.INJECT_TEXT -> {
+            // 注入 = 无障碍找聚焦输入框（粘贴）+ 无障碍浮层宿主（面板）。
             if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null
             context.getString(R.string.gesture_action_quick_menu_permission)
         }

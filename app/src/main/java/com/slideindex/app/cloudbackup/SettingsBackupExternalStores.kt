@@ -11,6 +11,7 @@ import com.slideindex.app.iconpack.IconThemeStore
 import com.slideindex.app.link.LinkDispatchHistoryRepository
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
+import com.slideindex.app.inject.InjectTextStore
 import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
 import com.slideindex.app.overlay.floatnav.FloatNavPrefs
@@ -78,6 +79,7 @@ class SettingsBackupExternalStores @Inject constructor(
 
     private suspend fun encode(store: SettingsBackupExternalStore): String? = when (store) {
         SettingsBackupExternalStore.MACRO -> prefs(MacroStore.PREFS_NAME)
+        SettingsBackupExternalStore.INJECT_TEXT -> prefs(InjectTextStore.PREFS_NAME)
         SettingsBackupExternalStore.ACTION_DISPLAY_NAMES -> prefs(ActionDisplayNameStore.PREFS_NAME)
         SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES -> prefs(GlobalIconStore.PREFS)
         SettingsBackupExternalStore.PAGE_SCROLL -> prefs(PageScrollPrefs.PREFS_NAME)
@@ -150,6 +152,10 @@ class SettingsBackupExternalStores @Inject constructor(
             SettingsBackupExternalStore.MACRO -> {
                 SharedPreferencesBackupCodec.import(context, MacroStore.PREFS_NAME, raw)
                 MacroStore.refreshAfterImport()
+            }
+            SettingsBackupExternalStore.INJECT_TEXT -> {
+                SharedPreferencesBackupCodec.import(context, InjectTextStore.PREFS_NAME, raw)
+                InjectTextStore.refreshAfterImport()
             }
             SettingsBackupExternalStore.ACTION_DISPLAY_NAMES ->
                 SharedPreferencesBackupCodec.import(context, ActionDisplayNameStore.PREFS_NAME, raw)

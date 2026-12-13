@@ -699,6 +699,18 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.ExtensionCompositePresets to listOf(
         R.string.composite_library_add,
     ),
+    AppNavKey.InjectTextSettings to listOf(
+        R.string.inject_text_panel_width,
+        R.string.inject_text_panel_opacity,
+        R.string.inject_text_panel_blur,
+        R.string.inject_text_panel_columns,
+        R.string.inject_text_entry_height,
+        R.string.inject_text_fallback_copy,
+        R.string.inject_text_keep_open,
+        R.string.inject_text_inject_timeout,
+        R.string.inject_text_panel_bottom_margin,
+        R.string.inject_text_group_add,
+    ),
     AppNavKey.ExtensionExternalInvocations to listOf(
         R.string.launcher_shortcut_menu_entry_title,
     ),
@@ -716,6 +728,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.extension_freezer_title,
         R.string.widget_panel_settings_title,
         R.string.composite_library_title,
+        R.string.gesture_action_inject_text,
         R.string.share_sheet_settings_title,
         R.string.extension_icon_theme_title,
         R.string.extension_icon_library_title,

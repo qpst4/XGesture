@@ -25,6 +25,9 @@ enum class SettingsBackupExternalStore(
     /** 手势宏；`xgesture_macros`。 */
     MACRO("macro", SettingsModule.EDGE_GESTURE, "xgesture_macros"),
 
+    /** 「注入文本」库（分组 + 条目）；`inject_text_library`。 */
+    INJECT_TEXT("inject_text", SettingsModule.EDGE_GESTURE, "inject_text_library"),
+
     /** 剪贴板文字历史；SQLite `clipboard_history.db`，不能直接拷文件。 */
     CLIPBOARD_HISTORY("clipboard_history", SettingsModule.CLIPBOARD, "clipboard_history.db", sensitive = true),
 

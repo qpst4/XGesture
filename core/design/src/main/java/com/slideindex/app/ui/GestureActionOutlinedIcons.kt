@@ -159,6 +159,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
+    GestureActionType.INJECT_TEXT -> MaterialSymbolThinIcons.Handyman
     GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
 }
 
@@ -300,5 +301,6 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
+    GestureActionType.INJECT_TEXT -> MaterialSymbolThinIcons.Handyman
     GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
 }

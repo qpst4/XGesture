@@ -17,6 +17,9 @@ internal class GestureSessionContinuousPick {
     /** 快捷轮盘（本次新增）。 */
     var quickWheel = false
 
+    /** 「注入文本」面板：本次手势已经把它打开过（避免每帧重复 show）。 */
+    var injectText = false
+
     fun taskSwitcherActive(): Boolean = taskSwitcher
 
     fun quickLauncherActive(): Boolean = quickLauncher
@@ -32,6 +35,12 @@ internal class GestureSessionContinuousPick {
     fun fingertipRingActive(): Boolean = fingertipRing
 
     fun quickWheelActive(): Boolean = quickWheel
+
+    fun injectTextActive(): Boolean = injectText
+
+    fun clearInjectText() {
+        injectText = false
+    }
 
     fun clearQuickLauncher() {
         quickLauncher = false

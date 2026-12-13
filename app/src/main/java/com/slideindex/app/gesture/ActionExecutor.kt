@@ -316,6 +316,23 @@ class ActionExecutor(
                         QuickMenuOverlayWindow.show(context, settings, resolvedSide, y)
                     }
                 }
+            is GestureAction.InjectText ->
+                // 绑定了具体条目 → 直接注入，不弹面板；否则开面板选。
+                if (action.entryId.isNotBlank()) {
+                    com.slideindex.app.inject.InjectTextOverlayWindow.runEntryById(
+                        context = context,
+                        entryId = action.entryId,
+                    )
+                } else if (com.slideindex.app.inject.InjectTextOverlayWindow.isShowing) {
+                    // 已经开着就保持开着：手势连续触发不该把面板关掉（关面板点「关闭」或点面板外）。
+                    com.slideindex.app.inject.InjectTextOverlayWindow.show(context)
+                    true
+                } else {
+                    overlayPanels.showStandaloneOverlay(anchorRawY) { _ ->
+                        com.slideindex.app.inject.InjectTextOverlayWindow.show(context)
+                        true
+                    }
+                }
             GestureAction.ScreenColorPicker ->
                 // 「屏幕取色」= 快捷菜单 + 预置到取色页：绑定后一次触发就能开始取色，不用再点一层。
                 // 收起语义与「快捷菜单」保持一致（面板已经开着就关掉），否则连点两下会像没反应。

@@ -199,6 +199,11 @@ internal object SettingsSearchIndex {
         page(R.string.cloud_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudBackup, parent = AppNavKey.ExtensionBackup)
         page(R.string.cloud_storage_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudStorageSettings, parent = AppNavKey.ExtensionCloudBackup)
         page(R.string.composite_library_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCompositePresets)
+        page(
+            R.string.gesture_action_inject_text,
+            MainBottomNavDestination.Extension,
+            AppNavKey.InjectTextSettings,
+        )
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)

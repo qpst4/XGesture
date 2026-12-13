@@ -347,6 +347,15 @@ enum class GestureActionType(val id: Int) {
      * 不再要求用户先进工具列表再点一次。
      */
     SCREEN_COLOR_PICKER(148),
+
+    /**
+     * 「注入文本」：打开一个分组网格面板，点其中一条就把内容粘进当前输入框。
+     *
+     * 条目库是独立的小库（分组 + 条目，见 `InjectTextStore`）：纯文本直接注入，
+     * Shell 条目跑完把**标准输出**注进去（典型用途：`curl` 取一段数据填进输入框）。
+     * 无载荷：绑定只需要一个动作，具体用哪一条在面板里选。
+     */
+    INJECT_TEXT(149),
     ;
 
     companion object {
@@ -896,6 +905,17 @@ sealed class GestureAction {
     data object ScreenColorPicker : GestureAction() {
         override val type = GestureActionType.SCREEN_COLOR_PICKER
         override val payload = ""
+    }
+
+    /**
+     * 「注入文本」：面板里选条目 → 关面板 → 粘进聚焦输入框。
+     *
+     * [entryId] 非空表示**直接绑定某一条**：触发即注入，不再弹面板
+     * （轮盘/手势里放一条常用文本时用这个）。
+     */
+    data class InjectText(val entryId: String = "") : GestureAction() {
+        override val type = GestureActionType.INJECT_TEXT
+        override val payload = entryId
     }
 
     /**
@@ -1685,6 +1705,8 @@ sealed class GestureAction {
                 FloatNav,
                 RegionalScreenshotPick,
                 QuickWheel(),
+                // 「注入文本」面板：长按阈值处打开、后续滑动仍跟手，松手按落点确认。
+                InjectText(),
                 // 「页面滚动」在持续触发下 = 按住并拖动（逐页滚动），所以它也算支持持续跟踪的动作。
                 PageScroll,
                 // 「放大镜」持续触发 = 按住放大、手指移动跟随、松手恢复。
@@ -1766,6 +1788,7 @@ sealed class GestureAction {
                 GestureActionType.QUICK_TOOLS_OVERLAY -> QuickToolsOverlay
                 GestureActionType.QUICK_MENU -> QuickMenu
                 GestureActionType.SCREEN_COLOR_PICKER -> ScreenColorPicker
+                GestureActionType.INJECT_TEXT -> InjectText(payload)
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel
@@ -1912,6 +1935,7 @@ fun GestureAction.isContinuousTrackingKind(): Boolean =
         when (ref) {
             is GestureAction.QuickLauncher -> this is GestureAction.QuickLauncher
             is GestureAction.QuickWheel -> this is GestureAction.QuickWheel
+            is GestureAction.InjectText -> this is GestureAction.InjectText
             else -> this == ref
         }
     }
@@ -1931,6 +1955,7 @@ fun GestureAction.supportsContinuousTracking(trigger: GestureTriggerType): Boole
         is GestureAction.QuickLauncher,
         is GestureAction.QuickWheel,
         GestureAction.ShellCommandPanel,
+        is GestureAction.InjectText,
         -> trigger.isLongPress || !trigger.isPressOrTap
         else -> !trigger.isPressOrTap
     }
