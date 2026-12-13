@@ -21,7 +21,7 @@ python scripts/check-all.py --list
 | `check-dialog-exit.py` | 用 `Dialog` / `AnimatedContent` 冒充页面导航（AGENTS 5.4） | ✅ | — | 换成 `AppNavKey` + NavHost 真实页面 |
 | `check-cards.py` | 业务页面直接 `import Card` / 手写 `Card(...)`（AGENTS 5.1） | ✅ | — | 用 `groupedCardItems` / `CardSegment` |
 | `check-runtime-hooks.py` | `PanelRuntimeHooks` 等 `@Volatile` 槽位增加（AGENTS 4.4） | ✅ | 暂存含 `*Hooks/*Access` 时 | 删除旧槽位后 `--write-baseline`；新增槽位应改构造注入 |
-| `check-translations.py` | 语言缺 key、values 结构坏、默认语言 GBK 乱码、**格式占位符跨语言不一致** | ✅ | — | 补译文；占位符按默认语言逐索引对齐（顺序可变、类型不可变） |
+| `check-translations.py` | 语言缺 key、values 结构坏、默认语言 GBK 乱码、**格式占位符跨语言不一致** | ✅ | 改了 `res/values*` 时 | 补译文；占位符按默认语言逐索引对齐（顺序可变、类型不可变） |
 | `scripts/tests/`（unittest） | 守卫脚本自身的规则写错（占位符/`%%`/裸 `%d`/`translatable=false`） | ✅ | — | 修规则或改期望，别删用例 |
 | `check-hardcoded-strings.py` | Compose 新增中文字面量 | ✅ | — | 抽到 `strings*.xml`；确实是数据就 `// i18n-ignore` |
 | `check-settings-search-index.py` | 设置搜索索引生成文件落后 / 页面零行未登记 | ✅ | ✅ | `python scripts/gen-settings-search-index.py` 后一起提交 |

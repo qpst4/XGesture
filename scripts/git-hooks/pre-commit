@@ -2,7 +2,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # 提交前门锁：
 # 1. 设置搜索索引的生成文件必须与源码同步；
-# 2. 源码里新开的持久化存储必须出现在备份登记表里。
+# 2. 源码里新开的持久化存储必须出现在备份登记表里；
+# 3. 改了 res/values 的资源必须通过翻译检查（缺语言 / 结构 / 占位符）。
 #
 # 起因：
 # - 搜索索引的手写行一旦漏更新，用户只是"搜不到"，不会编译失败；
@@ -40,6 +41,17 @@ if ! "$py" scripts/check-backup-coverage.py; then
     echo "  · 可备份的存储 → 加进 SettingsBackupExternalStore，并接上 SettingsBackupExternalStores 的 encode/apply" >&2
     echo "  · 不备份的存储 → 加进 SettingsStorageAudit，写清可验证理由（设备相关 / 可重建 / 运行态）" >&2
     exit 1
+fi
+
+# 改了资源字符串：语言缺失 / 占位符改坏不该等到 CI 才发现（约 2 秒）。
+# 只扫 values 目录下的 xml，纯 Kotlin / 文档提交不付这个开销。
+res_staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*src/main/res/values*/*.xml' | head -n 1)
+if [ -n "$res_staged" ]; then
+    if ! "$py" scripts/check-translations.py --quiet; then
+        echo "" >&2
+        echo "翻译检查未通过：缺语言 / values 结构 / 格式占位符不一致（见上方 ERROR）" >&2
+        exit 1
+    fi
 fi
 
 # UI 模式（裸 Card / AnimatedContent 冒充页面导航 / 空 summary / 只靠 remember(revision) 刷新）：
