@@ -66,7 +66,6 @@ _FLOW_PAGES = (
     "ActivityShortcutPickShell",
     "ClipboardFloatBlacklistPick",
     "ClipboardLsposedWhitelistPick",
-    "CompositePresetActionPick",
     "ExtensionBackTapActionMyShortcuts",
     "ExtensionBackTapActionPick",
     "ExtensionBackTapActionPickApp",
