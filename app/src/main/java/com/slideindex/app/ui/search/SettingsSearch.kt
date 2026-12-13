@@ -20,7 +20,20 @@ internal data class SettingsSearchItem(
     val path: String,
     val page: SettingsSearchPage,
     val isPage: Boolean,
-)
+) {
+    /**
+     * 全拼 / 首字母检索键。
+     *
+     * 懒算而不是构造时算：索引有 600+ 条，`PinyinHelper` 按字符调 pinyin4j，构造时算会让
+     * 每次打开设置搜索都付一遍全量转换；放进 [matchTier] 又会每次击键重付一遍。懒值只在该
+     * 条目真正走到第 3 档时算一次，之后所有击键复用。
+     *
+     * `lazy` 委托不进 data class 的 equals / hashCode（只比较构造参数），
+     * 索引一致性测试里的比较语义不受影响。
+     */
+    val pinyinKey: String by lazy(LazyThreadSafetyMode.NONE) { PinyinHelper.sortKey(title) }
+    val initialsKey: String by lazy(LazyThreadSafetyMode.NONE) { PinyinHelper.initialKey(title) }
+}
 
 /** 结果分成「设置页面」与「页面下的设置项」两段。 */
 internal data class SettingsSearchResults(
@@ -128,7 +141,9 @@ internal fun settingsSearchAncestors(
 }
 
 /**
- * 三档排序：全等 > 前缀 > 包含，最后补拼音（`xuanfuqiu` 能命中「悬浮球」）。
+ * 四档排序：全等 > 前缀 > 包含 > 全拼（`xuanfuqiu` 命中「悬浮球」）> 首字母（`xfq` 同样命中）。
+ * 首字母排最后，且只对 2 个字符以上的查询生效：单字母的首字母命中和「包含」一样宽，
+ * 会把真正的短标题挤下去。
  *
  * 不抄 miuix 示例里那套「词边界」档：它靠大写字母与非字母数字判边界，中文永远不命中，
  * 照搬只会多一档死代码。
@@ -141,7 +156,7 @@ internal fun rankSettingsSearch(
     val q = query.trim().lowercase()
     if (q.isEmpty()) return emptyList()
     return items
-        .mapNotNull { item -> matchTier(item.title, q)?.let { item to it } }
+        .mapNotNull { item -> matchTier(item, q)?.let { item to it } }
         .sortedWith(
             compareBy<Pair<SettingsSearchItem, Int>> { it.second }
                 .thenBy { if (it.first.isPage) 0 else 1 }
@@ -171,13 +186,17 @@ internal fun buildSettingsSearchResults(results: List<SettingsSearchItem>): Sett
 internal fun settingsSearchPageItemKey(hit: SettingsSearchItem): String =
     "page:${hit.page.key}:${hit.title}"
 
-private fun matchTier(title: String, q: String): Int? {
-    val lower = title.lowercase()
+/** 首字母命中的最短查询长度：单字母放进第 4 档会让结果被首字母命中刷满。 */
+private const val InitialsMinQueryLength = 2
+
+private fun matchTier(item: SettingsSearchItem, q: String): Int? {
+    val lower = item.title.lowercase()
     return when {
         lower == q -> 0
         lower.startsWith(q) -> 1
         lower.contains(q) -> 2
-        PinyinHelper.sortKey(title).contains(q) -> 3
+        item.pinyinKey.contains(q) -> 3
+        q.length >= InitialsMinQueryLength && item.initialsKey.contains(q) -> 4
         else -> null
     }
 }
