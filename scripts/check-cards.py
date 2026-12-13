@@ -82,6 +82,8 @@ def check_file(path: Path) -> list:
     return errors
 
 def main():
+    # Windows 默认 GBK 控制台打不出 ✅ / ❌（UnicodeEncodeError 会把一次通过的校验变成崩溃）。
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     search_dirs = [ROOT_DIR / "app", ROOT_DIR / "feature", ROOT_DIR / "core"]
     all_errors = []
     scanned_count = 0

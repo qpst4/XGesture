@@ -164,6 +164,8 @@ def classify(start, span, high, warn):
 
 
 def main():
+    # Windows 默认 GBK 控制台打不出 ✅ / ❌（UnicodeEncodeError 会把一次通过的校验变成崩溃）。
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     show_all = "--all" in sys.argv
     results = {}
     files_scanned = 0

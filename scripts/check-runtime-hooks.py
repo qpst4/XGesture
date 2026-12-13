@@ -200,6 +200,8 @@ def write_baseline(counts: dict[str, int]) -> None:
 
 
 def main() -> int:
+    # Windows 默认 GBK 控制台打不出 ✅ / ❌（UnicodeEncodeError 会把一次通过的校验变成崩溃）。
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     write = "--write-baseline" in sys.argv
     files = _source_files()
     hook_files = _hook_files(files)
