@@ -145,4 +145,74 @@ class PickResultActiveTextTest {
             active(PickResultTextMode.EDIT, fieldText = "   ", fieldSelectionCollapsed = true),
         )
     }
+
+    // ---- 越界夹取（修复前这两条必抛 StringIndexOutOfBoundsException）----
+
+    @Test
+    fun select_startBeyondTextLength_clampsInsteadOfCrashing() {
+        // 命中 IME 组合态的瞬时越界：start 超出长度、end 夹回长度 → substring(3, 3)。
+        assertEquals(
+            "",
+            active(
+                PickResultTextMode.SELECT,
+                text = "abc",
+                selectionStart = 5,
+                selectionEnd = 7,
+            ),
+        )
+    }
+
+    @Test
+    fun select_negativeStart_clampsToZero() {
+        assertEquals(
+            "ab",
+            active(
+                PickResultTextMode.SELECT,
+                text = "abc",
+                selectionStart = -5,
+                selectionEnd = 2,
+            ),
+        )
+    }
+
+    @Test
+    fun select_endBeyondTextLength_clampsToEnd() {
+        assertEquals(
+            "bc",
+            active(
+                PickResultTextMode.SELECT,
+                text = "abc",
+                selectionStart = 1,
+                selectionEnd = 99,
+            ),
+        )
+    }
+
+    @Test
+    fun edit_startBeyondFieldLength_clampsInsteadOfCrashing() {
+        assertEquals(
+            "",
+            active(
+                PickResultTextMode.EDIT,
+                fieldText = "abc",
+                fieldSelectionStart = 6,
+                fieldSelectionEnd = 8,
+                fieldSelectionCollapsed = false,
+            ),
+        )
+    }
+
+    @Test
+    fun edit_negativeSelection_clampsToZero() {
+        assertEquals(
+            "ab",
+            active(
+                PickResultTextMode.EDIT,
+                fieldText = "abc",
+                fieldSelectionStart = -3,
+                fieldSelectionEnd = 2,
+                fieldSelectionCollapsed = false,
+            ),
+        )
+    }
 }

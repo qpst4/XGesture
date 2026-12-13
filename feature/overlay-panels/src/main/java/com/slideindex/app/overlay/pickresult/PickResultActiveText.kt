@@ -7,7 +7,8 @@ package com.slideindex.app.overlay.pickresult
  * `selectionStart/End` 与 `TextFieldValue`，**越界夹取写错也没法单测**。同一族的
  * `OverlaySelectionToolbar` 就因为在组合体里直接 `substring(selection.min, selection.max)`
  * 吃过 `IndexOutOfBoundsException`（2026-12 修，`a6f7298a8`），那之后它统一改成
- * 两端都 `coerceIn`；这里的两处夹取当时漏改，仍是单边夹取。
+ * 两端都 `coerceIn`；这里的两处夹取当时漏改，仍是单边夹取，`selectionStart > text.length`
+ * 时会得到 `substring(5, 3)` 直接抛异常。现已对齐成两端 `coerceIn`。
  *
  * 参数刻意用 Int / String / Set：调用方负责把 Compose 状态摊平，函数本身不依赖 Android。
  */
@@ -26,9 +27,11 @@ fun pickResultActiveText(
     PickResultTextMode.WORD_TAP -> wordTapActiveText(text, wordTokens, selectedWordIndices)
     PickResultTextMode.SELECT ->
         if (selectionEnd > selectionStart) {
+            // 两端都要夹：只夹 end 时，start 越界（IME 组合态会瞬时给出越界 selection）
+            // 会得到 substring(5, 3) → StringIndexOutOfBoundsException，直接崩在取词面板里。
             text.substring(
-                selectionStart.coerceAtLeast(0),
-                selectionEnd.coerceAtMost(text.length),
+                selectionStart.coerceIn(0, text.length),
+                selectionEnd.coerceIn(0, text.length),
             )
         } else {
             text
@@ -36,8 +39,8 @@ fun pickResultActiveText(
     PickResultTextMode.EDIT ->
         if (!fieldSelectionCollapsed) {
             fieldText.substring(
-                fieldSelectionStart.coerceAtLeast(0),
-                fieldSelectionEnd.coerceAtMost(fieldText.length),
+                fieldSelectionStart.coerceIn(0, fieldText.length),
+                fieldSelectionEnd.coerceIn(0, fieldText.length),
             )
         } else {
             fieldText.ifBlank { text }
