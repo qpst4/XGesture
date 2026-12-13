@@ -122,6 +122,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun EditLinkRuleScreen(
     ruleId: String? = null,
+    /** 选择器「规则」模式带过来的原始链接：新规则默认按它的 host 命中。 */
+    prefillUrl: String? = null,
+    /** 选择器「规则」模式带过来的目标应用包名。 */
+    prefillPackage: String? = null,
+    /** 选择器「规则」模式带过来的目标应用名（拿来当规则名）。 */
+    prefillLabel: String? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -142,10 +148,17 @@ fun EditLinkRuleScreen(
     val originalRule = remember(rules, ruleId) {
         if (ruleId != null) rules.find { it.id == ruleId } else null
     }
+    val prefillPattern = remember(prefillUrl) { prefillUrl?.let(::linkRulePrefillPattern).orEmpty() }
 
-    var name by remember(originalRule) { mutableStateOf(originalRule?.name.orEmpty()) }
-    var pattern by remember(originalRule) { mutableStateOf(originalRule?.pattern.orEmpty()) }
-    var targetPackage by remember(originalRule) { mutableStateOf(originalRule?.targetPackage.orEmpty()) }
+    var name by remember(originalRule, prefillLabel) {
+        mutableStateOf(originalRule?.name ?: prefillLabel.orEmpty())
+    }
+    var pattern by remember(originalRule, prefillPattern) {
+        mutableStateOf(originalRule?.pattern ?: prefillPattern)
+    }
+    var targetPackage by remember(originalRule, prefillPackage) {
+        mutableStateOf(originalRule?.targetPackage ?: prefillPackage.orEmpty())
+    }
     var component by remember(originalRule) { mutableStateOf(originalRule?.component.orEmpty()) }
     val templateState = rememberTextFieldState(originalRule?.template.orEmpty())
     LaunchedEffect(originalRule) {
@@ -1872,3 +1885,15 @@ private fun effectiveStrategyFor(
     resolveShortLink -> strategy
     else -> LinkResolveStrategy.NONE
 }
+
+/**
+ * 从选择器带过来的链接推导默认命中模式。
+ *
+ * 规则默认按 CONTAINS 匹配整条 URL，host 是它的子串，所以「这个站点 → 这个应用」
+ * 用 host 最稳；解析不出 host（自定义 scheme / 纯文本）时退回整条链接。
+ */
+private fun linkRulePrefillPattern(url: String): String =
+    runCatching { Uri.parse(url).host }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() }
+        ?: url

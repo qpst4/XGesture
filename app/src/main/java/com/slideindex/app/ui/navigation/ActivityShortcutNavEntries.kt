@@ -399,6 +399,9 @@ fun NavEntryBuilder.activityShortcutNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.EditLinkRule> { key ->
         EditLinkRuleScreen(
             ruleId = key.ruleId,
+            prefillUrl = key.prefillUrl,
+            prefillPackage = key.prefillPackage,
+            prefillLabel = key.prefillLabel,
             onBack = { ctx.backStack.removeLastOrNull() },
         )
     }

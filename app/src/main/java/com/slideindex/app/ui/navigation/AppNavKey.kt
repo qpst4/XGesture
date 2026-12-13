@@ -625,7 +625,15 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object LinkExtractionRules : AppNavKey
     @Serializable data object LinkRules : AppNavKey
     @Serializable data object LinkDispatchHistory : AppNavKey
-    @Serializable data class EditLinkRule(val ruleId: String? = null) : AppNavKey
+    @Serializable data class EditLinkRule(
+        val ruleId: String? = null,
+        /** 从选择器「规则」模式进来时的预填：原始链接。 */
+        val prefillUrl: String? = null,
+        /** 从选择器「规则」模式进来时的预填：目标应用包名。 */
+        val prefillPackage: String? = null,
+        /** 从选择器「规则」模式进来时的预填：目标应用名（拿来当规则名）。 */
+        val prefillLabel: String? = null,
+    ) : AppNavKey
     @Serializable data object ActivityShortcutPickAppShortcutPresets : AppNavKey
     @Serializable data object ActivityShortcutPickShell : AppNavKey
     @Serializable data object ActivityShortcutAddImage : AppNavKey

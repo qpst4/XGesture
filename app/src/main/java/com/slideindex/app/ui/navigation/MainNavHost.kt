@@ -61,6 +61,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import com.slideindex.app.MainActivity
 import com.slideindex.app.di.AppDependencies
+import com.slideindex.app.link.LinkRulePrefill
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.settings.AppRootSettings
 import com.slideindex.app.settings.HomeMainSettings
@@ -130,8 +131,11 @@ fun MainNavHost(
     permissionStates: NavPermissionStates,
     initialIntentAction: String? = null,
     initialNavRoute: String? = null,
+    /** 选择器「规则」模式带过来的预填：直接落到规则编辑页。 */
+    initialRulePrefill: LinkRulePrefill? = null,
     showUpdateFromIntent: Boolean = false,
     onNavRouteConsumed: () -> Unit = {},
+    onRulePrefillConsumed: () -> Unit = {},
     onShowUpdateConsumed: () -> Unit = {},
 ) {
     val settingsSnapshot = remember(deps) { deps.settingsRepository.readSnapshot() }
@@ -154,6 +158,7 @@ fun MainNavHost(
                 initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
                 MainBottomNavDestination.Extension.name
             }
+            initialRulePrefill != null -> MainBottomNavDestination.Extension.name
             initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true -> {
                 MainBottomNavDestination.Library.name
             }
@@ -180,6 +185,16 @@ fun MainNavHost(
             AppNavKey.ExtensionHub,
             AppNavKey.NotificationHub,
             AppNavKey.NotificationHistory,
+        )
+        initialRulePrefill != null -> arrayOf(
+            AppNavKey.ExtensionHub,
+            AppNavKey.LinkDispatchSettings,
+            AppNavKey.LinkRules,
+            AppNavKey.EditLinkRule(
+                prefillUrl = initialRulePrefill.url,
+                prefillPackage = initialRulePrefill.targetPackage,
+                prefillLabel = initialRulePrefill.label,
+            ),
         )
         initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
             arrayOf(AppNavKey.ExtensionHub, AppNavKey.ExtensionFreezer, AppNavKey.ExtensionFreezerApps)
@@ -314,6 +329,27 @@ fun MainNavHost(
     val mainTabFab = remember { mutableStateOf<MainTabFabSpec?>(null) }
 
     SideEffect {
+        // 选择器「规则」模式：落扩展 tab，栈压到规则编辑页（带预填），返回即回规则列表。
+        if (initialRulePrefill != null) {
+            val extensionTab = MainBottomNavDestination.Extension.name
+            if (savedBottomNavTab != extensionTab) {
+                savedBottomNavTab = extensionTab
+            }
+            val target = AppNavKey.EditLinkRule(
+                prefillUrl = initialRulePrefill.url,
+                prefillPackage = initialRulePrefill.targetPackage,
+                prefillLabel = initialRulePrefill.label,
+            )
+            if (extensionBackStack.lastOrNull() != target) {
+                extensionBackStack.clear()
+                extensionBackStack.add(AppNavKey.ExtensionHub)
+                extensionBackStack.add(AppNavKey.LinkDispatchSettings)
+                extensionBackStack.add(AppNavKey.LinkRules)
+                extensionBackStack.add(target)
+            }
+            onRulePrefillConsumed()
+            return@SideEffect
+        }
         if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true) {
             val libraryTab = MainBottomNavDestination.Library.name
             if (savedBottomNavTab != libraryTab) {

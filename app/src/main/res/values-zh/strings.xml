@@ -6483,8 +6483,11 @@ RAM</string>
     <string name="browser_selector_done">完成</string>
     <string name="browser_selector_hidden_apps_header">隐藏应用 (点击取消隐藏)</string>
     <string name="browser_selector_hint_manage">单击切换隐藏/显示 · 长按图标拖动自定义排序</string>
+    <string name="browser_selector_hint_rule_mode">点击应用，为它创建跳转规则</string>
     <string name="browser_selector_hint_tap_fullscreen_longpress_small">单击全屏打开 · 长按小窗打开</string>
     <string name="browser_selector_hint_tap_small_longpress_full">单击小窗打开 · 长按全屏打开</string>
+    <string name="browser_selector_mode_jump">跳转</string>
+    <string name="browser_selector_mode_rule">规则</string>
     <string name="browser_selector_history_fullscreen_open">全屏打开: %1$s</string>
     <string name="browser_selector_history_longpress_fullscreen">长按反转全屏: %1$s</string>
     <string name="browser_selector_history_longpress_small_window">长按反转小窗: %1$s</string>

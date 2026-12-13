@@ -44,6 +44,8 @@ import com.slideindex.app.external.AppLinks
 import com.slideindex.app.freezer.FreezerLaunchState
 import com.slideindex.app.freezer.FreezerTab
 import com.slideindex.app.launcher.LauncherShortcutsApplier
+import com.slideindex.app.link.LinkRuleEditLauncher
+import com.slideindex.app.link.LinkRulePrefill
 import com.slideindex.app.notification.NotificationHistoryLaunchState
 import com.slideindex.app.overlay.FloatBallPickResultPanel
 import com.slideindex.app.overlay.WidgetPickerOverlayWindow
@@ -97,6 +99,8 @@ open class MainActivity : ComponentActivity() {
 
     private val currentIntentAction = mutableStateOf<String?>(null)
     private val pendingNavRoute = mutableStateOf<String?>(null)
+    /** 选择器「规则」模式带过来的规则预填（链接 + 目标应用）。 */
+    private val pendingRulePrefill = mutableStateOf<LinkRulePrefill?>(null)
     private val pendingShowUpdate = mutableStateOf(false)
     /** 设置页浮层预览与常驻服务控制的入口（同进程直连）。 */
     internal lateinit var overlayServiceController: OverlayServiceController
@@ -171,6 +175,7 @@ open class MainActivity : ComponentActivity() {
         setContent {
             val initialIntentAction by currentIntentAction
             val initialNavRoute by pendingNavRoute
+            val initialRulePrefill by pendingRulePrefill
             val showUpdate by pendingShowUpdate
             // 主题与小窗尺寸等设置：统一在根部监听并注入主题，确保根 Scaffold 与 TopLayerHost 均在主题作用域内。
             val overlaySettings by deps.settingsRepository.overlaySettings.collectAsStateWithLifecycle(
@@ -201,8 +206,10 @@ open class MainActivity : ComponentActivity() {
                                 permissionStates = permissionStates,
                                 initialIntentAction = initialIntentAction,
                                 initialNavRoute = initialNavRoute,
+                                initialRulePrefill = initialRulePrefill,
                                 showUpdateFromIntent = showUpdate,
                                 onNavRouteConsumed = { pendingNavRoute.value = null },
+                                onRulePrefillConsumed = { pendingRulePrefill.value = null },
                                 onShowUpdateConsumed = { pendingShowUpdate.value = false }
                             )
                         }
@@ -263,6 +270,7 @@ open class MainActivity : ComponentActivity() {
         val resolvedAction = resolveLaunchAction(intent)
         currentIntentAction.value = resolvedAction
         pendingNavRoute.value = resolveNavRoute(intent)
+        pendingRulePrefill.value = LinkRuleEditLauncher.readPrefill(intent)
         pendingShowUpdate.value = intent?.getBooleanExtra(UpdateIntents.EXTRA_SHOW_UPDATE, false) == true
         when (intent?.getStringExtra(EXTRA_FREEZER_TAB)) {
             FREEZER_TAB_FROZEN -> FreezerLaunchState.setPendingInitialTab(FreezerTab.FROZEN)

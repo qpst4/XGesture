@@ -6499,8 +6499,11 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="browser_selector_done">Done</string>
     <string name="browser_selector_hidden_apps_header">Hidden apps (tap to unhide)</string>
     <string name="browser_selector_hint_manage">Tap to hide or show · Long-press an icon to reorder</string>
+    <string name="browser_selector_hint_rule_mode">Tap an app to create a jump rule for it</string>
     <string name="browser_selector_hint_tap_fullscreen_longpress_small">Tap for fullscreen · Long-press for small window</string>
     <string name="browser_selector_hint_tap_small_longpress_full">Tap for small window · Long-press for fullscreen</string>
+    <string name="browser_selector_mode_jump">Jump</string>
+    <string name="browser_selector_mode_rule">Rules</string>
     <string name="browser_selector_history_fullscreen_open">Opened fullscreen: %1$s</string>
     <string name="browser_selector_history_longpress_fullscreen">Long-press switched to fullscreen: %1$s</string>
     <string name="browser_selector_history_longpress_small_window">Long-press switched to small window: %1$s</string>

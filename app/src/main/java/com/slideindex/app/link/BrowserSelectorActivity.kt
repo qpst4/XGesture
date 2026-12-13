@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.verify.domain.DomainVerificationManager
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -89,6 +90,7 @@ import com.slideindex.app.ui.link.LinkAppIcon
 import com.slideindex.app.ui.link.linkAppNameCache
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTabRowWithContour
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.at
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +99,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.math.ceil
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -121,19 +125,19 @@ class BrowserSelectorActivity : ComponentActivity() {
         setContent {
             MiuixTheme {
                 var sheetVisible by remember { mutableStateOf(true) }
-                var pendingLaunch by remember { mutableStateOf<PendingLaunch?>(null) }
+                var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
 
                 BrowserSelectorSheet(
                     url = url,
                     bootstrap = bootstrap,
                     show = sheetVisible,
                     onDismiss = {
-                        pendingLaunch = null
+                        pendingAction = null
                         sheetVisible = false
                     },
                     onPick = { app, forceWindowMode, historyLabel ->
-                        if (pendingLaunch == null) {
-                            pendingLaunch = PendingLaunch(
+                        if (pendingAction == null) {
+                            pendingAction = PendingAction.Launch(
                                 packageName = app.packageName,
                                 forceWindowMode = forceWindowMode,
                                 historyLabel = historyLabel,
@@ -141,29 +145,43 @@ class BrowserSelectorActivity : ComponentActivity() {
                             sheetVisible = false
                         }
                     },
+                    onCreateRule = { app ->
+                        // 必须趁选择器窗口还可见时发起：面板一收，透明 Activity 就不算"可见窗口"，
+                        // 系统会以 BAL 拒绝（真机：START ... result code=-92，界面毫无反应）。
+                        // 与 LinkDispatcherActivity 拉起选择器同一套路：startActivity 后立刻 finish，
+                        // 不等退场动画（MainActivity 已经盖在上面了）。
+                        LinkRuleEditLauncher.open(
+                            context = this@BrowserSelectorActivity,
+                            url = url,
+                            targetPackage = app.packageName,
+                            label = app.label,
+                        )
+                        sheetVisible = false
+                        finish()
+                    },
                     onDismissFinished = {
-                        val pick = pendingLaunch
-                        pendingLaunch = null
-                        if (pick == null) {
-                            finish()
-                        } else {
-                            lifecycleScope.launch {
-                                LinkLauncher.launch(
-                                    context = this@BrowserSelectorActivity,
-                                    url = url,
-                                    targetPackage = pick.packageName,
-                                    excludeFromRecents = false,
-                                    forceWindowMode = pick.forceWindowMode,
-                                )
-                                LinkDispatchHistoryRepository.record(
-                                    context = this@BrowserSelectorActivity,
-                                    rawUrl = url,
-                                    finalUrl = url,
-                                    matchedRuleName = pick.historyLabel,
-                                    targetPackage = pick.packageName,
-                                    isSuccess = true,
-                                )
-                                finish()
+                        when (val action = pendingAction) {
+                            null -> finish()
+                            is PendingAction.Launch -> {
+                                pendingAction = null
+                                lifecycleScope.launch {
+                                    LinkLauncher.launch(
+                                        context = this@BrowserSelectorActivity,
+                                        url = url,
+                                        targetPackage = action.packageName,
+                                        excludeFromRecents = false,
+                                        forceWindowMode = action.forceWindowMode,
+                                    )
+                                    LinkDispatchHistoryRepository.record(
+                                        context = this@BrowserSelectorActivity,
+                                        rawUrl = url,
+                                        finalUrl = url,
+                                        matchedRuleName = action.historyLabel,
+                                        targetPackage = action.packageName,
+                                        isSuccess = true,
+                                    )
+                                    finish()
+                                }
                             }
                         }
                     },
@@ -179,45 +197,84 @@ class BrowserSelectorActivity : ComponentActivity() {
         fun encodeBootstrap(bootstrap: BrowserSelectorBootstrap): String =
             Json.encodeToString(bootstrap)
 
-        fun queryBrowsers(context: Context, url: String = "https://www.example.com"): List<BrowserAppOption> {
+        /** 已安装的外部浏览器。能响应当前链接的原生应用见 [querySchemeApps]。 */
+        fun queryBrowsers(context: Context): List<BrowserAppOption> {
             val pm = context.packageManager
             val ownPkg = context.packageName
 
-            // 1. 探测已安装的所有外部浏览器
             val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.com"))
             val resolvedBrowsers = runCatching {
                 pm.queryIntentActivities(browserIntent, PackageManager.MATCH_ALL)
             }.getOrDefault(emptyList())
 
-            val browsers = resolvedBrowsers.mapNotNull { info ->
+            return resolvedBrowsers.mapNotNull { info ->
                 val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
                 if (pkg == ownPkg) return@mapNotNull null
                 val label = runCatching { info.loadLabel(pm).toString() }.getOrNull().orEmpty().ifBlank { pkg }
                 linkAppNameCache[pkg] = label
                 BrowserAppOption(packageName = pkg, label = label, isBrowser = true)
             }.distinctBy { it.packageName }
+        }
 
-            // 2. 探测能响应该特定 URL 的特定原生应用（如哔哩哔哩、知乎、贴吧等推荐应用）
-            val targetUri = runCatching { Uri.parse(url) }.getOrNull()
-            val recommendedApps = if (targetUri != null) {
-                val appIntent = Intent(Intent.ACTION_VIEW, targetUri)
-                val resolvedApps = runCatching {
-                    pm.queryIntentActivities(appIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                }.getOrDefault(emptyList())
-                val browserPkgs = browsers.map { it.packageName }.toSet()
-                resolvedApps.mapNotNull { info ->
-                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                    if (pkg == ownPkg || pkg in browserPkgs) return@mapNotNull null
-                    val label = runCatching { info.loadLabel(pm).toString() }.getOrNull().orEmpty().ifBlank { pkg }
-                    linkAppNameCache[pkg] = label
-                    BrowserAppOption(packageName = pkg, label = label, isBrowser = false)
-                }.distinctBy { it.packageName }
+        /**
+         * 探测「能打开当前链接」的原生应用（对标 LinkGo 的 recommendedApps）。
+         *
+         * 两道过滤缺一不可：
+         * 1. 必须真的能被这个 URL 解析到（`queryIntentActivities(ACTION_VIEW, url, MATCH_ALL)`）；
+         * 2. 必须声明了 data authority，或域名验证里确实声明了这个 host ——
+         *    否则任何通用 http 处理器（"打开网页""查看"）都会被当成推荐应用。
+         *
+         * 只做「收窄」不做「补充」：域名已验证但解析不到该 URL 的包不列出来，
+         * 因为点它最终必然落到 `ActivityNotFoundException` 再回退系统浏览器。
+         */
+        fun querySchemeApps(context: Context, url: String): List<BrowserAppOption> {
+            val pm = context.packageManager
+            val ownPkg = context.packageName
+            val browserPkgs = runCatching { queryBrowsers(context).map { it.packageName }.toSet() }
+                .getOrDefault(emptySet())
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return emptyList()
+            val host = uri.host?.takeIf { it.isNotBlank() }
+
+            val domainVerified = if (host == null) {
+                emptySet()
             } else {
-                emptyList()
+                runCatching {
+                    val manager = context.getSystemService(DomainVerificationManager::class.java)
+                    pm.getInstalledPackages(0).mapNotNullTo(mutableSetOf()) { pkg ->
+                        if (pkg.packageName == ownPkg || pkg.packageName in browserPkgs) {
+                            return@mapNotNullTo null
+                        }
+                        val state = runCatching {
+                            manager?.getDomainVerificationUserState(pkg.packageName)
+                        }.getOrNull()
+                        val declaresHost = state?.hostToStateMap?.keys.orEmpty().any { domain ->
+                            host.equals(domain, ignoreCase = true) ||
+                                host.endsWith(".$domain", ignoreCase = true)
+                        }
+                        pkg.packageName.takeIf { declaresHost }
+                    }
+                }.getOrDefault(emptySet())
             }
 
-            // 推荐应用排在前面，外部浏览器按名称排序排在后方
-            return (recommendedApps + browsers.sortedBy { it.label.lowercase() }).distinctBy { it.packageName }
+            val resolved = runCatching {
+                pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, uri), PackageManager.MATCH_ALL)
+            }.getOrDefault(emptyList())
+
+            val packages = resolved.mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == ownPkg || pkg in browserPkgs) return@mapNotNull null
+                val declaresAuthority = (info.filter?.countDataAuthorities() ?: 0) > 0
+                pkg.takeIf { declaresAuthority || it in domainVerified }
+            }.distinct()
+
+            return packages.mapNotNull { pkg ->
+                val label = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }
+                    .getOrNull()
+                    .orEmpty()
+                    .ifBlank { pkg }
+                linkAppNameCache[pkg] = label
+                BrowserAppOption(packageName = pkg, label = label, isBrowser = false)
+            }.sortedBy { it.label.lowercase() }
         }
     }
 }
@@ -242,12 +299,17 @@ data class BrowserSelectorBootstrap(
     val smallWindow: Boolean = false,
 )
 
-/** 动画播完后再执行的启动动作（先让面板滑下去，再拉目标应用）。 */
-private data class PendingLaunch(
-    val packageName: String,
-    val forceWindowMode: Boolean,
-    val historyLabel: String,
-)
+/** 选择器模式：跳转（默认，首位应用倒计时自启）/ 规则（点应用去建跳转规则）。 */
+private enum class SelectorMode { JUMP, RULE }
+
+/** 动画播完后再执行的动作（先让面板滑下去，再拉目标应用）。 */
+private sealed interface PendingAction {
+    data class Launch(
+        val packageName: String,
+        val forceWindowMode: Boolean,
+        val historyLabel: String,
+    ) : PendingAction
+}
 
 private sealed class SelectorGridItem {
     data class App(val app: BrowserAppOption) : SelectorGridItem()
@@ -262,6 +324,7 @@ private fun BrowserSelectorSheet(
     show: Boolean,
     onDismiss: () -> Unit,
     onPick: (app: BrowserAppOption, forceWindowMode: Boolean, historyLabel: String) -> Unit,
+    onCreateRule: (app: BrowserAppOption) -> Unit,
     onDismissFinished: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -271,26 +334,25 @@ private fun BrowserSelectorSheet(
     var apps by remember { mutableStateOf(bootstrap?.apps.orEmpty()) }
     var hiddenSet by remember { mutableStateOf(bootstrap?.hidden?.toSet().orEmpty()) }
     var isEditing by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf(SelectorMode.JUMP) }
     var timerEnabled by remember { mutableStateOf(bootstrap?.timerEnabled ?: false) }
     var timerSeconds by remember {
         mutableStateOf(bootstrap?.timerSeconds ?: LinkRuleRepository.DEFAULT_SELECTOR_TIMER_SECONDS)
     }
     var defaultSmallWindow by remember { mutableStateOf(bootstrap?.smallWindow ?: false) }
-    var isTimerActive by remember {
-        mutableStateOf(
-            bootstrap?.let { data ->
-                data.timerEnabled && data.timerSeconds > 0 &&
-                    data.apps.any { app -> app.packageName !in data.hidden }
-            } ?: false,
-        )
-    }
-    var remainingProgress by remember { mutableFloatStateOf(0f) }
+
+    /** 本次弹窗里用户已经做过别的动作（复制/分享/进管理/点了应用）：本次不再倒计时。 */
+    var timerSuppressed by remember { mutableStateOf(false) }
+    var remainingProgress by remember { mutableFloatStateOf(1f) }
 
     // 跳板带来完整数据时这里不再查询任何东西：首帧就是最终内容与最终高度。
     LaunchedEffect(url, bootstrap) {
         if (bootstrap == null) {
-            val loadedApps = withContext(Dispatchers.IO) {
-                BrowserSelectorActivity.queryBrowsers(context, url)
+            val loadedBrowsers = withContext(Dispatchers.IO) {
+                BrowserSelectorActivity.queryBrowsers(context)
+            }
+            val loadedSchemeApps = withContext(Dispatchers.IO) {
+                BrowserSelectorActivity.querySchemeApps(context, url)
             }
             val isEnabled = withContext(Dispatchers.IO) {
                 LinkRuleRepository.isSelectorTimerEnabled(context)
@@ -308,26 +370,26 @@ private fun BrowserSelectorSheet(
                 LinkRuleRepository.isOpenInSmallWindowEnabled(context)
             }
 
-            // 依据用户自定义排序排列，若未自定义则保持默认探测顺序
-            val sortedApps = loadedApps.sortedBy { app ->
+            // 浏览器按用户自定义排序，能响应该链接的原生应用排在浏览器后面（对标 LinkGo）。
+            val sortedBrowsers = loadedBrowsers.sortedBy { app ->
                 val idx = savedOrder.indexOf(app.packageName)
                 if (idx != -1) idx else 1000
             }
-            apps = sortedApps
+            apps = sortedBrowsers + loadedSchemeApps
             hiddenSet = savedHidden.toSet()
             timerEnabled = isEnabled
             timerSeconds = seconds
             defaultSmallWindow = isSmallWindow
         }
-        if (timerEnabled && timerSeconds > 0 && apps.any { it.packageName !in hiddenSet }) {
-            isTimerActive = true
-        }
     }
 
+    // 排序/隐藏只属于浏览器：推荐应用不落盘，否则会污染用户的浏览器排序表。
     val saveOrderAndHidden = {
+        val browserPackages = apps.filter { it.isBrowser }.map { it.packageName }
+        val hiddenBrowsers = hiddenSet.filter { it in browserPackages }
         scope.launch(Dispatchers.IO) {
-            LinkRuleRepository.setBrowserOrderList(context, apps.map { it.packageName })
-            LinkRuleRepository.setBrowserHiddenList(context, hiddenSet.toList())
+            LinkRuleRepository.setBrowserOrderList(context, browserPackages)
+            LinkRuleRepository.setBrowserHiddenList(context, hiddenBrowsers)
         }
     }
 
@@ -336,10 +398,19 @@ private fun BrowserSelectorSheet(
         isEditing = false
     }
 
-    val visibleApps = remember(apps, hiddenSet) { apps.filter { it.packageName !in hiddenSet } }
-    val hiddenApps = remember(apps, hiddenSet) { apps.filter { it.packageName in hiddenSet } }
+    // 规则模式要把隐藏项也放出来（任何应用都能建规则）；管理/跳转模式只看「可见浏览器 + 推荐应用」。
+    val visibleApps = remember(apps, hiddenSet, isEditing, mode) {
+        when {
+            isEditing -> apps.filter { it.isBrowser && it.packageName !in hiddenSet }
+            mode == SelectorMode.RULE -> apps
+            else -> apps.filter { !it.isBrowser || it.packageName !in hiddenSet }
+        }
+    }
+    val hiddenApps = remember(apps, hiddenSet) {
+        apps.filter { it.isBrowser && it.packageName in hiddenSet }
+    }
 
-    val flatList = remember(apps, hiddenSet, isEditing) {
+    val flatList = remember(visibleApps, hiddenApps, isEditing) {
         if (isEditing) {
             val list = mutableListOf<SelectorGridItem>()
             visibleApps.forEach { list.add(SelectorGridItem.App(it)) }
@@ -353,12 +424,22 @@ private fun BrowserSelectorSheet(
         }
     }
 
-    // 1:1 对标 LinkGo 的首位应用倒计时驱动
-    LaunchedEffect(isTimerActive, timerSeconds, visibleApps, isEditing, show) {
-        if (show && isTimerActive && timerSeconds > 0 && visibleApps.isNotEmpty() && !isEditing) {
+    // 对标 LinkGo：倒计时是派生状态（跳转模式 + 弹窗可见 + 没被别的动作打断），
+    // 切规则模式 / 关弹窗立刻停表，effect 的 else 分支把进度归满。
+    val isTimerActive = mode == SelectorMode.JUMP &&
+        show &&
+        !isEditing &&
+        !timerSuppressed &&
+        timerEnabled &&
+        timerSeconds > 0 &&
+        visibleApps.isNotEmpty()
+
+    // 首位应用倒计时驱动：每次激活都重新锚定墙钟，不允许跨弹窗/跨模式沿用上一次的起点。
+    LaunchedEffect(isTimerActive, timerSeconds, visibleApps) {
+        if (isTimerActive) {
             val totalMillis = timerSeconds * 1000L
             val startTime = System.currentTimeMillis()
-            while (show && isTimerActive && !isEditing) {
+            while (true) {
                 val elapsed = System.currentTimeMillis() - startTime
                 val progress = 1f - (elapsed.toFloat() / totalMillis).coerceIn(0f, 1f)
                 remainingProgress = progress
@@ -367,7 +448,7 @@ private fun BrowserSelectorSheet(
                 }
                 withFrameMillis { }
             }
-            if (show && isTimerActive && !isEditing && visibleApps.isNotEmpty()) {
+            if (visibleApps.isNotEmpty()) {
                 val firstApp = visibleApps[0]
                 onPick(
                     firstApp,
@@ -376,7 +457,7 @@ private fun BrowserSelectorSheet(
                 )
             }
         } else {
-            remainingProgress = 0f
+            remainingProgress = 1f
         }
     }
 
@@ -440,7 +521,7 @@ private fun BrowserSelectorSheet(
                         saveOrderAndHidden()
                         isEditing = false
                     } else {
-                        isTimerActive = false
+                        timerSuppressed = true
                         isEditing = true
                     }
                 }
@@ -465,6 +546,18 @@ private fun BrowserSelectorSheet(
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (!isEditing) {
+                SelectorModeTabs(
+                    mode = mode,
+                    onSelect = { next ->
+                        mode = next
+                        if (next == SelectorMode.RULE) {
+                            // 规则模式下倒计时必须停：切过去立刻就归零，避免残留进度。
+                            remainingProgress = 1f
+                        }
+                    },
+                )
+            }
             if (isEditing) {
                 Row(
                     modifier = Modifier
@@ -491,7 +584,7 @@ private fun BrowserSelectorSheet(
                         .fillMaxWidth()
                         .clickable {
                             // 整行点击 = 复制链接（复制图标已让位给分享）。
-                            isTimerActive = false
+                            timerSuppressed = true
                             copyLink(context, url)
                         },
                 ) {
@@ -520,7 +613,7 @@ private fun BrowserSelectorSheet(
                             onClick = {
                                 // 分享前先掐掉倒计时：系统分享面板会盖住本页，
                                 // 回来时按墙钟算倒计时会立刻到期，把浏览器自己拉起来。
-                                isTimerActive = false
+                                timerSuppressed = true
                                 shareLink(context, url)
                             },
                             modifier = Modifier.size(24.dp),
@@ -544,16 +637,20 @@ private fun BrowserSelectorSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MiuixText(
-                        text = if (defaultSmallWindow) {
-                            resources.getString(R.string.browser_selector_hint_tap_small_longpress_full)
-                        } else {
-                            resources.getString(R.string.browser_selector_hint_tap_fullscreen_longpress_small)
+                        text = when {
+                            mode == SelectorMode.RULE ->
+                                resources.getString(R.string.browser_selector_hint_rule_mode)
+                            defaultSmallWindow ->
+                                resources.getString(R.string.browser_selector_hint_tap_small_longpress_full)
+                            else ->
+                                resources.getString(R.string.browser_selector_hint_tap_fullscreen_longpress_small)
                         },
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
-                    if (isTimerActive && visibleApps.isNotEmpty()) {
-                        val sec = (timerSeconds * remainingProgress).toInt() + 1
+                    if (mode == SelectorMode.JUMP && isTimerActive && visibleApps.isNotEmpty()) {
+                        val sec = ceil(timerSeconds * remainingProgress).toInt()
+                            .coerceIn(1, timerSeconds)
                         MiuixText(
                             text = resources.getString(R.string.browser_selector_auto_open_countdown, sec),
                             style = MiuixTheme.textStyles.footnote2,
@@ -646,8 +743,15 @@ private fun BrowserSelectorSheet(
                                                 scaleX = scale
                                                 scaleY = scale
                                             }
-                                            .alpha(if (isHidden) 0.45f else 1.0f)
+                                            .alpha(if (isHidden && mode == SelectorMode.JUMP) 0.45f else 1.0f)
                                             .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (mode == SelectorMode.RULE && !isEditing) {
+                                                    MiuixTheme.colorScheme.primary.copy(alpha = 0.06f)
+                                                } else {
+                                                    Color.Transparent
+                                                },
+                                            )
                                             .then(
                                                 if (isEditing) {
                                                     Modifier
@@ -658,27 +762,31 @@ private fun BrowserSelectorSheet(
                                                 } else {
                                                     Modifier.combinedClickable(
                                                         onClick = {
-                                                            isTimerActive = false
-                                                            if (show) {
-                                                                onPick(
-                                                                    app,
-                                                                    !defaultSmallWindow,
-                                                                    if (defaultSmallWindow) {
-                                                                        resources.getString(
-                                                                            R.string.browser_selector_history_small_window_open,
-                                                                            app.label,
-                                                                        )
-                                                                    } else {
-                                                                        resources.getString(
-                                                                            R.string.browser_selector_history_fullscreen_open,
-                                                                            app.label,
-                                                                        )
-                                                                    },
-                                                                )
+                                                            if (mode == SelectorMode.RULE) {
+                                                                if (show) onCreateRule(app)
+                                                            } else {
+                                                                timerSuppressed = true
+                                                                if (show) {
+                                                                    onPick(
+                                                                        app,
+                                                                        !defaultSmallWindow,
+                                                                        if (defaultSmallWindow) {
+                                                                            resources.getString(
+                                                                                R.string.browser_selector_history_small_window_open,
+                                                                                app.label,
+                                                                            )
+                                                                        } else {
+                                                                            resources.getString(
+                                                                                R.string.browser_selector_history_fullscreen_open,
+                                                                                app.label,
+                                                                            )
+                                                                        },
+                                                                    )
+                                                                }
                                                             }
                                                         },
                                                         onLongClick = {
-                                                            isTimerActive = false
+                                                            timerSuppressed = true
                                                             if (show) {
                                                                 val isSmallWindow = !defaultSmallWindow
                                                                 onPick(
@@ -801,6 +909,37 @@ private fun BrowserSelectorSheet(
             }
         }
     }
+}
+
+/** 顶行「跳转 / 规则」分段切换（对标 LinkGo 的 SelectorMode）。 */
+@Composable
+private fun SelectorModeTabs(
+    mode: SelectorMode,
+    onSelect: (SelectorMode) -> Unit,
+) {
+    val resources = LocalResources.current
+    MiuixTabRowWithContour(
+        tabs = listOf(
+            resources.getString(R.string.browser_selector_mode_jump),
+            resources.getString(R.string.browser_selector_mode_rule),
+        ),
+        selectedTabIndex = if (mode == SelectorMode.JUMP) 0 else 1,
+        onTabSelected = { index ->
+            val next = if (index == 0) SelectorMode.JUMP else SelectorMode.RULE
+            if (next != mode) onSelect(next)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        height = 38.dp,
+        cornerRadius = 14.dp,
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+            selectedBackgroundColor = MiuixTheme.colorScheme.surface,
+            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            selectedContentColor = MiuixTheme.colorScheme.primary,
+        ),
+    )
 }
 
 /** 复制链接到剪贴板：由链接行的整行点击触发。 */

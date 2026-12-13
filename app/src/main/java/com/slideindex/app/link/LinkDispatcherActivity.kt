@@ -136,18 +136,20 @@ class LinkDispatcherActivity : ComponentActivity() {
     }
 
     private suspend fun buildSelectorBootstrap(url: String): BrowserSelectorBootstrap {
-        val apps = BrowserSelectorActivity.queryBrowsers(this, url)
+        val browsers = BrowserSelectorActivity.queryBrowsers(this)
+        // 能响应该链接的原生应用排在浏览器后面（对标 LinkGo 的推荐应用）。
+        val schemeApps = BrowserSelectorActivity.querySchemeApps(this, url)
         val savedOrder = LinkRuleRepository.getBrowserOrderList(this)
         val savedHidden = LinkRuleRepository.getBrowserHiddenList(this)
         val timerEnabled = LinkRuleRepository.isSelectorTimerEnabled(this)
         val timerSeconds = LinkRuleRepository.getSelectorTimerSeconds(this)
         val smallWindow = LinkRuleRepository.isOpenInSmallWindowEnabled(this)
-        val ordered = apps.sortedBy { app ->
+        val orderedBrowsers = browsers.sortedBy { app ->
             val idx = savedOrder.indexOf(app.packageName)
             if (idx != -1) idx else 1000
         }
         return BrowserSelectorBootstrap(
-            apps = ordered,
+            apps = orderedBrowsers + schemeApps,
             hidden = savedHidden,
             timerEnabled = timerEnabled,
             timerSeconds = timerSeconds,
