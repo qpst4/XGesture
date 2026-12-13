@@ -6561,6 +6561,7 @@ RAM</string>
     <string name="screen_draw_toolbar_action_share">Поделиться</string>
     <string name="screen_draw_toolbar_eraser_pixel">Стереть пиксели</string>
     <string name="screen_draw_toolbar_eraser_stroke">Стереть штрих</string>
+    <string name="screen_draw_toolbar_option_text_color">Цвет текста</string>
     <string name="screen_draw_toolbar_option_font_size">Размер текста</string>
     <string name="screen_draw_toolbar_option_radius">Радиус</string>
     <string name="screen_draw_toolbar_option_size">Размер</string>

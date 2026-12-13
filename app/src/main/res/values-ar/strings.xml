@@ -6533,6 +6533,7 @@ RAM</string>
     <string name="screen_draw_toolbar_action_share">مشاركة</string>
     <string name="screen_draw_toolbar_eraser_pixel">محو البكسلات</string>
     <string name="screen_draw_toolbar_eraser_stroke">محو الخط</string>
+    <string name="screen_draw_toolbar_option_text_color">لون النص</string>
     <string name="screen_draw_toolbar_option_font_size">حجم النص</string>
     <string name="screen_draw_toolbar_option_radius">نصف القطر</string>
     <string name="screen_draw_toolbar_option_size">الحجم</string>

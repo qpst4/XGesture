@@ -103,6 +103,12 @@ object ScreenDrawOverlay {
     private val colorState = mutableStateOf(ScreenDrawCanvasView.DEFAULT_COLOR)
     private val shapeState = mutableStateOf(ScreenDrawShape.RECTANGLE)
     private val textBackgroundColorState = mutableStateOf(Color.TRANSPARENT)
+
+    /** 当前选中文字的样式（null = 没选中）；属性面板显示的就是它。 */
+    private val selectedTextState = mutableStateOf<SelectedTextStyle?>(null)
+
+    /** 面板是不是"因为选中了文字"才自动弹出来的：是的话，取消选中就把它收回去。 */
+    private var optionsOpenedForSelection = false
     private val numberStyleState = mutableStateOf(ScreenDrawNumberStyle.SOLID_CIRCLE)
     private val eraserModeState = mutableStateOf(ScreenDrawEraserMode.STROKE)
     private var passthrough = false
@@ -190,6 +196,8 @@ object ScreenDrawOverlay {
         colorState.value = ScreenDrawCanvasView.DEFAULT_COLOR
         shapeState.value = ScreenDrawPrefs.resolveInitialShape(host)
         textBackgroundColorState.value = ScreenDrawPrefs.readTextBackgroundColor(host)
+        selectedTextState.value = null
+        optionsOpenedForSelection = false
         numberStyleState.value = ScreenDrawNumberStyle.SOLID_CIRCLE
         eraserModeState.value = ScreenDrawEraserMode.STROKE
 
@@ -197,6 +205,20 @@ object ScreenDrawOverlay {
         drawCanvas.tool = currentToolState.value
         drawCanvas.shape = shapeState.value
         drawCanvas.textBackgroundColor = textBackgroundColorState.value
+        // 选中/取消选中、以及面板改值时同步面板显示；选中一条文字就顺手把面板打开，不然用户不知道能改。
+        drawCanvas.onSelectedTextChanged = { style ->
+            selectedTextState.value = style
+            if (style != null) {
+                if (!isOptionsPopupShowing) {
+                    optionsOpenedForSelection = true
+                    showOptionsPopup(ScreenDrawTool.TEXT)
+                }
+            } else if (optionsOpenedForSelection) {
+                // 取消选中（或把选中文字删掉）→ 自动弹出的面板跟着收起，不留一张空面板。
+                optionsOpenedForSelection = false
+                hideOptionsPopup()
+            }
+        }
         drawCanvas.onTouchDown = {
             hideOptionsPopup()
         }
@@ -232,6 +254,8 @@ object ScreenDrawOverlay {
                             color = colorState.value,
                             widthDp = strokeWidthState.value,
                             textFontSizeSp = textFontSizeState.value,
+                            textBackgroundColor = textBackgroundColorState.value,
+                            selectedText = selectedTextState.value,
                             numberStyle = numberStyleState.value,
                             numberSizeDp = numberSizeState.value,
                             mosaicRadiusDp = mosaicRadiusState.value,
@@ -254,6 +278,12 @@ object ScreenDrawOverlay {
                             onTextFontSize = {
                                 textFontSizeState.value = it
                                 canvas?.textFontSizeSp = it
+                            },
+                            onTextBackground = {
+                                textBackgroundColorState.value = it
+                                canvas?.textBackgroundColor = it
+                                // 面板里改过的底色记下来，下次打开绘制直接沿用。
+                                hostContext?.let { ctx -> ScreenDrawPrefs.writeTextBackgroundColor(ctx, it) }
                             },
                             onNumberStyle = {
                                 numberStyleState.value = it
@@ -478,7 +508,14 @@ object ScreenDrawOverlay {
         val tbWidth = tbParams.width
         val tbHeight = tbParams.height
         val panelWidth = if (isVertical) scaledDp(148f) else scaledDp(316f)
-        val panelHeight = dp(getOptionsPanelHeightDp(orientationState.value, tool, false))
+        val panelHeight = dp(
+            getOptionsPanelHeightDp(
+                orientation = orientationState.value,
+                tool = tool,
+                isFinishActions = false,
+                hasSelectedText = selectedTextState.value != null,
+            ),
+        )
         val gap = dp(8f)
 
         val lp = popup.layoutParams as? FrameLayout.LayoutParams

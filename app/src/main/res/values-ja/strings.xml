@@ -6528,6 +6528,7 @@
     <string name="screen_draw_toolbar_action_share">共有</string>
     <string name="screen_draw_toolbar_eraser_pixel">ピクセル単位で消す</string>
     <string name="screen_draw_toolbar_eraser_stroke">一筆ずつ消す</string>
+    <string name="screen_draw_toolbar_option_text_color">文字の色</string>
     <string name="screen_draw_toolbar_option_font_size">文字サイズ</string>
     <string name="screen_draw_toolbar_option_radius">半径</string>
     <string name="screen_draw_toolbar_option_size">サイズ</string>

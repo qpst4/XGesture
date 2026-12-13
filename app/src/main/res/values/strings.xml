@@ -6574,6 +6574,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="screen_draw_toolbar_action_share">Share</string>
     <string name="screen_draw_toolbar_eraser_pixel">Erase pixels</string>
     <string name="screen_draw_toolbar_eraser_stroke">Erase stroke</string>
+    <string name="screen_draw_toolbar_option_text_color">Text color</string>
     <string name="screen_draw_toolbar_option_font_size">Text size</string>
     <string name="screen_draw_toolbar_option_radius">Radius</string>
     <string name="screen_draw_toolbar_option_size">Size</string>
