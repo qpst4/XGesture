@@ -51,6 +51,7 @@ import com.slideindex.app.ui.MissingGesturePermissionsScreen
 import com.slideindex.app.ui.MultiTouchGestureSettingsScreen
 import com.slideindex.app.ui.GestureActionPickerScreen
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.MultiTouchPathRecordScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
@@ -149,7 +150,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             initial = preset,
             pickedAction = pickedAction,
             onPickedActionConsumed = { pickedAction = null },
-            onAddAction = { ctx.navigate(AppNavKey.CompositePresetActionPick) },
+            onAddAction = { ctx.navigate(AppNavKey.CompositePresetActionPick(preset?.id)) },
             onBack = { ctx.navigateBack() },
             onSave = { name, actions ->
                 val id = preset?.id ?: com.slideindex.app.ui.composite.CompositeActionPresetStore.newId()
@@ -166,7 +167,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
-    hiltEntry<AppNavKey.CompositePresetActionPick> {
+    hiltEntry<AppNavKey.CompositePresetActionPick> { key ->
         GestureActionPickerScreen(
             trigger = com.slideindex.app.gesture.GestureTriggerType.SHORT_SINGLE_TAP,
             current = GestureAction.None,
@@ -178,11 +179,57 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenMyShortcuts = { },
             onOpenPresetShortcuts = { },
             onOpenPickApp = { },
-            onOpenExecuteShellCommand = { },
+            // 「执行 Shell 命令」「模拟按键 (KeyEvent)」不是"点了就绑定"：它们有各自的编辑页。
+            // 以前这里给的是空 lambda，点条目什么都不发生 —— 表现就是"组合里加不了这两个动作"。
+            onOpenExecuteShellCommand = { initial ->
+                ctx.navigate(AppNavKey.CompositePresetShellCommand(key.presetId, initial))
+            },
+            onOpenSimulateKeyEvent = { current ->
+                ctx.navigate(
+                    AppNavKey.CompositePresetSimulateKeyEvent(
+                        presetId = key.presetId,
+                        initialKeyCode = current.keyCode,
+                        initialKeyName = current.keyName,
+                        initialIsLongPress = current.isLongPress,
+                    ),
+                )
+            },
             includePointerGestureActions = false,
             includeCornerInnerZoneActions = false,
             pinNoneAtTop = false,
             catalogPolicy = com.slideindex.app.gesture.ActionPickerCatalogPolicy.EdgeGesture,
+        )
+    }
+
+    hiltEntry<AppNavKey.CompositePresetShellCommand> { key ->
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val returnKey = AppNavKey.CompositePresetActionPick(key.presetId)
+        GestureExecuteShellCommandScreen(
+            initialCommand = key.initialCommand,
+            shellCommands = settings.shellCommands,
+            onBack = { ctx.navigateBackTo(returnKey) },
+            onConfirm = { command ->
+                // 填完命令直接回编辑器：编辑器在 ON_RESUME 里消费待添加动作，不用再点一次。
+                ctx.setPendingCompositeAction(GestureAction.ExecuteShellCommand(command))
+                ctx.navigateBackTo(AppNavKey.CompositePresetEditor(key.presetId))
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.CompositePresetSimulateKeyEvent> { key ->
+        val returnKey = AppNavKey.CompositePresetActionPick(key.presetId)
+        GestureSimulateKeyEventScreen(
+            initialAction = GestureAction.SimulateKeyEvent(
+                keyCode = key.initialKeyCode,
+                keyName = key.initialKeyName,
+                isLongPress = key.initialIsLongPress,
+            ),
+            onBack = { ctx.navigateBackTo(returnKey) },
+            onConfirm = { keyEventAction ->
+                ctx.setPendingCompositeAction(keyEventAction)
+                ctx.navigateBackTo(AppNavKey.CompositePresetEditor(key.presetId))
+            },
         )
     }
 
