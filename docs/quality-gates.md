@@ -33,6 +33,14 @@ python scripts/check-all.py --list
 `check-material-text-color.py` 没有接 CI 的原因：它当前输出 95 条 WARN、2 条 MEDIUM，进 CI 只是刷日志；
 HIGH 才是"必然错色"，等 WARN 清到两位数以下再接。
 
+2026-12-13 复核过 2 条 MEDIUM，都不是错色，不改：
+
+- `ActionDetailScreen.kt:513`：material3 `Button` 里的 `Text`，颜色由 Button 的 `contentColor` 提供；
+- `FileBrowserPanel.kt:1427`：面板标题，宿主是 `OverlayAwareModuleTheme`，`ModuleTheme` 根部已经把
+  material3 的 `LocalContentColor` 设为 `materialScheme.onBackground`。
+
+两条都是"miuix 字体样式 + material3 颜色"的混用，视觉一致性问题，随页面迁到 Miuix 按钮 / 标题时一并消失。
+
 ## 新增一条门锁的步骤
 
 1. 写 `scripts/check-xxx.py`，docstring 里写清**为什么存在**（贴真实事故：崩溃栈、机型、日期），
