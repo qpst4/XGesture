@@ -143,13 +143,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private enum class ScreenPinDropZone {
-    NONE,
-    STASH,
-    DELETE,
-    NOTIFICATION,
-}
-
 private const val TEXT_PIN_MAX_WIDTH_FRACTION = 0.55f
 private const val TEXT_PIN_MAX_HEIGHT_FRACTION = 0.5f
 private const val TEXT_PIN_MIN_WIDTH_DP = 96f
@@ -165,27 +158,8 @@ private const val EDGE_DOCK_SIZE_DP = 50f
 private const val EDGE_SNAP_ANIM_MS = 200L
 private const val PIN_CONTROL_BAR_MIN_WIDTH_DP = 240f
 private const val PIN_CONTROL_BAR_SLOT_HEIGHT_DP = 56f
-/** 命中容错：只在贴边标签的**内侧**外扩这么多；值越大越容易和贴边吸附抢手势。 */
-private const val DROP_TARGET_HIT_SLOP_DP = 4f
 /** 手指在同一投放口里驻留这么久才"武装"（放大 + 实色），松手才认投放。 */
 private const val DROP_TARGET_ARM_DELAY_MS = 140L
-/**
- * 三个投放口的尺寸；必须和 [ScreenPinDropTargets] 里的 dp 值、[computeFallbackDropBounds] 完全一致。
- * 半隐：顶部/底部只露上/下一半、右侧只露左一半，所以「半隐方向」的尺寸是 **可见尺寸 × 2**。
- */
-private const val DROP_TARGET_NOTIFY_WIDTH_DP = 168f
-private const val DROP_TARGET_NOTIFY_HEIGHT_DP = 64f
-private const val DROP_TARGET_STASH_WIDTH_DP = 136f
-private const val DROP_TARGET_STASH_HEIGHT_DP = 104f
-private const val DROP_TARGET_DELETE_WIDTH_DP = 176f
-
-/**
- * 「删除」比另外两个高：它半隐在屏幕底边外，露出的高度正好是一半。
- *
- * 64 时只露 32（=通知的可见高度被透明状态栏"撑"成 64 的一半），实测太矮；
- * 96 → 露出 48，和另外两个视觉厚度对齐（反馈：删除区域矮了）。
- */
-private const val DROP_TARGET_DELETE_HEIGHT_DP = 96f
 /** 静止态半透明、被手指压住才完全不透明；武装后再放大 —— 两级反馈。 */
 private const val DROP_TARGET_IDLE_ALPHA = 0.6f
 private const val DROP_TARGET_ARMED_SCALE = 1.1f
@@ -351,13 +325,6 @@ internal fun measureTextPinSizePx(
     val contentH = (layout.height + epsilonPx).coerceIn(minContentH, maxContentH)
     return (contentW + paddingPx * 2) to (contentH + paddingPx * 2)
 }
-
-/** 投放口贴的安全线：状态栏 / 导航栏 / 刘海所占的那几段不算可投放区。 */
-private class DropTargetInsets(
-    val topPx: Int = 0,
-    val bottomPx: Int = 0,
-    val rightPx: Int = 0,
-)
 
 private class DropOverlayState {
     var deleteBounds: Rect = Rect()
@@ -1279,17 +1246,15 @@ object ScreenPinManager {
         val overlay = dropOverlay ?: return ScreenPinDropZone.NONE
         val metrics = appContext?.resources?.displayMetrics ?: return ScreenPinDropZone.NONE
         ensureDropBoundsReady(overlay, metrics)
-        val usable = overlay.usable
-        val overlayView = dropComposeView
-        val x = fingerX.roundToInt()
-        val y = fingerY.roundToInt()
-        val delete = screenDropBounds(overlayView, overlay.deleteBounds)
-        val notify = screenDropBounds(overlayView, overlay.notifyBounds)
-        val stash = screenDropBounds(overlayView, overlay.stashBounds)
-        if (delete != null && hitDropTarget(delete, x, y, metrics, usable)) return ScreenPinDropZone.DELETE
-        if (notify != null && hitDropTarget(notify, x, y, metrics, usable)) return ScreenPinDropZone.NOTIFICATION
-        if (stash != null && hitDropTarget(stash, x, y, metrics, usable)) return ScreenPinDropZone.STASH
-        return ScreenPinDropZone.NONE
+        return classifyDropZone(
+            x = fingerX.roundToInt(),
+            y = fingerY.roundToInt(),
+            deleteBounds = screenDropBounds(dropComposeView, overlay.deleteBounds),
+            notifyBounds = screenDropBounds(dropComposeView, overlay.notifyBounds),
+            stashBounds = screenDropBounds(dropComposeView, overlay.stashBounds),
+            density = metrics.density,
+            usable = overlay.usable,
+        )
     }
 
     /**
@@ -1307,38 +1272,12 @@ object ScreenPinManager {
 
     /** 可投放区：整屏去掉状态栏 / 导航栏 / 刘海那几条安全线。 */
     private fun usableDropArea(metrics: DisplayMetrics, insets: DropTargetInsets): Rect =
-        Rect(
-            0,
-            insets.topPx.coerceIn(0, metrics.heightPixels),
-            (metrics.widthPixels - insets.rightPx).coerceIn(0, metrics.widthPixels),
-            (metrics.heightPixels - insets.bottomPx).coerceIn(0, metrics.heightPixels)
-        )
+        computeUsableDropArea(metrics.widthPixels, metrics.heightPixels, insets)
 
     private fun screenDropBounds(overlayView: ComposeView?, boundsInOverlay: Rect): Rect? {
         if (boundsInOverlay.isEmpty) return null
         // overlay 窗口就是整屏 (0,0)，Compose 上报的和兜底的矩形都在同一套屏幕坐标里。
         return overlayView?.let { overlayBoundsToScreen(it, boundsInOverlay) }
-    }
-
-    /**
-     * 命中判定：矩形先和 [usable] 求交（贴进状态栏/导航栏里的部分不算），再只往**屏内**扩
-     * [DROP_TARGET_HIT_SLOP_DP]。外扩被夹在可用区里，所以贴着安全线的那条边不会多出一圈误触带。
-     */
-    private fun hitDropTarget(
-        bounds: Rect,
-        x: Int,
-        y: Int,
-        metrics: DisplayMetrics?,
-        usable: Rect
-    ): Boolean {
-        if (bounds.isEmpty) return false
-        val slop = metrics?.let { (DROP_TARGET_HIT_SLOP_DP * it.density).roundToInt() } ?: 0
-        val left = (bounds.left - slop).coerceAtLeast(usable.left)
-        val top = (bounds.top - slop).coerceAtLeast(usable.top)
-        val right = (bounds.right + slop).coerceAtMost(usable.right)
-        val bottom = (bounds.bottom + slop).coerceAtMost(usable.bottom)
-        if (right <= left || bottom <= top) return false
-        return x >= left && x < right && y >= top && y < bottom
     }
 
     private fun stashPin(pinId: String) {
@@ -1784,40 +1723,18 @@ object ScreenPinManager {
         metrics: DisplayMetrics,
         insets: DropTargetInsets
     ): DropOverlayState {
-        val d = metrics.density
-        val notifyW = (DROP_TARGET_NOTIFY_WIDTH_DP * d).roundToInt()
-        val notifyH = (DROP_TARGET_NOTIFY_HEIGHT_DP * d).roundToInt()
-        val stashW = (DROP_TARGET_STASH_WIDTH_DP * d).roundToInt()
-        val stashH = (DROP_TARGET_STASH_HEIGHT_DP * d).roundToInt()
-        val deleteW = (DROP_TARGET_DELETE_WIDTH_DP * d).roundToInt()
-        val deleteH = (DROP_TARGET_DELETE_HEIGHT_DP * d).roundToInt()
-        val screenW = metrics.widthPixels
-        val screenH = metrics.heightPixels
-        val top = insets.topPx.coerceIn(0, screenH)
-        val bottom = (screenH - insets.bottomPx).coerceIn(0, screenH)
-        val right = (screenW - insets.rightPx).coerceIn(0, screenW)
+        val bounds = fallbackDropBounds(
+            widthPx = metrics.widthPixels,
+            heightPx = metrics.heightPixels,
+            density = metrics.density,
+            insets = insets,
+        )
         return DropOverlayState().apply {
             this.insets = insets
-            usable = usableDropArea(metrics, insets)
-            // 半隐：三个矩形都故意跨过各自的安全线一半，命中时和 [usable] 求交后只剩屏内那半。
-            notifyBounds = Rect(
-                screenW / 2 - notifyW / 2,
-                top - notifyH / 2,
-                screenW / 2 + notifyW / 2,
-                top + notifyH / 2
-            )
-            deleteBounds = Rect(
-                screenW / 2 - deleteW / 2,
-                bottom - deleteH / 2,
-                screenW / 2 + deleteW / 2,
-                bottom + deleteH / 2
-            )
-            stashBounds = Rect(
-                right - stashW / 2,
-                screenH / 2 - stashH / 2,
-                right + stashW / 2,
-                screenH / 2 + stashH / 2
-            )
+            usable = bounds.usable
+            notifyBounds = bounds.notifyBounds
+            deleteBounds = bounds.deleteBounds
+            stashBounds = bounds.stashBounds
         }
     }
 
