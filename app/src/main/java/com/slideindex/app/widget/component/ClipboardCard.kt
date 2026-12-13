@@ -140,6 +140,7 @@ import com.slideindex.app.clipboard.ClipboardDragClipHelper
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardForeground
+import com.slideindex.app.clipboard.ClipboardHistoryFilter
 import com.slideindex.app.clipboard.ClipboardHtmlParser
 import com.slideindex.app.clipboard.ClipboardImageStore
 import com.slideindex.app.clipboard.ClipboardWriter
@@ -662,16 +663,36 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
         loadingMore = false
     }
 
+    // 「收藏」页单独走 SQL 分页（`starred = 1`）：收藏是记录属性，不能只过滤已加载的几页
+    //（容量可以是"无限"，收藏一多就会"翻不到"）。
+    var favoriteEntries by remember(source) { mutableStateOf(emptyList<ClipboardEntry>()) }
+    var favoriteLimit by remember(source, maxLoaded) {
+        mutableIntStateOf(minOf(ClipboardCardPageSize, maxLoaded))
+    }
+    var favoriteHasMore by remember(source, maxLoaded) { mutableStateOf(true) }
+    var favoriteLoadingMore by remember(source) { mutableStateOf(false) }
+
+    LaunchedEffect(source, favoriteLimit, refreshTick) {
+        val repo = source ?: return@LaunchedEffect
+        val limit = favoriteLimit.coerceAtLeast(1)
+        val page = runCatching {
+            withContext(Dispatchers.IO) {
+                repo.loadPage(limit, ClipboardHistoryFilter.Starred)
+            }
+        }.getOrDefault(emptyList())
+        favoriteEntries = page
+        favoriteHasMore = page.size >= limit && limit < maxLoaded
+        favoriteLoadingMore = false
+    }
+
     // 监听状态：真实状态由 ClipboardMonitorStatusPort 发布；还没发布时用「历史源是否可用」兜底。
     val monitorStatus by ClipboardMonitorStatusPort.status.collectAsState()
     val listening = monitorStatus?.listening
     val showStopped = listening == false || (listening == null && source == null)
 
-    // 收藏与上次停留的分类 tab 落盘（`clipboard_widget`，已在设置备份里登记）；置顶读数据层
-    // （`ClipboardEntry.pinned`，由仓库查询带回），只有搜索态仍在本卡片进程内暂存：
-    // 搜索框本来就是一次性的。
+    // 分类 tab 与搜索态仍在本卡片进程内；**收藏与置顶都读数据层**
+    //（`ClipboardEntry.starred` / `pinned`，由仓库查询带回），卡片不再自己维护 id 集合。
     val categories = remember { ClipboardCategory.entries.toList() }
-    var favoriteIds by remember { mutableStateOf(ClipboardWidgetPrefs.favorites(context)) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
@@ -699,11 +720,12 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     // 每个 tab 一份过滤结果：pager 的 7 页共用同一份快照，滑过去不再重新过滤。
     // 排序完全交给数据层（`pinned DESC, created_at DESC`）：置顶的自然排最前，
     // 这边不再分组、也不再单独造一张「置顶卡」。
-    val entriesByCategory = remember(entries, favoriteIds, searchQuery, dateLabeller) {
+    val entriesByCategory = remember(entries, favoriteEntries, searchQuery, dateLabeller) {
         val query = searchQuery.trim()
         categories.map { category ->
-            entries.filter { entry ->
-                entry.matchesCategory(category, favoriteIds) &&
+            val bucket = if (category == ClipboardCategory.FAVORITE) favoriteEntries else entries
+            bucket.filter { entry ->
+                entry.matchesCategory(category) &&
                     (
                         query.isEmpty() ||
                             entry.matchesQuery(query) ||
@@ -725,6 +747,14 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
         if (source != null && hasMore && !loadingMore && loadedLimit < maxLoaded) {
             loadingMore = true
             loadedLimit = minOf(loadedLimit + ClipboardCardPageSize, maxLoaded)
+        }
+    }
+
+    /** 「收藏」页的加载更多：与 [loadMore] 同一套节流，只是另一条数据流。 */
+    val favoriteLoadMore: () -> Unit = {
+        if (source != null && favoriteHasMore && !favoriteLoadingMore && favoriteLimit < maxLoaded) {
+            favoriteLoadingMore = true
+            favoriteLimit = minOf(favoriteLimit + ClipboardCardPageSize, maxLoaded)
         }
     }
 
@@ -871,14 +901,24 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
         ClipboardItemMenuOverlayWindow.show(context, screenRect, items)
     }
 
+    /**
+     * 收藏 / 取消收藏：直接落库（`ClipboardHistoryRepository.setStarred`）。
+     *
+     * 写成功 bump 仓库版本号 → 上面的版本号订阅重拉「全部」与「收藏」两条数据流，
+     * 星标状态随新 page 回来，卡片不再维护本地 id 集合（避免和别的窗口不同步）。
+     */
     val toggleEntryFavorite: (ClipboardEntry) -> Unit = { entry ->
-        val updated = if (entry.id in favoriteIds) {
-            favoriteIds - entry.id
+        val repo = source
+        if (repo == null) {
+            toast(R.string.clipboard_card_save_failed)
         } else {
-            favoriteIds + entry.id
+            scope.launch {
+                val failed = runCatching {
+                    repo.setStarred(setOf(entry.id), !entry.starred)
+                }.isFailure
+                if (failed) toast(R.string.clipboard_card_save_failed)
+            }
         }
-        ClipboardWidgetPrefs.setFavorites(context, updated)
-        favoriteIds = updated
     }
 
     /**
@@ -906,9 +946,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
             ClipboardAction.SHARE -> shareClipboardEntry(context, entry)
 
             ClipboardAction.DELETE -> {
-                val remainingFavorites = favoriteIds - entry.id
-                ClipboardWidgetPrefs.setFavorites(context, remainingFavorites)
-                favoriteIds = remainingFavorites
+                // 收藏是条目自己的列，行删掉就没了；不再需要顺手从 prefs 里摘 id。
                 val repo = source
                 if (repo != null) {
                     scope.launch {
@@ -1040,29 +1078,33 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     val actionsForEntry: (ClipboardEntry) -> List<ClipboardAction> = { target ->
         clipboardEntryActions(
             entry = target,
-            favorited = target.id in favoriteIds,
+            favorited = target.starred,
             pinned = target.pinned,
         )
     }
 
-    /** 批量收藏：把当前选中项并入收藏集合（不取消已收藏项，批量语义只增不减）。 */
+    /** 批量收藏：把当前选中项并入收藏（批量语义只增不减），一次写多行。 */
     val batchFavorite: () -> Unit = {
-        if (selectedIds.isNotEmpty()) {
-            val updated = favoriteIds + selectedIds
-            ClipboardWidgetPrefs.setFavorites(context, updated)
-            favoriteIds = updated
-            actionBar.dismiss()
+        val ids = selectedIds
+        val repo = source
+        if (ids.isNotEmpty()) {
+            if (repo == null) {
+                toast(R.string.clipboard_card_save_failed)
+            } else {
+                scope.launch {
+                    val failed = runCatching { repo.setStarred(ids, true) }.isFailure
+                    if (failed) toast(R.string.clipboard_card_save_failed)
+                }
+                actionBar.dismiss()
+            }
         }
     }
 
-    /** 批量删除：先摘掉收藏，再逐条落库；删除后退出多选，避免选中已不存在的条目。 */
+    /** 批量删除：直接逐条落库（收藏列随行删除）；删除后退出多选，避免选中已不存在的条目。 */
     val batchDelete: () -> Unit = {
         val ids = selectedIds
         if (ids.isNotEmpty()) {
             val repo = source
-            val remaining = favoriteIds - ids
-            ClipboardWidgetPrefs.setFavorites(context, remaining)
-            favoriteIds = remaining
             selecting = false
             selectedIds = emptySet()
             if (repo == null) {
@@ -1248,6 +1290,12 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                         key = { page -> "clipboard_page_$page" },
                     ) { page ->
                         val pageEntries = entriesByCategory.getOrElse(page) { emptyList() }
+                        // 「收藏」页有自己的数据流与分页游标，其余页共用「全部」那条。
+                        val pageIsFavorites = categories[page] == ClipboardCategory.FAVORITE
+                        val pageHasMore = if (pageIsFavorites) favoriteHasMore else hasMore
+                        val pageLoadingMore = if (pageIsFavorites) favoriteLoadingMore else loadingMore
+                        val pageLimit = if (pageIsFavorites) favoriteLimit else loadedLimit
+                        val pageLoadMore = if (pageIsFavorites) favoriteLoadMore else loadMore
                         if (pageEntries.isEmpty()) {
                             ClipboardCardHint(
                                 text = stringResource(R.string.clipboard_card_empty_filtered),
@@ -1286,7 +1334,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                                     ClipboardSingleLineRow(
                                         entry = entry,
                                         dateLabel = dateLabeller.label(entry.createdAtEpochMs),
-                                        favorited = entry.id in favoriteIds,
+                                        favorited = entry.starred,
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
@@ -1315,10 +1363,10 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                                         onDragStart = startEntryDrag,
                                     )
                                 }
-                                if (hasMore) {
+                                if (pageHasMore) {
                                     item(key = ClipboardLoadMoreKey) {
-                                        LaunchedEffect(loadedLimit, loadingMore) {
-                                            if (!loadingMore) loadMore()
+                                        LaunchedEffect(pageLimit, pageLoadingMore) {
+                                            if (!pageLoadingMore) pageLoadMore()
                                         }
                                         ClipboardLoadMoreIndicator()
                                     }
@@ -1341,7 +1389,7 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                                     ClipboardEntryCard(
                                         entry = entry,
                                         dateLabel = dateLabeller.label(entry.createdAtEpochMs),
-                                        favorited = entry.id in favoriteIds,
+                                        favorited = entry.starred,
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
@@ -1392,15 +1440,15 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
                                 }
                                 // 最后一项是「加载更多」哨兵：滚到底、进入组合时触发；
                                 // loadMore 自己会判 hasMore / 容量上限 / 重复触发。
-                                if (hasMore) {
+                                if (pageHasMore) {
                                     item(
                                         key = ClipboardLoadMoreKey,
                                         span = StaggeredGridItemSpan.FullLine,
                                     ) {
                                         // 页加载完成后（loadingMore 落回 false）若哨兵还在可视区，
                                         // 再补一页 —— 内容不足一屏时用户没法“滚到底”，只能由这里续上。
-                                        LaunchedEffect(loadedLimit, loadingMore) {
-                                            if (!loadingMore) loadMore()
+                                        LaunchedEffect(pageLimit, pageLoadingMore) {
+                                            if (!pageLoadingMore) pageLoadMore()
                                         }
                                         ClipboardLoadMoreIndicator()
                                     }
@@ -2572,12 +2620,10 @@ private fun ClipboardEntry.cardCategory(): ClipboardCategory {
     return ClipboardCategory.TEXT
 }
 
-private fun ClipboardEntry.matchesCategory(
-    category: ClipboardCategory,
-    favoriteIds: Set<String>,
-): Boolean = when (category) {
+private fun ClipboardEntry.matchesCategory(category: ClipboardCategory): Boolean = when (category) {
     ClipboardCategory.ALL -> true
-    ClipboardCategory.FAVORITE -> id in favoriteIds
+    // 收藏页的数据已经由 SQL（`starred = 1`）筛过，这里不再二次判定。
+    ClipboardCategory.FAVORITE -> true
     else -> cardCategory() == category
 }
 

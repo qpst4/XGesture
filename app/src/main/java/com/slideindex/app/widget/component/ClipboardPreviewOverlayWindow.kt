@@ -263,12 +263,12 @@ private fun ClipboardPreviewBody(
 
     // 预览底条 = 剪贴板工具条同一套动作：置顶 / 收藏 / 分享 / 钉住 / 编辑 / 保存 / 删除 / 分词。
     // 收藏与置顶是“作用于该条 entry”的，状态变化后立即换图标（收藏星 / 置顶箭头方向）。
-    var favoriteIds by remember { mutableStateOf(ClipboardWidgetPrefs.favorites(context)) }
+    var starred by remember { mutableStateOf(entry.starred) }
     var pinned by remember { mutableStateOf(entry.pinned) }
-    val actions = remember(entry.id, favoriteIds, pinned) {
+    val actions = remember(entry.id, starred, pinned) {
         clipboardEntryActions(
             entry = entry,
-            favorited = entry.id in favoriteIds,
+            favorited = starred,
             pinned = pinned,
         )
     }
@@ -282,20 +282,29 @@ private fun ClipboardPreviewBody(
     val handleAction: (ClipboardAction) -> Unit = { action ->
         when (action) {
             ClipboardAction.FAVORITE, ClipboardAction.UNFAVORITE -> {
-                val updated = if (entry.id in favoriteIds) {
-                    favoriteIds - entry.id
+                val repo = ClipboardFloatHistoryAccess.source?.invoke(context)
+                if (repo == null) {
+                    toast(R.string.clipboard_card_save_failed)
                 } else {
-                    favoriteIds + entry.id
+                    val target = !starred
+                    scope.launch {
+                        val failed = runCatching {
+                            repo.setStarred(setOf(entry.id), target)
+                        }.isFailure
+                        if (failed) {
+                            toast(R.string.clipboard_card_save_failed)
+                        } else {
+                            starred = target
+                            toast(
+                                if (target) {
+                                    R.string.clipboard_preview_favorited
+                                } else {
+                                    R.string.clipboard_preview_unfavorited
+                                },
+                            )
+                        }
+                    }
                 }
-                ClipboardWidgetPrefs.setFavorites(context, updated)
-                favoriteIds = updated
-                toast(
-                    if (entry.id in updated) {
-                        R.string.clipboard_preview_favorited
-                    } else {
-                        R.string.clipboard_preview_unfavorited
-                    },
-                )
             }
 
             ClipboardAction.PIN_TOP, ClipboardAction.UNPIN_TOP -> {
@@ -378,9 +387,7 @@ private fun ClipboardPreviewBody(
             }
 
             ClipboardAction.DELETE -> {
-                val remaining = favoriteIds - entry.id
-                ClipboardWidgetPrefs.setFavorites(context, remaining)
-                favoriteIds = remaining
+                // 收藏是条目的列，行删掉就没了；不再需要顺手从 prefs 里摘 id。
                 val repo = ClipboardFloatHistoryAccess.source?.invoke(context)
                 if (repo == null) {
                     toast(R.string.clipboard_preview_delete_failed)

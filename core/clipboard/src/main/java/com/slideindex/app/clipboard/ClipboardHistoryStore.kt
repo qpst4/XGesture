@@ -48,7 +48,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             JSON_SIZE_GUARD,
             null,
             null,
@@ -85,7 +85,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             selection,
             selectionArgs,
             null,
@@ -109,7 +109,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             "$COL_ID = ? AND $JSON_SIZE_GUARD",
             arrayOf(id),
             null,
@@ -127,7 +127,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         val byId = db.query(
             TABLE,
-            arrayOf(COL_ID, COL_JSON, COL_PINNED),
+            arrayOf(COL_ID, COL_JSON, COL_PINNED, COL_STARRED),
             "$COL_ID IN ($placeholders) AND $JSON_SIZE_GUARD",
             ids.toTypedArray(),
             null,
@@ -199,6 +199,73 @@ class ClipboardHistoryStore(
         return writableDatabase.update(TABLE, values, "$COL_ID = ?", arrayOf(id)) > 0
     }
 
+    /**
+     * 设置收藏。返回 false 表示没有这一条（id 已不存在）。
+     *
+     * 与 [setPinned] 同一套约定：只改 `starred` 列、不重写 `entry_json`
+     * （读路径统一用列值覆盖 JSON，见 [decodeEntry]）。
+     */
+    fun setStarred(id: String, starred: Boolean): Boolean {
+        if (id.isEmpty()) return false
+        val values = ContentValues().apply {
+            put(COL_STARRED, if (starred) 1 else 0)
+        }
+        return writableDatabase.update(TABLE, values, "$COL_ID = ?", arrayOf(id)) > 0
+    }
+
+    /**
+     * 批量设置收藏（一次事务内若干条 UPDATE）。返回受影响的行数。
+     *
+     * 多选工具条的「收藏 / 取消收藏」与旧 prefs 收藏的迁移都走这里：
+     * 逐条调用 [setStarred] 会把 N 次写分散到 N 个事务里。
+     */
+    fun setStarred(ids: Collection<String>, starred: Boolean): Int {
+        val distinct = ids.asSequence().filter { it.isNotEmpty() }.distinct().toList()
+        if (distinct.isEmpty()) return 0
+        val values = ContentValues().apply {
+            put(COL_STARRED, if (starred) 1 else 0)
+        }
+        var updated = 0
+        writableDatabase.transaction {
+            distinct.chunked(SQLITE_MAX_VARIABLES).forEach { chunk ->
+                val placeholders = chunk.joinToString(",") { "?" }
+                updated += update(TABLE, values, "$COL_ID IN ($placeholders)", chunk.toTypedArray())
+            }
+        }
+        return updated
+    }
+
+    /** 读一条 meta 键值；没有该键返回 null。 */
+    fun readMeta(key: String): String? {
+        val db = readableDatabase
+        return db.query(
+            META_TABLE,
+            arrayOf(META_COL_VALUE),
+            "$META_COL_KEY = ?",
+            arrayOf(key),
+            null,
+            null,
+            null,
+            "1"
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else cursor.getString(0)
+        }
+    }
+
+    /** 写一条 meta 键值（幂等覆盖）。 */
+    fun writeMeta(key: String, value: String) {
+        val values = ContentValues().apply {
+            put(META_COL_KEY, key)
+            put(META_COL_VALUE, value)
+        }
+        writableDatabase.insertWithOnConflict(
+            META_TABLE,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
     fun delete(id: String) {
         val db = writableDatabase
         db.transaction {
@@ -230,7 +297,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             JSON_SIZE_GUARD,
             null,
             null,
@@ -335,7 +402,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             "$COL_SEARCH LIKE ? AND $JSON_SIZE_GUARD",
             arrayOf(pattern),
             null,
@@ -409,6 +476,8 @@ class ClipboardHistoryStore(
             "$COL_HAS_IMAGE = 0" +
                 " AND $COL_TYPE IN ('${ClipboardEntryType.TEXT.name}', '${ClipboardEntryType.HTML.name}')" +
                 " AND $LINK_PREDICATE"
+        // 收藏是另一条轴：只看用户标记的列，不参与上面按内容形态的互斥。
+        ClipboardHistoryFilter.Starred -> "$COL_STARRED = 1"
     }
 
     /**
@@ -421,7 +490,7 @@ class ClipboardHistoryStore(
         val db = readableDatabase
         return db.query(
             TABLE,
-            arrayOf(COL_JSON, COL_PINNED),
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
             "($where) AND $JSON_SIZE_GUARD",
             args,
             null,
@@ -447,6 +516,7 @@ class ClipboardHistoryStore(
         put(COL_PREVIEW, previewText(entry))
         put(COL_HAS_IMAGE, if (entry.hasImageContent()) 1 else 0)
         put(COL_PINNED, if (entry.pinned) 1 else 0)
+        put(COL_STARRED, if (entry.starred) 1 else 0)
         put(COL_JSON, json.encodeToString(entry))
     }
 
@@ -466,13 +536,14 @@ class ClipboardHistoryStore(
     }.getOrNull()
 
     /**
-     * 查询结果统一从 `pinned` 列取置顶状态，而不是信 `entry_json`：
-     * [setPinned] 只改列（见该方法注释），JSON 里可能仍是旧值。
+     * 查询结果统一从 `pinned` / `starred` 列取状态，而不是信 `entry_json`：
+     * [setPinned] / [setStarred] 只改列（见方法注释），JSON 里可能仍是旧值。
      */
     private fun decodeEntry(cursor: Cursor): ClipboardEntry? {
         val raw = cursor.getString(cursor.getColumnIndexOrThrow(COL_JSON))
         val pinned = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PINNED)) != 0
-        return decodeEntry(raw)?.copy(pinned = pinned)
+        val starred = cursor.getInt(cursor.getColumnIndexOrThrow(COL_STARRED)) != 0
+        return decodeEntry(raw)?.copy(pinned = pinned, starred = starred)
     }
 
     private val readableDatabase: SQLiteDatabase
@@ -509,6 +580,7 @@ class ClipboardHistoryStore(
             createTable(db)
             createIndexes(db)
             createPinnedIndex(db)
+            createStarredIndex(db)
             createMetaTable(db)
             val enabled = tryEnableFtsAndRebuild(db)
             writeMetaFtsEnabled(db, enabled)
@@ -531,7 +603,18 @@ class ClipboardHistoryStore(
             if (oldVersion < 6) {
                 migrateToV6(db)
             }
+            if (oldVersion < 7) {
+                migrateToV7(db)
+            }
         }
+
+        /**
+         * 降级打开（用户从新版本回退到旧版本）时**不重建也不删列**。
+         *
+         * 旧代码按列名查询、不认识 `starred`，多余列对它是无害的；默认实现会直接抛
+         * `SQLiteException: Can't downgrade database`，让剪贴板整块不可用 —— 那比少一个星标严重。
+         */
+        override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
         private fun createTable(db: SQLiteDatabase) {
             db.execSQL(
@@ -546,6 +629,7 @@ class ClipboardHistoryStore(
                     $COL_PREVIEW TEXT NOT NULL DEFAULT '',
                     $COL_HAS_IMAGE INTEGER NOT NULL DEFAULT 0,
                     $COL_PINNED INTEGER NOT NULL DEFAULT 0,
+                    $COL_STARRED INTEGER NOT NULL DEFAULT 0,
                     $COL_JSON TEXT NOT NULL
                 )
                 """.trimIndent()
@@ -631,6 +715,26 @@ class ClipboardHistoryStore(
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS idx_${TABLE}_pinned_created " +
                     "ON $TABLE($COL_PINNED DESC, $COL_CREATED DESC)"
+            )
+        }
+
+        /**
+         * v6 → v7：收藏（星标）列。
+         *
+         * 老条目没有这个字段，默认 0（未收藏）；`entry_json` 不动，读路径用列值覆盖
+         * （见 [ClipboardHistoryStore.decodeEntry]）。旧版本存在 `SharedPreferences` 里的收藏
+         * 由上层（`ClipboardHistoryRepository`）在首次打开时一次性合并进这一列。
+         */
+        private fun migrateToV7(db: SQLiteDatabase) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_STARRED INTEGER NOT NULL DEFAULT 0")
+            createStarredIndex(db)
+        }
+
+        /** 「收藏」筛选与「只清未收藏」都按这一列走，所以建 (starred, created) 复合索引。 */
+        private fun createStarredIndex(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_${TABLE}_starred_created " +
+                    "ON $TABLE($COL_STARRED, $COL_CREATED DESC)"
             )
         }
 
@@ -792,7 +896,7 @@ class ClipboardHistoryStore(
 
     companion object {
         private const val DB_NAME = "clipboard_history.db"
-        private const val DB_VERSION = 6
+        private const val DB_VERSION = 7
         private const val TABLE = "clipboard_entries"
         private const val META_TABLE = "clipboard_meta"
         private const val FTS_TABLE = "clipboard_fts"
@@ -806,6 +910,7 @@ class ClipboardHistoryStore(
         private const val COL_PREVIEW = "preview_text"
         private const val COL_HAS_IMAGE = "has_image"
         private const val COL_PINNED = "pinned"
+        private const val COL_STARRED = "starred"
         private const val COL_JSON = "entry_json"
         private const val JSON_SIZE_GUARD =
             "length(CAST($COL_JSON AS BLOB)) <= ${ClipboardEntrySizeLimit.MAX_ENTRY_JSON_BYTES}"
@@ -818,6 +923,16 @@ class ClipboardHistoryStore(
         private const val FTS_COL_SEARCH_TEXT = "search_text"
         private const val PREVIEW_MAX_LEN = 500
         const val SEARCH_RESULT_LIMIT = 500
+
+        /**
+         * 旧版 `SharedPreferences` 收藏是否已并入 `starred` 列的标记（存在 `clipboard_meta`）。
+         *
+         * 迁移本身由上层做（core 不认识 SharedPreferences），这里只提供幂等标记的读写。
+         */
+        const val META_KEY_FAVORITES_MIGRATED = "favorites_migrated"
+
+        /** SQLite 一条语句的绑定变量上限留足余量（历史条数上限远小于它，纯保险）。 */
+        private const val SQLITE_MAX_VARIABLES = 900
 
         /**
          * "整条内容就是一条链接"。

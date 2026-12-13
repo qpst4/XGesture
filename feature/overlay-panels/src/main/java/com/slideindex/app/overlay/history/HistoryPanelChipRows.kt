@@ -229,4 +229,6 @@ private fun clipboardFilterLabelRes(filter: ClipboardHistoryFilter): Int = when 
     ClipboardHistoryFilter.Link -> R.string.clipboard_filter_link
     ClipboardHistoryFilter.RichText -> R.string.clipboard_filter_rich
     ClipboardHistoryFilter.File -> R.string.clipboard_filter_file
+    // 收藏是另一条轴（用户标记），标签复用闪念的「收藏」，避免再造一份同义文案。
+    ClipboardHistoryFilter.Starred -> R.string.stash_tag_filter_starred
 }
