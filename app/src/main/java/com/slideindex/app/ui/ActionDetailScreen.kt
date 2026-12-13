@@ -54,8 +54,6 @@ import com.slideindex.app.screendraw.ScreenDrawShape
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
-import com.slideindex.app.ui.animationstyle.AnimationStyleColorPickerDialog
-import com.slideindex.app.ui.animationstyle.AnimationStyleColorRow
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -172,10 +170,6 @@ fun ActionDetailScreen(
     var screenDrawDefaultShape by remember(context) {
         mutableStateOf(ScreenDrawPrefs.readDefaultShape(context))
     }
-    var screenDrawTextBackgroundColor by remember(context) {
-        mutableIntStateOf(ScreenDrawPrefs.readTextBackgroundColor(context))
-    }
-    var showScreenDrawTextBackgroundPicker by remember { mutableStateOf(false) }
     var floatNavInitialForm by remember(context) {
         mutableStateOf(FloatNavPrefs.readInitialForm(context))
     }
@@ -1143,18 +1137,6 @@ fun ActionDetailScreen(
                             },
                         )
                         add(
-                            settingsCardScopeItem("screen-draw-text-background") {
-                                AnimationStyleColorRow(
-                                    title = stringResource(R.string.screen_draw_text_background_title),
-                                    subtitle = stringResource(
-                                        R.string.screen_draw_text_background_summary,
-                                    ),
-                                    color = screenDrawTextBackgroundColor,
-                                    onClick = { showScreenDrawTextBackgroundPicker = true },
-                                )
-                            },
-                        )
-                        add(
                             settingsCardScopeItem("screen-draw-initial-form") {
                                 InitialFormSettingContent(
                                     title = stringResource(R.string.action_initial_form_title),
@@ -1312,16 +1294,6 @@ fun ActionDetailScreen(
         }
     }
 
-    // 弹窗保持组合、只把 show 传下去：写成 `if (show) { ... }` 会直接摘掉组合，退场动画就没了。
-    AnimationStyleColorPickerDialog(
-        show = showScreenDrawTextBackgroundPicker,
-        initialColor = screenDrawTextBackgroundColor,
-        onDismissRequest = { showScreenDrawTextBackgroundPicker = false },
-        onColorPicked = { color ->
-            screenDrawTextBackgroundColor = color
-            ScreenDrawPrefs.writeTextBackgroundColor(context, color)
-        },
-    )
 }
 
 @Composable

@@ -1534,6 +1534,10 @@ class SettingsRepository @Inject constructor(
         overlay.setDragDropFlowRingAnchorMode(mode)
     suspend fun setDragDropFlowRingOffsetYDp(value: Float) =
         overlay.setDragDropFlowRingOffsetYDp(value)
+    suspend fun setDragDropFlowRingSpacingDp(value: Float) =
+        overlay.setDragDropFlowRingSpacingDp(value)
+    suspend fun setDragDropFlowRingIconSizeDp(value: Float) =
+        overlay.setDragDropFlowRingIconSizeDp(value)
     suspend fun setDragDropFlowHapticEnabled(enabled: Boolean) = overlay.setDragDropFlowHapticEnabled(enabled)
     suspend fun setDragDropFlowActionsInline(enabled: Boolean) = overlay.setDragDropFlowActionsInline(enabled)
 

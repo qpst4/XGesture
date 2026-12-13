@@ -1005,6 +1005,14 @@
     <string name="side_gestures_tab_long_distance">长距</string>
     <string name="side_gestures_tab_compound">组合</string>
     <string name="side_gestures_swipe_directions_section">滑动手势</string>
+    <string name="side_gestures_slot_copy">复制此手势设置</string>
+    <string name="side_gestures_slot_paste">粘贴到此手势</string>
+    <string name="side_gestures_slot_copy_done">已复制到剪贴板</string>
+    <string name="side_gestures_slot_paste_done">已粘贴</string>
+    <string name="side_gestures_slot_paste_empty">剪贴板里没有手势设置</string>
+    <string name="side_gestures_slot_clipboard_summary">只复制「操作类型 + 触发模式」，可粘贴到任意触钮的任意手势</string>
+    <string name="side_gestures_slot_long_press_label">长按管理此手势</string>
+
     <string name="side_gestures_direction_straight_section">直滑</string>
     <string name="side_gestures_direction_pause_section">短滑后悬停</string>
     <string name="side_gestures_direction_short_slot">短滑</string>
@@ -5719,6 +5727,22 @@ adb 模式应返回 uid=2000。
     <string name="settings_search_section_rows">设置项</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">分发规则</string>
+    <string name="link_capsule_title">胶囊消息</string>
+    <string name="link_capsule_enable">启用胶囊消息</string>
+    <string name="link_capsule_enable_summary">关闭后命中分发规则不再弹出侧边提示</string>
+    <string name="link_capsule_summary">命中分发规则后侧边弹出的胶囊外观</string>
+    <string name="link_capsule_size">胶囊尺寸</string>
+    <string name="link_capsule_spacing">队列间距</string>
+    <string name="link_capsule_display">显示内容</string>
+    <string name="link_capsule_display_icon">只显示图标</string>
+    <string name="link_capsule_display_name">只显示规则名称</string>
+    <string name="link_capsule_display_both">图标 + 规则名称</string>
+    <string name="link_capsule_duration">停留时长</string>
+    <string name="link_capsule_duration_value">%1$d 秒</string>
+    <string name="link_capsule_animation">弹出动画</string>
+    <string name="link_capsule_animation_slide">滑入</string>
+    <string name="link_capsule_animation_fade">淡入</string>
+    <string name="link_capsule_animation_scale">缩放</string>
     <string name="link_rules_reorder_title">已选 %1$d 项</string>
     <string name="link_extraction_rules_title">链接提取规则</string>
     <string name="link_extraction_rules_subtitle">从文本中找出链接的正则，按顺序匹配</string>
@@ -6561,6 +6585,7 @@ RAM</string>
     <string name="screen_draw_toolbar_action_share">分享</string>
     <string name="screen_draw_toolbar_eraser_pixel">像素擦除</string>
     <string name="screen_draw_toolbar_eraser_stroke">整笔擦除</string>
+    <string name="screen_draw_toolbar_option_text_color">字体颜色</string>
     <string name="screen_draw_toolbar_option_font_size">字号</string>
     <string name="screen_draw_toolbar_option_radius">半径</string>
     <string name="screen_draw_toolbar_option_size">大小</string>

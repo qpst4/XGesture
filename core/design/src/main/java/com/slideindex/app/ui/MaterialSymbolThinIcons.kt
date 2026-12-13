@@ -180,6 +180,20 @@ object MaterialSymbolThinIcons {
     val AcUnit: ImageVector by lazy { icon("SymbolThinAcUnit", ACUNIT_PATH) }
     val Bluetooth: ImageVector by lazy { icon("SymbolThinBluetooth", BLUETOOTH_PATH) }
     val BrightnessAuto: ImageVector by lazy { icon("SymbolThinBrightnessAuto", BRIGHTNESSAUTO_PATH) }
+
+    /**
+     * 「吸管」：Material Symbols colorize 的 1.5 厚轮廓（960 网格 → 24 网格、y 轴平移 −960）。
+     *
+     * 用来给「屏幕取色」当动作图标：`ThinActionIcons` 里没有吸管，而功能区三分之一的图标
+     * 本来就来自 Material Symbols（AcUnit / Tune / SwapVert 等），放在这里与它们同一套线宽。
+     */
+    private const val COLORIZE_PATH =
+        "M3 21 L3 16.25 L11.95 7.3 L10.5 5.9 L11.95 4.5 L13.85 6.4 L16.95 3.3 Q17.075 3.175 17.262 3.1 T17.65 3.025 " +
+            "Q17.85 3.025 18.025 3.1 T18.35 3.3 L20.7 5.65 Q20.825 5.8 20.9 5.975 T20.975 6.35 Q20.975 6.55 20.9 " +
+            "6.738 T20.7 7.05 L17.625 10.125 L19.525 12.075 L18.1 13.5 L16.7 12.05 L7.75 21 L3 21 Z M5 19 L6.95 19 " +
+            "L15.25 10.65 L13.35 8.75 L5 17.05 L5 19 Z M16.175 8.75 L18.575 6.35 L17.65 5.425 L15.25 7.825 " +
+            "L16.175 8.75 Z M16.175 8.75 L15.25 7.825 L16.175 8.75 Z"
+    val Colorize: ImageVector by lazy { icon("SymbolThinColorize", COLORIZE_PATH) }
     val Folder: ImageVector by lazy { icon("SymbolThinFolder", FOLDER_PATH) }
     val Handyman: ImageVector by lazy { icon("SymbolThinHandyman", HANDYMAN_PATH) }
     val Link: ImageVector by lazy { icon("SymbolThinLink", LINK_PATH) }

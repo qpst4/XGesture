@@ -2522,6 +2522,14 @@
     <string name="side_gestures_tab_long_distance">Длинные</string>
     <string name="side_gestures_tab_compound">Составные</string>
     <string name="side_gestures_swipe_directions_section">Жесты свайпа</string>
+    <string name="side_gestures_slot_copy">Копировать настройки жеста</string>
+    <string name="side_gestures_slot_paste">Вставить в этот жест</string>
+    <string name="side_gestures_slot_copy_done">Скопировано в буфер обмена</string>
+    <string name="side_gestures_slot_paste_done">Вставлено</string>
+    <string name="side_gestures_slot_paste_empty">В буфере обмена нет настроек жеста</string>
+    <string name="side_gestures_slot_clipboard_summary">Копируются только «тип действия + режим срабатывания»; можно вставить в любой жест любого триггера</string>
+    <string name="side_gestures_slot_long_press_label">Долгое нажатие — управление жестом</string>
+
     <string name="side_gestures_direction_straight_section">Прямой свайп</string>
     <string name="side_gestures_direction_pause_section">Задержка после короткого свайпа</string>
     <string name="side_gestures_direction_short_slot">Короткий свайп</string>
@@ -5651,6 +5659,22 @@
     <string name="settings_search_section_rows">Пункты настроек</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Правила перенаправления ссылок</string>
+    <string name="link_capsule_title">Капсула-сообщение</string>
+    <string name="link_capsule_enable">Включить капсулу-сообщение</string>
+    <string name="link_capsule_enable_summary">Если выключено, совпавшие правила не показывают капсулу сбоку</string>
+    <string name="link_capsule_summary">Вид капсулы сбоку при совпадении правила</string>
+    <string name="link_capsule_size">Размер капсулы</string>
+    <string name="link_capsule_spacing">Интервал в очереди</string>
+    <string name="link_capsule_display">Содержимое</string>
+    <string name="link_capsule_display_icon">Только значок</string>
+    <string name="link_capsule_display_name">Только название правила</string>
+    <string name="link_capsule_display_both">Значок + название</string>
+    <string name="link_capsule_duration">Время показа</string>
+    <string name="link_capsule_duration_value">%1$d с</string>
+    <string name="link_capsule_animation">Анимация появления</string>
+    <string name="link_capsule_animation_slide">Выезд</string>
+    <string name="link_capsule_animation_fade">Проявление</string>
+    <string name="link_capsule_animation_scale">Масштаб</string>
     <string name="link_rules_reorder_title">Выбрано: %1$d</string>
     <string name="link_extraction_rules_title">Правила извлечения ссылок</string>
     <string name="link_extraction_rules_subtitle">Регулярные выражения для поиска ссылок в тексте, по порядку</string>
@@ -6561,6 +6585,7 @@ RAM</string>
     <string name="screen_draw_toolbar_action_share">Поделиться</string>
     <string name="screen_draw_toolbar_eraser_pixel">Стереть пиксели</string>
     <string name="screen_draw_toolbar_eraser_stroke">Стереть штрих</string>
+    <string name="screen_draw_toolbar_option_text_color">Цвет текста</string>
     <string name="screen_draw_toolbar_option_font_size">Размер текста</string>
     <string name="screen_draw_toolbar_option_radius">Радиус</string>
     <string name="screen_draw_toolbar_option_size">Размер</string>

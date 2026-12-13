@@ -57,6 +57,18 @@ internal enum class ScreenDrawEraserMode {
 }
 
 /**
+ * 当前选中文字的样式快照。
+ *
+ * 属性面板要显示"这一条文字"的颜色/底色/字号，而不是全局的"下一段文字"默认值；
+ * 画布在选中变化、以及面板改值时回调一份快照过来（null = 没有选中文字）。
+ */
+internal data class SelectedTextStyle(
+    val color: Int,
+    val backgroundColor: Int,
+    val fontSizeSp: Float,
+)
+
+/**
  * 屏幕绘制画布：
  * - 自由画笔 (二次贝塞尔平滑)
  * - 形状 (矩形、椭圆、三角形、实线、虚线、箭头)
@@ -158,6 +170,7 @@ internal class ScreenDrawCanvasView(
             selectedText()?.let { it.color = value }
             selectedShape()?.let { it.color = value }
             selectedNumber()?.let { it.color = value }
+            notifySelectedTextChanged()
             invalidate()
         }
 
@@ -182,11 +195,22 @@ internal class ScreenDrawCanvasView(
         set(value) {
             field = value
             selectedText()?.let { it.fontSizeSp = value }
+            notifySelectedTextChanged()
             invalidate()
         }
 
-    /** 新文字的背景底色（ARGB，0 = 透明）。页面级默认值，不回溯修改已画的文字。 */
+    /**
+     * 文字背景底色（ARGB，0 = 透明）。
+     *
+     * 面板里改它时：有选中文字就只改那一条，没有就作为"下一段文字"的默认值。
+     */
     var textBackgroundColor: Int = Color.TRANSPARENT
+        set(value) {
+            field = value
+            selectedText()?.let { it.backgroundColor = value }
+            notifySelectedTextChanged()
+            invalidate()
+        }
 
     var numberStyle: ScreenDrawNumberStyle = ScreenDrawNumberStyle.SOLID_CIRCLE
         set(value) {
@@ -263,6 +287,11 @@ internal class ScreenDrawCanvasView(
     // 回调通知
     var onTouchDown: (() -> Unit)? = null
     var onContentChanged: (() -> Unit)? = null
+    /** 选中文字变化（含面板改了颜色/底色/字号、拖手柄缩放改了字号）时回调快照。 */
+    var onSelectedTextChanged: ((SelectedTextStyle?) -> Unit)? = null
+
+    /** 上一次推给面板的快照，用来去重（见 [notifySelectedTextChanged]）。 */
+    private var lastSelectedTextStyle: SelectedTextStyle? = null
     var onRequestTextInput: ((x: Float, y: Float, initial: String, onDone: (String) -> Unit) -> Unit)? = null
     var onRequestDragAndDrop: ((cropRect: RectF?) -> Boolean)? = null
 
@@ -314,6 +343,20 @@ internal class ScreenDrawCanvasView(
     }
 
     fun selectedText(): TextItem? = elements.filterIsInstance<TextItem>().find { it.isSelected }
+
+    /**
+     * 把当前选中文字的样式推给属性面板。
+     *
+     * 只在值真的变了时才回调：拖动/缩放手势里 ACTION_MOVE 会频繁进来，
+     * 同值回调会让 Compose 侧收到一堆无意义的状态写入。
+     */
+    private fun notifySelectedTextChanged() {
+        val item = selectedText()
+        val style = item?.let { SelectedTextStyle(it.color, it.backgroundColor, it.fontSizeSp) }
+        if (style == lastSelectedTextStyle) return
+        lastSelectedTextStyle = style
+        onSelectedTextChanged?.invoke(style)
+    }
     fun selectedShape(): ShapeItem? = elements.filterIsInstance<ShapeItem>().find { it.isSelected }
     fun selectedNumber(): NumberItem? = elements.filterIsInstance<NumberItem>().find { it.isSelected }
 
@@ -335,7 +378,10 @@ internal class ScreenDrawCanvasView(
                 else -> Unit
             }
         }
-        if (changed) invalidate()
+        if (changed) {
+            notifySelectedTextChanged()
+            invalidate()
+        }
     }
 
     fun deselectAllText() = deselectAll()
@@ -732,6 +778,8 @@ internal class ScreenDrawCanvasView(
                         is TextItem -> {
                             transformElement.fontSizeSp = (transformInitialSize1 * scaleFactor).coerceIn(12f, 120f)
                             transformElement.rotationDeg = newRotation
+                            // 拖手柄缩放改了字号：面板上的数值要跟着走，否则用户看到的是旧值。
+                            notifySelectedTextChanged()
                         }
                         is NumberItem -> {
                             transformElement.sizePx = (transformInitialSize1 * scaleFactor).coerceIn(24f * density, 180f * density)
@@ -815,6 +863,15 @@ internal class ScreenDrawCanvasView(
     }
 
     private fun handleActionUp(x: Float, y: Float) {
+        try {
+            handleActionUpInternal(x, y)
+        } finally {
+            // 选中/取消选中都发生在 DOWN 里；到 UP 再通知，避免面板"先被点掉又立刻点开"地闪一下。
+            notifySelectedTextChanged()
+        }
+    }
+
+    private fun handleActionUpInternal(x: Float, y: Float) {
         if (activeBoxMode != BoxHitMode.NONE) {
             activeBoxMode = BoxHitMode.NONE
             activeBoxItem = null

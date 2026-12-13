@@ -77,6 +77,9 @@ class ClipboardHistoryRepository @Inject constructor(
         refreshEntryCount()
         clipboardMonitorController.onPayloadCaptured = { payload, trusted ->
             ingestPayload(payload, showOverlay = true, trustedTrigger = trusted)
+            // 文本剪贴命中「链接分发规则」时弹侧边胶囊；内部自己判类型、去重、切线程，
+            // 放在这里是为了让所有监听通道（Shizuku / Root / LSPosed / 无障碍）都走同一条路。
+            com.slideindex.app.link.LinkCapsuleNotifier.onClipboardPayload(context, payload)
         }
         // 截图监听跟随设置流，而不是在进程刚起来时读一次快照：
         // 覆盖安装后 DataStore 往往还没加载完，一次性读取会拿到默认 false，

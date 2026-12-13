@@ -1022,6 +1022,14 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setDragDropFlowRingOffsetYDp(value)
     }
 
+    fun setDragDropFlowRingSpacingDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingSpacingDp(value)
+    }
+
+    fun setDragDropFlowRingIconSizeDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingIconSizeDp(value)
+    }
+
     fun setDragDropFlowHapticEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setDragDropFlowHapticEnabled(enabled)
     }

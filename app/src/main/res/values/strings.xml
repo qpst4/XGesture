@@ -2619,6 +2619,14 @@
     <string name="side_gestures_tab_long_distance">Long</string>
     <string name="side_gestures_tab_compound">Compound</string>
     <string name="side_gestures_swipe_directions_section">Swipe gestures</string>
+    <string name="side_gestures_slot_copy">Copy this gesture</string>
+    <string name="side_gestures_slot_paste">Paste into this gesture</string>
+    <string name="side_gestures_slot_copy_done">Copied to clipboard</string>
+    <string name="side_gestures_slot_paste_done">Pasted</string>
+    <string name="side_gestures_slot_paste_empty">No gesture settings in the clipboard</string>
+    <string name="side_gestures_slot_clipboard_summary">Copies only the action type and trigger mode; paste into any gesture on any button</string>
+    <string name="side_gestures_slot_long_press_label">Long press to manage this gesture</string>
+
     <string name="side_gestures_direction_straight_section">Straight swipe</string>
     <string name="side_gestures_direction_pause_section">Hover after short swipe</string>
     <string name="side_gestures_direction_short_slot">Short swipe</string>
@@ -5723,6 +5731,22 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="settings_search_section_rows">Settings items</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Link dispatch rules</string>
+    <string name="link_capsule_title">Capsule message</string>
+    <string name="link_capsule_enable">Enable capsule message</string>
+    <string name="link_capsule_enable_summary">When off, matching dispatch rules no longer show side capsules</string>
+    <string name="link_capsule_summary">Appearance of the side capsule shown when a dispatch rule matches</string>
+    <string name="link_capsule_size">Capsule size</string>
+    <string name="link_capsule_spacing">Queue spacing</string>
+    <string name="link_capsule_display">Content</string>
+    <string name="link_capsule_display_icon">Icon only</string>
+    <string name="link_capsule_display_name">Rule name only</string>
+    <string name="link_capsule_display_both">Icon + rule name</string>
+    <string name="link_capsule_duration">Stay duration</string>
+    <string name="link_capsule_duration_value">%1$d s</string>
+    <string name="link_capsule_animation">Entrance animation</string>
+    <string name="link_capsule_animation_slide">Slide in</string>
+    <string name="link_capsule_animation_fade">Fade in</string>
+    <string name="link_capsule_animation_scale">Scale in</string>
     <string name="link_rules_reorder_title">%1$d selected</string>
     <string name="link_extraction_rules_title">Link extraction rules</string>
     <string name="link_extraction_rules_subtitle">Regexes that find links in text, matched from top to bottom</string>
@@ -6577,6 +6601,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="screen_draw_toolbar_action_share">Share</string>
     <string name="screen_draw_toolbar_eraser_pixel">Erase pixels</string>
     <string name="screen_draw_toolbar_eraser_stroke">Erase stroke</string>
+    <string name="screen_draw_toolbar_option_text_color">Text color</string>
     <string name="screen_draw_toolbar_option_font_size">Text size</string>
     <string name="screen_draw_toolbar_option_radius">Radius</string>
     <string name="screen_draw_toolbar_option_size">Size</string>

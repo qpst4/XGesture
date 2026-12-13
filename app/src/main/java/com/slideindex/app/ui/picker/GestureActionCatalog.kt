@@ -209,6 +209,7 @@ object GestureActionCatalog {
         GestureActionType.SCREEN_RECORD,
         GestureActionType.SCREEN_SEARCH,
         GestureActionType.SCREEN_TRANSLATE,
+        GestureActionType.SCREEN_COLOR_PICKER,
         GestureActionType.UNIVERSAL_COPY,
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
         GestureActionType.MAGNIFIER,
@@ -409,6 +410,8 @@ object GestureActionCatalog {
         GestureAction.ScreenRecord,
         GestureAction.ScreenSearch,
         GestureAction.ScreenTranslate,
+        // 「屏幕取色」原先只藏在快捷菜单里，提成动作后与其它取词/识图动作同类相邻。
+        GestureAction.ScreenColorPicker,
         GestureAction.UniversalCopy,
         GestureAction.ForegroundActivityInspector,
         GestureAction.Magnifier,

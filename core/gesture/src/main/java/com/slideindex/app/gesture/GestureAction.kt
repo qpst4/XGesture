@@ -338,6 +338,15 @@ enum class GestureActionType(val id: Int) {
 
     /** 「微件组件」：按 componentType 弹出指定内置自定义组件独立悬浮窗。 */
     FLOAT_COMPONENT(147),
+
+    /**
+     * 「屏幕取色」：把「快捷菜单」里的吸管工具提成独立动作，绑定后一步直达取色页。
+     *
+     * 取色要一张冻结帧当底图（无障碍截图），所以依赖无障碍服务；宿主仍是
+     * `QuickMenuOverlayWindow`（同一个 Session），只在打开时把页面预置成取色工具，
+     * 不再要求用户先进工具列表再点一次。
+     */
+    SCREEN_COLOR_PICKER(148),
     ;
 
     companion object {
@@ -876,6 +885,16 @@ sealed class GestureAction {
     /** 「快捷菜单」面板，由 `com.slideindex.app.overlay.quickmenu.QuickMenuOverlayWindow` 顶层渲染。 */
     data object QuickMenu : GestureAction() {
         override val type = GestureActionType.QUICK_MENU
+        override val payload = ""
+    }
+
+    /**
+     * 「屏幕取色」：直接打开快捷菜单面板并落在取色页（`QuickMenuTool.COLOR_PICKER`）。
+     *
+     * 无载荷：取色参数（取色速度、历史）都在那个工具页自己的存储里，绑定只需要一个动作。
+     */
+    data object ScreenColorPicker : GestureAction() {
+        override val type = GestureActionType.SCREEN_COLOR_PICKER
         override val payload = ""
     }
 
@@ -1746,6 +1765,7 @@ sealed class GestureAction {
                 GestureActionType.OPEN_LINK -> OpenLink.fromPayload(payload)
                 GestureActionType.QUICK_TOOLS_OVERLAY -> QuickToolsOverlay
                 GestureActionType.QUICK_MENU -> QuickMenu
+                GestureActionType.SCREEN_COLOR_PICKER -> ScreenColorPicker
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel

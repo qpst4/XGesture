@@ -1069,6 +1069,12 @@ internal object SettingsPreferenceKeys {
     /** 环形罗盘圆心竖直偏移（dp）。 */
     val DRAG_DROP_FLOW_RING_OFFSET_Y_DP =
         floatPreferencesKey("drag_drop_flow_ring_offset_y_dp")
+    /** 环形罗盘的圈距：相邻两个图标沿圆周的间距（dp）。 */
+    val DRAG_DROP_FLOW_RING_SPACING_DP =
+        floatPreferencesKey("drag_drop_flow_ring_spacing_dp")
+    /** 环形罗盘的图标大小（dp，指图标方块边长）。 */
+    val DRAG_DROP_FLOW_RING_ICON_SIZE_DP =
+        floatPreferencesKey("drag_drop_flow_ring_icon_size_dp")
     val DRAG_DROP_FLOW_HAPTIC = booleanPreferencesKey("drag_drop_flow_haptic")
 
     /** 流转栏内置动作的展示顺序（逗号分隔的 action id，如 `segment_text,copy_text`）。 */

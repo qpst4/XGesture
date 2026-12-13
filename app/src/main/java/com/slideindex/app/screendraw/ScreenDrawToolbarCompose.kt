@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -536,7 +537,8 @@ private val SaveActionIcon: ImageVector by lazy {
 /**
  * 动态计算各工具配置面板的实际适配合适高度：
  * - 马赛克：单行滑杆，56dp
- * - 画笔/橡皮擦/文字/激光笔：双行控件，96dp
+ * - 画笔/橡皮擦/激光笔：双行控件，96dp
+ * - 文字 / 选中文字（框选态）：三行控件（字体颜色 / 背景颜色 / 字号），142dp
  * - 序号/图形：三行控件，142dp
  * - 竖排模式：与工具栏齐高 316dp
  */
@@ -544,6 +546,7 @@ internal fun getOptionsPanelHeightDp(
     orientation: ScreenDrawOrientation,
     tool: ScreenDrawTool?,
     isFinishActions: Boolean = false,
+    hasSelectedText: Boolean = false,
 ): Float {
     if (isFinishActions) {
         return if (orientation == ScreenDrawOrientation.VERTICAL) 264f else 52f
@@ -553,8 +556,11 @@ internal fun getOptionsPanelHeightDp(
     }
     return when (tool) {
         ScreenDrawTool.MOSAIC -> 56f
-        ScreenDrawTool.PEN, ScreenDrawTool.ERASER, ScreenDrawTool.TEXT, ScreenDrawTool.LASER -> 96f
+        ScreenDrawTool.PEN, ScreenDrawTool.ERASER, ScreenDrawTool.LASER -> 96f
+        ScreenDrawTool.TEXT -> 142f
         ScreenDrawTool.NUMBER, ScreenDrawTool.SHAPE -> 142f
+        // 框选态：选中了文字就把文字的三行控件摆出来，否则面板不出现（调用方已 return）。
+        ScreenDrawTool.BOX_SELECT -> if (hasSelectedText) 142f else 96f
         else -> 96f
     }
 }
@@ -573,6 +579,8 @@ internal fun ScreenDrawOptionsPanelCompose(
     color: Int,
     widthDp: Float,
     textFontSizeSp: Float,
+    textBackgroundColor: Int,
+    selectedText: SelectedTextStyle?,
     numberStyle: ScreenDrawNumberStyle,
     numberSizeDp: Float,
     mosaicRadiusDp: Float,
@@ -582,13 +590,16 @@ internal fun ScreenDrawOptionsPanelCompose(
     onColor: (Int) -> Unit,
     onWidth: (Float) -> Unit,
     onTextFontSize: (Float) -> Unit,
+    onTextBackground: (Int) -> Unit,
     onNumberStyle: (ScreenDrawNumberStyle) -> Unit,
     onNumberSize: (Float) -> Unit,
     onMosaicRadius: (Float) -> Unit,
     onEraserMode: (ScreenDrawEraserMode) -> Unit,
     onEraserRadius: (Float) -> Unit,
 ) {
-    if (activeTool == null || activeTool == ScreenDrawTool.BOX_SELECT) return
+    // 框选态平时没有可配的东西；但**选中了文字**时要把文字样式摆出来，否则用户没法改已有文字。
+    if (activeTool == null) return
+    if (activeTool == ScreenDrawTool.BOX_SELECT && selectedText == null) return
 
     val blurEnabled = rememberOverlayBlurEnabled()
     val scheme = MaterialTheme.colorScheme
@@ -600,12 +611,14 @@ internal fun ScreenDrawOptionsPanelCompose(
     val widthLabel = stringResource(R.string.screen_draw_toolbar_option_width)
     val radiusLabel = stringResource(R.string.screen_draw_toolbar_option_radius)
     val fontSizeLabel = stringResource(R.string.screen_draw_toolbar_option_font_size)
+    val textColorLabel = stringResource(R.string.screen_draw_toolbar_option_text_color)
+    val textBackgroundLabel = stringResource(R.string.screen_draw_text_background_title)
     val sizeLabel = stringResource(R.string.screen_draw_toolbar_option_size)
     val eraserStrokeLabel = stringResource(R.string.screen_draw_toolbar_eraser_stroke)
     val eraserPixelLabel = stringResource(R.string.screen_draw_toolbar_eraser_pixel)
 
     val panelWidth = if (isVertical) 148.dp else 316.dp
-    val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false).dp
+    val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false, selectedText != null).dp
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         Box(
@@ -649,8 +662,19 @@ internal fun ScreenDrawOptionsPanelCompose(
                             OptionSliderRow(widthLabel, widthDp, 1f..20f, isVertical, onWidth)
                         }
                         ScreenDrawTool.TEXT -> {
-                            ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow(fontSizeLabel, textFontSizeSp, 12f..72f, isVertical, onTextFontSize)
+                            TextStyleGroup(
+                                colorLabel = textColorLabel,
+                                backgroundLabel = textBackgroundLabel,
+                                fontSizeLabel = fontSizeLabel,
+                                // 选中了已有文字就显示那一条的样式；没选中就是"下一段文字"的默认值。
+                                color = selectedText?.color ?: color,
+                                backgroundColor = selectedText?.backgroundColor ?: textBackgroundColor,
+                                fontSizeSp = selectedText?.fontSizeSp ?: textFontSizeSp,
+                                isVertical = isVertical,
+                                onColor = onColor,
+                                onBackground = onTextBackground,
+                                onFontSize = onTextFontSize,
+                            )
                         }
                         ScreenDrawTool.MOSAIC -> {
                             OptionSliderRow(radiusLabel, mosaicRadiusDp, 10f..50f, isVertical, onMosaicRadius)
@@ -664,7 +688,22 @@ internal fun ScreenDrawOptionsPanelCompose(
                             ColorPickerGroup(color, isVertical, onColor)
                             OptionSliderRow(widthLabel, widthDp, 2f..20f, isVertical, onWidth)
                         }
-                        ScreenDrawTool.BOX_SELECT -> Unit
+                        ScreenDrawTool.BOX_SELECT -> {
+                            if (selectedText != null) {
+                                TextStyleGroup(
+                                    colorLabel = textColorLabel,
+                                    backgroundLabel = textBackgroundLabel,
+                                    fontSizeLabel = fontSizeLabel,
+                                    color = selectedText.color,
+                                    backgroundColor = selectedText.backgroundColor,
+                                    fontSizeSp = selectedText.fontSizeSp,
+                                    isVertical = isVertical,
+                                    onColor = onColor,
+                                    onBackground = onTextBackground,
+                                    onFontSize = onTextFontSize,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -794,11 +833,12 @@ private fun ColorCircleItem(
     color: Int,
     isSelected: Boolean,
     onSelect: (Int) -> Unit,
+    diameter: Dp = 28.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(diameter)
             .clip(CircleShape)
             .clickable { onSelect(color) },
         contentAlignment = Alignment.Center,
@@ -806,13 +846,13 @@ private fun ColorCircleItem(
         if (isSelected) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(diameter)
                     .border(2.dp, scheme.primary, CircleShape),
             )
         }
         Box(
             modifier = Modifier
-                .size(if (isSelected) 20.dp else 24.dp)
+                .size(if (isSelected) diameter * 0.72f else diameter * 0.86f)
                 .clip(CircleShape)
                 .background(Color(color))
                 .border(
@@ -857,6 +897,148 @@ private fun ColorPickerGroup(
                 }
             }
         }
+    }
+}
+
+/**
+ * 文字样式组：**字体颜色 → 背景颜色 → 字号**（顺序即用户要求）。
+ *
+ * 有选中文字时显示的是那一条文字的值，改动直接落到它身上（见 ScreenDrawCanvasView 的同名 setter）；
+ * 没选中时是"下一段文字"的默认值。
+ */
+@Composable
+private fun TextStyleGroup(
+    colorLabel: String,
+    backgroundLabel: String,
+    fontSizeLabel: String,
+    color: Int,
+    backgroundColor: Int,
+    fontSizeSp: Float,
+    isVertical: Boolean,
+    onColor: (Int) -> Unit,
+    onBackground: (Int) -> Unit,
+    onFontSize: (Float) -> Unit,
+) {
+    LabeledColorRow(colorLabel, color, isVertical, allowTransparent = false, onSelect = onColor)
+    LabeledColorRow(
+        backgroundLabel,
+        backgroundColor,
+        isVertical,
+        allowTransparent = true,
+        onSelect = onBackground,
+    )
+    OptionSliderRow(fontSizeLabel, fontSizeSp, 12f..72f, isVertical, onFontSize)
+}
+
+/** 一行带标题的色板；[allowTransparent] 打开时首位多一个"透明"圆点（文字底色默认就是透明）。 */
+@Composable
+private fun LabeledColorRow(
+    label: String,
+    selectedColor: Int,
+    isVertical: Boolean,
+    allowTransparent: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val diameter = if (isVertical) 26.dp else 24.dp
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            color = scheme.onSurface.copy(alpha = 0.7f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        if (isVertical) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                val items = buildList {
+                    if (allowTransparent) add(TRANSPARENT_SWATCH)
+                    addAll(PRESET_COLORS.toList())
+                }
+                items.chunked(4).forEach { rowColors ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        rowColors.forEach { c ->
+                            if (c == TRANSPARENT_SWATCH) {
+                                TransparentColorCircleItem(
+                                    selected = selectedColor == android.graphics.Color.TRANSPARENT,
+                                    diameter = diameter,
+                                    onSelect = onSelect,
+                                )
+                            } else {
+                                ColorCircleItem(c, selectedColor == c, onSelect, diameter)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (allowTransparent) {
+                    TransparentColorCircleItem(
+                        selected = selectedColor == android.graphics.Color.TRANSPARENT,
+                        diameter = diameter,
+                        onSelect = onSelect,
+                    )
+                }
+                PRESET_COLORS.forEach { c ->
+                    ColorCircleItem(c, selectedColor == c, onSelect, diameter)
+                }
+            }
+        }
+    }
+}
+
+/** 透明色在色板里的占位值（不是真实颜色，只在界面上代表「无底色」）。 */
+private const val TRANSPARENT_SWATCH = Int.MIN_VALUE
+
+@Composable
+private fun TransparentColorCircleItem(
+    selected: Boolean,
+    diameter: Dp,
+    onSelect: (Int) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(diameter)
+            .clip(CircleShape)
+            .clickable { onSelect(android.graphics.Color.TRANSPARENT) },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .size(diameter)
+                    .border(2.dp, scheme.primary, CircleShape),
+            )
+        }
+        // 透明用「空心圆 + 斜杠」表示：和实色圆点一眼能分开，也不必画棋盘格。
+        Box(
+            modifier = Modifier
+                .size(if (selected) diameter * 0.72f else diameter * 0.86f)
+                .clip(CircleShape)
+                .background(scheme.surface)
+                .border(1.dp, scheme.outline.copy(alpha = 0.55f), CircleShape),
+        )
+        Box(
+            modifier = Modifier
+                .size(width = diameter * 0.6f, height = 1.6.dp)
+                .rotate(-45f)
+                .background(scheme.onSurface.copy(alpha = 0.7f)),
+        )
     }
 }
 

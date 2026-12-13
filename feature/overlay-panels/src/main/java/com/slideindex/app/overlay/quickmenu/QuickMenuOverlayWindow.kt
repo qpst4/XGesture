@@ -123,9 +123,12 @@ object QuickMenuOverlayWindow {
     val isShowing: Boolean get() = host.isAttached && session?.visible?.value == true
 
     /**
-     * 打开面板；已打开时直接返回 true（幂等，避免绑了手势连点两下叠出两个窗口）。
+     * 打开面板；已打开时**不重建**窗口，直接返回 true（幂等，避免绑了手势连点两下叠出两个窗口）。
      *
      * @param side / [anchorRawY] 仅为了与其它面板保持一致的调用形状（本面板满屏展示，不使用锚点）。
+     * @param initialTool 打开时预置的工具页。[QuickMenuTool.COLOR_PICKER] 由「屏幕取色」动作传入，
+     *   语义是"一步到位"：面板没开就先开再切页，已经开着（停在别的页）也切过去。
+     *   传 null（默认）保持原行为——沿用上次停留的页。
      */
     @Suppress("UNUSED_PARAMETER")
     fun show(
@@ -133,12 +136,13 @@ object QuickMenuOverlayWindow {
         settings: AppSettings,
         side: PanelSide? = null,
         anchorRawY: Float? = null,
+        initialTool: QuickMenuTool? = null,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             var result = false
             val latch = CountDownLatch(1)
             mainHandler.post {
-                result = show(context, settings, side, anchorRawY)
+                result = show(context, settings, side, anchorRawY, initialTool)
                 latch.countDown()
             }
             runCatching { latch.await(500, TimeUnit.MILLISECONDS) }
@@ -159,6 +163,13 @@ object QuickMenuOverlayWindow {
 
         val current = session ?: Session().also { session = it }
         current.settings = settings
+        // 预置页必须在 attach 之前落定：attachWindowIfNeeded 用当前 page 组装内容，
+        // 挂完再改会先闪一帧工具列表。这里也是"不重置 page"规则唯一的例外——调用方明确点名了页。
+        if (initialTool != null) {
+            current.page.value = initialTool
+            // 取色页：动作语义就是"直接取色"，进页即自动截一帧；其它工具页只切页。
+            if (initialTool == QuickMenuTool.COLOR_PICKER) current.colorPicker.autoPickPending = true
+        }
         // 刻意**不重置** current.page：挂起（相机/选图/分享）期间保留所在工具页，用户回来还在原处。
         // 想让面板回到工具列表，用 X / 点罩层关闭（dismiss 会丢弃 Session）。
         suspendedForExternal = false

@@ -96,6 +96,16 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "password",
         "stopwatch",
     )
+    GestureActionType.SCREEN_COLOR_PICKER -> listOf(
+        context.getString(R.string.quick_menu_color_title),
+        "color picker",
+        "colour picker",
+        "eyedropper",
+        "colorize",
+        "hex",
+        context.getString(R.string.quick_menu_color_desc),
+        context.getString(R.string.quick_menu_color_start),
+    )
     GestureActionType.SHAKE_MENU -> listOf(
         context.getString(R.string.shake_menu_title),
         context.getString(R.string.shake_menu_action_subtitle),
@@ -325,6 +335,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
     when (action.type) {
         GestureActionType.APP_CAROUSEL_SWITCHER -> context.getString(R.string.gesture_action_app_carousel_switcher_desc)
     GestureActionType.QUICK_MENU -> context.getString(R.string.gesture_action_quick_menu_desc)
+    GestureActionType.SCREEN_COLOR_PICKER -> context.getString(R.string.quick_menu_color_desc)
         GestureActionType.FINGERTIP_RING -> context.getString(R.string.gesture_action_fingertip_ring_desc)
         GestureActionType.SCREEN_OFF_KEEP_AWAKE -> context.getString(R.string.gesture_action_screen_off_keep_awake_desc)
         GestureActionType.TOUCH_BLOCK -> context.getString(R.string.gesture_action_touch_block_desc)
@@ -581,6 +592,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.EXECUTE_SHELL_COMMAND -> context.getString(R.string.gesture_action_execute_shell_command)
         GestureActionType.QUICK_TOOLS_OVERLAY -> context.getString(R.string.gesture_action_quick_tools_overlay)
     GestureActionType.QUICK_MENU -> context.getString(R.string.gesture_action_quick_menu)
+    GestureActionType.SCREEN_COLOR_PICKER -> context.getString(R.string.quick_menu_color_title)
         GestureActionType.WIDGET_POPUP_OVERLAY -> context.getString(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> context.getString(R.string.gesture_action_stash_panel)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> context.getString(R.string.gesture_action_clipboard_panel)
@@ -831,6 +843,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.EXECUTE_SHELL_COMMAND -> stringResource(R.string.gesture_action_execute_shell_command)
         GestureActionType.QUICK_TOOLS_OVERLAY -> stringResource(R.string.gesture_action_quick_tools_overlay)
     GestureActionType.QUICK_MENU -> stringResource(R.string.gesture_action_quick_menu)
+    GestureActionType.SCREEN_COLOR_PICKER -> stringResource(R.string.quick_menu_color_title)
         GestureActionType.WIDGET_POPUP_OVERLAY -> stringResource(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> stringResource(R.string.gesture_action_stash_panel)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> stringResource(R.string.gesture_action_clipboard_panel)
@@ -1074,6 +1087,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
         stringResource(R.string.gesture_action_foreground_activity_inspector_desc)
     GestureActionType.QUICK_WHEEL -> stringResource(R.string.gesture_action_quick_wheel_desc)
     GestureActionType.QUICK_MENU -> stringResource(R.string.gesture_action_quick_menu_desc)
+    GestureActionType.SCREEN_COLOR_PICKER -> stringResource(R.string.quick_menu_color_desc)
     GestureActionType.RUN_MACRO -> stringResource(R.string.gesture_action_run_macro_desc)
     GestureActionType.PAGE_SCROLL -> stringResource(R.string.gesture_action_page_scroll_desc)
     GestureActionType.SHAKE_MENU -> stringResource(R.string.gesture_action_shake_menu_desc)
@@ -1209,6 +1223,11 @@ fun gestureActionPermissionHintText(
             context.getString(R.string.gesture_action_quick_tools_overlay_permission)
         }
         GestureActionType.QUICK_MENU -> {
+            if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null
+            context.getString(R.string.gesture_action_quick_menu_permission)
+        }
+        GestureActionType.SCREEN_COLOR_PICKER -> {
+            // 取色 = 无障碍截图（冻结帧）+ 无障碍浮层宿主（面板），两者都挂在无障碍服务上。
             if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null
             context.getString(R.string.gesture_action_quick_menu_permission)
         }

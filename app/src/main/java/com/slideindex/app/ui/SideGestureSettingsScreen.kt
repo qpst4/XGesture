@@ -1,5 +1,10 @@
 package com.slideindex.app.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,12 +28,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.gesture.GestureSlotClipboardCodec
+import com.slideindex.app.gesture.GestureTriggerMode
 import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.SwipeDirectionFamily
 import com.slideindex.app.overlay.PanelSide
@@ -80,6 +95,9 @@ fun SideGestureSettingsScreen(
     onOpenDesignSettings: () -> Unit,
     onOpenDefaultModePick: () -> Unit,
     onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    /** 长按「粘贴」：把复制来的「操作类型 + 触发模式」写到目标槽位（可跨触钮/跨侧/跨档）。 */
+    onApplySlotConfig: (GestureTriggerType, GestureAction, GestureTriggerMode) -> Unit =
+        { _, _, _ -> },
     onAlignOppositeGesturesChange: (enabled: Boolean, mirrorSourceSide: PanelSide?) -> Unit = { _, _ -> },
     onSwipeHoverDurationChange: (Int) -> Unit = {},
     onEdgeLongPressChange: (Int) -> Unit = {},
@@ -120,6 +138,15 @@ fun SideGestureSettingsScreen(
     )
 
     val slotSide = settings.gestureConfigSide(side, handleId)
+    val context = LocalContext.current
+    // 长按弹出的「复制 / 粘贴」菜单：记录目标手势，并先看一眼剪贴板里有没有可粘贴的设置。
+    var slotMenuTrigger by remember { mutableStateOf<GestureTriggerType?>(null) }
+    var slotClipboardAvailable by remember { mutableStateOf(false) }
+    val openSlotMenu: (GestureTriggerType) -> Unit = { trigger ->
+        slotMenuTrigger = trigger
+        slotClipboardAvailable =
+            GestureSlotClipboardCodec.decode(readClipboardText(context)) != null
+    }
     var showMirrorDirectionDialog by remember { mutableStateOf(false) }
     // 进子页再返回要停留原 tab：用 rememberSaveable，随返回栈条目一起保留。
     var selectedTab by rememberSaveable { mutableStateOf(SideGestureDistanceTab.Short) }
@@ -156,6 +183,7 @@ fun SideGestureSettingsScreen(
         triggers = GestureTriggerType.pressTapEntries(),
         titleStyle = SideGestureSlotTitleStyle.TriggerLabel,
         onOpenSlotConfig = onOpenSlotConfig,
+        onLongPressSlot = openSlotMenu,
     )
 
     if (layoutPreviewVisible) {
@@ -230,6 +258,7 @@ fun SideGestureSettingsScreen(
                             triggers = SwipeDirectionFamily.orderedEntries().map { it.shortTrigger },
                             titleStyle = SideGestureSlotTitleStyle.SlotLabel,
                             onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = openSlotMenu,
                         ),
                     )
                     add(
@@ -249,6 +278,7 @@ fun SideGestureSettingsScreen(
                             triggers = SwipeDirectionFamily.orderedEntries().map { it.hoverTrigger },
                             titleStyle = SideGestureSlotTitleStyle.TriggerLabel,
                             onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = openSlotMenu,
                         ),
                     )
                     // 悬停时长滑条放到卡片最底部，避免把「直向」和「悬停」两组槽位夹断。
@@ -287,6 +317,7 @@ fun SideGestureSettingsScreen(
                             triggers = SwipeDirectionFamily.orderedEntries().map { it.longTrigger },
                             titleStyle = SideGestureSlotTitleStyle.SlotLabel,
                             onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = openSlotMenu,
                         ),
                     )
                 }
@@ -317,6 +348,7 @@ fun SideGestureSettingsScreen(
                             side = side,
                             paths = inwardCompoundPaths(),
                             onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = openSlotMenu,
                         ),
                     )
                     add(
@@ -335,6 +367,7 @@ fun SideGestureSettingsScreen(
                             side = side,
                             paths = alongCompoundPaths(),
                             onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = openSlotMenu,
                         ),
                     )
                 }
@@ -459,7 +492,113 @@ fun SideGestureSettingsScreen(
             onAlignOppositeGesturesChange(true, side.opposite())
         },
     )
+
+    SlotClipboardDialog(
+        show = slotMenuTrigger != null,
+        title = slotMenuTrigger?.let { triggerLabel(side, it) }.orEmpty(),
+        clipboardAvailable = slotClipboardAvailable,
+        onCopy = {
+            val trigger = slotMenuTrigger
+            if (trigger != null) {
+                val action = settings.slotAction(slotSide, trigger, handleId)
+                val mode = settings.slotTriggerMode(slotSide, trigger, handleId)
+                writeClipboardText(context, GestureSlotClipboardCodec.encode(action, mode))
+                Toast.makeText(
+                    context,
+                    R.string.side_gestures_slot_copy_done,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            slotMenuTrigger = null
+        },
+        onPaste = {
+            val trigger = slotMenuTrigger
+            val snapshot = GestureSlotClipboardCodec.decode(readClipboardText(context))
+            if (trigger != null && snapshot != null) {
+                onApplySlotConfig(
+                    trigger,
+                    snapshot.action,
+                    GestureSlotClipboardCodec.resolvePasteMode(snapshot, trigger),
+                )
+                Toast.makeText(
+                    context,
+                    R.string.side_gestures_slot_paste_done,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else if (trigger != null) {
+                Toast.makeText(
+                    context,
+                    R.string.side_gestures_slot_paste_empty,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            slotMenuTrigger = null
+        },
+        onDismiss = { slotMenuTrigger = null },
+    )
 }
+
+/**
+ * 长按手势行弹出的「复制 / 粘贴」菜单。
+ *
+ * 复制的只有**操作类型 + 触发模式**（看见的那一行副标题就是这两样），
+ * 所以粘贴可以跨触钮、跨左右侧、跨「按应用分档」，因为它只是一段文本。
+ */
+@Composable
+private fun SlotClipboardDialog(
+    show: Boolean,
+    title: String,
+    clipboardAvailable: Boolean,
+    onCopy: () -> Unit,
+    onPaste: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MiuixAdaptiveDialog(
+        show = show,
+        title = title,
+        onDismissRequest = onDismiss,
+        summary = stringResource(R.string.side_gestures_slot_clipboard_summary),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+            MiuixDialogActionButton(
+                text = stringResource(R.string.side_gestures_slot_copy),
+                onClick = onCopy,
+                modifier = Modifier.fillMaxWidth(),
+                role = GlassDialogButtonRole.Primary,
+            )
+            // 剪贴板里不是手势设置时直接置灰，避免点了没反应。
+            MiuixDialogActionButton(
+                text = stringResource(R.string.side_gestures_slot_paste),
+                onClick = onPaste,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = clipboardAvailable,
+            )
+            MiuixDialogActionButton(
+                text = stringResource(android.R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** 读剪贴板第一项纯文本；没有文本 / 读不到（后台无焦点）都返回 null。 */
+private fun readClipboardText(context: Context): String? {
+    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
+    val clip = runCatching { manager.primaryClip }.getOrNull() ?: return null
+    if (clip.itemCount == 0) return null
+    return runCatching { clip.getItemAt(0).coerceToText(context)?.toString() }.getOrNull()
+}
+
+private fun writeClipboardText(context: Context, text: String) {
+    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    runCatching { manager.setPrimaryClip(ClipData.newPlainText(CLIPBOARD_LABEL, text)) }
+}
+
+private const val CLIPBOARD_LABEL = "XGesture"
 
 /** 组合页的一条路径：短滑档 + 可选长滑档（折返只有短滑档）。 */
 private data class CompoundSlotPath(
@@ -497,6 +636,7 @@ private fun sideGestureCompoundPathItems(
     side: PanelSide,
     paths: List<CompoundSlotPath>,
     onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
 ): List<CardItem> = buildList {
     paths.forEach { path ->
         add(
@@ -534,6 +674,8 @@ private fun sideGestureCompoundPathItems(
                     modeLabel = null,
                     subtitleOverride = subtitle,
                     onClick = { onOpenSlotConfig(target) },
+                    // 组合路径里复制/粘贴作用在"点开时打开的那一档"（target），与行的点击语义一致。
+                    onLongPress = { onLongPressSlot(target) },
                     insideMargin = MiuixInsetCardComponentMargin,
                 )
             },
@@ -565,6 +707,7 @@ private fun sideGestureSlotCardItems(
     triggers: List<GestureTriggerType>,
     titleStyle: SideGestureSlotTitleStyle,
     onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
     rowInsideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
 ): List<CardItem> = buildList {
     triggers.forEach { trigger ->
@@ -587,6 +730,7 @@ private fun sideGestureSlotCardItems(
                         triggerModeLabel(settings.slotTriggerMode(slotSide, trigger, handleId))
                     },
                     onClick = { onOpenSlotConfig(trigger) },
+                    onLongPress = { onLongPressSlot(trigger) },
                     insideMargin = rowInsideMargin,
                 )
             },
@@ -652,6 +796,8 @@ private fun SettingsCardScope.GestureSlotRow(
     appSettings: AppSettings? = null,
     modeLabel: String?,
     onClick: () -> Unit,
+    /** 长按这一行（弹「复制 / 粘贴」菜单）；null = 不挂长按。 */
+    onLongPress: (() -> Unit)? = null,
     insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     subtitleOverride: String? = null,
 ) {
@@ -661,20 +807,90 @@ private fun SettingsCardScope.GestureSlotRow(
     } else {
         listOf(baseSubtitle, modeLabel).joinToString(" · ")
     }
-    SettingNavigationRow(
-        icon = { contentDescription ->
-            GestureTriggerIcon(
-                side = side,
-                trigger = trigger,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp),
-            )
-        },
-        title = label,
-        subtitle = subtitle,
-        onClick = onClick,
-        insideMargin = insideMargin,
-    )
+    val row: @Composable () -> Unit = {
+        SettingNavigationRow(
+            icon = { contentDescription ->
+                GestureTriggerIcon(
+                    side = side,
+                    trigger = trigger,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            title = label,
+            subtitle = subtitle,
+            onClick = onClick,
+            insideMargin = insideMargin,
+        )
+    }
+    if (onLongPress == null) {
+        row()
+    } else {
+        // 标准行（Miuix ArrowPreference）在 Main 阶段就把按下一路消费掉了，所以**不能**用
+        // combinedClickable 包一层：那个长按检测一旦发现事件被消费就提前放弃。
+        // 这里改在 Initial 阶段（父节点先于子节点收到事件）自己计时，见 gestureSlotLongPress。
+        val haptics = LocalHapticFeedback.current
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .gestureSlotLongPress {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
+                },
+        ) {
+            row()
+        }
+    }
+}
+
+/**
+ * 给"自带点击"的行挂长按：在 [PointerEventPass.Initial] 阶段计时，不消费按下本身。
+ *
+ * 为什么必须用 Initial：Miuix 的行内部是 `clickable`，它在 Main 阶段按下就 `consume()`，
+ * 于是 Main 阶段开始的任何长按检测（`combinedClickable`、`awaitLongPressOrCancellation`）
+ * 都会因为"事件已被消费"直接返回 null —— 表现就是"长按没反应"。
+ * Initial 阶段父节点比子节点先收到事件，此时还没人消费，计时才可靠。
+ *
+ * 真的触发了长按，就在 Initial 阶段把后续事件吞掉：行的 clickable 在 Main 阶段看到
+ * consumed 会取消点击，于是松手不会再跳进配置页。
+ */
+@Composable
+private fun Modifier.gestureSlotLongPress(onLongPress: () -> Unit): Modifier {
+    val current by rememberUpdatedState(onLongPress)
+    // PointerInputScope 里没有 view（这个 Compose 版本没暴露），从组合里取。
+    val hostView = LocalView.current
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var fired = false
+            // 计时用主线程 postDelayed：Compose 里那个 AwaitPointerEventScope.withTimeoutOrNull 是
+            // internal，公开的 awaitLongPressOrCancellation 又会因为"按下已被消费"提前返回；
+            // postDelayed 与两者无关，稳。
+            val longPressRunnable = Runnable {
+                fired = true
+                current()
+            }
+            hostView.postDelayed(longPressRunnable, viewConfiguration.longPressTimeoutMillis)
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (fired) {
+                        // 长按已触发：把后续事件（含抬手）全部吞掉，行自己的 clickable 就不会再跑 onClick。
+                        event.changes.forEach { it.consume() }
+                        if (change == null || !change.pressed) break
+                        continue
+                    }
+                    if (change == null) break
+                    val moved = (change.position - down.position).getDistance() >
+                        viewConfiguration.touchSlop
+                    if (!change.pressed || moved) break
+                }
+            } finally {
+                hostView.removeCallbacks(longPressRunnable)
+            }
+        }
+    }
 }
 
 @Composable

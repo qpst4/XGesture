@@ -2448,6 +2448,14 @@
     <string name="side_gestures_tab_long_distance">Largo</string>
     <string name="side_gestures_tab_compound">Compuesto</string>
     <string name="side_gestures_swipe_directions_section">Gestos de giro</string>
+    <string name="side_gestures_slot_copy">Copiar ajustes de este gesto</string>
+    <string name="side_gestures_slot_paste">Pegar en este gesto</string>
+    <string name="side_gestures_slot_copy_done">Copiado al portapapeles</string>
+    <string name="side_gestures_slot_paste_done">Pegado</string>
+    <string name="side_gestures_slot_paste_empty">No hay ajustes de gesto en el portapapeles</string>
+    <string name="side_gestures_slot_clipboard_summary">Solo copia «tipo de acción + modo de activación»; se puede pegar en cualquier gesto de cualquier botón</string>
+    <string name="side_gestures_slot_long_press_label">Mantén pulsado para gestionar este gesto</string>
+
     <string name="side_gestures_direction_straight_section">Cambia recta</string>
     <string name="side_gestures_direction_pause_section">Hover después del cortocircuito</string>
     <string name="side_gestures_direction_short_slot">Brecha corta</string>
@@ -5631,6 +5639,22 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="settings_search_section_rows">Opciones de ajustes</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">Reglas de despacho de enlaces</string>
+    <string name="link_capsule_title">Mensaje cápsula</string>
+    <string name="link_capsule_enable">Activar mensaje cápsula</string>
+    <string name="link_capsule_enable_summary">Si se desactiva, las reglas coincidentes no muestran cápsulas laterales</string>
+    <string name="link_capsule_summary">Aspecto de la cápsula lateral al coincidir una regla</string>
+    <string name="link_capsule_size">Tamaño de la cápsula</string>
+    <string name="link_capsule_spacing">Espaciado de la cola</string>
+    <string name="link_capsule_display">Contenido</string>
+    <string name="link_capsule_display_icon">Solo icono</string>
+    <string name="link_capsule_display_name">Solo nombre de la regla</string>
+    <string name="link_capsule_display_both">Icono + nombre de la regla</string>
+    <string name="link_capsule_duration">Duración</string>
+    <string name="link_capsule_duration_value">%1$d s</string>
+    <string name="link_capsule_animation">Animación de entrada</string>
+    <string name="link_capsule_animation_slide">Deslizar</string>
+    <string name="link_capsule_animation_fade">Fundido</string>
+    <string name="link_capsule_animation_scale">Escalar</string>
     <string name="link_rules_reorder_title">%1$d seleccionados</string>
     <string name="link_extraction_rules_title">Reglas de extracción de enlaces</string>
     <string name="link_extraction_rules_subtitle">Expresiones regulares que encuentran enlaces en el texto, en orden</string>
@@ -6540,6 +6564,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="screen_draw_toolbar_action_share">Compartir</string>
     <string name="screen_draw_toolbar_eraser_pixel">Borrar píxeles</string>
     <string name="screen_draw_toolbar_eraser_stroke">Borrar trazo</string>
+    <string name="screen_draw_toolbar_option_text_color">Color del texto</string>
     <string name="screen_draw_toolbar_option_font_size">Tamaño del texto</string>
     <string name="screen_draw_toolbar_option_radius">Radio</string>
     <string name="screen_draw_toolbar_option_size">Tamaño</string>

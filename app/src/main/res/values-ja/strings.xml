@@ -948,6 +948,14 @@
     <string name="side_gestures_tab_long_distance">長</string>
     <string name="side_gestures_tab_compound">複合</string>
     <string name="side_gestures_swipe_directions_section">スワイプジェスチャー</string>
+    <string name="side_gestures_slot_copy">このジェスチャーの設定をコピー</string>
+    <string name="side_gestures_slot_paste">このジェスチャーに貼り付け</string>
+    <string name="side_gestures_slot_copy_done">クリップボードにコピーしました</string>
+    <string name="side_gestures_slot_paste_done">貼り付けました</string>
+    <string name="side_gestures_slot_paste_empty">クリップボードにジェスチャー設定がありません</string>
+    <string name="side_gestures_slot_clipboard_summary">「操作タイプ + トリガーモード」のみコピーします。任意のボタンの任意のジェスチャーに貼り付けできます</string>
+    <string name="side_gestures_slot_long_press_label">長押しでこのジェスチャーを管理</string>
+
     <string name="side_gestures_direction_straight_section">直線スワイプ</string>
     <string name="side_gestures_direction_pause_section">短スワイプ後のホバー</string>
     <string name="side_gestures_direction_short_slot">短スワイプ</string>
@@ -5619,6 +5627,22 @@
     <string name="settings_search_section_rows">設定項目</string>
     <!-- 链接分发 / 提取规则 / 跳转记录：标题原先硬编码在 Kotlin 里，迁出来才能进设置搜索索引 -->
     <string name="link_rules_title">振り分けルール</string>
+    <string name="link_capsule_title">カプセルメッセージ</string>
+    <string name="link_capsule_enable">カプセルメッセージを有効化</string>
+    <string name="link_capsule_enable_summary">オフにするとルール一致時に横のカプセルを出しません</string>
+    <string name="link_capsule_summary">ルールに一致したとき横から出るカプセルの外観</string>
+    <string name="link_capsule_size">カプセルサイズ</string>
+    <string name="link_capsule_spacing">キューの間隔</string>
+    <string name="link_capsule_display">表示内容</string>
+    <string name="link_capsule_display_icon">アイコンのみ</string>
+    <string name="link_capsule_display_name">ルール名のみ</string>
+    <string name="link_capsule_display_both">アイコン + ルール名</string>
+    <string name="link_capsule_duration">表示時間</string>
+    <string name="link_capsule_duration_value">%1$d 秒</string>
+    <string name="link_capsule_animation">表示アニメーション</string>
+    <string name="link_capsule_animation_slide">スライドイン</string>
+    <string name="link_capsule_animation_fade">フェードイン</string>
+    <string name="link_capsule_animation_scale">スケールイン</string>
     <string name="link_rules_reorder_title">%1$d 件選択中</string>
     <string name="link_extraction_rules_title">リンク抽出ルール</string>
     <string name="link_extraction_rules_subtitle">テキストからリンクを検出する正規表現（上から順に照合）</string>
@@ -6528,6 +6552,7 @@
     <string name="screen_draw_toolbar_action_share">共有</string>
     <string name="screen_draw_toolbar_eraser_pixel">ピクセル単位で消す</string>
     <string name="screen_draw_toolbar_eraser_stroke">一筆ずつ消す</string>
+    <string name="screen_draw_toolbar_option_text_color">文字の色</string>
     <string name="screen_draw_toolbar_option_font_size">文字サイズ</string>
     <string name="screen_draw_toolbar_option_radius">半径</string>
     <string name="screen_draw_toolbar_option_size">サイズ</string>

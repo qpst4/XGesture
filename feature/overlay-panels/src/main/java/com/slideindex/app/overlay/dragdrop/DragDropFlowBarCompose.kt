@@ -166,6 +166,10 @@ fun DragDropFlowBarLayout(
     ringAnchorMode: com.slideindex.app.settings.RingAnchorMode =
         com.slideindex.app.settings.RingAnchorMode.CENTER,
     ringOffsetYDp: Float = 0f,
+    /** 圈距：相邻图标沿圆周的间距（dp）。 */
+    ringSpacingDp: Float = 72f,
+    /** 图标大小（dp，图标方块边长）；底板与命中环带都按它等比缩放。 */
+    ringIconSizeDp: Float = 44f,
     onHoverChanged: (String?) -> Unit,
     onHubHoverChanged: (Boolean) -> Unit,
     onLeavePanel: () -> Unit,
@@ -403,6 +407,8 @@ fun DragDropFlowBarLayout(
                         ringCount = ringCount,
                         anchorMode = ringAnchorMode,
                         offsetYDp = ringOffsetYDp,
+                        spacingDp = ringSpacingDp,
+                        iconSizeDp = ringIconSizeDp,
                         dragPosition = dragPosition,
                         dragAnchor = dragAnchor,
                     )
@@ -749,6 +755,8 @@ private fun RingFlowContent(
     ringCount: Int,
     anchorMode: com.slideindex.app.settings.RingAnchorMode,
     offsetYDp: Float,
+    spacingDp: Float,
+    iconSizeDp: Float,
     dragPosition: Offset?,
     dragAnchor: Offset?,
 ) {
@@ -768,7 +776,26 @@ private fun RingFlowContent(
         val radiusPx = with(density) { minOf(RingFlowDesignRadius, fitRadius).toPx() }
         // 只有上一圈真的满了才创建下一圈；容量按该圈周长 / 单格占位估算。
         val maxRings = ringCount.coerceIn(1, 3)
-        val spacingPx = with(density) { 72.dp.toPx() }
+        // 圈距：相邻图标沿圆周的间距，直接决定"一圈塞得下几个"（容量 = 周长 / 圈距）。
+        val spacingPx = with(density) { spacingDp.dp.toPx() }
+        // 图标大小相对默认 44dp 的缩放：底板、命中环带都跟着等比走，避免"图标变大但底板没变"。
+        val iconScale = (iconSizeDp / 44f).coerceIn(0.6f, 1.6f)
+        // 单格实际占位：圈距归用户调，但**不能小于一格底板宽**，否则相邻两个图标会叠在一起。
+        // 于是"圈距"读作"图标之间的最小间距"：调小到贴边为止，调大则图标更稀疏、更快溢出到下一圈。
+        val slotPitchPx = kotlin.math.max(
+            spacingPx,
+            with(density) { (66.dp * iconScale).toPx() + 4.dp.toPx() },
+        )
+        // 圈数上限是 3：圈距调到很大时，三圈也装不下全部目标，最后一圈会硬塞成一坨。
+        // 这里按"三圈总弧长刚好分摊完"回压间距 —— 用户看到的仍然是更稀疏，但不会退化成重叠。
+        val ringRatiosSum = if (maxRings <= 1) {
+            1f
+        } else {
+            (0 until maxRings).sumOf { 0.5 + 0.5 * it / (maxRings - 1) }.toFloat()
+        }
+        val totalArcPx = 2f * Math.PI.toFloat() * radiusPx * ringRatiosSum
+        val fitPitchPx = if (items.isEmpty()) Float.MAX_VALUE else totalArcPx / items.size
+        val effectivePitchPx = kotlin.math.max(1f, kotlin.math.min(slotPitchPx, fitPitchPx))
         val computedCounts = mutableListOf<Int>()
         var remainingItems = items.size
         for (ring in 0 until maxRings) {
@@ -777,7 +804,7 @@ private fun RingFlowContent(
             val ratio = if (maxRings <= 1) 1f else 0.5f + 0.5f * ring / (maxRings - 1)
             val capacity = kotlin.math.max(
                 1,
-                (2f * Math.PI.toFloat() * radiusPx * ratio / spacingPx).toInt(),
+                (2f * Math.PI.toFloat() * radiusPx * ratio / effectivePitchPx).toInt(),
             )
             // 最后一圈必须吃下所有剩余项：ringCount=1 时就是“全部硬挤一圈”，
             // 不允许 take=min 后把剩余项丢掉，否则它们会落到同一角度重叠。
@@ -803,11 +830,12 @@ private fun RingFlowContent(
             }
         }
         val outerRadiusPx = ringRadiiPx.lastOrNull() ?: radiusPx
-        val bandHalfPx = with(density) { (if (effectiveRingCount > 1) 34.dp else 44.dp).toPx() }
+        val bandHalfPx = with(density) { (if (effectiveRingCount > 1) 34.dp else 44.dp).toPx() } * iconScale
         // 多圈时底板按圈间距收：底板半高必须小于半间距，否则内圈底板上沿会伸进外圈底板。
         val ringSpacingPx = ringRadiiPx.zipWithNext { a, b -> b - a }.minOrNull() ?: 0f
         val multiRingPlateHeight = if (effectiveRingCount > 1) {
-            with(density) { (ringSpacingPx - 8.dp.toPx()).toDp().coerceAtLeast(40.dp) }
+            with(density) { (ringSpacingPx - 8.dp.toPx()).toDp() }
+                .coerceAtLeast(40.dp * iconScale)
         } else {
             86.dp
         }
@@ -926,8 +954,16 @@ private fun RingFlowContent(
                     Box(
                         modifier = Modifier
                             .size(
-                                width = if (effectiveRingCount > 1) multiRingPlateWidth else 66.dp,
-                                height = if (effectiveRingCount > 1) multiRingPlateHeight else 86.dp,
+                                width = if (effectiveRingCount > 1) {
+                                    multiRingPlateWidth
+                                } else {
+                                    66.dp * iconScale
+                                },
+                                height = if (effectiveRingCount > 1) {
+                                    multiRingPlateHeight
+                                } else {
+                                    86.dp * iconScale
+                                },
                             )
                             .clip(plateShape)
                             .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)), plateShape),
@@ -943,6 +979,7 @@ private fun RingFlowContent(
                     item = item,
                     isHovered = hoveredId == item.id,
                     isVertical = false,
+                    iconSizeDp = iconSizeDp.dp,
                     onPositioned = { rect -> itemBounds[item.id] = rect },
                     onIconPositioned = { rect -> iconBounds[item.id] = rect },
                     onDisposed = {
@@ -1102,6 +1139,8 @@ private fun FlowItemCard(
     item: DragDropFlowItem,
     isHovered: Boolean,
     isVertical: Boolean,
+    /** 图标方块边长；默认 44dp 与改造前一致。底板与文字都按它等比缩放。 */
+    iconSizeDp: Dp = 44.dp,
     onPositioned: (Rect) -> Unit,
     onIconPositioned: (Rect) -> Unit,
     onDisposed: () -> Unit,
@@ -1124,7 +1163,7 @@ private fun FlowItemCard(
     Column(
         modifier = Modifier
             .scale(scale)
-            .width(56.dp)
+            .width(iconSizeDp * (56f / 44f))
             .onGloballyPositioned { onPositioned(it.boundsInWindow()) }
             .background(
                 if (isHovered) {
@@ -1148,7 +1187,7 @@ private fun FlowItemCard(
         // 图标圆角容器：震动热区只绑定在此 44dp 区域，杜绝边缘虚假震动
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(iconSizeDp)
                 .onGloballyPositioned { onIconPositioned(it.boundsInWindow()) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1158,7 +1197,7 @@ private fun FlowItemCard(
                         bitmap = item.iconBitmap.asImageBitmap(),
                         contentDescription = item.title,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(iconSizeDp * (38f / 44f))
                             .clip(iconClipShape),
                     )
                 }
