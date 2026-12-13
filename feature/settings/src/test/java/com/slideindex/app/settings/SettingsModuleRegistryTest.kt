@@ -175,9 +175,11 @@ class SettingsModuleRegistryTest {
         //        剪贴板新增 `clipboard_ime_auto_show`（CLIPBOARD +1），并删除 11 个旧
         //        `clipboard_float_*` 键（CLIPBOARD -11）。
         // 780 = 779 + 1：取词面板「复制后清选择」`float_ball_pick_clear_selection_on_copy`（FLOAT_BALL）。
-        // 792 = 780 + 12：剪贴板链接胶囊外观设置 12 个键（`clipboard_link_capsule_*`，全部落 CLIPBOARD）；
-        //        同时按实际归属修正三处既有漂移：CLIPBOARD 58 -> 69、STASH 7 -> 6、DRAG_DROP 17 -> 19
-        //        （总数为 780 + 12，漂移只在模块之间挪动，不改变总数）。
+        // 792 = 780 + 11 - 1 + 2：
+        //   +11 剪贴板链接胶囊的 `clipboard_link_capsule_*` 键（全部落 CLIPBOARD）；
+        //   -1  收纳面板模糊：2 个 `stash_panel_background_blur_*` 换成 1 个 `stash_panel_blur_mode_id`；
+        //   +2  环形罗盘「圈距 / 图标大小」（`drag_drop_flow_ring_spacing_dp` / `_ring_icon_size_dp`，DRAG_DROP）。
+        //       这三处都是功能改动带来的真实增删，不是前缀规则漂移。
         const val EXPECTED_TOTAL_KEYS = 792
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
