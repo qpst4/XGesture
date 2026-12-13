@@ -475,8 +475,27 @@ sealed interface AppNavKey : NavKey {
 /** 组合动作新建/编辑页；[presetId] 为空表示新建。 */
 @Serializable data class CompositePresetEditor(val presetId: String?) : AppNavKey
 
-/** 组合动作编辑页的“选择操作类型”页；选择结果回写到当前导航上下文。 */
-@Serializable data object CompositePresetActionPick : AppNavKey
+/**
+ * 组合动作编辑页的“选择操作类型”页；选择结果回写到当前导航上下文。
+ *
+ * [presetId] 只用于「执行 Shell 命令」「模拟按键」这类**需要子页面配置**的动作：
+ * 子页确认后要直接回到编辑器（而不是退回选择页再点一次），所以得知道是哪个组合。
+ */
+@Serializable data class CompositePresetActionPick(val presetId: String? = null) : AppNavKey
+
+/** 组合动作里的「执行 Shell 命令」：填完命令直接回到编辑器并作为待添加动作。 */
+@Serializable data class CompositePresetShellCommand(
+    val presetId: String? = null,
+    val initialCommand: String = "",
+) : AppNavKey
+
+/** 组合动作里的「模拟按键 (KeyEvent)」：选完按键直接回到编辑器并作为待添加动作。 */
+@Serializable data class CompositePresetSimulateKeyEvent(
+    val presetId: String? = null,
+    val initialKeyCode: Int = 82,
+    val initialKeyName: String = "",
+    val initialIsLongPress: Boolean = false,
+) : AppNavKey
     @Serializable data object DragDropFlowSettings : AppNavKey
     @Serializable data object FileShareEngineSettings : AppNavKey
     @Serializable data object FileSharePickApp : AppNavKey
