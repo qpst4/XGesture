@@ -93,7 +93,9 @@ internal object PickTouchGuard {
             ?: return
         val params = guardParams ?: return
         android.util.Log.w(TAG, "guard detached while session alive → re-attach")
-        if (!attachment.attach(
+        // 必须走 rebind：系统摘窗后挂载器账本仍是"已挂载"，直接 attach 会被
+        // 重复挂载检查拒绝（每次都 false + 打日志），挡层永远补不回来。
+        if (!attachment.rebind(
                 com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
                 view,
                 params,

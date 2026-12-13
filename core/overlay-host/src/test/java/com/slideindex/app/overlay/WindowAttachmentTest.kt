@@ -189,4 +189,80 @@ class WindowAttachmentTest {
         assertEquals(listOf(view), sink.removed)
         assertEquals(0, WindowAttachment.liveCount("adopted-window"))
     }
+
+    // ---- 系统摘窗后的补挂（PickTouchGuard.reattachIfDetached 的路径）----
+
+    @Test
+    fun rebindAfterExternalRemovalAddsWindowAgainWithoutRemoveCall() {
+        val attachment = WindowAttachment("rebind-window")
+        val view = View(context)
+        val sink = FakeSink()
+        assertTrue(attachment.attach(sink, view, params()))
+
+        // 系统把窗口摘掉：挂载器账本仍是"已挂载"，这正是补挂场景。
+        assertTrue("补挂必须真的成功", attachment.rebind(sink, view, params()))
+
+        assertEquals("应该再 add 一次", listOf(view, view), sink.added)
+        assertTrue("不该对已经消失的窗口调 remove", sink.removed.isEmpty())
+        assertEquals("重挂后仍只算一份", 1, WindowAttachment.liveCount("rebind-window"))
+        assertEquals("补挂不能被记账成重复挂载", 0, WindowAttachment.duplicateAttachCount())
+        assertEquals(0, WindowAttachment.detachFailureCount())
+        assertEquals(1, WindowAttachment.rebindCount())
+    }
+
+    @Test
+    fun rebindWithDifferentViewIsRefused() {
+        val attachment = WindowAttachment("rebind-other")
+        val sink = FakeSink()
+        val first = View(context)
+        assertTrue(attachment.attach(sink, first, params()))
+
+        assertFalse("换 view 应显式 detach 后重开，不能悄悄替换", attachment.rebind(sink, View(context), params()))
+        assertEquals(1, sink.added.size)
+        assertSame(first, attachment.attachedView)
+        assertEquals(1, WindowAttachment.duplicateAttachCount())
+        assertEquals(1, WindowAttachment.liveCount("rebind-other"))
+    }
+
+    @Test
+    fun rebindWithoutPriorAttachmentBehavesLikeAttach() {
+        val attachment = WindowAttachment("rebind-fresh")
+        val view = View(context)
+        val sink = FakeSink()
+
+        assertTrue(attachment.rebind(sink, view, params()))
+
+        assertEquals(listOf(view), sink.added)
+        assertEquals(1, WindowAttachment.liveCount("rebind-fresh"))
+        assertEquals("没有旧账本时不算补挂", 0, WindowAttachment.rebindCount())
+    }
+
+    @Test
+    fun rebindFailureLeavesCountAtZeroInsteadOfDoubleCounting() {
+        val attachment = WindowAttachment("rebind-fail")
+        val view = View(context)
+        val sink = FakeSink()
+        assertTrue(attachment.attach(sink, view, params()))
+        sink.failAdd = true
+
+        assertFalse(attachment.rebind(sink, view, params()))
+
+        // 旧记账已丢弃、新的没挂上：计数必须是 0，不能留个"看起来挂着一份"的假象。
+        assertEquals(0, WindowAttachment.liveCount("rebind-fail"))
+        assertFalse(attachment.isAttached)
+    }
+
+    @Test
+    fun detachAfterRebindRemovesTheReboundWindowAndClearsCount() {
+        val attachment = WindowAttachment("rebind-detach")
+        val view = View(context)
+        val sink = FakeSink()
+        assertTrue(attachment.attach(sink, view, params()))
+        assertTrue(attachment.rebind(sink, view, params()))
+
+        assertTrue(attachment.detach())
+
+        assertEquals(listOf(view), sink.removed)
+        assertEquals(0, WindowAttachment.liveCount("rebind-detach"))
+    }
 }

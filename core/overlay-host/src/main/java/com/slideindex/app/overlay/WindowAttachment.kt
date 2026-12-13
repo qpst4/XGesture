@@ -84,6 +84,35 @@ class WindowAttachment(val windowTitle: String) {
     }
 
     /**
+     * 重新挂载**同一个**窗口（系统把它摘掉之后用）。
+     *
+     * 为什么不能直接再调 [attach]：系统摘窗后挂载器账本仍是"已挂载"（`view != null`），
+     * [attach] 会把它当成重复挂载拒绝并返回 false；走 [detach] 再 attach 也不行——
+     * 对一个已经不在系统里的窗口调 `removeView` 只会抛异常，于是 [detachFailures] 记账
+     * 且 live 计数不减（重挂成功后再 +1，诊断里就变成"挂着两份"）。
+     *
+     * 所以这里先**丢弃旧记账**（live 减一，钳到 0），再走正常 [attach]。
+     * 2026-12 审计：`PickTouchGuard.reattachIfDetached` 正是踩了这个坑——它每 500ms
+     * 调一次 attach，每次都返回 false 并打日志，取词挡层永远补不回来。
+     *
+     * @return true = 本次真的重新挂上；false = 换了一份 view（想开新窗口应先 [detach]）或系统拒绝
+     */
+    fun rebind(sink: WindowSink, view: View, params: WindowManager.LayoutParams): Boolean {
+        if (this.view != null && this.view !== view) {
+            // 换 view 说明调用方想开新窗口：那必须先显式 detach，不能悄悄换掉。
+            duplicateAttempts.incrementAndGet()
+            return false
+        }
+        if (this.view === view) {
+            this.view = null
+            this.sink = null
+            live.computeIfPresent(windowTitle) { _, count -> (count - 1).coerceAtLeast(0) }
+            rebindAttempts.incrementAndGet()
+        }
+        return attach(sink, view, params)
+    }
+
+    /**
      * 拆卸窗口；幂等。
      *
      * @param immediate 走 `removeViewImmediate`（sink 支持时）；锁屏遮罩这类窗口必须用，
@@ -120,6 +149,10 @@ class WindowAttachment(val windowTitle: String) {
         @Volatile
         private var detachFailures = AtomicInteger(0)
 
+        /** 系统摘窗后成功补挂的次数（诊断：ROM 正在悄悄摘我们的窗口吗）。 */
+        @Volatile
+        private var rebindAttempts = AtomicInteger(0)
+
         fun liveCount(windowTitle: String): Int = live[windowTitle] ?: 0
 
         fun liveSnapshot(): Map<String, Int> = live.toMap()
@@ -128,10 +161,13 @@ class WindowAttachment(val windowTitle: String) {
 
         fun detachFailureCount(): Int = detachFailures.get()
 
+        fun rebindCount(): Int = rebindAttempts.get()
+
         internal fun resetForTest() {
             live.clear()
             duplicateAttempts = AtomicInteger(0)
             detachFailures = AtomicInteger(0)
+            rebindAttempts = AtomicInteger(0)
         }
 
         /** 生产用：把 `WindowManager` 包成 sink（支持立即摘除）。 */
