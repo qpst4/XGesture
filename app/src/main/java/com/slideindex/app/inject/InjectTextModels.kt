@@ -17,7 +17,7 @@ enum class InjectTextEntryType(val storageKey: String) {
     }
 }
 
-/** 一条可注入的文本条目。 */
+/** 一条可注入的文本条目（[order] 是组内排序，越小越靠前）。 */
 data class InjectTextEntry(
     val id: String,
     val groupId: String,
@@ -27,12 +27,17 @@ data class InjectTextEntry(
     val content: String = "",
     /** 仅 Shell 用：超时秒数（到点就放弃注入，避免把面板卡住）。 */
     val timeoutSeconds: Int = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+    /** 组内顺序（长按拖动排序后重排）。 */
+    val order: Int = 0,
 )
 
-/** 分组（面板顶部的标签）。 */
+/** 分组（面板顶部的标签；[order] 越小越靠左）。 */
 data class InjectTextGroup(
     val id: String,
     val name: String,
+    val order: Int = 0,
+    /** false = 不在悬浮面板里显示（设置页仍然列出来，方便重新打开）。 */
+    val visible: Boolean = true,
 )
 
 /** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
@@ -47,6 +52,8 @@ data class InjectTextPanelSettings(
     val bottomMarginPercent: Float = 0f,
     /** 单个条目格子的高度（dp）。 */
     val entryHeightDp: Float = 84f,
+    /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
+    val entryNameSizeSp: Float = 13f,
     /** 注入失败/超时后自动把内容复制到剪贴板（用户可手动粘贴）。 */
     val fallbackToClipboard: Boolean = true,
     /** 注入等待上限（秒）：超过就判定失败，走 [fallbackToClipboard]。 */
@@ -68,8 +75,11 @@ object InjectTextPanelLimits {
     const val MIN_BOTTOM_MARGIN_PERCENT = 0f
     const val MAX_BOTTOM_MARGIN_PERCENT = 0.9f
 
-    const val MIN_ENTRY_HEIGHT_DP = 56f
+    const val MIN_ENTRY_HEIGHT_DP = 36f
     const val MAX_ENTRY_HEIGHT_DP = 140f
+
+    const val MIN_ENTRY_NAME_SIZE_SP = 8f
+    const val MAX_ENTRY_NAME_SIZE_SP = 22f
 
     const val MIN_INJECT_TIMEOUT_SECONDS = 1
     const val MAX_INJECT_TIMEOUT_SECONDS = 15

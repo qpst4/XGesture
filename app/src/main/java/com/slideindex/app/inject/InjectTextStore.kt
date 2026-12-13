@@ -21,6 +21,9 @@ object InjectTextStore {
 
     private const val KEY_GROUPS = "groups"
     private const val KEY_PANEL = "panel"
+
+    /** 上一次在面板里选中的分组：下次唤出面板直接落在这一组。 */
+    private const val KEY_LAST_GROUP = "last_group"
     private const val KEY_ENTRIES = "entries"
 
     /** 首次打开时给一个默认分组，否则空面板连"加到哪一组"都没有。 */
@@ -34,10 +37,12 @@ object InjectTextStore {
 
     fun loadGroups(context: Context): List<InjectTextGroup> {
         val raw = prefs(context).getString(KEY_GROUPS, null)
-        val parsed = raw?.let { runCatching { parseGroups(it) }.getOrNull() }.orEmpty()
+        val parsed = raw?.let { runCatching { parseGroups(it) }.getOrNull() }
+            .orEmpty()
+            .sortedBy { it.order }
         if (parsed.isNotEmpty()) return parsed
         // 空库：先落一个默认分组（写盘一次，之后 id 稳定）。
-        val seeded = listOf(InjectTextGroup(id = newId(), name = DEFAULT_GROUP_NAME))
+        val seeded = listOf(InjectTextGroup(id = newId(), name = DEFAULT_GROUP_NAME, order = 0))
         saveGroups(context, seeded)
         return seeded
     }
@@ -45,6 +50,43 @@ object InjectTextStore {
     fun loadEntries(context: Context): List<InjectTextEntry> {
         val raw = prefs(context).getString(KEY_ENTRIES, null) ?: return emptyList()
         return runCatching { parseEntries(raw) }.getOrDefault(emptyList())
+            .sortedBy { it.order }
+    }
+
+    /** 长按拖动排序：按传入顺序重排分组。 */
+    fun reorderGroups(context: Context, orderedIds: List<String>) {
+        val byId = loadGroups(context).associateBy { it.id }
+        val next = orderedIds.mapIndexedNotNull { index, id ->
+            byId[id]?.copy(order = index)
+        } + loadGroups(context).filter { it.id !in orderedIds }
+        saveGroups(context, next)
+    }
+
+    /** 长按拖动排序：按传入顺序重排某个组内的条目。 */
+    fun reorderEntries(context: Context, groupId: String, orderedIds: List<String>) {
+        val byId = loadEntries(context).associateBy { it.id }
+        val rest = loadEntries(context).filter { it.groupId != groupId }
+        val reordered = orderedIds.mapIndexedNotNull { index, id ->
+            byId[id]?.copy(order = index)
+        }
+        saveEntries(context, reordered + rest)
+    }
+
+    /** 只切换可见性，不动名字与顺序。 */
+    fun setGroupVisible(context: Context, groupId: String, visible: Boolean) {
+        saveGroups(
+            context,
+            loadGroups(context).map { group ->
+                if (group.id == groupId) group.copy(visible = visible) else group
+            },
+        )
+    }
+
+    fun lastGroupId(context: Context): String? =
+        prefs(context).getString(KEY_LAST_GROUP, null)?.takeIf { it.isNotBlank() }
+
+    fun setLastGroupId(context: Context, groupId: String) {
+        prefs(context).edit().putString(KEY_LAST_GROUP, groupId).apply()
     }
 
     fun upsertGroup(context: Context, group: InjectTextGroup) {
@@ -52,7 +94,8 @@ object InjectTextStore {
         val next = if (groups.any { it.id == group.id }) {
             groups.map { if (it.id == group.id) group else it }
         } else {
-            groups + group
+            // 新分组排到最后（顺序由长按拖动改）。
+            groups + group.copy(order = (groups.maxOfOrNull { it.order } ?: -1) + 1)
         }
         saveGroups(context, next)
     }
@@ -69,7 +112,10 @@ object InjectTextStore {
         val next = if (entries.any { it.id == entry.id }) {
             entries.map { if (it.id == entry.id) entry else it }
         } else {
-            entries + entry
+            val sameGroup = entries.filter { it.groupId == entry.groupId }
+            entries + entry.copy(
+                order = (sameGroup.maxOfOrNull { it.order } ?: -1) + 1,
+            )
         }
         saveEntries(context, next)
     }
@@ -112,6 +158,10 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
                     InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
                 ),
+                entryNameSizeSp = obj.optDouble("entryNameSize", 13.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP,
+                    InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
+                ),
                 fallbackToClipboard = obj.optBoolean("fallbackCopy", true),
                 keepOpenAfterInject = obj.optBoolean("keepOpen", false),
                 injectTimeoutSeconds = obj.optInt("injectTimeout", 3).coerceIn(
@@ -131,6 +181,7 @@ object InjectTextStore {
             .put("columns", settings.gridColumns)
             .put("bottomMarginPercent", settings.bottomMarginPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
+            .put("entryNameSize", settings.entryNameSizeSp.toDouble())
             .put("fallbackCopy", settings.fallbackToClipboard)
             .put("keepOpen", settings.keepOpenAfterInject)
             .put("injectTimeout", settings.injectTimeoutSeconds)
@@ -152,7 +203,13 @@ object InjectTextStore {
     private fun saveGroups(context: Context, groups: List<InjectTextGroup>) {
         val array = JSONArray()
         groups.forEach { group ->
-            array.put(JSONObject().put("id", group.id).put("name", group.name))
+            array.put(
+                JSONObject()
+                    .put("id", group.id)
+                    .put("name", group.name)
+                    .put("order", group.order)
+                    .put("visible", group.visible),
+            )
         }
         prefs(context).edit().putString(KEY_GROUPS, array.toString()).apply()
         revision++
@@ -168,7 +225,8 @@ object InjectTextStore {
                     .put("name", entry.name)
                     .put("type", entry.type.storageKey)
                     .put("content", entry.content)
-                    .put("timeout", entry.timeoutSeconds),
+                    .put("timeout", entry.timeoutSeconds)
+                    .put("order", entry.order),
             )
         }
         prefs(context).edit().putString(KEY_ENTRIES, array.toString()).apply()
@@ -181,7 +239,14 @@ object InjectTextStore {
             for (index in 0 until array.length()) {
                 val obj = array.optJSONObject(index) ?: continue
                 val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
-                add(InjectTextGroup(id = id, name = obj.optString("name")))
+                add(
+                    InjectTextGroup(
+                        id = id,
+                        name = obj.optString("name"),
+                        order = obj.optInt("order", 0),
+                        visible = obj.optBoolean("visible", true),
+                    ),
+                )
             }
         }
     }
@@ -200,6 +265,7 @@ object InjectTextStore {
                         name = obj.optString("name"),
                         type = InjectTextEntryType.fromStorageKey(obj.optString("type")),
                         content = obj.optString("content"),
+                        order = obj.optInt("order", 0),
                         timeoutSeconds = obj.optInt(
                             "timeout",
                             InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,

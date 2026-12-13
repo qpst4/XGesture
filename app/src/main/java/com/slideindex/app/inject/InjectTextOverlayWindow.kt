@@ -186,9 +186,14 @@ object InjectTextOverlayWindow {
     }
 
     private fun reload(context: Context) {
-        val groups = InjectTextStore.loadGroups(context)
+        // 面板只显示"可见"的分组；隐藏的仍然留在设置页里，方便随时打开。
+        val groups = InjectTextStore.loadGroups(context).filter { it.visible }
         groupsState.value = groups
-        val selected = selectedGroupState.value?.takeIf { id -> groups.any { it.id == id } }
+        // 优先用"上一次在这台设备上用过的分组"，其次才退回第一个。
+        val remembered = InjectTextStore.lastGroupId(context)
+            ?.takeIf { id -> groups.any { it.id == id } }
+        val selected = remembered
+            ?: selectedGroupState.value?.takeIf { id -> groups.any { it.id == id } }
             ?: groups.firstOrNull()?.id
         selectedGroupState.value = selected
         entriesState.value = selected?.let { InjectTextStore.entriesOf(context, it) }.orEmpty()
@@ -218,6 +223,7 @@ object InjectTextOverlayWindow {
                         ),
                         onSelectGroup = { groupId ->
                             selectedGroupState.value = groupId
+                            InjectTextStore.setLastGroupId(context, groupId)
                             entriesState.value = InjectTextStore.entriesOf(context, groupId)
                         },
                         onAddGroup = {
@@ -490,6 +496,7 @@ object InjectTextOverlayWindow {
                     if (now - lastGroupSwitchAtMs >= 150L) {
                         lastGroupSwitchAtMs = now
                         selectedGroupState.value = nearest
+                        appContext?.let { InjectTextStore.setLastGroupId(it, nearest) }
                         // 条目列表换了，旧矩形这一帧失效：先丢掉，等重新布局登记。
                         hitRects.keys.removeAll { it.startsWith("e:") }
                         hoveredEntryIdState.value = null

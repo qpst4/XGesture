@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,9 +52,19 @@ import com.slideindex.app.inject.InjectTextPlaceholders
 import com.slideindex.app.inject.InjectTextStore
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
@@ -74,6 +86,17 @@ fun InjectTextSettingsScreen(
     var entries by remember { mutableStateOf(InjectTextStore.loadEntries(context)) }
     var panel by remember { mutableStateOf(InjectTextStore.loadPanelSettings(context)) }
     var groupPrompt by remember { mutableStateOf<GroupPrompt?>(null) }
+    // 分组列表：长按拖动排序（仓库统一用 sh.calvin.reorderable，禁止手写 translationY）。
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromId = (from.key as? String)?.removePrefix("group-")
+        val toId = (to.key as? String)?.removePrefix("group-")
+        val fromIndex = groups.indexOfFirst { it.id == fromId }
+        val toIndex = groups.indexOfFirst { it.id == toId }
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            groups = groups.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        }
+    }
 
     LifecycleResumeEffect(Unit) {
         groups = InjectTextStore.loadGroups(context)
@@ -92,6 +115,7 @@ fun InjectTextSettingsScreen(
     val sectionGroupTitle = stringResource(R.string.inject_text_section_groups)
 
     SettingsScreenScaffold(
+        listState = listState,
         title = stringResource(R.string.gesture_action_inject_text),
         subtitle = stringResource(R.string.inject_text_page_subtitle),
         onBack = onBack,
@@ -216,6 +240,24 @@ fun InjectTextSettingsScreen(
                     },
                 )
                 add(
+                    settingsCardScopeItem("entry-name-size") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_entry_name_size),
+                            value = panel.entryNameSizeSp,
+                            range = InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP..
+                                InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
+                            label = stringResource(
+                                R.string.inject_text_sp_value,
+                                panel.entryNameSizeSp.toInt(),
+                            ),
+                            onValueChange = { value ->
+                                panel = panel.copy(entryNameSizeSp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
                     settingsCardScopeItem("inject-fallback") {
                         BasicComponent(
                             modifier = Modifier.fillMaxWidth(),
@@ -304,7 +346,7 @@ fun InjectTextSettingsScreen(
 
         settingsLazySmallTitle(key = "inject_text_group_section", title = sectionGroupTitle)
         groupedCardItems(
-            keyPrefix = "inject-text-groups",
+            keyPrefix = "inject-text-group-add",
             items = buildList {
                 add(
                     settingsCardScopeItem("group-add") {
@@ -316,23 +358,62 @@ fun InjectTextSettingsScreen(
                         )
                     },
                 )
-                groups.forEach { group ->
-                    add(
-                        settingsCardScopeItem("group-${group.id}") {
-                            SettingNavigationRow(
-                                icon = { label -> SymbolsIcon("Folder", contentDescription = label) },
-                                title = group.name,
-                                subtitle = stringResource(
-                                    R.string.inject_text_group_entries_count,
-                                    entries.count { it.groupId == group.id },
-                                ),
-                                onClick = { onOpenGroup(group.id) },
+            },
+        )
+        item(key = "inject-text-groups-gap") { Spacer(modifier = Modifier.height(12.dp)) }
+        groups.forEachIndexed { index, group ->
+            val itemKey = "group-${group.id}"
+            item(key = itemKey) {
+                ReorderableItem(state = reorderState, key = itemKey) { _ ->
+                    val haptic = LocalHapticFeedback.current
+                    BasicComponent(
+                        modifier = Modifier
+                            .miuixGroupedCardItem(index, groups.size)
+                            .longPressDraggableHandle(
+                                onDragStarted = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    InjectTextStore.reorderGroups(context, groups.map { it.id })
+                                },
+                            ),
+                        title = group.name,
+                        summary = stringResource(
+                            R.string.inject_text_group_entries_count,
+                            entries.count { it.groupId == group.id },
+                        ),
+                        onClick = { onOpenGroup(group.id) },
+                        endActions = {
+                            // 编辑图标：重命名 / 删除（长按是拖动排序，不能再兼作编辑入口）。
+                            IconButton(
+                                onClick = {
+                                    groupPrompt = GroupPrompt(group = group, name = group.name)
+                                },
+                            ) {
+                                MiuixSymbolIcon(
+                                    icon = MiuixIcons.Symbol.Edit.at(320f),
+                                    contentDescription = stringResource(
+                                        R.string.inject_text_group_edit,
+                                    ),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            // 可见性：关掉后只在设置页留着，悬浮面板里不显示。
+                            Switch(
+                                checked = group.visible,
+                                onCheckedChange = { visible ->
+                                    InjectTextStore.setGroupVisible(context, group.id, visible)
+                                    groups = InjectTextStore.loadGroups(context)
+                                },
                             )
                         },
                     )
                 }
-            },
-        )
+            }
+        }
+        item(key = "inject-text-groups-gap-end") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         item(key = "inject-text-hint") {
             Text(
@@ -381,6 +462,16 @@ fun InjectTextGroupEntriesScreen(
     var groups by remember { mutableStateOf(InjectTextStore.loadGroups(context)) }
     var entries by remember { mutableStateOf(InjectTextStore.entriesOf(context, groupId)) }
     var entryEditor by remember { mutableStateOf<EntryEditor?>(null) }
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromId = (from.key as? String)?.removePrefix("entry-")
+        val toId = (to.key as? String)?.removePrefix("entry-")
+        val fromIndex = entries.indexOfFirst { it.id == fromId }
+        val toIndex = entries.indexOfFirst { it.id == toId }
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            entries = entries.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        }
+    }
 
     LifecycleResumeEffect(Unit) {
         groups = InjectTextStore.loadGroups(context)
@@ -395,12 +486,13 @@ fun InjectTextGroupEntriesScreen(
     val groupName = groups.firstOrNull { it.id == groupId }?.name.orEmpty()
 
     SettingsScreenScaffold(
+        listState = listState,
         title = groupName.ifBlank { stringResource(R.string.inject_text_section_entries) },
         subtitle = stringResource(R.string.inject_text_group_entries_count, entries.size),
         onBack = onBack,
     ) {
         groupedCardItems(
-            keyPrefix = "inject-text-group-entries",
+            keyPrefix = "inject-text-entry-add",
             items = buildList {
                 add(
                     settingsCardScopeItem("entry-add") {
@@ -421,48 +513,58 @@ fun InjectTextGroupEntriesScreen(
                         )
                     },
                 )
-                entries.forEach { entry ->
-                    add(
-                        settingsCardScopeItem("entry-${entry.id}") {
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    SymbolsIcon(
-                                        if (entry.type == InjectTextEntryType.SHELL) {
-                                            "Terminal"
-                                        } else {
-                                            "Label"
-                                        },
-                                        contentDescription = label,
+            },
+        )
+        item(key = "inject-text-entries-gap") { Spacer(modifier = Modifier.height(12.dp)) }
+        entries.forEachIndexed { index, entry ->
+            val itemKey = "entry-${entry.id}"
+            item(key = itemKey) {
+                ReorderableItem(state = reorderState, key = itemKey) { _ ->
+                    val haptic = LocalHapticFeedback.current
+                    BasicComponent(
+                        modifier = Modifier
+                            .miuixGroupedCardItem(index, entries.size)
+                            .longPressDraggableHandle(
+                                onDragStarted = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    InjectTextStore.reorderEntries(
+                                        context = context,
+                                        groupId = groupId,
+                                        orderedIds = entries.map { it.id },
                                     )
                                 },
-                                title = entry.name.ifBlank {
-                                    entry.content.lineSequence().firstOrNull().orEmpty()
-                                        .take(InjectTextLimits.MAX_NAME_LENGTH)
-                                },
-                                subtitle = if (entry.type == InjectTextEntryType.SHELL) {
-                                    stringResource(
-                                        R.string.inject_text_entry_shell_summary,
-                                        entry.timeoutSeconds,
-                                    )
-                                } else {
-                                    stringResource(R.string.inject_text_type_text)
-                                },
-                                onClick = {
-                                    entryEditor = EntryEditor(
-                                        entry = entry,
-                                        groupId = entry.groupId,
-                                        name = entry.name,
-                                        type = entry.type,
-                                        content = entry.content,
-                                        timeoutSeconds = entry.timeoutSeconds,
-                                    )
-                                },
+                            ),
+                        title = entry.name.ifBlank {
+                            entry.content.lineSequence().firstOrNull().orEmpty()
+                                .take(InjectTextLimits.MAX_NAME_LENGTH)
+                        },
+                        summary = if (entry.type == InjectTextEntryType.SHELL) {
+                            stringResource(
+                                R.string.inject_text_entry_shell_summary,
+                                entry.timeoutSeconds,
+                            )
+                        } else {
+                            stringResource(R.string.inject_text_type_text)
+                        },
+                        onClick = {
+                            entryEditor = EntryEditor(
+                                entry = entry,
+                                groupId = entry.groupId,
+                                name = entry.name,
+                                type = entry.type,
+                                content = entry.content,
+                                timeoutSeconds = entry.timeoutSeconds,
                             )
                         },
                     )
                 }
-            },
-        )
+            }
+        }
+        item(key = "inject-text-entries-gap-end") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
         if (entries.isEmpty()) {
             item(key = "inject-text-entries-empty") {
                 Text(
@@ -514,6 +616,9 @@ fun InjectTextGroupEntriesScreen(
     )
 
 }
+
+/** 编辑弹窗里"当前光标在哪个框"，决定占位符插到哪里。 */
+private enum class EditorField { NAME, CONTENT }
 
 private data class GroupPrompt(val group: InjectTextGroup?, val name: String)
 
@@ -657,10 +762,20 @@ private fun GroupPromptDialog(
         ),
         content = {
             prompt?.let { current ->
+                // 光标位置必须由输入框自己持有：父层的 prompt 每次输入都会被 copy 成新对象，
+                // 直接用 String 回填会把 selection 重置（表现为"光标跳到前面"）。
+                var nameField by remember(current.group?.id ?: "new-group") {
+                    mutableStateOf(
+                        androidx.compose.ui.text.input.TextFieldValue(current.name),
+                    )
+                }
                 Column(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = current.name,
-                        onValueChange = onNameChange,
+                        value = nameField,
+                        onValueChange = { value ->
+                            nameField = value
+                            onNameChange(value.text)
+                        },
                         label = { Text(stringResource(R.string.inject_text_group_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -715,6 +830,46 @@ private fun EntryEditorDialog(
         ),
         content = {
             state?.let { current ->
+                // 同上：名称与内容各自持有 TextFieldValue，输入时光标不被父层重建打断。
+                var nameField by remember(current.entry?.id ?: "new-entry") {
+                    mutableStateOf(
+                        androidx.compose.ui.text.input.TextFieldValue(current.name),
+                    )
+                }
+                var contentField by remember(current.entry?.id ?: "new-entry") {
+                    mutableStateOf(
+                        androidx.compose.ui.text.input.TextFieldValue(current.content),
+                    )
+                }
+                // 占位符插到"当前有光标的那个框"：名称还是内容。
+                var focusedField by remember(current.entry?.id ?: "new-entry") {
+                    mutableStateOf(EditorField.CONTENT)
+                }
+                val insertToken: (String) -> Unit = { token ->
+                    fun insertInto(
+                        value: androidx.compose.ui.text.input.TextFieldValue,
+                    ): androidx.compose.ui.text.input.TextFieldValue {
+                        val start = value.selection.start.coerceIn(0, value.text.length)
+                        val end = value.selection.end.coerceIn(0, value.text.length)
+                        val from = minOf(start, end)
+                        val to = maxOf(start, end)
+                        val text = value.text.replaceRange(from, to, token)
+                        return androidx.compose.ui.text.input.TextFieldValue(
+                            text = text,
+                            selection = androidx.compose.ui.text.TextRange(from + token.length),
+                        )
+                    }
+                    when (focusedField) {
+                        EditorField.NAME -> {
+                            nameField = insertInto(nameField)
+                            onChange(current.copy(name = nameField.text))
+                        }
+                        EditorField.CONTENT -> {
+                            contentField = insertInto(contentField)
+                            onChange(current.copy(content = contentField.text))
+                        }
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -723,11 +878,18 @@ private fun EntryEditorDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedTextField(
-                        value = current.name,
-                        onValueChange = { onChange(current.copy(name = it)) },
+                        value = nameField,
+                        onValueChange = { value ->
+                            nameField = value
+                            onChange(current.copy(name = value.text))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { state ->
+                                if (state.isFocused) focusedField = EditorField.NAME
+                            },
                         label = { Text(stringResource(R.string.inject_text_name)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TypeChip(
@@ -744,8 +906,16 @@ private fun EntryEditorDialog(
                         )
                     }
                     OutlinedTextField(
-                        value = current.content,
-                        onValueChange = { onChange(current.copy(content = it)) },
+                        value = contentField,
+                        onValueChange = { value ->
+                            contentField = value
+                            onChange(current.copy(content = value.text))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { state ->
+                                if (state.isFocused) focusedField = EditorField.CONTENT
+                            },
                         label = {
                             Text(
                                 stringResource(
@@ -759,7 +929,6 @@ private fun EntryEditorDialog(
                         },
                         minLines = 4,
                         maxLines = 8,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                     // 占位符：多行铺开，点一下追加到内容末尾
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -771,12 +940,7 @@ private fun EntryEditorDialog(
                                 rowKeys.forEach { key ->
                                     TextButton(
                                         onClick = {
-                                            onChange(
-                                                current.copy(
-                                                    content = current.content +
-                                                        InjectTextPlaceholders.token(key),
-                                                ),
-                                            )
+                                            insertToken(InjectTextPlaceholders.token(key))
                                         },
                                     ) {
                                         Text(

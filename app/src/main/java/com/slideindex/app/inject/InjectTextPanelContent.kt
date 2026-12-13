@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 
 /**
@@ -162,6 +164,7 @@ fun InjectTextPanelContent(
                             contentColor = contentColor,
                             mutedColor = mutedColor,
                             heightDp = panel.entryHeightDp,
+                            nameSizeSp = panel.entryNameSizeSp,
                             hovered = entry.id == hoveredEntryId,
                             onClick = { onRunEntry(entry) },
                             onLongClick = { onEditEntry(entry) },
@@ -190,6 +193,7 @@ fun InjectTextPanelContent(
                                     contentColor = contentColor,
                                     mutedColor = mutedColor,
                                     heightDp = panel.entryHeightDp,
+                                    nameSizeSp = panel.entryNameSizeSp,
                                     hovered = entry.id == hoveredEntryId,
                                     onClick = {},
                                     onLongClick = {},
@@ -276,12 +280,19 @@ internal fun InjectTextEntryTile(
     contentColor: Color,
     mutedColor: Color,
     heightDp: Float,
+    nameSizeSp: Float,
     hovered: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    // 名称也支持占位符：面板上显示**展开后的实际结果**，而不是 `${date}` 字面量。
+    // remember 一次即可，格子每帧重组时不必反复读剪贴板/格式化日期。
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val displayName = remember(entry.name) {
+        InjectTextPlaceholders.expand(context, entry.name)
+    }
     val shape = RoundedCornerShape(14.dp)
-    Column(
+    Box(
         modifier = Modifier
             .height(heightDp.dp)
             .fillMaxWidth()
@@ -293,17 +304,21 @@ internal fun InjectTextEntryTile(
                 shape = shape,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Text(
-            text = entry.name.ifBlank { entry.content.take(12) },
-            style = MaterialTheme.typography.labelLarge,
+            text = displayName.ifBlank { entry.content.take(12) },
             color = contentColor,
-            maxLines = 2,
+            fontSize = nameSizeSp.sp,
+            lineHeight = (nameSizeSp * 1.2f).sp,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                // 给右下角角标留位置：名字最多铺到角标左边
+                .fillMaxWidth(),
         )
-        // 类型角标只用单字母：网格窄，写"纯文本 / Shell 命令"会挤成两行。
+        // 类型角标固定在**右下角**，用单字母（网格窄，写"纯文本 / Shell 命令"会挤成两行）。
         Text(
             text = if (entry.type == InjectTextEntryType.SHELL) {
                 stringResource(R.string.inject_text_type_shell_badge)
@@ -312,6 +327,7 @@ internal fun InjectTextEntryTile(
             },
             style = MaterialTheme.typography.labelSmall,
             color = mutedColor,
+            modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
 }
