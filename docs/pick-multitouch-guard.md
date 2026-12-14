@@ -107,8 +107,15 @@ swallow = true, forwardToApp = false, notifyAppEnd = true, endReason = REASON_MU
 | 取词 | 黄框回红后继续移动能重新起黄框（会话没结束） |
 | 回归 | 圆环/轮盘的多指仍按原语义结束会话（未被误吞） |
 
-## 5. 本轮未做完的
+## 5. 同一批顺带清完的账
 
-`dialog-exit` 基线还剩 6 条"弹窗被条件组合"的历史遗留（CloudBackup / FreezerAppsPicker /
-NotificationHistory / SettingsBackup / FileBrowserPanel / FreezerGridUi）。它们与本 bug 无关，
-属于"退场动画"问题，每处需要改 `show` 驱动并真机看一眼关闭动画，单独排期。
+`dialog-exit` 基线（"弹窗被条件组合导致退场动画丢失"的历史遗留）从 **9 条清到 0**：
+
+- 圆环「选择同步方式」：三按钮横排 → 表单式两行选项（用户反馈的直接修复）
+- OCR 引擎迁移（`when` 的两个弹窗）、横竖屏单选（`if`）→ 常驻 + `show`
+- CloudBackup 恢复确认 / NotificationHistory「打开应用」/ FreezerAppsPicker 移除确认
+  （三处 `?.let`）→ 常驻 + `show`，用 last 快照保住退场文案
+- SettingsBackup 导入预览（表单 + 选中集合）、FreezerGridUi 应用操作弹窗、
+  FileBrowserPanel 新建/重命名（组件本身补 `show`）→ 同上
+
+基线现在为空，这条门锁后续全靠规则拦新增，没有历史欠账。
