@@ -441,10 +441,8 @@ fun FloatBallPickResultContent(
     }
 
     val overlayImeBottom = rememberOverlayImeBottomHeight()
-    // 让位只认「面板自己的键盘」：只有编辑态由本窗拉起输入法。点词 / 图片模式下如果底层 App 的
-    // 键盘正开着（用户先开输入法再指针取词），面板这次显示会因抢焦点把它收掉，而 IME 高度是打开
-    // 瞬间采的、收起后不保证刷新 —— 直接拿来落位就会把面板永久顶在上方、不再回中（用户反馈）。
-    // 判据与取舍见 pickResultPanelImeBottom。
+    // 非编辑态窗口不抢焦点，底层 App 的输入法不会被面板收掉；因此这里直接使用真实 IME 高度，
+    // 点词 / 图片模式也能随键盘上浮，键盘收起时自动回落。判据与取舍见 pickResultPanelImeBottom。
     val panelImeBottom = pickResultPanelImeBottom(overlayImeBottom, isEditMode)
     val overlayStatusTopPx = WindowInsets.statusBars.getTop(density)
     val overlayImeBottomPx = with(density) { overlayImeBottom.toPx() }
