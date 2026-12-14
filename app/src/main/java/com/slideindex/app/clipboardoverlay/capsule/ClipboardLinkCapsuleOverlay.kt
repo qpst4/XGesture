@@ -214,6 +214,20 @@ internal object ClipboardLinkCapsuleOverlay {
     }
 
     /**
+     * 短链解析完成后整体替换胶囊阵列（数量可能从 1 个变成多个）。
+     *
+     * 为什么不是 [updateChip]：短链解析后真实地址可能命中**多条**规则，逐条替换表达不了
+     * 「一条链接 → 多个胶囊」，只能整份换掉。
+     */
+    fun updatePlan(plan: CapsulePlan) {
+        mainHandler.post {
+            val state = uiState ?: return@post
+            if (state.exiting) return@post
+            state.chips = plan.chips
+        }
+    }
+
+    /**
      * 兜底：把所有胶囊的「图标位转圈」收掉。
      *
      * 正常路径由 [updateChip] 负责；但只要有一条分支没走到（多链接、多规则、解析超时），

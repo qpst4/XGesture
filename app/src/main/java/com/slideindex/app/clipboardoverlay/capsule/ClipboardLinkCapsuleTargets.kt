@@ -10,6 +10,7 @@ import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkRuleAction
 import com.slideindex.app.link.LinkRuleRepository
+import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.util.toSafeImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,38 @@ internal object ClipboardLinkCapsuleTargets {
         rules.map { rule -> targetForRule(appContext, url, rule) }
     }
 
+    /**
+     * 首帧之后的后台补算：先解析短链，再用**真实地址**枚举全部命中规则。
+     *
+     * 返回 null 表示「不需要补算」：命中原始地址的规则里没人要求解析、解析失败、
+     * 地址没变、或解析后一条规则都不命中。这样不会给每条复制都发网络请求，
+     * 也不会拖慢首帧（首帧仍然只用原始地址匹配）。
+     */
+    suspend fun predictResolvedAll(
+        context: Context,
+        url: String,
+    ): List<CapsuleTarget>? = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val enabled = runCatching { LinkRuleRepository.loadRules(appContext) }
+            .getOrDefault(emptyList())
+            .filter { it.isEnabled }
+        val normalized = PickResultUrl.normalizeOpenableUrl(url) ?: url
+        val rawMatches = enabled.filter { rule -> matches(normalized, rule) }
+        // 与分发层一致：命中原始地址的规则里有人要求解析才发网络请求。
+        if (rawMatches.none { it.resolveShortLink && it.resolveStrategy != LinkResolveStrategy.NONE }) {
+            return@withContext null
+        }
+        val resolved = runCatching { LinkDispatcher.resolveShortLink(normalized) }.getOrNull()
+            ?: return@withContext null
+        if (resolved == normalized) return@withContext null
+        val matched = enabled.filter { rule -> matches(resolved, rule) }
+        if (matched.isEmpty()) return@withContext null
+        matched.map { rule -> targetForRule(appContext, resolved, rule) }
+    }
+
+    private fun matches(url: String, rule: LinkDispatchRule): Boolean =
+        runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false)
+
     /** 把一条命中的规则翻译成一个胶囊目标：Shell/分发型用规则名，其余用目标应用。 */
     private fun targetForRule(
         appContext: Context,
@@ -63,6 +96,7 @@ internal object ClipboardLinkCapsuleTargets {
                 kind = CapsuleChipKind.RULE,
                 icon = manualIcon(appContext),
                 ruleId = rule.id,
+                dispatchUrl = url,
             )
         }
         val appTarget = resolveApp(
@@ -75,6 +109,7 @@ internal object ClipboardLinkCapsuleTargets {
             // 规则名优先：两条规则打同一个应用时，光看应用名分不出来。
             label = ruleLabel ?: appTarget.label,
             ruleId = rule.id,
+            dispatchUrl = url,
         )
     }
 

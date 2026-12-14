@@ -42,6 +42,8 @@ internal data class CapsuleChip(
      * 非 null 时点击不再用 [route]，而是只按这条规则重新路由并执行。
      */
     val ruleId: String? = null,
+    /** 规则匹配/分发用的地址（短链解析过时是真实地址）。 */
+    val dispatchUrl: String? = null,
 )
 
 /** 一次展示的完整规划：胶囊列表 + 原始（去重后）链接顺序。 */
@@ -68,6 +70,8 @@ internal data class CapsuleTarget(
     val resolvedShortLink: Boolean = false,
     /** 规则胶囊锁定的规则 id；应用胶囊 / 选择应用胶囊为 null。 */
     val ruleId: String? = null,
+    /** 规则匹配用的地址（短链解析过时是真实地址）；null 表示与链接本身相同。 */
+    val dispatchUrl: String? = null,
 )
 
 internal object ClipboardLinkCapsulePlanner {
@@ -111,6 +115,7 @@ internal object ClipboardLinkCapsulePlanner {
                     icon = target.icon,
                     route = target.route,
                     ruleId = target.ruleId,
+                    dispatchUrl = target.dispatchUrl,
                 )
             }
         }

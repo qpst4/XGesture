@@ -132,7 +132,31 @@ internal object ClipboardLinkCapsuleCoordinator {
             // 单链接：后台深度解析短链，命中目标变了就原地刷新（胶囊宽度动画 + 通知内容一起换）。
             // 多规则（一条链接命中多条）时不刷新：那些胶囊各自锁定一条规则，换掉第 0 个会串味。
             val singleTarget = targets.firstOrNull()?.takeIf { it.size == 1 }?.single()
-            if (plan.urls.size == 1 && capsuleShown && singleTarget != null) {
+            // 单链接：后台解析短链，解析出真实地址后用真实地址重新枚举**全部**规则。
+            // 首帧只用原始地址匹配（不拖慢弹出）；解析后胶囊变多了才整份替换。
+            var replanned = false
+            if (plan.urls.size == 1 && capsuleShown) {
+                val url = plan.urls.first()
+                val resolvedTargets = runCatching {
+                    ClipboardLinkCapsuleTargets.predictResolvedAll(appContext, url)
+                }.getOrNull()
+                if (!resolvedTargets.isNullOrEmpty()) {
+                    val newPlan = ClipboardLinkCapsulePlanner.plan(
+                        urls = listOf(url),
+                        maxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(
+                            settings.clipboardLinkCapsuleMaxItems,
+                        ),
+                        targets = listOf(resolvedTargets),
+                        manualLabel = manualLabel,
+                        summaryLabel = summaryLabel,
+                    )
+                    if (newPlan.chips.size > plan.chips.size) {
+                        ClipboardLinkCapsuleOverlay.updatePlan(newPlan)
+                        replanned = true
+                    }
+                }
+            }
+            if (!replanned && plan.urls.size == 1 && capsuleShown && singleTarget != null) {
                 val url = plan.urls.first()
                 val fast = singleTarget
                 val deep = withTimeoutOrNull(DEEP_RESOLVE_TIMEOUT_MS) {
@@ -205,6 +229,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                 // 下滑 = 「反转」打开：本项目里对应小窗模式（LinkGo-X 的 reverse 语义）。
                 val windowMode = if (reverse) false else null
                 // 规则胶囊：只按这条规则路由并执行，不再从全量规则里挑第一条。
+                // 短链解析过时用解析后的真实地址，否则原始短链根本命中不了这条规则。
                 val ruleId = chip.ruleId
                 if (ruleId != null) {
                     val rule = LinkRuleRepository.loadRules(context).firstOrNull { it.id == ruleId }
@@ -212,16 +237,17 @@ internal object ClipboardLinkCapsuleCoordinator {
                         Log.w(TAG, "rule gone: $ruleId")
                         return@runCatching
                     }
+                    val routeUrl = chip.dispatchUrl ?: url
                     val trace = LinkDispatcher.routeCandidateWithTrace(
                         context = context,
-                        rawUrl = url,
+                        rawUrl = routeUrl,
                         candidateRule = rule,
                         sourcePackage = "",
                         sourceText = sourceText,
                     )
                     LinkLauncher.openRouted(
                         context = context,
-                        rawUrl = url,
+                        rawUrl = routeUrl,
                         result = trace.finalResult,
                         steps = trace.steps,
                         forceWindowMode = windowMode,
