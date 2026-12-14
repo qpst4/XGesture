@@ -40,6 +40,14 @@ class PreviousAppSwitcherTest {
     }
 
     @Test
+    fun previousAppIsSelf_isNotSkipped() {
+        // 从 XGesture 设置页切到 app.a，再按「上一个应用」应回到 XGesture 自己。
+        val tasks = listOf(task(1, "app.a"), task(5, SELF), task(2, "app.b"))
+
+        assertEquals(5, select(tasks, currentPackage = "app.a")?.taskId)
+    }
+
+    @Test
     fun homeForegroundAbsentFromList_picksFirstApp() {
         // 划掉 A 之后回到桌面：桌面可能根本不在任务列表里。
         val tasks = listOf(task(2, "app.b"), task(3, "app.c"))
