@@ -55,6 +55,11 @@ jobs:
       - name: Check third-party notices consistency
         run: python scripts/check-notices-sync.py
 
+      # 依赖审计文档是手写的：版本号/compileSdk/模块清单一旦和 gradle 脱节，
+      # 编译不会报错，但"要不要升级、有没有漏洞版本"的结论会建立在假数据上。
+      - name: Check dependency audit doc drift
+        run: python scripts/check-docs-drift.py
+
       # material3 Text 读的是 material3 的 LocalContentColor，miuix 容器下发的是另一套：
       # 不传 color 会静默变黑字，编译不报。2026-12 修正规则（material3 自己的容器算继承、
       # 嵌套取最内层）并补完 15 处显式 color 之后，这里用 --max-warn 0 锁死。

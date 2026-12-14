@@ -100,6 +100,11 @@ CHECKS: list[Check] = [
         ["scripts/check-notices-sync.py"],
     ),
     Check(
+        "docs-drift",
+        "DEPENDENCY_AUDIT.md 与构建配置不脱节",
+        ["scripts/check-docs-drift.py"],
+    ),
+    Check(
         "text-color",
         "miuix 容器里的 material3 Text 不静默错色",
         # 规则 2026-12 修正（material3 容器算继承、嵌套取最内层）后误报清零，

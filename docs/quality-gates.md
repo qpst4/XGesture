@@ -29,6 +29,7 @@ python scripts/check-all.py --list
 | `check-backup-coverage.py` | 新开 prefs / DataStore / 目录没登记备份（AGENTS 八） | ✅ | ✅ | 可备份 → `SettingsBackupExternalStores`；不备份 → `SettingsStorageAudit` + 可验证理由 |
 | `check-ui-patterns.py` | 空 summary 导航行、只靠 `remember(revision)` 刷新、假页面、直接 `import Card` | ✅（全树+基线） | ✅（仅暂存） | 按 `docs/ui-page-review-checklist.md` 改；修掉存量后 `--write-baseline` 收紧 `scripts/ui-patterns-baseline.txt`（现 22 条） |
 | `check-notices-sync.py` | `THIRD_PARTY_NOTICES.md` 与 `assets/licenses/third_party_notices.md` 不一致 | ✅ | — | 两份同步改 |
+| `check-docs-drift.py` | `docs/DEPENDENCY_AUDIT.md` 的版本号 / compileSdk / 模块清单与 gradle 脱节 | ✅ | — | 改文档或改配置，两者必须一致 |
 | `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | ✅（`--max-warn 0`） | — | 补 `color = MiuixTheme.colorScheme...`；改规则先看 `scripts/tests/test_check_material_text_color.py` |
 
 **2026-12 修正（这条门锁之前是"统计工具"不是"门锁"）**：它原先输出 95 条 WARN、2 条 MEDIUM，
@@ -67,3 +68,4 @@ miuix `Button` 的 lambda 里，`Surface` / Chip 族同理）。规则改对之�
 | 钩子台账 | 121 个 `@Volatile` 槽位，依赖隐式、测试无法替换（AGENTS 4.4） |
 | 搜索索引 | 2026-11-30 补 44 页；12-02 三个功能提交又各漏一次 |
 | UI 模式门锁假绿 | 2026-12 审计：CI 里无参数运行 → 干净检出 0 文件 → 恒打印"通过"，全树实扫有 22 处存量命中；改为全树+基线后第一次上膛 |
+| 依赖审计文档漂移 | 2026-12：`DEPENDENCY_AUDIT.md` 写 Hilt 2.60.1 / compileSdk 37.1 / 17 个模块（实际 2.61 / 37.2 / 26 个），还把已 include 的 `:baselineprofile` 写成"未 include" |

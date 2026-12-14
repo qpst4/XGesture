@@ -11,22 +11,32 @@
 | AGP | 9.4.1 | `[versions].agp` |
 | Kotlin | 2.4.20 | `[versions].kotlin` |
 | KSP | 2.3.12 | `[versions].ksp` |
-| Hilt | 2.60.1 | `[versions].hilt` |
+| Hilt | 2.61 | `[versions].hilt` |
 | foojay-resolver | 1.0.0 | `settings.gradle.kts` |
-| compileSdk / targetSdk | 37.1 / 37 | `app/build.gradle.kts` |
+| compileSdk / targetSdk | 37.2 / 37 | `app/build.gradle.kts`（`compileSdkMinor = 2`） |
 | NDK 默认 | 29.0.13599879 | `app/build.gradle.kts` |
 | minSdk | 31 | `[versions].minSdk` |
 
 ## 2. Gradle 模块（settings 已 include）
 
+> 本节由 `scripts/check-docs-drift.py` 与 `settings.gradle.kts` 逐条对账；加/删模块后先改这里，否则 CI 红。
+
 - `:app`
+- `:baselineprofile`
 - `:core:common`
 - `:core:autofill`
 - `:core:gesture`
 - `:core:notification`
 - `:core:monitoring`
+- `:core:clipboard`
+- `:core:stash`
+- `:core:search`
 - `:core:overlay-layout`
+- `:core:overlay-host`
+- `:core:design`
+- `:core:shortcuts`
 - `:feature:settings`
+- `:feature:overlay-panels`
 - `:feature:otp`
 - `:feature:notification`
 - `:feature:apps`
@@ -36,8 +46,7 @@
 - `:core:ocr`
 - `:core:translate`
 - `:core:native-engine`
-
-未 include 但存在目录：`baselineprofile`、`macrobenchmark`
+- `:core:cloud-storage`
 
 ## 3. GitHub Actions
 
