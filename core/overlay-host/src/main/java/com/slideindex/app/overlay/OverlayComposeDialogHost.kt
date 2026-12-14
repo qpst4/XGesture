@@ -52,6 +52,9 @@ class OverlayComposeDialogHost(
     /** 窗口级跨窗模糊半径（dp，0 = 不糊）；运行中改走 [setWindowBlurRadiusDp]。 */
     windowBlurRadiusDp: Int = 0,
 
+    /** 是否接收触摸与焦点；为 false 时透传所有点击/滑动给下层应用（用于只读参考框）。 */
+    private val touchable: Boolean = true,
+
 ) {
 
     private val appContext: android.app.Application =
@@ -450,6 +453,14 @@ class OverlayComposeDialogHost(
         val host = overlayHostContext() ?: appContext
 
         val hostGravity = gravity
+        val baseFlags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        val flags = if (touchable) {
+            baseFlags
+        } else {
+            baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
         return WindowManager.LayoutParams(
 
             if (fullScreen) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
@@ -458,9 +469,7 @@ class OverlayComposeDialogHost(
 
             OverlayWindowTypes.overlayWindowType(host),
 
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            flags,
 
             PixelFormat.TRANSLUCENT
 

@@ -138,6 +138,7 @@ object FvLongShotEngine {
             } finally {
                 FvCaptureBar.dismiss()
                 FvThumbnailOverlay.dismiss()
+                FvRegionOverlay.dismissGuide()
                 restoreChrome()
             }
         }
@@ -174,6 +175,7 @@ object FvLongShotEngine {
         bounds: FvRegion,
     ) {
         hideChrome()
+        FvRegionOverlay.showGuide(context, config.region, config.shape, bounds)
         val accessibility = service as? SlideIndexAccessibilityService
         val vertical = config.vertical
         val portrait = bounds.height >= bounds.width
@@ -293,6 +295,7 @@ object FvLongShotEngine {
 
             FvCaptureBar.hideForCapture()
             FvThumbnailOverlay.hideForCapture()
+            FvRegionOverlay.hideGuideForCapture()
             delay(BAR_HIDE_SETTLE_MS)
             var frame = captureFrameWithRetry()
             if (frame == null) {
@@ -414,6 +417,7 @@ object FvLongShotEngine {
             FvCaptureBar.updatePages(pageCount)
             FvCaptureBar.showAfterCapture()
             FvThumbnailOverlay.showAfterCapture()
+            FvRegionOverlay.showGuideAfterCapture()
 
             // FV's corner thumbnail: a 120dp preview of what has been joined so far; tapping
             // it opens the result view and the capture continues when that view is closed.
@@ -443,6 +447,7 @@ object FvLongShotEngine {
         }
 
         FvCaptureBar.dismiss()
+        FvRegionOverlay.dismissGuide()
         if (cancelRequested) {
             accumulated?.recycle()
             captureFiles?.delete()

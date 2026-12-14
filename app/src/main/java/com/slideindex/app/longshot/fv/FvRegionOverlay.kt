@@ -89,6 +89,7 @@ internal object FvRegionOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var host: OverlayComposeDialogHost? = null
     private var barHost: OverlayComposeDialogHost? = null
+    private var guideHost: OverlayComposeDialogHost? = null
 
     fun show(
         context: Context,
@@ -189,6 +190,76 @@ internal object FvRegionOverlay {
         barHost = null
         runCatching { host?.dismiss() }
         host = null
+    }
+
+    /**
+     * 采集期间显示只读、触摸穿透的选区/形状轮廓参考框，便于手动与半自动模式下对齐下一屏内容。
+     */
+    fun showGuide(
+        context: Context,
+        region: FvRegion,
+        shape: FvShape,
+        bounds: FvRegion,
+    ) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { showGuide(context, region, shape, bounds) }
+            return
+        }
+        dismissGuide()
+        val overlayHost = OverlayComposeDialogHost(context, fullScreen = true, touchable = false)
+        guideHost = overlayHost
+        overlayHost.show(onBackPressed = null) {
+            OverlayAwareModuleTheme {
+                FvRegionGuide(region = region, shape = shape, bounds = bounds)
+            }
+        }
+    }
+
+    fun hideGuideForCapture() {
+        runCatching { guideHost?.setContentAlpha(0f) }
+    }
+
+    fun showGuideAfterCapture() {
+        runCatching { guideHost?.setContentAlpha(1f) }
+    }
+
+    fun dismissGuide() {
+        runCatching { guideHost?.dismiss() }
+        guideHost = null
+    }
+
+    @Composable
+    private fun FvRegionGuide(
+        region: FvRegion,
+        shape: FvShape,
+        bounds: FvRegion,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val left = region.left.toFloat()
+            val top = region.top.toFloat()
+            val right = region.right.toFloat()
+            val bottom = region.bottom.toFloat()
+            val outerStroke = Stroke(width = 3.dp.toPx())
+            val innerStroke = Stroke(
+                width = 1.8.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                    floatArrayOf(12.dp.toPx(), 6.dp.toPx()),
+                    0f,
+                ),
+            )
+            if (shape != FvShape.RECT) {
+                val shapePath = shape.fittedPath(region, bounds.width, bounds.height)?.asComposePath()
+                if (shapePath != null) {
+                    drawPath(path = shapePath, color = Color(0x88000000), style = outerStroke)
+                    drawPath(path = shapePath, color = Color(0xE6FFFFFF), style = innerStroke)
+                }
+            } else {
+                val rectSize = Size((right - left).coerceAtLeast(1f), (bottom - top).coerceAtLeast(1f))
+                val topLeft = Offset(left, top)
+                drawRect(color = Color(0x88000000), topLeft = topLeft, size = rectSize, style = outerStroke)
+                drawRect(color = Color(0xE6FFFFFF), topLeft = topLeft, size = rectSize, style = innerStroke)
+            }
+        }
     }
 
     private enum class DragEdge { NONE, MOVE, LEFT, RIGHT, TOP, BOTTOM, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
