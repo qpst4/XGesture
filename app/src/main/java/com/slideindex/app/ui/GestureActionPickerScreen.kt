@@ -192,6 +192,7 @@ fun GestureActionPickerScreen(
     var xiaomiMiniWindowConfigVisible by remember { mutableStateOf(false) }
     // 「组合动作」编辑弹窗：按顺序勾选要执行的动作。
     var compositePickVisible by remember { mutableStateOf(false) }
+    var injectPickVisible by remember { mutableStateOf(false) }
     var pendingComposite by remember { mutableStateOf<CompositeActionPreset?>(null) }
     val quickLauncherInitial = remember(current) {
         val ql = current as? GestureAction.QuickLauncher
@@ -475,6 +476,8 @@ fun GestureActionPickerScreen(
                         onSelect = { picked ->
                             if (picked is GestureAction.Composite) {
                                 compositePickVisible = true
+                            } else if (picked is GestureAction.InjectText) {
+                                injectPickVisible = true
                             } else if (picked is GestureAction.XiaomiMiniWindow) {
                                 xiaomiMiniWindowConfigVisible = true
                             } else {
@@ -593,6 +596,19 @@ fun GestureActionPickerScreen(
             onDismissFinished = {
                 pendingOpenLink?.let { safeSelect(it) }
                 pendingOpenLink = null
+            },
+        )
+
+        com.slideindex.app.inject.InjectTextPickDialog(
+            show = injectPickVisible,
+            onDismissRequest = { injectPickVisible = false },
+            onPickPanel = {
+                injectPickVisible = false
+                safeSelect(GestureAction.InjectText())
+            },
+            onPickEntry = { entry ->
+                injectPickVisible = false
+                safeSelect(GestureAction.InjectText(entry.id))
             },
         )
 

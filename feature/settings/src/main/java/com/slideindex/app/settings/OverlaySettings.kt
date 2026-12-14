@@ -224,6 +224,52 @@ data class OverlaySettings(
     val floatingPointerClickVisualFeedbackEnabled: Boolean get() = floatingPointer.floatingPointerClickVisualFeedbackEnabled
     val floatingPointerClickHapticEnabled: Boolean get() = floatingPointer.floatingPointerClickHapticEnabled
     val floatingPointerRippleColorArgb: Int get() = floatingPointer.floatingPointerRippleColorArgb
+    val floatingPointerTextPointerColorArgb: Int
+        get() = floatingPointer.floatingPointerTextPointerColorArgb
+    val floatingPointerTextIconColorArgb: Int
+        get() = floatingPointer.floatingPointerTextIconColorArgb
+    val floatingPointerTextIconBgColorArgb: Int
+        get() = floatingPointer.floatingPointerTextIconBgColorArgb
+    val floatingPointerTextBorderColorArgb: Int
+        get() = floatingPointer.floatingPointerTextBorderColorArgb
+    val floatingPointerTextFillColorArgb: Int
+        get() = floatingPointer.floatingPointerTextFillColorArgb
+    val floatingPointerTextBorderStyleId: Int
+        get() = floatingPointer.floatingPointerTextBorderStyleId
+    val floatingPointerTextIconText: String
+        get() = floatingPointer.floatingPointerTextIconText
+    val floatingPointerTextIconBackgroundEnabled: Boolean
+        get() = floatingPointer.floatingPointerTextIconBackgroundEnabled
+    val floatingPointerHoverBorderColorArgb: Int
+        get() = floatingPointer.floatingPointerHoverBorderColorArgb
+    val floatingPointerHoverBorderStyleId: Int
+        get() = floatingPointer.floatingPointerHoverBorderStyleId
+    val floatingPointerHoverFillColorArgb: Int
+        get() = floatingPointer.floatingPointerHoverFillColorArgb
+    val floatingPointerCaptureBorderColorArgb: Int
+        get() = floatingPointer.floatingPointerCaptureBorderColorArgb
+    val floatingPointerCaptureBorderStyleId: Int
+        get() = floatingPointer.floatingPointerCaptureBorderStyleId
+    val floatingPointerCaptureFillColorArgb: Int
+        get() = floatingPointer.floatingPointerCaptureFillColorArgb
+    val floatingPointerTextBorderFlowEnabled: Boolean
+        get() = floatingPointer.floatingPointerTextBorderFlowEnabled
+    val floatingPointerHoverBorderFlowEnabled: Boolean
+        get() = floatingPointer.floatingPointerHoverBorderFlowEnabled
+    val floatingPointerCaptureBorderFlowEnabled: Boolean
+        get() = floatingPointer.floatingPointerCaptureBorderFlowEnabled
+    val floatingPointerTextBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerTextBorderFlowSpeed
+    val floatingPointerHoverBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerHoverBorderFlowSpeed
+    val floatingPointerCaptureBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerCaptureBorderFlowSpeed
+    val floatingPointerTextBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerTextBorderCornerDp
+    val floatingPointerHoverBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerHoverBorderCornerDp
+    val floatingPointerCaptureBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerCaptureBorderCornerDp
     val floatingPointerRippleSizeDp: Float get() = floatingPointer.floatingPointerRippleSizeDp
     val floatingPointerRippleDurationMs: Int get() = floatingPointer.floatingPointerRippleDurationMs
     val floatingPointerTrailTypeId: Int get() = floatingPointer.floatingPointerTrailTypeId

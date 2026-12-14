@@ -403,6 +403,98 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatingPointerRippleColor(color)
     }
 
+    fun setFloatingPointerTextPointerColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextPointerColor(color)
+    }
+
+    fun setFloatingPointerTextIconColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextIconColor(color)
+    }
+
+    fun setFloatingPointerTextIconBgColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextIconBgColor(color)
+    }
+
+    fun setFloatingPointerTextBorderColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderColor(color)
+    }
+
+    fun setFloatingPointerTextFillColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextFillColor(color)
+    }
+
+    fun setFloatingPointerTextBorderStyle(styleId: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderStyle(styleId)
+    }
+
+    fun setFloatingPointerTextIconText(text: String) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextIconText(text)
+    }
+
+    fun setFloatingPointerTextIconBackgroundEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextIconBackgroundEnabled(enabled)
+    }
+
+    fun setFloatingPointerHoverBorderColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderColor(color)
+    }
+
+    fun setFloatingPointerHoverBorderStyle(styleId: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderStyle(styleId)
+    }
+
+    fun setFloatingPointerHoverFillColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverFillColor(color)
+    }
+
+    fun setFloatingPointerCaptureBorderColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderColor(color)
+    }
+
+    fun setFloatingPointerCaptureBorderStyle(styleId: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderStyle(styleId)
+    }
+
+    fun setFloatingPointerCaptureFillColor(color: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureFillColor(color)
+    }
+
+    fun setFloatingPointerTextBorderFlow(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderFlow(enabled)
+    }
+
+    fun setFloatingPointerHoverBorderFlow(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderFlow(enabled)
+    }
+
+    fun setFloatingPointerCaptureBorderFlow(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderFlow(enabled)
+    }
+
+    fun setFloatingPointerTextBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerHoverBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerCaptureBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerTextBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderCorner(dp)
+    }
+
+    fun setFloatingPointerHoverBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderCorner(dp)
+    }
+
+    fun setFloatingPointerCaptureBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderCorner(dp)
+    }
+
     fun setFloatingPointerRippleSizeDp(size: Float) = launchSettingsWrite {
         settingsRepository.setFloatingPointerRippleSizeDp(size)
     }

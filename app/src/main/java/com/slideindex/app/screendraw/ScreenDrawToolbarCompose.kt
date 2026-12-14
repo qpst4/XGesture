@@ -109,13 +109,13 @@ private val PRESET_COLORS = intArrayOf(
 
 /**
  * 一墨 1:1 风格的屏幕绘制工具栏与上下文属性悬浮面板：
- * - 2 行 × 7 列工具栏（14 个按钮）
+ * - 2 行工具栏（第一行 8 个绘制工具，第二行 7 个操作与控制按钮，共 15 个）
  * - 选中当前画笔再次点击弹出专属毛玻璃配置面板
  */
 /**
  * 主工具栏（纯净胶囊，尺寸永久固定，零抖动）：
- * - 横排：316dp × 80dp，2 行 × 7 列
- * - 竖排：96dp × 316dp，2 列 × 7 行
+ * - 横排：316dp × 86dp，第一行 8 个工具、第二行 7 个按钮
+ * - 竖排：86dp × 316dp，第一列 8 个工具、第二列 7 个按钮
  */
 @Composable
 internal fun ScreenDrawMainToolbarCompose(
@@ -164,7 +164,8 @@ internal fun ScreenDrawMainToolbarCompose(
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         if (orientation == ScreenDrawOrientation.VERTICAL) {
-            // 竖排：2 列 × 7 行（宽 86dp，高 316dp，两列宽各 34dp，左右 padding 各 7dp）
+            // 竖排：86dp × 316dp，第一列 8 个工具、第二列 7 个按钮（列宽 34dp，左右 padding 各 7dp）
+            // 两列 SpaceBetween 后仍是 4dp 间距，加「背景」后总宽不变（窗口尺寸与阴影留白都靠它）。
             Row(
                 modifier = Modifier
                     .width(86.dp)
@@ -195,6 +196,10 @@ internal fun ScreenDrawMainToolbarCompose(
                     }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_mosaic), currentTool == ScreenDrawTool.MOSAIC) {
                         onToolClick(ScreenDrawTool.MOSAIC)
+                    }
+                    // 「背景」挨在马赛克右侧：整屏毛玻璃模糊 / 纯色填充，参数在浮窗里调。
+                    ToolButton(painterResource(R.drawable.ic_screen_draw_background), currentTool == ScreenDrawTool.BACKGROUND) {
+                        onToolClick(ScreenDrawTool.BACKGROUND)
                     }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_number), currentTool == ScreenDrawTool.NUMBER) {
                         onToolClick(ScreenDrawTool.NUMBER)
@@ -230,7 +235,9 @@ internal fun ScreenDrawMainToolbarCompose(
                 }
             }
         } else {
-            // 横排：2 行 × 7 列（宽 316dp，高 86dp，两行高各 34dp，上下 padding 各 7dp，上下严格对称）
+            // 横排：316dp × 86dp，第一行 8 个工具、第二行 7 个按钮（行高 34dp，上下 padding 各 7dp）
+            // 8 个 34dp 按钮塞进 300dp 内容宽后 SpaceBetween 间距 4dp；宽度不能再涨，
+            // 316dp + 40dp 阴影留白已经接近窄屏（360dp）上限。
             Column(
                 modifier = Modifier
                     .width(316.dp)
@@ -240,7 +247,7 @@ internal fun ScreenDrawMainToolbarCompose(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                // 第一行：7 个绘制工具（高 34dp）
+                // 第一行：8 个绘制工具（高 34dp；背景在马赛克右侧）
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -262,6 +269,10 @@ internal fun ScreenDrawMainToolbarCompose(
                     }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_mosaic), currentTool == ScreenDrawTool.MOSAIC) {
                         onToolClick(ScreenDrawTool.MOSAIC)
+                    }
+                    // 「背景」挨在马赛克右侧：整屏毛玻璃模糊 / 纯色填充，参数在浮窗里调。
+                    ToolButton(painterResource(R.drawable.ic_screen_draw_background), currentTool == ScreenDrawTool.BACKGROUND) {
+                        onToolClick(ScreenDrawTool.BACKGROUND)
                     }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_number), currentTool == ScreenDrawTool.NUMBER) {
                         onToolClick(ScreenDrawTool.NUMBER)
@@ -538,6 +549,7 @@ private val SaveActionIcon: ImageVector by lazy {
  * 动态计算各工具配置面板的实际适配合适高度：
  * - 马赛克：单行滑杆，56dp
  * - 画笔/橡皮擦/激光笔：双行控件，96dp
+ * - 背景：模糊强度滑杆 + 带标题的纯色填充色板，132dp
  * - 文字 / 选中文字（框选态）：三行控件（字体颜色 / 背景颜色 / 字号），142dp
  * - 序号/图形：三行控件，142dp
  * - 竖排模式：与工具栏齐高 316dp
@@ -556,6 +568,8 @@ internal fun getOptionsPanelHeightDp(
     }
     return when (tool) {
         ScreenDrawTool.MOSAIC -> 56f
+        // 滑杆 + 「纯色填充」标题+色板（10 个圆点）。标签在小语种会折成两行，留足余量。
+        ScreenDrawTool.BACKGROUND -> 132f
         ScreenDrawTool.PEN, ScreenDrawTool.ERASER, ScreenDrawTool.LASER -> 96f
         ScreenDrawTool.TEXT -> 142f
         ScreenDrawTool.NUMBER, ScreenDrawTool.SHAPE -> 142f
@@ -584,6 +598,8 @@ internal fun ScreenDrawOptionsPanelCompose(
     numberStyle: ScreenDrawNumberStyle,
     numberSizeDp: Float,
     mosaicRadiusDp: Float,
+    backgroundBlurStrength: Float,
+    backgroundColor: Int,
     eraserMode: ScreenDrawEraserMode,
     eraserRadiusDp: Float,
     onShape: (ScreenDrawShape) -> Unit,
@@ -594,6 +610,8 @@ internal fun ScreenDrawOptionsPanelCompose(
     onNumberStyle: (ScreenDrawNumberStyle) -> Unit,
     onNumberSize: (Float) -> Unit,
     onMosaicRadius: (Float) -> Unit,
+    onBackgroundBlur: (Float) -> Unit,
+    onBackgroundColor: (Int) -> Unit,
     onEraserMode: (ScreenDrawEraserMode) -> Unit,
     onEraserRadius: (Float) -> Unit,
 ) {
@@ -614,6 +632,8 @@ internal fun ScreenDrawOptionsPanelCompose(
     val textColorLabel = stringResource(R.string.screen_draw_toolbar_option_text_color)
     val textBackgroundLabel = stringResource(R.string.screen_draw_text_background_title)
     val sizeLabel = stringResource(R.string.screen_draw_toolbar_option_size)
+    val backgroundBlurLabel = stringResource(R.string.screen_draw_background_blur)
+    val backgroundFillLabel = stringResource(R.string.screen_draw_background_fill)
     val eraserStrokeLabel = stringResource(R.string.screen_draw_toolbar_eraser_stroke)
     val eraserPixelLabel = stringResource(R.string.screen_draw_toolbar_eraser_pixel)
 
@@ -678,6 +698,17 @@ internal fun ScreenDrawOptionsPanelCompose(
                         }
                         ScreenDrawTool.MOSAIC -> {
                             OptionSliderRow(radiusLabel, mosaicRadiusDp, 10f..50f, isVertical, onMosaicRadius)
+                        }
+                        ScreenDrawTool.BACKGROUND -> {
+                            // ① 毛玻璃样模糊强度 ② 纯色填充（色板与「文字」同一套，首位是"透明"= 不填充）
+                            OptionSliderRow(backgroundBlurLabel, backgroundBlurStrength, 0f..100f, isVertical, onBackgroundBlur)
+                            LabeledColorRow(
+                                label = backgroundFillLabel,
+                                selectedColor = backgroundColor,
+                                isVertical = isVertical,
+                                allowTransparent = true,
+                                onSelect = onBackgroundColor,
+                            )
                         }
                         ScreenDrawTool.NUMBER -> {
                             NumberStyleSelectorGroup(numberStyle, isVertical, onNumberStyle)
@@ -927,7 +958,8 @@ private fun TextStyleGroup(
         allowTransparent = true,
         onSelect = onBackground,
     )
-    OptionSliderRow(fontSizeLabel, fontSizeSp, 12f..72f, isVertical, onFontSize)
+    // 拖手柄放大没有上限，滑杆量程跟着当前字号走，否则一条 200sp 的文字在面板上只显示 72。
+    OptionSliderRow(fontSizeLabel, fontSizeSp, 12f..maxOf(72f, fontSizeSp), isVertical, onFontSize)
 }
 
 /** 一行带标题的色板；[allowTransparent] 打开时首位多一个"透明"圆点（文字底色默认就是透明）。 */
@@ -1101,7 +1133,9 @@ private fun OptionSliderRow(
                 color = scheme.onSurface.copy(alpha = 0.85f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.width(32.dp),
+                // 32dp 装不下「模糊强度 / Blur strength」这类标签，会把滑杆挤成两行；
+                // 56dp 后其余标签（Width / Radius / Size）也不会被拉得太宽。
+                modifier = Modifier.width(56.dp),
             )
             Slider(
                 value = sliderPos.coerceIn(range.start, range.endInclusive),
@@ -1341,6 +1375,7 @@ internal fun ScreenDrawMinimizedBallCompose(
         ScreenDrawTool.SHAPE -> shapePainter(shape)
         ScreenDrawTool.TEXT -> painterResource(R.drawable.ic_screen_draw_text)
         ScreenDrawTool.MOSAIC -> painterResource(R.drawable.ic_screen_draw_mosaic)
+        ScreenDrawTool.BACKGROUND -> painterResource(R.drawable.ic_screen_draw_background)
         ScreenDrawTool.NUMBER -> painterResource(R.drawable.ic_screen_draw_number)
         ScreenDrawTool.BOX_SELECT -> painterResource(R.drawable.ic_screen_draw_frame)
     }

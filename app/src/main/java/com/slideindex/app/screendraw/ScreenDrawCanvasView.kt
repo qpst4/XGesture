@@ -31,6 +31,7 @@ internal enum class ScreenDrawTool {
     SHAPE,
     TEXT,
     MOSAIC,
+    BACKGROUND,
     NUMBER,
     BOX_SELECT,
     LASER,
@@ -74,6 +75,7 @@ internal data class SelectedTextStyle(
  * - 形状 (矩形、椭圆、三角形、实线、虚线、箭头)
  * - 文字 (虚线边框、左上角删除叉号、右下角旋转与等比缩放手柄，双击重新调起输入法编辑)
  * - 马赛克 (基于底图或网格的像素化打码)
+ * - 背景 (整屏毛玻璃模糊 / 纯色填充，永远画在所有笔迹与图元之下)
  * - 序号 (实心圆、空心圆、纯数字自增角标)
  * - 框选矩形 (区域聚焦高亮，支持拖拽移动、四个边/四个角拉伸调整大小，右下角叉号关闭)
  * - 橡皮擦 (整笔擦除与像素擦除)
@@ -229,14 +231,48 @@ internal class ScreenDrawCanvasView(
 
     var mosaicRadiusPx: Float = 28f * density
 
+    /**
+     * 「背景」工具的毛玻璃模糊强度 0..100（0 = 关闭）。
+     *
+     * 效果作用在整屏底图（[backgroundSnapshot]）上，画在所有图元之下，实时可见；
+     * 导出走 [snapshotBitmap] 同一条路径，所见即所得。强度越大，模糊越小图化。
+     */
+    var backgroundBlurStrength: Int = 0
+        set(value) {
+            val next = value.coerceIn(0, 100)
+            if (field == next) return
+            field = next
+            rebuildBackgroundBlur()
+            invalidate()
+        }
+
+    /**
+     * 「背景」工具的纯色填充（ARGB）；alpha = 0 表示不填充。不透明，会盖住毛玻璃。
+     *
+     * 名字不能叫 backgroundColor：View 自带 `setBackgroundColor(int)`，
+     * 属性 setter 会撞成 JVM 签名相同的 accidental override（编译器直接报错）。
+     */
+    var backgroundFillColor: Int = Color.TRANSPARENT
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     var backgroundSnapshot: Bitmap? = null
         set(value) {
             field = value
             updateMosaicShader()
+            rebuildBackgroundBlur()
             invalidate()
         }
 
     private var mosaicShader: BitmapShader? = null
+
+    /** 毛玻璃层：一张很小的位图，绘制时按画布尺寸放大（省内存，缩放交给 Skia 的双线性）。 */
+    private var backgroundBlurBitmap: Bitmap? = null
+    private val backgroundBlurPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val backgroundColorPaint = Paint()
 
     // 绘制过程临时图元
     private var currentFreehand: Freehand? = null
@@ -340,6 +376,74 @@ internal class ScreenDrawCanvasView(
         val pixelated = Bitmap.createScaledBitmap(small, src.width, src.height, false)
         small.recycle()
         mosaicShader = BitmapShader(pixelated, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+    }
+
+    /**
+     * 按当前强度重建毛玻璃层；强度为 0 或没有底图时直接清掉，避免白占一块内存。
+     *
+     * 只在强度/底图变化时重建（滑杆拖动会连续改值，逐帧重建大图必卡），
+     * 绘制阶段只做一次放大 drawBitmap。
+     */
+    private fun rebuildBackgroundBlur() {
+        backgroundBlurBitmap?.let { if (!it.isRecycled) it.recycle() }
+        backgroundBlurBitmap = null
+        val strength = backgroundBlurStrength
+        if (strength <= 0) return
+        val src = backgroundSnapshot ?: return
+        if (src.width <= 0 || src.height <= 0 || src.isRecycled) return
+        backgroundBlurBitmap = buildFrostedBitmap(src, strength)
+    }
+
+    /**
+     * 生成「毛玻璃」用的缩略底图。
+     *
+     * 直接一步缩到 1/20 再放大会出方块；这里反复折半（Skia 每次都是 2×2 平均）再缩到目标尺寸，
+     * 放大回画布时就是平滑的雾面。返回的位图**比画布小**，由绘制阶段拉满。
+     */
+    private fun buildFrostedBitmap(src: Bitmap, strength: Int): Bitmap? = runCatching {
+        val scale = 1f / (1f + strength * 0.35f)
+        val targetW = (src.width * scale).toInt().coerceAtLeast(2)
+        val targetH = (src.height * scale).toInt().coerceAtLeast(2)
+        var current = src
+        var ownedByUs = false
+        while (current.width / 2 >= targetW && current.height / 2 >= targetH) {
+            val next = Bitmap.createScaledBitmap(current, current.width / 2, current.height / 2, true)
+            if (ownedByUs) current.recycle()
+            current = next
+            ownedByUs = true
+        }
+        val small = if (current.width != targetW || current.height != targetH) {
+            val scaled = Bitmap.createScaledBitmap(current, targetW, targetH, true)
+            if (ownedByUs) current.recycle()
+            scaled
+        } else {
+            current
+        }
+        // 强度很低时一张都没缩：复制一份，调用方（recycle）不应动到 backgroundSnapshot。
+        if (small === src) Bitmap.createBitmap(src) else small
+    }.getOrNull()
+
+    /** 背景层：先毛玻璃、后纯色填充（不透明，会盖住模糊），永远在所有图元之下。 */
+    private fun drawBackground(canvas: Canvas) {
+        val blur = backgroundBlurBitmap
+        if (backgroundBlurStrength > 0 && blur != null && !blur.isRecycled && width > 0 && height > 0) {
+            canvas.drawBitmap(
+                blur,
+                null,
+                Rect(0, 0, width, height),
+                backgroundBlurPaint,
+            )
+        }
+        if (Color.alpha(backgroundFillColor) != 0) {
+            backgroundColorPaint.color = backgroundFillColor
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backgroundColorPaint)
+        }
+    }
+
+    /** 清空画布时把背景调整一起还原（背景属于"这一张画"，不该跟着快捷键留下来）。 */
+    fun resetBackground() {
+        backgroundBlurStrength = 0
+        backgroundFillColor = Color.TRANSPARENT
     }
 
     fun selectedText(): TextItem? = elements.filterIsInstance<TextItem>().find { it.isSelected }
@@ -631,6 +735,10 @@ internal class ScreenDrawCanvasView(
                 invalidate()
                 return true
             }
+            ScreenDrawTool.BACKGROUND -> {
+                // 整屏效果，不靠点按生成图元；参数全在浮窗里调（点空白已取消选中）。
+                return true
+            }
             ScreenDrawTool.ERASER -> {
                 if (eraserMode == ScreenDrawEraserMode.STROKE) {
                     eraseStrokeAt(x, y)
@@ -776,7 +884,9 @@ internal class ScreenDrawCanvasView(
 
                     when (transformElement) {
                         is TextItem -> {
-                            transformElement.fontSizeSp = (transformInitialSize1 * scaleFactor).coerceIn(12f, 120f)
+                            // 只保留下限：拖手柄放大没有上限（用户要求解除 120sp 封顶），
+                            // 缩到看不见就没法再抓回来，所以下限仍然守着。
+                            transformElement.fontSizeSp = (transformInitialSize1 * scaleFactor).coerceAtLeast(12f)
                             transformElement.rotationDeg = newRotation
                             // 拖手柄缩放改了字号：面板上的数值要跟着走，否则用户看到的是旧值。
                             notifySelectedTextChanged()
@@ -987,6 +1097,7 @@ internal class ScreenDrawCanvasView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        drawBackground(canvas)
         drawElements(canvas, elements)
 
         // 正在绘制的临时图元
@@ -1007,6 +1118,8 @@ internal class ScreenDrawCanvasView(
         if (width <= 0 || height <= 0) return null
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
+        // 背景调整（毛玻璃 / 纯色填充）与屏幕上的预览完全同一条路径，导出即所见。
+        drawBackground(canvas)
         // 导出时不绘制选中的虚线边框与手柄，也不绘制框选辅助矩形
         val savedSelected = elements.map { el ->
             when (el) {
@@ -1498,6 +1611,13 @@ internal class ScreenDrawCanvasView(
         paint.strokeWidth = stroke.widthPx * 0.5f
         paint.alpha = (0.95f * fade * 255).toInt()
         canvas.drawPath(path, paint)
+    }
+
+    /** 离开窗口时把这层模糊位图还掉：它跟着绘制会话走，没必要等 GC 才释放一屏大小的 native 内存。 */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        backgroundBlurBitmap?.let { if (!it.isRecycled) it.recycle() }
+        backgroundBlurBitmap = null
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

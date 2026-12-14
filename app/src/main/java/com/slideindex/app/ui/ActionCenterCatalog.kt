@@ -185,7 +185,8 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
 /** 高级工具 tab 的分区。 */
 private val AdvancedGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_adv_exec to listOf(
-        GestureActionType.EXECUTE_SHELL_COMMAND, GestureActionType.SIMULATE_KEY_EVENT,
+        GestureActionType.EXECUTE_SHELL_COMMAND, GestureActionType.INJECT_TEXT,
+        GestureActionType.SIMULATE_KEY_EVENT,
         GestureActionType.COMPOSITE, GestureActionType.RUN_MACRO,
         GestureActionType.SNOOZE_OVERLAYS,
     ),

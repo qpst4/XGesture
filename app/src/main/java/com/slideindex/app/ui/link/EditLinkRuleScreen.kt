@@ -95,6 +95,7 @@ import com.slideindex.app.util.ExportedActivityInfo
 import com.slideindex.app.util.PackageActivityResolver
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -1090,8 +1091,12 @@ internal fun LinkRuleLiveTestBottomSheet(
         val trimmed = testUrl.trim()
         if (trimmed.isBlank()) {
             traceResult = null
+            isSimulating = false
             return@LaunchedEffect
         }
+        // 每个键都重新路由会让面板内容在"结果↔加载"之间来回切，看着就是在闪。
+        // 这里去抖 250ms：连续输入期间只保留上一次结果，停手后才更新。
+        delay(250)
         isSimulating = true
         traceResult = withContext(Dispatchers.IO) {
             if (candidateRule != null) {
@@ -1207,7 +1212,9 @@ internal fun LinkRuleLiveTestBottomSheet(
             }
 
             // 3. 仿真结果卡片流
-            if (isSimulating) {
+            // 只有"还没有任何结果"时才用 loading 占据这块位置；有旧结果就继续显示旧结果，
+            // 否则每输入一个字符高度就在"结果↔转圈"之间跳一次，看起来就是在闪。
+            if (isSimulating && traceResult == null) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                     horizontalArrangement = Arrangement.Center,

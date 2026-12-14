@@ -218,7 +218,9 @@ object LinkLauncher {
             ShellCommandResultDelivery.deliver(
                 context = context,
                 label = label,
-                display = ShellResultDisplay.TOAST,
+                // 规则触发的 Shell 通常是"默默做一件事"，成功不需要气泡；失败仍会给提示
+                // （ShellResultDisplay.NONE 的语义就是：成功静默、失败 Toast）。
+                display = ShellResultDisplay.NONE,
                 outcome = outcome,
             )
         }

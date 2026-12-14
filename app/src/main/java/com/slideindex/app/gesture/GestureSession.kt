@@ -613,6 +613,15 @@ class GestureSession(
                     return
                 }
 
+                if (sessionContinuousPick.injectText) {
+                    // 面板是独立窗口，松手后继续留在屏幕上；这里只收手势会话。
+                    // 松手位置压在某个条目上 → 直接执行那一条（和点它一次等价）。
+                    com.slideindex.app.inject.InjectTextOverlayWindow.onPointerRelease(rawX, rawY)
+                    sessionContinuousPick.clearInjectText()
+                    endSession()
+                    return
+                }
+
                 if (sessionContinuousPick.shell) {
                     sessionContinuousPick.clearShell()
                     callbacks.onShellCommandPanelContinuousRelease()

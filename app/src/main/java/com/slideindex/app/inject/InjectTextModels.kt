@@ -1,0 +1,111 @@
+package com.slideindex.app.inject
+
+/**
+ * 「注入文本」条目的类型。
+ *
+ * - [TEXT]：内容原样注入；
+ * - [SHELL]：内容当命令跑，把**标准输出**注入（典型用途：`curl` 取一段数据再填进输入框）。
+ */
+enum class InjectTextEntryType(val storageKey: String) {
+    TEXT("text"),
+    SHELL("shell"),
+    ;
+
+    companion object {
+        fun fromStorageKey(key: String?): InjectTextEntryType =
+            entries.firstOrNull { it.storageKey == key } ?: TEXT
+    }
+}
+
+/** 一条可注入的文本条目（[order] 是组内排序，越小越靠前）。 */
+data class InjectTextEntry(
+    val id: String,
+    val groupId: String,
+    val name: String,
+    val type: InjectTextEntryType = InjectTextEntryType.TEXT,
+    /** 纯文本：要注入的文本；Shell：要执行的命令。 */
+    val content: String = "",
+    /** 仅 Shell 用：超时秒数（到点就放弃注入，避免把面板卡住）。 */
+    val timeoutSeconds: Int = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+    /** 组内顺序（长按拖动排序后重排）。 */
+    val order: Int = 0,
+)
+
+/** 分组（面板顶部的标签；[order] 越小越靠左）。 */
+data class InjectTextGroup(
+    val id: String,
+    val name: String,
+    val order: Int = 0,
+    /** false = 不在悬浮面板里显示（设置页仍然列出来，方便重新打开）。 */
+    val visible: Boolean = true,
+)
+
+/** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
+data class InjectTextPanelSettings(
+    val widthPercent: Float = 0.94f,
+    val tintArgb: Long = 0xFF202124,
+    val opacity: Float = 1f,
+    /** 毛玻璃模糊（dp）。0 = 关；只作用于面板背后的屏幕内容（系统跨窗口模糊）。 */
+    val blurRadiusDp: Float = 0f,
+    val gridColumns: Int = 3,
+    /** 面板距屏幕底部的距离（占屏幕高度的比例，0–0.9）。百分比跟着屏幕走，换设备不用重调。 */
+    val bottomMarginPercent: Float = 0f,
+    /** 单个条目格子的高度（dp）。 */
+    val entryHeightDp: Float = 84f,
+    /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
+    val entryNameSizeSp: Float = 13f,
+    /** 注入失败/超时后自动把内容复制到剪贴板（用户可手动粘贴）。 */
+    val fallbackToClipboard: Boolean = true,
+    /** 注入等待上限（秒）：超过就判定失败，走 [fallbackToClipboard]。 */
+    val injectTimeoutSeconds: Int = 3,
+    /** 注入后不关面板：可以连着点好几条，拼完再关。 */
+    val keepOpenAfterInject: Boolean = false,
+)
+
+object InjectTextPanelLimits {
+    const val MIN_WIDTH_PERCENT = 0.6f
+    const val MAX_WIDTH_PERCENT = 1f
+    const val MIN_OPACITY = 0.35f
+    const val MAX_OPACITY = 1f
+    const val MIN_BLUR_DP = 0f
+    const val MAX_BLUR_DP = 40f
+    const val MIN_GRID_COLUMNS = 2
+    const val MAX_GRID_COLUMNS = 6
+
+    const val MIN_BOTTOM_MARGIN_PERCENT = 0f
+    const val MAX_BOTTOM_MARGIN_PERCENT = 0.9f
+
+    const val MIN_ENTRY_HEIGHT_DP = 36f
+    const val MAX_ENTRY_HEIGHT_DP = 140f
+
+    const val MIN_ENTRY_NAME_SIZE_SP = 8f
+    const val MAX_ENTRY_NAME_SIZE_SP = 22f
+
+    const val MIN_INJECT_TIMEOUT_SECONDS = 1
+    const val MAX_INJECT_TIMEOUT_SECONDS = 15
+
+    /**
+     * 常用底色：中性深灰 → 纯黑 → 冷/暖/紫/绿调 → 品牌色系 → 浅色。
+     *
+     * 两排各 8 个，设置页按 8 个一行铺开（不滚动）。
+     */
+    val TINTS: List<Long> = listOf(
+        // 第一排：中性 / 明暗
+        0xFF202124, 0xFF000000, 0xFF3A3A3A, 0xFFF2F2F2,
+        0xFFE7E0EC, 0xFF121212, 0xFF2B2B2B, 0xFFFAFAFA,
+        // 第二排：偏色调
+        0xFF1E2A38, 0xFF2A1E38, 0xFF38201E, 0xFF1F2E23,
+        0xFF14252B, 0xFF2B2415, 0xFF2E1B2E, 0xFF1B1B2E,
+    )
+}
+
+object InjectTextLimits {
+    /** 超时范围：2 秒够本地命令，60 秒给慢速网络请求留余量。 */
+    const val MIN_TIMEOUT_SECONDS = 2
+    const val MAX_TIMEOUT_SECONDS = 60
+    const val DEFAULT_TIMEOUT_SECONDS = 10
+
+    /** 条目名、分组名的长度上限（面板网格里放不下更长的）。 */
+    const val MAX_NAME_LENGTH = 24
+    const val MAX_GROUP_NAME_LENGTH = 12
+}

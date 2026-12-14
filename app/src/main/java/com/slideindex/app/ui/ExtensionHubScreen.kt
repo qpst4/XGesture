@@ -54,6 +54,7 @@ fun ExtensionHubScreen(
     onOpenIconTheme: () -> Unit = {},
     onOpenFreezer: () -> Unit = {},
     onOpenMacro: () -> Unit = {},
+    onOpenInjectText: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
@@ -185,6 +186,18 @@ fun ExtensionHubScreen(
                 add(
                     settingsCardScopeItem("macro") {
                         MacroEntryCard(onClick = onOpenMacro)
+                    }
+                )
+                add(
+                    settingsCardScopeItem("inject-text") {
+                        SettingNavigationRow(
+                            // 注意：`SymbolsIcon` 的名字必须在 MaterialSymbolVectors 里，
+                            // 未知名字不画任何东西（之前写成 "Input"，于是这行没有图标）。
+                            icon = { label -> SymbolsIcon("TextFields", contentDescription = label) },
+                            title = stringResource(R.string.gesture_action_inject_text),
+                            subtitle = stringResource(R.string.inject_text_hub_subtitle),
+                            onClick = onOpenInjectText,
+                        )
                     }
                 )
             }

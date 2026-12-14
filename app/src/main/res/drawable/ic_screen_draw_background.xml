@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Background / frosted-glass icon: screen frame + fading bands (blur strength + tint fill) -->
+    <path
+        android:pathData="M6,4 L18,4 A2,2 0 0,1 20,6 L20,18 A2,2 0 0,1 18,20 L6,20 A2,2 0 0,1 4,18 L4,6 A2,2 0 0,1 6,4 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M7.4,9.2 L16.6,9.2"
+        android:strokeColor="#E6000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M7.4,12 L16.6,12"
+        android:strokeColor="#99000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M7.4,14.8 L16.6,14.8"
+        android:strokeColor="#4D000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+</vector>

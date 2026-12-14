@@ -105,6 +105,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
             onOpenMacro = { ctx.navigate(AppNavKey.MacroList) },
+            onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onOpenDiagnosticLogs = { ctx.navigate(AppNavKey.ExtensionDiagnosticLogs) },
@@ -112,6 +113,22 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenIconLibrary = { ctx.navigate(AppNavKey.GlobalIconLibrary) },
             onOpenIconTheme = { ctx.navigate(AppNavKey.IconThemeSettings) },
             onOpenAbout = { ctx.navigate(AppNavKey.ExtensionAbout) },
+        )
+    }
+
+    hiltEntry<AppNavKey.InjectTextSettings> {
+        com.slideindex.app.ui.inject.InjectTextSettingsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenGroup = { groupId ->
+                ctx.navigate(AppNavKey.InjectTextGroupEntries(groupId))
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.InjectTextGroupEntries> { key ->
+        com.slideindex.app.ui.inject.InjectTextGroupEntriesScreen(
+            groupId = key.groupId,
+            onBack = { ctx.navigateBack() },
         )
     }
 
@@ -691,6 +708,7 @@ private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (typ
     GestureActionType.QUICK_WHEEL -> AppNavKey.QuickWheelList
     GestureActionType.RUN_MACRO -> AppNavKey.MacroList
     GestureActionType.SHAKE_MENU -> AppNavKey.ShakeMenuSettings
+    GestureActionType.INJECT_TEXT -> AppNavKey.InjectTextSettings
     GestureActionType.SEARCH_PANEL -> AppNavKey.SearchPanel
     GestureActionType.FREEZER_PANEL -> AppNavKey.ExtensionFreezer
     GestureActionType.OPEN_STASH_PANEL -> AppNavKey.StashPanelSettings

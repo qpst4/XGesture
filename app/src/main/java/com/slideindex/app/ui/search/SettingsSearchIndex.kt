@@ -204,6 +204,11 @@ internal object SettingsSearchIndex {
         page(R.string.cloud_storage_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudStorageSettings, parent = AppNavKey.ExtensionCloudBackup)
         // 2026-12-13：组合动作搬进库（属“动作与组件”组）。
         page(R.string.composite_library_title, MainBottomNavDestination.Library, AppNavKey.ExtensionCompositePresets, parent = AppNavKey.LibraryHub)
+        page(
+            R.string.gesture_action_inject_text,
+            MainBottomNavDestination.Extension,
+            AppNavKey.InjectTextSettings,
+        )
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)

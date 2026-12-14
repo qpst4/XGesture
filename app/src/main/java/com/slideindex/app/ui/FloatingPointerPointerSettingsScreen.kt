@@ -1,10 +1,21 @@
 package com.slideindex.app.ui
 
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.SymbolsIcon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,12 +48,52 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import kotlin.math.roundToInt
 
+/** 文本态边框风格（id 与 SettingsPreferenceKeys 里存的整数一致）。 */
+private enum class TextBorderStyleUi(val id: Int) {
+    SOLID(0),
+    DASH(1),
+    LONG_DASH(2),
+    DOT(3),
+    ;
+
+    companion object {
+        fun fromId(id: Int): TextBorderStyleUi = entries.firstOrNull { it.id == id } ?: SOLID
+    }
+}
+
 private enum class PointerColorTarget {
     Ring,
     Fill,
     Dot,
     Trail,
     Ripple,
+
+    /** 文本识别态：指针颜色。 */
+    TextPointer,
+
+    /** 文本识别态：文本标识图标颜色。 */
+    TextIcon,
+
+    /** 文本识别态：控件边框颜色。 */
+    TextBorder,
+
+    /** 文本识别态：文本标识图标的背景色。 */
+    TextIconBg,
+
+    /** 文本识别态：控件填充色。 */
+    TextFill,
+
+    /** 普通控件高亮：边框色。 */
+    HoverBorder,
+
+    /** 普通控件高亮：填充色。 */
+    HoverFill,
+
+    /** 截图态：框选边框色。 */
+    CaptureBorder,
+
+    /** 截图态：框选填充色。 */
+    CaptureFill,
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -59,6 +110,29 @@ fun FloatingPointerPointerSettingsScreen(
     onClickVisualFeedbackChange: (Boolean) -> Unit,
     onClickHapticChange: (Boolean) -> Unit,
     onRippleColorChange: (Int) -> Unit,
+    onTextPointerColorChange: (Int) -> Unit,
+    onTextIconColorChange: (Int) -> Unit,
+    onTextIconBgColorChange: (Int) -> Unit,
+    onTextBorderColorChange: (Int) -> Unit,
+    onTextFillColorChange: (Int) -> Unit,
+    onHoverBorderColorChange: (Int) -> Unit,
+    onHoverBorderStyleChange: (Int) -> Unit,
+    onHoverFillColorChange: (Int) -> Unit,
+    onCaptureBorderColorChange: (Int) -> Unit,
+    onCaptureBorderStyleChange: (Int) -> Unit,
+    onTextBorderFlowChange: (Boolean) -> Unit,
+    onHoverBorderFlowChange: (Boolean) -> Unit,
+    onCaptureBorderFlowChange: (Boolean) -> Unit,
+    onTextBorderFlowSpeedChange: (Int) -> Unit,
+    onHoverBorderFlowSpeedChange: (Int) -> Unit,
+    onCaptureBorderFlowSpeedChange: (Int) -> Unit,
+    onTextBorderCornerChange: (Int) -> Unit,
+    onHoverBorderCornerChange: (Int) -> Unit,
+    onCaptureBorderCornerChange: (Int) -> Unit,
+    onCaptureFillColorChange: (Int) -> Unit,
+    onTextBorderStyleChange: (Int) -> Unit,
+    onTextIconTextChange: (String) -> Unit,
+    onTextIconBackgroundEnabledChange: (Boolean) -> Unit,
     onRippleSizeChange: (Float) -> Unit,
     onRippleDurationChange: (Int) -> Unit,
     onTrailTypeChange: (FloatingPointerTrailType) -> Unit,
@@ -128,6 +202,15 @@ fun FloatingPointerPointerSettingsScreen(
                 PointerColorTarget.Dot -> onDotColorChange(color)
                 PointerColorTarget.Trail -> onTrailColorChange(color)
                 PointerColorTarget.Ripple -> onRippleColorChange(color)
+                PointerColorTarget.TextPointer -> onTextPointerColorChange(color)
+                PointerColorTarget.TextIcon -> onTextIconColorChange(color)
+                PointerColorTarget.TextIconBg -> onTextIconBgColorChange(color)
+                PointerColorTarget.TextBorder -> onTextBorderColorChange(color)
+                PointerColorTarget.TextFill -> onTextFillColorChange(color)
+                PointerColorTarget.HoverBorder -> onHoverBorderColorChange(color)
+                PointerColorTarget.HoverFill -> onHoverFillColorChange(color)
+                PointerColorTarget.CaptureBorder -> onCaptureBorderColorChange(color)
+                PointerColorTarget.CaptureFill -> onCaptureFillColorChange(color)
                 null -> Unit
             }
             colorTarget = null
@@ -142,6 +225,10 @@ fun FloatingPointerPointerSettingsScreen(
     val pointerSectionTitle = stringResource(R.string.floating_pointer_settings_section_pointer)
     val visualFeedbackSectionTitle = stringResource(R.string.floating_pointer_visual_feedback_section)
     val trailSectionTitle = stringResource(R.string.floating_pointer_trail_section)
+    val textModeSectionTitle = stringResource(R.string.floating_pointer_text_mode_section)
+    val captureSectionTitle = stringResource(R.string.floating_pointer_capture_section)
+    // 「文本标识图标内容」编辑弹窗：文本 / emoji，默认 A。
+    var iconTextDraft by remember { mutableStateOf<String?>(null) }
     val otherSectionTitle = stringResource(R.string.floating_pointer_settings_section_other)
 
     SettingsScreenScaffold(
@@ -355,6 +442,113 @@ fun FloatingPointerPointerSettingsScreen(
                                     colorTarget = PointerColorTarget.Ripple
                                 }
                             )
+                            // 指针滑过任意控件时的框选：与「文本态」那套对称（颜色/风格/填充）。
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_hover_border_color),
+                                subtitle = stringResource(R.string.floating_pointer_hover_border_color_desc),
+                                color = settings.floatingPointerHoverBorderColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerHoverBorderColorArgb
+                                    colorTarget = PointerColorTarget.HoverBorder
+                                }
+                            )
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_hover_fill_color),
+                                subtitle = stringResource(R.string.floating_pointer_hover_fill_color_desc),
+                                color = settings.floatingPointerHoverFillColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerHoverFillColorArgb
+                                    colorTarget = PointerColorTarget.HoverFill
+                                }
+                            )
+                            SettingsCardRow(key = "hover-border-style-row") { position ->
+                                Column(
+                                    modifier = Modifier
+                                        .settingsGroupedRowBackground(position.index, position.count)
+                                        .padding(16.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.floating_pointer_hover_border_style,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(bottom = 8.dp),
+                                    )
+                                    SegmentedControl(
+                                        items = TextBorderStyleUi.entries,
+                                        selected = TextBorderStyleUi.fromId(
+                                            settings.floatingPointerHoverBorderStyleId,
+                                        ),
+                                        labelRes = { style ->
+                                            when (style) {
+                                                TextBorderStyleUi.SOLID ->
+                                                    R.string.floating_pointer_text_border_solid
+
+                                                TextBorderStyleUi.DASH ->
+                                                    R.string.floating_pointer_text_border_dash
+
+                                                TextBorderStyleUi.LONG_DASH ->
+                                                    R.string.floating_pointer_text_border_long_dash
+
+                                                TextBorderStyleUi.DOT ->
+                                                    R.string.floating_pointer_text_border_dot
+                                            }
+                                        },
+                                        onSelect = { style -> onHoverBorderStyleChange(style.id) },
+                                        containerColor = MiuixTheme.colorScheme.surface,
+                                        indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
+                                    )
+                                }
+                            }
+                            SettingsSliderRow(
+                                title = stringResource(R.string.floating_pointer_border_corner),
+                                value = settings.floatingPointerHoverBorderCornerDp.toFloat(),
+                                valueRange = 0f..48f,
+                                steps = 23,
+                                enabled = true,
+                                label = stringResource(
+                                    R.string.floating_pointer_border_corner_value,
+                                    settings.floatingPointerHoverBorderCornerDp,
+                                ),
+                                onValueChange = { onHoverBorderCornerChange(it.roundToInt()) },
+                            )
+                            // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
+                            // 注意：这里在 SettingExpandableSwitchRow 的**内容 lambda** 里，
+                            // 不是 buildList —— 不能 add()，必须直接渲染行（否则 list 已 build 完，
+                            // add 会抛 UnsupportedOperationException，点进页面即闪退）。
+                            if (settings.floatingPointerHoverBorderStyleId != 0) {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.floating_pointer_border_flow),
+                                    subtitle = stringResource(
+                                        R.string.floating_pointer_border_flow_desc,
+                                    ),
+                                    checked = settings.floatingPointerHoverBorderFlowEnabled,
+                                    enabled = true,
+                                    onCheckedChange = onHoverBorderFlowChange,
+                                )
+                                if (settings.floatingPointerHoverBorderFlowEnabled) {
+                                    SettingsSliderRow(
+                                        title = stringResource(
+                                            R.string.floating_pointer_border_flow_speed,
+                                        ),
+                                        value = settings.floatingPointerHoverBorderFlowSpeed
+                                            .toFloat(),
+                                        valueRange = 1f..10f,
+                                        steps = 8,
+                                        enabled = true,
+                                        label = stringResource(
+                                            R.string.floating_pointer_border_flow_speed_value,
+                                            settings.floatingPointerHoverBorderFlowSpeed,
+                                        ),
+                                        onValueChange = {
+                                            onHoverBorderFlowSpeedChange(it.roundToInt())
+                                        },
+                                    )
+                                }
+                            }
+
                         }
                     }
                 )
@@ -430,6 +624,309 @@ fun FloatingPointerPointerSettingsScreen(
             },
         )
 
+        settingsLazySmallTitle(key = "fp-text-mode-section", title = textModeSectionTitle)
+        groupedCardItems(
+            keyPrefix = "fp-text-mode-colors",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("text-mode-colors") {
+                            // 文本识别态三色：指针 / 文本标识图标 / 控件边框（默认都是原来的黄）。
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_text_pointer_color),
+                                subtitle = stringResource(R.string.floating_pointer_text_pointer_color_desc),
+                                color = settings.floatingPointerTextPointerColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerTextPointerColorArgb
+                                    colorTarget = PointerColorTarget.TextPointer
+                                }
+                            )
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_text_icon_color),
+                                subtitle = stringResource(R.string.floating_pointer_text_icon_color_desc),
+                                color = settings.floatingPointerTextIconColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerTextIconColorArgb
+                                    colorTarget = PointerColorTarget.TextIcon
+                                }
+                            )
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_text_icon_bg_color),
+                                subtitle = stringResource(R.string.floating_pointer_text_icon_bg_color_desc),
+                                color = settings.floatingPointerTextIconBgColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerTextIconBgColorArgb
+                                    colorTarget = PointerColorTarget.TextIconBg
+                                }
+                            )
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_text_border_color),
+                                subtitle = stringResource(R.string.floating_pointer_text_border_color_desc),
+                                color = settings.floatingPointerTextBorderColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerTextBorderColorArgb
+                                    colorTarget = PointerColorTarget.TextBorder
+                                }
+                            )
+                            AnimationStyleColorRow(
+                                title = stringResource(R.string.floating_pointer_text_fill_color),
+                                subtitle = stringResource(R.string.floating_pointer_text_fill_color_desc),
+                                color = settings.floatingPointerTextFillColorArgb,
+                                enabled = true,
+                                onClick = {
+                                    pickerInitialColor = settings.floatingPointerTextFillColorArgb
+                                    colorTarget = PointerColorTarget.TextFill
+                                }
+                            )
+                    }
+                )
+            },
+        )
+
+        groupedCardItems(
+            keyPrefix = "fp-text-mode-style",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("text-mode-border-style") {
+                        SettingsCardRow(key = "text-border-style-row") { position ->
+                            Column(
+                                modifier = Modifier
+                                    .settingsGroupedRowBackground(position.index, position.count)
+                                    .padding(16.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.floating_pointer_text_border_style,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                                SegmentedControl(
+                                    items = TextBorderStyleUi.entries,
+                                    selected = TextBorderStyleUi.fromId(
+                                        settings.floatingPointerTextBorderStyleId,
+                                    ),
+                                    labelRes = { style ->
+                                        when (style) {
+                                            TextBorderStyleUi.SOLID ->
+                                                R.string.floating_pointer_text_border_solid
+
+                                            TextBorderStyleUi.DASH ->
+                                                R.string.floating_pointer_text_border_dash
+
+                                            TextBorderStyleUi.LONG_DASH ->
+                                                R.string.floating_pointer_text_border_long_dash
+
+                                            TextBorderStyleUi.DOT ->
+                                                R.string.floating_pointer_text_border_dot
+                                        }
+                                    },
+                                    onSelect = { style -> onTextBorderStyleChange(style.id) },
+                                    containerColor = MiuixTheme.colorScheme.surface,
+                                    indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
+                                )
+                                // 圆角：与边框风格同卡，任何风格都生效。
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.floating_pointer_border_corner),
+                                    value = settings.floatingPointerTextBorderCornerDp.toFloat(),
+                                    valueRange = 0f..48f,
+                                    steps = 23,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.floating_pointer_border_corner_value,
+                                        settings.floatingPointerTextBorderCornerDp,
+                                    ),
+                                    onValueChange = { onTextBorderCornerChange(it.roundToInt()) },
+                                )
+                                // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
+                                if (settings.floatingPointerTextBorderStyleId != 0) {
+                                    SettingSwitchRow(
+                                        title = stringResource(R.string.floating_pointer_border_flow),
+                                        subtitle = stringResource(
+                                            R.string.floating_pointer_border_flow_desc,
+                                        ),
+                                        checked = settings.floatingPointerTextBorderFlowEnabled,
+                                        enabled = true,
+                                        onCheckedChange = onTextBorderFlowChange,
+                                    )
+                                    if (settings.floatingPointerTextBorderFlowEnabled) {
+                                        SettingsSliderRow(
+                                            title = stringResource(
+                                                R.string.floating_pointer_border_flow_speed,
+                                            ),
+                                            value = settings.floatingPointerTextBorderFlowSpeed
+                                                .toFloat(),
+                                            valueRange = 1f..10f,
+                                            steps = 8,
+                                            enabled = true,
+                                            label = stringResource(
+                                                R.string.floating_pointer_border_flow_speed_value,
+                                                settings.floatingPointerTextBorderFlowSpeed,
+                                            ),
+                                            onValueChange = {
+                                                onTextBorderFlowSpeedChange(it.roundToInt())
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+                add(
+                    settingsCardScopeItem("text-mode-icon-text") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("TextFields", contentDescription = label) },
+                            title = stringResource(R.string.floating_pointer_text_icon_content),
+                            subtitle = settings.floatingPointerTextIconText.ifBlank { "A" },
+                            onClick = { iconTextDraft = settings.floatingPointerTextIconText },
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("text-mode-icon-bg") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.floating_pointer_text_icon_bg_enabled),
+                            subtitle = stringResource(
+                                R.string.floating_pointer_text_icon_bg_enabled_desc,
+                            ),
+                            checked = settings.floatingPointerTextIconBackgroundEnabled,
+                            enabled = true,
+                            onCheckedChange = onTextIconBackgroundEnabledChange,
+                        )
+                    }
+                )
+            },
+        )
+
+        settingsLazySmallTitle(key = "fp-capture-section", title = captureSectionTitle)
+        groupedCardItems(
+            keyPrefix = "fp-capture",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("capture-border-color") {
+                        AnimationStyleColorRow(
+                            title = stringResource(R.string.floating_pointer_capture_border_color),
+                            subtitle = stringResource(
+                                R.string.floating_pointer_capture_border_color_desc,
+                            ),
+                            color = settings.floatingPointerCaptureBorderColorArgb,
+                            enabled = true,
+                            onClick = {
+                                pickerInitialColor = settings.floatingPointerCaptureBorderColorArgb
+                                colorTarget = PointerColorTarget.CaptureBorder
+                            }
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("capture-fill-color") {
+                        AnimationStyleColorRow(
+                            title = stringResource(R.string.floating_pointer_capture_fill_color),
+                            subtitle = stringResource(
+                                R.string.floating_pointer_capture_fill_color_desc,
+                            ),
+                            color = settings.floatingPointerCaptureFillColorArgb,
+                            enabled = true,
+                            onClick = {
+                                pickerInitialColor = settings.floatingPointerCaptureFillColorArgb
+                                colorTarget = PointerColorTarget.CaptureFill
+                            }
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("capture-border-style") {
+                        SettingsCardRow(key = "capture-border-style-row") { position ->
+                            Column(
+                                modifier = Modifier
+                                    .settingsGroupedRowBackground(position.index, position.count)
+                                    .padding(16.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.floating_pointer_capture_border_style,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                                SegmentedControl(
+                                    items = TextBorderStyleUi.entries,
+                                    selected = TextBorderStyleUi.fromId(
+                                        settings.floatingPointerCaptureBorderStyleId,
+                                    ),
+                                    labelRes = { style ->
+                                        when (style) {
+                                            TextBorderStyleUi.SOLID ->
+                                                R.string.floating_pointer_text_border_solid
+
+                                            TextBorderStyleUi.DASH ->
+                                                R.string.floating_pointer_text_border_dash
+
+                                            TextBorderStyleUi.LONG_DASH ->
+                                                R.string.floating_pointer_text_border_long_dash
+
+                                            TextBorderStyleUi.DOT ->
+                                                R.string.floating_pointer_text_border_dot
+                                        }
+                                    },
+                                    onSelect = { style -> onCaptureBorderStyleChange(style.id) },
+                                    containerColor = MiuixTheme.colorScheme.surface,
+                                    indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
+                                )
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.floating_pointer_border_corner),
+                                    value = settings.floatingPointerCaptureBorderCornerDp.toFloat(),
+                                    valueRange = 0f..48f,
+                                    steps = 23,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.floating_pointer_border_corner_value,
+                                        settings.floatingPointerCaptureBorderCornerDp,
+                                    ),
+                                    onValueChange = { onCaptureBorderCornerChange(it.roundToInt()) },
+                                )
+                                // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
+                                if (settings.floatingPointerCaptureBorderStyleId != 0) {
+                                    SettingSwitchRow(
+                                        title = stringResource(R.string.floating_pointer_border_flow),
+                                        subtitle = stringResource(
+                                            R.string.floating_pointer_border_flow_desc,
+                                        ),
+                                        checked = settings.floatingPointerCaptureBorderFlowEnabled,
+                                        enabled = true,
+                                        onCheckedChange = onCaptureBorderFlowChange,
+                                    )
+                                    if (settings.floatingPointerCaptureBorderFlowEnabled) {
+                                        SettingsSliderRow(
+                                            title = stringResource(
+                                                R.string.floating_pointer_border_flow_speed,
+                                            ),
+                                            value = settings.floatingPointerCaptureBorderFlowSpeed
+                                                .toFloat(),
+                                            valueRange = 1f..10f,
+                                            steps = 8,
+                                            enabled = true,
+                                            label = stringResource(
+                                                R.string.floating_pointer_border_flow_speed_value,
+                                                settings.floatingPointerCaptureBorderFlowSpeed,
+                                            ),
+                                            onValueChange = {
+                                                onCaptureBorderFlowSpeedChange(it.roundToInt())
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+            },
+        )
+
         settingsLazySmallTitle(key = "fp-other-section", title = otherSectionTitle)
         groupedCardItems(
             keyPrefix = "fp-pointer-other",
@@ -461,4 +958,49 @@ fun FloatingPointerPointerSettingsScreen(
             }
         )
     }
+
+    // 「文本标识图标内容」编辑弹窗：常驻组合，show 驱动，关闭动画结束后清数据。
+    var iconTextField by remember(iconTextDraft) {
+        mutableStateOf(iconTextDraft.orEmpty())
+    }
+    MiuixAdaptiveDialog(
+        onDismissRequest = { iconTextDraft = null },
+        show = iconTextDraft != null,
+        onDismissFinished = { iconTextDraft = null },
+        title = stringResource(R.string.floating_pointer_text_icon_content),
+        content = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = iconTextField,
+                    onValueChange = { iconTextField = it },
+                    label = { Text(stringResource(R.string.floating_pointer_text_icon_content)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.floating_pointer_text_icon_content_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(onClick = { iconTextDraft = null }) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                    Button(
+                        onClick = {
+                            onTextIconTextChange(iconTextField.ifBlank { "A" })
+                            iconTextDraft = null
+                        },
+                    ) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                }
+            }
+        },
+    )
 }

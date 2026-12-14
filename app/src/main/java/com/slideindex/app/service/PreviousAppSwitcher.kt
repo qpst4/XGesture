@@ -181,7 +181,9 @@ internal fun TaskManagerUtil.RecentTaskRef.toPreviousTaskCandidate(): PreviousTa
  * 从最近任务列表（MRU，队首为当前任务）里选出「上一应用」的目标。
  *
  * 规则：
- * 1. 先过滤掉自身、桌面、黑名单、非法 taskId、已尝试失败的任务；
+ * 1. 先过滤掉桌面、黑名单、非法 taskId、已尝试失败的任务；
+ *    **自身不再被过滤**——「上一个应用」完全可能就是本软件（例如：从 XGesture 设置页切到微信，
+ *    再按「上一个应用」应该回到 XGesture）。自身只是"当前任务"，取它后面的下一个，不会自切。
  * 2. [anchorTaskId] > 0 时以它为当前任务（连续按的场景，无障碍前台包名还没更新），取它后面的第一个；
  * 3. 否则按 [currentPackage] 定位当前任务，取它后面的第一个；
  * 4. 当前任务不在列表里（在前面的是桌面 / 自身 / 取不到前台包名）时，取过滤后的第一个。
@@ -201,7 +203,8 @@ internal fun selectPreviousAppTask(
         task.taskId > 0 &&
             task.taskId !in excludedTaskIds &&
             task.packageName.isNotBlank() &&
-            task.packageName != selfPackage &&
+            // ⚠️ 不要过滤 selfPackage：真机上「上一个应用」可能就是本软件，
+            // 过滤掉之后会被直接跳过（表现为"按了没反应，跳到更早的应用"）。
             task.packageName != homePackage &&
             task.packageName !in excludedPackages
     }
@@ -215,5 +218,8 @@ internal fun selectPreviousAppTask(
     if (anchorIndex >= 0) return usable.getOrNull(anchorIndex + 1)
 
     val currentIndex = usable.indexOfFirst { it.packageName == currentPackage }
-    return if (currentIndex >= 0) usable.getOrNull(currentIndex + 1) else usable.first()
+    if (currentIndex >= 0) return usable.getOrNull(currentIndex + 1)
+    // 定位不到当前任务（前台包名取不到 / 当前 app 不在列表里）：取第一个"非自身"的任务，
+    // 避免在看不到当前位置时把"切到自己"当成一次切换（那看起来就是按了没反应）。
+    return usable.firstOrNull { it.packageName != selfPackage } ?: usable.first()
 }

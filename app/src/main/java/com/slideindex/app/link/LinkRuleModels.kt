@@ -37,6 +37,22 @@ enum class LinkRuleAction {
 }
 
 /**
+ * 两条规则是否"行为完全相同"：匹配方式 + 匹配内容 + 动作 + 模板 + 目标。
+ *
+ * 导入判重不能用 `pattern` 单键：同一条链接经常要配两条不同动作（比如「用 A 应用打开」和
+ * 「只跑一段 Shell」），按 pattern 判重会让后一条在导入时被当成重复直接丢掉。
+ */
+fun LinkDispatchRule.sameBehavior(other: LinkDispatchRule): Boolean =
+    pattern == other.pattern &&
+        matchType == other.matchType &&
+        action == other.action &&
+        template.orEmpty() == other.template.orEmpty() &&
+        extractPattern.orEmpty() == other.extractPattern.orEmpty() &&
+        targetPackage == other.targetPackage &&
+        component.orEmpty() == other.component.orEmpty() &&
+        resolveStrategy == other.resolveStrategy
+
+/**
  * 链接分发规则模型。
  */
 @Serializable

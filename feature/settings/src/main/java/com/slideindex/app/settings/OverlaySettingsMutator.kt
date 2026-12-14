@@ -214,6 +214,99 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOATING_POINTER_RIPPLE_COLOR] = argb
     }
 
+    suspend fun setFloatingPointerTextPointerColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_POINTER_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextIconColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_ICON_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextIconBgColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_ICON_BG_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextBorderColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextFillColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_FILL_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextBorderStyle(styleId: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_STYLE] = styleId.coerceIn(0, 3)
+    }
+
+    suspend fun setFloatingPointerTextIconText(text: String) = editor.edit {
+        // 图标里放文本/emoji，长度给 2 个字符的余量（emoji 占两位 code point）。
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_ICON_TEXT] = text.take(8)
+    }
+
+    suspend fun setFloatingPointerTextIconBackgroundEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_ICON_BG_ENABLED] = enabled
+    }
+
+    suspend fun setFloatingPointerHoverBorderColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerHoverBorderStyle(styleId: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_STYLE] = styleId.coerceIn(0, 3)
+    }
+
+    suspend fun setFloatingPointerHoverFillColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_FILL_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerCaptureBorderColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerCaptureBorderStyle(styleId: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_STYLE] = styleId.coerceIn(0, 3)
+    }
+
+    suspend fun setFloatingPointerCaptureFillColor(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_FILL_COLOR] = argb
+    }
+
+    suspend fun setFloatingPointerTextBorderFlow(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_FLOW] = enabled
+    }
+
+    suspend fun setFloatingPointerHoverBorderFlow(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_FLOW] = enabled
+    }
+
+    suspend fun setFloatingPointerCaptureBorderFlow(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_FLOW] = enabled
+    }
+
+    suspend fun setFloatingPointerTextBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerHoverBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerCaptureBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerTextBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
+    suspend fun setFloatingPointerHoverBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
+    suspend fun setFloatingPointerCaptureBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
     suspend fun setFloatingPointerRippleSizeDp(value: Float) = editor.edit {
         it[SettingsPreferenceKeys.FLOATING_POINTER_RIPPLE_SIZE_DP] = value.coerceIn(40f, 200f)
     }

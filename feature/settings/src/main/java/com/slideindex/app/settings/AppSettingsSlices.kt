@@ -157,6 +157,50 @@ data class FloatingPointerSettings(
     val floatingPointerClickVisualFeedbackEnabled: Boolean = true,
     val floatingPointerClickHapticEnabled: Boolean = true,
     val floatingPointerRippleColorArgb: Int = 0xFFFD746C.toInt(),
+    /** 指针进入文本识别态时的指针（十字/圆点）颜色。 */
+    val floatingPointerTextPointerColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 文本标识图标的**图标本身**颜色（滑过输入框时那个小图标）。 */
+    val floatingPointerTextIconColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 文本标识图标的**背景**（徽标圆底）颜色。 */
+    val floatingPointerTextIconBgColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 文本控件边框颜色（识别到的输入框四周描边）。 */
+    val floatingPointerTextBorderColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 文本控件填充颜色；默认全透明 = 不填充。 */
+    val floatingPointerTextFillColorArgb: Int = 0x00000000,
+    /** 文本控件边框风格：0 实线 / 1 虚线 / 2 长虚线 / 3 点线。 */
+    val floatingPointerTextBorderStyleId: Int = 0,
+    /** 文本标识图标里显示的内容（文本或 emoji），默认「A」。 */
+    val floatingPointerTextIconText: String = "A",
+    /** 文本标识图标的圆形底是否绘制。 */
+    val floatingPointerTextIconBackgroundEnabled: Boolean = true,
+    /** 普通控件高亮边框颜色（指针滑过任意控件时）。 */
+    val floatingPointerHoverBorderColorArgb: Int = 0xFFE53935.toInt(),
+    /** 普通控件高亮边框风格：0 实线 / 1 虚线 / 2 长虚线 / 3 点线。 */
+    val floatingPointerHoverBorderStyleId: Int = 0,
+    /** 普通控件高亮填充颜色；默认全透明。 */
+    val floatingPointerHoverFillColorArgb: Int = 0x00000000,
+    /** 截图态框选边框颜色（默认沿用原来的黄）。 */
+    val floatingPointerCaptureBorderColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 截图态框选边框风格：0 实线 / 1 虚线 / 2 长虚线 / 3 点线。 */
+    val floatingPointerCaptureBorderStyleId: Int = 0,
+    /** 截图态框选填充颜色（默认半透明黄）。 */
+    val floatingPointerCaptureFillColorArgb: Int = 0x33FFC107,
+    /** 文本态虚线边框是否流动（蚂蚁线）。 */
+    val floatingPointerTextBorderFlowEnabled: Boolean = true,
+    /** 控件高亮虚线边框是否流动。 */
+    val floatingPointerHoverBorderFlowEnabled: Boolean = true,
+    /** 截图态虚线边框是否流动。 */
+    val floatingPointerCaptureBorderFlowEnabled: Boolean = true,
+    /** 文本态虚线流动速度（1–10）。 */
+    val floatingPointerTextBorderFlowSpeed: Int = 3,
+    /** 控件高亮虚线流动速度（1–10）。 */
+    val floatingPointerHoverBorderFlowSpeed: Int = 3,
+    /** 截图态虚线流动速度（1–10）。 */
+    val floatingPointerCaptureBorderFlowSpeed: Int = 3,
+    /** 框选圆角（dp，0 = 直角）。 */
+    val floatingPointerTextBorderCornerDp: Int = 0,
+    val floatingPointerHoverBorderCornerDp: Int = 0,
+    val floatingPointerCaptureBorderCornerDp: Int = 0,
     /** Click ripple diameter in dp (QC default 80dp). */
     val floatingPointerRippleSizeDp: Float = 80f,
     /** Click ripple animation duration in ms (QC default 500). */
