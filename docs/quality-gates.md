@@ -18,7 +18,7 @@ python scripts/check-all.py --list
 
 | 门锁 | 拦什么（不会编译失败的那类错） | CI | pre-commit | 红了怎么修 |
 | :--- | :--- | :---: | :---: | :--- |
-| `check-dialog-exit.py` | 用 `Dialog` / `AnimatedContent` 冒充页面导航（AGENTS 5.4） | ✅ | — | 换成 `AppNavKey` + NavHost 真实页面 |
+| `check-dialog-exit.py` | 弹窗被 `if` / `when` / `?.let` / `AnimatedVisibility` 条件组合，退场动画丢失 | ✅ | — | 保持弹窗常驻、用 `show = ...` 驱动；把数据清空挪到 `onDismissFinished` |
 | `check-cards.py` | 业务页面直接 `import Card` / 手写 `Card(...)`（AGENTS 5.1） | ✅ | — | 用 `groupedCardItems` / `CardSegment` |
 | `check-runtime-hooks.py` | `PanelRuntimeHooks` 等 `@Volatile` 槽位增加（AGENTS 4.4） | ✅ | 暂存含 `*Hooks/*Access` 时 | 删除旧槽位后 `--write-baseline`；新增槽位应改构造注入 |
 | `check-translations.py` | 语言缺 key、values 结构坏、默认语言 GBK 乱码、**格式占位符跨语言不一致** | ✅ | 改了 `res/values*` 时 | 补译文；占位符按默认语言逐索引对齐（顺序可变、类型不可变） |
@@ -69,3 +69,4 @@ miuix `Button` 的 lambda 里，`Surface` / Chip 族同理）。规则改对之�
 | 搜索索引 | 2026-11-30 补 44 页；12-02 三个功能提交又各漏一次 |
 | UI 模式门锁假绿 | 2026-12 审计：CI 里无参数运行 → 干净检出 0 文件 → 恒打印"通过"，全树实扫有 22 处存量命中；改为全树+基线后第一次上膛 |
 | 依赖审计文档漂移 | 2026-12：`DEPENDENCY_AUDIT.md` 写 Hilt 2.60.1 / compileSdk 37.1 / 17 个模块（实际 2.61 / 37.2 / 26 个），还把已 include 的 `:baselineprofile` 写成"未 include" |
+| 弹窗退场丢失 | 2026-12 屏幕绘制「文字背景色」弹窗无退场。旧规则只看"上一行代码"且只认 `if (`/`.let {`，`when`、`AnimatedVisibility`、`if` 里隔一层 `Box` 全漏检；基线 0 行 ⇒ 门锁从未真正生效。修正后一次扫出 9 条历史遗留并登记 |
