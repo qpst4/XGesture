@@ -42,7 +42,7 @@ class Check:
 CHECKS: list[Check] = [
     Check(
         "dialog-exit",
-        "Dialog 不被当作页面导航（AGENTS 5.4）",
+        "弹窗被条件组合，退场动画丢失",
         ["scripts/check-dialog-exit.py"],
     ),
     Check(

@@ -6,7 +6,7 @@
 ## 一条命令自检
 
 ```bash
-python scripts/check-all.py            # 11 条全跑，约 1 分钟
+python scripts/check-all.py            # 12 条全跑，约 1.5 分钟
 python scripts/check-all.py --fast     # 跳过 hardcoded / guard-tests
 python scripts/check-all.py --only translations,cards,search-index
 python scripts/check-all.py --list
@@ -23,7 +23,7 @@ python scripts/check-all.py --list
 | `check-runtime-hooks.py` | `PanelRuntimeHooks` 等 `@Volatile` 槽位增加（AGENTS 4.4） | ✅ | 暂存含 `*Hooks/*Access` 时 | 删除旧槽位后 `--write-baseline`；新增槽位应改构造注入 |
 | `check-translations.py` | 语言缺 key、values 结构坏、默认语言 GBK 乱码、**格式占位符跨语言不一致** | ✅ | 改了 `res/values*` 时 | 补译文；占位符按默认语言逐索引对齐（顺序可变、类型不可变） |
 | `check-material-text-color.py` | miuix 容器里的 material3 `Text` 不传 color → 静默黑字 | ✅（`--max-warn 0`） | — | 补 `color = MiuixTheme.colorScheme...`；改规则前先看 `scripts/tests/test_check_material_text_color.py` |
-| `scripts/tests/`（unittest，91 例） | 守卫脚本自身的规则写错：占位符 / `%%` / 裸 `%d`、`i18n-ignore` / baseline 双向、卡片漏判与误判、备份名字解析、GBK 乱码启发式、搜索索引抽取原语、声明文件行尾、UI 模式基线与 0 文件、material3 容器归属与嵌套 | ✅ | — | 修规则或改期望，别删用例 |
+| `scripts/tests/`（unittest，127 例） | 守卫脚本自身的规则写错：占位符 / `%%` / 裸 `%d`、`i18n-ignore` / baseline 双向、卡片漏判与误判、备份名字解析、GBK 乱码启发式、搜索索引抽取原语、声明文件行尾、UI 模式基线与 0 文件、material3 容器归属与嵌套、文档漂移解析、发布阈值单一来源、弹窗祖先块判定 | ✅ | — | 修规则或改期望，别删用例 |
 | `check-hardcoded-strings.py` | Compose 新增中文字面量 | ✅ | — | 抽到 `strings*.xml`；确实是数据就 `// i18n-ignore` |
 | `check-settings-search-index.py` | 设置搜索索引生成文件落后 / 页面零行未登记 | ✅ | ✅ | `python scripts/gen-settings-search-index.py` 后一起提交 |
 | `check-backup-coverage.py` | 新开 prefs / DataStore / 目录没登记备份（AGENTS 八） | ✅ | ✅ | 可备份 → `SettingsBackupExternalStores`；不备份 → `SettingsStorageAudit` + 可验证理由 |
