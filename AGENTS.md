@@ -161,6 +161,24 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 4. 需要 glass 分组时用 `GlassCard`，不要用普通 `Card` 盖住玻璃；`GlassCard` 与内部 Preference 只能有一层 `insideMargin`。
 5. 卡片边距验收必须用 `uiautomator` bounds 核对左右边界，不能只看截图。
 
+### 5.8 对话框选型与按钮材质（硬规则）
+
+> 起因：2026-12-14 圆环「选择同步方式」把两个**动作**改成了 Picker 选项行，
+> 结果在玻璃对话框里塞进实心卡片、说明文字与选项行三级缩进、按钮也不是玻璃件。
+
+1. **壳**：弹窗一律从 `MiuixAdaptiveDialog`（或基于它的 `MiuixConfirmDialog` / `MiuixFormDialog`）出发；
+   禁止裸 `WindowDialog` / 裸 `GlassDialog`。玻璃与否由 `LocalMiuixPageBackdrop` 决定，调用方不判断。
+2. **动作按钮**：统一走 `MiuixDialogActionsRow` / `MiuixDialogActionButton`（玻璃面自动换 `GlassDialogButton`），
+   禁止裸 `TextButton` / 裸 `GlassDialogButton`。需要多行就**多次调用** `MiuixDialogActionsRow`
+   ——每颗 `weight(1f)`，单颗即整宽横跨；中文标签长的动作不要在同一行并排（`maxLines = 1` 会截断）。
+3. **动作 ≠ 选项**：`MiuixPickerDialog` / `Md3PickerListRow` 只用于"从一列值里选一个"；
+   **Picker 行禁止放进 `GlassDialog`**（实心 `surfaceContainer` 与玻璃材质冲突）。
+   判断标准：会"立刻做一件事"的是动作，会"改变某个字段的值"的才是选项。
+4. **说明文字**：用对话框自己的 `summary` 参数，不要在 content 里手写说明 `Text` 再加横向 padding。
+5. **危险操作**：用 `MiuixDialogAction(destructive = true)`（玻璃面 `Destructive` 角色、非玻璃面 error 文字），
+   不要自己拼红字按钮；该角色缺失就补设计系统，不要在业务层绕。
+6. 验收：真机截图 + `uiautomator` 核对标题与按钮左边界一致（与 5.7 同一标准）。
+
 ## 六、多入口功能排查（硬规则）
 
 > 起因：修小组件面板图标时，只凭 grep 命中的 `launchCreateShortcut` 就当成入口改了两轮，实际执行的是页面内 `createLauncher`，改动一次都没跑过。
