@@ -34,6 +34,7 @@ object RingLauncherRenderer {
     private const val ICON_PLATE = 0xFF303034.toInt()
     private const val ICON_SHADOW = 0x55000000
     private const val HIGHLIGHT_RING = 0xFFFFFFFF.toInt()
+    private const val MATCH_RING = 0xFFFF3B5C.toInt()
     private const val EMPTY_FILL = 0xEEFFFFFF.toInt()
     private const val EMPTY_FILL_HIGHLIGHT = 0xFFFFFFFF.toInt()
     private const val EMPTY_STROKE = 0xCCFFFFFF.toInt()
@@ -94,6 +95,8 @@ private const val CENTER_ICON_SCALE = 2.4f
         editDragX: Float = 0f,
         editDragY: Float = 0f,
         slotIconOverrides: Map<Int, FvRingLauncherSlotIconOverride> = emptyMap(),
+        /** 手写检索命中的槽位：画红色轮廓；自动填充和原配置不画。 */
+        matchedSlots: Set<Int> = emptySet(),
         /**
          * 提示卡片里图标外圈的进度（长按倒计时）：0..1；**-1 = 不画**。
          */
@@ -140,6 +143,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                 if (pass == 1 && !highlighted) continue
 
                 val target = targets.getOrNull(slot)
+                val matched = slot in matchedSlots
                 val isEmpty = target == null
                 if (!editMode && isEmpty) continue
                 if (editDragFromSlot >= 0 && slot == editDragFromSlot) continue
@@ -195,6 +199,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                         iconPaint = iconPaint,
                         isClone = target.isClone,
                         iconShape = layout.iconShape,
+                        matched = matched,
                     )
                     val drawSize = min(bitmap.width.toFloat(), radius * 2f)
                     if (target.isShortcut) {
@@ -242,6 +247,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                 iconPaint = iconPaint,
                 isClone = centerTarget.isClone,
                 iconShape = layout.iconShape,
+                matched = true,
             )
             // 按住中心时，复用槽位的"选中预览"：顶部大图标 + 名称（长按到时拼后缀）+ 进度环。
             if (centerHighlighted) {
@@ -400,6 +406,7 @@ private const val CENTER_ICON_SCALE = 2.4f
         iconPaint: Paint,
         isClone: Boolean,
         iconShape: FvIconShape = FvIconShape.ROUNDED_RECT,
+        matched: Boolean = false,
     ) {
         val diameter = radius * 2f
         val left = centerX - radius
@@ -433,6 +440,24 @@ private const val CENTER_ICON_SCALE = 2.4f
             )
         }
 
+        if (matched) {
+            strokePaint.style = Paint.Style.STROKE
+            strokePaint.pathEffect = null
+            strokePaint.color = MATCH_RING
+            strokePaint.strokeWidth = 2.5f * density
+            val strokeOffset = 1.5f * density
+            iconHighlightRect.set(
+                left - strokeOffset,
+                top - strokeOffset,
+                right + strokeOffset,
+                bottom + strokeOffset,
+            )
+            iconClipPath.reset()
+            QuickLauncherIconMask.outlinePathFor(iconShape, iconHighlightRect, iconClipPath)
+            canvas.drawPath(iconClipPath, strokePaint)
+        }
+
+        // 选中/悬停的白圈后画，盖过命中红框，明确当前焦点。
         if (highlighted) {
             strokePaint.style = Paint.Style.STROKE
             strokePaint.pathEffect = null

@@ -149,6 +149,8 @@ class RingLauncherOverlayView(
     private var originalTargets: List<HoneycombRuntimeTarget?> = emptyList()
     /** 最匹配的应用：画在圆环中心并放大，点它直接启动。 */
     private var centerTarget: HoneycombRuntimeTarget? = null
+    /** 命中项占用的槽位下标（画红色轮廓）；自动填充与原配置不算。 */
+    private var searchMatchedSlots: Set<Int> = emptySet()
     private var centerHighlighted = false
     /** 中心按下时刻：抬起时据此判断"长按=小窗"的启动策略。 */
     private var centerDownTime = 0L
@@ -403,6 +405,7 @@ class RingLauncherOverlayView(
         this.searchQuery = ""
         this.searchResultTargets = null
         this.centerTarget = null
+        this.searchMatchedSlots = emptySet()
         this.centerHighlighted = false
         this.searchEnabled = fvSettings.searchEnabled
         this.searchCursor = 0
@@ -454,7 +457,10 @@ class RingLauncherOverlayView(
         searchResultTargets ?: targets
 
     /**
-     * 用当前查询串在**全部已装应用**里找匹配，铺进槽位，最匹配的放中心。
+     * 用当前查询串在**全部已装应用**里找匹配，最匹配的放中心。
+     *
+     * 槽位保持稳定：原槽位里已经命中的应用原地保留；其余命中只占自动填充槽，
+     * 剩下的自动填充槽继续显示原本的最近/兜底应用；手动固定槽位不覆盖。
      *
      * 打分口径（越高越前）：拼音首字母前缀 > 应用名前缀 > 全拼前缀 > 名称包含 > 全拼包含 > 包名包含。
      * 手写只认字母/数字，所以"wx"这类首字母输入是主路径。
@@ -464,6 +470,7 @@ class RingLauncherOverlayView(
         if (query.isEmpty()) {
             searchResultTargets = null
             centerTarget = null
+            searchMatchedSlots = emptySet()
             centerHighlighted = false
             invalidate()
             return
@@ -476,6 +483,7 @@ class RingLauncherOverlayView(
         if (matches.isEmpty()) {
             searchResultTargets = null
             centerTarget = null
+            searchMatchedSlots = emptySet()
             searchFailed = true
             invalidate()
             return
@@ -489,29 +497,51 @@ class RingLauncherOverlayView(
             )
         }
         centerTarget = runtime.first()
-        val rest = runtime.drop(1)
+        val matchingPackages = matches.mapTo(mutableSetOf()) { it.packageName }
         val layout = panelLayout
-        if (layout == null) {
-            searchResultTargets = List(fvSettings.slotCount()) { index -> rest.getOrNull(index) }
-        } else {
-            // 未命中的槽位保持原样：从**原始配置快照**复制，再按填充顺序逐个覆盖。
-            val base = MutableList<HoneycombRuntimeTarget?>(layout.slots.size) {
-                originalTargets.getOrNull(it)
-            }
-            var order = 0
-            orderedSlotIndices(layout).forEach { slot ->
-                if (order >= rest.size) return@forEach
-                // 显式设为「透明（固定留空）」的槽位不参与填充，永远保持空。
-                if (fvSettings.isExplicitlyEmpty(slot)) return@forEach
-                if (slot in base.indices) {
-                    base[slot] = rest[order]
-                    order++
-                }
-            }
-            searchResultTargets = base
+        val slotCount = layout?.slots?.size ?: fvSettings.slotCount()
+        val base = MutableList<HoneycombRuntimeTarget?>(slotCount) { index ->
+            originalTargets.getOrNull(index)
         }
+        val matchedSlots = mutableSetOf<Int>()
+        val alreadyShown = mutableSetOf<String>()
+        base.forEachIndexed { index, target ->
+            val pkg = targetAppPackage(target)
+            if (pkg != null && pkg in matchingPackages) {
+                matchedSlots += index
+                alreadyShown += pkg
+            }
+        }
+        val pending = runtime.drop(1).filterNot { target ->
+            val pkg = targetAppPackage(target)
+            pkg != null && pkg in alreadyShown
+        }
+        val fillOrder = if (layout != null) {
+            orderedSlotIndices(layout)
+        } else {
+            (0 until slotCount).toList()
+        }
+        var next = 0
+        for (slot in fillOrder) {
+            if (next >= pending.size) break
+            if (slot !in base.indices || slot in matchedSlots) continue
+            // 显式设为「透明（固定留空）」或手动固定的槽位不参与检索填充。
+            if (fvSettings.isExplicitlyEmpty(slot)) continue
+            if (fvSettings.itemAt(slot)?.takeIf { it.payload.isNotBlank() } != null) continue
+            base[slot] = pending[next]
+            matchedSlots += slot
+            next++
+        }
+        searchResultTargets = base
+        searchMatchedSlots = matchedSlots
         searchFailed = false
         invalidate()
+    }
+
+    private fun targetAppPackage(target: HoneycombRuntimeTarget?): String? {
+        val item = target?.item ?: return null
+        if (item.type != QuickLauncherItemType.APP) return null
+        return item.appTarget?.packageName
     }
 
     /**
@@ -1253,6 +1283,7 @@ class RingLauncherOverlayView(
             editDragX = editDragX,
             editDragY = editDragY,
             slotIconOverrides = fvSettings.slotIconOverrides,
+            matchedSlots = searchMatchedSlots,
             hintRingProgress = hintRing,
             hintLabelSuffix = modeSuffix,
             hintPipArmed = modePip,
@@ -1749,6 +1780,7 @@ class RingLauncherOverlayView(
         if (text.isEmpty()) {
             searchResultTargets = null
             centerTarget = null
+            searchMatchedSlots = emptySet()
             centerHighlighted = false
         } else {
             applySearchMatches()
