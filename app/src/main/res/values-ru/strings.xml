@@ -3271,6 +3271,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">Перезаписать другую текущей осью</string>
     <string name="fv_ring_launcher_show_toolbar_title">Показывать панель инструментов</string>
     <string name="fv_ring_launcher_show_toolbar_desc">Показывать кнопки сворачивания, перемещения, редактирования, настроек и IME рядом с кольцами</string>
+    <string name="fv_ring_launcher_search_enabled_title">Поиск рукописным вводом</string>
+    <string name="fv_ring_launcher_search_enabled_desc">Пишите в любом месте экрана при открытом кольце, чтобы искать приложения и действия</string>
     <string name="fv_ring_launcher_reset_defaults">Сбросить к умолчанию</string>
     <string name="fv_ring_launcher_done">Готово</string>
     <string name="fv_ring_launcher_open_overlay">Запустить кольцевой лаунчер</string>
@@ -6882,4 +6884,23 @@ RAM</string>
     <string name="system_shortcut_catalog_error_static">Не удалось загрузить статические ярлыки</string>
     <string name="system_shortcut_catalog_expand_hosts">Развернуть создание ярлыков</string>
     <string name="system_shortcut_catalog_source_static">Статический</string>
+    <string name="ring_launcher_search_hint">Напишите для фильтрации</string>
+    <string name="ring_launcher_search_write_here">Пишите здесь</string>
+    <string name="ring_launcher_search_recognizing">Распознавание…</string>
+    <string name="ring_launcher_search_failed">Не распознано, попробуйте ещё раз</string>
+    <string name="ring_launcher_search_clear">Очистить</string>
+    <string name="ring_launcher_search_delete">Удалить (долгое нажатие — очистить)</string>
+    <string name="ring_launcher_search_prev">Назад</string>
+    <string name="ring_launcher_search_next">Вперёд</string>
+    <string name="native_engine_handwriting_model_title">Движок рукописного ввода</string>
+    <string name="native_engine_handwriting_model_desc">Используется в поиске по рукописному вводу в кольце; скачивается один раз (~20 МБ)</string>
+    <string name="native_engine_handwriting_model_installed">Установлено</string>
+    <string name="native_engine_handwriting_model_downloading">Загрузка…</string>
+    <string name="native_engine_handwriting_model_failed">Ошибка загрузки, проверьте сеть и повторите</string>
+    <string name="native_engine_handwriting_model_download">Скачать</string>
+    <string name="fv_ring_launcher_search_offset_x_title">Расстояние от края</string>
+    <string name="fv_ring_launcher_search_offset_y_title">Положение по вертикали</string>
+    <string name="fv_ring_launcher_search_size_title">Размер кнопок</string>
+    <string name="ring_launcher_search_model_missing">Модель рукописного ввода не загружена — скачайте её в разделе Расширения → Среды выполнения</string>
+    <string name="fv_ring_launcher_search_side_title">Положение</string>
 </resources>

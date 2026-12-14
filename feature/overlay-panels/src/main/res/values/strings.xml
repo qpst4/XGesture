@@ -772,4 +772,14 @@
     <string name="history_entry_card_parts_plus_prefix">+ %1$s</string>
     <string name="history_panel_chip_add">+</string>
     <string name="quick_menu_calc_last_calc">Last result %1$s — tap to put it back into the expression</string>
+    <!-- 圆环启动器的「手写检索条」 -->
+    <string name="ring_launcher_search_hint">手写或输入以筛选应用</string>
+    <string name="ring_launcher_search_write_here">在此手写</string>
+    <string name="ring_launcher_search_recognizing">识别中…</string>
+    <string name="ring_launcher_search_failed">没认出来，再写一次</string>
+    <string name="ring_launcher_search_clear">清空</string>
+    <string name="ring_launcher_search_delete">删除（长按清空）</string>
+    <string name="ring_launcher_search_prev">上一格</string>
+    <string name="ring_launcher_search_next">下一个</string>
+    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Extensions → Runtime engines</string>
 </resources>

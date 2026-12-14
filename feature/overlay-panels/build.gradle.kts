@@ -82,6 +82,8 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.material)
+    // 手写识别：ML Kit 数字墨水（en-US 模型，首次使用时下载一次）
+    implementation(libs.mlkit.digital.ink)
 
     testImplementation(libs.junit)
 }

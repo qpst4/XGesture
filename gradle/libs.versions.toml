@@ -30,6 +30,7 @@ benchmark = "1.5.0"
 mlkit-text-recognition = "16.0.1"
 mlkit-translate = "17.0.3"
 mlkit-language-id = "17.0.6"
+mlkit-digital-ink = "19.0.0"
 tesseract4android = "4.9.0"
 onnxruntime = "1.30.0"
 opencv = "5.0.0.1"
@@ -108,6 +109,7 @@ androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiaut
 mlkit-text-recognition-chinese-unbundled = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-chinese", version.ref = "mlkit-text-recognition" }
 mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkit-translate" }
 mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkit-language-id" }
+mlkit-digital-ink = { group = "com.google.mlkit", name = "digital-ink-recognition", version.ref = "mlkit-digital-ink" }
 tesseract4android = { group = "cz.adaptech.tesseract4android", name = "tesseract4android", version.ref = "tesseract4android" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camera" }

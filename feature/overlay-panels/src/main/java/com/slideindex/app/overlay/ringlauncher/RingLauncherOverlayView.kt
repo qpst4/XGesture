@@ -12,7 +12,9 @@ import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.SystemClock
 import android.graphics.Color
+import android.graphics.Bitmap
 import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
@@ -48,6 +50,13 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import com.slideindex.app.settings.FvRingLauncherAxis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.slideindex.app.settings.FvRingLauncherAxisMergeDirection
 import com.slideindex.app.settings.toAxis
 import androidx.compose.material3.Surface
@@ -71,6 +80,7 @@ import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.launcher.QuickLauncherItemType
+import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.overlay.HoneycombRuntimeTarget
 import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.overlay.layout.FvRingLauncherSide
@@ -119,6 +129,60 @@ class RingLauncherOverlayView(
     private var density = 1f
     private var layoutScreenWidth = 0f
     private var targets: List<HoneycombRuntimeTarget?> = emptyList()
+    /** 手写检索条的查询串（只认字母/数字，由识别结果与三按钮维护）。 */
+    private var searchQuery: String = ""
+    /**
+     * 检索命中的应用，按下标铺进圆环槽位；**null 表示没在检索**，圆环显示原配置。
+     *
+     * 旧版是"过滤原槽位"（只让匹配的配置项露出来）；这一版改成对**全部已装应用**做匹配，
+     * 命中的直接占用槽位，所以清空输入要显式恢复成 null。
+     */
+    private var searchResultTargets: List<HoneycombRuntimeTarget?>? = null
+    /**
+     * 圆环自身配置的槽位快照：检索结果每次都从它重建。
+     *
+     * 不从 [targets] 取，是因为检索期间 [targets] 可能被刷新成含结果的列表，
+     * 那样"删字后命中变少"时会残留上轮结果的图标（第三圈最下边那个幽灵图标）。
+     */
+    private var originalTargets: List<HoneycombRuntimeTarget?> = emptyList()
+    /** 最匹配的应用：画在圆环中心并放大，点它直接启动。 */
+    private var centerTarget: HoneycombRuntimeTarget? = null
+    private var centerHighlighted = false
+    /** 中心按下时刻：抬起时据此判断"长按=小窗"的启动策略。 */
+    private var centerDownTime = 0L
+    /**
+     * 手写检索条的运行时状态。
+     *
+     * 布局按真机反馈定：输入框**屏幕顶部水平居中**，三颗按钮**右下角 L 形**（上一格/删除一行，
+     * 下一个在删除正下方）；手写区是**整屏**（对齐 FooView），笔迹直接画在这层 Canvas 上，
+     * 不另开窗口 —— 圆环窗本来就是全屏直触，再来一扇全屏窗会把圆环的触摸全吞掉。
+     */
+    private var searchEnabled = false
+    private var searchCursor = 0
+    private var searchRecognizing = false
+    private var searchFailed = false
+    /** true = 数字墨水模型不可用（要去"运行时引擎"下载），用于给出准确的失败文案。 */
+    private var searchModelMissing = false
+    private val inkStrokes = mutableListOf<MutableList<PointF>>()
+    private var inkStroke: MutableList<PointF>? = null
+    private val inkScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private var inkRecognizeJob: Job? = null
+    private val searchFieldRect = RectF()
+    private val deleteBtnRect = RectF()
+    private val prevBtnRect = RectF()
+    private val nextBtnRect = RectF()
+    /** 确认打开：删除按钮对角（左下），启动中心那个"最匹配应用"。 */
+    private val confirmBtnRect = RectF()
+    private var searchRectsReady = false
+    private var deleteHoldRunnable: Runnable? = null
+    private var deleteLongPressFired = false
+    /** 确认打开按钮的长按（= 按启动策略开小窗），与槽位一致。 */
+    private var confirmHoldRunnable: Runnable? = null
+    private var confirmLongPressFired = false
+    private val uiFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val uiGlyphPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val inkOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var appsByPackage: Map<String, AppInfo> = emptyMap()
     private var appRepository: AppRepository? = null
 
@@ -183,6 +247,23 @@ class RingLauncherOverlayView(
         private const val EDIT_DRAG_SLOP_DP = 10f
         /** 手指离开"按下点"多远算"动过"（超过即永久取消自动选中）。 */
         private const val AUTO_SELECT_SLOP_DP = 16f
+        /** 删除按钮长按多久算"清空"（与系统长按手感一致）。 */
+        private const val DELETE_LONG_PRESS_MS = 600L
+        /** 分级防抖的「快档」：已有多笔/横向铺开时，抬笔 0.45s 就识别。 */
+        private const val INK_RECOGNIZE_DEBOUNCE_MS = 450L
+        /**
+         * 分级防抖的「慢档」：只有一笔、且又窄又高（像 1 / 竖笔）时用。
+         *
+         * 写 B/P/R 常常先写一竖再补齐，这一竖单独识别就会被认成 1/P；给它 1.1s
+         * 的续写窗口，手指一动新笔画就取消本次识别。
+         */
+        private const val INK_RECOGNIZE_DEBOUNCE_SLOW_MS = 1100L
+        /** 短于这个长度的笔迹视为误触，不送识别、不留在屏幕上。 */
+        private const val MIN_INK_LENGTH_DP = 8f
+        /** 中心放大图标的热区半径（相对于槽位尺寸）。 */
+        private const val CENTER_HIT_SCALE = 0.85f
+        /** 中心图标的放大倍数：与 RingLauncherRenderer 的 CENTER_ICON_SCALE 保持一致。 */
+        private const val CENTER_ICON_SCALE = 2.4f
     }
 
     init {
@@ -240,6 +321,7 @@ class RingLauncherOverlayView(
         this.fvLinkAppearanceAxes = fvLinkAppearanceAxes
         this.fvLinkSlotAxes = fvLinkSlotAxes
         this.targets = targets
+        this.originalTargets = targets
         this.appsByPackage = appsByPackage
         this.appRepository = appRepository
         this.activeSide = side
@@ -254,6 +336,17 @@ class RingLauncherOverlayView(
         this.autoSelectOriginX = autoSelectOriginX ?: anchorX
         this.autoSelectOriginY = autoSelectOriginY ?: anchorY
         this.autoSelectSlopPx = AUTO_SELECT_SLOP_DP * layoutDensity
+        this.searchQuery = ""
+        this.searchResultTargets = null
+        this.centerTarget = null
+        this.centerHighlighted = false
+        this.searchEnabled = fvSettings.searchEnabled
+        this.searchCursor = 0
+        this.searchRecognizing = false
+        this.searchFailed = false
+        this.inkStrokes.clear()
+        this.inkStroke = null
+        this.searchRectsReady = false
         resetAutoSelectTracking()
         rebuildLayout()
     }
@@ -266,8 +359,10 @@ class RingLauncherOverlayView(
     ) {
         this.fvSettings = fvSettings
         this.targets = targets
+        this.originalTargets = targets
         this.appsByPackage = appsByPackage
         this.appRepository = appRepository
+        if (searchQuery.isNotEmpty()) applySearchMatches()
         rebuildLayout()
         invalidate()
     }
@@ -283,9 +378,172 @@ class RingLauncherOverlayView(
         this.fvLinkAppearanceAxes = fvLinkAppearanceAxes
         this.fvLinkSlotAxes = fvLinkSlotAxes
         this.targets = targets
+        this.originalTargets = targets
         this.appsByPackage = appsByPackage
+        if (searchQuery.isNotEmpty()) applySearchMatches()
         rebuildLayout()
         invalidate()
+    }
+
+    /** 当前要画/要响应的槽位：检索命中优先，否则是圆环自己的配置。 */
+    private fun activeTargets(): List<HoneycombRuntimeTarget?> =
+        searchResultTargets ?: targets
+
+    /**
+     * 用当前查询串在**全部已装应用**里找匹配，铺进槽位，最匹配的放中心。
+     *
+     * 打分口径（越高越前）：拼音首字母前缀 > 应用名前缀 > 全拼前缀 > 名称包含 > 全拼包含 > 包名包含。
+     * 手写只认字母/数字，所以"wx"这类首字母输入是主路径。
+     */
+    private fun applySearchMatches() {
+        val query = normalizeHandwritingQuery(searchQuery)
+        if (query.isEmpty()) {
+            searchResultTargets = null
+            centerTarget = null
+            centerHighlighted = false
+            invalidate()
+            return
+        }
+        val matches = appsByPackage.values
+            .mapNotNull { app -> scoreApp(app, query).let { if (it > 0) it to app else null } }
+            .sortedByDescending { it.first }
+            .map { it.second }
+            .distinctBy { it.packageName }
+        if (matches.isEmpty()) {
+            searchResultTargets = null
+            centerTarget = null
+            searchFailed = true
+            invalidate()
+            return
+        }
+        val runtime = matches.map { app ->
+            HoneycombRuntimeTarget(
+                item = QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId),
+                label = app.label,
+                icon = null,
+                isClone = app.isClone,
+            )
+        }
+        centerTarget = runtime.first()
+        val rest = runtime.drop(1)
+        val layout = panelLayout
+        if (layout == null) {
+            searchResultTargets = List(fvSettings.slotCount()) { index -> rest.getOrNull(index) }
+        } else {
+            // 未命中的槽位保持原样：从**原始配置快照**复制，再按填充顺序逐个覆盖。
+            val base = MutableList<HoneycombRuntimeTarget?>(layout.slots.size) {
+                originalTargets.getOrNull(it)
+            }
+            var order = 0
+            orderedSlotIndices(layout).forEach { slot ->
+                if (order >= rest.size) return@forEach
+                // 显式设为「透明（固定留空）」的槽位不参与填充，永远保持空。
+                if (fvSettings.isExplicitlyEmpty(slot)) return@forEach
+                if (slot in base.indices) {
+                    base[slot] = rest[order]
+                    order++
+                }
+            }
+            searchResultTargets = base
+        }
+        searchFailed = false
+        invalidate()
+    }
+
+    /**
+     * 槽位填充顺序：**最外圈 → 最内圈**；同一圈内按 **下→上、右→左**。
+     *
+     * 半径按 dp 取整分层，避免浮点误差把相邻两圈混在一起；圆心距离相同即同一圈。
+     */
+    private fun orderedSlotIndices(layout: FvPanelLayout): List<Int> =
+        layout.slots.mapIndexed { index, slot ->
+            val dx = slot.centerX - layout.anchorX
+            val dy = slot.centerY - layout.anchorY
+            SlotFillOrder(
+                index = index,
+                radiusDp = kotlin.math.sqrt(dx * dx + dy * dy) / density,
+                x = slot.centerX,
+                y = slot.centerY,
+            )
+        }
+            .groupBy { it.radiusDp.roundToInt() }
+            .toSortedMap(compareByDescending { it })
+            .values
+            .flatMap { ring ->
+                ring.sortedWith(compareByDescending<SlotFillOrder> { it.y }.thenByDescending { it.x })
+            }
+            .map { it.index }
+
+    private data class SlotFillOrder(
+        val index: Int,
+        val radiusDp: Float,
+        val x: Float,
+        val y: Float,
+    )
+
+    private fun scoreApp(app: AppInfo, query: String): Int {
+        val label = app.label.uppercase()
+        val pinyin = app.pinyinKey.uppercase()
+        val initials = pinyinInitials(app.label)
+        return when {
+            initials.startsWith(query) -> 100
+            label.startsWith(query) -> 95
+            // 输入的是名字中间那一段的首字母（如「照片编辑器」ZPBJQ 里输入 BJ）；
+            // 之前只判 startsWith，这类"包含"输入永远搜不到。
+            initials.contains(query) -> 85
+            pinyin.startsWith(query) -> 80
+            // 跳字匹配：ZPJQ 也能命中 ZPJJQ。
+            isSubsequence(query, initials) -> 75
+            label.contains(query) -> 70
+            pinyin.contains(query) -> 60
+            app.packageName.uppercase().contains(query) -> 50
+            else -> 0
+        }
+    }
+
+    /** query 的字符能否按顺序在 [target] 里出现（允许跳过）。 */
+    private fun isSubsequence(query: String, target: String): Boolean {
+        if (query.isEmpty()) return true
+        var index = 0
+        target.forEach { ch ->
+            if (index < query.length && query[index] == ch) index++
+        }
+        return index == query.length
+    }
+
+    /**
+     * 手写识别最常见的错认是数字/字母混淆（0↔O、1↔I、5↔S、2↔Z、8↔B、6↔G）。
+     * 应用名检索只关心字母，所以统一把数字折成字母再匹配，识别成 "VX" 还是 "VX"、
+     * "W3IXIN" 也能对上 "W3" 这类输入。
+     */
+    private fun normalizeHandwritingQuery(raw: String): String {
+        val builder = StringBuilder()
+        raw.uppercase().forEach { ch ->
+            when (ch) {
+                '0' -> builder.append('O')
+                '1' -> builder.append('I')
+                '5' -> builder.append('S')
+                '2' -> builder.append('Z')
+                '8' -> builder.append('B')
+                '6' -> builder.append('G')
+                else -> if (ch.isLetterOrDigit()) builder.append(ch)
+            }
+        }
+        return builder.toString()
+    }
+
+    /** 中文逐字取拼音首字母、字母数字原样保留：微信 → WX，Chrome → CHROME。 */
+    private fun pinyinInitials(label: String): String {
+        val builder = StringBuilder()
+        label.forEach { ch ->
+            when {
+                ch in 'A'..'Z' || ch in 'a'..'z' || ch.isDigit() -> builder.append(ch.uppercaseChar())
+                else -> runCatching {
+                    com.slideindex.app.util.PinyinHelper.firstLetter(ch.toString())
+                }.getOrNull()?.takeIf { it.isLetterOrDigit() }?.let { builder.append(it) }
+            }
+        }
+        return builder.toString()
     }
 
     fun isVisibleSession(): Boolean = sessionActive
@@ -349,6 +607,13 @@ class RingLauncherOverlayView(
     }
 
     fun dismissNow() {
+        inkRecognizeJob?.cancel()
+        inkRecognizeJob = null
+        deleteHoldRunnable?.let { removeCallbacks(it) }
+        deleteHoldRunnable = null
+        inkStrokes.clear()
+        inkStroke = null
+        searchRectsReady = false
         dismissPanel()
     }
 
@@ -413,7 +678,7 @@ class RingLauncherOverlayView(
         // 普通模式下空槽位（透明 / 未配置）不绘制，也不该响应：否则悬停震动、长按、提示卡片
         // 都会指向一个看不见的格子。编辑模式下空槽位画成「+」，仍然可点。
         val interactiveSlot = if (sessionMode == SessionMode.EDIT || slot < 0 ||
-            targets.getOrNull(slot) != null
+            activeTargets().getOrNull(slot) != null
         ) {
             slot
         } else {
@@ -592,7 +857,7 @@ class RingLauncherOverlayView(
     }
 
     private fun launchSlot(slot: Int, eventTime: Long) {
-        val target = targets.getOrNull(slot) ?: return
+        val target = activeTargets().getOrNull(slot) ?: return
         val longPressArmed = slotLongPressTriggered(slot, eventTime)
         if (longPressArmed) {
             HapticHelper.confirmLaunch(this, settings)
@@ -605,7 +870,7 @@ class RingLauncherOverlayView(
     private fun slotLongPressTriggered(slot: Int, eventTime: Long): Boolean {
         if (slotLongPressArmed) return true
         if (!settings.launchPolicyLongPressEligible()) return false
-        val target = targets.getOrNull(slot) ?: return false
+        val target = activeTargets().getOrNull(slot) ?: return false
         if (target.item.type != QuickLauncherItemType.APP &&
             target.item.type != QuickLauncherItemType.SHORTCUT
         ) return false
@@ -698,7 +963,7 @@ class RingLauncherOverlayView(
 
     private fun scheduleEditDrag(slot: Int, localX: Float, localY: Float) {
         cancelPendingEditDrag()
-        if (targets.getOrNull(slot) == null) return
+        if (activeTargets().getOrNull(slot) == null) return
         pendingEditDragSlot = slot
         pendingEditDragStartX = localX
         pendingEditDragStartY = localY
@@ -783,7 +1048,7 @@ class RingLauncherOverlayView(
     private fun scheduleSlotLongPress(slot: Int) {
         cancelSlotLongPressPending()
         if (!settings.launchPolicyLongPressEligible()) return
-        val target = targets.getOrNull(slot) ?: return
+        val target = activeTargets().getOrNull(slot) ?: return
         if (target.item.type != QuickLauncherItemType.APP &&
             target.item.type != QuickLauncherItemType.SHORTCUT
         ) return
@@ -823,6 +1088,9 @@ class RingLauncherOverlayView(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!sessionActive) return false
+        // 检索条优先：顶部输入框/右下三按钮/整屏手写都在这条路径上，
+        // 只有落在圆环图标上的按下才放行给下面的圆环逻辑。
+        if (handleSearchTouch(event)) return true
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 updateInteraction(event.rawX, event.rawY, event.eventTime)
@@ -833,7 +1101,7 @@ class RingLauncherOverlayView(
                     } else {
                         -1
                     }
-                    if (slot >= 0 && targets.getOrNull(slot) != null) {
+                    if (slot >= 0 && activeTargets().getOrNull(slot) != null) {
                         scheduleEditDrag(slot, event.rawX, event.rawY)
                     }
                 }
@@ -863,12 +1131,25 @@ class RingLauncherOverlayView(
         val (modeSuffix, modePip) = hintLongPressMode()
         // 按住期间逐帧刷新（进度线按"按住时长"实时推进）
         if (hintRing in 0f..0.999f) postInvalidateOnAnimation()
+        // 中心的长按进度：与槽位同一套时长，转满即"松手走小窗"。
+        val centerHint = if (centerHighlighted && centerTarget != null) {
+            val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)
+            val elapsed = (SystemClock.uptimeMillis() - centerDownTime).coerceAtLeast(0L)
+            (elapsed.toFloat() / duration).coerceIn(0f, 1f)
+        } else {
+            -1f
+        }
+        if (centerHint in 0f..0.999f) postInvalidateOnAnimation()
         drawBackgroundMask(canvas, revealProgress)
+        // 手写笔迹画在图标之下、遮罩之上：整屏可写，但不会盖住圆环图标。
+        drawInk(canvas)
+        // 输入框在圆环之前画：选中项的名称/图标要压在它上面（需求：展示高于输入框）。
+        drawSearchFieldLayer(canvas)
         RingLauncherRenderer.draw(
             context = context,
             canvas = canvas,
             layout = layout,
-            targets = targets,
+            targets = activeTargets(),
             editMode = sessionMode == SessionMode.EDIT,
             highlightedSlot = highlightedSlot,
             highlightedToolbarButton = highlightedToolbarButton,
@@ -886,7 +1167,664 @@ class RingLauncherOverlayView(
             hintRingProgress = hintRing,
             hintLabelSuffix = modeSuffix,
             hintPipArmed = modePip,
+            centerTarget = centerTarget,
+            centerHighlighted = centerHighlighted,
+            centerHintProgress = centerHint,
+            centerLabelSuffix = modeSuffix,
+            centerPipArmed = modePip,
         )
+        // 编辑按钮在圆环之后画：任何时候都要能点到。
+        drawSearchActionsLayer(canvas)
+    }
+
+    /** 按当前窗口尺寸摆放输入框与按钮；窗口尺寸变了会重新算（[searchRectsReady] 置 false）。 */
+    private fun ensureSearchLayout() {
+        if (!searchEnabled) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val margin = 20f * density
+        val fieldHeight = 54f * density
+        val fieldWidth = minOf(w - margin * 2f, 460f * density)
+        val top = 46f * density
+        val left = (w - fieldWidth) / 2f
+        searchFieldRect.set(left, top, left + fieldWidth, top + fieldHeight)
+
+        // 四个按钮作为一个整体，位置模型对齐悬浮球：
+        // 贴左/贴右 + 距边缘距离（屏幕宽度比例，负值可把整组推到屏幕外）+ 垂直位置。
+        val btn = fvSettings.searchButtonsSizeDp * density
+        val gap = 10f * density
+        val clusterW = btn * 2f + gap
+        val clusterH = btn * 2f + gap
+        val edge = fvSettings.searchButtonsEdgeFraction * w
+        val clusterLeft = if (fvSettings.searchButtonsSide ==
+            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
+        ) {
+            w - edge - clusterW
+        } else {
+            edge
+        }
+        val clusterTop = (h * fvSettings.searchButtonsVerticalFraction - clusterH / 2f)
+            .coerceIn(searchFieldRect.bottom + gap, h - margin - clusterH)
+
+        // 2×2：上排「上一格 | 删除」，下排「确认打开 | 下一个」。
+        prevBtnRect.set(clusterLeft, clusterTop, clusterLeft + btn, clusterTop + btn)
+        deleteBtnRect.set(clusterLeft + btn + gap, clusterTop, clusterLeft + clusterW, clusterTop + btn)
+        confirmBtnRect.set(clusterLeft, clusterTop + btn + gap, clusterLeft + btn, clusterTop + clusterH)
+        nextBtnRect.set(
+            clusterLeft + btn + gap,
+            clusterTop + btn + gap,
+            clusterLeft + clusterW,
+            clusterTop + clusterH,
+        )
+        searchRectsReady = true
+    }
+
+    private fun ringPanelContains(rawX: Float, rawY: Float): Boolean {
+        val layout = panelLayout ?: return false
+        val slot = FvCircleLayoutEngine.slotIndexAt(layout, rawX, rawY)
+        return slot >= 0 && activeTargets().getOrNull(slot) != null
+    }
+
+    /** @return true 表示这次事件已被检索条/手写吃掉，圆环不再处理。 */
+    private fun handleSearchTouch(event: MotionEvent): Boolean {
+        if (!searchEnabled) return false
+        // 编辑模式是"拖槽位"的专用态，检索条让位，避免两种拖拽语义打架。
+        if (sessionMode == SessionMode.EDIT) return false
+        if (!searchRectsReady) ensureSearchLayout()
+        val x = event.rawX
+        val y = event.rawY
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                when {
+                    // 确认打开：直接启动中心放大那个"最匹配应用"。
+                    confirmBtnRect.contains(x, y) -> {
+                        confirmLongPressFired = false
+                        val runnable = Runnable {
+                            confirmLongPressFired = true
+                            HapticHelper.appTick(this, settings)
+                        }
+                        confirmHoldRunnable = runnable
+                        postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
+                        return true
+                    }
+                    deleteBtnRect.contains(x, y) -> {
+                        deleteLongPressFired = false
+                        val runnable = Runnable {
+                            deleteLongPressFired = true
+                            clearSearchText()
+                            HapticHelper.appTick(this, settings)
+                        }
+                        deleteHoldRunnable = runnable
+                        postDelayed(runnable, DELETE_LONG_PRESS_MS)
+                        invalidate()
+                        return true
+                    }
+                    prevBtnRect.contains(x, y) -> {
+                        moveSearchCursor(-1)
+                        return true
+                    }
+                    nextBtnRect.contains(x, y) -> {
+                        moveSearchCursor(1)
+                        return true
+                    }
+                    searchFieldRect.contains(x, y) -> return true
+                }
+                // 中心放大图标：按下即高亮，抬起仍在热区内就启动。
+                if (centerTarget != null && distanceToAnchor(x, y) <= centerHitRadiusPx()) {
+                    centerHighlighted = true
+                    centerDownTime = event.eventTime
+                    invalidate()
+                    return true
+                }
+                // 操作工具栏（移动/钉住/设置/键盘）不是槽位：不先放行的话，按下会被当成
+                // 手写起点，工具栏就"点不动"。
+                val toolbarActive = fvSettings.showToolbar && (panelPinned || externalTracking)
+                val layout = panelLayout
+                if (toolbarActive && layout != null &&
+                    FvCircleLayoutEngine.toolbarButtonAt(layout, x, y) != null
+                ) {
+                    return false
+                }
+                // 起点落在槽位上就交回圆环：上一版让"槽位上也能起笔"，把点击/拖动换选
+                // 吞掉了（真机反馈"点槽位无效"），已按反馈回退到该行为。
+                if (ringPanelContains(x, y)) return false
+                val stroke = mutableListOf(PointF(x, y))
+                inkStroke = stroke
+                inkStrokes += stroke
+                highlightedSlot = -1
+                searchFailed = false
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val stroke = inkStroke ?: return false
+                stroke.add(PointF(x, y))
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                deleteHoldRunnable?.let { removeCallbacks(it) }
+                deleteHoldRunnable = null
+                confirmHoldRunnable?.let { removeCallbacks(it) }
+                confirmHoldRunnable = null
+                val onConfirm = confirmBtnRect.contains(x, y)
+                val confirmArmed = confirmLongPressFired
+                confirmLongPressFired = false
+                if (onConfirm) {
+                    val target = centerTarget
+                    if (target != null && event.actionMasked == MotionEvent.ACTION_UP) {
+                        // 短按 = 按启动策略正常打开；长按 = 策略里的另一档（通常是小窗）。
+                        HapticHelper.appTick(this, settings)
+                        onLaunch(target, confirmArmed)
+                    }
+                    return true
+                }
+                val onDelete = deleteBtnRect.contains(x, y)
+                val longPressFired = deleteLongPressFired
+                deleteLongPressFired = false
+                if (centerHighlighted) {
+                    centerHighlighted = false
+                    val target = centerTarget
+                    if (target != null &&
+                        event.actionMasked == MotionEvent.ACTION_UP &&
+                        distanceToAnchor(x, y) <= centerHitRadiusPx()
+                    ) {
+                        HapticHelper.appTick(this, settings)
+                        // 长按 = 按启动策略开小窗；短按 = 正常打开（与槽位一致）。
+                        val armed = event.eventTime - centerDownTime >=
+                            settings.effectiveLongPressDurationMs()
+                        onLaunch(target, armed)
+                    }
+                    invalidate()
+                    return true
+                }
+                val stroke = inkStroke
+                if (stroke != null) {
+                    inkStroke = null
+                    if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        if (strokeLengthPx(stroke) < minInkLengthPx()) {
+                            // 轻点/抖动不算字：丢掉笔迹，并当作"点空白"关闭圆环
+                            // （不想搜索时的退出方式，与搜索关闭时点空白一致）。
+                            inkStrokes.remove(stroke)
+                            invalidate()
+                            dismissPanel()
+                            return true
+                        } else {
+                            scheduleInkRecognition()
+                        }
+                    }
+                    invalidate()
+                    return true
+                }
+                if (onDelete) {
+                    if (!longPressFired && event.actionMasked == MotionEvent.ACTION_UP) {
+                        deleteSearchChar()
+                    }
+                    return true
+                }
+                // 三按钮/输入框上抬起一律吃掉：否则会落到圆环 handleRelease，
+                // 表现为"点一下删除按钮，整个圆环被取消"。
+                if (prevBtnRect.contains(x, y) || nextBtnRect.contains(x, y) ||
+                    confirmBtnRect.contains(x, y) || searchFieldRect.contains(x, y)
+                ) {
+                    return true
+                }
+                return false
+            }
+        }
+        return false
+    }
+
+    private fun strokeLengthPx(stroke: List<PointF>): Float {
+        if (stroke.size < 2) return 0f
+        var total = 0f
+        for (i in 1 until stroke.size) {
+            val dx = stroke[i].x - stroke[i - 1].x
+            val dy = stroke[i].y - stroke[i - 1].y
+            total += kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        return total
+    }
+
+    private fun minInkLengthPx(): Float = MIN_INK_LENGTH_DP * density
+
+
+    private fun distanceToAnchor(rawX: Float, rawY: Float): Float {
+        val layout = panelLayout ?: return Float.MAX_VALUE
+        val dx = rawX - layout.anchorX
+        val dy = rawY - layout.anchorY
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    private fun centerHitRadiusPx(): Float {
+        val layout = panelLayout ?: return 0f
+        return layout.itemSizePx * CENTER_HIT_SCALE
+    }
+
+    private fun clearSearchText() {
+        inkStrokes.clear()
+        inkStroke = null
+        setSearchText("", 0)
+    }
+
+    private fun deleteSearchChar() {
+        val at = searchCursor.coerceIn(0, searchQuery.length)
+        if (at <= 0) {
+            if (searchQuery.isNotEmpty()) setSearchText("", 0)
+            return
+        }
+        setSearchText(searchQuery.substring(0, at - 1) + searchQuery.substring(at), at - 1)
+    }
+
+    private fun moveSearchCursor(delta: Int) {
+        searchCursor = (searchCursor + delta).coerceIn(0, searchQuery.length)
+        invalidate()
+    }
+
+    /** 统一入口：改文本 → 重算过滤 → 重绘。 */
+    private fun setSearchText(text: String, cursor: Int) {
+        searchQuery = text
+        searchCursor = cursor.coerceIn(0, text.length)
+        if (text.isEmpty()) {
+            searchResultTargets = null
+            centerTarget = null
+            centerHighlighted = false
+        } else {
+            applySearchMatches()
+        }
+        if (highlightedSlot >= 0 && activeTargets().getOrNull(highlightedSlot) == null) {
+            highlightedSlot = -1
+        }
+        invalidate()
+    }
+
+    /** 抬笔后停顿一会儿再识别：连续写多笔时不会每笔都跑一次 OCR。 */
+    private fun scheduleInkRecognition() {
+        if (inkStrokes.isEmpty()) return
+        inkRecognizeJob?.cancel()
+        inkRecognizeJob = inkScope.launch {
+            delay(pendingInkDebounceMs())
+            if (inkStrokes.isEmpty()) return@launch
+            val snapshot = inkStrokes.map { it.toList() }
+            searchRecognizing = true
+            invalidate()
+            var text: String? = null
+            var modelReady = false
+            try {
+                // 首选 ML Kit 数字墨水识别（专为手写训练，字母数字又快又准）；
+                // 它不可用（模型下载失败 / 设备不支持）时才回退到"位图 → OCR"的老路。
+                modelReady = RingHandwritingRecognizer.ensureReady(context)
+                val inkText = if (modelReady) {
+                    RingHandwritingRecognizer.recognize(snapshot)
+                } else {
+                    null
+                }
+                text = inkText ?: run {
+                    val bitmap = renderInkToBitmap(snapshot)
+                    if (bitmap == null) {
+                        null
+                    } else {
+                        withContext(Dispatchers.Default) {
+                            runCatching {
+                                com.slideindex.app.overlay.panels.PanelRuntimeHooks.recognizeBitmap
+                                    ?.invoke(context, settings.floatBallOcrModelId, bitmap)
+                            }.getOrNull()?.textOrNull()
+                        }.also { bitmap.recycle() }
+                    }
+                }
+            } finally {
+                // 无论成功/失败/异常都要复位，否则界面会永远停在"识别中"。
+                searchRecognizing = false
+            }
+            // 只认字母与数字：手写用来打应用名的首字母/英文名，中文一律丢弃。
+            val clean = text.orEmpty()
+                .filter { it.isLetterOrDigit() && it.code < 128 }
+                .uppercase()
+            if (clean.isNotEmpty()) {
+                val at = searchCursor.coerceIn(0, searchQuery.length)
+                setSearchText(
+                    searchQuery.substring(0, at) + clean + searchQuery.substring(at),
+                    at + clean.length,
+                )
+                // 识别成功清空手写面板，输入框内容保留，可以接着写下一段。
+                inkStrokes.clear()
+                searchFailed = false
+            } else {
+                searchFailed = true
+                // 区分"模型没下下来"和"就是没认出来"：前者要去运行时引擎下载。
+                searchModelMissing = !modelReady
+            }
+            invalidate()
+        }
+    }
+
+    /**
+     * 分级防抖：单笔「窄高」笔画按慢档，其它按快档。
+     *
+     * 窄高 = 包围盒宽/高 < 0.45，典型的「先写一竖」；B/P/R 这类先竖后弧的字母因此
+     * 有足够时间补笔，而 C/O/8 这类一笔横向展开的字母仍然秒出。
+     */
+    private fun pendingInkDebounceMs(): Long {
+        val strokes = inkStrokes
+        if (strokes.size != 1) return INK_RECOGNIZE_DEBOUNCE_MS
+        val points = strokes[0]
+        if (points.size < 2) return INK_RECOGNIZE_DEBOUNCE_MS
+        var minX = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        points.forEach { p ->
+            if (p.x < minX) minX = p.x
+            if (p.x > maxX) maxX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.y > maxY) maxY = p.y
+        }
+        val width = maxX - minX
+        val height = maxY - minY
+        if (height <= 1f) return INK_RECOGNIZE_DEBOUNCE_MS
+        return if (width / height < 0.45f) {
+            INK_RECOGNIZE_DEBOUNCE_SLOW_MS
+        } else {
+            INK_RECOGNIZE_DEBOUNCE_MS
+        }
+    }
+
+    /** 只裁笔迹包围盒再 2 倍渲染：整屏截图会让 OCR 把小字当成噪点。 */
+    private fun renderInkToBitmap(strokes: List<List<PointF>>): Bitmap? {
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        strokes.forEach { stroke ->
+            stroke.forEach { p ->
+                if (p.x < minX) minX = p.x
+                if (p.y < minY) minY = p.y
+                if (p.x > maxX) maxX = p.x
+                if (p.y > maxY) maxY = p.y
+            }
+        }
+        if (minX > maxX) return null
+        val pad = 24f * density
+        minX -= pad
+        minY -= pad
+        maxX += pad
+        maxY += pad
+        val w = (maxX - minX).toInt().coerceAtLeast(1)
+        val h = (maxY - minY).toInt().coerceAtLeast(1)
+        // 3 倍：OCR 识别前会把图缩到 32~48px 高，原图太小会让字母糊成一团。
+        val scale = 3
+        val bitmap = Bitmap.createBitmap(w * scale, h * scale, Bitmap.Config.ARGB_8888)
+        val inkCanvas = Canvas(bitmap)
+        inkCanvas.drawColor(Color.WHITE)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            style = Paint.Style.STROKE
+            strokeWidth = 3.2f * density * scale
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        strokes.forEach { stroke ->
+            if (stroke.size == 1) {
+                inkCanvas.drawCircle(
+                    (stroke[0].x - minX) * scale,
+                    (stroke[0].y - minY) * scale,
+                    paint.strokeWidth / 2f,
+                    paint,
+                )
+                return@forEach
+            }
+            val path = android.graphics.Path()
+            path.moveTo((stroke[0].x - minX) * scale, (stroke[0].y - minY) * scale)
+            for (i in 1 until stroke.size) {
+                path.lineTo((stroke[i].x - minX) * scale, (stroke[i].y - minY) * scale)
+            }
+            inkCanvas.drawPath(path, paint)
+        }
+        return bitmap
+    }
+
+    private fun drawInk(canvas: Canvas) {
+        if (inkStrokes.isEmpty()) return
+        // 白芯 + 黑描边：亮壁纸和白底 App 上都能看清（之前单色笔迹在浅色画面里几乎不可见）。
+        val core = 3.6f * density
+        inkPaint.color = 0xFFFFFFFF.toInt()
+        inkPaint.style = Paint.Style.STROKE
+        inkPaint.strokeWidth = core
+        inkPaint.strokeCap = Paint.Cap.ROUND
+        inkPaint.strokeJoin = Paint.Join.ROUND
+        inkOutlinePaint.color = 0xCC000000.toInt()
+        inkOutlinePaint.style = Paint.Style.STROKE
+        inkOutlinePaint.strokeWidth = core + 2.4f * density
+        inkOutlinePaint.strokeCap = Paint.Cap.ROUND
+        inkOutlinePaint.strokeJoin = Paint.Join.ROUND
+        inkStrokes.forEach { stroke ->
+            if (stroke.size == 1) {
+                canvas.drawCircle(stroke[0].x, stroke[0].y, core, inkOutlinePaint)
+                canvas.drawCircle(stroke[0].x, stroke[0].y, core / 2f + 0.4f * density, inkPaint)
+                return@forEach
+            }
+            val path = android.graphics.Path()
+            path.moveTo(stroke[0].x, stroke[0].y)
+            for (i in 1 until stroke.size) path.lineTo(stroke[i].x, stroke[i].y)
+            canvas.drawPath(path, inkOutlinePaint)
+            canvas.drawPath(path, inkPaint)
+        }
+    }
+
+    private fun isDarkUi(): Boolean =
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateCurrentDark?.invoke() == true
+
+    /** 输入框这一层画在圆环之前：选中项的名称/图标必须压在输入框上面（否则被挡住）。 */
+    private fun drawSearchFieldLayer(canvas: Canvas) {
+        if (!searchEnabled) return
+        if (sessionMode == SessionMode.EDIT) return
+        if (!searchRectsReady) ensureSearchLayout()
+        drawSearchField(canvas)
+    }
+
+    /** 三颗编辑按钮画在圆环之后：它们必须始终可点、可见。 */
+    private fun drawSearchActionsLayer(canvas: Canvas) {
+        if (!searchEnabled) return
+        if (sessionMode == SessionMode.EDIT) return
+        // 输入框为空时整组隐藏，保持界面整洁。
+        if (searchQuery.isEmpty()) return
+        if (!searchRectsReady) ensureSearchLayout()
+        val dark = isDarkUi()
+        drawSearchButton(canvas, prevBtnRect, SearchButtonIcon.PREV, dark, searchCursor > 0)
+        drawSearchButton(canvas, deleteBtnRect, SearchButtonIcon.DELETE, dark, searchQuery.isNotEmpty())
+        drawSearchButton(canvas, nextBtnRect, SearchButtonIcon.NEXT, dark, searchCursor < searchQuery.length)
+        // 确认打开（删除按钮对角）：只有命中应用时才可点。
+        drawSearchButton(canvas, confirmBtnRect, SearchButtonIcon.CONFIRM, dark, centerTarget != null)
+    }
+
+    /**
+     * 顶部输入框：**直接对齐搜索面板（SearchPanelScreen）的搜索框观感**
+     * —— 白色胶囊 + 墨绿放大镜 + 墨绿光标 + 右侧图片检索图标，让两个入口看起来是同一个软件。
+     */
+    private fun drawSearchField(canvas: Canvas) {
+        val radius = searchFieldRect.height() / 2f
+        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22000000 }
+        canvas.drawRoundRect(
+            RectF(
+                searchFieldRect.left,
+                searchFieldRect.top + 2f * density,
+                searchFieldRect.right,
+                searchFieldRect.bottom + 3f * density,
+            ),
+            radius,
+            radius,
+            shadow,
+        )
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xF7FFFFFF.toInt() }
+        canvas.drawRoundRect(searchFieldRect, radius, radius, fill)
+
+        val accent = 0xFF115E59.toInt()
+        // 输入框保持搜索面板的白色胶囊底，但图标与占位提示都由需求方要求去掉：
+        // 空输入时就是一条干净的白条，只显示识别出的文本与光标。
+        val textLeft = searchFieldRect.left + 20f * density
+        val rightLimit = searchFieldRect.right - 20f * density
+        // 右侧显示"最匹配应用名"（即圆环中心那个）；没有匹配项就什么都不显示。
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // 与左侧输入内容同字号（需求：字体大小一致）
+            textSize = 17f * density
+            color = 0xFF6B7280.toInt()
+            textAlign = Paint.Align.RIGHT
+        }
+        val labelMax = searchFieldRect.width() * 0.45f
+        val labelText = centerTarget?.label
+            ?.takeIf { it.isNotBlank() }
+            ?.let { ellipsize(it, labelMax, labelPaint) }
+        val labelWidth = if (labelText != null) labelPaint.measureText(labelText) else 0f
+        val available = (rightLimit - labelWidth - if (labelText != null) 12f * density else 0f) - textLeft
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 17f * density }
+        val baseline = searchFieldRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
+        if (searchQuery.isNotEmpty()) {
+            textPaint.color = 0xFF111827.toInt()
+            canvas.drawText(ellipsize(searchQuery, available, textPaint), textLeft, baseline, textPaint)
+            val before = searchQuery.take(searchCursor.coerceIn(0, searchQuery.length))
+            val caretX = (textLeft + textPaint.measureText(before))
+                .coerceAtMost(searchFieldRect.right - 20f * density)
+            uiFillPaint.style = Paint.Style.FILL
+            uiFillPaint.color = accent
+            canvas.drawRect(
+                caretX,
+                searchFieldRect.centerY() - 10f * density,
+                caretX + 2f * density,
+                searchFieldRect.centerY() + 10f * density,
+                uiFillPaint,
+            )
+        } else if (searchRecognizing || searchFailed) {
+            // 只在"正在识别/识别失败"时给一行状态，空态不显示任何占位文案。
+            textPaint.color = 0xFF9AA0A6.toInt()
+            val status = when {
+                searchRecognizing -> context.getString(R.string.ring_launcher_search_recognizing)
+                searchModelMissing -> context.getString(R.string.ring_launcher_search_model_missing)
+                else -> context.getString(R.string.ring_launcher_search_failed)
+            }
+            canvas.drawText(ellipsize(status, available, textPaint), textLeft, baseline, textPaint)
+        }
+        if (labelText != null) {
+            canvas.drawText(labelText, rightLimit, baseline, labelPaint)
+        }
+    }
+
+    private fun ellipsize(text: String, maxWidth: Float, paint: Paint): String {
+        return android.text.TextUtils.ellipsize(
+            text,
+            android.text.TextPaint(paint),
+            maxWidth,
+            android.text.TextUtils.TruncateAt.END,
+        ).toString()
+    }
+
+    /** 检索条的四个动作按钮；图标是矢量绘制，形状跟随圆环的「图标形状」设置。 */
+    private enum class SearchButtonIcon { PREV, NEXT, DELETE, CONFIRM }
+
+    private fun drawSearchButton(
+        canvas: Canvas,
+        rect: RectF,
+        icon: SearchButtonIcon,
+        dark: Boolean,
+        enabled: Boolean,
+    ) {
+        uiFillPaint.style = Paint.Style.FILL
+        uiFillPaint.color = when {
+            !enabled -> if (dark) 0x4D333333 else 0x59FFFFFF
+            dark -> 0xCC2B2B2B.toInt()
+            else -> 0xE6FFFFFF.toInt()
+        }
+        // 形状跟随：圆环配置里选的是「跟随全局/平滑方圆/圆形/圆角矩形/原始自适应」，
+        // 直接复用同一套几何，按钮和图标看起来才是同一个体系。
+        val shape = fvSettings.iconShape.resolve(settings.globalIconShape)
+        val save = canvas.save()
+        val clip = android.graphics.Path()
+        com.slideindex.app.overlay.QuickLauncherIconMask.outlinePathFor(shape, rect, clip)
+        canvas.clipPath(clip)
+        canvas.drawRect(rect, uiFillPaint)
+        canvas.restoreToCount(save)
+
+        uiGlyphPaint.style = Paint.Style.STROKE
+        uiGlyphPaint.strokeWidth = 2.2f * density
+        uiGlyphPaint.strokeCap = Paint.Cap.ROUND
+        uiGlyphPaint.strokeJoin = Paint.Join.ROUND
+        uiGlyphPaint.color = when {
+            !enabled -> if (dark) 0x66FFFFFF else 0x59000000
+            dark -> 0xFFF3F4F6.toInt()
+            else -> 0xFF374151.toInt()
+        }
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val r = rect.width() * 0.46f
+        // 图标本体缩到 75%（按钮外圈尺寸不变）：以按钮中心为原点缩放，位置不跑偏。
+        val glyphSave = canvas.save()
+        canvas.scale(0.75f, 0.75f, cx, cy)
+        when (icon) {
+            // Tabler arrow-big-left / arrow-big-right 的简化画法：粗横线 + 箭头。
+            SearchButtonIcon.PREV -> {
+                val end = cx + r * 0.55f
+                canvas.drawLine(end, cy, cx - r * 0.45f, cy, uiGlyphPaint)
+                val head = android.graphics.Path().apply {
+                    moveTo(cx - r * 0.85f, cy)
+                    lineTo(cx - r * 0.2f, cy - r * 0.5f)
+                    lineTo(cx - r * 0.2f, cy + r * 0.5f)
+                    close()
+                }
+                uiGlyphPaint.style = Paint.Style.FILL
+                canvas.drawPath(head, uiGlyphPaint)
+            }
+            SearchButtonIcon.NEXT -> {
+                val start = cx - r * 0.55f
+                canvas.drawLine(start, cy, cx + r * 0.45f, cy, uiGlyphPaint)
+                val head = android.graphics.Path().apply {
+                    moveTo(cx + r * 0.85f, cy)
+                    lineTo(cx + r * 0.2f, cy - r * 0.5f)
+                    lineTo(cx + r * 0.2f, cy + r * 0.5f)
+                    close()
+                }
+                uiGlyphPaint.style = Paint.Style.FILL
+                canvas.drawPath(head, uiGlyphPaint)
+            }
+            // Lucide `delete`：左边带缺口的标签框 + 中央 X（与设计稿一致）。
+            SearchButtonIcon.DELETE -> {
+                val halfW = r * 0.78f
+                val halfH = r * 0.52f
+                val notch = r * 0.34f
+                val left = cx - halfW + notch
+                val frame = android.graphics.Path().apply {
+                    moveTo(left, cy - halfH)
+                    lineTo(cx + halfW, cy - halfH)
+                    lineTo(cx + halfW, cy + halfH)
+                    lineTo(left, cy + halfH)
+                    lineTo(cx - halfW, cy)
+                    close()
+                }
+                canvas.drawPath(frame, uiGlyphPaint)
+                val xr = r * 0.3f
+                canvas.drawLine(cx - xr, cy - xr, cx + xr, cy + xr, uiGlyphPaint)
+                canvas.drawLine(cx + xr, cy - xr, cx - xr, cy + xr, uiGlyphPaint)
+            }
+            // Lucide layers-plus：两层菱形 + 加号。
+            SearchButtonIcon.CONFIRM -> {
+                val dy = r * 0.22f
+                fun diamond(offsetY: Float) = android.graphics.Path().apply {
+                    moveTo(cx, cy - r * 0.42f + offsetY)
+                    lineTo(cx + r * 0.72f, cy - r * 0.08f + offsetY)
+                    lineTo(cx, cy + r * 0.26f + offsetY)
+                    lineTo(cx - r * 0.72f, cy - r * 0.08f + offsetY)
+                    close()
+                }
+                canvas.drawPath(diamond(0f), uiGlyphPaint)
+                canvas.drawPath(diamond(dy * 1.6f), uiGlyphPaint)
+                // 右下角加号
+                val px = cx + r * 0.72f
+                val py = cy + r * 0.55f
+                val plus = r * 0.28f
+                canvas.drawLine(px - plus, py, px + plus, py, uiGlyphPaint)
+                canvas.drawLine(px, py - plus, px, py + plus, uiGlyphPaint)
+            }
+        }
+        canvas.restoreToCount(glyphSave)
     }
 
     /**
@@ -901,7 +1839,7 @@ class RingLauncherOverlayView(
         if (!settings.launchPolicyLongPressEligible()) return -1f
         val slot = hintRingSlot
         if (slot < 0 || slot != highlightedSlot) return -1f
-        val target = targets.getOrNull(slot) ?: return -1f
+        val target = activeTargets().getOrNull(slot) ?: return -1f
         // 只给 App / 快捷方式画：内置动作、Shell 命令、控件、文件夹这些槽位
         // 长按没有"小窗/全屏"语义。
         val type = target.item.type
