@@ -2235,7 +2235,7 @@
     <string name="native_engine_packs_title">محركات وقت التشغيل</string>
     <string name="native_engine_packs_subtitle">المكتبات الأصلية لـ OCR والترجمة بدون إنترنت، يتم تنزيلها حسب الطلب</string>
     <string name="native_engine_packs_section">حزم المحركات</string>
-    <string name="native_engine_packs_hint">تم تضمين محركات وقت التشغيل مع حزمة التثبيت. هذه الصفحة مخصصة فقط للمستخدمين المتقدمين لتنظيف ذاكرة الومضات للتنزيلات المحلية (لا تؤثر على المكتبات المدمجة في APK).</string>
+    <string name="native_engine_packs_hint">محركات OCR والترجمة دون اتصال مضمّنة في APK. يتم تنزيل نموذج الكتابة اليدوية عند الطلب. تدير هذه الصفحة حزم المحركات المحلية والنماذج التي تم تنزيلها؛ ولا تحذف المكتبات المضمّنة.</string>
     <string name="native_engine_pack_ocr">محرك OCR</string>
     <string name="native_engine_pack_translate">محرك الترجمة بدون إنترنت</string>
     <string name="native_engine_pack_size">حوالي %1$s</string>
@@ -6864,11 +6864,13 @@ RAM</string>
     <string name="ring_launcher_search_delete">حذف (اضغط مطولًا للمسح الكامل)</string>
     <string name="ring_launcher_search_prev">السابق</string>
     <string name="ring_launcher_search_next">التالي</string>
-    <string name="native_engine_handwriting_model_title">محرك الكتابة اليدوية</string>
-    <string name="native_engine_handwriting_model_desc">يُستخدم في البحث بالكتابة اليدوية في الحلقة؛ يُنزَّل مرة واحدة (حوالي 20 م.ب)</string>
-    <string name="native_engine_handwriting_model_installed">تم التثبيت</string>
-    <string name="native_engine_handwriting_model_downloading">جارٍ التنزيل…</string>
+    <string name="native_engine_handwriting_model_title">نموذج التعرف على الكتابة اليدوية</string>
+    <string name="native_engine_handwriting_model_desc">نموذج للبحث بالكتابة اليدوية في الحلقة؛ يُنزَّل مرة واحدة (حوالي 20 م.ب)</string>
+    <string name="native_engine_handwriting_model_installed">تم التنزيل</string>
+    <string name="native_engine_handwriting_model_downloading">جارٍ تنزيل النموذج…</string>
+    <string name="native_engine_handwriting_model_deleting">جارٍ حذف النموذج…</string>
     <string name="native_engine_handwriting_model_failed">فشل التنزيل، تحقق من الشبكة وحاول مجددًا</string>
+    <string name="native_engine_handwriting_model_delete_failed">فشل الحذف، حاول مجددًا</string>
     <string name="native_engine_handwriting_model_download">تنزيل</string>
     <string name="fv_ring_launcher_search_offset_x_title">المسافة من الحافة</string>
     <string name="fv_ring_launcher_search_offset_y_title">الوضع الرأسي</string>

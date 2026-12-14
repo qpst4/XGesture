@@ -2237,7 +2237,7 @@
     <string name="native_engine_packs_title">ランタイムエンジン</string>
     <string name="native_engine_packs_subtitle">OCR・オフライン翻訳用ネイティブライブラリ</string>
     <string name="native_engine_packs_section">エンジンパック</string>
-    <string name="native_engine_packs_hint">ランタイムエンジンは APK に同梱されています。このページはローカルダウンロードキャッシュの消去のみ（同梱ライブラリは削除されません）。</string>
+    <string name="native_engine_packs_hint">OCR とオフライン翻訳エンジンは APK に同梱されています。手書きモデルは必要に応じてダウンロードされます。このページではローカルのエンジンパックとダウンロード済みモデルを管理します（同梱ライブラリは削除されません）。</string>
     <string name="native_engine_pack_ocr">OCR エンジン</string>
     <string name="native_engine_pack_translate">オフライン翻訳エンジン</string>
     <string name="native_engine_pack_size">約 %1$s</string>
@@ -6859,11 +6859,13 @@
     <string name="ring_launcher_search_delete">削除（長押しで全消去）</string>
     <string name="ring_launcher_search_prev">前へ</string>
     <string name="ring_launcher_search_next">次へ</string>
-    <string name="native_engine_handwriting_model_title">手写認識エンジン</string>
-    <string name="native_engine_handwriting_model_desc">リングの手書き検索で使用。初回にダウンロードします（約20MB）</string>
-    <string name="native_engine_handwriting_model_installed">インストール済み</string>
-    <string name="native_engine_handwriting_model_downloading">ダウンロード中…</string>
+    <string name="native_engine_handwriting_model_title">手写認識モデル</string>
+    <string name="native_engine_handwriting_model_desc">リングの手書き検索用モデル。初回にダウンロードします（約20MB）</string>
+    <string name="native_engine_handwriting_model_installed">ダウンロード済み</string>
+    <string name="native_engine_handwriting_model_downloading">モデルをダウンロード中…</string>
+    <string name="native_engine_handwriting_model_deleting">モデルを削除中…</string>
     <string name="native_engine_handwriting_model_failed">ダウンロードに失敗しました。ネットワークを確認して再試行してください</string>
+    <string name="native_engine_handwriting_model_delete_failed">削除に失敗しました。再試行してください</string>
     <string name="native_engine_handwriting_model_download">ダウンロード</string>
     <string name="fv_ring_launcher_search_offset_x_title">端からの距離</string>
     <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>

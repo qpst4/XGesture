@@ -1313,7 +1313,7 @@
     <string name="native_engine_packs_title">Motores de ejecución</string>
     <string name="native_engine_packs_subtitle">Bibliotecas nativas para OCR y traducción offline</string>
     <string name="native_engine_packs_section">Paquetes de motores</string>
-    <string name="native_engine_packs_hint">Motores de ejecuciónestán empaquetados en el APK. Esta página es para limpiar sólo los caches de descarga local (no elimina las bibliotecas agrupadas).</string>
+    <string name="native_engine_packs_hint">Los motores de OCR y traducción offline están incluidos en el APK. El modelo de escritura se descarga cuando se necesita. Esta página gestiona los paquetes de motores locales y los modelos descargados; no elimina las bibliotecas incluidas.</string>
     <string name="native_engine_pack_ocr">Motor OCR</string>
     <string name="native_engine_pack_translate">Motor de traducción Offline</string>
     <string name="native_engine_pack_size">Acerca de %1$s</string>
@@ -6871,11 +6871,13 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="ring_launcher_search_delete">Eliminar (mantén pulsado para borrar todo)</string>
     <string name="ring_launcher_search_prev">Anterior</string>
     <string name="ring_launcher_search_next">Siguiente</string>
-    <string name="native_engine_handwriting_model_title">Motor de escritura</string>
-    <string name="native_engine_handwriting_model_desc">Se usa en la búsqueda manuscrita del anillo; se descarga una vez (~20 MB)</string>
-    <string name="native_engine_handwriting_model_installed">Instalado</string>
-    <string name="native_engine_handwriting_model_downloading">Descargando…</string>
+    <string name="native_engine_handwriting_model_title">Modelo de reconocimiento de escritura</string>
+    <string name="native_engine_handwriting_model_desc">Modelo para la búsqueda manuscrita del anillo; se descarga una vez (~20 MB)</string>
+    <string name="native_engine_handwriting_model_installed">Descargado</string>
+    <string name="native_engine_handwriting_model_downloading">Descargando modelo…</string>
+    <string name="native_engine_handwriting_model_deleting">Eliminando modelo…</string>
     <string name="native_engine_handwriting_model_failed">Error de descarga, revisa la red e inténtalo de nuevo</string>
+    <string name="native_engine_handwriting_model_delete_failed">Error al eliminar, inténtalo de nuevo</string>
     <string name="native_engine_handwriting_model_download">Descargar</string>
     <string name="fv_ring_launcher_search_offset_x_title">Distancia al borde</string>
     <string name="fv_ring_launcher_search_offset_y_title">Posición vertical</string>

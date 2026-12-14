@@ -104,7 +104,7 @@ fun NativeEnginePackSettingsScreen(
             },
         )
 
-        // 手写识别引擎：ML Kit 数字墨水（en-US）的模型不在 APK 里，首次使用才下载。
+        // 手写识别模型：ML Kit 数字墨水（en-US）的模型不在 APK 里，首次使用才下载。
         // 按需求排在「离线翻译引擎」下面，并提供下载/删除两个动作。
         groupedCardItems(
             keyPrefix = "handwriting-model",
@@ -225,8 +225,8 @@ private fun HandwritingModelRow() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var downloaded by remember { mutableStateOf<Boolean?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var action by remember { mutableStateOf(HandwritingModelAction.IDLE) }
+    var failure by remember { mutableStateOf(HandwritingModelFailure.NONE) }
 
     LaunchedEffect(Unit) {
         downloaded = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer.isModelDownloaded()
@@ -246,34 +246,55 @@ private fun HandwritingModelRow() {
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = when {
-                    busy -> stringResource(R.string.native_engine_handwriting_model_downloading)
-                    failed -> stringResource(R.string.native_engine_handwriting_model_failed)
+                    action == HandwritingModelAction.DOWNLOADING ->
+                        stringResource(R.string.native_engine_handwriting_model_downloading)
+
+                    action == HandwritingModelAction.DELETING ->
+                        stringResource(R.string.native_engine_handwriting_model_deleting)
+
+                    failure == HandwritingModelFailure.DOWNLOAD ->
+                        stringResource(R.string.native_engine_handwriting_model_failed)
+
+                    failure == HandwritingModelFailure.DELETE ->
+                        stringResource(R.string.native_engine_handwriting_model_delete_failed)
+
                     downloaded == true -> stringResource(R.string.native_engine_handwriting_model_installed)
                     else -> stringResource(R.string.native_engine_handwriting_model_desc)
                 },
                 style = MiuixTheme.textStyles.body2,
                 color = when {
-                    failed -> MiuixTheme.colorScheme.error
-                    downloaded == true -> MiuixTheme.colorScheme.primary
+                    failure != HandwritingModelFailure.NONE -> MiuixTheme.colorScheme.error
+                    downloaded == true && action == HandwritingModelAction.IDLE ->
+                        MiuixTheme.colorScheme.primary
+
                     else -> MiuixTheme.colorScheme.onSurfaceSecondary
                 },
             )
+            if (action != HandwritingModelAction.IDLE) {
+                Spacer(modifier = Modifier.height(6.dp))
+                // RemoteModelManager 只回调成功/失败，没有百分比进度；用不确定进度条给出反馈。
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
         }
         if (downloaded != true) {
             Button(
                 onClick = {
                     scope.launch {
-                        busy = true
-                        failed = false
+                        action = HandwritingModelAction.DOWNLOADING
+                        failure = HandwritingModelFailure.NONE
                         val ok = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
                             .ensureReady(context)
-                        busy = false
-                        failed = !ok
                         downloaded = ok ||
                             com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer.isModelDownloaded()
+                        action = HandwritingModelAction.IDLE
+                        failure = if (ok) {
+                            HandwritingModelFailure.NONE
+                        } else {
+                            HandwritingModelFailure.DOWNLOAD
+                        }
                     }
                 },
-                enabled = !busy,
+                enabled = action == HandwritingModelAction.IDLE,
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
                 Text(stringResource(R.string.native_engine_handwriting_model_download))
@@ -283,27 +304,35 @@ private fun HandwritingModelRow() {
             Button(
                 onClick = {
                     scope.launch {
-                        busy = true
-                        failed = false
+                        action = HandwritingModelAction.DELETING
+                        failure = HandwritingModelFailure.NONE
                         val ok = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
                             .deleteModel()
-                        busy = false
-                        failed = !ok
                         downloaded = if (ok) {
                             false
                         } else {
                             com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
                                 .isModelDownloaded()
                         }
+                        action = HandwritingModelAction.IDLE
+                        failure = if (ok) {
+                            HandwritingModelFailure.NONE
+                        } else {
+                            HandwritingModelFailure.DELETE
+                        }
                     }
                 },
-                enabled = !busy,
+                enabled = action == HandwritingModelAction.IDLE,
             ) {
                 Text(stringResource(R.string.native_engine_pack_delete))
             }
         }
     }
 }
+
+private enum class HandwritingModelAction { IDLE, DOWNLOADING, DELETING }
+
+private enum class HandwritingModelFailure { NONE, DOWNLOAD, DELETE }
 
 @Composable
 private fun packTitle(packId: String): String = when (packId) {

@@ -1436,7 +1436,7 @@
     <string name="native_engine_packs_title">Runtime engines</string>
     <string name="native_engine_packs_subtitle">Native libraries for OCR and offline translate</string>
     <string name="native_engine_packs_section">Engine packs</string>
-    <string name="native_engine_packs_hint">Runtime engines are bundled in the APK. This page is for clearing local download caches only (does not remove bundled libraries).</string>
+    <string name="native_engine_packs_hint">OCR and offline translate engines are bundled in the APK. The handwriting model is downloaded on demand. This page manages local engine packs and downloaded models; it does not remove bundled libraries.</string>
     <string name="native_engine_pack_ocr">OCR engine</string>
     <string name="native_engine_pack_translate">Offline translate engine</string>
     <string name="native_engine_pack_size">About %1$s</string>
@@ -6893,11 +6893,13 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="system_shortcut_catalog_error_static">Failed to load static shortcuts</string>
     <string name="system_shortcut_catalog_expand_hosts">Expand shortcut creation</string>
     <string name="system_shortcut_catalog_source_static">Static</string>
-    <string name="native_engine_handwriting_model_title">Handwriting engine</string>
-    <string name="native_engine_handwriting_model_desc">Used by ring handwriting search; downloads once (~20 MB)</string>
-    <string name="native_engine_handwriting_model_installed">Installed</string>
-    <string name="native_engine_handwriting_model_downloading">Downloading…</string>
+    <string name="native_engine_handwriting_model_title">Handwriting recognition model</string>
+    <string name="native_engine_handwriting_model_desc">Model for ring handwriting search; downloads once (~20 MB)</string>
+    <string name="native_engine_handwriting_model_installed">Downloaded</string>
+    <string name="native_engine_handwriting_model_downloading">Downloading model…</string>
+    <string name="native_engine_handwriting_model_deleting">Deleting model…</string>
     <string name="native_engine_handwriting_model_failed">Download failed, check your network</string>
+    <string name="native_engine_handwriting_model_delete_failed">Delete failed, try again</string>
     <string name="native_engine_handwriting_model_download">Download</string>
     <string name="fv_ring_launcher_search_offset_x_title">Distance from edge</string>
     <string name="fv_ring_launcher_search_offset_y_title">Vertical position</string>

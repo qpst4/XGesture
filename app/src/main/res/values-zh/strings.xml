@@ -2541,7 +2541,7 @@
     <string name="native_engine_packs_title">运行时引擎</string>
     <string name="native_engine_packs_subtitle">OCR 与离线翻译的原生库，按需下载</string>
     <string name="native_engine_packs_section">引擎包</string>
-    <string name="native_engine_packs_hint">运行时引擎已随安装包内置。此页仅供高级用户清理本地下载缓存（不影响 APK 内置库）。</string>
+    <string name="native_engine_packs_hint">OCR 与离线翻译引擎随安装包内置；手写识别模型按需下载。此页管理本地引擎包与已下载的模型，不删除 APK 内置库。</string>
     <string name="native_engine_pack_ocr">OCR 引擎</string>
     <string name="native_engine_pack_translate">离线翻译引擎</string>
     <string name="native_engine_pack_size">约 %1$s</string>
@@ -6888,11 +6888,13 @@ RAM</string>
     <string name="ring_launcher_search_delete">删除（长按清空）</string>
     <string name="ring_launcher_search_prev">上一格</string>
     <string name="ring_launcher_search_next">下一个</string>
-    <string name="native_engine_handwriting_model_title">手写识别引擎</string>
-    <string name="native_engine_handwriting_model_desc">圆环手写检索使用，首次需下载（约 20 MB）</string>
-    <string name="native_engine_handwriting_model_installed">已安装</string>
-    <string name="native_engine_handwriting_model_downloading">下载中…</string>
+    <string name="native_engine_handwriting_model_title">手写识别模型</string>
+    <string name="native_engine_handwriting_model_desc">圆环手写检索使用的手写模型，首次需下载（约 20 MB）</string>
+    <string name="native_engine_handwriting_model_installed">已下载</string>
+    <string name="native_engine_handwriting_model_downloading">下载模型中…</string>
+    <string name="native_engine_handwriting_model_deleting">删除模型中…</string>
     <string name="native_engine_handwriting_model_failed">下载失败，请检查网络后重试</string>
+    <string name="native_engine_handwriting_model_delete_failed">删除失败，请重试</string>
     <string name="native_engine_handwriting_model_download">下载</string>
     <string name="fv_ring_launcher_search_offset_x_title">距边缘距离</string>
     <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>

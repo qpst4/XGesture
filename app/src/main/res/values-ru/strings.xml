@@ -1359,7 +1359,7 @@
     <string name="native_engine_packs_title">Движки времени выполнения</string>
     <string name="native_engine_packs_subtitle">Нативные библиотеки для OCR и офлайн-перевода</string>
     <string name="native_engine_packs_section">Пакеты движков</string>
-    <string name="native_engine_packs_hint">Движки времени выполнения включены в APK. Эта страница только для очистки локальных кэшей загрузки (не удаляет встроенные библиотеки).</string>
+    <string name="native_engine_packs_hint">Движки OCR и офлайн-перевода включены в APK. Модель рукописного ввода загружается по запросу. На этой странице управляются локальные пакеты движков и загруженные модели; встроенные библиотеки не удаляются.</string>
     <string name="native_engine_pack_ocr">Движок OCR</string>
     <string name="native_engine_pack_translate">Офлайн-движок перевода</string>
     <string name="native_engine_pack_size">Около %1$s</string>
@@ -6892,11 +6892,13 @@ RAM</string>
     <string name="ring_launcher_search_delete">Удалить (долгое нажатие — очистить)</string>
     <string name="ring_launcher_search_prev">Назад</string>
     <string name="ring_launcher_search_next">Вперёд</string>
-    <string name="native_engine_handwriting_model_title">Движок рукописного ввода</string>
-    <string name="native_engine_handwriting_model_desc">Используется в поиске по рукописному вводу в кольце; скачивается один раз (~20 МБ)</string>
-    <string name="native_engine_handwriting_model_installed">Установлено</string>
-    <string name="native_engine_handwriting_model_downloading">Загрузка…</string>
+    <string name="native_engine_handwriting_model_title">Модель распознавания рукописного ввода</string>
+    <string name="native_engine_handwriting_model_desc">Модель для поиска по рукописному вводу в кольце; загружается один раз (~20 МБ)</string>
+    <string name="native_engine_handwriting_model_installed">Загружено</string>
+    <string name="native_engine_handwriting_model_downloading">Загрузка модели…</string>
+    <string name="native_engine_handwriting_model_deleting">Удаление модели…</string>
     <string name="native_engine_handwriting_model_failed">Ошибка загрузки, проверьте сеть и повторите</string>
+    <string name="native_engine_handwriting_model_delete_failed">Ошибка удаления, повторите попытку</string>
     <string name="native_engine_handwriting_model_download">Скачать</string>
     <string name="fv_ring_launcher_search_offset_x_title">Расстояние от края</string>
     <string name="fv_ring_launcher_search_offset_y_title">Положение по вертикали</string>
