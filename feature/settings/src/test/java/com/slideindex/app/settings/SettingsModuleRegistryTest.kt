@@ -184,7 +184,8 @@ class SettingsModuleRegistryTest {
         //   +24 悬浮指针外观键补入快照（23 个 text/hover/capture 样式键 +
         //        `floating_pointer_hint_style_custom`，全部落 FLOATING_POINTER）；
         //   +10 圆环手写检索 `fv_ring_launcher_search_*`（QUICK_LAUNCHER）。
-        const val EXPECTED_TOTAL_KEYS = 826
+        // 829 = 826 + 3：剪贴板浮窗「最新记录置底 / 类型栏置底 / 单击动作」3 个键（CLIPBOARD）。
+        const val EXPECTED_TOTAL_KEYS = 829
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -198,7 +199,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
-            SettingsModule.CLIPBOARD to 69,
+            SettingsModule.CLIPBOARD to 72,
             SettingsModule.DRAG_DROP to 19,
             SettingsModule.STASH to 6,
             SettingsModule.SEARCH to 46,
