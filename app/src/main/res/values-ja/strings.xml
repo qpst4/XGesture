@@ -2798,6 +2798,10 @@
     <string name="floating_pointer_capture_border_style">選択枠のスタイル</string>
     <string name="floating_pointer_border_flow">破線を流す</string>
     <string name="floating_pointer_border_flow_desc">破線を枠に沿って動かす</string>
+    <string name="floating_pointer_border_flow_speed">流れの速さ</string>
+    <string name="floating_pointer_border_corner">角の丸み</string>
+    <string name="floating_pointer_border_corner_value">%1$d dp</string>
+    <string name="floating_pointer_border_flow_speed_value">%1$d</string>
     <string name="floating_pointer_trail_off">オフ</string>
     <string name="floating_pointer_trail_simple">シンプル</string>
     <string name="floating_pointer_trail_high_detail">高詳細</string>
@@ -5745,6 +5749,20 @@
     <string name="link_capsule_animation_slide">スライドイン</string>
     <string name="link_capsule_animation_fade">フェードイン</string>
     <string name="link_capsule_animation_scale">スケールイン</string>
+    <string name="link_capsule_stagger">キューの間隔</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_capsule_direction">方向</string>
+    <string name="link_capsule_dir_auto">自動</string>
+    <string name="link_capsule_dir_inner_out">内→外</string>
+    <string name="link_capsule_dir_outer_in">外→内</string>
+    <string name="link_capsule_dir_ltr">左→右</string>
+    <string name="link_capsule_dir_rtl">右→左</string>
+    <string name="link_capsule_dir_ttb">上→下</string>
+    <string name="link_capsule_dir_btt">下→上</string>
+    <string name="link_capsule_exit_mode">退出の仕方</string>
+    <string name="link_capsule_damping">減衰係数（1.0 = 跳ね返りなし）</string>
+    <string name="link_capsule_exit_together">同時に消える</string>
+    <string name="link_capsule_exit_sequential">順番に消える（先に出た順）</string>
     <string name="link_rules_reorder_title">%1$d 件選択中</string>
     <string name="link_extraction_rules_title">リンク抽出ルール</string>
     <string name="link_extraction_rules_subtitle">テキストからリンクを検出する正規表現（上から順に照合）</string>

@@ -114,6 +114,8 @@ import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.link.LinkRouteTrace
 import com.slideindex.app.link.LinkCapsuleAnimation
+import com.slideindex.app.link.LinkCapsuleAnimationDirection
+import com.slideindex.app.link.LinkCapsuleExitMode
 import com.slideindex.app.link.LinkCapsuleDisplay
 import com.slideindex.app.link.LinkCapsuleLimits
 import com.slideindex.app.link.LinkCapsuleSettings
@@ -423,6 +425,128 @@ fun LinkDispatchSettingsScreen(
                                 LinkCapsuleAnimation.entries.getOrNull(index)?.let { animation ->
                                     scope.launch {
                                         LinkRuleRepository.setCapsuleAnimation(context, animation)
+                                    }
+                                }
+                            },
+                        )
+                        CapsuleSliderRow(
+                            title = stringResource(R.string.link_capsule_stagger),
+                            value = capsuleSettings.staggerMs.toFloat(),
+                            range = LinkCapsuleLimits.MIN_STAGGER_MS.toFloat()..
+                                LinkCapsuleLimits.MAX_STAGGER_MS.toFloat(),
+                            label = stringResource(
+                                R.string.link_capsule_stagger_value,
+                                capsuleSettings.staggerMs,
+                            ),
+                            steps = 9,
+                            onValueChange = { value ->
+                                scope.launch {
+                                    LinkRuleRepository.setCapsuleStaggerMs(context, value.toInt())
+                                }
+                            },
+                        )
+                        MiuixText(
+                            text = stringResource(R.string.link_capsule_direction),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                        )
+                        // 7 个方向：分两行铺开（一行放不下）。
+                        LinkCapsuleAnimationDirection.entries.chunked(4).forEach { row ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                row.forEach { direction ->
+                                    val selected = capsuleSettings.direction == direction
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(
+                                                if (selected) {
+                                                    MiuixTheme.colorScheme.primary
+                                                        .copy(alpha = 0.14f)
+                                                } else {
+                                                    MiuixTheme.colorScheme.surface
+                                                },
+                                            )
+                                            .clickable {
+                                                scope.launch {
+                                                    LinkRuleRepository.setCapsuleDirection(
+                                                        context,
+                                                        direction,
+                                                    )
+                                                }
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        MiuixText(
+                                            text = stringResource(
+                                                when (direction) {
+                                                    LinkCapsuleAnimationDirection.AUTO ->
+                                                        R.string.link_capsule_dir_auto
+                                                    LinkCapsuleAnimationDirection.INNER_TO_OUTER ->
+                                                        R.string.link_capsule_dir_inner_out
+                                                    LinkCapsuleAnimationDirection.OUTER_TO_INNER ->
+                                                        R.string.link_capsule_dir_outer_in
+                                                    LinkCapsuleAnimationDirection.LEFT_TO_RIGHT ->
+                                                        R.string.link_capsule_dir_ltr
+                                                    LinkCapsuleAnimationDirection.RIGHT_TO_LEFT ->
+                                                        R.string.link_capsule_dir_rtl
+                                                    LinkCapsuleAnimationDirection.TOP_TO_BOTTOM ->
+                                                        R.string.link_capsule_dir_ttb
+                                                    LinkCapsuleAnimationDirection.BOTTOM_TO_TOP ->
+                                                        R.string.link_capsule_dir_btt
+                                                },
+                                            ),
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = if (selected) {
+                                                MiuixTheme.colorScheme.primary
+                                            } else {
+                                                MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                            },
+                                        )
+                                    }
+                                }
+                                repeat(4 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                            }
+                        }
+                        MiuixText(
+                            text = stringResource(R.string.link_capsule_exit_mode),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                        )
+                        CapsuleSliderRow(
+                            title = stringResource(R.string.link_capsule_damping),
+                            value = capsuleSettings.damping,
+                            range = LinkCapsuleLimits.MIN_DAMPING..
+                                LinkCapsuleLimits.MAX_DAMPING,
+                            label = String.format("%.2f", capsuleSettings.damping),
+                            steps = 11,
+                            onValueChange = { value ->
+                                scope.launch {
+                                    LinkRuleRepository.setCapsuleDamping(context, value)
+                                }
+                            },
+                        )
+                        CapsuleSegmentedRow(
+                            title = stringResource(R.string.link_capsule_exit_mode),
+                            options = listOf(
+                                stringResource(R.string.link_capsule_exit_together),
+                                stringResource(R.string.link_capsule_exit_sequential),
+                            ),
+                            selectedIndex = LinkCapsuleExitMode.entries
+                                .indexOf(capsuleSettings.exitMode)
+                                .coerceAtLeast(0),
+                            onSelect = { index ->
+                                LinkCapsuleExitMode.entries.getOrNull(index)?.let { mode ->
+                                    scope.launch {
+                                        LinkRuleRepository.setCapsuleExitMode(context, mode)
                                     }
                                 }
                             },
@@ -1060,6 +1184,7 @@ private fun CapsuleSliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     label: String,
+    steps: Int = 0,
     onValueChange: (Float) -> Unit,
 ) {
     Column(
@@ -1083,6 +1208,7 @@ private fun CapsuleSliderRow(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
             valueRange = range,
+            steps = steps,
         )
     }
 }

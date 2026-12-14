@@ -1537,6 +1537,10 @@
     <string name="floating_pointer_capture_border_style">Стиль рамки выделения</string>
     <string name="floating_pointer_border_flow">Движение штрихов</string>
     <string name="floating_pointer_border_flow_desc">Штрихи перемещаются вдоль рамки</string>
+    <string name="floating_pointer_border_flow_speed">Скорость движения</string>
+    <string name="floating_pointer_border_corner">Скругление углов</string>
+    <string name="floating_pointer_border_corner_value">%1$d dp</string>
+    <string name="floating_pointer_border_flow_speed_value">%1$d</string>
     <string name="floating_pointer_trail_off">Выкл</string>
     <string name="floating_pointer_trail_simple">Простой</string>
     <string name="floating_pointer_trail_high_detail">Детализированный</string>
@@ -5777,6 +5781,20 @@
     <string name="link_capsule_animation_slide">Выезд</string>
     <string name="link_capsule_animation_fade">Проявление</string>
     <string name="link_capsule_animation_scale">Масштаб</string>
+    <string name="link_capsule_stagger">Интервал очереди</string>
+    <string name="link_capsule_stagger_value">%1$d мс</string>
+    <string name="link_capsule_direction">Направление</string>
+    <string name="link_capsule_dir_auto">Авто</string>
+    <string name="link_capsule_dir_inner_out">Изнутри наружу</string>
+    <string name="link_capsule_dir_outer_in">Снаружи внутрь</string>
+    <string name="link_capsule_dir_ltr">Слева направо</string>
+    <string name="link_capsule_dir_rtl">Справа налево</string>
+    <string name="link_capsule_dir_ttb">Сверху вниз</string>
+    <string name="link_capsule_dir_btt">Снизу вверх</string>
+    <string name="link_capsule_exit_mode">Эффект выхода</string>
+    <string name="link_capsule_damping">Демпфирование (1.0 = без отскока)</string>
+    <string name="link_capsule_exit_together">Все сразу</string>
+    <string name="link_capsule_exit_sequential">По одному (первым пришёл — первым ушёл)</string>
     <string name="link_rules_reorder_title">Выбрано: %1$d</string>
     <string name="link_extraction_rules_title">Правила извлечения ссылок</string>
     <string name="link_extraction_rules_subtitle">Регулярные выражения для поиска ссылок в тексте, по порядку</string>

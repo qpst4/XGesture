@@ -1491,6 +1491,10 @@
     <string name="floating_pointer_capture_border_style">Estilo del borde de selección</string>
     <string name="floating_pointer_border_flow">Animar guiones</string>
     <string name="floating_pointer_border_flow_desc">Mueve los guiones a lo largo del borde</string>
+    <string name="floating_pointer_border_flow_speed">Velocidad del flujo</string>
+    <string name="floating_pointer_border_corner">Radio de esquina</string>
+    <string name="floating_pointer_border_corner_value">%1$d dp</string>
+    <string name="floating_pointer_border_flow_speed_value">%1$d</string>
     <string name="floating_pointer_trail_off">No</string>
     <string name="floating_pointer_trail_simple">Simple</string>
     <string name="floating_pointer_trail_high_detail">Alto detalle</string>
@@ -5757,6 +5761,20 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_animation_slide">Deslizar</string>
     <string name="link_capsule_animation_fade">Fundido</string>
     <string name="link_capsule_animation_scale">Escalar</string>
+    <string name="link_capsule_stagger">Intervalo de cola</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_capsule_direction">Dirección</string>
+    <string name="link_capsule_dir_auto">Automática</string>
+    <string name="link_capsule_dir_inner_out">Interior → exterior</string>
+    <string name="link_capsule_dir_outer_in">Exterior → interior</string>
+    <string name="link_capsule_dir_ltr">Izquierda → derecha</string>
+    <string name="link_capsule_dir_rtl">Derecha → izquierda</string>
+    <string name="link_capsule_dir_ttb">Arriba → abajo</string>
+    <string name="link_capsule_dir_btt">Abajo → arriba</string>
+    <string name="link_capsule_exit_mode">Efecto de salida</string>
+    <string name="link_capsule_damping">Amortiguación (1.0 = sin rebote)</string>
+    <string name="link_capsule_exit_together">Todos a la vez</string>
+    <string name="link_capsule_exit_sequential">Uno a uno (primero en entrar, primero en salir)</string>
     <string name="link_rules_reorder_title">%1$d seleccionados</string>
     <string name="link_extraction_rules_title">Reglas de extracción de enlaces</string>
     <string name="link_extraction_rules_subtitle">Expresiones regulares que encuentran enlaces en el texto, en orden</string>

@@ -1613,6 +1613,10 @@
     <string name="floating_pointer_capture_border_style">Selection outline style</string>
     <string name="floating_pointer_border_flow">Animate dashes</string>
     <string name="floating_pointer_border_flow_desc">Move the dashes along the border</string>
+    <string name="floating_pointer_border_flow_speed">Flow speed</string>
+    <string name="floating_pointer_border_corner">Corner radius</string>
+    <string name="floating_pointer_border_corner_value">%1$d dp</string>
+    <string name="floating_pointer_border_flow_speed_value">%1$d</string>
     <string name="floating_pointer_trail_off">Off</string>
     <string name="floating_pointer_trail_simple">Simple</string>
     <string name="floating_pointer_trail_high_detail">High detail</string>
@@ -5849,6 +5853,20 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_capsule_animation_slide">Slide in</string>
     <string name="link_capsule_animation_fade">Fade in</string>
     <string name="link_capsule_animation_scale">Scale in</string>
+    <string name="link_capsule_stagger">Queue stagger</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_capsule_direction">Direction</string>
+    <string name="link_capsule_dir_auto">Auto</string>
+    <string name="link_capsule_dir_inner_out">Inner → outer</string>
+    <string name="link_capsule_dir_outer_in">Outer → inner</string>
+    <string name="link_capsule_dir_ltr">Left → right</string>
+    <string name="link_capsule_dir_rtl">Right → left</string>
+    <string name="link_capsule_dir_ttb">Top → bottom</string>
+    <string name="link_capsule_dir_btt">Bottom → top</string>
+    <string name="link_capsule_exit_mode">Exit effect</string>
+    <string name="link_capsule_damping">Damping (1.0 = no bounce)</string>
+    <string name="link_capsule_exit_together">All at once</string>
+    <string name="link_capsule_exit_sequential">One by one (first in, first out)</string>
     <string name="link_rules_reorder_title">%1$d selected</string>
     <string name="link_extraction_rules_title">Link extraction rules</string>
     <string name="link_extraction_rules_subtitle">Regexes that find links in text, matched from top to bottom</string>

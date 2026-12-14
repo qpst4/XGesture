@@ -2796,6 +2796,10 @@
     <string name="floating_pointer_capture_border_style">نمط إطار التحديد</string>
     <string name="floating_pointer_border_flow">تحريك الشُرَط</string>
     <string name="floating_pointer_border_flow_desc">تحرك الشُرَط على طول الإطار</string>
+    <string name="floating_pointer_border_flow_speed">سرعة الحركة</string>
+    <string name="floating_pointer_border_corner">استدارة الزوايا</string>
+    <string name="floating_pointer_border_corner_value">%1$d dp</string>
+    <string name="floating_pointer_border_flow_speed_value">%1$d</string>
     <string name="floating_pointer_trail_off">إيقاف</string>
     <string name="floating_pointer_trail_simple">بسيط</string>
     <string name="floating_pointer_trail_high_detail">تفاصيل عالية</string>
@@ -5749,6 +5753,20 @@
     <string name="link_capsule_animation_slide">انزلاق</string>
     <string name="link_capsule_animation_fade">تلاشي</string>
     <string name="link_capsule_animation_scale">تكبير</string>
+    <string name="link_capsule_stagger">فاصل الطابور</string>
+    <string name="link_capsule_stagger_value">%1$d مللي ثانية</string>
+    <string name="link_capsule_direction">الاتجاه</string>
+    <string name="link_capsule_dir_auto">تلقائي</string>
+    <string name="link_capsule_dir_inner_out">من الداخل للخارج</string>
+    <string name="link_capsule_dir_outer_in">من الخارج للداخل</string>
+    <string name="link_capsule_dir_ltr">يسار ← يمين</string>
+    <string name="link_capsule_dir_rtl">يمين ← يسار</string>
+    <string name="link_capsule_dir_ttb">أعلى ← أسفل</string>
+    <string name="link_capsule_dir_btt">أسفل ← أعلى</string>
+    <string name="link_capsule_exit_mode">تأثير الخروج</string>
+    <string name="link_capsule_damping">التخميد (1.0 = بدون ارتداد)</string>
+    <string name="link_capsule_exit_together">الكل معًا</string>
+    <string name="link_capsule_exit_sequential">واحدًا تلو الآخر (الأول دخولًا يخرج أولًا)</string>
     <string name="link_rules_reorder_title">تم تحديد %1$d</string>
     <string name="link_extraction_rules_title">قواعد استخراج الروابط</string>
     <string name="link_extraction_rules_subtitle">تعبيرات نمطية للعثور على الروابط في النص، تُطابَق بالترتيب</string>

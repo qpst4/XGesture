@@ -37,6 +37,49 @@ enum class LinkCapsuleAnimation(val storageKey: String) {
     }
 }
 
+/**
+ * 弹出方向（"滑入"动画的位移方向）。
+ *
+ * - [AUTO]：跟随胶囊贴的边——贴右边就从屏幕内侧往边推（自内向外），贴左边反之；
+ * - [INNER_TO_OUTER] / [OUTER_TO_INNER]：屏幕内侧 ↔ 外侧，与贴哪边无关；
+ * - [LEFT_TO_RIGHT] / [RIGHT_TO_LEFT] / [TOP_TO_BOTTOM] / [BOTTOM_TO_TOP]：显式方向。
+ *
+ * 说明：`OUTER_TO_INNER`（自外向内）与显式朝外侧的方向，起始位移落在窗口之外，
+ * 会被窗口边界裁掉——视觉上正好是"从屏幕边缘后面滑出来"。
+ */
+enum class LinkCapsuleAnimationDirection(val storageKey: String) {
+    AUTO("auto"),
+    INNER_TO_OUTER("inner_out"),
+    OUTER_TO_INNER("outer_in"),
+    LEFT_TO_RIGHT("ltr"),
+    RIGHT_TO_LEFT("rtl"),
+    TOP_TO_BOTTOM("ttb"),
+    BOTTOM_TO_TOP("btt"),
+    ;
+
+    companion object {
+        fun fromStorageKey(key: String?): LinkCapsuleAnimationDirection =
+            entries.firstOrNull { it.storageKey == key } ?: AUTO
+    }
+}
+
+/**
+ * 队列退出效果。
+ *
+ * [TOGETHER]：一起淡出（改造前的行为，最省事）；
+ * [SEQUENTIAL]：依次退出，**先弹出的先退**（FIFO）——一眼能看出"处理完了"。
+ */
+enum class LinkCapsuleExitMode(val storageKey: String) {
+    TOGETHER("together"),
+    SEQUENTIAL("sequential"),
+    ;
+
+    companion object {
+        fun fromStorageKey(key: String?): LinkCapsuleExitMode =
+            entries.firstOrNull { it.storageKey == key } ?: TOGETHER
+    }
+}
+
 /** 胶囊消息的外观设置（扩展 → 链接分发 → 胶囊消息）。 */
 data class LinkCapsuleSettings(
     /** 总开关：关掉后剪贴板命中规则不再弹胶囊（已有实现照旧，只是不提示）。 */
@@ -49,6 +92,14 @@ data class LinkCapsuleSettings(
     /** 每条胶囊停留多久后自动收起（秒）；拖动/吸附期间不计时。 */
     val dismissSeconds: Float = LinkCapsuleLimits.DEFAULT_DURATION_SECONDS,
     val animation: LinkCapsuleAnimation = LinkCapsuleAnimation.SLIDE,
+    /** 队列里相邻两条的入场错开间隔（毫秒）；0 = 同时入场。 */
+    val staggerMs: Int = LinkCapsuleLimits.DEFAULT_STAGGER_MS,
+    /** 滑入方向（仅"滑入"动画使用）。 */
+    val direction: LinkCapsuleAnimationDirection = LinkCapsuleAnimationDirection.AUTO,
+    /** 退出效果：一起退 / 依次退（先弹出的先退）。 */
+    val exitMode: LinkCapsuleExitMode = LinkCapsuleExitMode.TOGETHER,
+    /** 入场阻尼系数：1.0 = 临界阻尼（不回弹），越小回弹越明显。 */
+    val damping: Float = LinkCapsuleLimits.DEFAULT_DAMPING,
 )
 
 /**
@@ -69,4 +120,14 @@ object LinkCapsuleLimits {
     const val MIN_DURATION_SECONDS = 2f
     const val MAX_DURATION_SECONDS = 20f
     const val DEFAULT_DURATION_SECONDS = 8f
+
+    /** 队列错开间隔（毫秒）：默认 60，与改造前一致。 */
+    const val MIN_STAGGER_MS = 0
+    const val MAX_STAGGER_MS = 300
+    const val DEFAULT_STAGGER_MS = 60
+
+    /** 阻尼系数：1.0 不回弹；0.4 明显回弹（弹簧感）。 */
+    const val MIN_DAMPING = 0.4f
+    const val MAX_DAMPING = 1.0f
+    const val DEFAULT_DAMPING = 1.0f
 }

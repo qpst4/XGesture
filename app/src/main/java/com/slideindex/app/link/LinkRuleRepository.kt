@@ -50,6 +50,10 @@ object LinkRuleRepository {
     val KEY_CAPSULE_DISPLAY = stringPreferencesKey("link_capsule_display")
     val KEY_CAPSULE_DURATION_SECONDS = floatPreferencesKey("link_capsule_duration_seconds")
     val KEY_CAPSULE_ANIMATION = stringPreferencesKey("link_capsule_animation")
+    val KEY_CAPSULE_STAGGER_MS = intPreferencesKey("link_capsule_stagger_ms")
+    val KEY_CAPSULE_DIRECTION = stringPreferencesKey("link_capsule_direction")
+    val KEY_CAPSULE_EXIT_MODE = stringPreferencesKey("link_capsule_exit_mode")
+    val KEY_CAPSULE_DAMPING = floatPreferencesKey("link_capsule_damping")
 
     const val DEFAULT_RADAR_HOVER_HOLD_MS = 1000
     const val DEFAULT_SELECTOR_TIMER_SECONDS = 3
@@ -270,6 +274,15 @@ object LinkRuleRepository {
                     LinkCapsuleLimits.MAX_DURATION_SECONDS,
                 ),
             animation = LinkCapsuleAnimation.fromStorageKey(prefs[KEY_CAPSULE_ANIMATION]),
+            staggerMs = (prefs[KEY_CAPSULE_STAGGER_MS]
+                ?: LinkCapsuleLimits.DEFAULT_STAGGER_MS).coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            ),
+            direction = LinkCapsuleAnimationDirection.fromStorageKey(prefs[KEY_CAPSULE_DIRECTION]),
+            exitMode = LinkCapsuleExitMode.fromStorageKey(prefs[KEY_CAPSULE_EXIT_MODE]),
+            damping = (prefs[KEY_CAPSULE_DAMPING] ?: LinkCapsuleLimits.DEFAULT_DAMPING)
+                .coerceIn(LinkCapsuleLimits.MIN_DAMPING, LinkCapsuleLimits.MAX_DAMPING),
         )
     }
 
@@ -290,6 +303,15 @@ object LinkRuleRepository {
                         LinkCapsuleLimits.MAX_DURATION_SECONDS,
                     ),
                 animation = LinkCapsuleAnimation.fromStorageKey(prefs[KEY_CAPSULE_ANIMATION]),
+            staggerMs = (prefs[KEY_CAPSULE_STAGGER_MS]
+                ?: LinkCapsuleLimits.DEFAULT_STAGGER_MS).coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            ),
+            direction = LinkCapsuleAnimationDirection.fromStorageKey(prefs[KEY_CAPSULE_DIRECTION]),
+            exitMode = LinkCapsuleExitMode.fromStorageKey(prefs[KEY_CAPSULE_EXIT_MODE]),
+            damping = (prefs[KEY_CAPSULE_DAMPING] ?: LinkCapsuleLimits.DEFAULT_DAMPING)
+                .coerceIn(LinkCapsuleLimits.MIN_DAMPING, LinkCapsuleLimits.MAX_DAMPING),
             )
         }
 
@@ -330,6 +352,32 @@ object LinkRuleRepository {
 
     suspend fun setCapsuleAnimation(context: Context, animation: LinkCapsuleAnimation) {
         context.linkDataStore.edit { it[KEY_CAPSULE_ANIMATION] = animation.storageKey }
+    }
+
+    suspend fun setCapsuleStaggerMs(context: Context, ms: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_STAGGER_MS] = ms.coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleDirection(context: Context, direction: LinkCapsuleAnimationDirection) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_DIRECTION] = direction.storageKey }
+    }
+
+    suspend fun setCapsuleExitMode(context: Context, mode: LinkCapsuleExitMode) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_EXIT_MODE] = mode.storageKey }
+    }
+
+    suspend fun setCapsuleDamping(context: Context, damping: Float) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_DAMPING] = damping.coerceIn(
+                LinkCapsuleLimits.MIN_DAMPING,
+                LinkCapsuleLimits.MAX_DAMPING,
+            )
+        }
     }
 
     suspend fun writeCapsulePosition(context: Context, onRightEdge: Boolean, yFraction: Float) {

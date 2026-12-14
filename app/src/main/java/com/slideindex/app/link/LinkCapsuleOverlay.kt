@@ -9,8 +9,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -81,7 +80,29 @@ import kotlin.math.roundToInt
  *   长按成立先震一下，随后吞掉剩余事件，松手不会再触发点击。
  */
 /** 每条胶囊错开的入场间隔（内部常量，未开放设置）。 */
-private const val STAGGER_MS = 55L
+/**
+ * 滑入方向 → 起始位移（dp）。`innerSign` = 贴右边时 +1、贴左边时 -1。
+ *
+ * 负值表示"从内侧出发"（需要窗口对应侧留白）；正值表示"从边外滑进来"
+ * （超出窗口的部分会被裁掉，视觉上就是"从屏幕边缘后面出来"）。
+ */
+private fun slideOffsetDp(
+    direction: LinkCapsuleAnimationDirection,
+    innerSign: Float,
+): Pair<Float, Float> = when (direction) {
+    LinkCapsuleAnimationDirection.AUTO,
+    LinkCapsuleAnimationDirection.INNER_TO_OUTER -> -24f * innerSign to 0f
+    LinkCapsuleAnimationDirection.OUTER_TO_INNER -> 24f * innerSign to 0f
+    LinkCapsuleAnimationDirection.LEFT_TO_RIGHT -> -24f to 0f
+    LinkCapsuleAnimationDirection.RIGHT_TO_LEFT -> 24f to 0f
+    LinkCapsuleAnimationDirection.TOP_TO_BOTTOM -> 0f to -24f
+    LinkCapsuleAnimationDirection.BOTTOM_TO_TOP -> 0f to 24f
+}
+
+/**
+ * 单条退场时长（毫秒）。比入场短：退场要"干净利落"，等太久会挡住下一次命中。
+ */
+private const val EXIT_DURATION_MS = 190L
 
 object LinkCapsuleOverlay {
 
@@ -115,6 +136,10 @@ object LinkCapsuleOverlay {
     private var isSettling = false
     private var dismissRunnable: Runnable? = null
 
+    /** 正在播退出动画（窗口还没摘掉）。 */
+    private val exitingState = mutableStateOf(false)
+    private var exitRemovalRunnable: Runnable? = null
+
     /** 依次弹出的一批：以最后一次 show 为准，旧的那批直接替换（避免刷屏叠几十条）。 */
     fun show(
         context: Context,
@@ -143,6 +168,10 @@ object LinkCapsuleOverlay {
                 applyPosition(immediate = true)
             }
         }
+        // 新一批胶囊到达时若正在播退场 → 取消退场，回到展示态。
+        exitRemovalRunnable?.let(mainHandler::removeCallbacks)
+        exitRemovalRunnable = null
+        exitingState.value = false
         if (!ensureWindow(context)) {
             offersState.value = emptyList()
             return
@@ -159,6 +188,31 @@ object LinkCapsuleOverlay {
         }
         dismissRunnable?.let(mainHandler::removeCallbacks)
         dismissRunnable = null
+        // 有内容就先播退出动画（一起退 / 依次退），播完再摘窗口。
+        val items = offersState.value
+        if (composeView != null && items.isNotEmpty() && !exitingState.value) {
+            exitingState.value = true
+            val snapshot = capsuleSettings.value
+            val stagger = if (snapshot.exitMode == LinkCapsuleExitMode.SEQUENTIAL) {
+                snapshot.staggerMs.toLong()
+            } else {
+                0L
+            }
+            // 总时长 = 单条退出 + 依次退出的错开总量（留 40ms 余量）。
+            val total = EXIT_DURATION_MS + stagger * (items.size - 1).coerceAtLeast(0) + 40L
+            val runnable = Runnable { detachWindow() }
+            exitRemovalRunnable = runnable
+            mainHandler.postDelayed(runnable, total)
+            return
+        }
+        detachWindow()
+    }
+
+    /** 真正摘掉窗口（退出动画播完 / 本来就没内容时调用）。 */
+    private fun detachWindow() {
+        exitRemovalRunnable?.let(mainHandler::removeCallbacks)
+        exitRemovalRunnable = null
+        exitingState.value = false
         offersState.value = emptyList()
         val view = composeView ?: return
         val owner = composeOwner
@@ -197,6 +251,7 @@ object LinkCapsuleOverlay {
                             offers = offers,
                             onRightEdge = onRightEdge.value,
                             settings = capsuleSettings.value,
+                            exiting = exitingState.value,
                             onSelect = { offer ->
                                 mainHandler.post {
                                     LinkCapsuleNotifier.execute(
@@ -253,12 +308,14 @@ object LinkCapsuleOverlay {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             // 贴右边时首帧先放到屏幕外，等 WRAP_CONTENT 量出宽度再落到 maxX。
+            // 这段时间窗口必须**不可见**：否则会先渲染一帧"在屏幕外/错位"的内容，
+            // 再瞬移到正确位置，看起来就是"弹出来时闪一下"。
             x = if (storedOnRight) screenWidthPx else 0
             y = (screenHeightPx * storedYFraction).roundToInt()
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
-            alpha = 1f
+            alpha = 0f
         }
     }
 
@@ -271,6 +328,8 @@ object LinkCapsuleOverlay {
         val maxY = (screenHeightPx - view.height).coerceAtLeast(0)
         params.x = if (storedOnRight) maxX else 0
         params.y = (maxY * storedYFraction).roundToInt().coerceIn(0, maxY)
+        // 位置算好之后才显形（首帧 alpha = 0），避免"错位一帧再瞬移"。
+        if (params.alpha < 1f) params.alpha = 1f
         runCatching { wm.updateViewLayout(view, params) }
         onRightEdge.value = storedOnRight
     }
@@ -359,6 +418,7 @@ private fun CapsuleStack(
     offers: List<LinkRuleCapsuleOffer>,
     onRightEdge: Boolean,
     settings: LinkCapsuleSettings,
+    exiting: Boolean,
     onSelect: (LinkRuleCapsuleOffer) -> Unit,
     onDragStart: () -> Unit,
     onDragBy: (Float, Float) -> Unit,
@@ -371,15 +431,23 @@ private fun CapsuleStack(
     } else {
         RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp)
     }
-    // 滑入是把整条从屏幕内侧推到贴边位置；没有这块留白时，位移会被窗口边界裁掉，
-    // 看起来就变成"凭空冒出来"。所以只在滑入模式下、朝屏幕内侧留 24dp。
-    val slideRoom = if (settings.animation == LinkCapsuleAnimation.SLIDE) 24.dp else 0.dp
+    // 留白规则：只有位移会"移进窗口内部方向"时才需要留白，否则会被窗口边界裁掉
+    // （表现成"凭空冒出来"）。
+    // - 水平方向：胶囊贴哪边，内侧面就留 24dp（贴右留左、贴左留右，胶囊始终贴边）；
+    // - 竖直方向：向上滑留顶部、向下滑留底部。
+    val (offsetX, offsetY) = if (settings.animation == LinkCapsuleAnimation.SLIDE) {
+        slideOffsetDp(settings.direction, if (onRightEdge) 1f else -1f)
+    } else {
+        0f to 0f
+    }
+    val verticalSlide = offsetY != 0f
+    val padLeft = if (!verticalSlide && onRightEdge) 24.dp else 0.dp
+    val padRight = if (!verticalSlide && !onRightEdge) 24.dp else 0.dp
+    val padTop = if (verticalSlide && offsetY < 0f) 24.dp else 0.dp
+    val padBottom = if (verticalSlide && offsetY > 0f) 24.dp else 0.dp
     Column(
         modifier = Modifier
-            .padding(
-                start = if (onRightEdge) slideRoom else 0.dp,
-                end = if (onRightEdge) 0.dp else slideRoom,
-            )
+            .padding(start = padLeft, end = padRight, top = padTop, bottom = padBottom)
             .clip(shape)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -432,6 +500,7 @@ private fun CapsuleStack(
                 index = index,
                 onRightEdge = onRightEdge,
                 settings = settings,
+                exiting = exiting,
                 onClick = { onSelect(offer) },
             )
         }
@@ -444,30 +513,78 @@ private fun CapsuleItem(
     index: Int,
     onRightEdge: Boolean,
     settings: LinkCapsuleSettings,
+    exiting: Boolean,
     onClick: () -> Unit,
 ) {
     // 入场：Animatable 驱动，多条命中时按 index 错开（最多错 4 档，避免第九条等半秒）。
     // 用单个 0→1 进度统管 alpha/位移/缩放，三条曲线不会各跑各的（旧实现 alpha 与 scale
     // 是同一条 tween，但换上滑入/回弹后必须共用同一进度，否则位移与透明度会错拍）。
     val progress = remember(offer.ruleId) { Animatable(0f) }
-    LaunchedEffect(offer.ruleId, settings.animation) {
+    LaunchedEffect(offer.ruleId, settings.animation, exiting) {
+        if (exiting) {
+            // 退场：一起退 = 全部同时；依次退 = **先弹出的先退**（index 小的先走）。
+            val stagger = if (settings.exitMode == LinkCapsuleExitMode.SEQUENTIAL) {
+                settings.staggerMs.toLong()
+            } else {
+                0L
+            }
+            kotlinx.coroutines.delay(index * stagger)
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = EXIT_DURATION_MS.toInt(),
+                    easing = CubicBezierEasing(0.4f, 0f, 1f, 1f),
+                ),
+            )
+            return@LaunchedEffect
+        }
         progress.snapTo(0f)
-        kotlinx.coroutines.delay(index.coerceAtMost(4) * STAGGER_MS)
+        // 队列错开间隔可配（0 = 同时入场）；最多错 3 档，避免长间隔下末尾等太久。
+        kotlinx.coroutines.delay(index.coerceAtMost(3) * settings.staggerMs.toLong())
         progress.animateTo(
             targetValue = 1f,
             animationSpec = when (settings.animation) {
                 // 滑入：位移走缓出曲线，末尾自然收住，不会"啪"地贴边。
+                // 阻尼系数 = 1.0 时用"强减速"缓动（不回弹，和上一版观感一致）；
+                // 调低后改用弹簧，产生可见回弹（越小弹得越明显）。
                 LinkCapsuleAnimation.SLIDE ->
-                    tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    if (settings.damping >= 0.999f) {
+                        tween(
+                            durationMillis = 320,
+                            easing = CubicBezierEasing(0.16f, 0.84f, 0.44f, 1f),
+                        )
+                    } else {
+                        spring(
+                            dampingRatio = settings.damping,
+                            stiffness = Spring.StiffnessMedium,
+                        )
+                    }
                 LinkCapsuleAnimation.FADE ->
-                    tween(durationMillis = 180, easing = LinearOutSlowInEasing)
-                // 缩放：带一点回弹，但不能太弹（dampingRatio 0.66 是"有弹性、不晃眼"的位置）。
+                    if (settings.damping >= 0.999f) {
+                        tween(
+                            durationMillis = 260,
+                            easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f),
+                        )
+                    } else {
+                        spring(
+                            dampingRatio = settings.damping,
+                            stiffness = Spring.StiffnessMedium,
+                        )
+                    }
+                // 缩放本来就走弹簧，直接吃阻尼设置。
                 LinkCapsuleAnimation.SCALE ->
-                    spring(dampingRatio = 0.66f, stiffness = Spring.StiffnessMediumLow)
+                    spring(
+                        dampingRatio = settings.damping,
+                        stiffness = Spring.StiffnessMediumLow,
+                    )
             },
         )
     }
-    val slideDirection = if (onRightEdge) 1f else -1f
+    // 方向解析：屏幕内侧为正、外侧为负（乘到 24dp 的位移上）。
+    // AUTO / 自内向外 = 从内侧往边推（负偏移，需要窗口内侧留白）；
+    // 自外向内 / 显式朝外 = 从边外滑进来（正偏移，超出窗口的部分被裁掉，正好是"从边缘后面出来"）。
+    val horizontalInnerSign = if (onRightEdge) 1f else -1f
+    val (slideOffsetX, slideOffsetY) = slideOffsetDp(settings.direction, horizontalInnerSign)
     val shape = if (onRightEdge) {
         RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = 8.dp, bottomEnd = 8.dp)
     } else {
@@ -480,10 +597,21 @@ private fun CapsuleItem(
                 val p = progress.value.coerceIn(0f, 1f)
                 alpha = p
                 when (settings.animation) {
-                    // 从屏幕内侧 24dp 处推到贴边位置（留白见 CapsuleStack 的 slideRoom）。
-                    LinkCapsuleAnimation.SLIDE ->
-                        translationX = -(1f - p) * 24.dp.toPx() * slideDirection
-                    LinkCapsuleAnimation.FADE -> Unit
+                    // 从屏幕内侧 24dp 处推到贴边位置（留白见 CapsuleStack 的 slideRoom），
+                    // 同时 0.96→1 微缩放：位移 + 缩放一起收，比单纯位移"软"。
+                    LinkCapsuleAnimation.SLIDE -> {
+                        translationX = (1f - p) * slideOffsetX * density
+                        translationY = (1f - p) * slideOffsetY * density
+                        val s = 0.96f + 0.04f * p
+                        scaleX = s
+                        scaleY = s
+                    }
+                    // 淡入也补 0.98→1，避免"只剩透明度"的干硬感。
+                    LinkCapsuleAnimation.FADE -> {
+                        val s = 0.98f + 0.02f * p
+                        scaleX = s
+                        scaleY = s
+                    }
                     LinkCapsuleAnimation.SCALE -> {
                         val s = 0.86f + 0.14f * p
                         scaleX = s
