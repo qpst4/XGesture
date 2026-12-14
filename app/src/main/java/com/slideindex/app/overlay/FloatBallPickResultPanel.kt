@@ -467,13 +467,26 @@ object FloatBallPickResultPanel {
      *   （宁可交回系统返回，也**不绕过**键盘优先规则去直接 `handlePanelBack()`）。
      */
     internal fun requestBackIfShowing(): Boolean {
-        val handler = backHandler
         if (!isShowing) return false
-        // 日志包：只有"面板显示着、但 handler 缺失"这一档会被悄无声息地交回系统
-        // （还没建好 / 被 WeakReference 回收 / 转被动外壳后已 deactivate），留一条痕迹好定位。
-        // ⚠️ 不能无条件打：每次返回手势都会进本方法，而 OverlayBackTrace 只有 40 行环形缓冲（满了挤掉旧记录）。
-        if (handler == null) backLog("pick panel requestBack: showing=true handler=null")
-        return handler?.dispatchBack("injector") ?: false
+        val handler = backHandler
+        val consumed = handler?.dispatchBack("injector") ?: false
+        if (consumed) return true
+
+        // 走到这里有两种可能：
+        //   ① handler 缺失（还没建好 / 被 WeakReference 回收 / 被动外壳已 deactivate）；
+        //   ② handler 在但自己的返回链没认领（例如子层判定异常）。
+        // 两种情况原来都直接 `return false` → 调用方落到 `GLOBAL_ACTION_BACK`，
+        // 而这个面板在部分 ROM 上**收不到系统返回**（见方法 KDoc），于是"手势返回点了没反应、
+        // 面板关不掉"。这里补一条兜底：键盘优先仍然保留（键盘弹着只收键盘、面板不动），
+        // 否则直接把面板收起来，保证一次返回至少前进一层。
+        if (isPanelImeVisible()) {
+            backLog("pick panel requestBack: chain declined, ime visible → keep panel")
+            // 键盘优先：本次返回归键盘消费（调用方不要再落 GLOBAL_ACTION_BACK）。
+            return true
+        }
+        backLog("pick panel requestBack: chain declined (handler=${handler != null}) → dismiss")
+        dismiss()
+        return true
     }
 
     /** Re-bind back handling after predictive-back setting changes while the panel is visible. */
