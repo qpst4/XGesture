@@ -32,12 +32,12 @@ import com.slideindex.app.settings.FvRingLauncherAxis
 import com.slideindex.app.settings.FvRingLauncherAxisMergeDirection
 import com.slideindex.app.settings.FvRingLauncherSettings
 import com.slideindex.app.settings.fvRingLauncherFor
-import com.slideindex.app.ui.Md3PickerListRow
-import com.slideindex.app.ui.miuix.MiuixPickerDialog
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogAction
+import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
 import com.slideindex.app.ui.miuix.groupedCardItems
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.ui.settings.components.SettingLinkRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -401,12 +401,13 @@ fun RingLauncherSettingsScreen(
         )
     }
 
-    // 同步方式选择：两行整行选项 + 底部取消。
+    // 同步方式选择：说明交给对话框 summary，动作是**两颗整宽玻璃按钮**。
     //
-    // 以前用 MiuixConfirmDialog 的 confirm + secondaryConfirm + dismiss 表达"三选一"，
-    // 而 DialogActionsRow 会把三个动作拼成一行（各占 1/3）：中文标签被压扁、主次也看不出来。
-    // 另外原来整段包在 `pendingSyncTarget?.let {}` 里且 `show = true`，条件一变假弹窗
-    // 直接离开组合，退场动画根本来不及播——现在改成 `show = syncTarget != null`。
+    // 不要用 Picker 行：Picker 是"从一列值里选一个"，这里的两个动作不是值；而且
+    // Md3PickerListRow 是实心 surfaceContainer 卡片，塞进 GlassDialog 会出现"玻璃框里两张实心卡"。
+    // 也不要一行并排两颗：标签是"当前轴覆盖另一轴"（7 字），GlassDialogButton 内部 maxLines=1 会截断。
+    // 边距由对话框内容区负责，这里不写 horizontal padding（AGENTS 5.7）。
+    // 取消不单独给按钮：玻璃对话框点外部/返回即可关闭。
     val syncTarget = pendingSyncTarget
     val mergeKindLabel = stringResource(
         when (syncTarget) {
@@ -441,40 +442,34 @@ fun RingLauncherSettingsScreen(
         pendingSyncTarget = null
     }
 
-    MiuixPickerDialog(
+    MiuixAdaptiveDialog(
         show = syncTarget != null,
-        onDismissRequest = { pendingSyncTarget = null },
         title = stringResource(R.string.fv_ring_launcher_link_merge_title),
+        summary = stringResource(
+            R.string.fv_ring_launcher_link_merge_message,
+            mergeKindLabel,
+            currentAxisLabel,
+            otherAxisLabel,
+        ),
+        onDismissRequest = { pendingSyncTarget = null },
     ) {
-        Text(
-            text = stringResource(
-                R.string.fv_ring_launcher_link_merge_message,
-                mergeKindLabel,
-                currentAxisLabel,
-                otherAxisLabel,
+        MiuixDialogActionsRow(
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(R.string.fv_ring_launcher_link_merge_use_current),
+                    onClick = { applySync(FvRingLauncherAxisMergeDirection.USE_CURRENT_AXIS) },
+                    primary = true,
+                ),
             ),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(horizontal = 12.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        Md3PickerListRow(
-            segmentIndex = 0,
-            segmentCount = 2,
-            title = stringResource(R.string.fv_ring_launcher_link_merge_use_current),
-            subtitle = currentAxisLabel,
-            selected = false,
-            onClick = { applySync(FvRingLauncherAxisMergeDirection.USE_CURRENT_AXIS) },
-            leadingContent = {},
-        )
-        Md3PickerListRow(
-            segmentIndex = 1,
-            segmentCount = 2,
-            title = stringResource(R.string.fv_ring_launcher_link_merge_use_other),
-            subtitle = otherAxisLabel,
-            selected = false,
-            onClick = { applySync(FvRingLauncherAxisMergeDirection.USE_OTHER_AXIS) },
-            leadingContent = {},
+        Spacer(Modifier.height(12.dp))
+        MiuixDialogActionsRow(
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(R.string.fv_ring_launcher_link_merge_use_other),
+                    onClick = { applySync(FvRingLauncherAxisMergeDirection.USE_OTHER_AXIS) },
+                ),
+            ),
         )
     }
 }
