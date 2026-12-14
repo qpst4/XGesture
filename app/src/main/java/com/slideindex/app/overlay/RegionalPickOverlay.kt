@@ -622,6 +622,8 @@ object RegionalPickOverlay : PickGuardSession {
         marginPx: Int,
         density: Float
     ) {
+        // 三态样式与指针、悬浮球共用同一份设置。
+        cursorPreviewView?.applyHintChrome(currentSettings)
         pickAnchor = dragSession.computePick(
             settings = currentSettings,
             ballSize = ballSize,

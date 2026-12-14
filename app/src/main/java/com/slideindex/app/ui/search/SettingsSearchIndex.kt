@@ -111,6 +111,7 @@ internal object SettingsSearchIndex {
         page(R.string.float_ball_pick_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPick)
         page(R.string.pick_handfeel_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPickHandfeel, parent = AppNavKey.FloatBall)
         page(R.string.pick_settings_panel_layout_behavior_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPickPanelLayoutBehavior, parent = AppNavKey.FloatBallPick)
+        page(R.string.floating_pointer_hint_style_title, MainBottomNavDestination.Home, AppNavKey.FloatBallPickHintStyle, parent = AppNavKey.FloatBallPick)
         page(R.string.search_engine_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallSearchEngine, parent = AppNavKey.FloatBallPick)
         page(R.string.search_engine_preview_sort_title, MainBottomNavDestination.Home, AppNavKey.FloatBallSearchEnginePreviewSort, parent = AppNavKey.FloatBallSearchEngine)
         page(R.string.float_ball_style_picker_title, MainBottomNavDestination.Home, AppNavKey.FloatBallStyle, parent = AppNavKey.FloatBallAppearance)

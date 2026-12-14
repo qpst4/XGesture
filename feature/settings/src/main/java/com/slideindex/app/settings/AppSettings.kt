@@ -339,6 +339,8 @@ data class AppSettings(
         get() = floatingPointer.floatingPointerTextIconText
     val floatingPointerTextIconBackgroundEnabled
         get() = floatingPointer.floatingPointerTextIconBackgroundEnabled
+    val floatingPointerHintStyleCustom
+        get() = floatingPointer.floatingPointerHintStyleCustom
     val floatingPointerHoverBorderColorArgb
         get() = floatingPointer.floatingPointerHoverBorderColorArgb
     val floatingPointerHoverBorderStyleId

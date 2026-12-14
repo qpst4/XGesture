@@ -2791,6 +2791,11 @@
     <string name="floating_pointer_ripple_duration_value">%1$d مللي ثانية</string>
     <string name="floating_pointer_trail_section">أثر الحركة</string>
     <string name="floating_pointer_text_mode_section">وضع النص</string>
+    <string name="floating_pointer_hint_style_title">نمط إطار التلميح</string>
+    <string name="floating_pointer_hint_style_subtitle">ألوان وحدود وزوايا إطار التلميح عند تحديد النص أو الالتقاط</string>
+    <string name="floating_pointer_hint_style_custom">إطار تلميح مخصص</string>
+    <string name="floating_pointer_hint_style_custom_desc">عند الإيقاف تُستخدم الألوان والحدود الأصلية</string>
+    <string name="floating_pointer_hover_section">تمييز العنصر</string>
     <string name="floating_pointer_capture_section">وضع الالتقاط</string>
     <string name="floating_pointer_capture_border_color">إطار التحديد</string>
     <string name="floating_pointer_capture_border_color_desc">إطار التحديد عند الالتقاط</string>

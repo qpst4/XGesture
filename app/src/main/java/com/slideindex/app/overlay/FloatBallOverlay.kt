@@ -2246,6 +2246,8 @@ object FloatBallOverlay : PickGuardSession {
         } else {
             1f
         }
+        // 三态样式与指针、区域取词共用同一份设置；球这条路径原本一个颜色都不设。
+        settings?.let { view.applyHintChrome(it) }
         view.setChromeState(
             visible = layersVisible,
             paused = cursorPausedState?.value == true,

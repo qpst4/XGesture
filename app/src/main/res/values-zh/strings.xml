@@ -3134,6 +3134,11 @@
     <string name="floating_pointer_ripple_duration_value">%1$d ms</string>
     <string name="floating_pointer_trail_section">尾影</string>
     <string name="floating_pointer_text_mode_section">文本态</string>
+    <string name="floating_pointer_hint_style_title">提示框样式</string>
+    <string name="floating_pointer_hint_style_subtitle">取词与截图时提示框的颜色、边框与圆角</string>
+    <string name="floating_pointer_hint_style_custom">自定义提示样式</string>
+    <string name="floating_pointer_hint_style_custom_desc">关闭时沿用原始配色与实线边框</string>
+    <string name="floating_pointer_hover_section">控件高亮</string>
     <string name="floating_pointer_capture_section">截图态</string>
     <string name="floating_pointer_capture_border_color">框选边框</string>
     <string name="floating_pointer_capture_border_color_desc">拖拽框选时的边框颜色</string>

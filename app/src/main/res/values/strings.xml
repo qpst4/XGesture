@@ -1607,6 +1607,11 @@
     <string name="floating_pointer_text_icon_bg_enabled_desc">Draw the round badge behind the hint icon</string>
     <string name="floating_pointer_trail_section">Trail</string>
     <string name="floating_pointer_text_mode_section">Text mode</string>
+    <string name="floating_pointer_hint_style_title">Hint style</string>
+    <string name="floating_pointer_hint_style_subtitle">Colors, borders and corner radius of the pick hint frame</string>
+    <string name="floating_pointer_hint_style_custom">Custom hint style</string>
+    <string name="floating_pointer_hint_style_custom_desc">Off keeps the original colors and solid borders</string>
+    <string name="floating_pointer_hover_section">Control highlight</string>
     <string name="floating_pointer_capture_section">Capture mode</string>
     <string name="floating_pointer_capture_border_color">Selection outline</string>
     <string name="floating_pointer_capture_border_color_desc">Outline of the drag-selection used when capturing</string>

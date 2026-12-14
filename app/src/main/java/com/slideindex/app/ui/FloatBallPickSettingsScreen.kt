@@ -102,6 +102,8 @@ fun FloatBallPickSettingsScreen(
 
     onOpenPanelLayoutBehaviorSettings: () -> Unit,
 
+    onOpenHintStyleSettings: () -> Unit,
+
     onOpenPickHandfeelSettings: () -> Unit,
 
     onOpenSearchEngineSettings: () -> Unit,
@@ -252,6 +254,24 @@ fun FloatBallPickSettingsScreen(
                         enabled = true,
 
                         onClick = onOpenPanelLayoutBehaviorSettings,
+
+                    )
+
+                },
+
+                settingsCardScopeItem("hint-style") {
+
+                    SettingNavigationRow(
+
+                        icon = { label -> SymbolsIcon("CropSquare", contentDescription = label) },
+
+                        title = stringResource(R.string.floating_pointer_hint_style_title),
+
+                        subtitle = stringResource(R.string.floating_pointer_hint_style_subtitle),
+
+                        enabled = true,
+
+                        onClick = onOpenHintStyleSettings,
 
                     )
 

@@ -247,6 +247,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_ICON_BG_ENABLED] = enabled
     }
 
+    suspend fun setFloatingPointerHintStyleCustom(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HINT_STYLE_CUSTOM] = enabled
+    }
+
     suspend fun setFloatingPointerHoverBorderColor(argb: Int) = editor.edit {
         it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_COLOR] = argb
     }

@@ -423,6 +423,9 @@ internal object SettingsPreferenceKeys {
         stringPreferencesKey("floating_pointer_text_icon_text")
     val FLOATING_POINTER_TEXT_ICON_BG_ENABLED =
         booleanPreferencesKey("floating_pointer_text_icon_bg_enabled")
+    /** 自定义取词提示样式（关闭时三处消费方走旧版默认）。 */
+    val FLOATING_POINTER_HINT_STYLE_CUSTOM =
+        booleanPreferencesKey("floating_pointer_hint_style_custom")
 
     // 普通控件高亮（指针滑过任意控件时的框选）：颜色 / 风格 / 填充。
     val FLOATING_POINTER_HOVER_BORDER_COLOR =

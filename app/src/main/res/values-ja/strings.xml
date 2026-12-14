@@ -2793,6 +2793,11 @@
     <string name="floating_pointer_ripple_duration_value">%1$d ms</string>
     <string name="floating_pointer_trail_section">軌跡</string>
     <string name="floating_pointer_text_mode_section">テキスト状態</string>
+    <string name="floating_pointer_hint_style_title">ヒント枠のスタイル</string>
+    <string name="floating_pointer_hint_style_subtitle">テキスト選択・スクショ時の枠の色/線/角丸</string>
+    <string name="floating_pointer_hint_style_custom">ヒント枠をカスタマイズ</string>
+    <string name="floating_pointer_hint_style_custom_desc">オフのときは元の配色と実線のまま</string>
+    <string name="floating_pointer_hover_section">コントロールのハイライト</string>
     <string name="floating_pointer_capture_section">キャプチャ状態</string>
     <string name="floating_pointer_capture_border_color">選択枠</string>
     <string name="floating_pointer_capture_border_color_desc">ドラッグ選択の枠線の色</string>

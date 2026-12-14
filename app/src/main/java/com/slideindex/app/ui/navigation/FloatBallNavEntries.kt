@@ -32,6 +32,7 @@ import com.slideindex.app.ui.FloatBallGestureSettingsScreen
 import com.slideindex.app.ui.FloatBallGestureTuningScreen
 import com.slideindex.app.ui.floatBallGestureLabel
 import com.slideindex.app.ui.FloatBallPickHandfeelSettingsScreen
+import com.slideindex.app.ui.FloatBallPickHintStyleScreen
 import com.slideindex.app.ui.FloatBallPickPanelLayoutBehaviorSettingsScreen
 import com.slideindex.app.ui.FloatBallPickSettingsScreen
 import com.slideindex.app.ui.FloatBallSettingsScreen
@@ -970,11 +971,47 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onOpenShareImageOcrHistory = { ctx.navigate(AppNavKey.ShareImageOcrHistory) },
             onOpenTranslationSettings = { ctx.navigate(AppNavKey.FloatBallTranslation) },
             onOpenPanelLayoutBehaviorSettings = { ctx.navigate(AppNavKey.FloatBallPickPanelLayoutBehavior) },
+            onOpenHintStyleSettings = { ctx.navigate(AppNavKey.FloatBallPickHintStyle) },
             onOpenPickHandfeelSettings = { ctx.navigate(AppNavKey.FloatBallPickHandfeel) },
             onOpenSearchEngineSettings = { ctx.navigate(AppNavKey.FloatBallSearchEngine) },
             onOpenImageSearchEngineSettings = { ctx.navigate(AppNavKey.FloatBallImageSearchEngine) },
             onDefaultSearchEngineChange = viewModel::setFloatBallPickDefaultSearchEngineId,
             onBack = { ctx.backStack.removeLastOrNull() },
+        )
+    }
+
+    // 取词提示样式：三态颜色/边框/圆角，指针、悬浮球、区域取词共用同一份设置。
+    hiltEntry<AppNavKey.FloatBallPickHintStyle> {
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
+        val settings = overlaySettings.toMinimalAppSettings()
+        FloatBallPickHintStyleScreen(
+            settings = settings,
+            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallPick) },
+            onCustomEnabledChange = viewModel::setFloatingPointerHintStyleCustom,
+            onTextPointerColorChange = viewModel::setFloatingPointerTextPointerColor,
+            onTextIconColorChange = viewModel::setFloatingPointerTextIconColor,
+            onTextIconBgColorChange = viewModel::setFloatingPointerTextIconBgColor,
+            onTextBorderColorChange = viewModel::setFloatingPointerTextBorderColor,
+            onTextFillColorChange = viewModel::setFloatingPointerTextFillColor,
+            onTextBorderStyleChange = viewModel::setFloatingPointerTextBorderStyle,
+            onTextBorderCornerChange = viewModel::setFloatingPointerTextBorderCorner,
+            onTextBorderFlowChange = viewModel::setFloatingPointerTextBorderFlow,
+            onTextBorderFlowSpeedChange = viewModel::setFloatingPointerTextBorderFlowSpeed,
+            onTextIconTextChange = viewModel::setFloatingPointerTextIconText,
+            onTextIconBackgroundEnabledChange = viewModel::setFloatingPointerTextIconBackgroundEnabled,
+            onHoverBorderColorChange = viewModel::setFloatingPointerHoverBorderColor,
+            onHoverFillColorChange = viewModel::setFloatingPointerHoverFillColor,
+            onHoverBorderStyleChange = viewModel::setFloatingPointerHoverBorderStyle,
+            onHoverBorderCornerChange = viewModel::setFloatingPointerHoverBorderCorner,
+            onHoverBorderFlowChange = viewModel::setFloatingPointerHoverBorderFlow,
+            onHoverBorderFlowSpeedChange = viewModel::setFloatingPointerHoverBorderFlowSpeed,
+            onCaptureBorderColorChange = viewModel::setFloatingPointerCaptureBorderColor,
+            onCaptureFillColorChange = viewModel::setFloatingPointerCaptureFillColor,
+            onCaptureBorderStyleChange = viewModel::setFloatingPointerCaptureBorderStyle,
+            onCaptureBorderCornerChange = viewModel::setFloatingPointerCaptureBorderCorner,
+            onCaptureBorderFlowChange = viewModel::setFloatingPointerCaptureBorderFlow,
+            onCaptureBorderFlowSpeedChange = viewModel::setFloatingPointerCaptureBorderFlowSpeed,
         )
     }
 

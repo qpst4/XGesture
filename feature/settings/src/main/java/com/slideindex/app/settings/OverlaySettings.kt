@@ -240,6 +240,8 @@ data class OverlaySettings(
         get() = floatingPointer.floatingPointerTextIconText
     val floatingPointerTextIconBackgroundEnabled: Boolean
         get() = floatingPointer.floatingPointerTextIconBackgroundEnabled
+    val floatingPointerHintStyleCustom: Boolean
+        get() = floatingPointer.floatingPointerHintStyleCustom
     val floatingPointerHoverBorderColorArgb: Int
         get() = floatingPointer.floatingPointerHoverBorderColorArgb
     val floatingPointerHoverBorderStyleId: Int

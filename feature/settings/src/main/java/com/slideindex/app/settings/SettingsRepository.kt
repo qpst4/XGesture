@@ -475,6 +475,8 @@ class SettingsRepository @Inject constructor(
         overlay.setFloatingPointerTextIconText(text)
     suspend fun setFloatingPointerTextIconBackgroundEnabled(enabled: Boolean) =
         overlay.setFloatingPointerTextIconBackgroundEnabled(enabled)
+    suspend fun setFloatingPointerHintStyleCustom(enabled: Boolean) =
+        overlay.setFloatingPointerHintStyleCustom(enabled)
     suspend fun setFloatingPointerHoverBorderColor(argb: Int) =
         overlay.setFloatingPointerHoverBorderColor(argb)
     suspend fun setFloatingPointerHoverBorderStyle(styleId: Int) =

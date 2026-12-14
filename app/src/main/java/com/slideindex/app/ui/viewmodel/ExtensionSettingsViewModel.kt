@@ -435,6 +435,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatingPointerTextIconBackgroundEnabled(enabled)
     }
 
+    fun setFloatingPointerHintStyleCustom(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHintStyleCustom(enabled)
+    }
+
     fun setFloatingPointerHoverBorderColor(color: Int) = launchSettingsWrite {
         settingsRepository.setFloatingPointerHoverBorderColor(color)
     }

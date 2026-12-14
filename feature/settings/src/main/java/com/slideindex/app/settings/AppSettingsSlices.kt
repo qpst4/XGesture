@@ -159,8 +159,8 @@ data class FloatingPointerSettings(
     val floatingPointerRippleColorArgb: Int = 0xFFFD746C.toInt(),
     /** 指针进入文本识别态时的指针（十字/圆点）颜色。 */
     val floatingPointerTextPointerColorArgb: Int = 0xFFFFC107.toInt(),
-    /** 文本标识图标的**图标本身**颜色（滑过输入框时那个小图标）。 */
-    val floatingPointerTextIconColorArgb: Int = 0xFFFFC107.toInt(),
+    /** 文本标识图标的**图标本身**颜色（滑过输入框时那个小图标）。默认白色，对齐旧版白色矢量图标。 */
+    val floatingPointerTextIconColorArgb: Int = 0xFFFFFFFF.toInt(),
     /** 文本标识图标的**背景**（徽标圆底）颜色。 */
     val floatingPointerTextIconBgColorArgb: Int = 0xFFFFC107.toInt(),
     /** 文本控件边框颜色（识别到的输入框四周描边）。 */
@@ -173,6 +173,13 @@ data class FloatingPointerSettings(
     val floatingPointerTextIconText: String = "A",
     /** 文本标识图标的圆形底是否绘制。 */
     val floatingPointerTextIconBackgroundEnabled: Boolean = true,
+    /**
+     * 自定义取词提示样式（三态颜色 / 边框风格 / 圆角 / 流动）。
+     *
+     * 关闭时三处消费方（指针、悬浮球、区域取词）一律走旧版写死的默认值——
+     * 这不是“仅隐藏界面”，取值点也会忽略下面那些自定义值。
+     */
+    val floatingPointerHintStyleCustom: Boolean = false,
     /** 普通控件高亮边框颜色（指针滑过任意控件时）。 */
     val floatingPointerHoverBorderColorArgb: Int = 0xFFE53935.toInt(),
     /** 普通控件高亮边框风格：0 实线 / 1 虚线 / 2 长虚线 / 3 点线。 */

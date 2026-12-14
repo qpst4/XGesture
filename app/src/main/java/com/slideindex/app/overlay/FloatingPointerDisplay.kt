@@ -299,32 +299,9 @@ internal fun FloatingPointerDisplay(
                 AndroidView(
                     factory = { ctx -> FloatBallCursorPreviewView(ctx) },
                     update = { view ->
-                        // 文本识别态三色（指针 / 图标 / 控件边框）
-                        view.textModePointerColor = settings.floatingPointerTextPointerColorArgb
-                        view.textModeIconColor = settings.floatingPointerTextIconColorArgb
-                        view.textModeIconBackgroundColor =
-                            settings.floatingPointerTextIconBgColorArgb
-                        view.textModeBorderColor = settings.floatingPointerTextBorderColorArgb
-                        view.textModeFillColor = settings.floatingPointerTextFillColorArgb
-                        view.textModeBorderCornerDp = settings.floatingPointerTextBorderCornerDp
-                        view.hoverBorderCornerDp = settings.floatingPointerHoverBorderCornerDp
-                        view.captureBorderCornerDp = settings.floatingPointerCaptureBorderCornerDp
-                        view.textModeBorderFlowSpeed = settings.floatingPointerTextBorderFlowSpeed
-                        view.hoverBorderFlowSpeed = settings.floatingPointerHoverBorderFlowSpeed
-                        view.captureBorderFlowSpeed = settings.floatingPointerCaptureBorderFlowSpeed
-                        view.textModeBorderFlow = settings.floatingPointerTextBorderFlowEnabled
-                        view.hoverBorderFlow = settings.floatingPointerHoverBorderFlowEnabled
-                        view.captureBorderFlow = settings.floatingPointerCaptureBorderFlowEnabled
-                        view.captureBorderColor = settings.floatingPointerCaptureBorderColorArgb
-                        view.captureBorderStyleId = settings.floatingPointerCaptureBorderStyleId
-                        view.captureFillColor = settings.floatingPointerCaptureFillColorArgb
-                        view.hoverBorderColor = settings.floatingPointerHoverBorderColorArgb
-                        view.hoverBorderStyleId = settings.floatingPointerHoverBorderStyleId
-                        view.hoverFillColor = settings.floatingPointerHoverFillColorArgb
-                        view.textModeBorderStyleId = settings.floatingPointerTextBorderStyleId
-                        view.textModeIconText = settings.floatingPointerTextIconText
-                        view.textModeIconBackgroundEnabled =
-                            settings.floatingPointerTextIconBackgroundEnabled
+                        // 三态样式（指针 / 图标 / 边框 / 填充 / 风格）统一由 applyHintChrome 写入，
+                        // 悬浮球与区域取词走同一个函数，避免三处各写一份、只接一条路径。
+                        view.applyHintChrome(settings)
                         view.setChromeState(
                             visible = hoverSelectChrome.visible,
                             paused = hoverSelectChrome.paused,

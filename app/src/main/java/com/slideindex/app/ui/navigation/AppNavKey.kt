@@ -766,6 +766,8 @@ sealed interface AppNavKey : NavKey {
     /** 「取词 → 拾取与手感」：拾取十字与指针手感参数（原「取词拾取配置」页）。 */
     @Serializable data object FloatBallPickHandfeel : AppNavKey
     @Serializable data object FloatBallPickPanelLayoutBehavior : AppNavKey
+    /** 「取词 → 提示样式」：三态颜色/边框/圆角/流动，指针、悬浮球、区域取词共用。 */
+    @Serializable data object FloatBallPickHintStyle : AppNavKey
     @Serializable data object ShareImageOcrHistory : AppNavKey
     @Serializable data object FloatBallTranslation : AppNavKey
     @Serializable data object CloudTranslateSettings : AppNavKey

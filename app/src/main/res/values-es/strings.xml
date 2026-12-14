@@ -1485,6 +1485,11 @@
     <string name="floating_pointer_text_icon_bg_enabled_desc">Dibuja el círculo detrás del icono</string>
     <string name="floating_pointer_trail_section">Trail</string>
     <string name="floating_pointer_text_mode_section">Modo texto</string>
+    <string name="floating_pointer_hint_style_title">Estilo del marco de pista</string>
+    <string name="floating_pointer_hint_style_subtitle">Colores, bordes y radio de esquina del marco al seleccionar texto o capturar</string>
+    <string name="floating_pointer_hint_style_custom">Marco de pista personalizado</string>
+    <string name="floating_pointer_hint_style_custom_desc">Desactivado mantiene los colores y bordes originales</string>
+    <string name="floating_pointer_hover_section">Resaltado de control</string>
     <string name="floating_pointer_capture_section">Modo captura</string>
     <string name="floating_pointer_capture_border_color">Borde de selección</string>
     <string name="floating_pointer_capture_border_color_desc">Borde de la selección al capturar</string>

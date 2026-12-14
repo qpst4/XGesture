@@ -164,6 +164,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         floatingPointerTextBorderStyleId = floatingPointerTextBorderStyleId,
         floatingPointerTextIconText = floatingPointerTextIconText,
         floatingPointerTextIconBackgroundEnabled = floatingPointerTextIconBackgroundEnabled,
+        floatingPointerHintStyleCustom = floatingPointerHintStyleCustom,
         floatingPointerHoverBorderColorArgb = floatingPointerHoverBorderColorArgb,
         floatingPointerHoverBorderStyleId = floatingPointerHoverBorderStyleId,
         floatingPointerHoverFillColorArgb = floatingPointerHoverFillColorArgb,

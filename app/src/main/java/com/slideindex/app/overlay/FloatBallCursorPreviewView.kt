@@ -50,7 +50,7 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
             field = value
             invalidate()
         }
-    var textModeIconColor: Int = COLOR_HINT_BADGE
+    var textModeIconColor: Int = COLOR_HINT_GLYPH
         set(value) {
             if (field == value) return
             field = value
@@ -59,7 +59,8 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
             invalidate()
         }
 
-    private var hintIconTint: Int = COLOR_HINT_BADGE
+    /** 徽标里那个字母的颜色：**白色**（沿用旧版白色矢量图标），不能和徽标底色相同。 */
+    private var hintIconTint: Int = COLOR_HINT_GLYPH
 
     /** 已经应用到 drawable 上的 tint，避免每帧重复 setTint。 */
     private var appliedIconTint: Int = Int.MIN_VALUE
@@ -214,7 +215,7 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
     /** 画图标文本/emoji 的画笔。 */
     private val hintTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = COLOR_HINT_BADGE
+        color = COLOR_HINT_GLYPH
     }
 
     /** 文本控件填充色；默认全透明（alpha=0 时跳过绘制，不额外开销）。 */
@@ -603,5 +604,8 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
         private const val COLOR_PAUSED = 0xFFFFC107.toInt()
         private const val COLOR_REGIONAL_FILL = 0x33FFC107
         private const val COLOR_HINT_BADGE = 0xFFFFC107.toInt()
+
+        /** 徽标里的字母/emoji 颜色。旧版是白色矢量图标（`#FFFFFF`），默认必须保持一致。 */
+        private const val COLOR_HINT_GLYPH = 0xFFFFFFFF.toInt()
     }
 }

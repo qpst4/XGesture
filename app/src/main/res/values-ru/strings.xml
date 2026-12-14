@@ -1531,6 +1531,11 @@
     <string name="floating_pointer_text_icon_bg_enabled_desc">Рисовать круг за значком</string>
     <string name="floating_pointer_trail_section">Шлейф</string>
     <string name="floating_pointer_text_mode_section">Текстовый режим</string>
+    <string name="floating_pointer_hint_style_title">Стиль рамки подсказки</string>
+    <string name="floating_pointer_hint_style_subtitle">Цвета, границы и скругления рамки при выборе текста и скриншоте</string>
+    <string name="floating_pointer_hint_style_custom">Своя рамка подсказки</string>
+    <string name="floating_pointer_hint_style_custom_desc">Выкл. — исходные цвета и сплошные границы</string>
+    <string name="floating_pointer_hover_section">Подсветка элемента</string>
     <string name="floating_pointer_capture_section">Режим снимка</string>
     <string name="floating_pointer_capture_border_color">Рамка выделения</string>
     <string name="floating_pointer_capture_border_color_desc">Рамка выделения при съёмке</string>
