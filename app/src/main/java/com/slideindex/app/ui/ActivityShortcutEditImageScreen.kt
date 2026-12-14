@@ -463,26 +463,25 @@ fun ActivityShortcutEditImageScreen(
         },
     )
 
-    // 横竖屏单选弹窗
-    if (showOrientationDialog) {
-        val options = listOf(0, 1, 2)
-        MiuixRadioSelectDialog(
-            show = true,
-            title = stringResource(R.string.activity_shortcut_orientation),
-            options = options,
-            selected = orientation,
-            optionLabel = { opt ->
-                when (opt) {
-                    1 -> stringResource(R.string.activity_shortcut_orientation_portrait)
-                    2 -> stringResource(R.string.activity_shortcut_orientation_landscape)
-                    else -> stringResource(R.string.activity_shortcut_orientation_default)
-                }
-            },
-            onDismissRequest = { showOrientationDialog = false },
-            onSelect = {
-                orientation = it
-                showOrientationDialog = false
-            },
-        )
-    }
+    // 横竖屏单选弹窗：常驻组合、只传 show（以前包在 `if (showOrientationDialog)` 里，
+    // 关闭瞬间弹窗直接离开组合，退场动画播不出来）。
+    val orientationOptions = listOf(0, 1, 2)
+    MiuixRadioSelectDialog(
+        show = showOrientationDialog,
+        title = stringResource(R.string.activity_shortcut_orientation),
+        options = orientationOptions,
+        selected = orientation,
+        optionLabel = { opt ->
+            when (opt) {
+                1 -> stringResource(R.string.activity_shortcut_orientation_portrait)
+                2 -> stringResource(R.string.activity_shortcut_orientation_landscape)
+                else -> stringResource(R.string.activity_shortcut_orientation_default)
+            }
+        },
+        onDismissRequest = { showOrientationDialog = false },
+        onSelect = {
+            orientation = it
+            showOrientationDialog = false
+        },
+    )
 }
