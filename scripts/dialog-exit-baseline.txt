@@ -6,6 +6,5 @@ app/src/main/java/com/slideindex/app/ui/CloudBackupScreen.kt::MiuixScrollableCon
 app/src/main/java/com/slideindex/app/ui/FreezerAppsPickerScreen.kt::MiuixConfirmDialog
 app/src/main/java/com/slideindex/app/ui/NotificationHistoryScreen.kt::MiuixConfirmDialog
 app/src/main/java/com/slideindex/app/ui/OcrEnginePackMigrationHost.kt::MiuixConfirmDialog
-app/src/main/java/com/slideindex/app/ui/RingLauncherSettingsScreen.kt::MiuixConfirmDialog
 app/src/main/java/com/slideindex/app/ui/SettingsBackupScreen.kt::MiuixFormDialog
 feature/overlay-panels/src/main/java/com/slideindex/app/overlay/filebrowser/FileBrowserPanel.kt::FileBrowserNameDialog
