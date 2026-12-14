@@ -176,6 +176,9 @@ object LinkCapsuleOverlay {
             offersState.value = emptyList()
             return
         }
+        // 先按"上次记住的位置"立刻显形：异步读设置可能要几十毫秒，等它回来再显形的话，
+        // 条目入场动画已经跑掉一截，用户看到的是"从半路开始"（这也正是"退出比进入顺"的一半原因）。
+        applyPosition(immediate = true)
         // WRAP_CONTENT 的首帧尺寸要等布局完成，量出来之后才能按真实宽高夹取位置。
         composeView?.post { applyPosition(immediate = true) }
         scheduleAutoDismiss()
@@ -329,7 +332,9 @@ object LinkCapsuleOverlay {
         params.x = if (storedOnRight) maxX else 0
         params.y = (maxY * storedYFraction).roundToInt().coerceIn(0, maxY)
         // 位置算好之后才显形（首帧 alpha = 0），避免"错位一帧再瞬移"。
-        if (params.alpha < 1f) params.alpha = 1f
+        // 只有拿到真实宽度（>0）时才算"位置算好"：attach 后立刻调用的那次 width 还是 0，
+        // 此时 maxX = 屏宽，显形会正好露出"在屏幕外"的那一帧。
+        if (params.alpha < 1f && view.width > 0) params.alpha = 1f
         runCatching { wm.updateViewLayout(view, params) }
         onRightEdge.value = storedOnRight
     }
@@ -521,6 +526,13 @@ private fun CapsuleItem(
     // 是同一条 tween，但换上滑入/回弹后必须共用同一进度，否则位移与透明度会错拍）。
     val progress = remember(offer.ruleId) { Animatable(0f) }
     LaunchedEffect(offer.ruleId, settings.animation, exiting) {
+        // 入场前先等两帧：窗口 attach + 首次组合 + 文本/图形的首帧栅格化都要时间，
+        // 动画若在这之前启动，首个真正呈现的帧就已经在动画中段了（看起来像"跳一下"）。
+        // 退场不需要等——那时窗口早就热了，这也是"退出更顺"的根因。
+        if (!exiting) {
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+        }
         if (exiting) {
             // 退场：一起退 = 全部同时；依次退 = **先弹出的先退**（index 小的先走）。
             val stagger = if (settings.exitMode == LinkCapsuleExitMode.SEQUENTIAL) {
