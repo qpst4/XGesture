@@ -2069,6 +2069,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">当前轴覆盖另一轴</string>
     <string name="fv_ring_launcher_show_toolbar_title">显示操作工具栏</string>
     <string name="fv_ring_launcher_show_toolbar_desc">在圆环旁显示收起、移动、编辑、设置与输入法切换工具按钮</string>
+    <string name="fv_ring_launcher_search_enabled_title">手写检索</string>
+    <string name="fv_ring_launcher_search_enabled_desc">圆环弹出时可在屏幕内手写输入，检索应用与动作</string>
     <string name="fv_ring_launcher_reset_defaults">恢复默认外观</string>
     <string name="fv_ring_launcher_done">完成</string>
     <string name="fv_ring_launcher_open_overlay">调起圆环悬浮窗</string>
@@ -6878,4 +6880,23 @@ RAM</string>
     <string name="system_shortcut_catalog_error_static">静态快捷方式加载失败</string>
     <string name="system_shortcut_catalog_expand_hosts">展开创建快捷方式</string>
     <string name="system_shortcut_catalog_source_static">静态</string>
+    <string name="ring_launcher_search_hint">手写筛选应用</string>
+    <string name="ring_launcher_search_write_here">在此手写</string>
+    <string name="ring_launcher_search_recognizing">识别中…</string>
+    <string name="ring_launcher_search_failed">没认出来，再写一次</string>
+    <string name="ring_launcher_search_clear">清空</string>
+    <string name="ring_launcher_search_delete">删除（长按清空）</string>
+    <string name="ring_launcher_search_prev">上一格</string>
+    <string name="ring_launcher_search_next">下一个</string>
+    <string name="native_engine_handwriting_model_title">手写识别引擎</string>
+    <string name="native_engine_handwriting_model_desc">圆环手写检索使用，首次需下载（约 20 MB）</string>
+    <string name="native_engine_handwriting_model_installed">已安装</string>
+    <string name="native_engine_handwriting_model_downloading">下载中…</string>
+    <string name="native_engine_handwriting_model_failed">下载失败，请检查网络后重试</string>
+    <string name="native_engine_handwriting_model_download">下载</string>
+    <string name="fv_ring_launcher_search_offset_x_title">距边缘距离</string>
+    <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>
+    <string name="fv_ring_launcher_search_size_title">按钮大小</string>
+    <string name="ring_launcher_search_model_missing">手写模型未下载，请到 扩展→运行时引擎 下载</string>
+    <string name="fv_ring_launcher_search_side_title">位置</string>
 </resources>

@@ -1935,6 +1935,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">現在の軸で他を上書き</string>
     <string name="fv_ring_launcher_show_toolbar_title">ツールバーを表示</string>
     <string name="fv_ring_launcher_show_toolbar_desc">リングの横に折りたたみ、移動、編集、設定、IME ボタンを表示</string>
+    <string name="fv_ring_launcher_search_enabled_title">手書き検索</string>
+    <string name="fv_ring_launcher_search_enabled_desc">リング表示中は画面内のどこでも手書きでき、アプリとアクションを検索できます</string>
     <string name="fv_ring_launcher_reset_defaults">デフォルトにリセット</string>
     <string name="fv_ring_launcher_done">完了</string>
     <string name="fv_ring_launcher_open_overlay">リングランチャーを起動</string>
@@ -6849,4 +6851,23 @@
     <string name="system_shortcut_catalog_error_static">静的ショートカットの読み込みに失敗しました</string>
     <string name="system_shortcut_catalog_expand_hosts">ショートカット作成を展開</string>
     <string name="system_shortcut_catalog_source_static">静的</string>
+    <string name="ring_launcher_search_hint">手書きでアプリを絞り込む</string>
+    <string name="ring_launcher_search_write_here">ここに手書き</string>
+    <string name="ring_launcher_search_recognizing">認識中…</string>
+    <string name="ring_launcher_search_failed">認識できません。もう一度書いてください</string>
+    <string name="ring_launcher_search_clear">クリア</string>
+    <string name="ring_launcher_search_delete">削除（長押しで全消去）</string>
+    <string name="ring_launcher_search_prev">前へ</string>
+    <string name="ring_launcher_search_next">次へ</string>
+    <string name="native_engine_handwriting_model_title">手写認識エンジン</string>
+    <string name="native_engine_handwriting_model_desc">リングの手書き検索で使用。初回にダウンロードします（約20MB）</string>
+    <string name="native_engine_handwriting_model_installed">インストール済み</string>
+    <string name="native_engine_handwriting_model_downloading">ダウンロード中…</string>
+    <string name="native_engine_handwriting_model_failed">ダウンロードに失敗しました。ネットワークを確認して再試行してください</string>
+    <string name="native_engine_handwriting_model_download">ダウンロード</string>
+    <string name="fv_ring_launcher_search_offset_x_title">端からの距離</string>
+    <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>
+    <string name="fv_ring_launcher_search_size_title">ボタンのサイズ</string>
+    <string name="ring_launcher_search_model_missing">手書きモデル未ダウンロード。拡張機能 → ランタイムエンジンからダウンロードしてください</string>
+    <string name="fv_ring_launcher_search_side_title">位置</string>
 </resources>

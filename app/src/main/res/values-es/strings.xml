@@ -3174,6 +3174,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">Sobreescribir otro con eje actual</string>
     <string name="fv_ring_launcher_show_toolbar_title">Mostrar barra de herramientas</string>
     <string name="fv_ring_launcher_show_toolbar_desc">Mostrar desplome, mover, editar, ajustes y botones IME junto a los anillos</string>
+    <string name="fv_ring_launcher_search_enabled_title">Búsqueda manuscrita</string>
+    <string name="fv_ring_launcher_search_enabled_desc">Escribe en cualquier parte de la pantalla con el anillo abierto para buscar apps y acciones</string>
     <string name="fv_ring_launcher_reset_defaults">Restablecer valores predeterminados</string>
     <string name="fv_ring_launcher_done">Listo</string>
     <string name="fv_ring_launcher_open_overlay">LanzamientoLanzador circular</string>
@@ -6861,4 +6863,23 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="system_shortcut_catalog_error_static">Error al cargar accesos estáticos</string>
     <string name="system_shortcut_catalog_expand_hosts">Expandir creación de accesos directos</string>
     <string name="system_shortcut_catalog_source_static">Estático</string>
+    <string name="ring_launcher_search_hint">Escribe para filtrar apps</string>
+    <string name="ring_launcher_search_write_here">Escribe aquí</string>
+    <string name="ring_launcher_search_recognizing">Reconociendo…</string>
+    <string name="ring_launcher_search_failed">No se reconoció, inténtalo de nuevo</string>
+    <string name="ring_launcher_search_clear">Borrar</string>
+    <string name="ring_launcher_search_delete">Eliminar (mantén pulsado para borrar todo)</string>
+    <string name="ring_launcher_search_prev">Anterior</string>
+    <string name="ring_launcher_search_next">Siguiente</string>
+    <string name="native_engine_handwriting_model_title">Motor de escritura</string>
+    <string name="native_engine_handwriting_model_desc">Se usa en la búsqueda manuscrita del anillo; se descarga una vez (~20 MB)</string>
+    <string name="native_engine_handwriting_model_installed">Instalado</string>
+    <string name="native_engine_handwriting_model_downloading">Descargando…</string>
+    <string name="native_engine_handwriting_model_failed">Error de descarga, revisa la red e inténtalo de nuevo</string>
+    <string name="native_engine_handwriting_model_download">Descargar</string>
+    <string name="fv_ring_launcher_search_offset_x_title">Distancia al borde</string>
+    <string name="fv_ring_launcher_search_offset_y_title">Posición vertical</string>
+    <string name="fv_ring_launcher_search_size_title">Tamaño de los botones</string>
+    <string name="ring_launcher_search_model_missing">Modelo de escritura no descargado; descárgalo en Extensiones → Motores en tiempo de ejecución</string>
+    <string name="fv_ring_launcher_search_side_title">Posición</string>
 </resources>

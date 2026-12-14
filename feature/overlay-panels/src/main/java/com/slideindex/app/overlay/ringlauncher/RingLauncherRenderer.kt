@@ -45,7 +45,9 @@ object RingLauncherRenderer {
     private const val TOOLBAR_GLYPH = 0xFFFFFFFF.toInt()
     private const val NAME_TEXT = 0xFFFFFFFF.toInt()
     private const val PREVIEW_BG = 0xF21E2328.toInt()
-    private const val SELECTION_SCALE = 1.18f
+private const val SELECTION_SCALE = 1.18f
+/** 手写检索命中的最佳应用在圆环中心的放大倍数（相对普通槽位半径，需求：再放大 1.5 倍）。 */
+private const val CENTER_ICON_SCALE = 2.4f
 
     fun buildLayout(
         circleCount: Int,
@@ -100,6 +102,20 @@ object RingLauncherRenderer {
         hintLabelSuffix: String = "",
         /** 长按到时间后是否在图标右下角画"小窗"（画中画）角标。 */
         hintPipArmed: Boolean = false,
+        /**
+         * 手写检索命中的**最匹配应用**：画在圆环正中心并放大。
+         *
+         * 放在槽位之外单独画，是因为它不属于任何一圈：中心点就是面板锚点，
+         * 半径按 [CENTER_ICON_SCALE] 放大，点击它直接启动。
+         */
+        centerTarget: HoneycombRuntimeTarget? = null,
+        centerHighlighted: Boolean = false,
+        /** 中心按住时的长按进度（0..1）；-1 = 不画。 */
+        centerHintProgress: Float = -1f,
+        /** 长按到时间后拼在名字后面的后缀（与槽位同一套，如「-小窗」）。 */
+        centerLabelSuffix: String = "",
+        /** 长按到时间且目标是"小窗"时，在图标右下角画画中画角标。 */
+        centerPipArmed: Boolean = false,
     ) {
         val progress = revealProgress.coerceIn(0f, 1f)
         if (progress <= 0.01f) return
@@ -191,6 +207,74 @@ object RingLauncherRenderer {
                         MacroBadgeRenderer.draw(canvas, centerX, centerY, drawSize, progress, density)
                     }
                 }
+            }
+        }
+
+        // 手写检索的最佳匹配：压在圆环正中心、放大画（最后画，保证在最上层）。
+        if (centerTarget != null) {
+            val centerRadius = baseRadius * CENTER_ICON_SCALE *
+                if (centerHighlighted) SELECTION_SCALE else 1f
+            val iconSizePx = (centerRadius * 2f).toInt().coerceAtLeast(12)
+            val bitmap = RingLauncherSlotIconBitmap.get(
+                context = context,
+                item = centerTarget.item,
+                sizePx = iconSizePx,
+                appsByPackage = appsByPackage,
+                activityShortcuts = activityShortcuts,
+                shellCommands = shellCommands,
+                resolvedIcon = centerTarget.icon,
+                appRepository = appRepository,
+                iconOverride = null,
+                iconShape = layout.iconShape,
+            )
+            drawAppIcon(
+                canvas = canvas,
+                centerX = layout.anchorX,
+                centerY = layout.anchorY,
+                radius = centerRadius,
+                bitmap = bitmap,
+                highlighted = centerHighlighted,
+                density = density,
+                progress = progress,
+                cornerRadiusRatio = layout.cornerRadiusRatio,
+                shadowPaint = shadowPaint,
+                strokePaint = strokePaint,
+                iconPaint = iconPaint,
+                isClone = centerTarget.isClone,
+                iconShape = layout.iconShape,
+            )
+            // 按住中心时，复用槽位的"选中预览"：顶部大图标 + 名称（长按到时拼后缀）+ 进度环。
+            if (centerHighlighted) {
+                val previewSizePx = (52f * density).toInt().coerceAtLeast(24)
+                val previewBitmap = RingLauncherSlotIconBitmap.get(
+                    context = context,
+                    item = centerTarget.item,
+                    sizePx = previewSizePx,
+                    appsByPackage = appsByPackage,
+                    activityShortcuts = activityShortcuts,
+                    shellCommands = shellCommands,
+                    resolvedIcon = centerTarget.icon,
+                    appRepository = appRepository,
+                    iconOverride = null,
+                    iconShape = layout.iconShape,
+                )
+                drawSelectionPreview(
+                    canvas = canvas,
+                    side = layout.side,
+                    label = if (centerHintProgress >= 1f) {
+                        centerTarget.label + centerLabelSuffix
+                    } else {
+                        centerTarget.label
+                    },
+                    bitmap = previewBitmap,
+                    density = density,
+                    progress = progress,
+                    cornerRadiusRatio = layout.cornerRadiusRatio,
+                    hintRingProgress = centerHintProgress,
+                    hintPipArmed = centerPipArmed,
+                    isClone = centerTarget.isClone,
+                    iconShape = layout.iconShape,
+                )
             }
         }
 

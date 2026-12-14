@@ -1924,6 +1924,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">المحور الحالي يكتب فوق المحور الآخر</string>
     <string name="fv_ring_launcher_show_toolbar_title">إظهار شريط الأدوات</string>
     <string name="fv_ring_launcher_show_toolbar_desc">عرض أزرار الطي والتحريك والتحرير والإعدادات وتبديل لوحة المفاتيح بجانب الحلقات</string>
+    <string name="fv_ring_launcher_search_enabled_title">البحث بالكتابة اليدوية</string>
+    <string name="fv_ring_launcher_search_enabled_desc">اكتب في أي مكان على الشاشة أثناء ظهور الحلقة للبحث عن التطبيقات والإجراءات</string>
     <string name="fv_ring_launcher_reset_defaults">استعادة المظهر الافتراضي</string>
     <string name="fv_ring_launcher_done">تم</string>
     <string name="fv_ring_launcher_open_overlay">تشغيل مشغّل الحلقة</string>
@@ -6854,4 +6856,23 @@ RAM</string>
     <string name="system_shortcut_catalog_error_static">تعذّر تحميل الاختصارات الثابتة</string>
     <string name="system_shortcut_catalog_expand_hosts">توسيع إنشاء الاختصارات</string>
     <string name="system_shortcut_catalog_source_static">ثابت</string>
+    <string name="ring_launcher_search_hint">اكتب للتصفية</string>
+    <string name="ring_launcher_search_write_here">اكتب هنا</string>
+    <string name="ring_launcher_search_recognizing">جارٍ التعرف…</string>
+    <string name="ring_launcher_search_failed">تعذر التعرف، حاول مرة أخرى</string>
+    <string name="ring_launcher_search_clear">مسح</string>
+    <string name="ring_launcher_search_delete">حذف (اضغط مطولًا للمسح الكامل)</string>
+    <string name="ring_launcher_search_prev">السابق</string>
+    <string name="ring_launcher_search_next">التالي</string>
+    <string name="native_engine_handwriting_model_title">محرك الكتابة اليدوية</string>
+    <string name="native_engine_handwriting_model_desc">يُستخدم في البحث بالكتابة اليدوية في الحلقة؛ يُنزَّل مرة واحدة (حوالي 20 م.ب)</string>
+    <string name="native_engine_handwriting_model_installed">تم التثبيت</string>
+    <string name="native_engine_handwriting_model_downloading">جارٍ التنزيل…</string>
+    <string name="native_engine_handwriting_model_failed">فشل التنزيل، تحقق من الشبكة وحاول مجددًا</string>
+    <string name="native_engine_handwriting_model_download">تنزيل</string>
+    <string name="fv_ring_launcher_search_offset_x_title">المسافة من الحافة</string>
+    <string name="fv_ring_launcher_search_offset_y_title">الوضع الرأسي</string>
+    <string name="fv_ring_launcher_search_size_title">حجم الأزرار</string>
+    <string name="ring_launcher_search_model_missing">لم يتم تنزيل نموذج الكتابة اليدوية؛ نزّله من الإضافات ← محركات التشغيل</string>
+    <string name="fv_ring_launcher_search_side_title">الوضع</string>
 </resources>

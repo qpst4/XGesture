@@ -3394,6 +3394,8 @@
     <string name="fv_ring_launcher_link_merge_use_current">Overwrite other with current axis</string>
     <string name="fv_ring_launcher_show_toolbar_title">Show toolbar</string>
     <string name="fv_ring_launcher_show_toolbar_desc">Display collapse, move, edit, settings, and IME buttons next to the rings</string>
+    <string name="fv_ring_launcher_search_enabled_title">Handwriting search</string>
+    <string name="fv_ring_launcher_search_enabled_desc">Write anywhere on the screen while the ring is open to search apps and actions</string>
     <string name="fv_ring_launcher_reset_defaults">Reset to Defaults</string>
     <string name="fv_ring_launcher_done">Done</string>
     <string name="fv_ring_launcher_open_overlay">Launch Ring Launcher</string>
@@ -6891,6 +6893,17 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="system_shortcut_catalog_error_static">Failed to load static shortcuts</string>
     <string name="system_shortcut_catalog_expand_hosts">Expand shortcut creation</string>
     <string name="system_shortcut_catalog_source_static">Static</string>
+    <string name="native_engine_handwriting_model_title">Handwriting engine</string>
+    <string name="native_engine_handwriting_model_desc">Used by ring handwriting search; downloads once (~20 MB)</string>
+    <string name="native_engine_handwriting_model_installed">Installed</string>
+    <string name="native_engine_handwriting_model_downloading">Downloading…</string>
+    <string name="native_engine_handwriting_model_failed">Download failed, check your network</string>
+    <string name="native_engine_handwriting_model_download">Download</string>
+    <string name="fv_ring_launcher_search_offset_x_title">Distance from edge</string>
+    <string name="fv_ring_launcher_search_offset_y_title">Vertical position</string>
+    <string name="fv_ring_launcher_search_size_title">Button size</string>
+    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Extensions → Runtime engines</string>
+    <string name="fv_ring_launcher_search_side_title">Position</string>
 </resources>
 
 

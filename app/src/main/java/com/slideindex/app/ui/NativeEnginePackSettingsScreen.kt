@@ -8,8 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -34,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @Composable
 fun NativeEnginePackSettingsScreen(
@@ -94,6 +102,17 @@ fun NativeEnginePackSettingsScreen(
                     )
                 }
             },
+        )
+
+        // 手写识别引擎：ML Kit 数字墨水（en-US）的模型不在 APK 里，首次使用才下载。
+        // 按需求排在「离线翻译引擎」下面，并提供下载/删除两个动作。
+        groupedCardItems(
+            keyPrefix = "handwriting-model",
+            items = listOf(
+                com.slideindex.app.ui.miuix.CardItem("handwriting-model-row") {
+                    HandwritingModelRow()
+                },
+            ),
         )
     }
 }
@@ -190,6 +209,97 @@ private fun NativeEnginePackDownloadProgressCard(state: NativeEnginePackDownload
                     color = MiuixTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 手写识别模型（ML Kit 数字墨水 en-US）的下载入口。
+ *
+ * 圆环手写检索默认走这个模型；模型没下载时识别会回退到 OCR（准确率差很多），
+ * 所以给它一个显式入口，并把状态显示出来。
+ */
+@Composable
+private fun HandwritingModelRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var downloaded by remember { mutableStateOf<Boolean?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        downloaded = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer.isModelDownloaded()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixGroupedRowInsets(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.native_engine_handwriting_model_title),
+                style = MiuixTheme.textStyles.title4,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = when {
+                    busy -> stringResource(R.string.native_engine_handwriting_model_downloading)
+                    failed -> stringResource(R.string.native_engine_handwriting_model_failed)
+                    downloaded == true -> stringResource(R.string.native_engine_handwriting_model_installed)
+                    else -> stringResource(R.string.native_engine_handwriting_model_desc)
+                },
+                style = MiuixTheme.textStyles.body2,
+                color = when {
+                    failed -> MiuixTheme.colorScheme.error
+                    downloaded == true -> MiuixTheme.colorScheme.primary
+                    else -> MiuixTheme.colorScheme.onSurfaceSecondary
+                },
+            )
+        }
+        if (downloaded != true) {
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        failed = false
+                        val ok = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
+                            .ensureReady(context)
+                        busy = false
+                        failed = !ok
+                        downloaded = ok ||
+                            com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer.isModelDownloaded()
+                    }
+                },
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                Text(stringResource(R.string.native_engine_handwriting_model_download))
+            }
+        } else {
+            // 已下载：给「删除」，与上面两个运行时引擎的行保持一致。
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        failed = false
+                        val ok = com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
+                            .deleteModel()
+                        busy = false
+                        failed = !ok
+                        downloaded = if (ok) {
+                            false
+                        } else {
+                            com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
+                                .isModelDownloaded()
+                        }
+                    }
+                },
+                enabled = !busy,
+            ) {
+                Text(stringResource(R.string.native_engine_pack_delete))
             }
         }
     }
