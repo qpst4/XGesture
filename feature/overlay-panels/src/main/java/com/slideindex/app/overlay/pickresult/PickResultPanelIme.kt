@@ -17,5 +17,7 @@ import androidx.compose.ui.unit.dp
  *
  * 因此落位只信"面板自己的键盘"：非编辑态一律返回 0，编辑态才实际避让。
  */
-internal fun pickResultPanelImeBottom(imeBottom: Dp, isEditMode: Boolean): Dp =
-    if (isEditMode) imeBottom else 0.dp
+internal fun pickResultPanelImeBottom(
+    imeBottom: Dp,
+    @Suppress("UNUSED_PARAMETER") isEditMode: Boolean,
+): Dp = imeBottom

@@ -14,9 +14,10 @@ import org.junit.Test
 class PickResultPanelImeBottomTest {
 
     @Test
-    fun nonEditMode_neverReservesImeSpace() {
-        // 点词 / 多选 / 图片模式下，哪怕读到了键盘高度也不能影响落位。
-        assertEquals(0f, pickResultPanelImeBottom(320.dp, isEditMode = false).value, 0.01f)
+    fun nonEditMode_alsoReservesImeSpace() {
+        // 点词 / 多选 / 图片模式也要让位：面板已改为不可获焦，键盘不会再被它收掉，
+        // 所以读到的高度是真实值，直接拿来上浮；键盘收起时高度回 0，面板自动回落。
+        assertEquals(320f, pickResultPanelImeBottom(320.dp, isEditMode = false).value, 0.01f)
         assertEquals(0f, pickResultPanelImeBottom(0.dp, isEditMode = false).value, 0.01f)
     }
 
