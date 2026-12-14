@@ -95,8 +95,10 @@ internal object ClipboardLinkCapsuleCoordinator {
                 settings.clipboardLinkCapsuleAutoDismissSeconds,
             ) * 1_000L
 
-            // 单链接会做后台深解析：先让图标位转起来，解析完成/超时后由 updateChip 清掉。
-            val resolvingPlan = if (plan.urls.size == 1) {
+            // 单链接 + 单胶囊会做后台深解析：先让图标位转起来，解析完成/超时后由 updateChip 清掉。
+            // 一条链接命中多条规则时图标是**同步算好的**（predictAll），不该转圈——否则每个
+            // 胶囊都转，而 updateChip 只清 0 号，其余会一直转到自动收起。
+            val resolvingPlan = if (plan.urls.size == 1 && plan.chips.size == 1) {
                 plan.copy(chips = plan.chips.map { it.copy(resolving = true) })
             } else {
                 plan
@@ -177,6 +179,10 @@ internal object ClipboardLinkCapsuleCoordinator {
                         autoDismissMs = autoDismissMs,
                     )
                 }
+            } else if (capsuleShown) {
+                // 没有后台深解析的路径（多链接 / 多规则）：图标一开始就是算好的，
+                // 保险起见把任何残留 spinner 收掉，别让它转到自动收起。
+                ClipboardLinkCapsuleOverlay.clearResolving()
             }
         }
     }

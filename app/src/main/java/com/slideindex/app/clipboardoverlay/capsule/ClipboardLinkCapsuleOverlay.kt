@@ -213,6 +213,23 @@ internal object ClipboardLinkCapsuleOverlay {
         mainHandler.post { dismiss(reason = "external") }
     }
 
+    /**
+     * 兜底：把所有胶囊的「图标位转圈」收掉。
+     *
+     * 正常路径由 [updateChip] 负责；但只要有一条分支没走到（多链接、多规则、解析超时），
+     * 没清掉的 spinner 会一直转到胶囊自动收起。这里提供一个不挑 index 的出口。
+     */
+    fun clearResolving() {
+        mainHandler.post {
+            val state = uiState ?: return@post
+            if (state.exiting) return@post
+            if (state.chips.none { it.resolving }) return@post
+            state.chips = state.chips.map { chip ->
+                if (chip.resolving) chip.copy(resolving = false) else chip
+            }
+        }
+    }
+
     /** 立即摘窗（不经退场动画），给"要确认下一个胶囊"的链路用。 */
     fun removeNow() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
