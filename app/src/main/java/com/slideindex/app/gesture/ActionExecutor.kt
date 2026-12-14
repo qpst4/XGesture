@@ -437,7 +437,7 @@ class ActionExecutor(
             }
             is GestureAction.FloatComponent -> when (action.componentType) {
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD ->
-                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(context, com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD) { com.slideindex.app.widget.component.ClipboardCard() }
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(context, com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD) { com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true) }
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_HOT_NEWS ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER ->
@@ -478,7 +478,7 @@ class ActionExecutor(
                     context = context,
                     componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
                 ) {
-                    com.slideindex.app.widget.component.ClipboardCard()
+                    com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true)
                 }
                 true
             }

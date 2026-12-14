@@ -580,14 +580,27 @@ internal class ClipboardActionBarState {
  * （[OverlayAwareModuleTheme]）——面板宿主的 ComposeView 没有 Miuix 主题。
  */
 @Composable
-fun ClipboardCard(modifier: Modifier = Modifier) {
+fun ClipboardCard(
+    modifier: Modifier = Modifier,
+    /**
+     * 每次进入是否回到「全部」分类。
+     *
+     * 浮动剪贴板（`ComponentFloatOverlayWindow` 的三种唤起来源）传 true：收起成 chip 再展开、
+     * 关闭后重新唤起，都应从「全部」开始，而不是停在上次选的类型。
+     * 设置面板里的内置卡片保持 false，沿用「停在同一个分类」的既有行为。
+     */
+    resetCategoryOnEnter: Boolean = false,
+) {
     OverlayAwareModuleTheme {
-        ClipboardCardContent(modifier)
+        ClipboardCardContent(modifier, resetCategoryOnEnter)
     }
 }
 
 @Composable
-private fun ClipboardCardContent(modifier: Modifier = Modifier) {
+private fun ClipboardCardContent(
+    modifier: Modifier = Modifier,
+    resetCategoryOnEnter: Boolean = false,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val cardDragView = LocalView.current
@@ -697,8 +710,13 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
     var selecting by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val initialCategoryIndex = remember(categories) {
-        ClipboardWidgetPrefs.selectedTab(context).coerceIn(categories.indices)
+    val initialCategoryIndex = remember(categories, resetCategoryOnEnter) {
+        if (resetCategoryOnEnter) {
+            // 浮窗每次进入都从「全部」开始：不读 prefs，也就不会被上次选的类型带跑。
+            0
+        } else {
+            ClipboardWidgetPrefs.selectedTab(context).coerceIn(categories.indices)
+        }
     }
 
     LaunchedEffect(searchOpen) {
@@ -771,7 +789,8 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
     }
 
     // tab 与 pager 双向同步：滑动 → 高亮 tab；点 tab → animateScrollToPage。
-    // 当前页同时写回 prefs，下次打开卡片停在同一个分类。
+    // 设置面板里的卡片把当前页写回 prefs，下次打开停在同一个分类；
+    // 浮窗（[resetCategoryOnEnter]）不参与记忆，读和写都跳过。
     val pagerState = rememberPagerState(initialPage = initialCategoryIndex) { categories.size }
 
     // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
@@ -821,7 +840,10 @@ private fun ClipboardCardContent(modifier: Modifier = Modifier) {
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
-            ClipboardWidgetPrefs.setSelectedTab(context, page)
+            // 浮窗不记分类：写了也只会在下次被忽略，还会把设置面板里的记忆覆盖成浮窗的页。
+            if (!resetCategoryOnEnter) {
+                ClipboardWidgetPrefs.setSelectedTab(context, page)
+            }
             actionBar.dismiss()
             // 切 tab 后原来选中的条目可能已经不在当前页，清空多选，避免“看不见却仍被删”。
             selecting = false

@@ -893,7 +893,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         // 「先显示入口按钮」勾上时首帧就是 chip 态；不勾就直接展开大窗。
                         startCollapsed = showChip,
                     ) {
-                        com.slideindex.app.widget.component.ClipboardCard()
+                        com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true)
                     }
                 }
 
