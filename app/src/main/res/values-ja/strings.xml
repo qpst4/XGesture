@@ -6857,6 +6857,8 @@
     <string name="ring_launcher_search_failed">認識できません。もう一度書いてください</string>
     <string name="ring_launcher_search_clear">クリア</string>
     <string name="ring_launcher_search_delete">削除（長押しで全消去）</string>
+    <string name="ring_launcher_search_delete_short">削除</string>
+    <string name="ring_launcher_search_confirm">開く</string>
     <string name="ring_launcher_search_prev">前へ</string>
     <string name="ring_launcher_search_next">次へ</string>
     <string name="native_engine_handwriting_model_title">手写認識モデル</string>

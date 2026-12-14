@@ -16,8 +16,10 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,14 +155,21 @@ class RingLauncherOverlayView(
     /**
      * 手写检索条的运行时状态。
      *
-     * 布局按真机反馈定：输入框**屏幕顶部水平居中**，三颗按钮**右下角 L 形**（上一格/删除一行，
-     * 下一个在删除正下方）；手写区是**整屏**（对齐 FooView），笔迹直接画在这层 Canvas 上，
-     * 不另开窗口 —— 圆环窗本来就是全屏直触，再来一扇全屏窗会把圆环的触摸全吞掉。
+     * 输入条与四按钮组都会避让圆环面板和系统安全区，见 [ensureSearchLayout]；
+     * 手写区是**整屏**（对齐 FooView），笔迹直接画在这层 Canvas 上，不另开窗口 ——
+     * 圆环窗本来就是全屏直触，再来一扇全屏窗会把圆环的触摸全吞掉。
      */
     private var searchEnabled = false
     private var searchCursor = 0
     private var searchRecognizing = false
     private var searchFailed = false
+    /**
+     * 顶部输入条是否已经出现。
+     *
+     * 开环时先不画，避免空状态白条占住屏幕顶部并吞掉那一片触摸；第一次画出有效笔迹后才出现，
+     * 之后保持到本次圆环关闭。
+     */
+    private var searchFieldVisible = false
     /** true = 数字墨水模型不可用（要去"运行时引擎"下载），用于给出准确的失败文案。 */
     private var searchModelMissing = false
     private val inkStrokes = mutableListOf<MutableList<PointF>>()
@@ -173,16 +182,46 @@ class RingLauncherOverlayView(
     private val nextBtnRect = RectF()
     /** 确认打开：删除按钮对角（左下），启动中心那个"最匹配应用"。 */
     private val confirmBtnRect = RectF()
-    private var searchRectsReady = false
+    /** 四按钮的共同底座：视觉和触摸都用这一块外框。 */
+    private val searchActionsRect = RectF()
+    /** 圆环当前实际占用的范围（槽位 / 工具栏 / 圆心放大图标），检索 UI 避让它。 */
+    private val searchPanelBounds = RectF()
+    /** 输入条外扩一圈的避让框，按钮组不能压进来。 */
+    private val searchFieldAvoidRect = RectF()
+    /** 布局计算的临时矩形，避免每帧分配。 */
+    private val searchScratchRect = RectF()
     private var deleteHoldRunnable: Runnable? = null
     private var deleteLongPressFired = false
     /** 确认打开按钮的长按（= 按启动策略开小窗），与槽位一致。 */
     private var confirmHoldRunnable: Runnable? = null
     private var confirmLongPressFired = false
+    /** 当前被按住（显示按压态）的检索按钮。 */
+    private var pressedSearchButton: SearchButtonIcon? = null
+    /** 这次手势按在哪个检索按钮上（禁用按钮也要吃掉抬手，不能穿透关环）。 */
+    private var searchButtonGesture: SearchButtonIcon? = null
+    /** 这次手势按在输入条上；MOVE/UP 都要继续吃掉。 */
+    private var searchChromeTouchDown = false
     private val uiFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val uiGlyphPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val searchLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val inkOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val searchPrevIcon by lazy {
+        context.getDrawable(R.drawable.ic_ring_search_prev)?.mutate()
+    }
+    private val searchNextIcon by lazy {
+        context.getDrawable(R.drawable.ic_ring_search_next)?.mutate()
+    }
+    private val searchDeleteIcon by lazy {
+        context.getDrawable(R.drawable.ic_ring_search_delete)?.mutate()
+    }
+    private val searchConfirmIcon by lazy {
+        context.getDrawable(R.drawable.ic_ring_search_open)?.mutate()
+    }
+    private val searchPrevLabel by lazy { context.getString(R.string.ring_launcher_search_prev) }
+    private val searchNextLabel by lazy { context.getString(R.string.ring_launcher_search_next) }
+    private val searchDeleteLabel by lazy { context.getString(R.string.ring_launcher_search_delete_short) }
+    private val searchConfirmLabel by lazy { context.getString(R.string.ring_launcher_search_confirm) }
     private var appsByPackage: Map<String, AppInfo> = emptyMap()
     private var appRepository: AppRepository? = null
 
@@ -264,6 +303,29 @@ class RingLauncherOverlayView(
         private const val CENTER_HIT_SCALE = 0.85f
         /** 中心图标的放大倍数：与 RingLauncherRenderer 的 CENTER_ICON_SCALE 保持一致。 */
         private const val CENTER_ICON_SCALE = 2.4f
+
+        /** 手写检索条与四按钮组的布局常量。 */
+        private const val SEARCH_FIELD_HEIGHT_DP = 54f
+        private const val SEARCH_FIELD_TOP_DP = 46f
+        private const val SEARCH_LAYOUT_GAP_DP = 8f
+        private const val SEARCH_ACTION_GAP_DP = 6f
+        private const val SEARCH_ACTION_PADDING_DP = 6f
+        private const val SEARCH_ACTION_CONTAINER_RADIUS_DP = 20f
+        private const val SEARCH_ACTION_GLYPH_RATIO = 0.36f
+        private const val SEARCH_ACTION_LABEL_RATIO = 0.17f
+
+        private const val SEARCH_ACTIONS_SURFACE_LIGHT = 0xF5FFFFFF.toInt()
+        private const val SEARCH_ACTIONS_SURFACE_DARK = 0xF21E2328.toInt()
+        private const val SEARCH_ACTIONS_BORDER_LIGHT = 0x1F111827
+        private const val SEARCH_ACTIONS_BORDER_DARK = 0x33FFFFFF
+        private const val SEARCH_ACTIONS_SHADOW_LIGHT = 0x22000000
+        private const val SEARCH_ACTIONS_SHADOW_DARK = 0x55000000
+        private const val SEARCH_ACTION_GLYPH_LIGHT = 0xFF111827.toInt()
+        private const val SEARCH_ACTION_GLYPH_DARK = 0xFFF3F4F6.toInt()
+        private const val SEARCH_ACTION_GLYPH_DISABLED_LIGHT = 0x66111827
+        private const val SEARCH_ACTION_GLYPH_DISABLED_DARK = 0x66F3F4F6
+        private const val SEARCH_ACTION_PRESSED_LIGHT = 0x1F115E59
+        private const val SEARCH_ACTION_PRESSED_DARK = 0x33FFFFFF
     }
 
     init {
@@ -344,9 +406,9 @@ class RingLauncherOverlayView(
         this.searchCursor = 0
         this.searchRecognizing = false
         this.searchFailed = false
+        this.searchFieldVisible = false
         this.inkStrokes.clear()
         this.inkStroke = null
-        this.searchRectsReady = false
         resetAutoSelectTracking()
         rebuildLayout()
     }
@@ -611,9 +673,14 @@ class RingLauncherOverlayView(
         inkRecognizeJob = null
         deleteHoldRunnable?.let { removeCallbacks(it) }
         deleteHoldRunnable = null
+        confirmHoldRunnable?.let { removeCallbacks(it) }
+        confirmHoldRunnable = null
+        searchButtonGesture = null
+        searchChromeTouchDown = false
+        pressedSearchButton = null
         inkStrokes.clear()
         inkStroke = null
-        searchRectsReady = false
+        searchFieldVisible = false
         dismissPanel()
     }
 
@@ -1143,6 +1210,8 @@ class RingLauncherOverlayView(
         drawBackgroundMask(canvas, revealProgress)
         // 手写笔迹画在图标之下、遮罩之上：整屏可写，但不会盖住圆环图标。
         drawInk(canvas)
+        // 每次按当前窗口/安全区/圆环面板重算检索条位置。
+        if (searchEnabled && sessionMode != SessionMode.EDIT) ensureSearchLayout()
         // 输入框在圆环之前画：选中项的名称/图标要压在它上面（需求：展示高于输入框）。
         drawSearchFieldLayer(canvas)
         RingLauncherRenderer.draw(
@@ -1177,47 +1246,207 @@ class RingLauncherOverlayView(
         drawSearchActionsLayer(canvas)
     }
 
-    /** 按当前窗口尺寸摆放输入框与按钮；窗口尺寸变了会重新算（[searchRectsReady] 置 false）。 */
+    /**
+     * 按当前窗口尺寸、系统安全区和圆环面板位置摆放输入条与四按钮组。
+     *
+     * 输入条优先在屏幕顶部；顶部会压到圆环（含圆心放大图标）时退到可用底部。
+     * 四按钮组先按用户配置的贴边/高度放置，若压到圆环或输入条，再在屏内找最近的
+     * 不冲突位置（换边、贴顶/贴底、圆环上下方）。
+     * 每次绘制/触摸都调用，窗口尺寸、旋转、识别结果变化后不依赖旧的缓存矩形。
+     */
     private fun ensureSearchLayout() {
         if (!searchEnabled) return
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val margin = 20f * density
-        val fieldHeight = 54f * density
-        val fieldWidth = minOf(w - margin * 2f, 460f * density)
-        val top = 46f * density
-        val left = (w - fieldWidth) / 2f
-        searchFieldRect.set(left, top, left + fieldWidth, top + fieldHeight)
-
-        // 四个按钮作为一个整体，位置模型对齐悬浮球：
-        // 贴左/贴右 + 距边缘距离（屏幕宽度比例，负值可把整组推到屏幕外）+ 垂直位置。
-        val btn = fvSettings.searchButtonsSizeDp * density
-        val gap = 10f * density
-        val clusterW = btn * 2f + gap
-        val clusterH = btn * 2f + gap
-        val edge = fvSettings.searchButtonsEdgeFraction * w
-        val clusterLeft = if (fvSettings.searchButtonsSide ==
-            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
-        ) {
-            w - edge - clusterW
-        } else {
-            edge
-        }
-        val clusterTop = (h * fvSettings.searchButtonsVerticalFraction - clusterH / 2f)
-            .coerceIn(searchFieldRect.bottom + gap, h - margin - clusterH)
-
-        // 2×2：上排「上一格 | 删除」，下排「确认打开 | 下一个」。
-        prevBtnRect.set(clusterLeft, clusterTop, clusterLeft + btn, clusterTop + btn)
-        deleteBtnRect.set(clusterLeft + btn + gap, clusterTop, clusterLeft + clusterW, clusterTop + btn)
-        confirmBtnRect.set(clusterLeft, clusterTop + btn + gap, clusterLeft + btn, clusterTop + clusterH)
-        nextBtnRect.set(
-            clusterLeft + btn + gap,
-            clusterTop + btn + gap,
-            clusterLeft + clusterW,
-            clusterTop + clusterH,
+        val safety = rootWindowInsets?.getInsets(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
         )
-        searchRectsReady = true
+        val insetLeft = safety?.left?.toFloat() ?: 0f
+        val insetTop = safety?.top?.toFloat() ?: 0f
+        val insetRight = safety?.right?.toFloat() ?: 0f
+        val insetBottom = safety?.bottom?.toFloat() ?: 0f
+        val margin = 20f * density
+        val layoutGap = SEARCH_LAYOUT_GAP_DP * density
+        val safeLeft = insetLeft + margin
+        val safeRight = w - insetRight - margin
+        val safeTop = insetTop + margin
+        val safeBottom = h - insetBottom - margin
+
+        updateSearchPanelBounds(layoutGap)
+
+        val fieldHeight = SEARCH_FIELD_HEIGHT_DP * density
+        val fieldWidth = (safeRight - safeLeft).coerceAtLeast(1f)
+            .coerceAtMost(460f * density)
+        val fieldLeft = safeLeft + ((safeRight - safeLeft) - fieldWidth) / 2f
+        val fieldTop = maxOf(SEARCH_FIELD_TOP_DP * density, safeTop)
+        searchFieldRect.set(fieldLeft, fieldTop, fieldLeft + fieldWidth, fieldTop + fieldHeight)
+        val bottomFieldTop = (safeBottom - fieldHeight).coerceAtLeast(fieldTop)
+        searchScratchRect.set(
+            fieldLeft,
+            bottomFieldTop,
+            fieldLeft + fieldWidth,
+            bottomFieldTop + fieldHeight,
+        )
+        val topOverlap = searchOverlapArea(searchFieldRect, searchPanelBounds)
+        val bottomOverlap = searchOverlapArea(searchScratchRect, searchPanelBounds)
+        if (bottomOverlap < topOverlap) {
+            searchFieldRect.set(searchScratchRect)
+        }
+        searchFieldAvoidRect.set(searchFieldRect)
+        searchFieldAvoidRect.inset(-layoutGap, -layoutGap)
+
+        // 四按钮组：贴边/高度按用户配置，外加一个圆角底座（视觉与边界都由它负责）。
+        val btn = fvSettings.searchButtonsSizeDp * density
+        val actionGap = SEARCH_ACTION_GAP_DP * density
+        val containerPad = SEARCH_ACTION_PADDING_DP * density
+        val containerSize = btn * 2f + actionGap + containerPad * 2f
+        val edge = fvSettings.searchButtonsEdgeFraction * w
+        val preferRight = fvSettings.searchButtonsSide ==
+            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
+        val rawPreferredLeft = if (preferRight) w - edge - containerSize else edge
+        val rawOtherLeft = if (preferRight) edge else w - edge - containerSize
+        // 允许用户用负边距把按钮推出一部分到屏幕外（原有设置语义）；非负边距时必须留在安全区。
+        val keepInScreen = fvSettings.searchButtonsEdgeFraction >= 0f
+        val minLeft = insetLeft
+        val maxLeft = (w - insetRight - containerSize).coerceAtLeast(minLeft)
+        fun fitLeft(value: Float) = if (keepInScreen) value.coerceIn(minLeft, maxLeft) else value
+        val preferredLeft = fitLeft(rawPreferredLeft)
+        val otherLeft = fitLeft(rawOtherLeft)
+        val verticalMin = safeTop
+        val verticalMax = (safeBottom - containerSize).coerceAtLeast(verticalMin)
+        val configuredTop = (h * fvSettings.searchButtonsVerticalFraction - containerSize / 2f)
+            .coerceIn(verticalMin, verticalMax)
+
+        val panelEmpty = searchPanelBounds.width() <= 0f || searchPanelBounds.height() <= 0f
+        val candidates = mutableListOf(preferredLeft to configuredTop)
+        fun addCandidate(left: Float, top: Float) {
+            if (top < verticalMin || top > verticalMax) return
+            candidates += left to top
+        }
+        if (!panelEmpty) {
+            val abovePanel = searchPanelBounds.top - layoutGap - containerSize
+            val belowPanel = searchPanelBounds.bottom + layoutGap
+            addCandidate(preferredLeft, abovePanel)
+            addCandidate(preferredLeft, belowPanel)
+            addCandidate(otherLeft, abovePanel)
+            addCandidate(otherLeft, belowPanel)
+        }
+        addCandidate(otherLeft, configuredTop)
+        addCandidate(preferredLeft, verticalMin)
+        addCandidate(preferredLeft, verticalMax)
+        addCandidate(otherLeft, verticalMin)
+        addCandidate(otherLeft, verticalMax)
+
+        fun overlaps(left: Float, top: Float): Boolean {
+            searchScratchRect.set(left, top, left + containerSize, top + containerSize)
+            return (!panelEmpty && RectF.intersects(searchScratchRect, searchPanelBounds)) ||
+                RectF.intersects(searchScratchRect, searchFieldAvoidRect)
+        }
+
+        var chosenLeft = preferredLeft
+        var chosenTop = configuredTop
+        var foundFree = false
+        for ((left, top) in candidates) {
+            if (!overlaps(left, top)) {
+                chosenLeft = left
+                chosenTop = top
+                foundFree = true
+                break
+            }
+        }
+        if (!foundFree) {
+            var leastOverlap = Float.MAX_VALUE
+            for ((left, top) in candidates) {
+                searchScratchRect.set(left, top, left + containerSize, top + containerSize)
+                val overlap = searchOverlapArea(searchScratchRect, searchPanelBounds) +
+                    searchOverlapArea(searchScratchRect, searchFieldAvoidRect)
+                if (overlap < leastOverlap) {
+                    leastOverlap = overlap
+                    chosenLeft = left
+                    chosenTop = top
+                }
+            }
+        }
+
+        searchActionsRect.set(
+            chosenLeft,
+            chosenTop,
+            chosenLeft + containerSize,
+            chosenTop + containerSize,
+        )
+        val buttonLeft = chosenLeft + containerPad
+        val buttonTop = chosenTop + containerPad
+        // 2×2：上排「上一格 | 删除」，下排「确认打开 | 下一个」。
+        prevBtnRect.set(buttonLeft, buttonTop, buttonLeft + btn, buttonTop + btn)
+        deleteBtnRect.set(
+            buttonLeft + btn + actionGap,
+            buttonTop,
+            buttonLeft + btn * 2f + actionGap,
+            buttonTop + btn,
+        )
+        confirmBtnRect.set(
+            buttonLeft,
+            buttonTop + btn + actionGap,
+            buttonLeft + btn,
+            buttonTop + btn * 2f + actionGap,
+        )
+        nextBtnRect.set(
+            buttonLeft + btn + actionGap,
+            buttonTop + btn + actionGap,
+            buttonLeft + btn * 2f + actionGap,
+            buttonTop + btn * 2f + actionGap,
+        )
+    }
+
+    /** 当前圆环实际占用范围：槽位、工具栏按钮、以及检索命中后放大的中心图标。 */
+    private fun updateSearchPanelBounds(paddingPx: Float) {
+        val layout = panelLayout
+        if (layout == null) {
+            searchPanelBounds.setEmpty()
+            return
+        }
+        var left = Float.POSITIVE_INFINITY
+        var top = Float.POSITIVE_INFINITY
+        var right = Float.NEGATIVE_INFINITY
+        var bottom = Float.NEGATIVE_INFINITY
+        var any = false
+        fun include(cx: Float, cy: Float, half: Float) {
+            any = true
+            left = minOf(left, cx - half)
+            top = minOf(top, cy - half)
+            right = maxOf(right, cx + half)
+            bottom = maxOf(bottom, cy + half)
+        }
+        val slotHalf = layout.itemSizePx * 0.5f + paddingPx
+        layout.slots.forEach { slot -> include(slot.centerX, slot.centerY, slotHalf) }
+        if (fvSettings.showToolbar && (panelPinned || externalTracking)) {
+            val toolbarHalf = layout.toolbarButtonRadiusPx * 1.5f + paddingPx
+            layout.toolbarButtonCenters.forEach { (cx, cy) -> include(cx, cy, toolbarHalf) }
+        }
+        if (centerTarget != null) {
+            include(
+                layout.anchorX,
+                layout.anchorY,
+                layout.itemSizePx * CENTER_ICON_SCALE * 0.5f + paddingPx,
+            )
+        }
+        if (any) {
+            searchPanelBounds.set(left, top, right, bottom)
+        } else {
+            searchPanelBounds.setEmpty()
+        }
+    }
+
+    private fun searchOverlapArea(first: RectF, second: RectF): Float {
+        if (first.width() <= 0f || first.height() <= 0f ||
+            second.width() <= 0f || second.height() <= 0f
+        ) {
+            return 0f
+        }
+        val overlapWidth = minOf(first.right, second.right) - maxOf(first.left, second.left)
+        val overlapHeight = minOf(first.bottom, second.bottom) - maxOf(first.top, second.top)
+        return if (overlapWidth > 0f && overlapHeight > 0f) overlapWidth * overlapHeight else 0f
     }
 
     private fun ringPanelContains(rawX: Float, rawY: Float): Boolean {
@@ -1231,44 +1460,74 @@ class RingLauncherOverlayView(
         if (!searchEnabled) return false
         // 编辑模式是"拖槽位"的专用态，检索条让位，避免两种拖拽语义打架。
         if (sessionMode == SessionMode.EDIT) return false
-        if (!searchRectsReady) ensureSearchLayout()
+        ensureSearchLayout()
         val x = event.rawX
         val y = event.rawY
+        val actionsVisible = searchQuery.isNotEmpty()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                searchButtonGesture = null
+                searchChromeTouchDown = false
+                pressedSearchButton = null
                 when {
                     // 确认打开：直接启动中心放大那个"最匹配应用"。
-                    confirmBtnRect.contains(x, y) -> {
+                    actionsVisible && confirmBtnRect.contains(x, y) -> {
+                        searchButtonGesture = SearchButtonIcon.CONFIRM
+                        searchChromeTouchDown = true
                         confirmLongPressFired = false
-                        val runnable = Runnable {
-                            confirmLongPressFired = true
-                            HapticHelper.appTick(this, settings)
+                        if (searchActionEnabled(SearchButtonIcon.CONFIRM)) {
+                            pressedSearchButton = SearchButtonIcon.CONFIRM
+                            val runnable = Runnable {
+                                confirmLongPressFired = true
+                                HapticHelper.appTick(this, settings)
+                            }
+                            confirmHoldRunnable = runnable
+                            postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
                         }
-                        confirmHoldRunnable = runnable
-                        postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
-                        return true
-                    }
-                    deleteBtnRect.contains(x, y) -> {
-                        deleteLongPressFired = false
-                        val runnable = Runnable {
-                            deleteLongPressFired = true
-                            clearSearchText()
-                            HapticHelper.appTick(this, settings)
-                        }
-                        deleteHoldRunnable = runnable
-                        postDelayed(runnable, DELETE_LONG_PRESS_MS)
                         invalidate()
                         return true
                     }
-                    prevBtnRect.contains(x, y) -> {
-                        moveSearchCursor(-1)
+                    actionsVisible && deleteBtnRect.contains(x, y) -> {
+                        searchButtonGesture = SearchButtonIcon.DELETE
+                        searchChromeTouchDown = true
+                        deleteLongPressFired = false
+                        if (searchActionEnabled(SearchButtonIcon.DELETE)) {
+                            pressedSearchButton = SearchButtonIcon.DELETE
+                            val runnable = Runnable {
+                                deleteLongPressFired = true
+                                clearSearchText()
+                                HapticHelper.appTick(this, settings)
+                            }
+                            deleteHoldRunnable = runnable
+                            postDelayed(runnable, DELETE_LONG_PRESS_MS)
+                        }
+                        invalidate()
                         return true
                     }
-                    nextBtnRect.contains(x, y) -> {
-                        moveSearchCursor(1)
+                    actionsVisible && prevBtnRect.contains(x, y) -> {
+                        searchButtonGesture = SearchButtonIcon.PREV
+                        searchChromeTouchDown = true
+                        if (searchActionEnabled(SearchButtonIcon.PREV)) {
+                            pressedSearchButton = SearchButtonIcon.PREV
+                            moveSearchCursor(-1)
+                        }
+                        invalidate()
                         return true
                     }
-                    searchFieldRect.contains(x, y) -> return true
+                    actionsVisible && nextBtnRect.contains(x, y) -> {
+                        searchButtonGesture = SearchButtonIcon.NEXT
+                        searchChromeTouchDown = true
+                        if (searchActionEnabled(SearchButtonIcon.NEXT)) {
+                            pressedSearchButton = SearchButtonIcon.NEXT
+                            moveSearchCursor(1)
+                        }
+                        invalidate()
+                        return true
+                    }
+                    searchFieldVisible && searchFieldRect.contains(x, y) -> {
+                        searchChromeTouchDown = true
+                        return true
+                    }
                 }
                 // 中心放大图标：按下即高亮，抬起仍在热区内就启动。
                 if (centerTarget != null && distanceToAnchor(x, y) <= centerHitRadiusPx()) {
@@ -1298,17 +1557,27 @@ class RingLauncherOverlayView(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (searchChromeTouchDown) return true
                 val stroke = inkStroke ?: return false
                 stroke.add(PointF(x, y))
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val gestureButton = searchButtonGesture
+                val chromeTouch = searchChromeTouchDown
+                searchButtonGesture = null
+                searchChromeTouchDown = false
+                if (pressedSearchButton != null) {
+                    pressedSearchButton = null
+                    invalidate()
+                }
                 deleteHoldRunnable?.let { removeCallbacks(it) }
                 deleteHoldRunnable = null
                 confirmHoldRunnable?.let { removeCallbacks(it) }
                 confirmHoldRunnable = null
-                val onConfirm = confirmBtnRect.contains(x, y)
+                val onConfirm = gestureButton == SearchButtonIcon.CONFIRM &&
+                    confirmBtnRect.contains(x, y)
                 val confirmArmed = confirmLongPressFired
                 confirmLongPressFired = false
                 if (onConfirm) {
@@ -1320,7 +1589,8 @@ class RingLauncherOverlayView(
                     }
                     return true
                 }
-                val onDelete = deleteBtnRect.contains(x, y)
+                val onDelete = gestureButton == SearchButtonIcon.DELETE &&
+                    deleteBtnRect.contains(x, y)
                 val longPressFired = deleteLongPressFired
                 deleteLongPressFired = false
                 if (centerHighlighted) {
@@ -1351,6 +1621,8 @@ class RingLauncherOverlayView(
                             dismissPanel()
                             return true
                         } else {
+                            // 第一次真正画出有效笔迹后才显示顶部输入条；轻点 / 太短的笔迹仍走关闭。
+                            searchFieldVisible = true
                             scheduleInkRecognition()
                         }
                     }
@@ -1363,17 +1635,21 @@ class RingLauncherOverlayView(
                     }
                     return true
                 }
-                // 三按钮/输入框上抬起一律吃掉：否则会落到圆环 handleRelease，
+                // 检索按钮/输入条上的手势一律吃掉：否则会落到圆环 handleRelease，
                 // 表现为"点一下删除按钮，整个圆环被取消"。
-                if (prevBtnRect.contains(x, y) || nextBtnRect.contains(x, y) ||
-                    confirmBtnRect.contains(x, y) || searchFieldRect.contains(x, y)
-                ) {
-                    return true
-                }
+                if (gestureButton != null || chromeTouch) return true
+                if (searchFieldVisible && searchFieldRect.contains(x, y)) return true
                 return false
             }
         }
         return false
+    }
+
+    private fun searchActionEnabled(icon: SearchButtonIcon): Boolean = when (icon) {
+        SearchButtonIcon.PREV -> searchCursor > 0
+        SearchButtonIcon.NEXT -> searchCursor < searchQuery.length
+        SearchButtonIcon.DELETE -> searchQuery.isNotEmpty()
+        SearchButtonIcon.CONFIRM -> centerTarget != null
     }
 
     private fun strokeLengthPx(stroke: List<PointF>): Float {
@@ -1619,23 +1895,74 @@ class RingLauncherOverlayView(
     private fun drawSearchFieldLayer(canvas: Canvas) {
         if (!searchEnabled) return
         if (sessionMode == SessionMode.EDIT) return
-        if (!searchRectsReady) ensureSearchLayout()
+        if (!searchFieldVisible) return
         drawSearchField(canvas)
     }
 
-    /** 三颗编辑按钮画在圆环之后：它们必须始终可点、可见。 */
+    /** 四按钮画在圆环之后：共享一个圆角底座，图标 + 短标签，按压/禁用都有明确反馈。 */
     private fun drawSearchActionsLayer(canvas: Canvas) {
         if (!searchEnabled) return
         if (sessionMode == SessionMode.EDIT) return
+        if (!searchFieldVisible) return
         // 输入框为空时整组隐藏，保持界面整洁。
         if (searchQuery.isEmpty()) return
-        if (!searchRectsReady) ensureSearchLayout()
         val dark = isDarkUi()
-        drawSearchButton(canvas, prevBtnRect, SearchButtonIcon.PREV, dark, searchCursor > 0)
-        drawSearchButton(canvas, deleteBtnRect, SearchButtonIcon.DELETE, dark, searchQuery.isNotEmpty())
-        drawSearchButton(canvas, nextBtnRect, SearchButtonIcon.NEXT, dark, searchCursor < searchQuery.length)
-        // 确认打开（删除按钮对角）：只有命中应用时才可点。
-        drawSearchButton(canvas, confirmBtnRect, SearchButtonIcon.CONFIRM, dark, centerTarget != null)
+        drawSearchActionsSurface(canvas, dark)
+        drawSearchButton(
+            canvas,
+            prevBtnRect,
+            searchPrevIcon,
+            searchPrevLabel,
+            dark,
+            searchActionEnabled(SearchButtonIcon.PREV),
+            pressedSearchButton == SearchButtonIcon.PREV,
+        )
+        drawSearchButton(
+            canvas,
+            deleteBtnRect,
+            searchDeleteIcon,
+            searchDeleteLabel,
+            dark,
+            searchActionEnabled(SearchButtonIcon.DELETE),
+            pressedSearchButton == SearchButtonIcon.DELETE,
+        )
+        drawSearchButton(
+            canvas,
+            confirmBtnRect,
+            searchConfirmIcon,
+            searchConfirmLabel,
+            dark,
+            searchActionEnabled(SearchButtonIcon.CONFIRM),
+            pressedSearchButton == SearchButtonIcon.CONFIRM,
+        )
+        drawSearchButton(
+            canvas,
+            nextBtnRect,
+            searchNextIcon,
+            searchNextLabel,
+            dark,
+            searchActionEnabled(SearchButtonIcon.NEXT),
+            pressedSearchButton == SearchButtonIcon.NEXT,
+        )
+    }
+
+    private fun drawSearchActionsSurface(canvas: Canvas, dark: Boolean) {
+        val radius = minOf(
+            SEARCH_ACTION_CONTAINER_RADIUS_DP * density,
+            searchActionsRect.width() / 2f,
+        )
+        uiFillPaint.style = Paint.Style.FILL
+        uiFillPaint.color = if (dark) SEARCH_ACTIONS_SHADOW_DARK else SEARCH_ACTIONS_SHADOW_LIGHT
+        val save = canvas.save()
+        canvas.translate(0f, 2f * density)
+        canvas.drawRoundRect(searchActionsRect, radius, radius, uiFillPaint)
+        canvas.restoreToCount(save)
+        uiFillPaint.color = if (dark) SEARCH_ACTIONS_SURFACE_DARK else SEARCH_ACTIONS_SURFACE_LIGHT
+        canvas.drawRoundRect(searchActionsRect, radius, radius, uiFillPaint)
+        uiGlyphPaint.style = Paint.Style.STROKE
+        uiGlyphPaint.strokeWidth = 1f * density
+        uiGlyphPaint.color = if (dark) SEARCH_ACTIONS_BORDER_DARK else SEARCH_ACTIONS_BORDER_LIGHT
+        canvas.drawRoundRect(searchActionsRect, radius, radius, uiGlyphPaint)
     }
 
     /**
@@ -1718,113 +2045,64 @@ class RingLauncherOverlayView(
         ).toString()
     }
 
-    /** 检索条的四个动作按钮；图标是矢量绘制，形状跟随圆环的「图标形状」设置。 */
+    /** 检索条的四个动作按钮；图标/文字统一走底座，按压态沿用圆环的「图标形状」设置。 */
     private enum class SearchButtonIcon { PREV, NEXT, DELETE, CONFIRM }
 
     private fun drawSearchButton(
         canvas: Canvas,
         rect: RectF,
-        icon: SearchButtonIcon,
+        iconDrawable: Drawable?,
+        label: String,
         dark: Boolean,
         enabled: Boolean,
+        pressed: Boolean,
     ) {
-        uiFillPaint.style = Paint.Style.FILL
-        uiFillPaint.color = when {
-            !enabled -> if (dark) 0x4D333333 else 0x59FFFFFF
-            dark -> 0xCC2B2B2B.toInt()
-            else -> 0xE6FFFFFF.toInt()
+        if (pressed && enabled) {
+            val shape = fvSettings.iconShape.resolve(settings.globalIconShape)
+            uiFillPaint.style = Paint.Style.FILL
+            uiFillPaint.color = if (dark) SEARCH_ACTION_PRESSED_DARK else SEARCH_ACTION_PRESSED_LIGHT
+            val save = canvas.save()
+            val clip = android.graphics.Path()
+            com.slideindex.app.overlay.QuickLauncherIconMask.outlinePathFor(shape, rect, clip)
+            canvas.clipPath(clip)
+            canvas.drawRect(rect, uiFillPaint)
+            canvas.restoreToCount(save)
         }
-        // 形状跟随：圆环配置里选的是「跟随全局/平滑方圆/圆形/圆角矩形/原始自适应」，
-        // 直接复用同一套几何，按钮和图标看起来才是同一个体系。
-        val shape = fvSettings.iconShape.resolve(settings.globalIconShape)
-        val save = canvas.save()
-        val clip = android.graphics.Path()
-        com.slideindex.app.overlay.QuickLauncherIconMask.outlinePathFor(shape, rect, clip)
-        canvas.clipPath(clip)
-        canvas.drawRect(rect, uiFillPaint)
-        canvas.restoreToCount(save)
-
-        uiGlyphPaint.style = Paint.Style.STROKE
-        uiGlyphPaint.strokeWidth = 2.2f * density
-        uiGlyphPaint.strokeCap = Paint.Cap.ROUND
-        uiGlyphPaint.strokeJoin = Paint.Join.ROUND
-        uiGlyphPaint.color = when {
-            !enabled -> if (dark) 0x66FFFFFF else 0x59000000
-            dark -> 0xFFF3F4F6.toInt()
-            else -> 0xFF374151.toInt()
+        val glyphColor = when {
+            !enabled -> if (dark) {
+                SEARCH_ACTION_GLYPH_DISABLED_DARK
+            } else {
+                SEARCH_ACTION_GLYPH_DISABLED_LIGHT
+            }
+            dark -> SEARCH_ACTION_GLYPH_DARK
+            else -> SEARCH_ACTION_GLYPH_LIGHT
         }
-        val cx = rect.centerX()
-        val cy = rect.centerY()
-        val r = rect.width() * 0.46f
-        // 图标本体缩到 75%（按钮外圈尺寸不变）：以按钮中心为原点缩放，位置不跑偏。
-        val glyphSave = canvas.save()
-        canvas.scale(0.75f, 0.75f, cx, cy)
-        when (icon) {
-            // Tabler arrow-big-left / arrow-big-right 的简化画法：粗横线 + 箭头。
-            SearchButtonIcon.PREV -> {
-                val end = cx + r * 0.55f
-                canvas.drawLine(end, cy, cx - r * 0.45f, cy, uiGlyphPaint)
-                val head = android.graphics.Path().apply {
-                    moveTo(cx - r * 0.85f, cy)
-                    lineTo(cx - r * 0.2f, cy - r * 0.5f)
-                    lineTo(cx - r * 0.2f, cy + r * 0.5f)
-                    close()
-                }
-                uiGlyphPaint.style = Paint.Style.FILL
-                canvas.drawPath(head, uiGlyphPaint)
-            }
-            SearchButtonIcon.NEXT -> {
-                val start = cx - r * 0.55f
-                canvas.drawLine(start, cy, cx + r * 0.45f, cy, uiGlyphPaint)
-                val head = android.graphics.Path().apply {
-                    moveTo(cx + r * 0.85f, cy)
-                    lineTo(cx + r * 0.2f, cy - r * 0.5f)
-                    lineTo(cx + r * 0.2f, cy + r * 0.5f)
-                    close()
-                }
-                uiGlyphPaint.style = Paint.Style.FILL
-                canvas.drawPath(head, uiGlyphPaint)
-            }
-            // Lucide `delete`：左边带缺口的标签框 + 中央 X（与设计稿一致）。
-            SearchButtonIcon.DELETE -> {
-                val halfW = r * 0.78f
-                val halfH = r * 0.52f
-                val notch = r * 0.34f
-                val left = cx - halfW + notch
-                val frame = android.graphics.Path().apply {
-                    moveTo(left, cy - halfH)
-                    lineTo(cx + halfW, cy - halfH)
-                    lineTo(cx + halfW, cy + halfH)
-                    lineTo(left, cy + halfH)
-                    lineTo(cx - halfW, cy)
-                    close()
-                }
-                canvas.drawPath(frame, uiGlyphPaint)
-                val xr = r * 0.3f
-                canvas.drawLine(cx - xr, cy - xr, cx + xr, cy + xr, uiGlyphPaint)
-                canvas.drawLine(cx + xr, cy - xr, cx - xr, cy + xr, uiGlyphPaint)
-            }
-            // Lucide layers-plus：两层菱形 + 加号。
-            SearchButtonIcon.CONFIRM -> {
-                val dy = r * 0.22f
-                fun diamond(offsetY: Float) = android.graphics.Path().apply {
-                    moveTo(cx, cy - r * 0.42f + offsetY)
-                    lineTo(cx + r * 0.72f, cy - r * 0.08f + offsetY)
-                    lineTo(cx, cy + r * 0.26f + offsetY)
-                    lineTo(cx - r * 0.72f, cy - r * 0.08f + offsetY)
-                    close()
-                }
-                canvas.drawPath(diamond(0f), uiGlyphPaint)
-                canvas.drawPath(diamond(dy * 1.6f), uiGlyphPaint)
-                // 右下角加号
-                val px = cx + r * 0.72f
-                val py = cy + r * 0.55f
-                val plus = r * 0.28f
-                canvas.drawLine(px - plus, py, px + plus, py, uiGlyphPaint)
-                canvas.drawLine(px, py - plus, px, py + plus, uiGlyphPaint)
-            }
+        val buttonSize = rect.width()
+        searchLabelPaint.textSize = (buttonSize * SEARCH_ACTION_LABEL_RATIO)
+            .coerceIn(9f * density, 11f * density)
+        searchLabelPaint.textAlign = Paint.Align.CENTER
+        searchLabelPaint.color = glyphColor
+        val glyphSize = buttonSize * SEARCH_ACTION_GLYPH_RATIO
+        val glyphGap = buttonSize * 0.04f
+        val labelHeight = searchLabelPaint.descent() - searchLabelPaint.ascent()
+        val labelFits = searchLabelPaint.measureText(label) <= buttonSize * 0.92f
+        val contentHeight = glyphSize + if (labelFits) glyphGap + labelHeight else 0f
+        val contentTop = rect.centerY() - contentHeight / 2f
+        val glyphLeft = rect.centerX() - glyphSize / 2f
+        iconDrawable?.let { drawable ->
+            drawable.setTint(glyphColor)
+            drawable.setBounds(
+                glyphLeft.roundToInt(),
+                contentTop.roundToInt(),
+                (glyphLeft + glyphSize).roundToInt(),
+                (contentTop + glyphSize).roundToInt(),
+            )
+            drawable.draw(canvas)
         }
-        canvas.restoreToCount(glyphSave)
+        if (labelFits) {
+            val baseline = contentTop + glyphSize + glyphGap - searchLabelPaint.ascent()
+            canvas.drawText(label, rect.centerX(), baseline, searchLabelPaint)
+        }
     }
 
     /**

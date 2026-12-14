@@ -6869,6 +6869,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="ring_launcher_search_failed">No se reconoció, inténtalo de nuevo</string>
     <string name="ring_launcher_search_clear">Borrar</string>
     <string name="ring_launcher_search_delete">Eliminar (mantén pulsado para borrar todo)</string>
+    <string name="ring_launcher_search_delete_short">Eliminar</string>
+    <string name="ring_launcher_search_confirm">Abrir</string>
     <string name="ring_launcher_search_prev">Anterior</string>
     <string name="ring_launcher_search_next">Siguiente</string>
     <string name="native_engine_handwriting_model_title">Modelo de reconocimiento de escritura</string>

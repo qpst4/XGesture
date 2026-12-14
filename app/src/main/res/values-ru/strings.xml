@@ -6890,6 +6890,8 @@ RAM</string>
     <string name="ring_launcher_search_failed">Не распознано, попробуйте ещё раз</string>
     <string name="ring_launcher_search_clear">Очистить</string>
     <string name="ring_launcher_search_delete">Удалить (долгое нажатие — очистить)</string>
+    <string name="ring_launcher_search_delete_short">Удалить</string>
+    <string name="ring_launcher_search_confirm">Открыть</string>
     <string name="ring_launcher_search_prev">Назад</string>
     <string name="ring_launcher_search_next">Вперёд</string>
     <string name="native_engine_handwriting_model_title">Модель распознавания рукописного ввода</string>

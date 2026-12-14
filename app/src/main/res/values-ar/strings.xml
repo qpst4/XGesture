@@ -6862,6 +6862,8 @@ RAM</string>
     <string name="ring_launcher_search_failed">تعذر التعرف، حاول مرة أخرى</string>
     <string name="ring_launcher_search_clear">مسح</string>
     <string name="ring_launcher_search_delete">حذف (اضغط مطولًا للمسح الكامل)</string>
+    <string name="ring_launcher_search_delete_short">حذف</string>
+    <string name="ring_launcher_search_confirm">فتح</string>
     <string name="ring_launcher_search_prev">السابق</string>
     <string name="ring_launcher_search_next">التالي</string>
     <string name="native_engine_handwriting_model_title">نموذج التعرف على الكتابة اليدوية</string>

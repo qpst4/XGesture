@@ -779,6 +779,8 @@
     <string name="ring_launcher_search_failed">没认出来，再写一次</string>
     <string name="ring_launcher_search_clear">清空</string>
     <string name="ring_launcher_search_delete">删除（长按清空）</string>
+    <string name="ring_launcher_search_delete_short">删除</string>
+    <string name="ring_launcher_search_confirm">打开</string>
     <string name="ring_launcher_search_prev">上一格</string>
     <string name="ring_launcher_search_next">下一个</string>
     <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Extensions → Runtime engines</string>
