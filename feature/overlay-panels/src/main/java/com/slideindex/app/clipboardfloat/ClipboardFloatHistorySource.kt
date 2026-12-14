@@ -1,6 +1,9 @@
 package com.slideindex.app.clipboardfloat
 
 import android.content.Context
+import com.slideindex.app.clipboard.ClipboardCleanupPreview
+import com.slideindex.app.clipboard.ClipboardCleanupScope
+import com.slideindex.app.clipboard.ClipboardCleanupType
 import com.slideindex.app.clipboard.ClipboardEntry
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +47,22 @@ interface ClipboardFloatHistorySource {
      * 与 [setPinned] 同样是可选能力：没接线时调用无副作用。
      */
     suspend fun setStarred(ids: Collection<String>, starred: Boolean) {}
+
+    /**
+     * 清理预览（类型 × 范围）：命中条数与占用字节。
+     *
+     * 与 [deleteCleanup] 必须使用同一份谓词；未接线的实现默认返回 0 条，面板据此禁用清理按钮。
+     */
+    suspend fun previewCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): ClipboardCleanupPreview = ClipboardCleanupPreview(0, 0L)
+
+    /** 按条件批量删除，返回被删除的条目。默认空实现（未接线时无副作用）。 */
+    suspend fun deleteCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): List<ClipboardEntry> = emptyList()
 }
 
 /** 模块内服务定位点：`:app` 启动时注入。 */

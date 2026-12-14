@@ -209,6 +209,31 @@ class ClipboardHistoryRepository @Inject constructor(
         }
     }
 
+    /** 清理预览（类型 × 范围）：直接问 SQLite，口径与 [deleteCleanup] 一致。 */
+    suspend fun previewCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): ClipboardCleanupPreview = withContext(Dispatchers.IO) {
+        store.previewCleanup(types, scope)
+    }
+
+    /**
+     * 按条件批量删除：同一事务里删行 + 删图片文件 + 只 bump 一次版本号。
+     */
+    suspend fun deleteCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): List<ClipboardEntry> = withContext(Dispatchers.IO) {
+        writeMutex.withLock {
+            val removed = store.deleteCleanup(types, scope)
+            if (removed.isNotEmpty()) {
+                removed.forEach { ClipboardImageStore.deleteEntryImages(context, it) }
+                bumpRevisionLocked()
+            }
+            removed
+        }
+    }
+
     suspend fun clearAll() {
         writeMutex.withLock {
             var cursor: Long? = null

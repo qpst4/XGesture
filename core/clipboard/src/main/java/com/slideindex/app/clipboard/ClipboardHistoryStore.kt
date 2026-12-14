@@ -293,6 +293,43 @@ class ClipboardHistoryStore(
         deleteWhere("$COL_CONTENT_KEY = ?", arrayOf(contentKey))
     }
 
+    /**
+     * 清理预览：命中条数与 `entry_json` 占用字节。
+     *
+     * 与 [deleteCleanup] 共用 [cleanupWhere]：面板显示的条数/字节必须与实际删除量一致。
+     */
+    fun previewCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): ClipboardCleanupPreview {
+        val where = cleanupWhere(types, scope) ?: return ClipboardCleanupPreview(0, 0L)
+        val sql = "SELECT COUNT(*), COALESCE(SUM(length(CAST($COL_JSON AS BLOB))), 0)" +
+            " FROM $TABLE WHERE $where"
+        return readableDatabase.rawQuery(sql, null).use { cursor ->
+            if (!cursor.moveToFirst()) {
+                ClipboardCleanupPreview(0, 0L)
+            } else {
+                ClipboardCleanupPreview(cursor.getInt(0), cursor.getLong(1))
+            }
+        }
+    }
+
+    /**
+     * 按清理条件批量删除，返回被删除的条目（上层据此删除图片文件）。
+     *
+     * 与 [previewCleanup] 同一份 SQL 谓词，FTS 同步维护在 [deleteWhere] 里。
+     */
+    fun deleteCleanup(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): List<ClipboardEntry> {
+        val where = cleanupWhere(types, scope) ?: return emptyList()
+        val entries = queryWhere(where, emptyArray())
+        if (entries.isEmpty()) return emptyList()
+        deleteWhere(where, emptyArray())
+        return entries
+    }
+
     fun deleteAll() {
         val db = writableDatabase
         db.transaction {
@@ -495,6 +532,47 @@ class ClipboardHistoryStore(
      */
     private fun starredWhere(starredOnly: Boolean): String? =
         if (starredOnly) "$COL_STARRED = 1" else null
+
+    /**
+     * 清理条件 → SQL 谓词（类型 × 范围内的交集）。
+     *
+     * 四类互斥且穷尽（见 [ClipboardCleanupType]），所选类型用 OR 拼起来，再与范围、体积护栏 AND。
+     * 类型集合为空返回 null（调用方据此直接返回空结果，不生成永远为真的条件）。
+     */
+    private fun cleanupWhere(
+        types: Set<ClipboardCleanupType>,
+        scope: ClipboardCleanupScope,
+    ): String? {
+        if (types.isEmpty()) return null
+        val typeClauses = types.map { it.sqlWhere() }
+        val typeWhere = if (typeClauses.size == 1) {
+            typeClauses.first()
+        } else {
+            typeClauses.joinToString(" OR ", prefix = "(", postfix = ")")
+        }
+        val scopeWhere = when (scope) {
+            ClipboardCleanupScope.UNSTARRED -> "$COL_STARRED = 0"
+            ClipboardCleanupScope.STARRED -> "$COL_STARRED = 1"
+            ClipboardCleanupScope.ALL -> null
+        }
+        return listOfNotNull(typeWhere, scopeWhere, JSON_SIZE_GUARD).joinToString(" AND ")
+    }
+
+    private fun ClipboardCleanupType.sqlWhere(): String = when (this) {
+        ClipboardCleanupType.IMAGE -> "$COL_HAS_IMAGE = 1"
+        ClipboardCleanupType.FILE ->
+            "$COL_HAS_IMAGE = 0 AND $COL_TYPE = '${ClipboardEntryType.URI.name}'"
+        ClipboardCleanupType.LINK ->
+            "$COL_HAS_IMAGE = 0" +
+                " AND $COL_TYPE IN ('${ClipboardEntryType.TEXT.name}', '${ClipboardEntryType.HTML.name}')" +
+                " AND $LINK_PREDICATE"
+        ClipboardCleanupType.TEXT ->
+            "$COL_HAS_IMAGE = 0" +
+                " AND $COL_TYPE <> '${ClipboardEntryType.URI.name}'" +
+                " AND NOT (" +
+                "$COL_TYPE IN ('${ClipboardEntryType.TEXT.name}', '${ClipboardEntryType.HTML.name}')" +
+                " AND $LINK_PREDICATE)"
+    }
 
     /**
      * 按指纹 / content_key 等内部条件取条目。

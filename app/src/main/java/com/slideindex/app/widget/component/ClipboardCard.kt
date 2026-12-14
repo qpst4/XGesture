@@ -730,6 +730,9 @@ private fun ClipboardCardContent(
     // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
     var selecting by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // 批量清理面板：长按卡头「多选」进入；打开时覆盖整张卡片。
+    // 注意：浮窗宿主是裸 ComposeView，没有 OnBackPressedDispatcherOwner，不能用 BackHandler。
+    var cleanupOpen by remember { mutableStateOf(false) }
     val initialCategoryIndex = remember(categories, resetCategoryOnEnter) {
         if (resetCategoryOnEnter) {
             // 浮窗每次进入都从「全部」开始：不读 prefs，也就不会被上次选的类型带跑。
@@ -1272,13 +1275,23 @@ private fun ClipboardCardContent(
                     maxLines = 1,
                     modifier = Modifier
                         .clip(ClipboardCapsuleShape)
-                        .clickable {
-                            selecting = !selecting
-                            selectedIds = emptySet()
-                            actionBar.dismiss()
-                            ClipboardItemMenuOverlayWindow.dismiss()
-                            if (selecting) searchOpen = false
-                        }
+                        .combinedClickable(
+                            onClick = {
+                                selecting = !selecting
+                                selectedIds = emptySet()
+                                actionBar.dismiss()
+                                ClipboardItemMenuOverlayWindow.dismiss()
+                                if (selecting) searchOpen = false
+                            },
+                            onLongClick = {
+                                selecting = false
+                                selectedIds = emptySet()
+                                actionBar.dismiss()
+                                ClipboardItemMenuOverlayWindow.dismiss()
+                                searchOpen = false
+                                cleanupOpen = true
+                            },
+                        )
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
                 if (!selecting) {
@@ -1761,6 +1774,30 @@ private fun ClipboardCardContent(
                     tint = scheme.error,
                     enabled = selectedIds.isNotEmpty(),
                     onClick = batchDelete,
+                )
+            }
+        }
+
+        // ── 批量清理面板：覆盖整张卡片，自身是触摸目标以挡住下层列表 ──────────
+        if (cleanupOpen) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(ClipboardCardShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent()
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                ClipboardCleanupPanel(
+                    source = source,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    onDismiss = { cleanupOpen = false },
                 )
             }
         }
