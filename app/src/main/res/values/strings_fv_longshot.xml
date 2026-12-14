@@ -13,4 +13,5 @@
     <string name="fv_longshot_vertical">Vertical</string>
     <string name="fv_longshot_horizontal">Horizontal</string>
     <string name="fv_longshot_page_not_scrolled">Page has not scrolled</string>
+    <string name="fv_longshot_adjust_stitch">Adjust stitching</string>
 </resources>

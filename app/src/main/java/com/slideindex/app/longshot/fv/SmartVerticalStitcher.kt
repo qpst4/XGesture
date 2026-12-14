@@ -27,6 +27,15 @@ internal class SmartVerticalStitcher {
             strips[row * STRIPS_PER_ROW + band].toInt() and 0xFF
     }
 
+    data class StitchPlan(
+        val isDuplicate: Boolean,
+        val headerRows: Int,
+        val tailRows: Int,
+        val overlapRows: Int,
+        val accTrimTail: Int,
+        val pageCutTop: Int,
+    )
+
     data class StitchResult(
         val isDuplicate: Boolean,
         val merged: Bitmap?,
@@ -36,61 +45,45 @@ internal class SmartVerticalStitcher {
     )
 
     private var prevFeatures: RowFeatures? = null
-    private var lockedHeaderRows: Int = -1
-    private var lockedTailRows: Int = -1
+    private var minStaticHeaderRows: Int = Int.MAX_VALUE
+    private var minStaticTailRows: Int = Int.MAX_VALUE
     private var currentAccumulatedTailRows: Int = 0
+    private var accumulatedHasTail: Boolean = false
 
     fun reset() {
         prevFeatures = null
-        lockedHeaderRows = -1
-        lockedTailRows = -1
+        minStaticHeaderRows = Int.MAX_VALUE
+        minStaticTailRows = Int.MAX_VALUE
         currentAccumulatedTailRows = 0
+        accumulatedHasTail = false
     }
 
-    fun stitch(
-        accumulated: Bitmap?,
-        newPage: Bitmap,
+    internal fun planStitch(
+        curr: RowFeatures,
         a11yHeaderRows: Int,
         a11yTailRows: Int,
-        scrollHintRows: Int,
-        config: Bitmap.Config,
-    ): StitchResult {
-        val curr = extractFeatures(newPage)
+        insetHeaderRows: Int = 0,
+        insetTailRows: Int = 0,
+        scrollHintRows: Int = 0,
+    ): StitchPlan? {
         val prev = prevFeatures
-        if (accumulated == null || prev == null || prev.width != curr.width) {
+        if (prev == null || prev.width != curr.width) {
             prevFeatures = curr
             currentAccumulatedTailRows = 0
-            return StitchResult(
-                isDuplicate = false,
-                merged = newPage,
-                headerRows = 0,
-                tailRows = 0,
-                overlapRows = 0,
-            )
+            accumulatedHasTail = true
+            return null
         }
 
-        // 确定固定顶栏与底栏（首次遇到第 2 帧时结合无障碍先验 + 图像静态掩码锁定）
+        // 确定固定顶栏与底栏：全序列静态交集 + 无障碍容器先验 + 系统栏 Insets 保底
         val maxHeader = (min(prev.height, curr.height) * 0.36f).toInt()
         val maxTail = (min(prev.height, curr.height) * 0.32f).toInt()
         val (imgHeader, imgTail) = detectStaticHeaderAndTail(prev, curr, maxHeader, maxTail)
 
-        if (lockedHeaderRows < 0) {
-            lockedHeaderRows = when {
-                a11yHeaderRows > 0 && imgHeader > 0 -> max(a11yHeaderRows, imgHeader).coerceAtMost(maxHeader)
-                a11yHeaderRows > 0 -> a11yHeaderRows.coerceAtMost(maxHeader)
-                else -> imgHeader
-            }
-        }
-        if (lockedTailRows < 0) {
-            lockedTailRows = when {
-                a11yTailRows > 0 && imgTail > 0 -> max(a11yTailRows, imgTail).coerceAtMost(maxTail)
-                a11yTailRows > 0 -> a11yTailRows.coerceAtMost(maxTail)
-                else -> imgTail
-            }
-        }
+        minStaticHeaderRows = if (minStaticHeaderRows == Int.MAX_VALUE) imgHeader else min(minStaticHeaderRows, imgHeader)
+        minStaticTailRows = if (minStaticTailRows == Int.MAX_VALUE) imgTail else min(minStaticTailRows, imgTail)
 
-        val header = lockedHeaderRows.coerceIn(0, maxHeader)
-        val tail = lockedTailRows.coerceIn(0, maxTail)
+        val header = maxOf(minStaticHeaderRows, a11yHeaderRows, insetHeaderRows).coerceIn(0, maxHeader)
+        val tail = maxOf(minStaticTailRows, a11yTailRows, insetTailRows).coerceIn(0, maxTail)
         val prevBodyEnd = (prev.height - tail).coerceAtLeast(header + 1)
         val currBodyEnd = (curr.height - tail).coerceAtLeast(header + 1)
         val prevBodyH = prevBodyEnd - header
@@ -98,12 +91,13 @@ internal class SmartVerticalStitcher {
 
         // 1. 整页未滚动判定
         if (prevBodyH == currBodyH && isBodyIdentical(prev, curr, header, prevBodyEnd)) {
-            return StitchResult(
+            return StitchPlan(
                 isDuplicate = true,
-                merged = null,
                 headerRows = header,
                 tailRows = tail,
                 overlapRows = prevBodyH,
+                accTrimTail = 0,
+                pageCutTop = 0,
             )
         }
 
@@ -118,31 +112,98 @@ internal class SmartVerticalStitcher {
             scrollHintRows = scrollHintRows,
         )
 
+        val accTrimTail = when {
+            currentAccumulatedTailRows > 0 -> currentAccumulatedTailRows
+            accumulatedHasTail -> tail
+            else -> 0
+        }
+        val pageCutTop = (header + overlapRows).coerceIn(0, curr.height - 1)
+
+        prevFeatures = curr
+        currentAccumulatedTailRows = tail
+        accumulatedHasTail = true
+
+        return StitchPlan(
+            isDuplicate = false,
+            headerRows = header,
+            tailRows = tail,
+            overlapRows = overlapRows,
+            accTrimTail = accTrimTail,
+            pageCutTop = pageCutTop,
+        )
+    }
+
+    fun stitch(
+        accumulated: Bitmap?,
+        newPage: Bitmap,
+        a11yHeaderRows: Int,
+        a11yTailRows: Int,
+        insetHeaderRows: Int = 0,
+        insetTailRows: Int = 0,
+        scrollHintRows: Int,
+        config: Bitmap.Config,
+    ): StitchResult {
+        val curr = extractFeatures(newPage)
+        val prev = prevFeatures
+        if (accumulated == null || prev == null || prev.width != curr.width) {
+            prevFeatures = curr
+            currentAccumulatedTailRows = 0
+            accumulatedHasTail = true
+            return StitchResult(
+                isDuplicate = false,
+                merged = newPage,
+                headerRows = 0,
+                tailRows = 0,
+                overlapRows = 0,
+            )
+        }
+
+        val plan = planStitch(
+            curr = curr,
+            a11yHeaderRows = a11yHeaderRows,
+            a11yTailRows = a11yTailRows,
+            insetHeaderRows = insetHeaderRows,
+            insetTailRows = insetTailRows,
+            scrollHintRows = scrollHintRows,
+        ) ?: return StitchResult(
+            isDuplicate = false,
+            merged = newPage,
+            headerRows = 0,
+            tailRows = 0,
+            overlapRows = 0,
+        )
+
+        if (plan.isDuplicate) {
+            return StitchResult(
+                isDuplicate = true,
+                merged = null,
+                headerRows = plan.headerRows,
+                tailRows = plan.tailRows,
+                overlapRows = plan.overlapRows,
+            )
+        }
+
         // 3. 精确像素级裁剪并拼接：
-        //    - accumulated 去掉上一帧留下的固定底栏 (currentAccumulatedTailRows)
+        //    - accumulated 去掉上一帧留下的固定底栏（第 2 帧时需补裁第 1 帧末尾的 tail）
         //    - newPage 去掉顶栏 (header) 与重叠区 (overlapRows)，保留底栏 (tail) 作为临时结尾
-        val accKeepH = (accumulated.height - currentAccumulatedTailRows).coerceAtLeast(1)
-        val pageCutTop = (header + overlapRows).coerceIn(0, newPage.height - 1)
+        val accKeepH = (accumulated.height - plan.accTrimTail).coerceAtLeast(1)
         val trimmedAcc = if (accKeepH == accumulated.height) {
             accumulated
         } else {
             FvFrame.cropTop(accumulated, accKeepH)
         }
-        val trimmedPage = FvFrame.cropFromTop(newPage, pageCutTop)
+        val trimmedPage = FvFrame.cropFromTop(newPage, plan.pageCutTop)
         val joined = FvFrame.join(trimmedAcc, trimmedPage, vertical = true, config = config)
 
         if (trimmedAcc !== accumulated && trimmedAcc !== joined) trimmedAcc.recycle()
         if (trimmedPage !== newPage && trimmedPage !== joined) trimmedPage.recycle()
 
-        prevFeatures = curr
-        currentAccumulatedTailRows = tail
-
         return StitchResult(
             isDuplicate = false,
             merged = joined,
-            headerRows = header,
-            tailRows = tail,
-            overlapRows = overlapRows,
+            headerRows = plan.headerRows,
+            tailRows = plan.tailRows,
+            overlapRows = plan.overlapRows,
         )
     }
 
@@ -212,7 +273,7 @@ internal class SmartVerticalStitcher {
     }
 
     /**
-     * 判断两帧同位置行是否静态相同：允许最多 2 个分段存在微弱动态角标，其余分段高度一致。
+     * 判断两帧同位置行是否静态相同：允许少量分段存在微弱动态角标或半透明透底变化，其余分段高度一致。
      */
     private fun isRowStatic(a: RowFeatures, rowA: Int, b: RowFeatures, rowB: Int): Boolean {
         var diffBands = 0
@@ -222,7 +283,7 @@ internal class SmartVerticalStitcher {
             totalDiff += d
             if (d > 8) diffBands++
         }
-        return diffBands <= 2 && totalDiff <= STRIPS_PER_ROW * 4
+        return diffBands <= 3 && totalDiff <= STRIPS_PER_ROW * 6
     }
 
     private fun isBodyIdentical(
@@ -259,7 +320,7 @@ internal class SmartVerticalStitcher {
         if (maxPossibleOverlap <= 24) return 0
 
         // 选取前一页底部富含文字/边缘的模板窗口（避免底部纯白区域）
-        val templateH = min(96, maxPossibleOverlap / 2).coerceAtLeast(24)
+        val templateH = min(160, maxPossibleOverlap / 2).coerceAtLeast(24)
         var templateEnd = prevBodyEnd
         // 若前一页底部是纯白留白，适当上移模板窗口寻找有文字的区域
         var shift = 0
@@ -276,6 +337,8 @@ internal class SmartVerticalStitcher {
 
         var bestOverlap = 0
         var bestScore = Float.MAX_VALUE
+        var localBestOverlap = 0
+        var localBestScore = Float.MAX_VALUE
 
         // 搜索 curr 中与 template 匹配的起点 currMatchStart
         val maxCurrStart = currBodyEnd - actualTemplateH - bottomDropFromPrevEnd
@@ -315,10 +378,18 @@ internal class SmartVerticalStitcher {
                 bestScore = score
                 bestOverlap = overlap
             }
+            if (expectedCurrOverlap > 0 && abs(overlap - expectedCurrOverlap) <= 120 && score < localBestScore) {
+                localBestScore = score
+                localBestOverlap = overlap
+            }
         }
 
-        // 只有匹配可信才裁剪重叠，否则兜底保留全部新内容
-        return if (bestScore <= 11.5f) bestOverlap else 0
+        // 只有匹配可信才裁剪重叠；若全局略超阈值但无障碍位移邻域内可信，采用局部最优，避免直接 overlap=0 硬拼
+        return when {
+            bestScore <= 11.5f -> bestOverlap
+            expectedCurrOverlap > 0 && localBestScore <= 22.0f -> localBestOverlap
+            else -> 0
+        }
     }
 
     private fun rowDiff(a: RowFeatures, rowA: Int, b: RowFeatures, rowB: Int): Float {
