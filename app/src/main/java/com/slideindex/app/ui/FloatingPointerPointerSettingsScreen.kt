@@ -123,6 +123,12 @@ fun FloatingPointerPointerSettingsScreen(
     onTextBorderFlowChange: (Boolean) -> Unit,
     onHoverBorderFlowChange: (Boolean) -> Unit,
     onCaptureBorderFlowChange: (Boolean) -> Unit,
+    onTextBorderFlowSpeedChange: (Int) -> Unit,
+    onHoverBorderFlowSpeedChange: (Int) -> Unit,
+    onCaptureBorderFlowSpeedChange: (Int) -> Unit,
+    onTextBorderCornerChange: (Int) -> Unit,
+    onHoverBorderCornerChange: (Int) -> Unit,
+    onCaptureBorderCornerChange: (Int) -> Unit,
     onCaptureFillColorChange: (Int) -> Unit,
     onTextBorderStyleChange: (Int) -> Unit,
     onTextIconTextChange: (String) -> Unit,
@@ -496,6 +502,18 @@ fun FloatingPointerPointerSettingsScreen(
                                     )
                                 }
                             }
+                            SettingsSliderRow(
+                                title = stringResource(R.string.floating_pointer_border_corner),
+                                value = settings.floatingPointerHoverBorderCornerDp.toFloat(),
+                                valueRange = 0f..48f,
+                                steps = 23,
+                                enabled = true,
+                                label = stringResource(
+                                    R.string.floating_pointer_border_corner_value,
+                                    settings.floatingPointerHoverBorderCornerDp,
+                                ),
+                                onValueChange = { onHoverBorderCornerChange(it.roundToInt()) },
+                            )
                             // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
                             // 注意：这里在 SettingExpandableSwitchRow 的**内容 lambda** 里，
                             // 不是 buildList —— 不能 add()，必须直接渲染行（否则 list 已 build 完，
@@ -510,6 +528,25 @@ fun FloatingPointerPointerSettingsScreen(
                                     enabled = true,
                                     onCheckedChange = onHoverBorderFlowChange,
                                 )
+                                if (settings.floatingPointerHoverBorderFlowEnabled) {
+                                    SettingsSliderRow(
+                                        title = stringResource(
+                                            R.string.floating_pointer_border_flow_speed,
+                                        ),
+                                        value = settings.floatingPointerHoverBorderFlowSpeed
+                                            .toFloat(),
+                                        valueRange = 1f..10f,
+                                        steps = 8,
+                                        enabled = true,
+                                        label = stringResource(
+                                            R.string.floating_pointer_border_flow_speed_value,
+                                            settings.floatingPointerHoverBorderFlowSpeed,
+                                        ),
+                                        onValueChange = {
+                                            onHoverBorderFlowSpeedChange(it.roundToInt())
+                                        },
+                                    )
+                                }
                             }
 
                         }
@@ -691,6 +728,19 @@ fun FloatingPointerPointerSettingsScreen(
                                     containerColor = MiuixTheme.colorScheme.surface,
                                     indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
                                 )
+                                // 圆角：与边框风格同卡，任何风格都生效。
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.floating_pointer_border_corner),
+                                    value = settings.floatingPointerTextBorderCornerDp.toFloat(),
+                                    valueRange = 0f..48f,
+                                    steps = 23,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.floating_pointer_border_corner_value,
+                                        settings.floatingPointerTextBorderCornerDp,
+                                    ),
+                                    onValueChange = { onTextBorderCornerChange(it.roundToInt()) },
+                                )
                                 // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
                                 if (settings.floatingPointerTextBorderStyleId != 0) {
                                     SettingSwitchRow(
@@ -702,6 +752,25 @@ fun FloatingPointerPointerSettingsScreen(
                                         enabled = true,
                                         onCheckedChange = onTextBorderFlowChange,
                                     )
+                                    if (settings.floatingPointerTextBorderFlowEnabled) {
+                                        SettingsSliderRow(
+                                            title = stringResource(
+                                                R.string.floating_pointer_border_flow_speed,
+                                            ),
+                                            value = settings.floatingPointerTextBorderFlowSpeed
+                                                .toFloat(),
+                                            valueRange = 1f..10f,
+                                            steps = 8,
+                                            enabled = true,
+                                            label = stringResource(
+                                                R.string.floating_pointer_border_flow_speed_value,
+                                                settings.floatingPointerTextBorderFlowSpeed,
+                                            ),
+                                            onValueChange = {
+                                                onTextBorderFlowSpeedChange(it.roundToInt())
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -808,6 +877,18 @@ fun FloatingPointerPointerSettingsScreen(
                                     containerColor = MiuixTheme.colorScheme.surface,
                                     indicatorColor = MiuixTheme.colorScheme.surfaceContainer,
                                 )
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.floating_pointer_border_corner),
+                                    value = settings.floatingPointerCaptureBorderCornerDp.toFloat(),
+                                    valueRange = 0f..48f,
+                                    steps = 23,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.floating_pointer_border_corner_value,
+                                        settings.floatingPointerCaptureBorderCornerDp,
+                                    ),
+                                    onValueChange = { onCaptureBorderCornerChange(it.roundToInt()) },
+                                )
                                 // 选了虚线类风格才显示"流动"开关（实线没有可流动的虚线段）。
                                 if (settings.floatingPointerCaptureBorderStyleId != 0) {
                                     SettingSwitchRow(
@@ -819,6 +900,25 @@ fun FloatingPointerPointerSettingsScreen(
                                         enabled = true,
                                         onCheckedChange = onCaptureBorderFlowChange,
                                     )
+                                    if (settings.floatingPointerCaptureBorderFlowEnabled) {
+                                        SettingsSliderRow(
+                                            title = stringResource(
+                                                R.string.floating_pointer_border_flow_speed,
+                                            ),
+                                            value = settings.floatingPointerCaptureBorderFlowSpeed
+                                                .toFloat(),
+                                            valueRange = 1f..10f,
+                                            steps = 8,
+                                            enabled = true,
+                                            label = stringResource(
+                                                R.string.floating_pointer_border_flow_speed_value,
+                                                settings.floatingPointerCaptureBorderFlowSpeed,
+                                            ),
+                                            onValueChange = {
+                                                onCaptureBorderFlowSpeedChange(it.roundToInt())
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -447,6 +447,22 @@ internal object SettingsPreferenceKeys {
         booleanPreferencesKey("floating_pointer_hover_border_flow")
     val FLOATING_POINTER_CAPTURE_BORDER_FLOW =
         booleanPreferencesKey("floating_pointer_capture_border_flow")
+
+    // 虚线流动速度（1–10，越大越快）。
+    val FLOATING_POINTER_TEXT_BORDER_FLOW_SPEED =
+        intPreferencesKey("floating_pointer_text_border_flow_speed")
+    val FLOATING_POINTER_HOVER_BORDER_FLOW_SPEED =
+        intPreferencesKey("floating_pointer_hover_border_flow_speed")
+    val FLOATING_POINTER_CAPTURE_BORDER_FLOW_SPEED =
+        intPreferencesKey("floating_pointer_capture_border_flow_speed")
+
+    // 框选圆角（dp，0 = 直角）。
+    val FLOATING_POINTER_TEXT_BORDER_CORNER =
+        intPreferencesKey("floating_pointer_text_border_corner")
+    val FLOATING_POINTER_HOVER_BORDER_CORNER =
+        intPreferencesKey("floating_pointer_hover_border_corner")
+    val FLOATING_POINTER_CAPTURE_BORDER_CORNER =
+        intPreferencesKey("floating_pointer_capture_border_corner")
     val FLOATING_POINTER_RIPPLE_SIZE_DP = floatPreferencesKey("floating_pointer_ripple_size_dp")
     val FLOATING_POINTER_RIPPLE_DURATION_MS = intPreferencesKey("floating_pointer_ripple_duration_ms")
     val FLOATING_POINTER_TRAIL_TYPE = intPreferencesKey("floating_pointer_trail_type")

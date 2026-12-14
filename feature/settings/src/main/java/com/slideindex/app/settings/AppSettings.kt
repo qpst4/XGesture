@@ -357,6 +357,18 @@ data class AppSettings(
         get() = floatingPointer.floatingPointerHoverBorderFlowEnabled
     val floatingPointerCaptureBorderFlowEnabled
         get() = floatingPointer.floatingPointerCaptureBorderFlowEnabled
+    val floatingPointerTextBorderFlowSpeed
+        get() = floatingPointer.floatingPointerTextBorderFlowSpeed
+    val floatingPointerHoverBorderFlowSpeed
+        get() = floatingPointer.floatingPointerHoverBorderFlowSpeed
+    val floatingPointerCaptureBorderFlowSpeed
+        get() = floatingPointer.floatingPointerCaptureBorderFlowSpeed
+    val floatingPointerTextBorderCornerDp
+        get() = floatingPointer.floatingPointerTextBorderCornerDp
+    val floatingPointerHoverBorderCornerDp
+        get() = floatingPointer.floatingPointerHoverBorderCornerDp
+    val floatingPointerCaptureBorderCornerDp
+        get() = floatingPointer.floatingPointerCaptureBorderCornerDp
     val floatingPointerRippleSizeDp get() = floatingPointer.floatingPointerRippleSizeDp
     val floatingPointerRippleDurationMs get() = floatingPointer.floatingPointerRippleDurationMs
     val floatingPointerTrailTypeId get() = floatingPointer.floatingPointerTrailTypeId

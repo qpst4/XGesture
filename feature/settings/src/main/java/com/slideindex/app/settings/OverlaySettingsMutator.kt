@@ -283,6 +283,30 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_FLOW] = enabled
     }
 
+    suspend fun setFloatingPointerTextBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerHoverBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerCaptureBorderFlowSpeed(speed: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_FLOW_SPEED] = speed.coerceIn(1, 10)
+    }
+
+    suspend fun setFloatingPointerTextBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_TEXT_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
+    suspend fun setFloatingPointerHoverBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_HOVER_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
+    suspend fun setFloatingPointerCaptureBorderCorner(dp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.FLOATING_POINTER_CAPTURE_BORDER_CORNER] = dp.coerceIn(0, 48)
+    }
+
     suspend fun setFloatingPointerRippleSizeDp(value: Float) = editor.edit {
         it[SettingsPreferenceKeys.FLOATING_POINTER_RIPPLE_SIZE_DP] = value.coerceIn(40f, 200f)
     }

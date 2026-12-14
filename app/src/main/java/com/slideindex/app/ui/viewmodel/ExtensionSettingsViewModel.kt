@@ -471,6 +471,30 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatingPointerCaptureBorderFlow(enabled)
     }
 
+    fun setFloatingPointerTextBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerHoverBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerCaptureBorderFlowSpeed(speed: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderFlowSpeed(speed)
+    }
+
+    fun setFloatingPointerTextBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerTextBorderCorner(dp)
+    }
+
+    fun setFloatingPointerHoverBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerHoverBorderCorner(dp)
+    }
+
+    fun setFloatingPointerCaptureBorderCorner(dp: Int) = launchSettingsWrite {
+        settingsRepository.setFloatingPointerCaptureBorderCorner(dp)
+    }
+
     fun setFloatingPointerRippleSizeDp(size: Float) = launchSettingsWrite {
         settingsRepository.setFloatingPointerRippleSizeDp(size)
     }

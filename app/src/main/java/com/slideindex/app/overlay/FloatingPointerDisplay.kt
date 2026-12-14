@@ -306,6 +306,12 @@ internal fun FloatingPointerDisplay(
                             settings.floatingPointerTextIconBgColorArgb
                         view.textModeBorderColor = settings.floatingPointerTextBorderColorArgb
                         view.textModeFillColor = settings.floatingPointerTextFillColorArgb
+                        view.textModeBorderCornerDp = settings.floatingPointerTextBorderCornerDp
+                        view.hoverBorderCornerDp = settings.floatingPointerHoverBorderCornerDp
+                        view.captureBorderCornerDp = settings.floatingPointerCaptureBorderCornerDp
+                        view.textModeBorderFlowSpeed = settings.floatingPointerTextBorderFlowSpeed
+                        view.hoverBorderFlowSpeed = settings.floatingPointerHoverBorderFlowSpeed
+                        view.captureBorderFlowSpeed = settings.floatingPointerCaptureBorderFlowSpeed
                         view.textModeBorderFlow = settings.floatingPointerTextBorderFlowEnabled
                         view.hoverBorderFlow = settings.floatingPointerHoverBorderFlowEnabled
                         view.captureBorderFlow = settings.floatingPointerCaptureBorderFlowEnabled

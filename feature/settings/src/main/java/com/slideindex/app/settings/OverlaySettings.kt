@@ -260,6 +260,18 @@ data class OverlaySettings(
         get() = floatingPointer.floatingPointerHoverBorderFlowEnabled
     val floatingPointerCaptureBorderFlowEnabled: Boolean
         get() = floatingPointer.floatingPointerCaptureBorderFlowEnabled
+    val floatingPointerTextBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerTextBorderFlowSpeed
+    val floatingPointerHoverBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerHoverBorderFlowSpeed
+    val floatingPointerCaptureBorderFlowSpeed: Int
+        get() = floatingPointer.floatingPointerCaptureBorderFlowSpeed
+    val floatingPointerTextBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerTextBorderCornerDp
+    val floatingPointerHoverBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerHoverBorderCornerDp
+    val floatingPointerCaptureBorderCornerDp: Int
+        get() = floatingPointer.floatingPointerCaptureBorderCornerDp
     val floatingPointerRippleSizeDp: Float get() = floatingPointer.floatingPointerRippleSizeDp
     val floatingPointerRippleDurationMs: Int get() = floatingPointer.floatingPointerRippleDurationMs
     val floatingPointerTrailTypeId: Int get() = floatingPointer.floatingPointerTrailTypeId

@@ -493,6 +493,18 @@ class SettingsRepository @Inject constructor(
         overlay.setFloatingPointerHoverBorderFlow(enabled)
     suspend fun setFloatingPointerCaptureBorderFlow(enabled: Boolean) =
         overlay.setFloatingPointerCaptureBorderFlow(enabled)
+    suspend fun setFloatingPointerTextBorderFlowSpeed(speed: Int) =
+        overlay.setFloatingPointerTextBorderFlowSpeed(speed)
+    suspend fun setFloatingPointerHoverBorderFlowSpeed(speed: Int) =
+        overlay.setFloatingPointerHoverBorderFlowSpeed(speed)
+    suspend fun setFloatingPointerCaptureBorderFlowSpeed(speed: Int) =
+        overlay.setFloatingPointerCaptureBorderFlowSpeed(speed)
+    suspend fun setFloatingPointerTextBorderCorner(dp: Int) =
+        overlay.setFloatingPointerTextBorderCorner(dp)
+    suspend fun setFloatingPointerHoverBorderCorner(dp: Int) =
+        overlay.setFloatingPointerHoverBorderCorner(dp)
+    suspend fun setFloatingPointerCaptureBorderCorner(dp: Int) =
+        overlay.setFloatingPointerCaptureBorderCorner(dp)
     suspend fun setFloatingPointerRippleSizeDp(value: Float) = overlay.setFloatingPointerRippleSizeDp(value)
     suspend fun setFloatingPointerRippleDurationMs(value: Int) = overlay.setFloatingPointerRippleDurationMs(value)
     suspend fun setFloatingPointerTrailType(type: FloatingPointerTrailType) = overlay.setFloatingPointerTrailType(type)

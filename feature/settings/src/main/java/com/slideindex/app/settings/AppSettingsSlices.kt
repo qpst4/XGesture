@@ -191,6 +191,16 @@ data class FloatingPointerSettings(
     val floatingPointerHoverBorderFlowEnabled: Boolean = true,
     /** 截图态虚线边框是否流动。 */
     val floatingPointerCaptureBorderFlowEnabled: Boolean = true,
+    /** 文本态虚线流动速度（1–10）。 */
+    val floatingPointerTextBorderFlowSpeed: Int = 3,
+    /** 控件高亮虚线流动速度（1–10）。 */
+    val floatingPointerHoverBorderFlowSpeed: Int = 3,
+    /** 截图态虚线流动速度（1–10）。 */
+    val floatingPointerCaptureBorderFlowSpeed: Int = 3,
+    /** 框选圆角（dp，0 = 直角）。 */
+    val floatingPointerTextBorderCornerDp: Int = 0,
+    val floatingPointerHoverBorderCornerDp: Int = 0,
+    val floatingPointerCaptureBorderCornerDp: Int = 0,
     /** Click ripple diameter in dp (QC default 80dp). */
     val floatingPointerRippleSizeDp: Float = 80f,
     /** Click ripple animation duration in ms (QC default 500). */
