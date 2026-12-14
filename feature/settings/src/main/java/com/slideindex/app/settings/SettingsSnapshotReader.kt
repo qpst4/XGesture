@@ -888,6 +888,13 @@ internal object SettingsSnapshotReader {
             clipboardFloatChipY = ClipboardFloatGeometryPrefs.readOrientationGeometry(prefs, landscape = false).chipY,
             clipboardFloatListStyleId = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_LIST_STYLE]
                 ?: ClipboardFloatListStyle.SINGLE_LINE.id,
+            clipboardFloatNewestAtBottom =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_NEWEST_AT_BOTTOM] ?: true,
+            clipboardFloatTabsAtBottom =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_TABS_AT_BOTTOM] ?: false,
+            clipboardFloatEntryClickAction =
+                prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION]
+                    ?: ClipboardFloatEntryClickAction.MENU.storageValue,
             clipboardFloatPortraitGeometry = ClipboardFloatGeometryPrefs.readOrientationGeometry(
                 prefs,
                 landscape = false,

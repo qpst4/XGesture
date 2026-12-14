@@ -657,8 +657,14 @@ data class ClipboardSettings(
     val clipboardFloatChipFollowIme: Boolean = true,
     val clipboardFloatChipX: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatChipY: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
-    /** 列表样式（单行 / 多行卡片），见 [ClipboardFloatListStyle]；未设置时为单行。 */
+    /** 列表样式（单行 / 多行卡片 / 多行列表），见 [ClipboardFloatListStyle]；未设置时为单行。 */
     val clipboardFloatListStyleId: Int = ClipboardFloatListStyle.SINGLE_LINE.id,
+    /** 「最新记录放在底部」：倒序渲染（默认开）。 */
+    val clipboardFloatNewestAtBottom: Boolean = true,
+    /** 「类型栏放在底部」：分类 tab 行移到卡片最底部（默认关）。 */
+    val clipboardFloatTabsAtBottom: Boolean = false,
+    /** 单击条目动作（存储值，见 [ClipboardFloatEntryClickAction]）；默认菜单 = 上游现状。 */
+    val clipboardFloatEntryClickAction: String = ClipboardFloatEntryClickAction.MENU.storageValue,
     val clipboardFloatPortraitGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
     val clipboardFloatLandscapeGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
     /** @deprecated Use [clipboardFloatPortraitGeometry]; kept for legacy readers. */

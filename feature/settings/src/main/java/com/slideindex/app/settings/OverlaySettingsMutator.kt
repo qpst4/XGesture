@@ -1761,6 +1761,20 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_LIST_STYLE] = style.id
     }
 
+    /** 「最新记录放在底部」：倒序渲染开关。 */
+    suspend fun setClipboardFloatNewestAtBottom(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_NEWEST_AT_BOTTOM] = enabled
+    }
+
+    /** 「类型栏放在底部」：分类 tab 行位置开关。 */
+    suspend fun setClipboardFloatTabsAtBottom(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_TABS_AT_BOTTOM] = enabled
+    }
+
+    suspend fun setClipboardFloatEntryClickAction(action: ClipboardFloatEntryClickAction) = editor.edit {
+        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION] = action.storageValue
+    }
+
     suspend fun setClipboardFloatAutoDimWhenUnfocused(autoDim: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_AUTO_DIM_UNFOCUSED] = autoDim
     }

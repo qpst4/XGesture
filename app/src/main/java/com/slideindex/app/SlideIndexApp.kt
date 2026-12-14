@@ -846,6 +846,18 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     ) {
                         repo.setStarred(ids, starred)
                     }
+
+                    override suspend fun previewCleanup(
+                        types: Set<com.slideindex.app.clipboard.ClipboardCleanupType>,
+                        scope: com.slideindex.app.clipboard.ClipboardCleanupScope,
+                    ): com.slideindex.app.clipboard.ClipboardCleanupPreview =
+                        repo.previewCleanup(types, scope)
+
+                    override suspend fun deleteCleanup(
+                        types: Set<com.slideindex.app.clipboard.ClipboardCleanupType>,
+                        scope: com.slideindex.app.clipboard.ClipboardCleanupScope,
+                    ): List<com.slideindex.app.clipboard.ClipboardEntry> =
+                        repo.deleteCleanup(types, scope)
                 }
             }
         }

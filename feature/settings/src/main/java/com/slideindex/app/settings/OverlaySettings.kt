@@ -157,6 +157,12 @@ data class OverlaySettings(
     val clipboardFloatChipX: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatChipY: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatListStyleId: Int = ClipboardFloatListStyle.SINGLE_LINE.id,
+    /** 「最新记录放在底部」：倒序渲染，最新一条落在视觉底部。默认开启。 */
+    val clipboardFloatNewestAtBottom: Boolean = true,
+    /** 「类型栏放在底部」：分类 tab 行移到卡片最底部。默认关闭（保持上游位置）。 */
+    val clipboardFloatTabsAtBottom: Boolean = false,
+    /** 单击条目动作（存储值，见 [ClipboardFloatEntryClickAction]）；默认菜单 = 上游现状。 */
+    val clipboardFloatEntryClickAction: String = ClipboardFloatEntryClickAction.MENU.storageValue,
     val clipboardFloatPortraitGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
     val clipboardFloatLandscapeGeometry: ClipboardFloatOrientationGeometry = ClipboardFloatOrientationGeometry(),
     val clipboardFloatPanelWidthDp: Int = ClipboardFloatWindowMetrics.DEFAULT_WIDTH_DP,
@@ -197,6 +203,9 @@ data class OverlaySettings(
 
     val clipboardFloatListStyle: ClipboardFloatListStyle
         get() = ClipboardFloatListStyle.fromId(clipboardFloatListStyleId)
+
+    val clipboardEntryClickAction: ClipboardFloatEntryClickAction
+        get() = ClipboardFloatEntryClickAction.fromStorage(clipboardFloatEntryClickAction)
 
     // freeWindow 兼容 getters
     val freeWindowEnabled: Boolean get() = freeWindow.freeWindowEnabled
@@ -473,6 +482,9 @@ data class OverlaySettings(
             clipboardFloatChipX = settings.clipboardFloatChipX,
             clipboardFloatChipY = settings.clipboardFloatChipY,
             clipboardFloatListStyleId = settings.clipboardFloatListStyleId,
+            clipboardFloatNewestAtBottom = settings.clipboardFloatNewestAtBottom,
+            clipboardFloatTabsAtBottom = settings.clipboardFloatTabsAtBottom,
+            clipboardFloatEntryClickAction = settings.clipboardEntryClickAction.storageValue,
             clipboardFloatPortraitGeometry = settings.clipboardFloatPortraitGeometry,
             clipboardFloatLandscapeGeometry = settings.clipboardFloatLandscapeGeometry,
             clipboardFloatPanelWidthDp = settings.clipboardFloatPanelWidthDp,

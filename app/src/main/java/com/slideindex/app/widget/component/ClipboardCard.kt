@@ -81,6 +81,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -167,6 +168,7 @@ import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
 import com.slideindex.app.overlay.searchpanel.SearchPanelQueryBridge
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.settings.ClipboardFloatEntryClickAction
 import com.slideindex.app.settings.ClipboardFloatListStyle
 import com.slideindex.app.settings.ClipboardHistoryCapacity
 import com.slideindex.app.translate.TranslateTargetLanguages
@@ -200,7 +202,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val ClipboardCardShape = RoundedCornerShape(20.dp)
 
 /** 日期分组卡的圆角（对齐一墨的 16dp）。 */
-private val ClipboardGroupShape = RoundedCornerShape(16.dp)
+internal val ClipboardGroupShape = RoundedCornerShape(16.dp)
 
 /** 分类 tab / 搜索框的胶囊形状。 */
 private val ClipboardCapsuleShape = RoundedCornerShape(percent = 50)
@@ -245,7 +247,13 @@ private const val ClipboardThumbnailRatioDefault = 0.75f
 private const val ClipboardIconWeight = 430f
 
 /** 收藏 / 取消收藏在工具条里的暖色（主题 primary 之外唯一允许的强调色）。 */
-private val ClipboardFavoriteWarmColor = Color(0xFFFF9A2E)
+internal val ClipboardFavoriteWarmColor = Color(0xFFFF9A2E)
+
+/** 底部类型栏右侧给浮窗右下角缩放手柄让出的宽度（dp）。 */
+private const val ClipboardTabsBottomHandleInsetDp = 18f
+
+/** 底部类型栏底部预留高度（dp，与中间上滑把手横条高度一致）。 */
+private const val ClipboardTabsBottomReserveDp = 3.5f
 
 /**
  * 拖拽投放成功后，给宿主的媒体镜像留的读取余量（毫秒）。
@@ -634,11 +642,23 @@ private fun ClipboardCardContent(
     /**
      * 列表样式（「浮动剪贴板 → 列表样式」）。
      *
-     * `SINGLE_LINE` = 一条一行的紧凑列表；`CARD` = 一条一张卡的两列瀑布流（默认外观）。
+     * `SINGLE_LINE` = 一条一行的紧凑列表；`CARD` = 一条一张卡的两列瀑布流（默认外观）；
+     * `DETAIL_CARD` = 本仓库个性化的「多行列表」（单栏铺满），UI 在 [ClipboardDetailCardList]。
      * 卡片每次开窗重建，所以这里读一次快照即可；改完设置重开浮窗就生效。
      */
     val listStyle = remember(settingsSnapshot) {
         settingsSnapshot?.clipboardFloatListStyle ?: ClipboardFloatListStyle.SINGLE_LINE
+    }
+    /**
+     * 「最新记录放在底部」：列表倒序渲染 —— `reverseLayout` 下 index 0 落在视觉底部，
+     * 最新一条正好在缩放把手旁。默认开，与旧剪贴板浮窗的同名开关保持一致。
+     */
+    val newestAtBottom = remember(settingsSnapshot) {
+        settingsSnapshot?.clipboardFloatNewestAtBottom ?: true
+    }
+    /** 「类型栏放在底部」：分类 tab 行从卡头下方搬到卡片最底部。默认关（保持上游位置）。 */
+    val tabsAtBottom = remember(settingsSnapshot) {
+        settingsSnapshot?.clipboardFloatTabsAtBottom ?: false
     }
     val maxLoaded = if (
         historyCapacity == null || historyCapacity == ClipboardHistoryCapacity.UNLIMITED
@@ -710,6 +730,9 @@ private fun ClipboardCardContent(
     // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
     var selecting by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // 批量清理面板：长按卡头「多选」进入；打开时覆盖整张卡片。
+    // 注意：浮窗宿主是裸 ComposeView，没有 OnBackPressedDispatcherOwner，不能用 BackHandler。
+    var cleanupOpen by remember { mutableStateOf(false) }
     val initialCategoryIndex = remember(categories, resetCategoryOnEnter) {
         if (resetCategoryOnEnter) {
             // 浮窗每次进入都从「全部」开始：不读 prefs，也就不会被上次选的类型带跑。
@@ -801,9 +824,34 @@ private fun ClipboardCardContent(
     val categoryTabsScrollState = rememberScrollState()
     val singleLineListStates = remember(categories.size) { List(categories.size) { LazyListState() } }
     val staggeredGridStates = remember(categories.size) { List(categories.size) { LazyStaggeredGridState() } }
+
+    /**
+     * 倒序模式下是否停在「最新」一端。
+     *
+     * `reverseLayout` 下 index 0 就是最新一条（视觉底部），所以「在最新端」=
+     * 当前页列表停在 index 0 且偏移 ≤ 4px。非倒序模式永远算「在最新端」，
+     * 这样「回到最新」气泡只在倒序且滚离底部时出现。
+     */
+    val atNewest by remember(newestAtBottom, listStyle) {
+        derivedStateOf {
+            if (!newestAtBottom) return@derivedStateOf true
+            val page = pagerState.currentPage
+            if (listStyle == ClipboardFloatListStyle.CARD) {
+                val state = staggeredGridStates.getOrNull(page) ?: return@derivedStateOf true
+                state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset <= 4
+            } else {
+                val state = singleLineListStates.getOrNull(page) ?: return@derivedStateOf true
+                state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset <= 4
+            }
+        }
+    }
     val currentPageCanScroll: (Boolean) -> Boolean = { backward ->
         val page = pagerState.currentPage
-        if (listStyle == ClipboardFloatListStyle.SINGLE_LINE) {
+        // 单行样式与「多行列表」都是纵向 LazyColumn，共用同一组列表状态；
+        // 只有上游的多行卡片走瀑布流状态。
+        if (listStyle == ClipboardFloatListStyle.SINGLE_LINE ||
+            listStyle == ClipboardFloatListStyle.DETAIL_CARD
+        ) {
             val state = singleLineListStates.getOrNull(page)
             if (backward) state?.canScrollBackward == true else state?.canScrollForward == true
         } else {
@@ -920,6 +968,23 @@ private fun ClipboardCardContent(
         // 拿不到无障碍 overlay context 且没有悬浮窗权限的嵌入式宿主（例如仓库内的预览页）
         // 会拿到 false，此时没有卡内原地菜单可退化（已删除）。
         ClipboardItemMenuOverlayWindow.show(context, screenRect, items)
+    }
+
+    /**
+     * 单击条目的实际动作（设置项「单击动作」）：
+     * - [ClipboardFloatEntryClickAction.MENU]（默认）= 上游现状，弹 [openEntryMenu]；
+     * - [ClipboardFloatEntryClickAction.PASTE] / `COPY_AND_PASTE` = 旧版个性化，直接粘贴 / 复制并粘贴。
+     *
+     * 三档对所有列表样式生效（设置是全局一份）；选后两档后条目菜单没有入口，这是已知取舍。
+     */
+    val openEntry: (ClipboardEntry, Rect) -> Unit = { target, anchorBounds ->
+        when (settingsSnapshot?.clipboardEntryClickAction ?: ClipboardFloatEntryClickAction.MENU) {
+            ClipboardFloatEntryClickAction.PASTE ->
+                pasteClipboardEntry(context, target, promoteInHistory = false)
+            ClipboardFloatEntryClickAction.COPY_AND_PASTE ->
+                copyAndPasteClipboardEntry(context, target)
+            else -> openEntryMenu(target, anchorBounds)
+        }
     }
 
     /**
@@ -1210,13 +1275,23 @@ private fun ClipboardCardContent(
                     maxLines = 1,
                     modifier = Modifier
                         .clip(ClipboardCapsuleShape)
-                        .clickable {
-                            selecting = !selecting
-                            selectedIds = emptySet()
-                            actionBar.dismiss()
-                            ClipboardItemMenuOverlayWindow.dismiss()
-                            if (selecting) searchOpen = false
-                        }
+                        .combinedClickable(
+                            onClick = {
+                                selecting = !selecting
+                                selectedIds = emptySet()
+                                actionBar.dismiss()
+                                ClipboardItemMenuOverlayWindow.dismiss()
+                                if (selecting) searchOpen = false
+                            },
+                            onLongClick = {
+                                selecting = false
+                                selectedIds = emptySet()
+                                actionBar.dismiss()
+                                ClipboardItemMenuOverlayWindow.dismiss()
+                                searchOpen = false
+                                cleanupOpen = true
+                            },
+                        )
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
                 if (!selecting) {
@@ -1272,18 +1347,21 @@ private fun ClipboardCardContent(
                 Spacer(Modifier.height(8.dp))
 
                 // ── 7 个纯文字 tab：宽度随文字自适应，放不下就横向滚 ──────────────
-                ClipboardCategoryTabs(
-                    categories = categories,
-                    pagerState = pagerState,
-                    scrollState = categoryTabsScrollState,
-                    onBounds = { categoryTabsBounds = it },
-                    onSelect = { index ->
-                        actionBar.dismiss()
-                        scope.launch { pagerState.animateScrollToPage(index) }
-                    },
-                )
+                // 「类型栏放在底部」打开时整行搬到列表下方（见主体之后的底部类型栏）。
+                if (!tabsAtBottom) {
+                    ClipboardCategoryTabs(
+                        categories = categories,
+                        pagerState = pagerState,
+                        scrollState = categoryTabsScrollState,
+                        onBounds = { categoryTabsBounds = it },
+                        onSelect = { index ->
+                            actionBar.dismiss()
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                    )
 
-                Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(7.dp))
+                }
 
                 // ── 主体：pager 的每一页是一条两列瀑布流，每格是**一条剪贴板记录** ────
                 when {
@@ -1299,17 +1377,22 @@ private fun ClipboardCardContent(
                         modifier = Modifier.weight(1f),
                     )
 
-                    else -> HorizontalPager(
-                        state = pagerState,
+                    // 列表外面套一层 Box：只为了让「回到最新」气泡浮在列表上（不压底部类型栏）。
+                    else -> Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
-                        // 页 key 必须是 Bundle 可存类型（String/Int）。显式给 String，不要传对象：
-                        // SaveableStateHolder 会把对象 key 直接判成非法并抛
-                        // "Type of the key ... is not supported"。
-                        key = { page -> "clipboard_page_$page" },
-                    ) { page ->
+                            .fillMaxWidth(),
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
+                            // 页 key 必须是 Bundle 可存类型（String/Int）。显式给 String，不要传对象：
+                            // SaveableStateHolder 会把对象 key 直接判成非法并抛
+                            // "Type of the key ... is not supported"。
+                            key = { page -> "clipboard_page_$page" },
+                        ) { page ->
                         val pageEntries = entriesByCategory.getOrElse(page) { emptyList() }
                         // 「收藏」页有自己的数据流与分页游标，其余页共用「全部」那条。
                         val pageIsFavorites = categories[page] == ClipboardCategory.FAVORITE
@@ -1317,6 +1400,14 @@ private fun ClipboardCardContent(
                         val pageLoadingMore = if (pageIsFavorites) favoriteLoadingMore else loadingMore
                         val pageLimit = if (pageIsFavorites) favoriteLimit else loadedLimit
                         val pageLoadMore = if (pageIsFavorites) favoriteLoadMore else loadMore
+                        // 倒序模式下新条目插在视觉底部（index 0）：已滚上去看旧内容时，
+                        // 绝对索引会被整体顶偏，这里按插入条数把位置补偿回去。
+                        KeepNewestReadingPosition(
+                            entries = pageEntries,
+                            enabled = newestAtBottom,
+                            listState = singleLineListStates.getOrNull(page),
+                            staggeredState = staggeredGridStates.getOrNull(page),
+                        )
                         if (pageEntries.isEmpty()) {
                             ClipboardCardHint(
                                 text = stringResource(R.string.clipboard_card_empty_filtered),
@@ -1346,6 +1437,8 @@ private fun ClipboardCardContent(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = 2.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                                // 倒序：index 0 画在底部，最新一条落在右下角把手旁。
+                                reverseLayout = newestAtBottom,
                             ) {
                                 items(
                                     count = pageEntries.size,
@@ -1366,7 +1459,7 @@ private fun ClipboardCardContent(
                                                 selectedIds + entry.id
                                             }
                                         },
-                                        onOpen = openEntryMenu,
+                                        onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
                                             ClipboardItemMenuOverlayWindow.dismiss()
@@ -1393,12 +1486,66 @@ private fun ClipboardCardContent(
                                     }
                                 }
                             }
+                        } else if (listStyle == ClipboardFloatListStyle.DETAIL_CARD) {
+                            // ── 多行列表样式（个性化）：单栏铺满，见 ClipboardDetailCard.kt ──
+                            ClipboardDetailCardList(
+                                entries = pageEntries,
+                                listState = singleLineListStates[page],
+                                reverseLayout = newestAtBottom,
+                                dateLabel = { entry -> dateLabeller.label(entry.createdAtEpochMs) },
+                                actionBar = actionBar,
+                                selectionMode = selecting,
+                                selectedIds = selectedIds,
+                                onToggleSelected = { entry ->
+                                    selectedIds = if (entry.id in selectedIds) {
+                                        selectedIds - entry.id
+                                    } else {
+                                        selectedIds + entry.id
+                                    }
+                                },
+                                onOpen = openEntry,
+                                onPreview = { target ->
+                                    actionBar.dismiss()
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    ClipboardPreviewOverlayWindow.show(context, target)
+                                },
+                                onShowToolbar = { target, anchorX ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.show(target, actionsForEntry(target), anchorX)
+                                },
+                                onBeginToolbarDrag = { target, anchorX ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.beginDrag(target, actionsForEntry(target), anchorX)
+                                },
+                                onToolbarAction = handleEntryAction,
+                                onDragStart = { target, snapshot ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.dismiss()
+                                    WidgetPopupOverlayWindow.dismiss()
+                                    if (ComponentFloatOverlayWindow.isShowing) {
+                                        ComponentFloatOverlayWindow.dismiss()
+                                    }
+                                    startClipboardEntryDrag(
+                                        view = cardDragView,
+                                        entry = target,
+                                        label = target.dragLabel(context),
+                                        snapshot = snapshot,
+                                    ).also { started ->
+                                        if (!started) toast(R.string.history_drag_unsupported)
+                                    }
+                                },
+                                hasMore = pageHasMore,
+                                loadingMore = pageLoadingMore,
+                                loadedLimit = pageLimit,
+                                onLoadMore = pageLoadMore,
+                            )
                         } else {
                             LazyVerticalStaggeredGrid(
                                 state = staggeredGridStates[page],
                                 columns = StaggeredGridCells.Fixed(2),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = 2.dp),
+                                reverseLayout = newestAtBottom,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalItemSpacing = 10.dp,
                             ) {
@@ -1421,7 +1568,7 @@ private fun ClipboardCardContent(
                                                 selectedIds + entry.id
                                             }
                                         },
-                                        onOpen = openEntryMenu,
+                                        onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
                                             ClipboardItemMenuOverlayWindow.dismiss()
@@ -1476,6 +1623,58 @@ private fun ClipboardCardContent(
                                 }
                             }
                         }
+                    }
+                    // 倒序 + 已滚离「最新」端：浮出「回到最新」气泡（只覆盖列表区域，
+                    // 不压底部的类型栏）。非倒序模式 atNewest 恒真，这里不会出现。
+                    if (newestAtBottom && !atNewest) {
+                        ClipboardJumpToNewestBubble(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                            onClick = {
+                                scope.launch {
+                                    val page = pagerState.currentPage
+                                    if (listStyle == ClipboardFloatListStyle.CARD) {
+                                        staggeredGridStates.getOrNull(page)
+                                            ?.animateScrollToItem(0)
+                                    } else {
+                                        singleLineListStates.getOrNull(page)
+                                            ?.animateScrollToItem(0)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    }
+                }
+                // ── 类型栏在底部：0.5dp 分隔线 + 分类行；底部避开中间上滑把手、右侧避开缩放手柄。
+                //    多选时隐藏：切 tab 本来就会清空选择，底栏让位给批量操作条。
+                if (tabsAtBottom && !selecting) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(0.5.dp)
+                            .background(scheme.onSurface.copy(alpha = 0.08f)),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                end = ClipboardTabsBottomHandleInsetDp.dp,
+                                bottom = ClipboardTabsBottomReserveDp.dp,
+                            ),
+                    ) {
+                        ClipboardCategoryTabs(
+                            categories = categories,
+                            pagerState = pagerState,
+                            scrollState = categoryTabsScrollState,
+                            onBounds = { categoryTabsBounds = it },
+                            onSelect = { index ->
+                                actionBar.dismiss()
+                                scope.launch { pagerState.animateScrollToPage(index) }
+                            },
+                        )
                     }
                 }
             }
@@ -1578,6 +1777,30 @@ private fun ClipboardCardContent(
                 )
             }
         }
+
+        // ── 批量清理面板：覆盖整张卡片，自身是触摸目标以挡住下层列表 ──────────
+        if (cleanupOpen) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(ClipboardCardShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent()
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                ClipboardCleanupPanel(
+                    source = source,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    onDismiss = { cleanupOpen = false },
+                )
+            }
+        }
     }
 }
 
@@ -1601,6 +1824,62 @@ private fun Rect.toScreenRect(view: View): RectF {
         originX + right,
         originY + bottom,
     )
+}
+
+/**
+ * 「回到最新」气泡：倒序渲染、且用户已滚离底部（最新端）时浮在列表下方。
+ */
+@Composable
+private fun ClipboardJumpToNewestBubble(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    Text(
+        text = stringResource(R.string.clipboard_card_jump_to_newest),
+        color = scheme.onPrimary,
+        fontSize = 11.sp,
+        maxLines = 1,
+        modifier = modifier
+            .clip(ClipboardCapsuleShape)
+            .background(scheme.primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+/**
+ * 倒序遍历时保持阅读位置。
+ *
+ * 数据是「整页替换」而不是增量 append：新条目到来后 `entries.first()` 会变化；
+ * `reverseLayout` 下 index 0 在视觉底部，新条目插在下面会把用户正在看的旧条目整体顶偏。
+ * 这里按「老的第一条在新列表里的位移」把 firstVisibleItemIndex 补回去；
+ * 本来就停在 index 0（正看着最新）时不补偿，让新条目自然出现。
+ */
+@Composable
+private fun KeepNewestReadingPosition(
+    entries: List<ClipboardEntry>,
+    enabled: Boolean,
+    listState: LazyListState?,
+    staggeredState: LazyStaggeredGridState?,
+) {
+    var prevFirstId by remember { mutableStateOf(entries.firstOrNull()?.id) }
+    LaunchedEffect(entries, enabled) {
+        val oldFirstId = prevFirstId
+        prevFirstId = entries.firstOrNull()?.id
+        if (!enabled || oldFirstId == null || entries.isEmpty()) return@LaunchedEffect
+        val shift = entries.indexOfFirst { it.id == oldFirstId }
+        if (shift <= 0) return@LaunchedEffect
+        val maxIndex = entries.lastIndex
+        listState?.let { state ->
+            val index = state.firstVisibleItemIndex
+            if (index > 0) state.scrollToItem((index + shift).coerceAtMost(maxIndex))
+        }
+        staggeredState?.let { state ->
+            val index = state.firstVisibleItemIndex
+            if (index > 0) state.scrollToItem((index + shift).coerceAtMost(maxIndex))
+        }
+    }
 }
 
 /** 7 个分类 tab：文字自带内边距 = 宽度自适应，绝不等分。 */
@@ -2082,7 +2361,7 @@ private fun ClipboardEntryCard(
  * 卡头的小图标按钮（17dp 触点 / 16dp iconoir 图标；卡片很窄，不能用标准 IconButton）。
  */
 @Composable
-private fun ClipboardGroupHeaderIcon(
+internal fun ClipboardGroupHeaderIcon(
     @DrawableRes iconRes: Int,
     description: String,
     onClick: () -> Unit,
@@ -2112,7 +2391,7 @@ private fun ClipboardGroupHeaderIcon(
  * 收藏用暖色 [ClipboardFavoriteWarmColor]，置顶用主题 primary 色。
  */
 @Composable
-private fun ClipboardGroupStateIcon(
+internal fun ClipboardGroupStateIcon(
     @DrawableRes iconRes: Int,
     description: String,
     tint: Color,
@@ -2179,7 +2458,7 @@ private fun ClipboardMoreVertGlyph(
  * 单行条目与瀑布流卡片共用的点按 / 长按 Drag&Drop 交互修饰符。
  */
 @Composable
-private fun Modifier.clipboardEntrySurfaceGestures(
+internal fun Modifier.clipboardEntrySurfaceGestures(
     entry: ClipboardEntry,
     selectionMode: Boolean,
     onToggleSelected: () -> Unit,
@@ -2260,7 +2539,7 @@ private fun Modifier.clipboardEntrySurfaceGestures(
  * 剪贴板条目三点按钮（支持横/竖三点，点击静态工具条 + 长按跟手滑动工具条）。
  */
 @Composable
-private fun ClipboardMoreMenuButton(
+internal fun ClipboardMoreMenuButton(
     entry: ClipboardEntry,
     actionBar: ClipboardActionBarState,
     moreDescription: String,
@@ -2352,7 +2631,7 @@ private fun ClipboardMoreMenuButton(
  * 与「工具条 = 点按动作」在视觉上区分开：这里是勾选、不是执行。
  */
 @Composable
-private fun ClipboardSelectionCheck(
+internal fun ClipboardSelectionCheck(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -2821,8 +3100,30 @@ private fun copyClipboardEntry(context: Context, entry: ClipboardEntry) {
  *    才降级成「已复制」Toast：此时内容已经在系统剪贴板里，用户长按输入框仍能粘，
  *    不该报错打断。
  */
-private fun pasteClipboardEntry(context: Context, entry: ClipboardEntry) {
-    ClipboardWriter.write(context, entry)
+private fun pasteClipboardEntry(
+    context: Context,
+    entry: ClipboardEntry,
+    promoteInHistory: Boolean = true,
+) {
+    // 「只粘贴」不把该条提到历史最前（那会把粘贴意图记成一次复制）；「复制并粘贴」才提升。
+    if (promoteInHistory) {
+        ClipboardWriter.write(context, entry)
+    } else {
+        ClipboardWriter.writeForPaste(context, entry)
+    }
+    pastePreparedEntry(context, entry)
+}
+
+/** 「复制并粘贴」：先按复制语义写剪贴板（提升到最前 + 「已复制」提示），再走粘贴。 */
+private fun copyAndPasteClipboardEntry(context: Context, entry: ClipboardEntry) {
+    copyClipboardEntry(context, entry)
+    pastePreparedEntry(context, entry)
+}
+
+/**
+ * 内容已经在系统剪贴板里时，只做「收窗口 → 延时 → 无障碍粘贴」。
+ */
+private fun pastePreparedEntry(context: Context, entry: ClipboardEntry) {
     // 菜单（点击层 + 菜单卡）先收；它是全屏无障碍浮层，不收则焦点一直压在我们这边。
     ClipboardItemMenuOverlayWindow.dismiss()
     // 卡片在独立组件浮窗里时，整扇浮窗也要收。
@@ -3107,7 +3408,7 @@ private fun dragText(entry: ClipboardEntry): String {
  * 长按卡身的 1:1 快照：位图是已经贴过不透明底 / 圆角 / 细边 / 阴影的拖影图，
  * [touchPoint] 是手指在卡内的落点（含位图的阴影留白偏移），保证「按哪儿抓哪儿」。
  */
-private class ClipboardDragSnapshot(
+internal class ClipboardDragSnapshot(
     val bitmap: Bitmap,
     val touchPoint: Offset,
 )
