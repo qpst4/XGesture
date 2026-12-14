@@ -5,9 +5,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.slideindex.app.R
 import com.slideindex.app.link.LinkDispatchResult
+import com.slideindex.app.link.LinkDispatchRule
 import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkRuleAction
+import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.util.toSafeImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,56 @@ import kotlinx.coroutines.withContext
  * 这类需要换文案的分支，而胶囊要按 [CapsuleChipKind] 渲染不同前缀。
  */
 internal object ClipboardLinkCapsuleTargets {
+
+    /**
+     * 一条链接可能出现**多个**胶囊：命中几条规则就几条（每条锁定一个规则 id）。
+     *
+     * 只有 0 / 1 条规则时保持原来的单胶囊行为（走 [predict]，包含「定位不到应用」的处理）；
+     * 多条规则时每条规则单独一个胶囊，点击只按该规则分发。
+     */
+    suspend fun predictAll(
+        context: Context,
+        url: String,
+        sourceText: String?,
+    ): List<CapsuleTarget> = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val rules = runCatching { LinkRuleRepository.loadRules(appContext) }
+            .getOrDefault(emptyList())
+            .filter { it.isEnabled }
+            .filter { rule -> runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false) }
+        if (rules.size <= 1) {
+            return@withContext listOf(predict(appContext, url, sourceText, deep = false))
+        }
+        rules.map { rule -> targetForRule(appContext, url, rule) }
+    }
+
+    /** 把一条命中的规则翻译成一个胶囊目标：Shell/分发型用规则名，其余用目标应用。 */
+    private fun targetForRule(
+        appContext: Context,
+        url: String,
+        rule: LinkDispatchRule,
+    ): CapsuleTarget {
+        val ruleLabel = rule.name.takeIf(String::isNotBlank)
+        if (rule.action == LinkRuleAction.RUN_SHELL && rule.targetPackage.isBlank()) {
+            return CapsuleTarget(
+                label = ruleLabel,
+                kind = CapsuleChipKind.RULE,
+                icon = manualIcon(appContext),
+                ruleId = rule.id,
+            )
+        }
+        val appTarget = resolveApp(
+            context = appContext,
+            url = url,
+            targetPackage = rule.targetPackage.takeIf(String::isNotBlank),
+            component = rule.component,
+        ) ?: manualTarget(appContext)
+        return appTarget.copy(
+            // 规则名优先：两条规则打同一个应用时，光看应用名分不出来。
+            label = ruleLabel ?: appTarget.label,
+            ruleId = rule.id,
+        )
+    }
 
     suspend fun predict(
         context: Context,

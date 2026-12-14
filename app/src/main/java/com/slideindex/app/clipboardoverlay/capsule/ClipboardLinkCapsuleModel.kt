@@ -36,6 +36,12 @@ internal data class CapsuleChip(
     val resolving: Boolean = false,
     /** 显示这一刻算好的分发结果；点击直接执行它（所见即所得），不再重新路由。 */
     val route: LinkDispatchResult? = null,
+    /**
+     * 该胶囊锁定的规则 id（一条链接命中多条规则时，每条规则一个胶囊）。
+     *
+     * 非 null 时点击不再用 [route]，而是只按这条规则重新路由并执行。
+     */
+    val ruleId: String? = null,
 )
 
 /** 一次展示的完整规划：胶囊列表 + 原始（去重后）链接顺序。 */
@@ -60,6 +66,8 @@ internal data class CapsuleTarget(
      * 所以收起判断要看这个标记。
      */
     val resolvedShortLink: Boolean = false,
+    /** 规则胶囊锁定的规则 id；应用胶囊 / 选择应用胶囊为 null。 */
+    val ruleId: String? = null,
 )
 
 internal object ClipboardLinkCapsulePlanner {
@@ -76,38 +84,48 @@ internal object ClipboardLinkCapsulePlanner {
      * - 预算为 1 时只剩汇总胶囊。
      *
      * @param urls 已去重、保序的链接列表（调用方负责提取与去重）。
-     * @param targets 与 [urls] 一一对应的预测结果；越界/缺失按"定位不到"处理。
+     * @param targets 与 [urls] 一一对应；每条链接可以有**多个**目标（一条链接命中多条规则时
+     *   每条规则一个胶囊，全部弹出来）。
      */
     fun plan(
         urls: List<String>,
         maxItems: Int,
-        targets: List<CapsuleTarget>,
+        targets: List<List<CapsuleTarget>>,
         manualLabel: String,
         summaryLabel: String,
     ): CapsulePlan {
         val distinct = urls.map(String::trim).filter(String::isNotEmpty).distinct()
         if (distinct.isEmpty()) return CapsulePlan(chips = emptyList(), urls = emptyList())
         val budget = maxItems.coerceIn(1, 10)
-        fun chipAt(index: Int): CapsuleChip {
+        fun chipsFor(index: Int): List<CapsuleChip> {
             val url = distinct[index]
-            val target = targets.getOrNull(index)
-            val kind = target?.kind ?: CapsuleChipKind.MANUAL
-            val label = target?.label?.takeIf(String::isNotBlank) ?: manualLabel
-            return CapsuleChip(
-                label = label,
-                kind = if (target == null) CapsuleChipKind.MANUAL else kind,
-                url = url,
-                icon = target?.icon,
-                route = target?.route,
-            )
+            val perUrl = targets.getOrNull(index).orEmpty()
+            if (perUrl.isEmpty()) {
+                return listOf(CapsuleChip(label = manualLabel, kind = CapsuleChipKind.MANUAL, url = url))
+            }
+            return perUrl.map { target ->
+                CapsuleChip(
+                    label = target.label?.takeIf(String::isNotBlank) ?: manualLabel,
+                    kind = target.kind,
+                    url = url,
+                    icon = target.icon,
+                    route = target.route,
+                    ruleId = target.ruleId,
+                )
+            }
+        }
+
+        // 单链接：命中几条规则就全弹出来，不套「展示数量」预算（用户要的就是都看得见）。
+        if (distinct.size == 1) {
+            return CapsulePlan(chips = chipsFor(0), urls = distinct)
         }
 
         val chips = if (distinct.size <= budget) {
-            distinct.indices.map(::chipAt)
+            distinct.indices.flatMap(::chipsFor)
         } else {
             val directCount = (budget - 1).coerceAtLeast(0)
             buildList {
-                for (index in 0 until directCount) add(chipAt(index))
+                for (index in 0 until directCount) addAll(chipsFor(index))
                 add(
                     CapsuleChip(
                         label = summaryLabel,

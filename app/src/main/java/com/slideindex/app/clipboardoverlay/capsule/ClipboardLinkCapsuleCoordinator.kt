@@ -10,7 +10,9 @@ import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardPayload
 import com.slideindex.app.clipboardoverlay.ClipboardLinkPickerOverlay
 import com.slideindex.app.link.LinkDispatchResult
+import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
+import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.ClipboardLinkCapsuleLimits
@@ -75,14 +77,15 @@ internal object ClipboardLinkCapsuleCoordinator {
             val targets = withContext(Dispatchers.IO) {
                 urls.map { url ->
                     runCatching {
-                        ClipboardLinkCapsuleTargets.predict(appContext, url, text, deep = false)
-                    }.getOrNull()
+                        // 一条链接可能命中多条规则：命中几条就返回几个目标，全部弹成独立胶囊。
+                        ClipboardLinkCapsuleTargets.predictAll(appContext, url, text)
+                    }.getOrDefault(emptyList())
                 }
             }
             val plan = ClipboardLinkCapsulePlanner.plan(
                 urls = urls,
                 maxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(settings.clipboardLinkCapsuleMaxItems),
-                targets = targets.map { it ?: CapsuleTarget(null, CapsuleChipKind.MANUAL) },
+                targets = targets,
                 manualLabel = manualLabel,
                 summaryLabel = summaryLabel,
             )
@@ -125,9 +128,11 @@ internal object ClipboardLinkCapsuleCoordinator {
             }
 
             // 单链接：后台深度解析短链，命中目标变了就原地刷新（胶囊宽度动画 + 通知内容一起换）。
-            if (plan.urls.size == 1 && capsuleShown) {
+            // 多规则（一条链接命中多条）时不刷新：那些胶囊各自锁定一条规则，换掉第 0 个会串味。
+            val singleTarget = targets.firstOrNull()?.takeIf { it.size == 1 }?.single()
+            if (plan.urls.size == 1 && capsuleShown && singleTarget != null) {
                 val url = plan.urls.first()
-                val fast = targets.firstOrNull()
+                val fast = singleTarget
                 val deep = withTimeoutOrNull(DEEP_RESOLVE_TIMEOUT_MS) {
                     withContext(Dispatchers.IO) {
                         runCatching {
@@ -193,6 +198,30 @@ internal object ClipboardLinkCapsuleCoordinator {
             runCatching {
                 // 下滑 = 「反转」打开：本项目里对应小窗模式（LinkGo-X 的 reverse 语义）。
                 val windowMode = if (reverse) false else null
+                // 规则胶囊：只按这条规则路由并执行，不再从全量规则里挑第一条。
+                val ruleId = chip.ruleId
+                if (ruleId != null) {
+                    val rule = LinkRuleRepository.loadRules(context).firstOrNull { it.id == ruleId }
+                    if (rule == null) {
+                        Log.w(TAG, "rule gone: $ruleId")
+                        return@runCatching
+                    }
+                    val trace = LinkDispatcher.routeCandidateWithTrace(
+                        context = context,
+                        rawUrl = url,
+                        candidateRule = rule,
+                        sourcePackage = "",
+                        sourceText = sourceText,
+                    )
+                    LinkLauncher.openRouted(
+                        context = context,
+                        rawUrl = url,
+                        result = trace.finalResult,
+                        steps = trace.steps,
+                        forceWindowMode = windowMode,
+                    )
+                    return@runCatching
+                }
                 val pinned = chip.route
                 if (pinned != null && !chip.resolving) {
                     // 所见即所得：直接用弹窗时算好的结果，不再重新路由。

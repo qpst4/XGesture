@@ -21,7 +21,7 @@ class ClipboardLinkCapsulePlannerTest {
     ) = ClipboardLinkCapsulePlanner.plan(
         urls = urls,
         maxItems = maxItems,
-        targets = targets,
+        targets = urls.indices.map { index -> listOfNotNull(targets.getOrNull(index)) },
         manualLabel = "Manually",
         summaryLabel = "Choose",
     )
@@ -97,5 +97,29 @@ class ClipboardLinkCapsulePlannerTest {
         assertEquals("9", ClipboardLinkCapsulePlanner.badgeFor(9))
         assertEquals("9+", ClipboardLinkCapsulePlanner.badgeFor(10))
         assertEquals("9+", ClipboardLinkCapsulePlanner.badgeFor(42))
+    }
+
+    /**
+     * 一条链接命中多条规则：每条规则一个胶囊，全部弹出来，且不套「展示数量」预算。
+     * 回归点：以前 `plan()` 每条链接只取一个目标，第二条命中的规则在胶囊上根本看不到。
+     */
+    @Test
+    fun oneUrlMultipleRules_expandsToMultipleChips() {
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = listOf("https://a/1"),
+            maxItems = 1,
+            targets = listOf(
+                listOf(
+                    CapsuleTarget(label = "规则A", kind = CapsuleChipKind.APP, ruleId = "r1"),
+                    CapsuleTarget(label = "规则B", kind = CapsuleChipKind.RULE, ruleId = "r2"),
+                ),
+            ),
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+        )
+        assertEquals(2, result.chips.size)
+        assertEquals(listOf("r1", "r2"), result.chips.map { it.ruleId })
+        assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
+        assertEquals(listOf("https://a/1", "https://a/1"), result.chips.map { it.url })
     }
 }
