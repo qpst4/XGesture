@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -266,17 +267,24 @@ fun CloudBackupScreen(
         settingsLazyHint(key = "cloud-backup-prune-hint", text = pruneHint)
     }
 
-    restorePreview?.let { pending ->
-        val preview = pending.preview
-        val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
-        MiuixScrollableConfirmDialog(
-            show = true,
-            onDismissRequest = onDismissRestore,
-            title = stringResource(R.string.cloud_backup_restore_confirm_title),
-            confirmText = stringResource(R.string.cloud_backup_restore_confirm_action),
-            onConfirm = onConfirmRestore,
-            dismissText = stringResource(android.R.string.cancel),
-        ) {
+    // 常驻组合 + show 驱动：以前包在 `restorePreview?.let {}` 里，关闭瞬间弹窗直接离开组合，
+    // 退场动画播不出来。lastRestore 让退场期间文案不先变空（onDismissFinished 再清）。
+    val restoreTarget = restorePreview
+    val lastRestore = remember { mutableStateOf(restoreTarget) }
+    if (restoreTarget != null) lastRestore.value = restoreTarget
+    val pending = restoreTarget ?: lastRestore.value
+    MiuixScrollableConfirmDialog(
+        show = restoreTarget != null,
+        onDismissRequest = onDismissRestore,
+        title = stringResource(R.string.cloud_backup_restore_confirm_title),
+        confirmText = stringResource(R.string.cloud_backup_restore_confirm_action),
+        onConfirm = onConfirmRestore,
+        dismissText = stringResource(android.R.string.cancel),
+        onDismissFinished = { lastRestore.value = null },
+    ) {
+        if (pending != null) {
+            val preview = pending.preview
+            val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
             Text(pending.entry.name)
             Text(
                 stringResource(

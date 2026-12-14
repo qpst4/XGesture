@@ -363,18 +363,18 @@ fun NotificationHistoryScreen(
         },
     )
 
-    replayOpenAppDialog?.let { failure ->
-        val packageName = failure.packageName.orEmpty()
-        val appLabel = viewModel.getCachedAppLabel(packageName) ?: packageName
-        MiuixConfirmDialog(
-            show = true,
-            onDismissRequest = viewModel::dismissReplayOpenAppDialog,
-            title = stringResource(R.string.notification_history_recycled_title),
-            message = stringResource(R.string.notification_history_recycled_message),
-            confirmText = stringResource(R.string.notification_history_open_app, appLabel),
-            onConfirm = { viewModel.openReplayTargetApp(packageName) },
-        )
-    }
+    // 常驻组合 + show 驱动（以前包在 `replayOpenAppDialog?.let {}` 里，退场动画丢失）。
+    val replayFailure = replayOpenAppDialog
+    val replayPackageName = replayFailure?.packageName.orEmpty()
+    val replayAppLabel = viewModel.getCachedAppLabel(replayPackageName) ?: replayPackageName
+    MiuixConfirmDialog(
+        show = replayFailure != null,
+        onDismissRequest = viewModel::dismissReplayOpenAppDialog,
+        title = stringResource(R.string.notification_history_recycled_title),
+        message = stringResource(R.string.notification_history_recycled_message),
+        confirmText = stringResource(R.string.notification_history_open_app, replayAppLabel),
+        onConfirm = { viewModel.openReplayTargetApp(replayPackageName) },
+    )
 }
 
 @Composable

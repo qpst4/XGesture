@@ -279,22 +279,23 @@ fun FreezerAppsPickerScreen(
         }
     }
 
-    pendingRemove?.let { app ->
-        val state = FreezerOperations.stateOf(context, app)
-        val frozen = state.isFrozen
-        MiuixConfirmDialog(
-            show = true,
-            onDismissRequest = { pendingRemove = null },
-            title = app.label,
-            message = stringResource(
-                if (frozen) R.string.freezer_remove_frozen_confirm
-                else R.string.freezer_remove_paused_confirm
-            ),
-            confirmText = stringResource(
-                if (frozen) R.string.freezer_unfreeze_and_remove
-                else R.string.freezer_unpause_and_remove
-            ),
-            onConfirm = {
+    // 常驻组合 + show 驱动（以前包在 `pendingRemove?.let {}` 里，关闭时直接离开组合）。
+    val removeTarget = pendingRemove
+    val removeFrozen = removeTarget?.let { FreezerOperations.stateOf(context, it).isFrozen } == true
+    MiuixConfirmDialog(
+        show = removeTarget != null,
+        onDismissRequest = { pendingRemove = null },
+        title = removeTarget?.label.orEmpty(),
+        message = stringResource(
+            if (removeFrozen) R.string.freezer_remove_frozen_confirm
+            else R.string.freezer_remove_paused_confirm
+        ),
+        confirmText = stringResource(
+            if (removeFrozen) R.string.freezer_unfreeze_and_remove
+            else R.string.freezer_unpause_and_remove
+        ),
+        onConfirm = {
+            removeTarget?.let { app ->
                 scope.launch {
                     if (FreezerListOperations.restoreAndRemoveFromList(
                             context = context,
@@ -306,7 +307,7 @@ fun FreezerAppsPickerScreen(
                         reloadApps()
                     }
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 }
