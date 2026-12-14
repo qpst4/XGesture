@@ -374,7 +374,12 @@ object FloatBallPickResultPanel {
     }
 
     private fun updateWindowFocusableForMode(mode: PickResultTextMode) {
-        updateWindowFocusable(focusable = true)
+        // 只有「编辑文字」模式需要本窗拉起输入法 → 才抢焦点。
+        // 点词/选择模式保持 FLAG_NOT_FOCUSABLE：否则面板一露头就把焦点从目标 App 抢走，
+        // 系统随即收起输入法（先开键盘再取词时，表现为"键盘先收起来，面板再弹出来"）。
+        // 不抢焦点后键盘高度仍由 rememberOverlayImeBottomHeight() 真实读到，
+        // 面板据此上浮；键盘收起时它回 0，面板自动回落。
+        updateWindowFocusable(focusable = mode == PickResultTextMode.EDIT)
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
@@ -1199,11 +1204,9 @@ object FloatBallPickResultPanel {
     }
 
     private fun updateWindowFocusable(focusable: Boolean) {
-        if (focusable) {
-            applyPanelShellActive(focusable = true)
-        } else {
-            applyPanelShellPassive()
-        }
+        // 注意：不可获焦 ≠ 不可见。非编辑态要"看得见、点得到、手势返回能收"，只是不抢焦点。
+        // 走 applyPanelShellPassive() 是"隐藏壳"（NOT_TOUCHABLE + GONE），会把面板直接藏掉。
+        applyPanelShellActive(focusable = focusable)
     }
 
     /** Invisible prefetch shell: must not intercept touches beneath float-ball chrome. */
@@ -1235,10 +1238,14 @@ object FloatBallPickResultPanel {
             view.isFocusable = true
             view.isFocusableInTouchMode = true
             view.requestFocus()
-            activatePanelBackHandling()
         } else {
-            deactivatePanelBackHandling()
+            view.isFocusable = false
+            view.isFocusableInTouchMode = false
+            view.clearFocus()
         }
+        // 返回处理两种情况都要装：手势返回由 injector 路由到 requestBackIfShowing()，
+        // 依赖这里的 backHandler 存在；非获焦分支若拆掉它，就变成"返回关不掉面板"。
+        activatePanelBackHandling()
     }
 
     private fun activatePanelBackHandling() {
