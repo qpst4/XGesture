@@ -657,7 +657,7 @@ data class ClipboardSettings(
     val clipboardFloatChipFollowIme: Boolean = true,
     val clipboardFloatChipX: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
     val clipboardFloatChipY: Int = ClipboardFloatWindowMetrics.UNSET_POSITION,
-    /** 列表样式（单行 / 多行卡片），见 [ClipboardFloatListStyle]；未设置时为单行。 */
+    /** 列表样式（单行 / 多行卡片 / 多行列表），见 [ClipboardFloatListStyle]；未设置时为单行。 */
     val clipboardFloatListStyleId: Int = ClipboardFloatListStyle.SINGLE_LINE.id,
     /** 「最新记录放在底部」：倒序渲染（默认开）。 */
     val clipboardFloatNewestAtBottom: Boolean = true,

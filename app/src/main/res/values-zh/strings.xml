@@ -1841,6 +1841,8 @@
     <string name="clipboard_float_style_title">浮窗列表样式</string>
     <string name="clipboard_float_style_single_line">单行极简（高密度）</string>
     <string name="clipboard_float_style_card">多行卡片</string>
+    <string name="clipboard_float_style_detail_card">多行列表（单栏）</string>
+    <string name="clipboard_detail_card_skeleton">多行列表样式建设中</string>
     <string name="clipboard_float_newest_at_bottom_title">最新记录放在底部</string>
     <string name="clipboard_float_newest_at_bottom_desc">列表倒序排列，最新一条落在卡片底部；滚离底部时显示「回到最新」。</string>
     <string name="clipboard_float_tabs_at_bottom_title">类型栏放在底部</string>

@@ -708,19 +708,28 @@ fun ClipboardFloatSettingsScreen(
         groupedCardItems(
             keyPrefix = "clipboard-float-appearance",
             items = listOf(
-                // 3) 列表样式：ClipboardCard 的单行 / 多行卡片。
+                // 3) 列表样式：上游的「单行 / 多行卡片」+ 本仓库个性化的「多行列表」。
+                //    顺序与 ClipboardFloatListStyle 解耦，索引到枚举只在这里映射一次。
                 settingsCardScopeItem("float-style") {
                     SettingDropdownRow(
                         title = stringResource(R.string.clipboard_float_style_title),
                         items = listOf(
                             stringResource(R.string.clipboard_float_style_single_line),
                             stringResource(R.string.clipboard_float_style_card),
+                            stringResource(R.string.clipboard_float_style_detail_card),
                         ),
-                        selectedIndex = if (settings.clipboardFloatListStyle == ClipboardFloatListStyle.SINGLE_LINE) 0 else 1,
+                        selectedIndex = when (settings.clipboardFloatListStyle) {
+                            ClipboardFloatListStyle.SINGLE_LINE -> 0
+                            ClipboardFloatListStyle.CARD -> 1
+                            ClipboardFloatListStyle.DETAIL_CARD -> 2
+                        },
                         onSelectedIndexChange = {
                             onClipboardFloatListStyleChange(
-                                if (it == 0) ClipboardFloatListStyle.SINGLE_LINE
-                                else ClipboardFloatListStyle.CARD,
+                                when (it) {
+                                    0 -> ClipboardFloatListStyle.SINGLE_LINE
+                                    1 -> ClipboardFloatListStyle.CARD
+                                    else -> ClipboardFloatListStyle.DETAIL_CARD
+                                },
                             )
                         },
                     )

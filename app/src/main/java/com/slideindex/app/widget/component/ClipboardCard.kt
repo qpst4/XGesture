@@ -202,7 +202,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val ClipboardCardShape = RoundedCornerShape(20.dp)
 
 /** 日期分组卡的圆角（对齐一墨的 16dp）。 */
-private val ClipboardGroupShape = RoundedCornerShape(16.dp)
+internal val ClipboardGroupShape = RoundedCornerShape(16.dp)
 
 /** 分类 tab / 搜索框的胶囊形状。 */
 private val ClipboardCapsuleShape = RoundedCornerShape(percent = 50)
@@ -247,7 +247,7 @@ private const val ClipboardThumbnailRatioDefault = 0.75f
 private const val ClipboardIconWeight = 430f
 
 /** 收藏 / 取消收藏在工具条里的暖色（主题 primary 之外唯一允许的强调色）。 */
-private val ClipboardFavoriteWarmColor = Color(0xFFFF9A2E)
+internal val ClipboardFavoriteWarmColor = Color(0xFFFF9A2E)
 
 /** 底部类型栏右侧给浮窗右下角缩放手柄让出的宽度（dp）。 */
 private const val ClipboardTabsBottomHandleInsetDp = 18f
@@ -642,7 +642,8 @@ private fun ClipboardCardContent(
     /**
      * 列表样式（「浮动剪贴板 → 列表样式」）。
      *
-     * `SINGLE_LINE` = 一条一行的紧凑列表；`CARD` = 一条一张卡的两列瀑布流（默认外观）。
+     * `SINGLE_LINE` = 一条一行的紧凑列表；`CARD` = 一条一张卡的两列瀑布流（默认外观）；
+     * `DETAIL_CARD` = 本仓库个性化的「多行列表」（单栏铺满），UI 在 [ClipboardDetailCardList]。
      * 卡片每次开窗重建，所以这里读一次快照即可；改完设置重开浮窗就生效。
      */
     val listStyle = remember(settingsSnapshot) {
@@ -843,7 +844,11 @@ private fun ClipboardCardContent(
     }
     val currentPageCanScroll: (Boolean) -> Boolean = { backward ->
         val page = pagerState.currentPage
-        if (listStyle == ClipboardFloatListStyle.SINGLE_LINE) {
+        // 单行样式与「多行列表」都是纵向 LazyColumn，共用同一组列表状态；
+        // 只有上游的多行卡片走瀑布流状态。
+        if (listStyle == ClipboardFloatListStyle.SINGLE_LINE ||
+            listStyle == ClipboardFloatListStyle.DETAIL_CARD
+        ) {
             val state = singleLineListStates.getOrNull(page)
             if (backward) state?.canScrollBackward == true else state?.canScrollForward == true
         } else {
@@ -1468,6 +1473,59 @@ private fun ClipboardCardContent(
                                     }
                                 }
                             }
+                        } else if (listStyle == ClipboardFloatListStyle.DETAIL_CARD) {
+                            // ── 多行列表样式（个性化）：单栏铺满，见 ClipboardDetailCard.kt ──
+                            ClipboardDetailCardList(
+                                entries = pageEntries,
+                                listState = singleLineListStates[page],
+                                reverseLayout = newestAtBottom,
+                                dateLabel = { entry -> dateLabeller.label(entry.createdAtEpochMs) },
+                                actionBar = actionBar,
+                                selectionMode = selecting,
+                                selectedIds = selectedIds,
+                                onToggleSelected = { entry ->
+                                    selectedIds = if (entry.id in selectedIds) {
+                                        selectedIds - entry.id
+                                    } else {
+                                        selectedIds + entry.id
+                                    }
+                                },
+                                onOpen = openEntry,
+                                onPreview = { target ->
+                                    actionBar.dismiss()
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    ClipboardPreviewOverlayWindow.show(context, target)
+                                },
+                                onShowToolbar = { target, anchorX ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.show(target, actionsForEntry(target), anchorX)
+                                },
+                                onBeginToolbarDrag = { target, anchorX ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.beginDrag(target, actionsForEntry(target), anchorX)
+                                },
+                                onToolbarAction = handleEntryAction,
+                                onDragStart = { target, snapshot ->
+                                    ClipboardItemMenuOverlayWindow.dismiss()
+                                    actionBar.dismiss()
+                                    WidgetPopupOverlayWindow.dismiss()
+                                    if (ComponentFloatOverlayWindow.isShowing) {
+                                        ComponentFloatOverlayWindow.dismiss()
+                                    }
+                                    startClipboardEntryDrag(
+                                        view = cardDragView,
+                                        entry = target,
+                                        label = target.dragLabel(context),
+                                        snapshot = snapshot,
+                                    ).also { started ->
+                                        if (!started) toast(R.string.history_drag_unsupported)
+                                    }
+                                },
+                                hasMore = pageHasMore,
+                                loadingMore = pageLoadingMore,
+                                loadedLimit = pageLimit,
+                                onLoadMore = pageLoadMore,
+                            )
                         } else {
                             LazyVerticalStaggeredGrid(
                                 state = staggeredGridStates[page],
@@ -2266,7 +2324,7 @@ private fun ClipboardEntryCard(
  * 卡头的小图标按钮（17dp 触点 / 16dp iconoir 图标；卡片很窄，不能用标准 IconButton）。
  */
 @Composable
-private fun ClipboardGroupHeaderIcon(
+internal fun ClipboardGroupHeaderIcon(
     @DrawableRes iconRes: Int,
     description: String,
     onClick: () -> Unit,
@@ -2296,7 +2354,7 @@ private fun ClipboardGroupHeaderIcon(
  * 收藏用暖色 [ClipboardFavoriteWarmColor]，置顶用主题 primary 色。
  */
 @Composable
-private fun ClipboardGroupStateIcon(
+internal fun ClipboardGroupStateIcon(
     @DrawableRes iconRes: Int,
     description: String,
     tint: Color,
@@ -2363,7 +2421,7 @@ private fun ClipboardMoreVertGlyph(
  * 单行条目与瀑布流卡片共用的点按 / 长按 Drag&Drop 交互修饰符。
  */
 @Composable
-private fun Modifier.clipboardEntrySurfaceGestures(
+internal fun Modifier.clipboardEntrySurfaceGestures(
     entry: ClipboardEntry,
     selectionMode: Boolean,
     onToggleSelected: () -> Unit,
@@ -2444,7 +2502,7 @@ private fun Modifier.clipboardEntrySurfaceGestures(
  * 剪贴板条目三点按钮（支持横/竖三点，点击静态工具条 + 长按跟手滑动工具条）。
  */
 @Composable
-private fun ClipboardMoreMenuButton(
+internal fun ClipboardMoreMenuButton(
     entry: ClipboardEntry,
     actionBar: ClipboardActionBarState,
     moreDescription: String,
@@ -2536,7 +2594,7 @@ private fun ClipboardMoreMenuButton(
  * 与「工具条 = 点按动作」在视觉上区分开：这里是勾选、不是执行。
  */
 @Composable
-private fun ClipboardSelectionCheck(
+internal fun ClipboardSelectionCheck(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -3313,7 +3371,7 @@ private fun dragText(entry: ClipboardEntry): String {
  * 长按卡身的 1:1 快照：位图是已经贴过不透明底 / 圆角 / 细边 / 阴影的拖影图，
  * [touchPoint] 是手指在卡内的落点（含位图的阴影留白偏移），保证「按哪儿抓哪儿」。
  */
-private class ClipboardDragSnapshot(
+internal class ClipboardDragSnapshot(
     val bitmap: Bitmap,
     val touchPoint: Offset,
 )

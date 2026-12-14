@@ -3074,6 +3074,8 @@
     <string name="clipboard_float_style_title">Стиль плавающего списка</string>
     <string name="clipboard_float_style_single_line">Компактный в одну строку</string>
     <string name="clipboard_float_style_card">Многострочные карточки</string>
+    <string name="clipboard_float_style_detail_card">Многострочный список (один столбец)</string>
+    <string name="clipboard_detail_card_skeleton">Многострочный вид списка в разработке</string>
     <string name="clipboard_float_newest_at_bottom_title">Новые записи снизу</string>
     <string name="clipboard_float_newest_at_bottom_desc">Показывать список в обратном порядке, чтобы самая новая запись была внизу; при прокрутке появится кнопка «К последним».</string>
     <string name="clipboard_float_tabs_at_bottom_title">Панель категорий снизу</string>

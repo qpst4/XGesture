@@ -3000,6 +3000,8 @@
     <string name="clipboard_float_style_title">Estilo de lista flotante</string>
     <string name="clipboard_float_style_single_line">Compacto de una sola línea</string>
     <string name="clipboard_float_style_card">Tarjetas multilínea</string>
+    <string name="clipboard_float_style_detail_card">Lista de varias líneas (una columna)</string>
+    <string name="clipboard_detail_card_skeleton">El estilo de lista de varias líneas está en desarrollo</string>
     <string name="clipboard_float_newest_at_bottom_title">Más reciente abajo</string>
     <string name="clipboard_float_newest_at_bottom_desc">Invierte la lista para que el elemento más reciente quede abajo; al desplazarte aparece un botón para volver.</string>
     <string name="clipboard_float_tabs_at_bottom_title">Barra de categorías abajo</string>
