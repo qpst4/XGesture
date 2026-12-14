@@ -195,6 +195,8 @@ class RingLauncherOverlayView(
     /** 确认打开按钮的长按（= 按启动策略开小窗），与槽位一致。 */
     private var confirmHoldRunnable: Runnable? = null
     private var confirmLongPressFired = false
+    /** 确认打开按钮按下时刻，用于长按进度预览。 */
+    private var confirmDownTime = 0L
     /** 当前被按住（显示按压态）的检索按钮。 */
     private var pressedSearchButton: SearchButtonIcon? = null
     /** 这次手势按在哪个检索按钮上（禁用按钮也要吃掉抬手，不能穿透关环）。 */
@@ -1207,6 +1209,24 @@ class RingLauncherOverlayView(
             -1f
         }
         if (centerHint in 0f..0.999f) postInvalidateOnAnimation()
+        // 打开按钮长按：与中心图标/槽位共用同一套长按反馈；策略不使用长按时不显示。
+        val confirmPreview = pressedSearchButton == SearchButtonIcon.CONFIRM &&
+            centerTarget != null &&
+            settings.launchPolicyLongPressEligible()
+        val confirmHint = if (confirmPreview) {
+            val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)
+            val elapsed = (SystemClock.uptimeMillis() - confirmDownTime).coerceAtLeast(0L)
+            (elapsed.toFloat() / duration).coerceIn(0f, 1f)
+        } else {
+            -1f
+        }
+        if (confirmHint in 0f..0.999f) postInvalidateOnAnimation()
+        val previewHighlighted = centerHighlighted || confirmPreview
+        val previewHintProgress = when {
+            centerHighlighted -> centerHint
+            confirmPreview -> confirmHint
+            else -> -1f
+        }
         drawBackgroundMask(canvas, revealProgress)
         // 手写笔迹画在图标之下、遮罩之上：整屏可写，但不会盖住圆环图标。
         drawInk(canvas)
@@ -1237,8 +1257,8 @@ class RingLauncherOverlayView(
             hintLabelSuffix = modeSuffix,
             hintPipArmed = modePip,
             centerTarget = centerTarget,
-            centerHighlighted = centerHighlighted,
-            centerHintProgress = centerHint,
+            centerHighlighted = previewHighlighted,
+            centerHintProgress = previewHintProgress,
             centerLabelSuffix = modeSuffix,
             centerPipArmed = modePip,
         )
@@ -1302,8 +1322,7 @@ class RingLauncherOverlayView(
         val containerPad = SEARCH_ACTION_PADDING_DP * density
         val containerSize = btn * 2f + actionGap + containerPad * 2f
         val edge = fvSettings.searchButtonsEdgeFraction * w
-        val preferRight = fvSettings.searchButtonsSide ==
-            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
+        val preferRight = searchHandOnRight()
         val rawPreferredLeft = if (preferRight) w - edge - containerSize else edge
         val rawOtherLeft = if (preferRight) edge else w - edge - containerSize
         // 允许用户用负边距把按钮推出一部分到屏幕外（原有设置语义）；非负边距时必须留在安全区。
@@ -1324,6 +1343,9 @@ class RingLauncherOverlayView(
             if (top < verticalMin || top > verticalMax) return
             candidates += left to top
         }
+        // 用户配置的位置没冲突就直接保留；发生冲突时先找底部（手侧 → 对侧），再往上找。
+        addCandidate(preferredLeft, verticalMax)
+        addCandidate(otherLeft, verticalMax)
         if (!panelEmpty) {
             val abovePanel = searchPanelBounds.top - layoutGap - containerSize
             val belowPanel = searchPanelBounds.bottom + layoutGap
@@ -1334,9 +1356,7 @@ class RingLauncherOverlayView(
         }
         addCandidate(otherLeft, configuredTop)
         addCandidate(preferredLeft, verticalMin)
-        addCandidate(preferredLeft, verticalMax)
         addCandidate(otherLeft, verticalMin)
-        addCandidate(otherLeft, verticalMax)
 
         fun overlaps(left: Float, top: Float): Boolean {
             searchScratchRect.set(left, top, left + containerSize, top + containerSize)
@@ -1377,7 +1397,7 @@ class RingLauncherOverlayView(
         )
         val buttonLeft = chosenLeft + containerPad
         val buttonTop = chosenTop + containerPad
-        // 2×2：上排「上一格 | 删除」，下排「确认打开 | 下一个」。
+        // 2×2：上排「上一个 | 删除」，下排「确认打开 | 下一个」。
         prevBtnRect.set(buttonLeft, buttonTop, buttonLeft + btn, buttonTop + btn)
         deleteBtnRect.set(
             buttonLeft + btn + actionGap,
@@ -1397,6 +1417,27 @@ class RingLauncherOverlayView(
             buttonLeft + btn * 2f + actionGap,
             buttonTop + btn * 2f + actionGap,
         )
+    }
+
+    /**
+     * 操作手所在侧：圆环锚点/触发侧优先；圆环在上下方向且水平居中时回退到用户配置的左右侧。
+     */
+    private fun searchHandOnRight(): Boolean {
+        val fallbackRight = fvSettings.searchButtonsSide ==
+            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
+        val layout = panelLayout ?: return fallbackRight
+        return when (layout.side) {
+            FvRingLauncherSide.LEFT -> false
+            FvRingLauncherSide.RIGHT -> true
+            FvRingLauncherSide.TOP, FvRingLauncherSide.BOTTOM -> {
+                val w = width.toFloat()
+                if (w <= 0f || kotlin.math.abs(layout.anchorX - w / 2f) < w * 0.08f) {
+                    fallbackRight
+                } else {
+                    layout.anchorX > w / 2f
+                }
+            }
+        }
     }
 
     /** 当前圆环实际占用范围：槽位、工具栏按钮、以及检索命中后放大的中心图标。 */
@@ -1477,12 +1518,15 @@ class RingLauncherOverlayView(
                         confirmLongPressFired = false
                         if (searchActionEnabled(SearchButtonIcon.CONFIRM)) {
                             pressedSearchButton = SearchButtonIcon.CONFIRM
-                            val runnable = Runnable {
-                                confirmLongPressFired = true
-                                HapticHelper.appTick(this, settings)
+                            confirmDownTime = event.eventTime
+                            if (settings.launchPolicyLongPressEligible()) {
+                                val runnable = Runnable {
+                                    confirmLongPressFired = true
+                                    HapticHelper.longThreshold(this, settings)
+                                }
+                                confirmHoldRunnable = runnable
+                                postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
                             }
-                            confirmHoldRunnable = runnable
-                            postDelayed(runnable, settings.effectiveLongPressDurationMs().toLong())
                         }
                         invalidate()
                         return true
