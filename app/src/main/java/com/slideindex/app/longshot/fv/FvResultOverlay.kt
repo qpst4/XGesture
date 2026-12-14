@@ -1,6 +1,7 @@
 package com.slideindex.app.longshot.fv
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.longshot.port.storage.CaptureFiles
+import com.slideindex.app.longshot.port.ui.EditActivity
 import com.slideindex.app.overlay.OverlayComposeDialogHost
 import com.slideindex.app.overlay.screenshot.ScreenshotStorage
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
@@ -70,10 +74,11 @@ internal object FvResultOverlay {
         context: Context,
         bitmap: Bitmap,
         pages: Int,
+        captureDir: String? = null,
         onClose: (() -> Unit)? = null,
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(context, bitmap, pages, onClose) }
+            mainHandler.post { show(context, bitmap, pages, captureDir, onClose) }
             return
         }
         dismiss()
@@ -93,7 +98,12 @@ internal object FvResultOverlay {
             true
         }) {
             OverlayAwareModuleTheme {
-                FvResultPreview(bitmap = bitmap, pages = pages, onClose = { close() })
+                FvResultPreview(
+                    bitmap = bitmap,
+                    pages = pages,
+                    captureDir = captureDir,
+                    onClose = { close() },
+                )
             }
         }
     }
@@ -118,7 +128,12 @@ internal object FvResultOverlay {
     }
 
     @Composable
-    private fun FvResultPreview(bitmap: Bitmap, pages: Int, onClose: () -> Unit) {
+    private fun FvResultPreview(
+        bitmap: Bitmap,
+        pages: Int,
+        captureDir: String?,
+        onClose: () -> Unit,
+    ) {
         val context = LocalContext.current
         val image = remember(bitmap) { bitmap.asImageBitmap() }
         var scale by remember { mutableFloatStateOf(1f) }
@@ -200,6 +215,30 @@ internal object FvResultOverlay {
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
+                    }
+                    if (captureDir != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .clickable {
+                                    onClose()
+                                    val files = CaptureFiles.open(captureDir)
+                                    context.startActivity(
+                                        EditActivity.intent(context, files)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Tune,
+                                contentDescription = stringResource(R.string.fv_longshot_adjust_stitch),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier

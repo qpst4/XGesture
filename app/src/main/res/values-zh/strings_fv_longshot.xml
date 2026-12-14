@@ -12,4 +12,5 @@
     <string name="fv_longshot_vertical">竖拼</string>
     <string name="fv_longshot_horizontal">横拼</string>
     <string name="fv_longshot_page_not_scrolled">页面未滚动</string>
+    <string name="fv_longshot_adjust_stitch">调整拼接</string>
 </resources>

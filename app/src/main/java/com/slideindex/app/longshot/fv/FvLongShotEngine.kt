@@ -3,12 +3,24 @@ package com.slideindex.app.longshot.fv
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Build
 import android.util.Log
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Toast
 import com.slideindex.app.R
+import com.slideindex.app.longshot.port.image.BitmapPixelRows
+import com.slideindex.app.longshot.port.image.StoredPage
+import com.slideindex.app.longshot.port.image.contentEquals
+import com.slideindex.app.longshot.port.join.Cut
+import com.slideindex.app.longshot.port.join.FixedEdge
+import com.slideindex.app.longshot.port.join.FixedEdges
+import com.slideindex.app.longshot.port.join.Joiner
+import com.slideindex.app.longshot.port.storage.CaptureFiles
+import com.slideindex.app.longshot.port.ui.EditActivity
 import com.slideindex.app.overlay.FloatBallOverlay
 import com.slideindex.app.overlay.FloatBallPickResultPanel
 import com.slideindex.app.overlay.FloatingPointerOverlayWindow
@@ -163,10 +175,19 @@ object FvLongShotEngine {
     ) {
         hideChrome()
         val accessibility = service as? SlideIndexAccessibilityService
-        val smartStitcher = SmartVerticalStitcher()
         val vertical = config.vertical
         val portrait = bounds.height >= bounds.width
         val stitchEnabled = vertical && config.shape == FvShape.RECT
+        val captureFiles = if (stitchEnabled) {
+            runCatching { CaptureFiles.create(context, keep = EditActivity.foldersBeingEdited()) }.getOrNull()
+        } else {
+            null
+        }
+        val storedPages = mutableListOf<StoredPage>()
+        val regionTopBarOverlapPx = (bounds.top + topInset(context) - config.region.top).coerceAtLeast(0)
+        val regionBottomBarOverlapPx = (config.region.bottom - (bounds.bottom - bottomInset(context))).coerceAtLeast(0)
+        var lastInsetHeaderRows = 0
+        var lastInsetTailRows = 0
         val pageEdge = FvLimits.pageEdgeLimit(
             portrait = portrait,
             vertical = vertical,
@@ -231,10 +252,18 @@ object FvLongShotEngine {
 
         var pageCount = 0
         var accumulated: Bitmap? = null
-        var previousRaw: IntArray? = null
-        var cachedBarRows = 0
         var identicalPages = 0
-        var pendingScrollPx = 0
+
+        suspend fun buildCurrentJoinedPreview(): Bitmap? {
+            if (!stitchEnabled) return accumulated
+            if (storedPages.isEmpty()) return null
+            return withContext(Dispatchers.Default) {
+                val floor = FixedEdge(lastInsetHeaderRows, lastInsetTailRows)
+                val edges = FixedEdges.detect(storedPages, atLeast = floor)
+                val cuts = Joiner.layout(storedPages, edges)
+                renderJoinedBitmap(storedPages, cuts, accConfig, maxRows = effectiveLimit)
+            }
+        }
 
         while (true) {
             if (pageCount == 0) {
@@ -243,21 +272,21 @@ object FvLongShotEngine {
                 // Move the page forward (or let the user do it), then wait for it to settle.
                 when (config.mode) {
                     FvLongShotMode.MANUAL -> {
-                        if (!awaitUser(context, accumulated, pageCount)) break
+                        if (!awaitUser(context, { buildCurrentJoinedPreview() }, stitchEnabled, pageCount)) break
                     }
 
                     FvLongShotMode.SEMI_AUTO -> {
                         scroll(config)
                         delay(SCROLL_SETTLE_MS)
-                        pendingScrollPx = accessibility?.consumeScrollDeltaY() ?: 0
-                        if (!awaitUser(context, accumulated, pageCount)) break
+                        accessibility?.consumeScrollDeltaY()
+                        if (!awaitUser(context, { buildCurrentJoinedPreview() }, stitchEnabled, pageCount)) break
                     }
 
                     FvLongShotMode.FULL_AUTO -> {
                         if (finishRequested || cancelRequested) break
                         scroll(config)
                         delay(SCROLL_SETTLE_MS)
-                        pendingScrollPx = accessibility?.consumeScrollDeltaY() ?: 0
+                        accessibility?.consumeScrollDeltaY()
                     }
                 }
             }
@@ -304,32 +333,24 @@ object FvLongShotEngine {
             // content differently on each capture, so the row signatures no longer lined up
             // and the overlap search either repeated or dropped rows at the seam.
 
-            val scrollRows = if (pendingScrollPx > 0 && config.region.width > 0) {
-                (pendingScrollPx.toLong() * shapedPage.width / config.region.width).toInt()
-            } else {
-                0
-            }
-
+            var currentLength = 0
+            var thumbnailBitmap: Bitmap? = null
             if (stitchEnabled) {
-                val (a11yHeaderRows, a11yTailRows) = withContext(Dispatchers.Main) {
-                    SmartVerticalStitcher.detectA11yFixedBars(
-                        service = service,
-                        region = config.region,
-                        bitmapWidth = shapedPage.width,
-                        bitmapHeight = shapedPage.height,
-                    )
+                val scaleY = if (config.region.height > 0) shapedPage.height.toFloat() / config.region.height else 1f
+                val insetHeaderRows = (regionTopBarOverlapPx * scaleY).toInt()
+                val insetTailRows = (regionBottomBarOverlapPx * scaleY).toInt()
+                lastInsetHeaderRows = insetHeaderRows
+                lastInsetTailRows = insetTailRows
+
+                val isDuplicate = withContext(Dispatchers.Default) {
+                    if (storedPages.isEmpty()) return@withContext false
+                    val prev = storedPages.last()
+                    val candidateRows = BitmapPixelRows(shapedPage)
+                    if (candidateRows.contentEquals(prev)) return@withContext true
+                    val pairEdges = FixedEdges.detect(listOf(prev, candidateRows), FixedEdge(insetHeaderRows, insetTailRows))
+                    Joiner.seam(prev, candidateRows, pairEdges) == null
                 }
-                val result = withContext(Dispatchers.Default) {
-                    smartStitcher.stitch(
-                        accumulated = accumulated,
-                        newPage = shapedPage,
-                        a11yHeaderRows = a11yHeaderRows,
-                        a11yTailRows = a11yTailRows,
-                        scrollHintRows = scrollRows,
-                        config = accConfig,
-                    )
-                }
-                if (result.isDuplicate) {
+                if (isDuplicate) {
                     shapedPage.recycle()
                     identicalPages++
                     if (config.mode == FvLongShotMode.FULL_AUTO) {
@@ -337,23 +358,41 @@ object FvLongShotEngine {
                         continue
                     }
                     toast(context, R.string.fv_longshot_page_not_scrolled)
-                    if (!awaitUser(context, accumulated, pageCount)) break
+                    if (!awaitUser(context, { buildCurrentJoinedPreview() }, true, pageCount)) break
                     continue
                 }
+                val files = captureFiles
+                if (files == null) {
+                    shapedPage.recycle()
+                    toast(context, R.string.fv_longshot_failed)
+                    break
+                }
+                val stored = withContext(Dispatchers.IO) {
+                    runCatching { StoredPage.store(shapedPage, files.pageFile(pageCount)) }.getOrNull()
+                }
+                val thumbW = shapedPage.width.coerceAtMost(180).coerceAtLeast(1)
+                val thumbH = (shapedPage.height.toLong() * thumbW / shapedPage.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                thumbnailBitmap = runCatching { Bitmap.createScaledBitmap(shapedPage, thumbW, thumbH, true) }.getOrNull()
+                shapedPage.recycle()
+                if (stored == null) {
+                    toast(context, R.string.fv_longshot_failed)
+                    break
+                }
+                storedPages += stored
                 identicalPages = 0
-                val previous = accumulated
-                val merged = result.merged
-                if (previous != null && previous !== merged) previous.recycle()
-                if (shapedPage !== merged) shapedPage.recycle()
-                accumulated = merged
                 pageCount++
-                Log.i(
-                    TAG,
-                    "smartStitch page=$pageCount header=${result.headerRows} " +
-                        "tail=${result.tailRows} overlap=${result.overlapRows} " +
-                        "a11y=($a11yHeaderRows,$a11yTailRows) scroll=$scrollRows " +
-                        "length=${accumulated?.height}",
-                )
+                currentLength = withContext(Dispatchers.Default) {
+                    val floor = FixedEdge(lastInsetHeaderRows, lastInsetTailRows)
+                    val edges = FixedEdges.detect(storedPages, atLeast = floor)
+                    val cuts = Joiner.layout(storedPages, edges)
+                    val total = cuts.sumOf { it.height }
+                    Log.i(
+                        TAG,
+                        "dachshundStitch page=$pageCount edges=(${edges.top},${edges.bottom}) " +
+                            "cuts=${cuts.size} length=$total",
+                    )
+                    total
+                }
             } else {
                 identicalPages = 0
                 accumulated = withContext(Dispatchers.Default) {
@@ -368,6 +407,8 @@ object FvLongShotEngine {
                     merged
                 }
                 pageCount++
+                thumbnailBitmap = accumulated
+                currentLength = accumulated.let { if (vertical) it.height else it.width }
             }
             showBar()
             FvCaptureBar.updatePages(pageCount)
@@ -377,21 +418,21 @@ object FvLongShotEngine {
             // FV's corner thumbnail: a 120dp preview of what has been joined so far; tapping
             // it opens the result view and the capture continues when that view is closed.
             ensureThumbnail()
-            accumulated?.let { FvThumbnailOverlay.update(it) }
+            thumbnailBitmap?.let { FvThumbnailOverlay.update(it) }
             if (previewRequested) {
                 previewRequested = false
-                val joined = accumulated
-                if (joined != null) {
+                val joinedPreview = buildCurrentJoinedPreview()
+                if (joinedPreview != null) {
                     val resumed = CompletableDeferred<Unit>()
-                    FvResultOverlay.show(context, joined, pageCount) {
+                    FvResultOverlay.show(context, joinedPreview, pageCount) {
                         if (!resumed.isCompleted) resumed.complete(Unit)
                     }
                     withTimeoutOrNull(USER_TIMEOUT_MS) { resumed.await() }
+                    if (stitchEnabled) joinedPreview.recycle()
                 }
             }
 
-            val length = accumulated?.let { if (vertical) it.height else it.width } ?: 0
-            if (length >= effectiveLimit) {
+            if (currentLength >= effectiveLimit) {
                 toast(context, R.string.fv_longshot_limit)
                 break
             }
@@ -402,24 +443,74 @@ object FvLongShotEngine {
         }
 
         FvCaptureBar.dismiss()
-        var joined = accumulated
         if (cancelRequested) {
-            joined?.recycle()
+            accumulated?.recycle()
+            captureFiles?.delete()
             return
         }
+        var joined: Bitmap? = if (stitchEnabled) {
+            buildCurrentJoinedPreview()
+        } else {
+            accumulated
+        }
         if (joined == null) {
+            captureFiles?.delete()
             toast(context, R.string.capture_nothing)
             return
         }
+        val editableCaptureDir = if (stitchEnabled && captureFiles != null && storedPages.isNotEmpty()) {
+            val persisted = withContext(Dispatchers.IO) {
+                runCatching {
+                    captureFiles.writeInsets(lastInsetHeaderRows, lastInsetTailRows)
+                }.isSuccess
+            }
+            if (persisted) captureFiles.dir.path else null
+        } else {
+            captureFiles?.delete()
+            null
+        }
         // The pages were joined at native resolution; normalise the finished image once.
         if (joined.width > pageEdge) {
+            val currentJoined = joined
             joined = withContext(Dispatchers.Default) {
-                val scaled = FvFrame.fitEdge(joined!!, vertical, pageEdge)
-                if (scaled !== joined) joined.recycle()
+                val scaled = FvFrame.fitEdge(currentJoined, vertical, pageEdge)
+                if (scaled !== currentJoined) currentJoined.recycle()
                 scaled
             }
         }
-        FvResultOverlay.show(context, joined, pageCount)
+        FvResultOverlay.show(context, joined, pageCount, captureDir = editableCaptureDir)
+    }
+
+    private fun renderJoinedBitmap(
+        pages: List<StoredPage>,
+        cuts: List<Cut>,
+        config: Bitmap.Config,
+        maxRows: Int,
+    ): Bitmap? {
+        if (pages.isEmpty() || cuts.isEmpty()) return null
+        val width = pages.first().width
+        val totalHeight = cuts.sumOf { it.height }.coerceAtMost(maxRows)
+        if (width <= 0 || totalHeight <= 0) return null
+        val output = Bitmap.createBitmap(width, totalHeight, config)
+        val canvas = Canvas(output)
+        val decodeOpts = BitmapFactory.Options().apply { inPreferredConfig = config }
+        var dstTop = 0
+        for (cut in cuts) {
+            if (dstTop >= totalHeight) break
+            val page = pages.getOrNull(cut.pageIndex) ?: continue
+            val available = (totalHeight - dstTop).coerceAtMost(cut.height)
+            if (available <= 0) break
+            val pageBmp = BitmapFactory.decodeFile(page.file.path, decodeOpts) ?: continue
+            try {
+                val src = Rect(0, cut.fromRow, width, cut.fromRow + available)
+                val dst = Rect(0, dstTop, width, dstTop + available)
+                canvas.drawBitmap(pageBmp, src, dst, null)
+                dstTop += available
+            } finally {
+                pageBmp.recycle()
+            }
+        }
+        return output
     }
 
     /**
@@ -579,7 +670,8 @@ object FvLongShotEngine {
      */
     private suspend fun awaitUser(
         context: Context,
-        accumulated: Bitmap?,
+        previewProvider: suspend () -> Bitmap?,
+        recyclePreviewOnClose: Boolean,
         pageCount: Int,
     ): Boolean {
         val deadline = System.currentTimeMillis() + USER_TIMEOUT_MS
@@ -591,12 +683,14 @@ object FvLongShotEngine {
             }
             if (previewRequested) {
                 previewRequested = false
-                if (accumulated != null) {
+                val preview = previewProvider()
+                if (preview != null) {
                     val resumed = CompletableDeferred<Unit>()
-                    FvResultOverlay.show(context, accumulated, pageCount) {
+                    FvResultOverlay.show(context, preview, pageCount) {
                         if (!resumed.isCompleted) resumed.complete(Unit)
                     }
                     withTimeoutOrNull(USER_TIMEOUT_MS) { resumed.await() }
+                    if (recyclePreviewOnClose) preview.recycle()
                 }
                 continue
             }
@@ -677,6 +771,18 @@ object FvLongShotEngine {
             if (measured > 0) return measured
         }
         val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resourceId > 0) context.resources.getDimensionPixelSize(resourceId) else 0
+    }
+
+    /** The navigation bar height; used as a floor when the selection reaches the bottom of the screen. */
+    private fun bottomInset(context: Context): Int {
+        val windowManager = context.getSystemService(WindowManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && windowManager != null) {
+            val insets = windowManager.currentWindowMetrics.windowInsets
+            val nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
+            if (nav > 0) return nav
+        }
+        val resourceId = context.resources.getIdentifier("navigation_bar_height", "dimen", "android")
         return if (resourceId > 0) context.resources.getDimensionPixelSize(resourceId) else 0
     }
 

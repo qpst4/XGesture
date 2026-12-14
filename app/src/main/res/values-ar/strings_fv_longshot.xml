@@ -12,4 +12,5 @@
     <string name="fv_longshot_vertical">عمودي</string>
     <string name="fv_longshot_horizontal">أفقي</string>
     <string name="fv_longshot_page_not_scrolled">لم يتم تمرير الصفحة</string>
+    <string name="fv_longshot_adjust_stitch">ضبط الدمج</string>
 </resources>
