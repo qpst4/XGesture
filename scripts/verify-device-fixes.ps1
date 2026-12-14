@@ -39,7 +39,10 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $MarkerFile = Join-Path $ProjectRoot ".tmp/device-fixes-started.txt"
-$Tags = "OhoQuickToolsOverlay", "PickTouchGuard", "EdgeCardOverlay", "AndroidRuntime", "NotificationHistoryStore"
+$Tags = "OhoQuickToolsOverlay", "PickTouchGuard", "EdgeCardOverlay", "AndroidRuntime", "NotificationHistoryStore", "EdgeDiag"
+
+# EdgeDiag 每条 MOVE 都会打一行，落盘前先按关键词过滤，避免日志文件几百 MB。
+$RelevantLinePattern = 'REASON_MULTI_TOUCH|REASON_STALE_STREAM|REASON_BRIDGE_LOST|多指取消判定|模块会话结束|PickTouchGuard|guard DOWN|FATAL EXCEPTION'
 
 function Resolve-Adb {
     if ($AdbPath) { return $AdbPath }
@@ -101,7 +104,8 @@ switch ($Action) {
             $raw = & $adb logcat -d -v time @tagArgs 2>&1 | Out-String
             Remove-Item $MarkerFile -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outPath) | Out-Null
-            $raw | Set-Content -Path $outPath -Encoding utf8
+            ($raw -split "`r?`n" | Where-Object { $_ -match $RelevantLinePattern }) -join "`n" |
+                Set-Content -Path $outPath -Encoding utf8
         }
         if (-not $raw.Trim()) {
             Write-Warning "日志是空的：抓取期间没有任何相关 tag 的日志（动作可能没触发到）。"
@@ -124,6 +128,18 @@ switch ($Action) {
         $a5Armed = ([regex]::Matches($raw, 'autoCollapse armed')).Count
         $crashes = ([regex]::Matches($raw, 'FATAL EXCEPTION')).Count
 
+        # A6：取词多指豁免（2026-12）——多指后不应再结束会话。
+        $multiTouchEnd = & $has 'REASON_MULTI_TOUCH'
+        $cancelDecision = [regex]::Match($raw, '多指取消判定[^\r\n]*→\s*(REGIONAL|FLOAT_BALL|POINTER|NONE)')
+        $cancelTarget = if ($cancelDecision.Success) { $cancelDecision.Groups[1].Value } else { "" }
+        $a6Verdict = if ($multiTouchEnd) {
+            "FAIL（会话仍被多指结束" + $(if ($cancelTarget) { "，判定=$cancelTarget" } else { "，且没看到判定日志" }) + "）"
+        } elseif ($cancelTarget -and $cancelTarget -ne "NONE") {
+            "PASS（豁免命中：$cancelTarget，会话继续）"
+        } else {
+            "无法判定/未复现"
+        }
+
         Write-Host ""
         Write-Host ("=== 判定（记录自 $started；日志：$outPath）===")
         Write-Host ("A4 快速工具面板重开： " +
@@ -135,6 +151,7 @@ switch ($Action) {
             $(if ($a3Failed) { "；出现 re-attach failed → 失败" } else { "" }) +
             "  → " + $(if ($a3Pass) { "PASS" } else { "FAIL" }))
         Write-Host ("A5 贴边卡定时器：   脚本无法判定（arm 次数=$a5Armed）；看卡片是否自己闪没 / 有残留")
+        Write-Host ("A6 取词多指豁免：   " + $a6Verdict)
         Write-Host ("崩溃：             " + $(if ($crashes -gt 0) { "$crashes 条 FATAL（见日志）" } else { "无" }))
         Write-Host ""
         Write-Host "把这张表贴回对话即可。"

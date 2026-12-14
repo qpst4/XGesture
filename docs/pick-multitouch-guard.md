@@ -94,6 +94,11 @@ swallow = true, forwardToApp = false, notifyAppEnd = true, endReason = REASON_MU
   - `FloatBallOverlay.canCancelPickSelectionForModule()` / `cancelPickSelectionForModule()`
   - `FloatingPointerOverlayWindow.canCancelPickSelection()` / `cancelPickSelection()`
     （经 HostLayout → InputHandler → Controller 透传）
+- **真机复验暴露的第二个坑（2026-12-14 11:27 日志）**：`cancelModuleRegionalPickSelection`
+  开头要求 `sideId.toPanelSideOrNull() != null`，而悬浮球的接管目标是 `TARGET_FLOAT_BALL=16`
+  （不是边号 0..3）→ 白名单在判定前就被拒掉，模块仍拿到 keep=false，日志照旧
+  `REASON_MULTI_TOUCH target=16`。已改为只校验 sessionId/target 一致，16/17 也能进决策表；
+  并加一行 `多指取消判定 session=.. target=.. → REGIONAL/FLOAT_BALL/POINTER/NONE` 便于复验。
 
 ## 4. 验收判据（真机）
 
