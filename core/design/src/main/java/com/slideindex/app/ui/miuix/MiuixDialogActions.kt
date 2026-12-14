@@ -20,12 +20,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 对话框动作的一颗按钮（声明式描述）。
  *
  * @param primary true = 主操作（主色底 / 白字），false = 普通操作。
+ * @param destructive true = 危险操作（删除 / 清空）：玻璃面用 [GlassDialogButtonRole.Destructive]
+ *   （浅红底 + error 文字），非玻璃面文字取 error 色。**与 [primary] 同时为 true 时以 destructive 为准。**
  */
 data class MiuixDialogAction(
     val text: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
     val primary: Boolean = false,
+    val destructive: Boolean = false,
     /** Optional test tag for device tests; null keeps the button untagged. */
     val testTag: String? = null,
 )
@@ -58,10 +61,10 @@ fun MiuixDialogActionsRow(
                 text = action.text,
                 onClick = action.onClick,
                 enabled = action.enabled,
-                role = if (action.primary) {
-                    GlassDialogButtonRole.Primary
-                } else {
-                    GlassDialogButtonRole.Normal
+                role = when {
+                    action.destructive -> GlassDialogButtonRole.Destructive
+                    action.primary -> GlassDialogButtonRole.Primary
+                    else -> GlassDialogButtonRole.Normal
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -103,7 +106,8 @@ fun MiuixDialogActionsRow(
 /**
  * 单颗对话框动作按钮：玻璃面走 [GlassDialogButton]（内部用 miuix [MiuixText]，
  * 文字色来自按钮下发的 `LocalContentColor`，不会退化成 material3 默认黑）；
- * 非玻璃面走 miuix [TextButton]。
+ * 非玻璃面走 miuix [TextButton]。危险操作（[GlassDialogButtonRole.Destructive]）
+ * 在非玻璃面用 error 文字色，和玻璃面语义一致。
  */
 @Composable
 fun MiuixDialogActionButton(
@@ -136,10 +140,11 @@ fun MiuixDialogActionButton(
             modifier = modifier.defaultMinSize(minHeight = 44.dp),
             minHeight = 44.dp,
             insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            colors = if (role == GlassDialogButtonRole.Primary) {
-                ButtonDefaults.textButtonColorsPrimary()
-            } else {
-                ButtonDefaults.textButtonColors()
+            colors = when (role) {
+                GlassDialogButtonRole.Primary -> ButtonDefaults.textButtonColorsPrimary()
+                GlassDialogButtonRole.Destructive ->
+                    ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error)
+                GlassDialogButtonRole.Normal -> ButtonDefaults.textButtonColors()
             },
         )
     }
