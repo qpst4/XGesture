@@ -180,16 +180,20 @@ class SettingsModuleRegistryTest {
         //   -1  收纳面板模糊：2 个 `stash_panel_background_blur_*` 换成 1 个 `stash_panel_blur_mode_id`；
         //   +2  环形罗盘「圈距 / 图标大小」（`drag_drop_flow_ring_spacing_dp` / `_ring_icon_size_dp`，DRAG_DROP）。
         //       这三处都是功能改动带来的真实增删，不是前缀规则漂移。
-        const val EXPECTED_TOTAL_KEYS = 792
+        // 826 = 792 + 24 + 10：
+        //   +24 悬浮指针外观键补入快照（23 个 text/hover/capture 样式键 +
+        //        `floating_pointer_hint_style_custom`，全部落 FLOATING_POINTER）；
+        //   +10 圆环手写检索 `fv_ring_launcher_search_*`（QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 826
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
             SettingsModule.FLOAT_BALL to 83,
-            SettingsModule.FLOATING_POINTER to 54,
+            SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 97,
+            SettingsModule.QUICK_LAUNCHER to 107,
             SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,

@@ -88,10 +88,10 @@ object RingHandwritingRecognizer {
             lastFailureAt = 0L
             runCatching {
                 RemoteModelManager.getInstance().deleteDownloadedModel(inkModel).awaitTaskDone()
-                EdgeDiag.log(DIAG_TAG, "手写模型已删除")
+                EdgeDiag.log(DIAG_TAG, "handwriting model deleted")
                 true
             }.getOrElse {
-                EdgeDiag.log(DIAG_TAG, "deleteModel 失败: ${it.javaClass.simpleName}: ${it.message}")
+                EdgeDiag.log(DIAG_TAG, "deleteModel failed: ${it.javaClass.simpleName}: ${it.message}")
                 false
             }
         }
@@ -112,7 +112,7 @@ object RingHandwritingRecognizer {
                 runCatching { initInternal(context) }
                     .getOrElse {
                         Log.w(TAG, "ensureReady failed", it)
-                        EdgeDiag.log(DIAG_TAG, "ensureReady 失败: ${it.javaClass.simpleName}: ${it.message}")
+                        EdgeDiag.log(DIAG_TAG, "ensureReady failed: ${it.javaClass.simpleName}: ${it.message}")
                         lastFailureAt = System.currentTimeMillis()
                         false
                     }
@@ -135,7 +135,7 @@ object RingHandwritingRecognizer {
         EdgeDiag.log(DIAG_TAG, "model downloaded=$downloaded")
         if (!downloaded) {
             Log.i(TAG, "handwriting model not downloaded, start download")
-            EdgeDiag.log(DIAG_TAG, "开始下载手写模型")
+            EdgeDiag.log(DIAG_TAG, "start downloading handwriting model")
             // 下载成功的 Task 是 `Task<Void>`：回调值是 null，绝不能拿"返回值是否为 null"
             // 判断成败，否则成功也会被当成失败（之前就是这样每次重下都判失败）。
             val downloadedOk = withTimeoutOrNull(DOWNLOAD_TIMEOUT_MS) {
@@ -146,10 +146,10 @@ object RingHandwritingRecognizer {
             } ?: false
             if (!downloadedOk) {
                 Log.w(TAG, "handwriting model download failed or timed out")
-                EdgeDiag.log(DIAG_TAG, "手写模型下载失败/超时")
+                EdgeDiag.log(DIAG_TAG, "handwriting model download failed or timed out")
                 return false
             }
-            EdgeDiag.log(DIAG_TAG, "手写模型下载完成")
+            EdgeDiag.log(DIAG_TAG, "handwriting model downloaded")
         }
         val client = DigitalInkRecognition.getClient(
             DigitalInkRecognizerOptions.builder(inkModel).build(),
@@ -192,7 +192,7 @@ object RingHandwritingRecognizer {
                 }
                 if (result == null) {
                     Log.w(TAG, "recognize timed out or failed")
-                    EdgeDiag.log(DIAG_TAG, "recognize 超时/失败 points=$pointCount strokes=${strokes.size}")
+                    EdgeDiag.log(DIAG_TAG, "recognize timed out or failed points=$pointCount strokes=${strokes.size}")
                     return@runCatching null
                 }
                 val candidates = result.candidates
@@ -204,7 +204,7 @@ object RingHandwritingRecognizer {
                 Log.i(TAG, "recognized: ${candidates.firstOrNull()?.text}")
                 candidates.firstOrNull()?.text
             }.getOrElse {
-                EdgeDiag.log(DIAG_TAG, "recognize 异常: ${it.javaClass.simpleName}: ${it.message}")
+                EdgeDiag.log(DIAG_TAG, "recognize error: ${it.javaClass.simpleName}: ${it.message}")
                 null
             }
         }

@@ -76,11 +76,10 @@ data class FvRingLauncherSettings(
     val endMarginDeg: Float = DEFAULT_END_MARGIN_DEG,
     val showToolbar: Boolean = true,
     /**
-     * 圆环弹出时是否在屏幕底部显示「手写检索条」（手写板 + 输入框 + 三颗编辑按钮）。
+     * 圆环弹出时是否显示「手写检索条」（顶部输入框 + 全屏手写区 + 四个操作按钮）。
      *
-     * 默认开：这是圆环启动器的新输入方式，关掉就退回纯圆环。
+     * 默认关：需要用户手动开启并配置；关闭时圆环保持原有交互。
      */
-    /** 手写检索默认关：要用户手动开启并配置。 */
     val searchEnabled: Boolean = false,
     /** 检索条四个按钮贴哪一边：[SEARCH_BUTTONS_SIDE_LEFT] / [SEARCH_BUTTONS_SIDE_RIGHT]。 */
     val searchButtonsSide: Int = SEARCH_BUTTONS_SIDE_RIGHT,
@@ -259,7 +258,7 @@ data class FvRingLauncherSettings(
             val layerGapDp = prefs[keys.layerGapDp] ?: DEFAULT_LAYER_GAP_DP
             val endMarginDeg = prefs[keys.endMarginDeg] ?: DEFAULT_END_MARGIN_DEG
             val showToolbar = prefs[keys.showToolbar] ?: true
-            val searchEnabled = prefs[keys.searchEnabled] ?: true
+            val searchEnabled = prefs[keys.searchEnabled] ?: false
             val searchButtonsSide = prefs[keys.searchButtonsSide] ?: SEARCH_BUTTONS_SIDE_RIGHT
             val searchButtonsEdgeFraction =
                 (prefs[keys.searchButtonsOffsetX] ?: 0f)
