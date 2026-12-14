@@ -338,13 +338,44 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             return true
         }
 
+        /**
+         * 多指按下时"只取消选中、不结束会话"的豁免判定。
+         *
+         * 名字带 Regional 是历史原因（AIDL 方法名，改它要模块同版本联调），实际语义已扩展为
+         * **任何取词通道**：区域取词 / 悬浮球黄框 / 悬浮指针暂停态。
+         *
+         * 背景（2026-12 真机复现）：输入层接管把"多指"默认判成结束会话（`REASON_MULTI_TOUCH`），
+         * 而结束意味着 app 收不到后续 UP/CANCEL：悬浮指针的 `active` 卡住 → 全屏可触摸的
+         * `XG:pick-guard` 一直挂着 → 整屏点不动。豁免返回 true 时策略走 `keepRegionalPick` 分支
+         * （吞流但不通知结束），取词只回红，挡层正常撤。
+         */
         fun cancelModuleRegionalPickSelection(sessionId: Long, sideId: Int): Boolean {
             val service = instance ?: return false
             if (sideId.toPanelSideOrNull() == null || service.activeForwardedSessionId != sessionId ||
-                service.activeForwardedTarget != sideId ||
-                !com.slideindex.app.overlay.RegionalPickOverlay.isConsumingEdgeGestureTouch()
+                service.activeForwardedTarget != sideId
             ) return false
-            mainHandler.post { com.slideindex.app.overlay.RegionalPickOverlay.cancelContinuedSelection() }
+            // 三条取词通道统一走决策表（纯函数，见 PickCancelTarget.kt）：命中一路就只取消那一路，
+            // 全部未命中才放行"默认多指语义"（结束会话）。
+            when (
+                resolvePickCancelTarget(
+                    regionalPickConsuming =
+                        com.slideindex.app.overlay.RegionalPickOverlay.isConsumingEdgeGestureTouch(),
+                    ballPickCancelable =
+                        com.slideindex.app.overlay.FloatBallOverlay.canCancelPickSelectionForModule(),
+                    pointerPickCancelable = FloatingPointerOverlayWindow.canCancelPickSelection(),
+                )
+            ) {
+                PickCancelTarget.REGIONAL -> mainHandler.post {
+                    com.slideindex.app.overlay.RegionalPickOverlay.cancelContinuedSelection()
+                }
+                PickCancelTarget.FLOAT_BALL -> mainHandler.post {
+                    com.slideindex.app.overlay.FloatBallOverlay.cancelPickSelectionForModule()
+                }
+                PickCancelTarget.POINTER -> mainHandler.post {
+                    FloatingPointerOverlayWindow.cancelPickSelection()
+                }
+                PickCancelTarget.NONE -> return false
+            }
             return true
         }
 
@@ -397,6 +428,13 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                     }
             )
             if (target == NO_FORWARDED_TARGET) return
+            if (!gracefulEnd) {
+                // 流被中途打断（多指 / 桥断 / 本地复位 / 旧流作废）时，任何取词通道都可能
+                // 收不到 UP/CANCEL，而挡层是**全屏可触摸窗**：留着就是整屏点不动、滑不动，
+                // 只能等保险丝或杀进程（2026-12 真机复现：XG:pick-guard fillxfill 残留）。
+                // 这条与取词语义无关，是安全阀，必须无条件摘。
+                mainHandler.post { com.slideindex.app.overlay.PickTouchGuard.forceDisarmAll() }
+            }
             val side = target.toPanelSideOrNull()
             val cornerAnchor = if (side == null) target.toCornerAnchorOrNull() else null
             // 只有边缘触钮吃这个豁免：

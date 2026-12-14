@@ -55,6 +55,12 @@ internal class FloatingPointerInputHandler(
         mainHandler = mainHandler,
     )
 
+    /** 输入层接管的多指豁免：只取消选中态，不结束会话。 */
+    fun canCancelPickSelection(): Boolean = hoverSelectController.canCancelPickToActive()
+
+    /** 输入层接管的多指豁免：取消暂停/区域选择、回红，会话继续。 */
+    fun cancelPickSelection(): Boolean = hoverSelectController.cancelPickToActive()
+
     /** 「松手即点、摇杆保留」模式下的空闲收起定时器。 */
     private var keepJoystickIdleRunnable: Runnable? = null
 

@@ -43,6 +43,14 @@ internal class FloatingPointerHoverSelectController(
     val hasPickIntent: Boolean
         get() = paused || selectionStart != null || regionalActive
 
+    /**
+     * 输入层接管的多指豁免用：当前是否处于"可取消的选中态"（暂停黄框 / 区域选择）。
+     *
+     * 与 [cancelPickToActive] 是同一个判据的前半段，单独暴露是为了让模块侧先**同步**判断
+     * "这一下第二指该不该只取消选中"，再回主线程执行取消。
+     */
+    fun canCancelPickToActive(): Boolean = active && hasPickIntent
+
     override fun isPickGuardNeeded(): Boolean = active
 
     fun begin() {

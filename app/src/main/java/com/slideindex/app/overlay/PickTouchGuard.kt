@@ -76,6 +76,11 @@ internal object PickTouchGuard {
                 return
             }
             reattachIfDetached()
+            // 每次存活检查都给保险丝续期：保险丝的语义是"liveness 自己停了多久才兜底"，
+            // 不是"会话最多活多久"。不续期的话，超过 MAX_ARM_MS 的长会话会被误撤，
+            // 第二根手指随即漏给下层 App —— 正是上一版 15s 保险丝的旧问题。
+            mainHandler.removeCallbacks(autoDisarm)
+            mainHandler.postDelayed(autoDisarm, MAX_ARM_MS)
             mainHandler.postDelayed(this, LIVENESS_CHECK_MS)
         }
     }

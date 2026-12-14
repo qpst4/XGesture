@@ -70,6 +70,12 @@ object FloatingPointerOverlayWindow {
     /** Instantly hides display/touch hosts so system screenshots omit joystick/pointer chrome. */
     internal var captureSuppressed = false
 
+    /** 模块多指豁免：指针取词是否处于可取消的选中态（暂停黄框 / 区域选择）。 */
+    fun canCancelPickSelection(): Boolean = touchHost?.canCancelPickSelection() == true
+
+    /** 模块多指豁免：取消选中、回红，不结束会话（会话收尾仍由 UP/CANCEL 负责）。 */
+    fun cancelPickSelection(): Boolean = touchHost?.cancelPickSelection() == true
+
     internal data class PendingPointerTap(
         val rawX: Float,
         val rawY: Float

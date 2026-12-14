@@ -51,6 +51,12 @@ internal class FloatingPointerHostLayout(
         isHapticFeedbackEnabled = false
     }
 
+    /** 模块多指豁免：指针取词是否处于可取消的选中态。 */
+    fun canCancelPickSelection(): Boolean = inputHandler.canCancelPickSelection()
+
+    /** 模块多指豁免：取消选中、回红，不结束会话。 */
+    fun cancelPickSelection(): Boolean = inputHandler.cancelPickSelection()
+
     override fun captureAllPointers() {
         runCatching { requestPointerCapture() }
     }
