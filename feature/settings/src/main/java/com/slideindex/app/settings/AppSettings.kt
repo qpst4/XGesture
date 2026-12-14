@@ -548,6 +548,13 @@ data class AppSettings(
     val clipboardFloatChipY get() = clipboard.clipboardFloatChipY
     val clipboardFloatListStyleId get() = clipboard.clipboardFloatListStyleId
     val clipboardFloatListStyle get() = ClipboardFloatListStyle.fromId(clipboardFloatListStyleId)
+    /** 「最新记录放在底部」：倒序渲染开关（默认开）。 */
+    val clipboardFloatNewestAtBottom get() = clipboard.clipboardFloatNewestAtBottom
+    /** 「类型栏放在底部」：分类 tab 行位置开关（默认关）。 */
+    val clipboardFloatTabsAtBottom get() = clipboard.clipboardFloatTabsAtBottom
+    /** 单击条目动作（菜单 / 粘贴 / 复制并粘贴）；默认菜单 = 上游现状。 */
+    val clipboardEntryClickAction
+        get() = ClipboardFloatEntryClickAction.fromStorage(clipboard.clipboardFloatEntryClickAction)
     val clipboardFloatPortraitGeometry get() = clipboard.clipboardFloatPortraitGeometry
     val clipboardFloatLandscapeGeometry get() = clipboard.clipboardFloatLandscapeGeometry
     val clipboardFloatPanelWidthDp get() = clipboard.clipboardFloatPanelWidthDp

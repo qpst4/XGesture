@@ -3198,6 +3198,11 @@
     <string name="clipboard_float_style_title">Floating List Style</string>
     <string name="clipboard_float_style_single_line">Compact Single-Line</string>
     <string name="clipboard_float_style_card">Multi-line Cards</string>
+    <string name="clipboard_float_newest_at_bottom_title">Newest at Bottom</string>
+    <string name="clipboard_float_newest_at_bottom_desc">Reverse the list so the latest item sits at the bottom; a jump button appears when you scroll away.</string>
+    <string name="clipboard_float_tabs_at_bottom_title">Category Bar at Bottom</string>
+    <string name="clipboard_float_tabs_at_bottom_desc">Move the category tabs to the bottom of the card.</string>
+    <string name="clipboard_card_jump_to_newest">Jump to latest</string>
     <string name="clipboard_float_style_toggle">Toggle List Style</string>
     <string name="gesture_action_clipboard_pick">Clipboard pick</string>
     <string name="gesture_action_clipboard_pick_desc">Read the system clipboard and open the text pick panel</string>
@@ -4774,6 +4779,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="clipboard_float_long_press_action_word_tap">Word pick / segment</string>
     <string name="clipboard_float_long_press_action_drag_drop">Drag and drop</string>
     <string name="clipboard_float_long_press_action_none">None</string>
+    <string name="clipboard_float_click_action_menu">Open menu</string>
     <string name="clipboard_float_click_action_paste">Paste</string>
     <string name="clipboard_float_click_action_copy">Copy</string>
     <string name="clipboard_float_click_action_copy_and_paste">Copy and paste</string>

@@ -136,6 +136,8 @@ object ClipboardPasteHelper {
         action: ClipboardFloatEntryClickAction
     ): PasteResult {
         return when (action) {
+            // 菜单动作由 UI 层的条目菜单处理，不走粘贴通道。
+            ClipboardFloatEntryClickAction.MENU -> PasteResult.Failure(PasteFailureReason.NO_EDITABLE_FOCUS)
             ClipboardFloatEntryClickAction.COPY -> {
                 com.slideindex.app.overlay.panels.PanelStashWriteHooks.writeClipboardEntry?.invoke(context, entry)
                 PasteResult.Success

@@ -24,6 +24,7 @@ import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardPermissionHelper
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.ClipboardFloatEntryClickAction
 import com.slideindex.app.settings.ClipboardFloatListStyle
 import com.slideindex.app.settings.ClipboardHistoryCapacity
 import com.slideindex.app.settings.ClipboardMonitoringMode
@@ -617,6 +618,9 @@ fun ClipboardFloatSettingsScreen(
     onClipboardFloatImeAutoShowChange: (Boolean) -> Unit,
     onClipboardFloatShowChipChange: (Boolean) -> Unit,
     onClipboardFloatListStyleChange: (ClipboardFloatListStyle) -> Unit,
+    onClipboardFloatNewestAtBottomChange: (Boolean) -> Unit,
+    onClipboardFloatTabsAtBottomChange: (Boolean) -> Unit,
+    onClipboardFloatEntryClickActionChange: (ClipboardFloatEntryClickAction) -> Unit,
     onClipboardFloatAutoCloseSecondsChange: (Int) -> Unit,
     onClipboardFloatAutoDimWhenUnfocusedChange: (Boolean) -> Unit,
     onOpenClipboardFloatBlacklist: () -> Unit,
@@ -717,6 +721,53 @@ fun ClipboardFloatSettingsScreen(
                             onClipboardFloatListStyleChange(
                                 if (it == 0) ClipboardFloatListStyle.SINGLE_LINE
                                 else ClipboardFloatListStyle.CARD,
+                            )
+                        },
+                    )
+                },
+                // 3a) 最新记录放在底部：列表倒序渲染，滚离底部时出现「回到最新」气泡。
+                settingsCardScopeItem("float-newest-at-bottom") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.clipboard_float_newest_at_bottom_title),
+                        subtitle = stringResource(R.string.clipboard_float_newest_at_bottom_desc),
+                        checked = settings.clipboardFloatNewestAtBottom,
+                        enabled = true,
+                        onCheckedChange = onClipboardFloatNewestAtBottomChange,
+                    )
+                },
+                // 3b) 类型栏放在底部：分类 tab 行移到卡片最底部（给列表让出顶部空间）。
+                settingsCardScopeItem("float-tabs-at-bottom") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.clipboard_float_tabs_at_bottom_title),
+                        subtitle = stringResource(R.string.clipboard_float_tabs_at_bottom_desc),
+                        checked = settings.clipboardFloatTabsAtBottom,
+                        enabled = true,
+                        onCheckedChange = onClipboardFloatTabsAtBottomChange,
+                    )
+                },
+                // 3c) 单击动作：上游现状（弹条目菜单）/ 粘贴 / 复制并粘贴。
+                //     选后两档时条目菜单没有入口（三点的工具条是另一套动作）。
+                settingsCardScopeItem("float-click-action") {
+                    SettingDropdownRow(
+                        title = stringResource(R.string.clipboard_float_click_action_title),
+                        items = listOf(
+                            stringResource(R.string.clipboard_float_click_action_menu),
+                            stringResource(R.string.clipboard_float_click_action_paste),
+                            stringResource(R.string.clipboard_float_click_action_copy_and_paste),
+                        ),
+                        selectedIndex = when (settings.clipboardEntryClickAction) {
+                            ClipboardFloatEntryClickAction.PASTE -> 1
+                            ClipboardFloatEntryClickAction.COPY_AND_PASTE -> 2
+                            // MENU（默认）与只为兼容旧存储保留的 COPY 都显示「打开菜单」。
+                            else -> 0
+                        },
+                        onSelectedIndexChange = { index ->
+                            onClipboardFloatEntryClickActionChange(
+                                when (index) {
+                                    1 -> ClipboardFloatEntryClickAction.PASTE
+                                    2 -> ClipboardFloatEntryClickAction.COPY_AND_PASTE
+                                    else -> ClipboardFloatEntryClickAction.MENU
+                                },
                             )
                         },
                     )

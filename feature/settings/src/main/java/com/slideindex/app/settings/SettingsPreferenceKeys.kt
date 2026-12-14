@@ -976,6 +976,18 @@ internal object SettingsPreferenceKeys {
      */
     val CLIPBOARD_IME_AUTO_SHOW = booleanPreferencesKey("clipboard_ime_auto_show")
     val CLIPBOARD_FLOAT_LIST_STYLE = intPreferencesKey("clipboard_float_list_style")
+    /**
+     * 「最新记录放在底部」：true = 列表倒序渲染（index 0 = 最新一条，落在视觉底部）。
+     * 默认 true，与旧剪贴板浮窗的同名开关一致。
+     */
+    val CLIPBOARD_FLOAT_NEWEST_AT_BOTTOM = booleanPreferencesKey("clipboard_float_newest_at_bottom")
+    /**
+     * 「类型栏放在底部」：true = 分类 tab 行从卡头下方移到卡片最底部。
+     * 默认 false（保持上游位置）。
+     */
+    val CLIPBOARD_FLOAT_TABS_AT_BOTTOM = booleanPreferencesKey("clipboard_float_tabs_at_bottom")
+    /** 单击条目动作（`menu` / `paste` / `copy_and_paste`），见 [ClipboardFloatEntryClickAction]。 */
+    val CLIPBOARD_FLOAT_ENTRY_CLICK_ACTION = stringPreferencesKey("clipboard_float_entry_click_action")
     /** @deprecated Legacy shared geometry; migrated to panel keys on read. */
     val CLIPBOARD_FLOAT_WIDTH_DP = intPreferencesKey("clipboard_float_width_dp")
     /** @deprecated Legacy shared geometry; migrated to panel keys on read. */

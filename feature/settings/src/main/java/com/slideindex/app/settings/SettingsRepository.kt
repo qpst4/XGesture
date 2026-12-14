@@ -1033,6 +1033,15 @@ class SettingsRepository @Inject constructor(
     suspend fun setClipboardFloatListStyle(style: ClipboardFloatListStyle) =
         overlay.setClipboardFloatListStyle(style)
 
+    suspend fun setClipboardFloatNewestAtBottom(enabled: Boolean) =
+        overlay.setClipboardFloatNewestAtBottom(enabled)
+
+    suspend fun setClipboardFloatTabsAtBottom(enabled: Boolean) =
+        overlay.setClipboardFloatTabsAtBottom(enabled)
+
+    suspend fun setClipboardFloatEntryClickAction(action: ClipboardFloatEntryClickAction) =
+        overlay.setClipboardFloatEntryClickAction(action)
+
     suspend fun setClipboardFloatAutoDimWhenUnfocused(autoDim: Boolean) =
         overlay.setClipboardFloatAutoDimWhenUnfocused(autoDim)
 

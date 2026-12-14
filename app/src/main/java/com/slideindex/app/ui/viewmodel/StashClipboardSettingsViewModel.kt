@@ -381,6 +381,32 @@ class StashClipboardSettingsViewModel @Inject constructor(
         settingsRepository.setClipboardFloatListStyle(style)
     }
 
+    fun setClipboardFloatNewestAtBottom(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardFloatNewestAtBottom = enabled)) },
+    ) {
+        settingsRepository.setClipboardFloatNewestAtBottom(enabled)
+    }
+
+    fun setClipboardFloatTabsAtBottom(enabled: Boolean) = launchOptimisticSettingsWrite(
+        optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardFloatTabsAtBottom = enabled)) },
+    ) {
+        settingsRepository.setClipboardFloatTabsAtBottom(enabled)
+    }
+
+    fun setClipboardFloatEntryClickAction(
+        action: com.slideindex.app.settings.ClipboardFloatEntryClickAction,
+    ) = launchOptimisticSettingsWrite(
+        optimisticUpdate = {
+            it.copy(
+                clipboard = it.clipboard.copy(
+                    clipboardFloatEntryClickAction = action.storageValue,
+                ),
+            )
+        },
+    ) {
+        settingsRepository.setClipboardFloatEntryClickAction(action)
+    }
+
     fun setClipboardFloatAutoDimWhenUnfocused(enabled: Boolean) = launchOptimisticSettingsWrite(
         optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardFloatAutoDimWhenUnfocused = enabled)) },
     ) {
