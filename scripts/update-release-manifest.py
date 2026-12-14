@@ -72,6 +72,9 @@ def get_changelog_bullet_notes(
     plain_bullets = []
     saw_group_header = False
     last_item = None  # list currently being appended to, for wrapped bullet lines
+    # 每个分组被 `max_items_per_group` 截掉的条数。以前是静默丢弃：
+    # 1.95.0 的 CHANGELOG 有 100+ 条，App 里只看到 3×8 = 24 条，且没有任何提示。
+    dropped: dict[str, int] = {}
 
     def close_item():
         """Markdown bullets may be wrapped across lines; append to the open item."""
@@ -100,6 +103,7 @@ def get_changelog_bullet_notes(
                     current_items.append(item)
                     last_item = current_items
                 else:
+                    dropped[current_title] = dropped.get(current_title, 0) + 1
                     close_item()
             else:
                 plain_bullets.append(item)
@@ -112,6 +116,19 @@ def get_changelog_bullet_notes(
 
     if current_items:
         groups.append({"title": current_title, "items": list(current_items)})
+
+    if dropped:
+        kept_by_title = {g["title"]: len(g["items"]) for g in groups}
+        detail = "，".join(
+            f"{title} 保留 {kept_by_title.get(title, 0)} / 丢弃 {lost}"
+            for title, lost in dropped.items()
+        )
+        print(
+            f"[update-release-manifest] 更新说明被截断：{detail}"
+            f"（--max-items-per-group={max_items_per_group}；调大它，"
+            "否则用户看到的更新说明只剩一小半）",
+            file=sys.stderr,
+        )
 
     if not saw_group_header:
         return "\n".join(plain_bullets)

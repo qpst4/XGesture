@@ -71,7 +71,9 @@ jobs:
           ./gradlew ${{ matrix.task }} --build-cache
 
       - name: Verify release APK
-        run: bash scripts/verify-release-apk.sh ${{ matrix.variant }}
+        # --tag 让"tag 名 = versionName"成为硬校验：update-release-manifest.py 直接把
+        # tag 当版本号写进 update.json，不一致会出现"弹窗说 1.96、装的是 1.95"。
+        run: bash scripts/verify-release-apk.sh ${{ matrix.variant }} --tag=${{ github.ref_name }}
 
       - name: Upload release APK
         uses: actions/upload-artifact@v7
@@ -129,9 +131,11 @@ jobs:
       - name: Update update.json Manifest
         run: |
           LITE_APK=$(find release-apk-lite -name "xgesture-*-lite.apk" | head -n 1)
+          # 每组 20 条：默认 8 会把 1.95.0 的 100+ 条说明砍成 24 条（脚本现在会打印截断统计）。
           python scripts/update-release-manifest.py \
             --version "${{ github.ref_name }}" \
             --apk-file "$LITE_APK" \
+            --max-items-per-group 20 \
             --require-notes-en
 
       - name: Commit & Push update.json to main

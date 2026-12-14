@@ -10,6 +10,26 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $GradleFile = Join-Path $ProjectRoot $GradleFile
 
+# 体积阈值的唯一来源（与 verify-release-apk.sh 共用 scripts/release-limits.env）。
+# 2026-12 审计：这里曾写死 35 MiB，而 .sh 已经上调到 40 MiB —— 同一个 APK
+# 在本地（Windows）与 CI（Linux）会得出相反结论。
+$limitsFile = Join-Path $PSScriptRoot "release-limits.env"
+if (-not (Test-Path $limitsFile)) {
+    throw "release limits file not found: $limitsFile（体积阈值必须来自它，不要在脚本里写死）"
+}
+$releaseLimits = @{}
+foreach ($line in Get-Content $limitsFile) {
+    $trimmed = $line.Trim()
+    if (-not $trimmed -or $trimmed.StartsWith("#") -or -not $trimmed.Contains("=")) { continue }
+    $parts = $trimmed.Split("=", 2)
+    $releaseLimits[$parts[0].Trim()] = [long]$parts[1].Trim()
+}
+foreach ($required in @("LITE_MAX_APK_BYTES", "FULL_MIN_APK_BYTES")) {
+    if (-not $releaseLimits.ContainsKey($required)) {
+        throw "$limitsFile 缺少 $required"
+    }
+}
+
 if (-not (Test-Path $GradleFile)) {
     throw "Gradle file not found: $GradleFile"
 }
@@ -97,7 +117,7 @@ function Verify-ReleaseApk {
                 Write-Host "OK: Found $assetPath"
             }
             Write-Host "OK: Full release APK bundled native engine assets verified"
-            $minApkBytes = if ($env:MIN_RELEASE_FULL_APK_BYTES) { [long]$env:MIN_RELEASE_FULL_APK_BYTES } else { 35000000 }
+            $minApkBytes = if ($env:MIN_RELEASE_FULL_APK_BYTES) { [long]$env:MIN_RELEASE_FULL_APK_BYTES } else { $releaseLimits["FULL_MIN_APK_BYTES"] }
             if ($apkBytes -lt $minApkBytes) {
                 throw "Full release APK too small (min $minApkBytes bytes); bundled native engine packs may be missing or empty."
             }
@@ -109,7 +129,7 @@ function Verify-ReleaseApk {
                 }
             }
             Write-Host "OK: Lite release APK has no bundled native engine assets"
-            $maxApkBytes = if ($env:MAX_RELEASE_LITE_APK_BYTES) { [long]$env:MAX_RELEASE_LITE_APK_BYTES } else { 36700160 } # 35 MiB（2026-10-20 由 32 MiB 上调：图标库三个字体使 lite 实测 33,648,752 B）
+            $maxApkBytes = if ($env:MAX_RELEASE_LITE_APK_BYTES) { [long]$env:MAX_RELEASE_LITE_APK_BYTES } else { $releaseLimits["LITE_MAX_APK_BYTES"] }
             if ($apkBytes -gt $maxApkBytes) {
                 throw "Lite release APK too large (max $maxApkBytes bytes)."
             }

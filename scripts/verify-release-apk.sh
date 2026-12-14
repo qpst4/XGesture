@@ -3,7 +3,34 @@
 # Usage:
 #   verify-release-apk.sh [full|lite|all] [gradle-file]
 #   verify-release-apk.sh <apk-path> [full|lite]
+#   verify-release-apk.sh lite --tag=v1.95.0     # 额外校验 tag 与 versionName 一致
 set -euo pipefail
+
+# 体积阈值只有一个来源（scripts/release-limits.env）：
+# 以前 .sh 写 40 MiB、.ps1 写 35 MiB，同一个包在 CI 与本地会得出相反结论。
+LIMITS_FILE="${RELEASE_LIMITS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release-limits.env}"
+if [[ ! -f "$LIMITS_FILE" ]]; then
+  echo "ERROR: release limits file not found: $LIMITS_FILE" >&2
+  echo "       它是 lite/full 体积阈值的唯一来源，不能用脚本内写死的数字代替。" >&2
+  exit 2
+fi
+# shellcheck disable=SC1090
+source "$LIMITS_FILE"
+
+EXPECTED_TAG=""
+POSITIONAL=()
+for arg in "$@"; do
+  case "$arg" in
+    --tag=*) EXPECTED_TAG="${arg#--tag=}" ;;
+    --tag)   echo "ERROR: 请用 --tag=v1.2.3 形式（避免与位置参数混淆）" >&2; exit 2 ;;
+    *)       POSITIONAL+=("$arg") ;;
+  esac
+done
+if [[ ${#POSITIONAL[@]} -gt 0 ]]; then
+  set -- "${POSITIONAL[@]}"
+else
+  set --
+fi
 
 GRADLE_FILE="${GRADLE_FILE:-app/build.gradle.kts}"
 TARGET="all"
@@ -34,6 +61,19 @@ expected_name="$(grep -E 'versionName[[:space:]]*=' "$GRADLE_FILE" | head -1 | s
 if [[ -z "$expected_code" || -z "$expected_name" ]]; then
   echo "ERROR: Failed to parse version from $GRADLE_FILE" >&2
   exit 1
+fi
+
+# tag 与 versionName 必须一致：update-release-manifest.py 直接用 tag 名当版本号写进
+# update.json，而 APK 里的 versionName 来自 gradle。两者不一致时，更新弹窗会显示
+# 一个版本、装的却是另一个版本。
+if [[ -n "$EXPECTED_TAG" ]]; then
+  expected_tag="v${expected_name}"
+  if [[ "$EXPECTED_TAG" != "$expected_tag" ]]; then
+    echo "ERROR: tag '$EXPECTED_TAG' 与 versionName 不一致（期望 '$expected_tag'，来自 $GRADLE_FILE）。" >&2
+    echo "       要么改 app/build.gradle.kts 的 versionName，要么重打 tag；不要带着不一致发版。" >&2
+    exit 1
+  fi
+  echo "OK: tag $EXPECTED_TAG 与 versionName $expected_name 一致"
 fi
 
 find_aapt() {
@@ -129,7 +169,7 @@ verify_one_apk() {
       echo "OK: Found $asset_path"
     done
     echo "OK: Full release APK bundled native engine assets verified"
-    local min_bytes="${MIN_RELEASE_FULL_APK_BYTES:-35000000}"
+    local min_bytes="${MIN_RELEASE_FULL_APK_BYTES:-$FULL_MIN_APK_BYTES}"
     if [[ "$apk_bytes" -lt "$min_bytes" ]]; then
       echo "ERROR: Full release APK too small (min ${min_bytes} bytes); bundled native engine packs may be missing or empty." >&2
       exit 1
@@ -143,7 +183,7 @@ verify_one_apk() {
       fi
     done
     echo "OK: Lite release APK has no bundled native engine assets"
-    local max_bytes="${MAX_RELEASE_LITE_APK_BYTES:-41943040}" # 40 MiB（2026-11-19 由 35 MiB 上调：KeyMapper 内核引擎 libevdev_manager.so 使 lite 实测 37,757,686 B）
+    local max_bytes="${MAX_RELEASE_LITE_APK_BYTES:-$LITE_MAX_APK_BYTES}"
     if [[ "$apk_bytes" -gt "$max_bytes" ]]; then
       echo "ERROR: Lite release APK too large (max ${max_bytes} bytes)." >&2
       exit 1
