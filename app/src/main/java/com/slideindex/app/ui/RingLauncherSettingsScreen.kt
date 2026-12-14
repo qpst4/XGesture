@@ -401,13 +401,13 @@ fun RingLauncherSettingsScreen(
         )
     }
 
-    // 同步方式选择：说明交给对话框 summary，动作是**两颗整宽玻璃按钮**。
+    // 同步方式选择：说明交给对话框 summary，动作是**三颗整宽玻璃按钮**（竖排）。
     //
     // 不要用 Picker 行：Picker 是"从一列值里选一个"，这里的两个动作不是值；而且
     // Md3PickerListRow 是实心 surfaceContainer 卡片，塞进 GlassDialog 会出现"玻璃框里两张实心卡"。
-    // 也不要一行并排两颗：标签是"当前轴覆盖另一轴"（7 字），GlassDialogButton 内部 maxLines=1 会截断。
-    // 边距由对话框内容区负责，这里不写 horizontal padding（AGENTS 5.7）。
-    // 取消不单独给按钮：玻璃对话框点外部/返回即可关闭。
+    // 也不要一行并排：标签是"当前轴覆盖另一轴"（7 字），GlassDialogButton 内部 maxLines=1 会截断。
+    // 取消必须是**显式第三颗**：只靠点外部/返回，用户看不出还能取消（曾经删过一次，属于修错对象）。
+    // 边距由对话框内容区负责，这里不写 horizontal padding（AGENTS 5.7 / 5.8）。
     val syncTarget = pendingSyncTarget
     val mergeKindLabel = stringResource(
         when (syncTarget) {
@@ -468,6 +468,15 @@ fun RingLauncherSettingsScreen(
                 MiuixDialogAction(
                     text = stringResource(R.string.fv_ring_launcher_link_merge_use_other),
                     onClick = { applySync(FvRingLauncherAxisMergeDirection.USE_OTHER_AXIS) },
+                ),
+            ),
+        )
+        Spacer(Modifier.height(12.dp))
+        MiuixDialogActionsRow(
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = { pendingSyncTarget = null },
                 ),
             ),
         )
