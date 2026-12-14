@@ -208,8 +208,15 @@ fun SettingsBackupScreen(
         }
     }
 
-    if (importPreviewState != null) {
-        val preview = importPreviewState.preview
+    // 常驻组合 + show 驱动：以前整个表单包在 `if (importPreviewState != null)` 里，
+    // 预览状态一置空弹窗立刻离开组合，退场动画来不及播。lastPreviewState 保住退场期间的内容。
+    var lastPreviewState by remember { mutableStateOf<SettingsBackupPreviewState?>(null) }
+    val previewState = importPreviewState
+    if (previewState != null) lastPreviewState = previewState
+    val previewSource = previewState ?: lastPreviewState
+
+    if (previewSource != null) {
+        val preview = previewSource.preview
         val context = LocalContext.current
         val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
         val dateString = dateFormat.format(Date(preview.exportedAtEpochMs))
@@ -220,13 +227,14 @@ fun SettingsBackupScreen(
         val selectedCount = selectedModules.count { it in preview.moduleSummaries }
 
         MiuixFormDialog(
-            show = true,
+            show = previewState != null,
             onDismissRequest = onDismissPreview,
             title = stringResource(R.string.settings_backup_preview_title),
             confirmText = stringResource(R.string.settings_backup_restore_selected, selectedCount),
             confirmEnabled = selectedCount > 0,
-            onConfirm = { onConfirmImport(importPreviewState.uri, selectedModules) },
+            onConfirm = { onConfirmImport(previewSource.uri, selectedModules) },
             dismissText = stringResource(android.R.string.cancel),
+            onDismissFinished = { lastPreviewState = null },
         ) {
             Text(
                 text = stringResource(R.string.settings_backup_preview_info, dateString, preview.appVersionName),

@@ -104,6 +104,8 @@ fun FreezerGridUi(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var actionTarget by remember { mutableStateOf<AppInfo?>(null) }
+    /** `show` 驱动后的退场数据：菜单数据先置空，靠它保住退场动画期间的内容。 */
+    var lastActionTarget by remember { mutableStateOf<AppInfo?>(null) }
 
     val filteredApps = remember(memberApps, searchQuery) {
         val query = searchQuery.trim().lowercase()
@@ -228,7 +230,12 @@ fun FreezerGridUi(
             }
         }
 
-        actionTarget?.let { app ->
+        // 常驻组合 + show 驱动：以前整块包在 `actionTarget?.let {}` 里，dismissMenu 一置空
+        // 弹窗就直接离开组合，退场动画丢失。lastActionTarget 保住退场期间的内容。
+        val menuTarget = actionTarget
+        if (menuTarget != null) lastActionTarget = menuTarget
+        val app = menuTarget ?: lastActionTarget
+        if (app != null) {
             val state = FreezerOperations.stateOf(context, app)
             val dismissMenu = { actionTarget = null }
             val menuActions = FreezerAppActionCallbacks(
@@ -318,6 +325,8 @@ fun FreezerGridUi(
                     state = state,
                     onDismiss = dismissMenu,
                     callbacks = menuActions,
+                    show = menuTarget != null,
+                    onDismissFinished = { lastActionTarget = null },
                 )
             }
         }
@@ -339,6 +348,8 @@ private fun FreezerAppActionOverlayDialog(
     state: FreezerAppState,
     onDismiss: () -> Unit,
     callbacks: FreezerAppActionCallbacks,
+    show: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
 ) {
     val launchFreeWindowLabel = stringResource(R.string.task_switcher_menu_free_window)
     val freezeLabel = stringResource(
@@ -373,9 +384,9 @@ private fun FreezerAppActionOverlayDialog(
         entry = menuEntry,
         title = app.label,
         dialogButtonString = cancelLabel,
-        show = true,
+        show = show,
         onDismiss = onDismiss,
-        onDismissFinished = {},
+        onDismissFinished = { onDismissFinished?.invoke() },
         dropdownColors = DropdownDefaults.dropdownColors(),
     )
 }

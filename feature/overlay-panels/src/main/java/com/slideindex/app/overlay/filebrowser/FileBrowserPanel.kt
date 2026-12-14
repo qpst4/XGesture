@@ -286,6 +286,8 @@ fun FileBrowserPanel(
     var exportBusy by remember { mutableStateOf(false) }
     var exportFailed by remember { mutableStateOf(false) }
     var nameTarget by remember { mutableStateOf<FileBrowserNameTarget?>(null) }
+    /** 名称弹窗的退场上一次数据：`show` 驱动后数据先置空，靠它保持退场期间文案不闪。 */
+    var lastNameTarget by remember { mutableStateOf<FileBrowserNameTarget?>(null) }
     var deleteTarget by remember { mutableStateOf<FileBrowserEntry?>(null) }
     var lastDeleteTarget by remember { mutableStateOf<FileBrowserEntry?>(null) }
     var lastOcrText by remember { mutableStateOf<String?>(null) }
@@ -882,55 +884,62 @@ fun FileBrowserPanel(
                             onDismiss = { showMenu = false },
                         )
                     }
-                    nameTarget?.let { target ->
-                        val access = state.access
-                        FileBrowserNameDialog(
-                            initialName = when (target) {
-                                is FileBrowserNameTarget.Create -> ""
-                                is FileBrowserNameTarget.Rename -> target.entry.name
-                            },
-                            title = when (target) {
-                                is FileBrowserNameTarget.Create ->
-                                    stringResource(R.string.file_browser_new_folder)
-                                is FileBrowserNameTarget.Rename ->
-                                    stringResource(R.string.file_browser_rename)
-                            },
-                            confirmLabel = when (target) {
-                                is FileBrowserNameTarget.Create ->
-                                    stringResource(R.string.file_browser_create)
-                                is FileBrowserNameTarget.Rename ->
-                                    stringResource(R.string.file_browser_rename)
-                            },
-                            onDismiss = { nameTarget = null },
-                            onConfirm = { name ->
-                                nameTarget = null
-                                if (access != null) {
-                                    actionScope.launch {
-                                        val ok = when (target) {
-                                            is FileBrowserNameTarget.Create ->
-                                                FileBrowserWrite.createDirectory(
-                                                    contextPath = target.parent,
-                                                    name = name,
-                                                    access = access,
-                                                )
-                                            is FileBrowserNameTarget.Rename ->
-                                                FileBrowserWrite.rename(
-                                                    path = target.entry.path,
-                                                    newName = name,
-                                                    access = access,
-                                                )
-                                        }
-                                        if (ok) {
-                                            controller.hideDetails()
-                                            controller.refresh()
-                                        } else {
-                                            operationError = true
-                                        }
+                    val nameDialogTarget = nameTarget
+                    if (nameDialogTarget != null) lastNameTarget = nameDialogTarget
+                    val access = state.access
+                    FileBrowserNameDialog(
+                        show = nameDialogTarget != null,
+                        initialName = when (nameDialogTarget) {
+                            is FileBrowserNameTarget.Create -> ""
+                            is FileBrowserNameTarget.Rename -> nameDialogTarget.entry.name
+                            null -> ""
+                        },
+                        title = when (nameDialogTarget) {
+                            is FileBrowserNameTarget.Create ->
+                                stringResource(R.string.file_browser_new_folder)
+                            is FileBrowserNameTarget.Rename ->
+                                stringResource(R.string.file_browser_rename)
+                            null -> ""
+                        },
+                        confirmLabel = when (nameDialogTarget) {
+                            is FileBrowserNameTarget.Create ->
+                                stringResource(R.string.file_browser_create)
+                            is FileBrowserNameTarget.Rename ->
+                                stringResource(R.string.file_browser_rename)
+                            null -> ""
+                        },
+                        onDismiss = { nameTarget = null },
+                        onDismissFinished = { lastNameTarget = null },
+                        onConfirm = { name ->
+                            nameTarget = null
+                            if (access != null) {
+                                actionScope.launch {
+                                    val target = nameDialogTarget
+                                    val ok = when (target) {
+                                        is FileBrowserNameTarget.Create ->
+                                            FileBrowserWrite.createDirectory(
+                                                contextPath = target.parent,
+                                                name = name,
+                                                access = access,
+                                            )
+                                        is FileBrowserNameTarget.Rename ->
+                                            FileBrowserWrite.rename(
+                                                path = target.entry.path,
+                                                newName = name,
+                                                access = access,
+                                            )
+                                        null -> false
+                                    }
+                                    if (ok) {
+                                        controller.hideDetails()
+                                        controller.refresh()
+                                    } else if (target != null) {
+                                        operationError = true
                                     }
                                 }
-                            },
-                        )
-                    }
+                            }
+                        },
+                    )
                     if (deleteTarget != null) lastDeleteTarget = deleteTarget
                     FileBrowserDialog(
                         show = deleteTarget != null,
@@ -2211,14 +2220,17 @@ private fun FileBrowserDialog(
 
 @Composable
 private fun FileBrowserNameDialog(
+    show: Boolean = true,
     initialName: String,
     title: String,
     confirmLabel: String,
     onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
     onConfirm: (String) -> Unit,
 ) {
     var value by remember(initialName) { mutableStateOf(initialName) }
     FileBrowserDialog(
+        show = show,
         title = title,
         onDismiss = onDismiss,
         confirmLabel = confirmLabel,
@@ -2226,6 +2238,7 @@ private fun FileBrowserNameDialog(
             val name = value.trim()
             if (name.isNotEmpty()) onConfirm(name)
         },
+        onDismissFinished = onDismissFinished,
     ) {
         OutlinedTextField(
             value = value,
