@@ -24,6 +24,9 @@ package com.slideindex.app.clipboard
  * 四类**互斥**（都带 `has_image` / `entry_type` 的限定）。注意「全部」**不等于**四类之和：
  * 纯文本条目（既不是链接也不是 HTML）不属于任何一类，它只在「全部」里出现 ——
  * 这四个筛选项是"看某一类"，不是把库切成分区。
+ *
+ * **收藏不在这里**：收藏是用户标记（`starred` 列），与内容形态是两条独立的轴，
+ * 由 `ClipboardHistoryStore` 的 `starredOnly` 参数表达，不进这个"按形态看某一类"的枚举。
  */
 enum class ClipboardHistoryFilter {
     All,

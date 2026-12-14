@@ -54,6 +54,12 @@ class BackupImportApplier @Inject constructor(
         // 主 DataStore 之外的独立存储（宏、剪贴板历史、stash_meta、动作图标/名称等）。
         if (sections.externalStores.isNotEmpty()) {
             externalStores.import(sections.externalStores)
+            // 旧备份里的剪贴板收藏还在 `clipboard_widget` 偏好里，而它排在剪贴板历史**之后**
+            // 恢复（`SettingsBackupExternalStore` 的枚举顺序）：必须等所有外部存储写完再合并
+            // 一次，否则恢复的收藏进不了条目表的 `starred` 列。
+            withContext(Dispatchers.IO) {
+                clipboardHistoryRepository.mergeLegacyFavoritesFromPrefs()
+            }
         }
 
         // 悬浮球自定义手势是文件型单例：导入时覆盖了 fooView/ 后必须重新读盘，
