@@ -108,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 690, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 716, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -122,10 +122,12 @@ class SettingsSearchIndexTest {
                 // 2026-12-13：扩展 → 库收口——组合动作/快速启动器/快捷轮盘/小组件面板/Shell 命令面板
                 // 连带各自设置行改挂库（Library +），热点资讯数据源页改为库/扩展共用入口，
                 // 扩展 hub 删「快捷轮盘」残留搜索行。
-                MainBottomNavDestination.Home to 365,
+                // 2026-12-14：合并 PR #129——注入文本设置页 11 行 + 扩展 hub「注入文本」入口 1 行
+                // （Extension +12），悬浮指针文本态/控件高亮/截图态三套参数 14 行（Home +14）。
+                MainBottomNavDestination.Home to 379,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 49,
-                MainBottomNavDestination.Extension to 238,
+                MainBottomNavDestination.Extension to 250,
             ),
             byTab,
         )

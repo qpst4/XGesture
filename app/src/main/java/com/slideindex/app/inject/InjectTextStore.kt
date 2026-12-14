@@ -1,6 +1,7 @@
 package com.slideindex.app.inject
 
 import android.content.Context
+import com.slideindex.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -26,9 +27,6 @@ object InjectTextStore {
     private const val KEY_LAST_GROUP = "last_group"
     private const val KEY_ENTRIES = "entries"
 
-    /** 首次打开时给一个默认分组，否则空面板连"加到哪一组"都没有。 */
-    private const val DEFAULT_GROUP_NAME = "默认分组"
-
     @Volatile
     var revision: Int = 0
         private set
@@ -42,7 +40,14 @@ object InjectTextStore {
             .sortedBy { it.order }
         if (parsed.isNotEmpty()) return parsed
         // 空库：先落一个默认分组（写盘一次，之后 id 稳定）。
-        val seeded = listOf(InjectTextGroup(id = newId(), name = DEFAULT_GROUP_NAME, order = 0))
+        // 名字走资源：它会显示在面板和设置页上，不能是硬编码中文。
+        val seeded = listOf(
+            InjectTextGroup(
+                id = newId(),
+                name = context.getString(R.string.inject_text_default_group_name),
+                order = 0,
+            ),
+        )
         saveGroups(context, seeded)
         return seeded
     }
