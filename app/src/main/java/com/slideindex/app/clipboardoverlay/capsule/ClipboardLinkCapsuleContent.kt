@@ -103,6 +103,15 @@ internal fun CapsuleColumn(
     onDragStart: () -> Unit,
     onDragBy: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
+    /**
+     * 最后一条的退场动画播完回调。
+     *
+     * 窗口什么时候摘由它决定（对齐 LinkGo-X 的 `withEndAction { safeRemove() }`）：
+     * 之前 overlay 侧用 `postDelayed(EXIT_ANIM_MS + stagger + 80)` 估算摘窗，而这里
+     * 位移和淡出是**两段各 200ms 的顺序动画**，定时器必然早于动画结束，表现就是
+     * 淡出到一半整块消失。
+     */
+    onExitFinished: () -> Unit,
 ) {
     // 颜色统一跟随 app 主题色（规则名/应用名/手动选择都用它），不再走系统 dynamic accent。
     val accent = MiuixTheme.colorScheme.primary
@@ -132,6 +141,8 @@ internal fun CapsuleColumn(
                 onDragStart = onDragStart,
                 onDragBy = onDragBy,
                 onDragEnd = onDragEnd,
+                isLast = index == state.chips.lastIndex,
+                onExitFinished = onExitFinished,
             )
         }
     }
@@ -153,6 +164,9 @@ private fun CapsuleChipRow(
     onDragStart: () -> Unit,
     onDragBy: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
+    /** 这一条是不是最后一条：只有它负责在退场动画结束时通知摘窗。 */
+    isLast: Boolean,
+    onExitFinished: () -> Unit,
 ) {
     val density = LocalDensity.current
     val direction = if (edge == ClipboardLinkCapsuleLimits.EDGE_LEFT) -1f else 1f
@@ -194,6 +208,8 @@ private fun CapsuleChipRow(
                     targetValue = 0f,
                     animationSpec = tween(EXIT_ANIM_MS, delayMillis = delayMs, easing = FastOutLinearInEasing),
                 )
+                // 位移与淡出是两段顺序动画；最后一条播完才通知 overlay 摘窗。
+                if (isLast) onExitFinished()
             }
 
             fadingForLaunch -> {

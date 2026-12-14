@@ -75,7 +75,8 @@ internal object ClipboardLinkCapsuleOverlay {
     private const val MIN_EDGE_DP = 8
     private const val IME_GAP_DP = 12
     private const val ACTION_ANIM_MS = 100L
-    private const val REMOVE_GRACE_MS = 80L
+    /** 退场动画没回调时的兜底余量：正常路径由动画结束回调摘窗，这里只防动画被取消。 */
+    private const val EXIT_FALLBACK_GRACE_MS = 600L
 
     /** 一次展示的可变 UI 状态；窗口存活期间只有一个实例。 */
     internal class CapsuleUiState {
@@ -275,6 +276,7 @@ internal object ClipboardLinkCapsuleOverlay {
                         onDragStart = ::onChipDragStart,
                         onDragBy = ::onChipDragBy,
                         onDragEnd = ::onChipDragEnd,
+                        onExitFinished = { onExitAnimationFinished() },
                     )
                 }
             }
@@ -427,7 +429,20 @@ internal object ClipboardLinkCapsuleOverlay {
         state.launchingIndex = -1
         val stagger = (state.chips.size - 1).coerceAtLeast(0) * STAGGER_DELAY_MS
         mainHandler.removeCallbacks(removeRunnable)
-        mainHandler.postDelayed(removeRunnable, EXIT_ANIM_MS + stagger + REMOVE_GRACE_MS)
+        // 正常路径：最后一条的退场动画播完由 CapsuleColumn 回调 onExitAnimationFinished() 摘窗。
+        // 这里只做兜底——退场是「位移 200ms + 淡出 200ms」两段顺序动画，估算值必须覆盖两段，
+        // 否则动画被取消时窗口会一直挂着。之前按一段 200ms + 80ms 估算，导致淡出中途就被摘窗。
+        mainHandler.postDelayed(removeRunnable, EXIT_ANIM_MS * 2 + stagger + EXIT_FALLBACK_GRACE_MS)
+    }
+
+    /** 最后一条的退场动画播完：摘窗跟着动画走，不再靠估算时间（对齐 LinkGo-X 的 withEndAction）。 */
+    private fun onExitAnimationFinished() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { onExitAnimationFinished() }
+            return
+        }
+        mainHandler.removeCallbacks(removeRunnable)
+        removeNow()
     }
 
     private fun requestAction(index: Int, reverse: Boolean) {
