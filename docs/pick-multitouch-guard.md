@@ -112,6 +112,27 @@ swallow = true, forwardToApp = false, notifyAppEnd = true, endReason = REASON_MU
 | 取词 | 黄框回红后继续移动能重新起黄框（会话没结束） |
 | 回归 | 圆环/轮盘的多指仍按原语义结束会话（未被误吞） |
 
+### 4.1 真机实跑结果（2026-12-14 11:55–11:56，三条通道各一次）
+
+```
+11:55:58.723 I/PickTouchGuard: arm owner=FloatBallOverlay
+11:55:59.633 [module] 多指取消判定 session=3 target=16 → FLOAT_BALL     ← 球：命中
+11:56:03.890 I/PickTouchGuard: session finished → disarm                  ← 会话没被打断，正常收尾
+11:56:05.398 [module] 模块会话结束 sessionId=3 reason=REASON_UP target=16
+
+11:56:06.443 I/PickTouchGuard: arm owner=FloatingPointerHoverSelectController
+11:56:08.398 [module] 多指取消判定 session=4 target=1  → POINTER          ← 指针：命中
+11:56:09.465 [module] 模块会话结束 sessionId=4 reason=REASON_UP target=1
+
+11:56:11.315 I/PickTouchGuard: arm owner=RegionalPickOverlay
+11:56:13.087 [module] 多指取消判定 session=5 target=1  → REGIONAL         ← 区域取词：命中
+11:56:13.962 [module] 模块会话结束 sessionId=5 reason=REASON_UP target=1
+```
+
+同一窗口内 **没有** `REASON_MULTI_TOUCH`，`dumpsys` 无 `XG:pick-guard` 残留，三次会话都以 `REASON_UP` 正常结束。
+（此前无黄框的注入实验也验证了反向行为：没有取词态时判定为 `NONE`，仍按默认多指语义结束——
+说明豁免只在真的取词时才生效，没有误吞普通多指。）
+
 ## 5. 同一批顺带清完的账
 
 `dialog-exit` 基线（"弹窗被条件组合导致退场动画丢失"的历史遗留）从 **9 条清到 0**：
