@@ -351,20 +351,28 @@ class SlideIndexAccessibilityService : AccessibilityService() {
          */
         fun cancelModuleRegionalPickSelection(sessionId: Long, sideId: Int): Boolean {
             val service = instance ?: return false
-            if (sideId.toPanelSideOrNull() == null || service.activeForwardedSessionId != sessionId ||
+            // 参数名叫 sideId，实际传的是"接管目标 id"：边号只有 0..3，
+            // 此外还有 TARGET_FLOAT_BALL(16) / TARGET_FLOAT_LINE(17)。
+            // 早期这里要求必须是边号，于是悬浮球取词（16）在进入判定前就被拒掉，
+            // 白名单对它形同虚设（2026-12 真机复现：target=16 仍然 REASON_MULTI_TOUCH）。
+            if (service.activeForwardedSessionId != sessionId ||
                 service.activeForwardedTarget != sideId
             ) return false
             // 三条取词通道统一走决策表（纯函数，见 PickCancelTarget.kt）：命中一路就只取消那一路，
             // 全部未命中才放行"默认多指语义"（结束会话）。
-            when (
-                resolvePickCancelTarget(
-                    regionalPickConsuming =
-                        com.slideindex.app.overlay.RegionalPickOverlay.isConsumingEdgeGestureTouch(),
-                    ballPickCancelable =
-                        com.slideindex.app.overlay.FloatBallOverlay.canCancelPickSelectionForModule(),
-                    pointerPickCancelable = FloatingPointerOverlayWindow.canCancelPickSelection(),
-                )
-            ) {
+            // 打一行日志：真机复验时能直接看出"模块有没有问、app 判成了哪一路"。
+            val cancelTarget = resolvePickCancelTarget(
+                regionalPickConsuming =
+                    com.slideindex.app.overlay.RegionalPickOverlay.isConsumingEdgeGestureTouch(),
+                ballPickCancelable =
+                    com.slideindex.app.overlay.FloatBallOverlay.canCancelPickSelectionForModule(),
+                pointerPickCancelable = FloatingPointerOverlayWindow.canCancelPickSelection(),
+            )
+            EdgeDiag.log(
+                "module",
+                "多指取消判定 session=$sessionId target=$sideId → $cancelTarget", // i18n-ignore
+            )
+            when (cancelTarget) {
                 PickCancelTarget.REGIONAL -> mainHandler.post {
                     com.slideindex.app.overlay.RegionalPickOverlay.cancelContinuedSelection()
                 }
