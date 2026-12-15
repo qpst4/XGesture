@@ -467,7 +467,7 @@ fun MainScreen(
                             SettingNavigationRow(
                                 icon = { label ->
                                     Icon(
-                                        ThinActionIcons.ViewCarousel,
+                                        HomeLeadingIcons.dock(true),
                                         contentDescription = label,
                                     )
                                 },

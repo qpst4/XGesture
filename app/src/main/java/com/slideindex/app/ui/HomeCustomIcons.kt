@@ -42,6 +42,63 @@ internal object HomeCustomIcons {
     "-0.79-0.55-1.34T12.01,8.17T10.67,8.72t-0.55,1.34v1H10.02q-0.38,0-0.64,0.26T9.12,11.96v2.96q0,0.38 " +
     "0.26,0.64t0.64,0.26Zm0.99-4.77v-1q0-0.43 0.29-0.71t0.71-0.29t0.71,0.29t0.29,0.71v1h-2Z"
 
+  /** Dock 栏：圆角外框 + 底部三个圆点 + 两侧斜线（24 网格 SVG）。 */
+  val DockBar: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "DockBar",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      val stroke = SolidColor(Color.White)
+      val fill = SolidColor(Color.White)
+      val transparent = SolidColor(Color.Transparent)
+      val lineWidth = 1.5f
+      val dotPaths = listOf(
+        "M8 17C7.72386 17 7.5 16.7761 7.5 16.5C7.5 16.2239 7.72386 16 8 16C8.27614 16 8.5 16.2239 8.5 16.5C8.5 16.7761 8.27614 17 8 17Z",
+        "M12 17C11.7239 17 11.5 16.7761 11.5 16.5C11.5 16.2239 11.7239 16 12 16C12.2761 16 12.5 16.2239 12.5 16.5C12.5 16.7761 12.2761 17 12 17Z",
+        "M16 17C15.7239 17 15.5 16.7761 15.5 16.5C15.5 16.2239 15.7239 16 16 16C16.2761 16 16.5 16.2239 16.5 16.5C16.5 16.7761 16.2761 17 16 17Z",
+      )
+      dotPaths.forEach { data ->
+        addPath(
+          pathData = PathParser().parsePathString(data).toNodes(),
+          fill = fill,
+          stroke = stroke,
+          strokeLineWidth = lineWidth,
+          strokeLineCap = StrokeCap.Round,
+          strokeLineJoin = StrokeJoin.Round,
+        )
+      }
+      addPath(
+        pathData = PathParser().parsePathString(
+          "M21 21H3C2.44772 21 2 20.5523 2 20L2 4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21Z"
+        ).toNodes(),
+        fill = transparent,
+        stroke = stroke,
+        strokeLineWidth = lineWidth,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+      )
+      addPath(
+        pathData = PathParser().parsePathString("M2 17.5L4 16.5").toNodes(),
+        fill = transparent,
+        stroke = stroke,
+        strokeLineWidth = lineWidth,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+      )
+      addPath(
+        pathData = PathParser().parsePathString("M22 17.5L20 16.5").toNodes(),
+        fill = transparent,
+        stroke = stroke,
+        strokeLineWidth = lineWidth,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+      )
+    }.build()
+  }
+
   /**
    * 边角轮盘：左下等长 L 边 + 以直边为半径的 1/4 圆弧上（不含两端点）三等分的三个描边圆槽位。
    */
