@@ -298,6 +298,9 @@ internal fun GestureSession.handleClassifiedGesture(
         is GestureAction.FloatComponent ->
             sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)
 
+        GestureAction.ToggleDock, GestureAction.DockAppDrawer ->
+            sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)
+
         // 「放大镜」：持续触发 = 按住跟手；松手/即时 = 开关式。
         GestureAction.Magnifier -> {
             val triggerMode = sessionSettings.resolvedTriggerMode(

@@ -1068,6 +1068,7 @@ private fun NavEntryBuilder.registerMainTabNavEntries(
         // tab 那份超集，否则「打开配置」会点到本 tab 没注册的路由。
         MainBottomNavDestination.Library -> {
             libraryNavEntries(ctx)
+            dockNavEntries(ctx)
             extensionNavEntries(ctx)
             macroNavEntries(ctx)
             pageScrollNavEntries(ctx)

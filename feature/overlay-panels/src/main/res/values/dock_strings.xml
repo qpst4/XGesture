@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_release_to_cancel">Release to cancel</string>
+    <string name="dock_fallback_open_settings">Dock Settings</string>
+    <string name="dock_app_drawer_search_hint">Search apps…</string>
+    <string name="dock_menu_free_window">Freeform Window</string>
+    <string name="dock_menu_close_app">Close App</string>
+    <string name="dock_menu_force_stop">Force Stop</string>
+    <string name="dock_menu_app_info">App Info</string>
+    <string name="dock_toolbar_controls">Quick Toggles</string>
+    <string name="dock_toolbar_media">Media</string>
+    <string name="dock_media_empty">No active media</string>
+    <string name="dock_media_playing_fallback">Playing media</string>
+</resources>

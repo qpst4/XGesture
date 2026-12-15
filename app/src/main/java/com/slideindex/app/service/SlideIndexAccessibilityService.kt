@@ -224,6 +224,12 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             return service.dispatchExternalGestureAction(action, anchorRawY, panelSide)
         }
 
+        fun toggleDock(): Boolean {
+            val service = instance ?: return false
+            service.toggleDock()
+            return true
+        }
+
         /**
          * 服务是否**真的**可用。
          *
@@ -1448,6 +1454,10 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         panelSide: com.slideindex.app.overlay.PanelSide? = null
     ): Boolean =
         edgeOverlayHost?.dispatchExternalGestureAction(action, anchorRawY, panelSide) == true
+
+    fun toggleDock() {
+        edgeOverlayHost?.toggleDock()
+    }
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.w(TAG, "onUnbind: accessibility service unbound by system")

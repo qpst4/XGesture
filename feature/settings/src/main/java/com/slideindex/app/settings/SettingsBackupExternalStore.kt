@@ -169,6 +169,9 @@ enum class SettingsBackupExternalStore(
 
     /** AI 翻译微件与屏幕翻译共用的语言对、偏好及悬浮球坐标；`ai_translate_prefs`。 */
     AI_TRANSLATE("ai_translate", SettingsModule.GENERAL, "ai_translate_prefs"),
+
+    /** Dock 栏全部外观、布局、贴靠与固定功能配置；`dock_settings`。 */
+    DOCK_SETTINGS("dock_settings", SettingsModule.GENERAL, "dock_settings"),
     ;
 
     companion object {

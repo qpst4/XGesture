@@ -66,6 +66,7 @@ internal object SettingsStorageAudit {
 
         SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"), // i18n-ignore
         SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"), // i18n-ignore
+        SettingsStorageEntry("dock_recent_apps", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "Dock 最近应用包名缓存：由无障碍前台窗口事件实时积累，跨设备可重建"), // i18n-ignore
 
         // —— SharedPreferences：已由专用分区覆盖 ——
         SettingsStorageEntry("multitouch_gesture_settings", SettingsStorageKind.PREFS, SettingsStoragePolicy.COVERED, "由备份里的 multiTouchGestureJson 分区覆盖（开关、避边、宽度、条目）"),

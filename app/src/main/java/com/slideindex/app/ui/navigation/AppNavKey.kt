@@ -878,6 +878,21 @@ sealed interface AppNavKey : NavKey {
         val initialKeyName: String = "",
         val initialIsLongPress: Boolean = false,
     ) : AppNavKey
+    // Dock 栏设置与固定功能选择器
+    @Serializable data object DockSettings : AppNavKey
+    @Serializable data object DockPinnedActions : AppNavKey
+    @Serializable data class DockPinnedActionPick(val itemId: String? = null) : AppNavKey
+    @Serializable data class DockPinnedActionMyShortcuts(val itemId: String? = null) : AppNavKey
+    @Serializable data class DockPinnedActionPresetShortcuts(val itemId: String? = null) : AppNavKey
+    @Serializable data class DockPinnedActionPickApp(val itemId: String? = null) : AppNavKey
+    @Serializable data class DockPinnedActionPickActivity(
+        val itemId: String? = null,
+        val appPackageName: String,
+    ) : AppNavKey
+    @Serializable data class DockPinnedActionShellCommand(
+        val itemId: String? = null,
+        val initialCommand: String = "",
+    ) : AppNavKey
 }
 
 @Serializable
