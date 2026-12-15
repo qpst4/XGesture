@@ -5726,6 +5726,8 @@
 <string name="expand_panel_blur_mode_title">Размытие выдвижной панели</string>
 <string name="fv_icon_shape_original">Исходная адаптивная форма</string>
 <string name="global_icon_shape_desc">Задаёт общую форму значков для семи панелей запуска. По умолчанию используется скруглённый квадрат, форму можно изменить для каждой панели</string>
+    <string name="global_icon_fill_scale_title">Масштаб значков</string>
+    <string name="global_icon_fill_scale_desc">Только для круглой формы: больше 100% выводит прямые края за круг, меньше 100% полностью вписывает их. По умолчанию 110%</string>
 <string name="global_icon_shape_title">Общая форма значков</string>
 <string name="icon_shape_follow_global">Как в общих настройках</string>
 <string name="overlay_advanced_shimmer_desc">Позволяет отдельно настроить блики по краям, радиальный и вертикальный блеск</string>

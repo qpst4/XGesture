@@ -116,6 +116,7 @@ fun GestureSettings.toMinimalAppSettings(): AppSettings = AppSettings(
 fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
     iconPlateModeId = iconPlateModeId,
     globalIconShape = globalIconShape,
+    globalIconFillScale = globalIconFillScale,
     themeColorArgb = themeColorArgb,
     dynamicColorEnabled = dynamicColorEnabled,
     themePaletteStyleId = themePaletteStyleId,

@@ -273,6 +273,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBackTo(AppNavKey.HomeMain) },
             onIconPlateModeChange = viewModel::setIconPlateMode,
             onGlobalIconShapeChange = viewModel::setGlobalIconShape,
+            onGlobalIconFillScaleChange = viewModel::setGlobalIconFillScale,
             iconPlateMode = com.slideindex.app.settings.IconPlateMode.fromId(settings.iconPlateModeId),
             onOpenHapticSettings = { ctx.navigate(AppNavKey.HomeHapticSettings) },
             onSwipeDismissEnabledChange = viewModel::setSwipeDismissEnabled,

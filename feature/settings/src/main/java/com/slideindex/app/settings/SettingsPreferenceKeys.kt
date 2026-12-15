@@ -1221,6 +1221,8 @@ internal object SettingsPreferenceKeys {
 
     /** 全局图标形状（FvIconShape.name），默认 SQUIRCLE。 */
     val GLOBAL_ICON_SHAPE = stringPreferencesKey("global_icon_shape")
+    /** 全局图标放大量（可见内容相对遮罩的比例），默认 1.10。 */
+    val GLOBAL_ICON_FILL_SCALE = floatPreferencesKey("global_icon_fill_scale")
     val SEARCH_PANEL_ICON_SHAPE = stringPreferencesKey("search_panel_icon_shape")
     val QUICK_LAUNCHER_ICON_SHAPE_NAME = stringPreferencesKey("quick_launcher_icon_shape_name")
     val WIDGET_PANEL_ICON_SHAPE = stringPreferencesKey("widget_panel_icon_shape")

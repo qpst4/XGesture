@@ -2063,6 +2063,8 @@
     <string name="icon_shape_follow_global">跟随全局</string>
     <string name="global_icon_shape_title">全局图标形状</string>
     <string name="global_icon_shape_desc">规范 7 大面板的应用图标轮廓，默认方圆，支持面板独立覆盖</string>
+    <string name="global_icon_fill_scale_title">图标放大量</string>
+    <string name="global_icon_fill_scale_desc">仅圆形生效：大于 100% 把图标直边推到圆外，小于 100% 完整收进圆内；默认 110%</string>
     <string name="fv_ring_launcher_base_radius_title">内圈起始半径</string>
     <string name="fv_ring_launcher_layer_gap_title">同心圆环间距</string>
     <string name="fv_ring_launcher_end_margin_title">扇区边距（间距）</string>

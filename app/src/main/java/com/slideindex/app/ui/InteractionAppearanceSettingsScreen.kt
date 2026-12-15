@@ -41,6 +41,7 @@ import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.appLanguageSettingsCardItems
 import com.slideindex.app.ui.miuix.themeAppearanceSettingsCardItems
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference
+import com.slideindex.app.ui.miuix.MiuixSliderRow
 import com.slideindex.app.ui.settings.components.SETTINGS_SLIDER_PERCENT_KEY_POINTS_100
 import com.slideindex.app.ui.settings.components.SettingExpandableDropdownRow
 import com.slideindex.app.ui.settings.components.SettingExpandableRow
@@ -64,6 +65,7 @@ fun InteractionAppearanceSettingsScreen(
     onBack: () -> Unit,
     onIconPlateModeChange: (com.slideindex.app.settings.IconPlateMode) -> Unit = {},
     onGlobalIconShapeChange: (FvIconShape) -> Unit = {},
+    onGlobalIconFillScaleChange: (Float) -> Unit = {},
     iconPlateMode: com.slideindex.app.settings.IconPlateMode = com.slideindex.app.settings.IconPlateMode.SYSTEM_DARK,
     onOpenHapticSettings: () -> Unit,
     onSwipeDismissEnabledChange: (Boolean) -> Unit,
@@ -250,6 +252,24 @@ fun InteractionAppearanceSettingsScreen(
                         )
                     }
                 )
+                // 放大量只在「圆形」下有意义：方形 / 方圆本来就不存在"直边贴圆"的问题。
+                if (settings.globalIconShape == FvIconShape.CIRCLE) {
+                    add(
+                        settingsCardScopeItem("global-icon-fill-scale") {
+                            MiuixSliderRow(
+                                title = stringResource(R.string.global_icon_fill_scale_title),
+                                summary = stringResource(R.string.global_icon_fill_scale_desc),
+                                value = settings.globalIconFillScale,
+                                valueRange = com.slideindex.app.settings.IconFillScaleLimits.MIN_SCALE..
+                                    com.slideindex.app.settings.IconFillScaleLimits.MAX_SCALE,
+                                steps = 10,
+                                label = "",
+                                formatLabel = { v -> "${(v * 100).roundToInt()}%" },
+                                onValueChange = onGlobalIconFillScaleChange,
+                            )
+                        }
+                    )
+                }
             },
         )
 

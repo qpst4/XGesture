@@ -5706,6 +5706,8 @@ o revocar Root permanente para Shell en APatch.</string>
 <string name="expand_panel_blur_mode_title">Desenfoque del panel desplegable</string>
 <string name="fv_icon_shape_original">Forma adaptativa original</string>
 <string name="global_icon_shape_desc">Unifica la silueta de los iconos en 7 lanzadores. Por defecto se usa un cuadrado redondeado y se puede cambiar por lanzador</string>
+    <string name="global_icon_fill_scale_title">Escala del icono</string>
+    <string name="global_icon_fill_scale_desc">Solo forma circular: más de 100% saca los bordes rectos fuera del círculo; menos de 100% los encaja dentro. Por defecto 110%</string>
 <string name="global_icon_shape_title">Forma global de los iconos</string>
 <string name="icon_shape_follow_global">Usar el ajuste global</string>
 <string name="overlay_advanced_shimmer_desc">Permite ajustar por separado el brillo del borde, el radial y el vertical</string>

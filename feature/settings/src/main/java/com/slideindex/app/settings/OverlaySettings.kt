@@ -23,6 +23,7 @@ enum class IconPlateMode(val id: Int) {
 data class OverlaySettings(
     val iconPlateModeId: Int = IconPlateMode.SYSTEM_DARK.id,
     val globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
+    val globalIconFillScale: Float = IconFillScaleLimits.DEFAULT_SCALE,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
     val dynamicColorEnabled: Boolean = true,
     val themePaletteStyleId: Int = ThemePaletteStyle.TONAL_SPOT.id,
@@ -360,6 +361,7 @@ data class OverlaySettings(
     companion object {
         fun from(settings: AppSettings): OverlaySettings = OverlaySettings(
             globalIconShape = settings.globalIconShape,
+            globalIconFillScale = settings.globalIconFillScale,
             themeColorArgb = settings.themeColorArgb,
             dynamicColorEnabled = settings.dynamicColorEnabled,
             themePaletteStyleId = settings.themePaletteStyleId,

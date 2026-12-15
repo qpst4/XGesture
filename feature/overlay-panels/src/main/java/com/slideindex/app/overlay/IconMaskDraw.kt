@@ -73,7 +73,7 @@ object IconMaskDraw {
         bounds: RectF,
         shape: FvIconShape,
         paint: Paint?,
-        artScale: Float = DEFAULT_ART_SCALE,
+        artScale: Float = IconFillScaleState.scale,
     ) {
         val bitmapWidth = bitmap.width
         val bitmapHeight = bitmap.height
@@ -168,4 +168,20 @@ object IconMaskDraw {
         if (right < left || bottom < top) return null
         return ContentBounds(left, top, right + 1, bottom + 1)
     }
+}
+
+/**
+ * 全局图标"放大量"的运行时状态。
+ *
+ * 设置层写入（`OverlayManager.applySettings` / 用户拖动滑条），所有面板绘制时默认读取。
+ * 用单例而不是逐层传参：圆环、轮盘、索引、快捷启动器、任务切换器、边角轮盘共 6 个入口，
+ * 逐个加参数只会像之前那样"修了一处漏三处"。
+ */
+object IconFillScaleState {
+
+    @Volatile
+    var scale: Float = IconMaskDraw.DEFAULT_ART_SCALE
+        set(value) {
+            field = value.coerceIn(IconMaskDraw.MIN_ART_SCALE, IconMaskDraw.MAX_ART_SCALE)
+        }
 }

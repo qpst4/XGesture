@@ -13,6 +13,7 @@ import com.slideindex.app.widget.WidgetPanelPage
 data class HomeMainSettings(
     val iconPlateModeId: Int = IconPlateMode.SYSTEM_DARK.id,
     val globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
+    val globalIconFillScale: Float = IconFillScaleLimits.DEFAULT_SCALE,
     val serviceEnabled: Boolean = false,
     val hideFromRecents: Boolean = false,
     val accessibilityKeepAliveEnabled: Boolean = false,
@@ -93,6 +94,7 @@ data class HomeMainSettings(
         fun from(settings: AppSettings): HomeMainSettings = HomeMainSettings(
         iconPlateModeId = settings.iconPlateModeId,
         globalIconShape = settings.globalIconShape,
+        globalIconFillScale = settings.globalIconFillScale,
             serviceEnabled = settings.serviceEnabled,
             hideFromRecents = settings.hideFromRecents,
             accessibilityKeepAliveEnabled = settings.accessibilityKeepAliveEnabled,
