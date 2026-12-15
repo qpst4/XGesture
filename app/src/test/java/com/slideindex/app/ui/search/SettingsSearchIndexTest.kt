@@ -129,9 +129,10 @@ class SettingsSearchIndexTest {
                 // 加上本 PR 剪贴板浮窗设置新增的 3 行（Extension 250 → 258）。
                 // 2026-12-15：蜂窝/圆环/全息/HotNewsSettings 迁入 Library；侧边栏与剪贴板结构调整。
                 // 2026-12-15：手势宏移到库动作与组件，并在库页增加搜索行（Library +1）。
-                MainBottomNavDestination.Home to 381,
+                // 2026-12-15：Dock 设置页 15 行与首页 dock_title 行从 Library 迁到 Home（Home +16 / Library -16）。
+                MainBottomNavDestination.Home to 397,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 112,
+                MainBottomNavDestination.Library to 96,
                 MainBottomNavDestination.Extension to 213,
             ),
             byTab,
