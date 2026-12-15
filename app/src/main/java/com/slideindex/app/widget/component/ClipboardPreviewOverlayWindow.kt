@@ -123,15 +123,16 @@ object ClipboardPreviewOverlayWindow {
     /**
      * 显示 [entry] 的图片预览。
      *
+     * @param imageIndex 多图条目里要显示的图片下标（对应 [resolvedImageFileNames]），默认第一张。
      * 已在显示时先拆掉旧窗再按新条目重建；非主线程调用会转发到主线程
      * （前置的权限/文件检查已在调用线程完成，返回 true 表示已受理）。
      */
-    fun show(context: Context, entry: ClipboardEntry): Boolean {
+    fun show(context: Context, entry: ClipboardEntry, imageIndex: Int = 0): Boolean {
         val appContext = context.applicationContext
         if (!Settings.canDrawOverlays(appContext)) return false
-        if (previewFileFor(appContext, entry) == null) return false
+        if (previewFileFor(appContext, entry, imageIndex) == null) return false
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(appContext, entry) }
+            mainHandler.post { show(appContext, entry, imageIndex) }
             return true
         }
         dismiss()
@@ -160,7 +161,7 @@ object ClipboardPreviewOverlayWindow {
             ),
         )
         view.setContent {
-            ClipboardPreviewContent(entry = entry, onDismiss = ::dismiss)
+            ClipboardPreviewContent(entry = entry, imageIndex = imageIndex, onDismiss = ::dismiss)
         }
 
         val params = WindowManager.LayoutParams(
@@ -225,17 +226,19 @@ private sealed interface PreviewImageState {
 @Composable
 private fun ClipboardPreviewContent(
     entry: ClipboardEntry,
+    imageIndex: Int,
     onDismiss: () -> Unit,
 ) {
     // 工具条复用卡片那套 Miuix 图标 / 颜色规则，必须在 Miuix 主题里画。
     OverlayAwareModuleTheme {
-        ClipboardPreviewBody(entry = entry, onDismiss = onDismiss)
+        ClipboardPreviewBody(entry = entry, imageIndex = imageIndex, onDismiss = onDismiss)
     }
 }
 
 @Composable
 private fun ClipboardPreviewBody(
     entry: ClipboardEntry,
+    imageIndex: Int,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -247,8 +250,9 @@ private fun ClipboardPreviewBody(
     val imageState by produceState<PreviewImageState>(
         initialValue = PreviewImageState.Loading,
         key1 = entry.id,
+        key2 = imageIndex,
     ) {
-        value = withContext(Dispatchers.IO) { loadPreviewState(appContext, entry) }
+        value = withContext(Dispatchers.IO) { loadPreviewState(appContext, entry, imageIndex) }
     }
     val imageBitmap = remember(imageState) {
         (imageState as? PreviewImageState.Loaded)?.bitmap?.asImageBitmap()
@@ -496,19 +500,25 @@ private fun ClipboardPreviewBody(
 /**
  * 该条目对应的本地图片文件；没有文件名 / 文件不存在 / 空文件时返回 null。
  *
- * 文件名优先取 [ClipboardEntry.imageFileName]，历史数据里只有列表形式时退回
- * [resolvedImageFileNames] 的第一项——两条路径都指向 [ClipboardImageStore.imageFile]。
+ * @param imageIndex 多图条目里的目标下标（对应 [resolvedImageFileNames]）；越界时回退第一张。
+ * 历史数据里只有列表形式时走 [resolvedImageFileNames]——两条路径都指向 [ClipboardImageStore.imageFile]。
  */
-private fun previewFileFor(context: Context, entry: ClipboardEntry): File? {
-    val fileName = entry.imageFileName?.takeIf { it.isNotBlank() }
-        ?: entry.resolvedImageFileNames().firstOrNull()
+private fun previewFileFor(context: Context, entry: ClipboardEntry, imageIndex: Int): File? {
+    val fileNames = entry.resolvedImageFileNames()
+    val fileName = fileNames.getOrNull(imageIndex.coerceAtLeast(0))
+        ?: entry.imageFileName?.takeIf { it.isNotBlank() }
+        ?: fileNames.firstOrNull()
         ?: return null
     val file = ClipboardImageStore.imageFile(context, fileName)
     return file.takeIf { it.isFile && it.length() > 0L }
 }
 
-private fun loadPreviewState(context: Context, entry: ClipboardEntry): PreviewImageState {
-    val file = previewFileFor(context, entry) ?: return PreviewImageState.Failed
+private fun loadPreviewState(
+    context: Context,
+    entry: ClipboardEntry,
+    imageIndex: Int,
+): PreviewImageState {
+    val file = previewFileFor(context, entry, imageIndex) ?: return PreviewImageState.Failed
     val bitmap = runCatching { decodePreviewBitmap(file) }.getOrNull()
     return if (bitmap != null) PreviewImageState.Loaded(bitmap) else PreviewImageState.Failed
 }
