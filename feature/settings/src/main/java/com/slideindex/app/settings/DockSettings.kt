@@ -59,9 +59,9 @@ data class DockConfig(
     val capsuleAlpha: Float = DEFAULT_CAPSULE_ALPHA,
     val hideInLandscape: Boolean = true,
     val hideWhenImeVisible: Boolean = true,
-    val appLongPressMenuEnabled: Boolean = false,
-    val showStatusBar: Boolean = false,
-    val showToolbar: Boolean = false,
+    val appLongPressMenuEnabled: Boolean = true,
+    val showStatusBar: Boolean = true,
+    val showToolbar: Boolean = true,
 ) {
     val themeMode: DockThemeMode
         get() {
@@ -89,9 +89,11 @@ data class DockConfig(
     }
 
     companion object {
-        const val DEFAULT_BACKGROUND_COLOR = "#1C1C1E"
-        const val AUTO_THEME_VALUE = "auto"
         const val PATTERN_PREFIX = "texture:"
+        const val DEFAULT_BACKGROUND_PATTERN = "aurora_mist"
+        const val DEFAULT_BACKGROUND_COLOR = PATTERN_PREFIX + DEFAULT_BACKGROUND_PATTERN
+        const val DEFAULT_SOLID_COLOR = "#1C1C1E"
+        const val AUTO_THEME_VALUE = "auto"
 
         const val DEFAULT_MAX_PINNED_ITEMS = 6
         const val DEFAULT_MAX_RECENT_APPS = 3
@@ -136,7 +138,7 @@ data class DockConfig(
         )
 
         val PRESET_PATTERNS: List<String> = listOf(
-            "aurora_mist",
+            DEFAULT_BACKGROUND_PATTERN,
             "ocean_glass",
             "sunset_silk",
             "emerald_wave",

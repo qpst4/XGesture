@@ -235,10 +235,11 @@ internal object SettingsSearchIndex {
         page(R.string.macro_list_title, MainBottomNavDestination.Library, AppNavKey.MacroList, parent = AppNavKey.LibraryHub)
         page(R.string.page_scroll_prefs_title, MainBottomNavDestination.Extension, AppNavKey.PageScrollSettings)
         // 2026-12-13：启动器/面板的设置入口搬进库（属“面板与启动”组）。
+        // 2026-12-15：Dock 栏入口改到首页「特色功能」。
         page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.QuickLauncher, parent = AppNavKey.LibraryHub)
         page(R.string.quick_wheel_title, MainBottomNavDestination.Library, AppNavKey.QuickWheelList, parent = AppNavKey.LibraryHub)
-        page(R.string.dock_title, MainBottomNavDestination.Library, AppNavKey.DockSettings, parent = AppNavKey.LibraryHub)
-        page(R.string.dock_pinned_actions_title, MainBottomNavDestination.Library, AppNavKey.DockPinnedActions, parent = AppNavKey.DockSettings)
+        page(R.string.dock_title, MainBottomNavDestination.Home, AppNavKey.DockSettings, parent = AppNavKey.HomeMain)
+        page(R.string.dock_pinned_actions_title, MainBottomNavDestination.Home, AppNavKey.DockPinnedActions, parent = AppNavKey.DockSettings)
         page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Library, AppNavKey.RingLauncherSettings, parent = AppNavKey.LibraryHub)
         page(R.string.share_sheet_settings_title, MainBottomNavDestination.Extension, AppNavKey.ShareSheetSettings)
         page(R.string.shell_panel_history_title, MainBottomNavDestination.Library, AppNavKey.ShellCommandHistory, parent = AppNavKey.ShellCommands)

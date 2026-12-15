@@ -60,7 +60,7 @@ private fun applyDockPinnedAction(
 fun NavEntryBuilder.dockNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.DockSettings> {
         DockSettingsScreen(
-            onBack = { ctx.navigateBackTo(AppNavKey.LibraryHub) },
+            onBack = { ctx.navigateBackTo(AppNavKey.HomeMain) },
             onOpenPinnedActions = { ctx.navigate(AppNavKey.DockPinnedActions) },
             bottomContentPadding = ctx.rootBottomContentPadding,
         )

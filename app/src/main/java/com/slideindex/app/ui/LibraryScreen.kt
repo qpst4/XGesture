@@ -47,7 +47,6 @@ fun LibraryScreen(
     onOpenHoneycombLauncher: () -> Unit,
     onOpenRingLauncher: () -> Unit,
     onOpenHolographicLauncher: () -> Unit,
-    onOpenDock: () -> Unit,
     onOpenWidgetPanel: () -> Unit,
     onOpenShellCommands: () -> Unit,
 ) {
@@ -213,16 +212,6 @@ fun LibraryScreen(
                             title = stringResource(R.string.holographic_launcher_entry_title),
                             subtitle = stringResource(R.string.holographic_launcher_entry_desc),
                             onClick = onOpenHolographicLauncher,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("library-dock") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.ViewCarousel, contentDescription = label) },
-                            title = stringResource(R.string.dock_title),
-                            subtitle = stringResource(R.string.dock_subtitle),
-                            onClick = onOpenDock,
                         )
                     },
                 )

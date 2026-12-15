@@ -60,6 +60,7 @@ import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixSettingsScreenScaffold
 import com.slideindex.app.ui.miuix.MiuixSliderRow
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -107,6 +108,7 @@ fun DockSettingsScreen(
         title = stringResource(R.string.dock_title),
         onBack = onBack,
         bottomContentPadding = bottomContentPadding,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
         // 卡片 1：主开关、贴靠位置、胶囊样式
         groupedCardItems(
@@ -314,7 +316,7 @@ fun DockSettingsScreen(
                                         DockThemeMode.SOLID -> {
                                             if (config.themeMode != DockThemeMode.SOLID) {
                                                 DockSettingsStore.update(context) {
-                                                    it.copy(backgroundColor = DockConfig.DEFAULT_BACKGROUND_COLOR)
+                                                    it.copy(backgroundColor = DockConfig.DEFAULT_SOLID_COLOR)
                                                 }
                                             }
                                         }
@@ -770,7 +772,7 @@ private fun DockCustomColorDialog(
 ) {
     var input by remember(initialHex, show) {
         mutableStateOf(
-            if (initialHex.startsWith("#")) initialHex else DockConfig.DEFAULT_BACKGROUND_COLOR,
+            if (initialHex.startsWith("#")) initialHex else DockConfig.DEFAULT_SOLID_COLOR,
         )
     }
     val parsedColor = remember(input) {

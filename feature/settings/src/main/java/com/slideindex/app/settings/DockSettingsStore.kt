@@ -130,9 +130,9 @@ object DockSettingsStore {
             capsuleAlpha = sp.getFloat(KEY_CAPSULE_ALPHA, DockConfig.DEFAULT_CAPSULE_ALPHA),
             hideInLandscape = sp.getBoolean(KEY_HIDE_LANDSCAPE, true),
             hideWhenImeVisible = sp.getBoolean(KEY_HIDE_IME, true),
-            appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, false),
-            showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, false),
-            showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, false),
+            appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, true),
+            showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, true),
+            showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, true),
         ).normalized()
     }
 

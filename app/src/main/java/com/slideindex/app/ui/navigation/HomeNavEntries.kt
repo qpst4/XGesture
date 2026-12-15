@@ -203,6 +203,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             pickOcrFallbackEnabled = appSettings.floatBallOcrFallbackEnabled,
             extensionHubSettings = extensionHubSettings,
             onOpenSearchPanel = { ctx.navigate(AppNavKey.SearchPanel) },
+            onOpenDock = { ctx.navigate(AppNavKey.DockSettings) },
             onOpenFloatingPointer = { ctx.navigate(AppNavKey.FloatingPointer) },
             onOpenFreeWindowSettings = { ctx.navigate(AppNavKey.HomeFreeWindow) },
             onOpenExcludedAppsSettings = { ctx.navigate(AppNavKey.HomeExcludedApps) },

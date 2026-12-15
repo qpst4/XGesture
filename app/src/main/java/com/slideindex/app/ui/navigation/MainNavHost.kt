@@ -1062,13 +1062,13 @@ private fun NavEntryBuilder.registerMainTabNavEntries(
             fvCustomGestureNavEntries(ctx)
             searchPanelNavEntries(ctx)
             floatingPointerNavEntries(ctx)
+            dockNavEntries(ctx)
         }
         MainBottomNavDestination.Shake -> shakeNavEntries(ctx)
         // 库 hub 的四个栏目各自是正常页面；动作详情页能跳进几乎所有配置页，注册沿用扩展
         // tab 那份超集，否则「打开配置」会点到本 tab 没注册的路由。
         MainBottomNavDestination.Library -> {
             libraryNavEntries(ctx)
-            dockNavEntries(ctx)
             extensionNavEntries(ctx)
             macroNavEntries(ctx)
             pageScrollNavEntries(ctx)
