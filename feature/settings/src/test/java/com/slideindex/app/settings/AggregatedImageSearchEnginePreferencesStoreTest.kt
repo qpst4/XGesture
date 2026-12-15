@@ -27,6 +27,14 @@ class AggregatedImageSearchEnginePreferencesStoreTest {
     }
 
     @Test
+    fun mergeWithCatalog_addsSogouWithoutAutoPreload() {
+        val merged = AggregatedImageSearchEnginePreferencesStore.mergeWithCatalog(emptyList())
+        val sogou = merged.first { it.engineId == "Sogou" }
+        assertTrue(sogou.showInPanel)
+        assertFalse(sogou.preloadOnOpen)
+    }
+
+    @Test
     fun preloadConfigs_requiresVisibleAndEnabled() {
         val configs = AppSettings.defaultAggregatedImageSearchEngines().map { config ->
             when (config.engineId) {

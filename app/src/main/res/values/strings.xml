@@ -1135,6 +1135,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">Uploads the image to a host, then searches by URL</string>
     <string name="image_search_engine_mode_direct_post_desc">Uploads the image directly to the search engine</string>
+    <string name="image_search_engine_mode_sogou_upload">Sogou upload</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">Uploads the image to Sogou, then opens its image search results</string>
     <string name="image_search_engine_share_section">Share to app (%1$d)</string>
     <string name="image_search_engine_share_hint">Shown on the pick panel image bar. Tap to share to the target app; tap the arrow to switch targets. Long-press and swipe horizontally for quick switch (long-press in settings reorders).</string>
     <string name="image_search_engine_add_share_target">Add share target</string>

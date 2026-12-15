@@ -3039,6 +3039,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">图片先上传图床，搜索引擎通过链接检索</string>
     <string name="image_search_engine_mode_direct_post_desc">图片直接上传到搜索引擎检索</string>
+    <string name="image_search_engine_mode_sogou_upload">搜狗上传</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">图片先上传到搜狗，再打开搜狗识图结果</string>
     <string name="image_search_engine_share_section">分享到 App（%1$d）</string>
     <string name="image_search_engine_share_hint">配置后显示在取词面板图片底栏。点击分享至目标 App；点多箭头切换目标。长按并横滑可快速切换（设置页长按为排序）</string>
     <string name="image_search_engine_add_share_target">添加分享目标</string>

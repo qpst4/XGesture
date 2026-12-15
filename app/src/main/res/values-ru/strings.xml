@@ -1073,6 +1073,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">Загружает изображение на хостинг, затем ищет по URL</string>
     <string name="image_search_engine_mode_direct_post_desc">Загружает изображение напрямую в поисковую систему</string>
+    <string name="image_search_engine_mode_sogou_upload">Загрузка в Sogou</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">Загружает изображение в Sogou и открывает результаты поиска по картинке</string>
     <string name="image_search_engine_share_section">Отправить в приложение (%1$d)</string>
     <string name="image_search_engine_share_hint">Показывается на панели изображений панели выделения. Нажмите, чтобы отправить в целевое приложение; нажмите на стрелку, чтобы сменить цель. Долгое нажатие и горизонтальное движение — быстрая смена (долгое нажатие в настройках меняет порядок).</string>
     <string name="image_search_engine_add_share_target">Добавить цель отправки</string>

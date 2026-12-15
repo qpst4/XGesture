@@ -2696,6 +2696,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">تحميل الصورة أولاً إلى خادم الصور، ثم يسترجعها محرك البحث عبر الرابط</string>
     <string name="image_search_engine_mode_direct_post_desc">تحميل الصورة مباشرة إلى محرك البحث للاسترجاع</string>
+    <string name="image_search_engine_mode_sogou_upload">رفع إلى Sogou</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">يرفع الصورة إلى Sogou ثم يفتح نتائج البحث عن الصور</string>
     <string name="image_search_engine_share_section">المشاركة إلى التطبيقات (%1$d)</string>
     <string name="image_search_engine_share_hint">تظهر في الشريط السفلي لمنطقة الصور في لوحة التقاط النص بعد التكوين. انقر للمشاركة إلى التطبيق الهدف؛ انقر على الأسهم المتعددة لتبديل الأهداف. اضغط مطولاً واسحب أفقياً للتبديل السريع (الضغط المطول في صفحة الإعدادات هو للترتيب)</string>
     <string name="image_search_engine_add_share_target">إضافة هدف مشاركة</string>

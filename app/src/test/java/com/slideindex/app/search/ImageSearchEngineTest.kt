@@ -15,4 +15,15 @@ class ImageSearchEngineTest {
         assertTrue(ImageSearchEngine.hostedUrlEngines.contains(yandex))
         assertFalse(ImageSearchEngine.directPostEngines.contains(yandex))
     }
+
+    @Test
+    fun sogouUsesOwnUploadProtocol() {
+        val sogou = ImageSearchEngine.Sogou
+        assertTrue(sogou.usesDirectPost)
+        assertTrue(sogou.usesSogouUpload)
+        assertFalse(sogou.usesHostedUrl)
+        assertEquals("Sogou", sogou.displayName)
+        assertEquals(SogouImageSearchProtocol.HOME_URL, sogou.externalPageUrl)
+        assertTrue(ImageSearchEngine.directPostEngines.contains(sogou))
+    }
 }

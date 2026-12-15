@@ -35,12 +35,7 @@ object AggregatedImageSearchEnginePreferencesStore {
             }
         val mergedKnown = orderedKnownIds.mapIndexed { index, engineId ->
             storedById[engineId]?.copy(sortOrder = index)
-                ?: AggregatedImageSearchEngineConfig(
-                    engineId = engineId,
-                    sortOrder = index,
-                    showInPanel = true,
-                    preloadOnOpen = true,
-                )
+                ?: AppSettings.defaultAggregatedImageSearchEngineConfig(engineId, index)
         }
         val extras = stored
             .filter { it.engineId !in knownIds }

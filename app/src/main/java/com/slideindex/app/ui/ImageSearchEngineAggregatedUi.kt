@@ -12,6 +12,7 @@ fun resolveImageSearchEngine(engineId: String): ImageSearchEngine? =
 @Composable
 fun imageSearchEngineModeLabel(engine: ImageSearchEngine): String = stringResource(
     when {
+        engine.usesSogouUpload -> R.string.image_search_engine_mode_sogou_upload
         engine.usesDirectPost -> R.string.image_search_engine_mode_direct_post
         else -> R.string.image_search_engine_mode_hosted_url
     },
@@ -20,6 +21,7 @@ fun imageSearchEngineModeLabel(engine: ImageSearchEngine): String = stringResour
 @Composable
 fun imageSearchEngineModeDescription(engine: ImageSearchEngine): String = stringResource(
     when {
+        engine.usesSogouUpload -> R.string.image_search_engine_mode_sogou_upload_desc
         engine.usesDirectPost -> R.string.image_search_engine_mode_direct_post_desc
         else -> R.string.image_search_engine_mode_hosted_url_desc
     },
