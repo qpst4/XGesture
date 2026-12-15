@@ -99,6 +99,7 @@ fun DockSettingsScreen(
     var showCapsuleDialog by remember { mutableStateOf(false) }
     var showCustomColorDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    val requireAtLeastOneSection = stringResource(R.string.dock_require_at_least_one_section)
 
     val validPinnedCount = remember(config.pinnedItems) {
         config.pinnedItems.count { it.enabled && it.actionType != GestureActionType.NONE }
@@ -191,7 +192,7 @@ fun DockSettingsScreen(
                                 if (!checked && !config.showRecentApps) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.dock_require_at_least_one_section),
+                                        requireAtLeastOneSection,
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
@@ -246,7 +247,7 @@ fun DockSettingsScreen(
                                 if (!checked && !config.showPinnedActions) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.dock_require_at_least_one_section),
+                                        requireAtLeastOneSection,
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
