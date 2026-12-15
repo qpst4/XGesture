@@ -488,6 +488,7 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 bounds = hintRingRect,
                 progress = longPressRingProgress,
                 density = density,
+                shape = shape,
             )
         }
         // 长按到时间且目标是"小窗" → 图标右下角一个画中画角标

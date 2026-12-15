@@ -2,11 +2,13 @@ package com.slideindex.app.overlay
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.util.LruCache
+import com.slideindex.app.overlay.layout.FvIconShape
 import kotlin.math.min
 
 /**
@@ -14,7 +16,12 @@ import kotlin.math.min
  *
  * 只负责画线，不管卡片本身：调用方把自己卡片里图标的位图与外接正方形传进来即可。
  * 位置/颜色/笔宽全部对齐快捷轮盘的 `QuickWheelActionHud`（底环 #33FFFFFF、进度 #FF64B5F6、3dp），
- * 形状沿用 `HudIconSilhouette` 的思路——沿位图 alpha 探测圆角半径，方形 / squircle / 圆形各自贴合。
+ * 形状：**跟随面板的图标形状**（[FvIconShape]，与容器掩膜同一条路径）。
+ * 只有「原始自适应」（[FvIconShape.ORIGINAL]）才沿用 `HudIconSilhouette` 的思路——
+ * 沿位图 alpha 探测圆角半径，贴图标自带轮廓（那种档位的语义就是"完全跟随图标"）。
+ *
+ * 曾经的实现对所有档位都按位图 alpha 探测，于是：微信这类自带圆角方的图标 → 环是圆角方；
+ * 用户自定义的满铺图片 → 探测比 0 → 环直接变成矩形，与「圆形 / 方圆」设置完全无关。
  *
  * @param progress 0..1；**< 0 表示不画**（没有在按住任何东西时）
  *
@@ -56,6 +63,9 @@ object HintRingRenderer {
     private val measure = PathMeasure()
     private val segment = Path()
     private val outline = Path()
+    /** 掩膜路径落位用的临时路径 / 矩阵（旋转起笔点，避免每帧分配）。 */
+    private val maskPath = Path()
+    private val maskMatrix = Matrix()
 
     /**
      * 长按到时间后，在**图标右下角**画一个"小窗（画中画）"角标。
@@ -115,14 +125,22 @@ object HintRingRenderer {
     private const val BADGE_GLYPH = 0xFF111827.toInt()
 
     /**
-     * @param icon 卡片里那张图标位图（用于探测轮廓；null 时按圆角矩形画）
+     * @param icon 卡片里那张图标位图（**仅 [FvIconShape.ORIGINAL] 下**用于探测轮廓）
      * @param bounds 轮廓外接正方形（调用方已把外扩量与笔宽算进去）
      * @param progress 0..1；**< 0 不画**
+     * @param shape 面板的图标形状：非 ORIGINAL 时环贴着掩膜走，不再跟随图标自带轮廓
      */
-    fun draw(canvas: Canvas, icon: Bitmap?, bounds: RectF, progress: Float, density: Float) {
+    fun draw(
+        canvas: Canvas,
+        icon: Bitmap?,
+        bounds: RectF,
+        progress: Float,
+        density: Float,
+        shape: FvIconShape = FvIconShape.ORIGINAL,
+    ) {
         if (progress < 0f) return
         val value = progress.coerceIn(0f, 1f)
-        buildOutline(icon, bounds)
+        buildOutline(icon, bounds, shape)
         val stroke = STROKE_DP * density
         trackPaint.strokeWidth = stroke
         trackPaint.color = TRACK_COLOR
@@ -139,7 +157,23 @@ object HintRingRenderer {
         canvas.drawPath(segment, fillPaint)
     }
 
-    private fun buildOutline(icon: Bitmap?, bounds: RectF) {
+    private fun buildOutline(icon: Bitmap?, bounds: RectF, shape: FvIconShape) {
+        if (shape != FvIconShape.ORIGINAL) {
+            // 面板配置了形状：环贴着掩膜走（与容器同一份几何，不再按位图 alpha 猜）
+            maskPath.reset()
+            QuickLauncherIconMask.outlinePathFor(shape, bounds, maskPath)
+            // 掩膜路径从 3 点钟方向起笔；转 -90° 让进度仍从正上方开始。
+            // 圆 / 方圆 / 方形都是 90° 对称，旋转不改变环的外观。
+            val cx = bounds.centerX()
+            val cy = bounds.centerY()
+            maskMatrix.reset()
+            maskMatrix.setTranslate(-cx, -cy)
+            maskMatrix.postRotate(-90f)
+            maskMatrix.postTranslate(cx, cy)
+            outline.reset()
+            maskPath.transform(maskMatrix, outline)
+            return
+        }
         val ratio = icon?.let(::probeRadiusRatio) ?: FALLBACK_RADIUS_RATIO
         outline.reset()
         if (ratio >= OVAL_RADIUS_RATIO) {
