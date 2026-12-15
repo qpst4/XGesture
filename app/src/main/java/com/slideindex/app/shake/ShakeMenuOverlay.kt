@@ -65,10 +65,19 @@ object ShakeMenuOverlay {
     private var composeOwner: OverlayComposeOwner? = null
     private var composeView: ComposeView? = null
     private val attachment = com.slideindex.app.overlay.WindowAttachment("shake-menu")
+
+    /**
+     * 挂窗所用的 WindowManager（来自无障碍服务）。置顶时必须用同一个：换成
+     * ComposeView 的 WindowContext 的 WindowManager 会因为 token/窗口类型不匹配
+     * 导致 addView 失败，窗口被摘掉后再也挂不回来。
+     */
+    private var windowManager: WindowManager? = null
     private var attachFailedAt = 0L
 
     fun show(context: Context, menu: ShakeMenu) {
         mainHandler.post {
+            // 新挂的窗口本来就在最上层；只有已经挂着时再 show 才需要置顶。
+            val alreadyAttached = composeView != null
             if (!ensureAttached(context)) return@post
             Log.i(
                 TAG,
@@ -98,7 +107,7 @@ object ShakeMenuOverlay {
                     }
                 }
             }
-            bringToFront()
+            if (alreadyAttached) bringToFront()
         }
     }
 
@@ -112,24 +121,24 @@ object ShakeMenuOverlay {
             OverlayCompose.teardownOverlayCompose(view, composeOwner)
             composeOwner = null
             composeView = null
+            windowManager = null
             attachFailedAt = 0L
         }
     }
 
     private fun bringToFront() {
+        val wm = windowManager ?: return
         val view = composeView ?: return
         val params = view.layoutParams as? WindowManager.LayoutParams ?: return
-        val wm = view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         // 置顶只能靠「摘掉再挂」：detach 会把挂载器的状态清掉，随后 attach 重新排队。
         attachment.detach()
-        runCatching {
-            attachment.attach(
-                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
-                view,
-                params,
-            )
-        }.onFailure { error ->
-            Log.w(TAG, "bringToFront failed", error)
+        val reattached = attachment.attach(
+            com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm),
+            view,
+            params,
+        )
+        if (!reattached) {
+            Log.e(TAG, "bringToFront re-attach failed")
         }
     }
 
@@ -174,6 +183,7 @@ object ShakeMenuOverlay {
 
         composeOwner = owner
         composeView = view
+        windowManager = wm
         return true
     }
 
