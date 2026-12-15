@@ -74,6 +74,7 @@ internal class SlideIndexAccessibilityForegroundTracker(
         if (!isImePackageOrClass(packageName, className)) {
             if (com.slideindex.app.util.ActivityClassValidator.isRealActivity(service, packageName, className)) {
                 currClassName = className
+                com.slideindex.app.settings.DockRecentAppsStore.recordForeground(service, packageName)
             }
             com.slideindex.app.overlay.ForegroundActivityInspectorOverlayWindow.onForegroundWindowStateChanged(packageName, className)
         }

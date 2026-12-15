@@ -29,6 +29,7 @@ import com.slideindex.app.pagescroll.PageScrollPrefs
 import com.slideindex.app.physicalkey.PhysicalKeySettingsStore
 import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
+import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.settings.SettingsBackupExternalStore
 import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.stash.StashMetaRepository
@@ -123,6 +124,8 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(com.slideindex.app.widget.component.RunningStatusPrefs.PREFS_NAME)
         SettingsBackupExternalStore.AI_TRANSLATE ->
             com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.exportJson(context)
+        SettingsBackupExternalStore.DOCK_SETTINGS ->
+            prefs(DockSettingsStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -273,6 +276,10 @@ class SettingsBackupExternalStores @Inject constructor(
             SettingsBackupExternalStore.QUICK_MENU -> QuickMenuPreferences.importRawJson(context, raw)
             SettingsBackupExternalStore.AI_TRANSLATE ->
                 com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.importJson(context, raw)
+            SettingsBackupExternalStore.DOCK_SETTINGS -> {
+                SharedPreferencesBackupCodec.import(context, DockSettingsStore.PREFS_NAME, raw)
+                DockSettingsStore.refreshAfterImport(context)
+            }
         }
     }
 

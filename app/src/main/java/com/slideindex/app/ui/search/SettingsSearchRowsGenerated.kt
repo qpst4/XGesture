@@ -645,6 +645,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.quick_wheel_title,
         R.string.honeycomb_launcher_editor_title,
         R.string.holographic_launcher_entry_title,
+        R.string.dock_title,
         R.string.shell_panel_title,
     ),
     AppNavKey.LibraryShortcuts to listOf(
@@ -853,6 +854,23 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.PageScrollSettings to listOf(
         R.string.page_scroll_speed_title,
         R.string.page_scroll_bar_idle_alpha_title,
+    ),
+    AppNavKey.DockSettings to listOf(
+        R.string.dock_enabled_title,
+        R.string.dock_capsule_style_title,
+        R.string.dock_pinned_actions_title,
+        R.string.dock_manage_pinned_actions_title,
+        R.string.dock_max_count_title,
+        R.string.dock_recent_apps_title,
+        R.string.dock_icon_size_title,
+        R.string.dock_bg_opacity_title,
+        R.string.dock_collapse_outside_title,
+        R.string.dock_app_long_press_menu_title,
+        R.string.dock_show_status_bar_title,
+        R.string.dock_show_toolbar_title,
+        R.string.dock_hide_landscape_title,
+        R.string.dock_hide_ime_title,
+        R.string.dock_reset_appearance,
     ),
     AppNavKey.RingLauncherSettings to listOf(
         R.string.fv_ring_launcher_open_overlay,

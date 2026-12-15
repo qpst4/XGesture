@@ -51,3 +51,4 @@ ShakeIndependentSensitivity     # 灵敏度滑条页（单值）
 ShakeLockScreenSettings         # 锁屏动作选择页
 ShareImageOcrHistory           # 长图识别历史列表
 AppLauncherFavoriteApps         # 常用应用勾选与拖拽排序列表
+DockPinnedActions               # Dock 固定功能列表是用户数据，支持添加、替换与拖拽排序

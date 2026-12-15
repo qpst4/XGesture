@@ -108,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 728, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 744, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -131,7 +131,7 @@ class SettingsSearchIndexTest {
                 // 2026-12-15：手势宏移到库动作与组件，并在库页增加搜索行（Library +1）。
                 MainBottomNavDestination.Home to 381,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 96,
+                MainBottomNavDestination.Library to 112,
                 MainBottomNavDestination.Extension to 213,
             ),
             byTab,

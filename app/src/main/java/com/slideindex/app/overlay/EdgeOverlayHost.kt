@@ -47,6 +47,7 @@ class EdgeOverlayHost(
 ) {
     private var overlayManager: OverlayManager? = null
     private var floatBallController: FloatBallController? = null
+    private var dockController: com.slideindex.app.overlay.dock.DockController? = null
     private var cornerGestureHost: CornerGestureHost? = null
     private var dragDropFlowController: DragDropFlowController? = null
     private var globalPressDragSource: com.slideindex.app.dragpress.GlobalPressDragSource? = null
@@ -170,6 +171,70 @@ class EdgeOverlayHost(
             )
         }
         cornerGestureHost = CornerGestureHost(context, scope, deps.appRepository, cornerRunner).also { it.start() }
+        dockController = com.slideindex.app.overlay.dock.DockController(
+            hostContext = context,
+            scope = scope,
+            onExecuteAction = { action, rawX, rawY ->
+                cornerExecutor.execute(
+                    action = action,
+                    settings = deps.settingsRepository.readSnapshot(),
+                    anchorRawX = rawX,
+                    anchorRawY = rawY,
+                )
+            },
+            onLaunchApp = { packageName ->
+                cornerExecutor.launchAppInUser(
+                    packageName = packageName,
+                    userId = 0,
+                    settings = deps.settingsRepository.readSnapshot(),
+                    fullscreen = true,
+                )
+            },
+            onLaunchAppFreeform = { packageName ->
+                cornerExecutor.launchAppInUser(
+                    packageName = packageName,
+                    userId = 0,
+                    settings = deps.settingsRepository.readSnapshot(),
+                    fullscreen = false,
+                )
+            },
+            onCloseApp = { packageName ->
+                Thread { com.slideindex.app.util.TaskManagerUtil.removeTaskByPackage(packageName) }.start()
+            },
+            onForceStopApp = { packageName ->
+                Thread { com.slideindex.app.util.TaskManagerUtil.forceStopPackage(packageName) }.start()
+            },
+            onOpenAppInfo = { packageName ->
+                val intent = android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", packageName, null),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(intent) }
+            },
+            onOpenDockSettings = {
+                val intent = android.content.Intent(context, com.slideindex.app.MainActivity::class.java).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                runCatching { context.startActivity(intent) }
+            },
+            onResolveActionLabel = { action, customLabel ->
+                customLabel.takeIf { it.isNotBlank() }
+                    ?: com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, action)
+            },
+            hasBrightnessAccess = { com.slideindex.app.util.BrightnessControlHelper.hasAccess(context) },
+            readBrightnessFraction = { com.slideindex.app.util.BrightnessControlHelper.readBrightnessFraction(context) },
+            writeBrightnessFraction = { fraction, duringGesture, commitAutoAdj ->
+                com.slideindex.app.util.BrightnessControlHelper.writeBrightnessFraction(
+                    context = context,
+                    fraction = fraction,
+                    duringGesture = duringGesture,
+                    commitAutoAdj = commitAutoAdj,
+                )
+            },
+            readAutoBrightnessEnabled = { com.slideindex.app.util.BrightnessControlHelper.readAutoBrightnessEnabled(context) },
+            toggleAutoBrightness = { com.slideindex.app.util.BrightnessControlHelper.toggleAutoBrightness(context) },
+            notEnabledToastText = { context.getString(com.slideindex.app.R.string.dock_not_enabled) },
+        ).also { it.start() }
         dragDropFlowController = DragDropFlowController(context, scope, deps.settingsRepository).also { it.start() }
         val service = context as? android.accessibilityservice.AccessibilityService
         if (service != null) {
@@ -250,6 +315,7 @@ class EdgeOverlayHost(
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         floatBallController?.apply(effectiveSettings)
+        dockController?.updateExcludedRecentPackages(settings.previousAppExcludedPackages)
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onSettingsChanged(effectiveSettings)
         updatePerformanceMonitor(effectiveSettings.debugPerformanceMonitorEnabled)
         overlayManager?.applySettings(effectiveSettings)
@@ -492,6 +558,8 @@ class EdgeOverlayHost(
         runCatching { com.slideindex.app.overlay.movescreen.MoveScreenOverlay.cancel() }
         runCatching { floatBallController?.stop() }
         floatBallController = null
+        runCatching { dockController?.stop() }
+        dockController = null
         runCatching { cornerGestureHost?.stop() }
         cornerGestureHost = null
         runCatching { dragDropFlowController?.stop() }
@@ -532,10 +600,16 @@ class EdgeOverlayHost(
 
     fun onKeyboardImeChanged(visibilityChanged: Boolean = false) {
         overlayManager?.onKeyboardImeChanged(visibilityChanged)
+        dockController?.setImeVisible(KeyboardTriggerImeState.imeVisible)
+    }
+
+    fun toggleDock() {
+        dockController?.handleGlobalToggleDock()
     }
 
     fun onConfigurationChanged() {
         floatBallController?.onConfigurationChanged()
+        dockController?.onConfigurationChanged()
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onConfigurationChanged()
         RegionalPickOverlay.onConfigurationChanged()
         com.slideindex.app.overlay.movescreen.MoveScreenOverlay.onConfigurationChanged()
@@ -617,6 +691,7 @@ class EdgeOverlayHost(
         // 包名没变时不再穿透刷 refreshOverlaySuppression()（会连带触发锁屏查询与悬浮球重排）。
         if (OverlayService.foregroundPackage == packageName) return
         OverlayService.foregroundPackage = packageName
+        com.slideindex.app.settings.DockRecentAppsStore.setForegroundOnly(packageName)
         overlayManager?.updateForegroundPackage(packageName)
         refreshOverlaySuppression()
         // 前台换 App = 可能换档：命中档立刻生效，离开档迟滞一下（见 syncActiveGestureProfile）。

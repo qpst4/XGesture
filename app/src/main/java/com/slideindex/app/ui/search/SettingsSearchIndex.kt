@@ -237,6 +237,8 @@ internal object SettingsSearchIndex {
         // 2026-12-13：启动器/面板的设置入口搬进库（属“面板与启动”组）。
         page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.QuickLauncher, parent = AppNavKey.LibraryHub)
         page(R.string.quick_wheel_title, MainBottomNavDestination.Library, AppNavKey.QuickWheelList, parent = AppNavKey.LibraryHub)
+        page(R.string.dock_title, MainBottomNavDestination.Library, AppNavKey.DockSettings, parent = AppNavKey.LibraryHub)
+        page(R.string.dock_pinned_actions_title, MainBottomNavDestination.Library, AppNavKey.DockPinnedActions, parent = AppNavKey.DockSettings)
         page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Library, AppNavKey.RingLauncherSettings, parent = AppNavKey.LibraryHub)
         page(R.string.share_sheet_settings_title, MainBottomNavDestination.Extension, AppNavKey.ShareSheetSettings)
         page(R.string.shell_panel_history_title, MainBottomNavDestination.Library, AppNavKey.ShellCommandHistory, parent = AppNavKey.ShellCommands)

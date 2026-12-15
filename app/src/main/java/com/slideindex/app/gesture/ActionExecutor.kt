@@ -669,6 +669,27 @@ class ActionExecutor(
                 }
                 true
             }
+            GestureAction.ToggleDock -> {
+                if (!SlideIndexAccessibilityService.toggleDock()) {
+                    android.widget.Toast.makeText(
+                        context.applicationContext,
+                        context.getString(com.slideindex.app.R.string.dock_not_enabled),
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                true
+            }
+            GestureAction.DockAppDrawer -> {
+                com.slideindex.app.overlay.dock.DockAppDrawerOverlay.toggle(context) { pkg, freeWindow ->
+                    launchAppInUser(
+                        packageName = pkg,
+                        userId = 0,
+                        settings = settings,
+                        fullscreen = !freeWindow,
+                    )
+                }
+                true
+            }
             is GestureAction.MoveFloatBall -> {
                 PanelFloatBallHooks.enterFreeMoveMode?.invoke()
                 true

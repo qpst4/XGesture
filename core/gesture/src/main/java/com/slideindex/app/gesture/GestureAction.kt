@@ -356,6 +356,12 @@ enum class GestureActionType(val id: Int) {
      * 无载荷：绑定只需要一个动作，具体用哪一条在面板里选。
      */
     INJECT_TEXT(149),
+
+    /** 「最小化 Dock 栏」：Dock 内点击收起为边缘胶囊，全局触发在展开/收起间切换。 */
+    TOGGLE_DOCK(150),
+
+    /** 「应用抽屉」：弹出悬浮应用网格抽屉，支持搜索与小窗/全屏启动。 */
+    DOCK_APP_DRAWER(151),
     ;
 
     companion object {
@@ -916,6 +922,18 @@ sealed class GestureAction {
     data class InjectText(val entryId: String = "") : GestureAction() {
         override val type = GestureActionType.INJECT_TEXT
         override val payload = entryId
+    }
+
+    /** 「最小化 Dock 栏」：收起为边缘胶囊，再次全局触发可展开。 */
+    data object ToggleDock : GestureAction() {
+        override val type = GestureActionType.TOGGLE_DOCK
+        override val payload: String = ""
+    }
+
+    /** 「应用抽屉」：弹出悬浮应用网格抽屉。 */
+    data object DockAppDrawer : GestureAction() {
+        override val type = GestureActionType.DOCK_APP_DRAWER
+        override val payload: String = ""
     }
 
     /**
@@ -1789,6 +1807,8 @@ sealed class GestureAction {
                 GestureActionType.QUICK_MENU -> QuickMenu
                 GestureActionType.SCREEN_COLOR_PICKER -> ScreenColorPicker
                 GestureActionType.INJECT_TEXT -> InjectText(payload)
+                GestureActionType.TOGGLE_DOCK -> ToggleDock
+                GestureActionType.DOCK_APP_DRAWER -> DockAppDrawer
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel
