@@ -1,35 +1,117 @@
 package com.slideindex.app.widget.component
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardEntry
+import com.slideindex.app.clipboard.ClipboardSourceKind
 import com.slideindex.app.clipboard.hasImageContent
+import com.slideindex.app.iconpack.IconThemeStore
+import com.slideindex.app.ui.AppIconOverride
+import com.slideindex.app.ui.GlobalIconStore
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val ClipboardDetailLoadMoreKey = "clipboard_detail_load_more"
+private const val ClipboardDetailSourceIconSize = 13
+/** 按 px 向 [AppIconOverride] 要图（13dp 展示尺寸在 3x 屏约 39px，64px 留余量且与全局图标包缓存对齐）。 */
+private const val ClipboardDetailSourceIconPx = 64
+
+/** 详细卡片头部要展示的来源信息；[icon] 为空时（包名缺失 / 图标取不到）只显示文字。 */
+private data class ClipboardDetailSourceUi(
+    val label: String,
+    val icon: ImageBitmap?,
+)
+
+/**
+ * 解析条目的来源应用（应用名 + 图标，取词 / 截图追加方式后缀）。
+ *
+ * - [ClipboardSourceKind.SELF] 没记包名时用本应用包名补出应用名（"本应用自己的界面写入"）；
+ * - 来源未知且没有方式后缀 → 返回 null（头部退回只显示日期）；
+ * - 图标走 [AppIconOverride]：与全局图标包 / 单独应用图标覆盖同步，未覆盖时回退系统图标；
+ *   同时观察 [GlobalIconStore.revision] / [IconThemeStore.revision]，切换图标包后立即刷新。
+ */
+@Composable
+private fun rememberClipboardDetailSource(
+    packageName: String?,
+    kind: ClipboardSourceKind,
+): ClipboardDetailSourceUi? {
+    if (packageName.isNullOrBlank() && kind == ClipboardSourceKind.UNKNOWN) return null
+    val context = LocalContext.current
+    val pickedSuffix = stringResource(R.string.clipboard_detail_source_picked)
+    val screenshotSuffix = stringResource(R.string.clipboard_detail_source_screenshot)
+    val suffix = when (kind) {
+        ClipboardSourceKind.PICKED -> pickedSuffix
+        ClipboardSourceKind.SCREENSHOT -> screenshotSuffix
+        else -> ""
+    }
+    val effectivePackage = packageName?.takeIf { it.isNotBlank() }
+        ?: context.packageName.takeIf { kind == ClipboardSourceKind.SELF }
+    val globalIconRevision = GlobalIconStore.revision
+    val themeRevision = IconThemeStore.revision
+    val source by produceState<ClipboardDetailSourceUi?>(
+        initialValue = null,
+        effectivePackage,
+        suffix,
+        globalIconRevision,
+        themeRevision,
+    ) {
+        value = if (effectivePackage.isNullOrBlank()) {
+            suffix.takeIf { it.isNotEmpty() }?.let { ClipboardDetailSourceUi(it, null) }
+        } else {
+            val info = loadClipboardSourceAppInfo(context, effectivePackage)
+            val label = if (suffix.isEmpty()) info.first else "${info.first} · $suffix"
+            ClipboardDetailSourceUi(label = label, icon = info.second)
+        }
+    }
+    return source
+}
+
+private suspend fun loadClipboardSourceAppInfo(
+    context: Context,
+    packageName: String,
+): Pair<String, ImageBitmap?> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val pm = context.packageManager
+    val label = runCatching {
+        pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+    }.getOrDefault(packageName)
+    val icon = runCatching {
+        // 优先走全局图标包 / 应用图标覆盖；约定只允许在 IO 线程调用（内部按 revision 缓存）。
+        AppIconOverride.bitmap(context, packageName, ClipboardDetailSourceIconPx)?.asImageBitmap()
+            ?: pm.getApplicationIcon(packageName).toBitmap(48, 48).asImageBitmap()
+    }.getOrNull()
+    label to icon
+}
 
 /**
  * 「多行列表」样式（`ClipboardFloatListStyle.DETAIL_CARD`）的列表。
@@ -132,6 +214,7 @@ private fun ClipboardDetailCardItem(
     val hasImage = entry.hasImageContent()
     val body = remember(entry) { entry.text.trim().take(400) }
     val moreDescription = stringResource(R.string.clipboard_card_more)
+    val source = rememberClipboardDetailSource(entry.sourcePackage, entry.sourceKind)
 
     Surface(
         modifier = Modifier
@@ -155,13 +238,35 @@ private fun ClipboardDetailCardItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // 有来源时头部左侧显示「图标 + 应用名（· 取词 / 截图）」，日期挪到右侧；
+                // 没有来源信息的记录保持原样：左侧日期。
+                val sourceIcon = source?.icon
+                if (sourceIcon != null) {
+                    Image(
+                        bitmap = sourceIcon,
+                        contentDescription = null,
+                        modifier = Modifier.width(ClipboardDetailSourceIconSize.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
-                    text = dateLabel,
+                    text = source?.label ?: dateLabel,
                     style = MiuixTheme.textStyles.footnote2,
                     color = scheme.onSurfaceVariantSummary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (source != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = dateLabel,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = scheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
                 if (entry.pinned) {
                     ClipboardGroupStateIcon(
                         iconRes = R.drawable.ic_iconoir_arrow_up,

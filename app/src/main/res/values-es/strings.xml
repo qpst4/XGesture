@@ -3004,6 +3004,10 @@
     <string name="clipboard_float_style_card">Tarjetas multilínea</string>
     <string name="clipboard_float_style_detail_card">Lista de varias líneas (una columna)</string>
     <string name="clipboard_detail_card_skeleton">El estilo de lista de varias líneas está en desarrollo</string>
+    <string name="clipboard_detail_source_filter">Filtrar por origen</string>
+    <string name="clipboard_detail_source_all">Todos</string>
+    <string name="clipboard_detail_source_picked">Texto extraído</string>
+    <string name="clipboard_detail_source_screenshot">Captura de pantalla</string>
     <string name="clipboard_float_newest_at_bottom_title">Más reciente abajo</string>
     <string name="clipboard_float_newest_at_bottom_desc">Invierte la lista para que el elemento más reciente quede abajo; al desplazarte aparece un botón para volver.</string>
     <string name="clipboard_float_tabs_at_bottom_title">Barra de categorías abajo</string>

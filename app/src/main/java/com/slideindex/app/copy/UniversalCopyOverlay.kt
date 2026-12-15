@@ -972,8 +972,8 @@ object UniversalCopyOverlay {
     }
 
     private fun copyToClipboard(context: Context, text: String) {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        cm.setPrimaryClip(ClipData.newPlainText("XGesture", text))
+        // 全局复制是取词类动作：显式记成 PICKED，来源包名由仓库按当前前台应用补全。
+        com.slideindex.app.overlay.FloatBallTextPick.copyText(context, text)
     }
 
     private fun openPickPanel(context: Context, text: String) {

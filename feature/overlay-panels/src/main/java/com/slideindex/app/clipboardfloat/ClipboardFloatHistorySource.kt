@@ -25,7 +25,15 @@ interface ClipboardFloatHistorySource {
     suspend fun loadPage(
         limit: Int,
         starredOnly: Boolean = false,
+        sourcePackage: String? = null,
     ): List<ClipboardEntry>
+
+    /**
+     * 「按来源筛选」的来源列表（按最近一次出现倒序去重）。
+     *
+     * 默认空实现：测试替身 / 旧装配不接这个能力时保持可编译。
+     */
+    suspend fun distinctSourcePackages(): List<String> = emptyList()
 
     /** 搜索历史。 */
     suspend fun search(query: String): List<ClipboardEntry>

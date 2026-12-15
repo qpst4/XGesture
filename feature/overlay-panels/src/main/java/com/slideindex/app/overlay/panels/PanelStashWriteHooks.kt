@@ -15,9 +15,9 @@ import com.slideindex.app.stash.StashEntry
  */
 object PanelStashWriteHooks {
 
-    /** 复制文本到剪贴板。 */
+    /** 复制文本到剪贴板；第三参为来源方式（取词 / 本应用自身界面写入等）。 */
     @Volatile
-    var copyText: ((Context, String) -> Unit)? = null
+    var copyText: ((Context, String, com.slideindex.app.clipboard.ClipboardSourceKind) -> Unit)? = null
 
     /** 复制位图到剪贴板。 */
     @Volatile

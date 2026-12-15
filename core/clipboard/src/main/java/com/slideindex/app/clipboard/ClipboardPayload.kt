@@ -20,7 +20,13 @@ data class ClipboardPayload(
 
     val imageFileNames: List<String> = emptyList(),
 
-    val imageUris: List<String> = emptyList()
+    val imageUris: List<String> = emptyList(),
+
+    /** 显式来源包名（取词 / 截图）；null = 由入库时按前台应用推断。 */
+    val sourcePackage: String? = null,
+
+    /** 显式来源方式；缺省 [ClipboardSourceKind.UNKNOWN] = 未指定。 */
+    val sourceKind: ClipboardSourceKind = ClipboardSourceKind.UNKNOWN
 
 ) {
 
@@ -64,7 +70,12 @@ data class ClipboardPayload(
 
 
 
-    fun toEntry(id: String, createdAtEpochMs: Long): ClipboardEntry {
+    fun toEntry(
+        id: String,
+        createdAtEpochMs: Long,
+        sourcePackageOverride: String? = sourcePackage,
+        sourceKindOverride: ClipboardSourceKind = sourceKind,
+    ): ClipboardEntry {
 
         val fileNames = resolvedImageFileNames()
 
@@ -88,7 +99,11 @@ data class ClipboardPayload(
 
             imageFileNames = fileNames,
 
-            createdAtEpochMs = createdAtEpochMs
+            createdAtEpochMs = createdAtEpochMs,
+
+            sourcePackage = sourcePackageOverride,
+
+            sourceKind = sourceKindOverride
 
         )
 

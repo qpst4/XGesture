@@ -17,8 +17,10 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.slideindex.app.clipboard.ClipboardAccess
+import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardPayload
 import com.slideindex.app.clipboard.ClipboardReader
+import com.slideindex.app.clipboard.ClipboardSourceKind
 import com.slideindex.app.R
 import com.slideindex.app.imageeditor.ImageEditorPickReturnContext
 import com.slideindex.app.overlay.share.ShareSheetLauncher
@@ -70,9 +72,28 @@ object FloatBallTextPick {
         }
     }
 
-    fun copyText(context: Context, text: String) {
+    /**
+     * 把文本写入系统剪贴板并记入剪贴板历史。
+     *
+     * 这里是本应用主动发起的写入（取词 / 界面内复制），不能等监听回声来推断来源：
+     * 先 [com.slideindex.app.clipboard.ClipboardHistoryRepository.beginSelfWrite] 压制这次写入的回声，
+     * 再把带显式来源方式的载荷直接入库，来源包名由仓库按当时的前台应用补全。
+     */
+    fun copyText(
+        context: Context,
+        text: String,
+        sourceKind: ClipboardSourceKind = ClipboardSourceKind.PICKED,
+    ) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+        val payload = ClipboardPayload(
+            type = ClipboardEntryType.TEXT,
+            text = text,
+            sourceKind = sourceKind,
+        )
+        val repository = ClipboardAccess.repository
+        repository?.beginSelfWrite(payload)
         clipboard.setPrimaryClip(ClipData.newPlainText("float_ball_text", text))
+        repository?.ingestPayload(payload, showOverlay = false)
     }
 
     fun copyImage(context: Context, bitmap: Bitmap) {

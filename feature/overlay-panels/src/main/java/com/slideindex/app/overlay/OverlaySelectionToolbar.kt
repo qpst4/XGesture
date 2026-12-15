@@ -340,6 +340,11 @@ fun pasteIntoTextFieldValue(
 }
 
 fun copyTextToClipboard(context: android.content.Context, text: String) {
+    val hook = com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText
+    if (hook != null) {
+        hook(context, text, com.slideindex.app.clipboard.ClipboardSourceKind.SELF)
+        return
+    }
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText("selection", text))
 }

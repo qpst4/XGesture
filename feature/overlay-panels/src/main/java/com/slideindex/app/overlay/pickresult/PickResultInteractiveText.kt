@@ -1417,7 +1417,11 @@ fun PickResultTextBody(
                 editable = true,
                 onCut = {
                     val updated = cutTextFieldValue(textFieldValue) { copied ->
-                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(appContext, copied)
+                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                            appContext,
+                            copied,
+                            com.slideindex.app.clipboard.ClipboardSourceKind.PICKED,
+                        )
                     }
                     onTextFieldValueChange(updated)
                 },
