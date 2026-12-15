@@ -166,6 +166,8 @@ fun HotNewsSettingsBody(
     showAggregate: Boolean = true,
     /** 非空时在列表底部渲染「数据源管理」行，点击跳数据源页。 */
     onOpenDataSources: (() -> Unit)? = null,
+    /** 非空时在列表底部渲染「打开热点资讯」行（组件详情页使用）。 */
+    onOpenHotNews: (() -> Unit)? = null,
     onSettingChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -444,6 +446,18 @@ fun HotNewsSettingsBody(
                 }
             },
         )
+
+        // 组件详情页的入口：打开完整资讯页。
+        if (onOpenHotNews != null) {
+            groupedCardItems(
+                keyPrefix = "hot-news-open-full",
+                items = listOf(
+                    settingsCardScopeItem("hot-news-open-full") {
+                        BuiltinComponentHotNewsOpenRow(onOpenHotNews)
+                    },
+                ),
+            )
+        }
 
         // 组件详情页的入口：只留一行，真正的源管理在数据源页（带 + 添加 / 拖拽排序）。
         if (onOpenDataSources != null) {

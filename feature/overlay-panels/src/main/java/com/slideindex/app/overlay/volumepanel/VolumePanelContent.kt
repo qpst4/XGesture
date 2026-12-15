@@ -10,6 +10,10 @@ import com.slideindex.app.ui.theme.LocalAppDarkTheme
  */
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.widget.Toast
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
@@ -57,6 +61,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -100,6 +105,7 @@ import com.slideindex.app.ui.Md3PickerLaunchShortcutLeading
 import com.slideindex.app.ui.Md3PickerPackageLeading
 import com.slideindex.app.ui.gestureActionIcon
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -343,6 +349,54 @@ private fun ExpandPanelSlidersSection() {
     var brightness by remember {
         mutableFloatStateOf(com.slideindex.app.overlay.panels.PanelVolumeHooks.readBrightness?.invoke() ?: 0f)
     }
+
+    fun syncBrightness() {
+        brightness = com.slideindex.app.overlay.panels.PanelVolumeHooks.readBrightness?.invoke() ?: brightness
+        autoBrightness = sliderActions?.isAutoBrightnessEnabled() ?: autoBrightness
+    }
+
+    // 扩展面板打开期间系统亮度仍可能被自动亮度、通知栏或按键改变：
+    // 监听亮度/模式（含厂商键），否则面板上的亮度条会停留在打开时的旧值。
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                syncBrightness()
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
+            false,
+            observer,
+        )
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.System.getUriFor("screen_brightness_float"),
+                false,
+                observer,
+            )
+        }
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.System.getUriFor("screen_auto_brightness_adj"),
+                false,
+                observer,
+            )
+        }
+        onDispose { runCatching { resolver.unregisterContentObserver(observer) } }
+    }
+
+    // 自动亮度切换后系统可能异步写入新亮度，补一次防抖读取。
+    LaunchedEffect(autoBrightness) {
+        delay(350)
+        syncBrightness()
+    }
+
     val maxAlarm = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1) }
     var alarmVolume by remember {
         mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_ALARM).toFloat() / maxAlarm)
@@ -441,6 +495,10 @@ private fun ExpandPanelSliderItem(
     onTap: (() -> Unit)? = null,
 ) {
     var currentValue by remember { mutableFloatStateOf(value) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(value, dragging) {
+        if (!dragging) currentValue = value
+    }
     val cornerRadius = 14.dp
     val trackColor = expandPanelSliderTrackColor()
     val fillColor = MiuixTheme.colorScheme.primary
@@ -457,6 +515,9 @@ private fun ExpandPanelSliderItem(
                 }
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
                         onVerticalDrag = { change, dragAmount ->
                             change.consume()
                             val delta = -dragAmount / size.height

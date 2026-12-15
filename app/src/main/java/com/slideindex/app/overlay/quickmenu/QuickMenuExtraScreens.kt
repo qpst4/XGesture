@@ -17,6 +17,7 @@ import com.slideindex.app.overlay.PinToScreenDialog
 import com.slideindex.app.overlay.StashPanelInitialTab
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
 import com.slideindex.app.service.ShellCommandPanelTrampoline
+import com.slideindex.app.service.resolveStashPanelInitialTab
 
 /**
  * 「快捷菜单」的**预置入口**执行函数（前台活动探测、Shell 命令面板、冰箱…）。
@@ -81,8 +82,12 @@ internal fun quickMenuRunEntry(
         PinToScreenDialog.show(context)
     }.getOrDefault(false)
 
-    QuickMenuTool.ENTRY_STASH_PANEL -> runCatching {        //「闪念」= 侧边面板的另一档 tab（代码里叫 Stash，界面上叫 Ideas/闪念）
-        FloatBallStashPanel.toggle(context, initialTab = StashPanelInitialTab.Stash)
+    QuickMenuTool.ENTRY_STASH_PANEL -> runCatching {
+        // 与手势动作「侧边面板」共用同一份页签判定：跟随「把手打开时显示」设置。
+        FloatBallStashPanel.toggle(
+            context,
+            initialTab = resolveStashPanelInitialTab(settings.stashPanelHandleOpenTab),
+        )
     }.getOrDefault(false)
 
     //「页面滚动」：与动作层同一个入口（弹出竖条并开始滚动）。

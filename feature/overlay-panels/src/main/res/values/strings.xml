@@ -103,6 +103,9 @@
     <string name="stash_tag_filter_any">Any</string>
     <string name="stash_tag_filter_match_all">Match all</string>
     <string name="stash_tag_filter_clear">Clear</string>
+    <string name="stash_clear_all">Clear Ideas</string>
+    <string name="stash_clear_all_confirm_title">Clear Ideas?</string>
+    <string name="stash_clear_all_confirm_message">All ideas (including images) will be deleted. This cannot be undone.</string>
     <string name="stash_tag_manage_title">Tags</string>
     <string name="stash_tag_add">New tag</string>
     <string name="stash_tag_name_hint">Tag name</string>
@@ -436,7 +439,7 @@
     <string name="quick_menu_reminder_channel_name">Reminders</string>
     <string name="quick_menu_reminder_minutes">%1$d min</string>
     <string name="gesture_action_widget_popup_overlay">Widget popup</string>
-    <string name="gesture_action_stash_panel">Open Ideas</string>
+    <string name="gesture_action_stash_panel">Side panel</string>
     <string name="gesture_action_clipboard_panel">Open clipboard</string>
     <string name="widget_panel_settings_title">Widget panel</string>
     <string name="float_ball_translate_engine_google">Google</string>

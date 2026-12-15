@@ -2991,7 +2991,7 @@
     <string name="quick_menu_unit_tib">Tebibyte</string>
     <string name="gesture_action_widget_popup_overlay">Ventana de widgets</string>
     <string name="gesture_action_widget_popup_overlay_permission">Requiere XGesture habilitado</string>
-    <string name="gesture_action_stash_panel">Ideas abiertas</string>
+    <string name="gesture_action_stash_panel">Panel lateral</string>
     <string name="gesture_action_stash_panel_permission">Requiere XGesture habilitado</string>
     <string name="gesture_action_clipboard_panel">portapapeles abiertos</string>
     <string name="gesture_action_clipboard_panel_permission">Requiere XGesture habilitado</string>
@@ -4222,7 +4222,7 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="system_back_conflict_title">Conflicto congesto de atrás del sistema</string>
     <string name="system_back_conflict_desc">Navegación por gestosestá habilitado. El gatillo del borde izquierdo puede entrar en conflicto con elgesto de atrás del sistema. Considere la posibilidad de permitir la interceptación y limitar la longitud de interceptación.</string>
     <string name="system_back_conflict_apply">Ajustes recomendados</string>
-    <string name="floating_panel_title">Panel lateral</string>
+    <string name="floating_panel_title">Apariencia y diseño</string>
     <string name="stash_panel_tab">Ideas</string>
     <string name="stash_tag_filter_all">Todos</string>
     <string name="stash_tag_filter_starred">Starred</string>
@@ -4331,10 +4331,10 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="stash_search_empty">Sin ideas coincidentes</string>
     <string name="panel_close">Cerrar</string>
     <string name="stash_count_today">Artículos %1$d·%2$d hoy</string>
-    <string name="stash_clipboard_entry_title">Ideas &amp;amp; clipboard</string>
+    <string name="stash_clipboard_entry_title">Barra lateral</string>
     <string name="stash_clipboard_entry_summary">%1$s·%2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">Supervisión</string>
-    <string name="stash_clipboard_settings_title">Ideas &amp;amp; clipboard</string>
+    <string name="stash_clipboard_settings_title">Barra lateral</string>
     <string name="stash_clipboard_section_clipboard">Portapapeles</string>
     <string name="stash_clipboard_section_history">Historial del portapapeles</string>
     <string name="stash_clipboard_section_stash">Ideas</string>
@@ -4342,7 +4342,7 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="stash_clipboard_index_stash_panel_desc">Mango de borde y más</string>
     <string name="stash_clipboard_index_clipboard_float_desc">Estilo, acción de clic, lista negra y más</string>
     <string name="clipboard_history_settings_desc">Historial del portapapeles,captura de pantallay monitoreo de antecedentes</string>
-    <string name="stash_panel_settings_desc">Mango de borde y configuración del panel lateral</string>
+    <string name="stash_panel_settings_desc">Ajustes del asa del borde y de apariencia y diseño</string>
     <string name="clipboard_float_settings_desc">Apariencia e interacción para la ventana de portapapeles flotante; los ajustes a continuación también se aplican cuando se abren a través de gestos.</string>
     <string name="stash_panel_section_appearance">Panel lateral</string>
     <string name="stash_panel_blur_mode_title">Desenfoque del panel lateral</string>
@@ -6044,6 +6044,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="hot_news_source_pending">Esperando actualización</string>
     <string name="hot_news_sources_title">Fuentes de datos</string>
     <string name="hot_news_title">Noticias</string>
+    <string name="hot_news_open_full_title">Abrir noticias</string>
     <string name="hot_news_unfavorite">Quitar de favoritos</string>
     <string name="hot_news_update_just_now">Actualizado ahora</string>
     <string name="hot_news_widget_style_diffuse">Brillo difuso</string>

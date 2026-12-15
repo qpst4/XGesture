@@ -208,6 +208,8 @@ object ActionCenterCatalog {
         add(GestureActionType.DELAY)
         // 旧「剪贴板小窗」已被微件剪贴板替代，从动作列表隐藏（保留 enum 与执行兼容老配置）。
         add(GestureActionType.OPEN_CLIPBOARD_FLOAT)
+        // 侧边面板统一为「侧边面板」动作；旧的直开剪贴板页签保留执行但不再作为可选项。
+        add(GestureActionType.OPEN_CLIPBOARD_PANEL)
         addAll(GestureAction.legacyRemindTypes)
     }
 

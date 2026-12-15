@@ -3189,7 +3189,7 @@
     <string name="quick_menu_unit_tib">Tebibyte</string>
     <string name="gesture_action_widget_popup_overlay">Widget popup</string>
     <string name="gesture_action_widget_popup_overlay_permission">Requires XGesture enabled</string>
-    <string name="gesture_action_stash_panel">Open Ideas</string>
+    <string name="gesture_action_stash_panel">Side panel</string>
     <string name="gesture_action_stash_panel_permission">Requires XGesture enabled</string>
     <string name="gesture_action_clipboard_panel">Open clipboard</string>
     <string name="gesture_action_clipboard_panel_permission">Requires XGesture enabled</string>
@@ -4470,7 +4470,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="system_back_conflict_title">May conflict with system back gesture</string>
     <string name="system_back_conflict_desc">Gesture navigation is enabled. The left edge trigger may conflict with the system back gesture. Consider enabling intercept and limiting intercept length.</string>
     <string name="system_back_conflict_apply">Apply recommended settings</string>
-    <string name="floating_panel_title">Side panel</string>
+    <string name="floating_panel_title">Appearance &amp; layout</string>
     <string name="stash_panel_tab">Ideas</string>
     <string name="stash_tag_filter_all">All</string>
     <string name="stash_tag_filter_starred">Starred</string>
@@ -4585,10 +4585,10 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="stash_search_empty">No matching ideas</string>
     <string name="panel_close">Close</string>
     <string name="stash_count_today">%1$d items · %2$d today</string>
-    <string name="stash_clipboard_entry_title">Ideas &amp; clipboard</string>
+    <string name="stash_clipboard_entry_title">Sidebar</string>
     <string name="stash_clipboard_entry_summary">%1$s · %2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">Monitoring off</string>
-    <string name="stash_clipboard_settings_title">Ideas &amp; clipboard</string>
+    <string name="stash_clipboard_settings_title">Sidebar</string>
     <string name="stash_clipboard_section_clipboard">Clipboard</string>
     <string name="stash_clipboard_section_history">Clipboard history</string>
     <string name="stash_clipboard_section_stash">Ideas</string>
@@ -4596,7 +4596,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="stash_clipboard_index_stash_panel_desc">Edge handle and more</string>
     <string name="stash_clipboard_index_clipboard_float_desc">List style, auto-close, blacklist and more</string>
     <string name="clipboard_history_settings_desc">Clipboard history, screenshot and background monitoring</string>
-    <string name="stash_panel_settings_desc">Edge handle and side panel settings</string>
+    <string name="stash_panel_settings_desc">Edge handle and appearance/layout settings</string>
     <string name="clipboard_float_settings_desc">Appearance and interaction for the floating clipboard window; settings below also apply when opened via gestures.</string>
     <string name="stash_panel_section_appearance">Side panel</string>
     <string name="stash_panel_blur_mode_title">Side panel blur</string>
@@ -5934,6 +5934,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="builtin_component_pick_title">Choose widget component</string>
     <string name="builtin_component_hot_news_desc">Live trending lists and custom RSS feeds; recolors per source and drags out on long press</string>
     <string name="hot_news_title">Trending</string>
+    <string name="hot_news_open_full_title">Open hot news</string>
     <string name="hot_news_settings_title">Trending</string>
     <!-- 热点资讯 · 数据源页 -->
     <string name="hot_news_sources_title">Sources</string>

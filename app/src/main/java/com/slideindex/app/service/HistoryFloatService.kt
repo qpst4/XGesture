@@ -511,14 +511,9 @@ class HistoryFloatService : Service() {
      * "记住上次页签"读进程级的 [StashPanelTabMemory]（面板每次换页都会写它）。
      */
     private fun resolveHandleOpenTab(): StashPanelInitialTab =
-        when (deps.settingsRepository.readSnapshot().stashPanelHandleOpenTab) {
-            StashPanelHandleOpenTab.STASH -> StashPanelInitialTab.Stash
-            StashPanelHandleOpenTab.CLIPBOARD -> StashPanelInitialTab.Clipboard
-            StashPanelHandleOpenTab.REMEMBER_LAST -> when (StashPanelTabMemory.tab) {
-                HistoryPanelTab.Stash -> StashPanelInitialTab.Stash
-                HistoryPanelTab.Clipboard -> StashPanelInitialTab.Clipboard
-            }
-        }
+        resolveStashPanelInitialTab(
+            deps.settingsRepository.readSnapshot().stashPanelHandleOpenTab,
+        )
 
     private fun openPanelFromHandle() {
         val context = applicationContext

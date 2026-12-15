@@ -3065,7 +3065,7 @@
     <string name="quick_menu_unit_tib">Тебибайт</string>
     <string name="gesture_action_widget_popup_overlay">Всплывающий виджет</string>
     <string name="gesture_action_widget_popup_overlay_permission">Требуется включённый XGesture</string>
-    <string name="gesture_action_stash_panel">Открыть «Идеи»</string>
+    <string name="gesture_action_stash_panel">Боковая панель</string>
     <string name="gesture_action_stash_panel_permission">Требуется включённый XGesture</string>
     <string name="gesture_action_clipboard_panel">Открыть буфер обмена</string>
     <string name="gesture_action_clipboard_panel_permission">Требуется включённый XGesture</string>
@@ -4331,7 +4331,7 @@
     <string name="system_back_conflict_title">Возможен конфликт с системным жестом «Назад»</string>
     <string name="system_back_conflict_desc">Включена жестовая навигация. Триггер левого края может конфликтовать с системным жестом «Назад». Рассмотрите возможность включения перехвата и ограничения длины перехвата.</string>
     <string name="system_back_conflict_apply">Применить рекомендуемые настройки</string>
-    <string name="floating_panel_title">Боковая панель</string>
+    <string name="floating_panel_title">Внешний вид и расположение</string>
     <string name="stash_panel_tab">Идеи</string>
     <string name="stash_tag_filter_all">Все</string>
     <string name="stash_tag_filter_starred">Со звездой</string>
@@ -4446,10 +4446,10 @@
     <string name="stash_search_empty">Нет подходящих идей</string>
     <string name="panel_close">Закрыть</string>
     <string name="stash_count_today">Элементов: %1$d · сегодня: %2$d</string>
-    <string name="stash_clipboard_entry_title">Идеи и буфер обмена</string>
+    <string name="stash_clipboard_entry_title">Боковая панель</string>
     <string name="stash_clipboard_entry_summary">%1$s · %2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">Мониторинг выключен</string>
-    <string name="stash_clipboard_settings_title">Идеи и буфер обмена</string>
+    <string name="stash_clipboard_settings_title">Боковая панель</string>
     <string name="stash_clipboard_section_clipboard">Буфер обмена</string>
     <string name="stash_clipboard_section_history">История буфера обмена</string>
     <string name="stash_clipboard_section_stash">Идеи</string>
@@ -4457,7 +4457,7 @@
     <string name="stash_clipboard_index_stash_panel_desc">Краевой маркер и другое</string>
     <string name="stash_clipboard_index_clipboard_float_desc">Стиль, действие нажатия, чёрный список и другое</string>
     <string name="clipboard_history_settings_desc">История буфера обмена, скриншоты и фоновый мониторинг</string>
-    <string name="stash_panel_settings_desc">Настройки краевого маркера и боковой панели</string>
+    <string name="stash_panel_settings_desc">Настройки краевого маркера, внешнего вида и расположения</string>
     <string name="clipboard_float_settings_desc">Внешний вид и взаимодействие плавающего окна буфера обмена; настройки ниже также применяются при открытии через жесты.</string>
     <string name="stash_panel_section_appearance">Боковая панель</string>
     <string name="stash_panel_blur_mode_title">Размытие боковой панели</string>
@@ -6064,6 +6064,7 @@
     <string name="hot_news_source_pending">Ожидание обновления</string>
     <string name="hot_news_sources_title">Источники данных</string>
     <string name="hot_news_title">Новости</string>
+    <string name="hot_news_open_full_title">Открыть новости</string>
     <string name="hot_news_unfavorite">Убрать из избранного</string>
     <string name="hot_news_update_just_now">Только что</string>
     <string name="hot_news_widget_style_diffuse">Рассеянное свечение</string>

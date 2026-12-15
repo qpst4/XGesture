@@ -80,14 +80,14 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val permissions = ctx.collectPermissions()
         val viewModel: ExtensionHubViewModel = hiltViewModel()
         val hubSettings by viewModel.extensionHubSettings.collectAsStateWithLifecycle()
-        val stashEntryCount by viewModel.stashEntryCount.collectAsStateWithLifecycle()
+        val clipboardEntryCount by viewModel.clipboardEntryCount.collectAsStateWithLifecycle()
         // 消息中心并入扩展后，这一屏直接复用消息页的统计口径（提醒开关 / 滤盒条数）。
         val messageViewModel: NotificationHubViewModel = hiltViewModel()
         val messageSettings by messageViewModel.messageReminderSettings.collectAsStateWithLifecycle()
         val visibleHistoryCount by messageViewModel.visibleHistoryCount.collectAsStateWithLifecycle()
         ExtensionHubScreen(
             settings = hubSettings,
-            stashEntryCount = stashEntryCount,
+            clipboardEntryCount = clipboardEntryCount,
             messageReminderEnabled = messageSettings.enabled &&
                 messageSettings.hasAnyStyleEnabled(),
             messageReminderSettings = messageSettings,
@@ -98,7 +98,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
             onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
             onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
-            onOpenHotNews = { ctx.navigate(AppNavKey.HotNews) },
             onOpenExternalInvocations = { ctx.navigate(AppNavKey.ExtensionExternalInvocations) },
             onOpenStashClipboard = { ctx.navigate(AppNavKey.StashClipboard) },
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
@@ -252,6 +251,11 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onPreviewFloat = { action -> runActionTest(context, action, settings) },
             onOpenAppLauncherFavorites = { ctx.navigate(AppNavKey.AppLauncherFavoriteApps) },
             onOpenHotNewsSources = { ctx.navigate(AppNavKey.HotNewsSettings) },
+            onOpenHotNews = { ctx.navigate(AppNavKey.HotNews) },
+            onOpenClipboardFloatSettings = {
+                // 复用「详情 → 配置页」的返回覆盖：返回时回到画廊详情而不是 StashClipboard。
+                ctx.navigateFromActionDetail(AppNavKey.ClipboardFloatSettings)
+            },
         )
     }
 
@@ -676,6 +680,7 @@ private fun runActionTest(
  *
  * - 通知聚合：自己的配置页（排序方式 / 单击打开方式）；
  * - 热点资讯与普通动作：沿用按动作类型的 [actionSettingsRoute]；
+ * - 剪贴板：浮动剪贴板设置页；
  * - 其它微件组件没有独立配置页，返回 null，让详情页显示「不可配置」提示。
  */
 private fun actionDetailSettingsRoute(
@@ -688,6 +693,8 @@ private fun actionDetailSettingsRoute(
         AppNavKey.AppLauncherSettings
     componentType == BuiltinComponentCatalog.TYPE_RUNNING_STATUS ->
         AppNavKey.RunningStatusSettings
+    componentType == BuiltinComponentCatalog.TYPE_CLIPBOARD ->
+        AppNavKey.ClipboardFloatSettings
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

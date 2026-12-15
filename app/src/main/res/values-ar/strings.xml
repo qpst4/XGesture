@@ -1686,7 +1686,7 @@
     <string name="quick_menu_unit_tib">تيبيبايت</string>
     <string name="gesture_action_widget_popup_overlay">نافذة منبثقة للأدوات المصغرة</string>
     <string name="gesture_action_widget_popup_overlay_permission">يتطلب تفعيل XGesture</string>
-    <string name="gesture_action_stash_panel">فتح الومضات</string>
+    <string name="gesture_action_stash_panel">اللوحة الجانبية</string>
     <string name="gesture_action_stash_panel_permission">يتطلب تفعيل XGesture</string>
     <string name="gesture_action_clipboard_panel">فتح الحافظة</string>
     <string name="gesture_action_clipboard_panel_permission">يتطلب تفعيل XGesture</string>
@@ -4084,7 +4084,7 @@
     <string name="system_back_conflict_title">قد يتعارض مع إيماءة الرجوع النظامية</string>
     <string name="system_back_conflict_desc">تم اكتشاف تنقل إيماءات الشاشة الكاملة، وقد يتعارض تشغيل الحافة اليسرى مع إيماءة الرجوع النظامية. يُوصى بتفعيل «اعتراض إيماءة الرجوع النظامية» وتحديد طول الاعتراض.</string>
     <string name="system_back_conflict_apply">تطبيق التهيئة الموصى بها</string>
-    <string name="floating_panel_title">اللوحة الجانبية</string>
+    <string name="floating_panel_title">المظهر والتخطيط</string>
     <string name="stash_panel_tab">ومضات</string>
     <string name="stash_tag_filter_all">الكل</string>
     <string name="stash_tag_filter_starred">المفضلة</string>
@@ -4195,10 +4195,10 @@
     <string name="stash_search_empty">لا توجد ومضات مطابقة</string>
     <string name="panel_close">إغلاق</string>
     <string name="stash_count_today">%1$d عنصرًا · %2$d اليوم</string>
-    <string name="stash_clipboard_entry_title">الومضات والحافظة</string>
+    <string name="stash_clipboard_entry_title">الشريط الجانبي</string>
     <string name="stash_clipboard_entry_summary">%1$s · %2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">مراقبة معطلة</string>
-    <string name="stash_clipboard_settings_title">الومضات والحافظة</string>
+    <string name="stash_clipboard_settings_title">الشريط الجانبي</string>
     <string name="stash_clipboard_section_clipboard">الحافظة</string>
     <string name="stash_clipboard_section_history">سجل الحافظة</string>
     <string name="stash_clipboard_section_stash">الومضات</string>
@@ -4206,7 +4206,7 @@
     <string name="stash_clipboard_index_stash_panel_desc">مقبض الحافة وغير ذلك</string>
     <string name="stash_clipboard_index_clipboard_float_desc">النمط، إجراءات النقر، القائمة السوداء، إلخ</string>
     <string name="clipboard_history_settings_desc">سجل الحافظة، لقطة الشاشة، وإعدادات المراقبة في الخلفية</string>
-    <string name="stash_panel_settings_desc">مقبض الحافة وإعدادات اللوحة الجانبية</string>
+    <string name="stash_panel_settings_desc">إعدادات المقبض الحافي والمظهر والتخطيط</string>
     <string name="clipboard_float_settings_desc">مظهر وتفاعل نافذة الحافظة العائمة؛ الإعدادات أدناه تنطبق أيضاً عند الفتح بالإيماءات.</string>
     <string name="stash_panel_section_appearance">اللوحة الجانبية</string>
     <string name="stash_panel_blur_mode_title">تمويه اللوحة الجانبية</string>
@@ -6036,6 +6036,7 @@
     <string name="hot_news_source_pending">بانتظار التحديث</string>
     <string name="hot_news_sources_title">مصادر البيانات</string>
     <string name="hot_news_title">الأخبار الرائجة</string>
+    <string name="hot_news_open_full_title">فتح الأخبار الرائجة</string>
     <string name="hot_news_unfavorite">إزالة من المفضلة</string>
     <string name="hot_news_update_just_now">محدّث الآن</string>
     <string name="hot_news_widget_style_diffuse">توهج منتشر</string>

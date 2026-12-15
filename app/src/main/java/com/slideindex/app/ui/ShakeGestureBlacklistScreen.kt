@@ -3,6 +3,9 @@ package com.slideindex.app.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,11 +13,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.ui.compose.collectPickerAppsAsState
 import com.slideindex.app.ui.compose.rememberAppRepository
+import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -80,6 +86,12 @@ fun ShakeGestureBlacklistScreen(
                     missingIcon = Icons.Default.Block,
                     onAction = { onRemoveBlacklistedApp(it.packageName) },
                 )
+            }
+        }
+        if (blacklistedEntries.isNotEmpty()) {
+            // 已添加应用卡与「添加应用」卡是两张独立圆角卡，中间补 12dp 组间距。
+            LazySettingsItem(key = "blacklisted-add-gap") {
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp))
             }
         }
         managedAppListAddRow(

@@ -426,7 +426,6 @@ object GestureActionCatalog {
         GestureAction.WidgetPopupOverlay(),
         GestureAction.FloatComponent(),
         GestureAction.StashPanel,
-        GestureAction.ClipboardPanel,
         GestureAction.ClipboardPick,
         GestureAction.ClipboardPaste,
         GestureAction.FileBrowser,

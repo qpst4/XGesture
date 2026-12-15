@@ -43,6 +43,9 @@ fun LibraryScreen(
     onOpenDirectLinks: () -> Unit,
     onOpenQuickLauncher: () -> Unit,
     onOpenQuickWheel: () -> Unit,
+    onOpenHoneycombLauncher: () -> Unit,
+    onOpenRingLauncher: () -> Unit,
+    onOpenHolographicLauncher: () -> Unit,
     onOpenWidgetPanel: () -> Unit,
     onOpenShellCommands: () -> Unit,
 ) {
@@ -158,6 +161,36 @@ fun LibraryScreen(
                             title = stringResource(R.string.quick_wheel_title),
                             subtitle = stringResource(R.string.quick_wheel_function_desc),
                             onClick = onOpenQuickWheel,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-honeycomb-launcher") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.Hive, contentDescription = label) },
+                            title = stringResource(R.string.honeycomb_launcher_editor_title),
+                            subtitle = stringResource(R.string.honeycomb_launcher_entry_desc),
+                            onClick = onOpenHoneycombLauncher,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-ring-launcher") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.RingLauncher, contentDescription = label) },
+                            title = stringResource(R.string.fv_ring_launcher_entry_title),
+                            subtitle = stringResource(R.string.fv_ring_launcher_entry_desc),
+                            onClick = onOpenRingLauncher,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-holographic-launcher") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.Globe, contentDescription = label) },
+                            title = stringResource(R.string.holographic_launcher_entry_title),
+                            subtitle = stringResource(R.string.holographic_launcher_entry_desc),
+                            onClick = onOpenHolographicLauncher,
                         )
                     },
                 )

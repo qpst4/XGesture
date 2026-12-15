@@ -640,6 +640,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.activity_shortcut_title,
         R.string.quick_launcher_editor_title,
         R.string.quick_wheel_title,
+        R.string.honeycomb_launcher_editor_title,
+        R.string.fv_ring_launcher_entry_title,
+        R.string.holographic_launcher_entry_title,
         R.string.widget_panel_settings_title,
         R.string.shell_panel_title,
     ),
@@ -763,7 +766,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.freezer_import_frozen_apps,
     ),
     AppNavKey.ExtensionHub to listOf(
-        R.string.hot_news_title,
         R.string.drag_drop_flow_title,
         R.string.link_dispatch_title,
         R.string.extension_freezer_title,
@@ -873,9 +875,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.share_sheet_toggle_title,
     ),
     AppNavKey.StashClipboard to listOf(
-        R.string.stash_clear_all,
-        R.string.stash_clipboard_section_clipboard,
         R.string.floating_panel_title,
+        R.string.stash_clipboard_section_history,
         R.string.clipboard_float_section,
     ),
     AppNavKey.StashPanelSettings to listOf(

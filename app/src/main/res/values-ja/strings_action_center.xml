@@ -106,7 +106,7 @@
     <string name="gesture_action_switch_input_method_desc">Switch to the next input method.</string>
     <string name="gesture_action_widget_popup_overlay_desc">Open the widget popup panel.</string>
     <string name="gesture_action_floating_pointer_desc">Show or hide the floating pointer.</string>
-    <string name="gesture_action_open_stash_panel_desc">Open the stash panel.</string>
+    <string name="gesture_action_open_stash_panel_desc">サイドパネルを開く（表示タブは「ハンドルを開いたときに表示」設定に従う）</string>
     <string name="gesture_action_execute_shell_command_desc">Run a Shell command.</string>
     <string name="gesture_action_open_clipboard_panel_desc">Open clipboard history.</string>
     <string name="gesture_action_honeycomb_launcher_desc">Open the Honeycomb launcher.</string>

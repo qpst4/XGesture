@@ -108,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 726, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 727, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -129,8 +129,10 @@ class SettingsSearchIndexTest {
                 // 加上本 PR 剪贴板浮窗设置新增的 3 行（Extension 250 → 258）。
                 MainBottomNavDestination.Home to 381,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 49,
-                MainBottomNavDestination.Extension to 258,
+                // 2026-12-15：蜂窝/圆环/全息/HotNewsSettings 迁入 Library；侧边栏与剪贴板结构调整，
+                // 按当前生成结果校准（Home / Shake 不变，Library +46，Extension -45）。
+                MainBottomNavDestination.Library to 95,
+                MainBottomNavDestination.Extension to 213,
             ),
             byTab,
         )

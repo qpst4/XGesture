@@ -58,7 +58,7 @@ internal object SettingsSearchIndex {
             AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_HOT_NEWS),
             rowsKey = AppNavKey.HotNewsSettings,
         )
-        page(R.string.hot_news_settings_title, MainBottomNavDestination.Extension, AppNavKey.HotNewsSettings)
+        page(R.string.hot_news_settings_title, MainBottomNavDestination.Library, AppNavKey.HotNewsSettings, parent = AppNavKey.LibraryHub)
         page(
             R.string.notification_center_title,
             MainBottomNavDestination.Library,
@@ -221,12 +221,12 @@ internal object SettingsSearchIndex {
         page(R.string.privacy_policy_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionPrivacy, parent = AppNavKey.ExtensionAbout)
         page(R.string.about_third_party_notices_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionThirdPartyNotices, parent = AppNavKey.ExtensionAbout)
         page(R.string.action_icon_library_title, MainBottomNavDestination.Extension, AppNavKey.GlobalIconLibrary)
-        page(R.string.holographic_apps_entry_title, MainBottomNavDestination.Extension, AppNavKey.HolographicLauncherApps, parent = AppNavKey.HolographicLauncherSettings)
-        page(R.string.holographic_launcher_entry_title, MainBottomNavDestination.Extension, AppNavKey.HolographicLauncherSettings)
+        page(R.string.holographic_apps_entry_title, MainBottomNavDestination.Library, AppNavKey.HolographicLauncherApps, parent = AppNavKey.HolographicLauncherSettings)
+        page(R.string.holographic_launcher_entry_title, MainBottomNavDestination.Library, AppNavKey.HolographicLauncherSettings, parent = AppNavKey.LibraryHub)
         page(R.string.hidden_apps_title, MainBottomNavDestination.Extension, AppNavKey.HomeHiddenApps, parent = AppNavKey.HomeLayout)
         page(R.string.layout_settings_title, MainBottomNavDestination.Extension, AppNavKey.HomeLayout)
-        page(R.string.honeycomb_display_settings_entry, MainBottomNavDestination.Extension, AppNavKey.HoneycombDisplaySettings, parent = AppNavKey.HoneycombLauncher)
-        page(R.string.honeycomb_launcher_editor_title, MainBottomNavDestination.Extension, AppNavKey.HoneycombLauncher)
+        page(R.string.honeycomb_display_settings_entry, MainBottomNavDestination.Library, AppNavKey.HoneycombDisplaySettings, parent = AppNavKey.HoneycombLauncher)
+        page(R.string.honeycomb_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.HoneycombLauncher, parent = AppNavKey.LibraryHub)
         page(R.string.icon_theme_title, MainBottomNavDestination.Extension, AppNavKey.IconThemeSettings)
         page(R.string.link_dispatch_history_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchHistory, parent = AppNavKey.LinkDispatchSettings)
         page(R.string.link_dispatch_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchSettings)
@@ -237,7 +237,7 @@ internal object SettingsSearchIndex {
         // 2026-12-13：启动器/面板的设置入口搬进库（属“面板与启动”组）。
         page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.QuickLauncher, parent = AppNavKey.LibraryHub)
         page(R.string.quick_wheel_title, MainBottomNavDestination.Library, AppNavKey.QuickWheelList, parent = AppNavKey.LibraryHub)
-        page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Extension, AppNavKey.RingLauncherSettings)
+        page(R.string.fv_ring_launcher_entry_title, MainBottomNavDestination.Library, AppNavKey.RingLauncherSettings, parent = AppNavKey.LibraryHub)
         page(R.string.share_sheet_settings_title, MainBottomNavDestination.Extension, AppNavKey.ShareSheetSettings)
         page(R.string.shell_panel_history_title, MainBottomNavDestination.Library, AppNavKey.ShellCommandHistory, parent = AppNavKey.ShellCommands)
         page(R.string.shell_panel_title, MainBottomNavDestination.Library, AppNavKey.ShellCommands, parent = AppNavKey.LibraryHub)

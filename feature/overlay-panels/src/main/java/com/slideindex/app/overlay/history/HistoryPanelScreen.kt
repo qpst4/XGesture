@@ -469,6 +469,7 @@ fun HistoryPanelScreen(
     val editBlocks = EditSessionDraft.blocks
     /** 标签管理浮窗（§0.16.4 待办 2）：与输入条/编辑条**同一套居中模态壳**。 */
     var tagManagerOpen by remember { mutableStateOf(false) }
+    var clearStashConfirmOpen by remember { mutableStateOf(false) }
     val composerFocusRequester = remember { FocusRequester() }
     // overlay 窗里 WindowInsets.ime 常常是 0，必须用这个（设计稿里的 IME 说明也点了名）。
     val overlayImeBottom = com.slideindex.app.overlay.rememberOverlayImeBottomHeight()
@@ -634,6 +635,7 @@ fun HistoryPanelScreen(
         composerOpen,
         editTarget,
         tagManagerOpen,
+        clearStashConfirmOpen,
         reminderPicker,
         // 第 5 档的判据也要当 key：否则闭包里捕获的是旧集合，卡片展开了按返回却收不回来。
         expandedEntryIds,
@@ -658,6 +660,11 @@ fun HistoryPanelScreen(
                 tagManagerOpen -> {
                     tagManagerOpen = false
                     Log.i(BackDecisionLogTag, "back decision consumed=true branch=interceptor:tagManager")
+                    true
+                }
+                clearStashConfirmOpen -> {
+                    clearStashConfirmOpen = false
+                    Log.i(BackDecisionLogTag, "back decision consumed=true branch=interceptor:clearStash")
                     true
                 }
                 editTarget != null -> {
@@ -1405,6 +1412,11 @@ fun HistoryPanelScreen(
                                 onClearSelection = viewModel::clearTagFilter,
                                 onManageTags = openTagManager,
                                 onStarredToggled = viewModel::toggleStarredFilter,
+                                onClearAll = if (stashEntries.isNotEmpty()) {
+                                    { clearStashConfirmOpen = true }
+                                } else {
+                                    null
+                                },
                             )
                             HistoryPanelTab.Clipboard -> HistoryClipboardFilterChips(
                                 selected = clipboardFilter,
@@ -1672,7 +1684,8 @@ fun HistoryPanelScreen(
         // ---------------- 全屏居中模态层 ----------------
         // 窗口是满屏的，所以输入条 / 编辑条 / 标签管理都能真正居中在**屏幕**上（而不是面板那 78% 里）；
         // 底下那层压暗同样是满屏的，点空白即关闭当前浮窗。
-        val modalOpen = composerOpen || editTarget != null || tagManagerOpen || reminderPicker != null
+        val modalOpen = composerOpen || editTarget != null || tagManagerOpen ||
+            reminderPicker != null || clearStashConfirmOpen
         if (modalOpen) {
             Box(
                 modifier = Modifier
@@ -1687,6 +1700,7 @@ fun HistoryPanelScreen(
                         // 的注释：分不清"不要了"和"窗被摘掉"，而保留的代价只是下次接着改）。
                         when {
                             reminderPicker != null -> reminderPicker = null
+                            clearStashConfirmOpen -> clearStashConfirmOpen = false
                             tagManagerOpen -> tagManagerOpen = false
                             editTarget != null -> editTarget = null
                             else -> composerOpen = false
@@ -1701,8 +1715,20 @@ fun HistoryPanelScreen(
                 .width(maxWidth * 0.96f)
                 .widthIn(max = 720.dp),
         ) {
-            // 提醒选择器开着时，其它几块浮窗先不渲染：它们全是"屏幕居中卡片"，叠在一起会糊成一片。
-            val showPanelLayers = reminderPicker == null
+            // 提醒选择器/清空确认开着时，其它几块浮窗先不渲染：它们全是"屏幕居中卡片"，叠在一起会糊成一片。
+            val showPanelLayers = reminderPicker == null && !clearStashConfirmOpen
+            HistoryClearStashConfirmModal(
+                open = clearStashConfirmOpen,
+                frosted = isLocalBlurActive,
+                onDismiss = { clearStashConfirmOpen = false },
+                onConfirm = {
+                    clearStashConfirmOpen = false
+                    stashSelectionActive = false
+                    selectedStashIds = emptySet()
+                    scope.launch { runCatching { stashRepo?.clearAll() } }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
             HistoryTagManagerModal(
                 open = tagManagerOpen && showPanelLayers,
                 frosted = isLocalBlurActive,
@@ -2788,6 +2814,56 @@ private fun HistoryClipboardTabBody(
 
 /** 换页位移（设计稿 `.tabin-r/.tabin-l` 的 16px）。 */
 private val PAGE_SWITCH_SLIDE = 16.dp
+
+/** 「清空闪念」二次确认：内容与设置页旧入口一致，落点在闪念 tab 的筛选行末尾。 */
+@Composable
+private fun HistoryClearStashConfirmModal(
+    open: Boolean,
+    frosted: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!open) return
+    val theme = historyTheme()
+    HistoryModalCard(frosted = frosted, modifier = modifier) {
+        Text(
+            text = stringResource(R.string.stash_clear_all_confirm_title),
+            style = androidx.compose.ui.text.TextStyle(fontSize = HistoryFontSizes.titleS),
+            color = theme.text,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.stash_clear_all_confirm_message),
+            style = androidx.compose.ui.text.TextStyle(fontSize = HistoryFontSizes.sm),
+            color = theme.text,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.cancel),
+                style = androidx.compose.ui.text.TextStyle(fontSize = HistoryFontSizes.body),
+                color = theme.accent,
+                modifier = Modifier
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.confirm),
+                style = androidx.compose.ui.text.TextStyle(fontSize = HistoryFontSizes.body),
+                color = theme.accent,
+                modifier = Modifier
+                    .clickable(onClick = onConfirm)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
 
 /** 换页时页内容淡到多透（= 1 - 位移比例 × 这个系数，下限见下）。 */
 private const val PAGE_SWITCH_FADE = 0.55f

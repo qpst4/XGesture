@@ -54,69 +54,49 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlin.math.roundToInt
 
-/** 「暂存夹与剪贴板」一级入口：暂存夹清理 + 剪贴板历史 / 收纳面板 / 小窗子页目录。 */
+/** 「侧边栏」一级入口：外观与布局 + 剪贴板历史 / 浮动剪贴板子页目录。 */
 @Composable
 fun StashClipboardSettingsScreen(
     settings: AppSettings,
     clipboardEntryCount: Int,
-    stashEntryCount: Int,
     onBack: () -> Unit,
     onOpenClipboardHistory: () -> Unit,
     onOpenStashPanel: () -> Unit,
     onOpenClipboardFloat: () -> Unit,
-    onClearStash: () -> Unit,
 ) {
-    var showClearStashDialog by remember { mutableStateOf(false) }
     val monitoringUi = rememberClipboardMonitoringUiState(settings)
-    val stashSectionTitle = stringResource(R.string.stash_clipboard_section_stash)
-    val navSectionTitle = stringResource(R.string.stash_clipboard_index_nav_section)
+    val clipboardSectionTitle = stringResource(R.string.stash_clipboard_section_clipboard)
 
     SettingsScreenScaffold(
         title = stringResource(R.string.stash_clipboard_settings_title),
         onBack = onBack,
     ) {
-        settingsLazySmallTitle(
-            key = "stash-section",
-            title = stashSectionTitle,
-        )
         groupedCardItems(
-            keyPrefix = "stash-clear",
+            keyPrefix = "sidebar-appearance",
             items = listOf(
-                settingsCardScopeItem("stash-clear-all") {
-                    SettingLinkRow(
-                        title = stringResource(R.string.stash_clear_all),
-                        subtitle = pluralStringResource(
-                            R.plurals.stash_entry_count,
-                            stashEntryCount,
-                            stashEntryCount,
-                        ),
-                        enabled = stashEntryCount > 0,
-                        onClick = { showClearStashDialog = true },
+                settingsCardScopeItem("sidebar-appearance") {
+                    SettingNavigationRow(
+                        icon = { label -> SymbolsIcon("Layers", contentDescription = label) },
+                        title = stringResource(R.string.floating_panel_title),
+                        subtitle = stringResource(R.string.stash_panel_settings_desc),
+                        onClick = onOpenStashPanel,
                     )
                 },
             ),
         )
         settingsLazySmallTitle(
-            key = "stash-clipboard-nav-section",
-            title = navSectionTitle,
+            key = "sidebar-clipboard-section",
+            title = clipboardSectionTitle,
         )
         groupedCardItems(
-            keyPrefix = "stash-clipboard-nav",
+            keyPrefix = "sidebar-clipboard",
             items = listOf(
                 settingsCardScopeItem("clipboard-history") {
                     SettingNavigationRow(
                         icon = { label -> SymbolsIcon("History", contentDescription = label) },
-                        title = stringResource(R.string.stash_clipboard_section_clipboard),
+                        title = stringResource(R.string.stash_clipboard_section_history),
                         subtitle = clipboardIndexHistorySubtitle(settings, monitoringUi, clipboardEntryCount),
                         onClick = onOpenClipboardHistory,
-                    )
-                },
-                settingsCardScopeItem("stash-panel") {
-                    SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("Layers", contentDescription = label) },
-                        title = stringResource(R.string.floating_panel_title),
-                        subtitle = stringResource(R.string.stash_clipboard_index_stash_panel_desc),
-                        onClick = onOpenStashPanel,
                     )
                 },
                 settingsCardScopeItem("clipboard-float") {
@@ -130,14 +110,6 @@ fun StashClipboardSettingsScreen(
             ),
         )
     }
-
-    MiuixConfirmDialog(
-        show = showClearStashDialog,
-        onDismissRequest = { showClearStashDialog = false },
-        title = stringResource(R.string.stash_clear_all_confirm_title),
-        message = stringResource(R.string.stash_clear_all_confirm_message),
-        onConfirm = onClearStash,
-    )
 }
 
 @Composable
@@ -824,24 +796,22 @@ fun ClipboardFloatSettingsScreen(
 @Composable
 fun SettingsCardScope.StashClipboardEntryCard(
     settings: ExtensionHubSettings,
-    stashEntryCount: Int,
+    clipboardEntryCount: Int,
     outlinedLeadingIcons: Boolean = false,
     onClick: () -> Unit,
 ) {
     val monitoringUi = rememberClipboardMonitoringUiState(settings.toMinimalAppSettings())
-    val stashPart = pluralStringResource(
-        R.plurals.stash_clipboard_entry_summary_stash,
-        stashEntryCount,
-        stashEntryCount,
-    )
-    // 和暂存夹页共用同一个 helper：只看真实运行状态，LSPosed 不再被当成"要 Shizuku"。
-    val clipboardPart = clipboardMonitorSummaryText(settings.clipboardBackgroundMonitoring, monitoringUi)
+    // 和剪贴板页共用同一个 helper：只看真实运行状态，LSPosed 不再被当成"要 Shizuku"。
     SettingNavigationRow(
         icon = { label ->
             Icon(HubLeadingIcons.stashClipboard(outlinedLeadingIcons), contentDescription = label)
         },
         title = stringResource(R.string.stash_clipboard_entry_title),
-        subtitle = stringResource(R.string.stash_clipboard_entry_summary, stashPart, clipboardPart),
+        subtitle = clipboardIndexHistorySubtitle(
+            settings.toMinimalAppSettings(),
+            monitoringUi,
+            clipboardEntryCount,
+        ),
         onClick = onClick,
     )
 }

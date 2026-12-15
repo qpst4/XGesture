@@ -66,6 +66,8 @@ fun HistoryTagChips(
     onClearSelection: () -> Unit,
     onManageTags: () -> Unit,
     onStarredToggled: () -> Unit,
+    /** 非空时在筛选胶囊末尾显示「清空闪念」入口。 */
+    onClearAll: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
@@ -117,6 +119,15 @@ fun HistoryTagChips(
         val activeCriteriaCount = selectedTags.size + (if (onlyStarred) 1 else 0)
         if (activeCriteriaCount >= 2) {
             TagMatchModeSwitch(matchAll = matchAll, onMatchAllChange = onMatchAllChange)
+        }
+        if (onClearAll != null) {
+            HistoryChip(
+                label = stringResource(R.string.stash_clear_all),
+                dotColor = null,
+                selected = false,
+                onClick = onClearAll,
+                ghost = true,
+            )
         }
     }
 }

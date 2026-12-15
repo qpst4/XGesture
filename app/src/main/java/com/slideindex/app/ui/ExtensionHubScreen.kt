@@ -35,7 +35,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 @Composable
 fun ExtensionHubScreen(
     settings: ExtensionHubSettings,
-    stashEntryCount: Int,
+    clipboardEntryCount: Int,
     messageReminderEnabled: Boolean,
     messageReminderSettings: MessageSettings,
     notificationHistoryCount: Int,
@@ -45,7 +45,6 @@ fun ExtensionHubScreen(
     onOpenMessageReminder: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
-    onOpenHotNews: () -> Unit = {},
     onOpenExternalInvocations: () -> Unit,
     onOpenStashClipboard: () -> Unit,
     onOpenDragDropFlow: () -> Unit = {},
@@ -113,16 +112,6 @@ fun ExtensionHubScreen(
                         )
                     }
                 )
-                add(
-                    settingsCardScopeItem("hot-news") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("Article", contentDescription = label, mirrored = true) },
-                            title = stringResource(R.string.hot_news_title),
-                            subtitle = stringResource(R.string.builtin_component_hot_news_desc),
-                            onClick = onOpenHotNews,
-                        )
-                    }
-                )
             }
         )
 
@@ -167,7 +156,7 @@ fun ExtensionHubScreen(
                     settingsCardScopeItem("stash-clipboard") {
                         StashClipboardEntryCard(
                             settings = settings,
-                            stashEntryCount = stashEntryCount,
+                            clipboardEntryCount = clipboardEntryCount,
                             outlinedLeadingIcons = true,
                             onClick = onOpenStashClipboard
                         )

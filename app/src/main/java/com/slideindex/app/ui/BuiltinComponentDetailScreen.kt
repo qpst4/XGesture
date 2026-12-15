@@ -56,8 +56,10 @@ import com.slideindex.app.external.AppLinks
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -80,6 +82,10 @@ fun BuiltinComponentDetailScreen(
     onOpenAppLauncherFavorites: () -> Unit,
     /** 热点资讯：抽屉底部「数据源管理」跳数据源页（加源/删源/排序都在那边）。 */
     onOpenHotNewsSources: () -> Unit = {},
+    /** 热点资讯：打开完整资讯页。 */
+    onOpenHotNews: () -> Unit = {},
+    /** 剪贴板：打开浮动剪贴板设置页。 */
+    onOpenClipboardFloatSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -244,6 +250,8 @@ fun BuiltinComponentDetailScreen(
                                         componentType = spec.type,
                                         onOpenAppLauncherFavorites = onOpenAppLauncherFavorites,
                                         onOpenHotNewsSources = onOpenHotNewsSources,
+                                        onOpenHotNews = onOpenHotNews,
+                                        onOpenClipboardFloatSettings = onOpenClipboardFloatSettings,
                                         onSettingChanged = { settingsVersion++ },
                                         modifier = Modifier
                                             .weight(1f)
@@ -337,6 +345,8 @@ private fun BuiltinComponentDrawerSettingsBody(
     componentType: String,
     onOpenAppLauncherFavorites: () -> Unit,
     onOpenHotNewsSources: () -> Unit,
+    onOpenHotNews: () -> Unit,
+    onOpenClipboardFloatSettings: () -> Unit,
     onSettingChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -355,6 +365,7 @@ private fun BuiltinComponentDrawerSettingsBody(
             showSources = false,
             showAggregate = false,
             onOpenDataSources = onOpenHotNewsSources,
+            onOpenHotNews = onOpenHotNews,
             onSettingChanged = onSettingChanged,
         )
         BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER -> NotificationCenterSettingsBody(
@@ -367,6 +378,21 @@ private fun BuiltinComponentDrawerSettingsBody(
             contentPadding = contentPadding,
             onSettingChanged = onSettingChanged,
         )
+        BuiltinComponentCatalog.TYPE_CLIPBOARD -> {
+            LazyColumn(
+                modifier = modifier,
+                contentPadding = contentPadding,
+            ) {
+                groupedCardItems(
+                    keyPrefix = "builtin-component-clipboard",
+                    items = listOf(
+                        settingsCardScopeItem("open-settings") {
+                            BuiltinComponentClipboardOpenRow(onOpenClipboardFloatSettings)
+                        },
+                    ),
+                )
+            }
+        }
         else -> {
             val noSettingsHint = stringResource(R.string.builtin_component_no_settings)
             LazyColumn(

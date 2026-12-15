@@ -1832,7 +1832,7 @@
     <string name="quick_menu_unit_tib">太字节</string>
     <string name="gesture_action_widget_popup_overlay">小组件弹出窗口</string>
     <string name="gesture_action_widget_popup_overlay_permission">需要开启X手势</string>
-    <string name="gesture_action_stash_panel">打开闪念</string>
+    <string name="gesture_action_stash_panel">侧边面板</string>
     <string name="gesture_action_stash_panel_permission">需要开启X手势</string>
     <string name="gesture_action_clipboard_panel">打开剪贴板</string>
     <string name="gesture_action_clipboard_panel_permission">需要开启X手势</string>
@@ -4504,7 +4504,7 @@
     <string name="system_back_conflict_title">可能与系统返回手势冲突</string>
     <string name="system_back_conflict_desc">检测到全面屏手势导航，左侧边缘触发可能与系统返回手势冲突。建议开启「拦截系统返回手势」并限制拦截长度。</string>
     <string name="system_back_conflict_apply">应用推荐配置</string>
-    <string name="floating_panel_title">侧边面板</string>
+    <string name="floating_panel_title">外观与布局</string>
     <string name="stash_panel_tab">闪念</string>
     <string name="stash_tag_filter_all">全部</string>
     <string name="stash_tag_filter_starred">收藏</string>
@@ -4616,10 +4616,10 @@
     <string name="stash_search_empty">没有匹配的闪念</string>
     <string name="panel_close">关闭</string>
     <string name="stash_count_today">%1$d 条 · 今天 %2$d</string>
-    <string name="stash_clipboard_entry_title">闪念与剪贴板</string>
+    <string name="stash_clipboard_entry_title">侧边栏</string>
     <string name="stash_clipboard_entry_summary">%1$s · %2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">监听已关闭</string>
-    <string name="stash_clipboard_settings_title">闪念与剪贴板</string>
+    <string name="stash_clipboard_settings_title">侧边栏</string>
     <string name="stash_clipboard_section_clipboard">剪贴板</string>
     <string name="stash_clipboard_section_history">剪贴板历史</string>
     <string name="stash_clipboard_section_stash">闪念</string>
@@ -4627,7 +4627,7 @@
     <string name="stash_clipboard_index_stash_panel_desc">贴边把手等</string>
     <string name="stash_clipboard_index_clipboard_float_desc">列表样式、自动关闭、黑名单等</string>
     <string name="clipboard_history_settings_desc">剪贴板历史、截图与后台监听设置</string>
-    <string name="stash_panel_settings_desc">贴边把手与侧边面板相关设置</string>
+    <string name="stash_panel_settings_desc">贴边把手与外观布局设置</string>
     <string name="clipboard_float_settings_desc">配置浮动剪贴板的外观与交互；通过手势打开的小窗同样适用下方设置。</string>
     <string name="stash_panel_section_appearance">侧边面板</string>
     <string name="stash_panel_blur_mode_title">侧边面板模糊</string>
@@ -6063,6 +6063,7 @@ adb 模式应返回 uid=2000。
     <string name="hot_news_source_pending">等待刷新</string>
     <string name="hot_news_sources_title">数据源</string>
     <string name="hot_news_title">热点资讯</string>
+    <string name="hot_news_open_full_title">打开热点资讯</string>
     <string name="hot_news_unfavorite">取消收藏</string>
     <string name="hot_news_update_just_now">刚刚更新</string>
     <string name="hot_news_widget_style_diffuse">弥散光感</string>
