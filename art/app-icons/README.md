@@ -14,25 +14,27 @@
 | `icon/` | 7 套主题 × 48/72/96/144/192/512/1024 | **最常用的那一份**：品牌圆角方形（圆角 = 30/108），透明角 |
 | `store/` | 7 × 512×512，满幅不透明 | 应用商店/分发页的 512 图标（不允许透明角） |
 | `adaptive/` | 7 套 × `background` / `foreground` / `monochrome` / `composite`，均 1024、108dp 满幅 | 系统真正消费的自适应图层；`composite` = 背景 + 前景未加遮罩 |
-| `logo/` | `xgesture-logo-{48,96,192,512,1024}.png` | 品牌 logo（= `art/logo.svg` 同形，也就是青柠那套） |
+| `logo/` | `xgesture-logo-{48,96,192,512,1024}.png` | 品牌 logo（= `art/logo.svg` 同形，也就是短臂那套） |
 | `contact-sheet.png` | 7 套一览 | 文档/评审用 |
 
 ## 主题与源文件
 
 | 目录名 | 名称 | 自适应图标 | 预览/品牌图 |
 | --- | --- | --- | --- |
-| `lime` | 青柠（默认） | `mipmap-anydpi/ic_launcher.xml` | `drawable/ic_launcher_preview_lime.xml` |
+| `lime` | 青柠 | `mipmap-anydpi/ic_launcher_lime.xml` | `drawable/ic_launcher_preview_lime.xml` |
 | `hole` | 圆孔 | `mipmap-anydpi/ic_launcher_hole.xml` | `drawable/ic_launcher_preview_hole.xml` |
-| `arm` | 短臂 | `mipmap-anydpi/ic_launcher_arm.xml` | `drawable/ic_launcher_preview_arm.xml` |
+| `arm` | 短臂（默认） | `mipmap-anydpi/ic_launcher_arm.xml` | `drawable/ic_launcher_preview_arm.xml` |
 | `violet` | 科技紫罗兰 | `mipmap-anydpi/ic_launcher_violet.xml` | `drawable/ic_launcher_preview_violet.xml` |
 | `blue` | 深海湛蓝 | `mipmap-anydpi/ic_launcher_blue.xml` | `drawable/ic_launcher_preview_blue.xml` |
 | `green` | 极客青绿 | `mipmap-anydpi/ic_launcher_green.xml` | `drawable/ic_launcher_preview_green.xml` |
 | `monet` | Material 莫奈 | `mipmap-anydpi/ic_launcher_monet.xml` | `drawable/ic_launcher_preview_monet.xml` |
 
 `icon/` 用的是 **preview** 这份矢量：它就是 app 内「图标样式」选择页里看到的那张，
-也是 `fastlane/.../images/icon.png` 那张 512 商店图的同一份几何。
-`art/logo.svg` 和 `ic_launcher_preview_lime.xml` 是同一份几何，所以
-`logo/xgesture-logo-1024.png` 与 `icon/lime-1024.png` 内容相同。
+也是 `fastlane/.../images/icon.png` 默认图标（短臂 512）的同一份几何。
+默认应用图标 `mipmap-anydpi/ic_launcher.xml` 也是短臂；`ic_launcher_arm.xml` 保留给
+旧版短臂桌面入口 `MainActivityArm` 做升级过渡。`art/logo.svg` 和
+`ic_launcher_preview_arm.xml` 是同一份几何，所以 `logo/xgesture-logo-1024.png`
+与 `icon/arm-1024.png` 内容相同。
 
 > 一处已知的、来自源文件的小差异：青柠/圆孔/短臂三个主题的自适应前景多套了一层
 > `0.92` 缩放（注释里写明是为了把最远笔画收进 72dp 遮罩圆），所以它们在桌面上实际显示

@@ -44,7 +44,7 @@ MAX_CANVAS = 3072
 
 # 主题清单：目录名 -> (中文名, 英文名, 自适应图标, 预览图)
 THEMES = {
-    "lime": ("青柠", "Lime", "ic_launcher", "ic_launcher_preview_lime"),
+    "lime": ("青柠", "Lime", "ic_launcher_lime", "ic_launcher_preview_lime"),
     "hole": ("圆孔", "Round Hole", "ic_launcher_hole", "ic_launcher_preview_hole"),
     "arm": ("短臂", "Short Arm", "ic_launcher_arm", "ic_launcher_preview_arm"),
     "violet": ("科技紫罗兰", "Tech Violet", "ic_launcher_violet", "ic_launcher_preview_violet"),
@@ -566,8 +566,8 @@ def export_theme(root: Path, out: Path, key: str) -> dict[str, Image.Image]:
 
 
 def export_logo(root: Path, out: Path):
-    # art/logo.svg 与 ic_launcher_preview_lime 是同一份几何（见该 vector 的注释）
-    master = render_vector(res_path(root, THEMES["lime"][3], "drawable"), 1024)
+    # art/logo.svg 与默认的短臂预览是同一份几何（见该 vector 的注释）
+    master = render_vector(res_path(root, THEMES["arm"][3], "drawable"), 1024)
     for size in LOGO_SIZES:
         img = master if size == 1024 else master.resize((size, size), Image.LANCZOS)
         img.save(out / "logo" / f"xgesture-logo-{size}.png")
