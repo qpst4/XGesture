@@ -95,8 +95,8 @@ data class DockConfig(
         const val DEFAULT_SOLID_COLOR = "#1C1C1E"
         const val AUTO_THEME_VALUE = "auto"
 
-        const val DEFAULT_MAX_PINNED_ITEMS = 6
-        const val DEFAULT_MAX_RECENT_APPS = 3
+        const val DEFAULT_MAX_PINNED_ITEMS = 4
+        const val DEFAULT_MAX_RECENT_APPS = 4
         const val MIN_MAX_COUNT = 1
         const val MAX_MAX_COUNT = 12
 
@@ -148,10 +148,6 @@ data class DockConfig(
 
         fun defaultPinnedItems(): List<DockPinnedItem> = listOf(
             DockPinnedItem(
-                id = "default_toggle_dock",
-                actionTypeId = GestureActionType.TOGGLE_DOCK.id,
-            ),
-            DockPinnedItem(
                 id = "default_home",
                 actionTypeId = GestureActionType.HOME.id,
             ),
@@ -166,6 +162,12 @@ data class DockConfig(
             DockPinnedItem(
                 id = "default_app_drawer",
                 actionTypeId = GestureActionType.DOCK_APP_DRAWER.id,
+            ),
+            // 默认不提供最小化；保留在列表里关掉，用户需要时可在固定功能页打开。
+            DockPinnedItem(
+                id = "default_toggle_dock",
+                actionTypeId = GestureActionType.TOGGLE_DOCK.id,
+                enabled = false,
             ),
         )
     }

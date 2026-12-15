@@ -1,5 +1,6 @@
 package com.slideindex.app.settings
 
+import com.slideindex.app.gesture.GestureActionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,5 +24,22 @@ class DockSettingsDefaultsTest {
         assertTrue(config.showToolbar)
         assertTrue(config.appLongPressMenuEnabled)
         assertFalse(config.collapseOnOutsideTouch)
+    }
+
+    @Test
+    fun defaultPinnedActions_areHomeBackRecentsAppDrawerInOrder() {
+        val items = DockConfig.defaultPinnedItems()
+        assertEquals(
+            listOf(
+                GestureActionType.HOME,
+                GestureActionType.BACK,
+                GestureActionType.RECENTS,
+                GestureActionType.DOCK_APP_DRAWER,
+            ),
+            items.filter { it.enabled }.map { it.actionType },
+        )
+        assertTrue(items.any { it.actionType == GestureActionType.TOGGLE_DOCK && !it.enabled })
+        assertEquals(4, DockConfig.DEFAULT_MAX_PINNED_ITEMS)
+        assertEquals(4, DockConfig.DEFAULT_MAX_RECENT_APPS)
     }
 }
