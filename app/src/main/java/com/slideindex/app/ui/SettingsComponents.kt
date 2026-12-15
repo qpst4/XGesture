@@ -50,6 +50,8 @@ fun SettingsScreenScaffold(
     embeddedContentPadding: PaddingValues = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp),
     /** 悬浮按钮需要预留的底部空间，见 [com.slideindex.app.ui.miuix.MiuixSettingsFabInset]。 */
     fabInset: androidx.compose.ui.unit.Dp = 0.dp,
+    /** 顶栏与第一张卡之间的额外间距，见 [com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults]。 */
+    contentTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) = SettingsScreenScaffoldImpl(
     title = title,
@@ -64,6 +66,7 @@ fun SettingsScreenScaffold(
     bottomBar = bottomBar,
     embeddedContentPadding = embeddedContentPadding,
     fabInset = fabInset,
+    contentTopPadding = contentTopPadding,
     content = content,
 )
 

@@ -36,6 +36,7 @@ import com.slideindex.app.settings.StashPanelWidthMode
 import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.clipboard.ClipboardMonitoringUiState
 import com.slideindex.app.ui.settings.clipboard.clipboardMonitorSummaryText
@@ -54,7 +55,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlin.math.roundToInt
 
-/** 「侧边栏」一级入口：外观与布局 + 剪贴板历史 / 浮动剪贴板子页目录。 */
+/** 「侧边栏」一级入口：外观与布局 + 剪贴板 / 浮动剪贴板子页目录。 */
 @Composable
 fun StashClipboardSettingsScreen(
     settings: AppSettings,
@@ -65,11 +66,11 @@ fun StashClipboardSettingsScreen(
     onOpenClipboardFloat: () -> Unit,
 ) {
     val monitoringUi = rememberClipboardMonitoringUiState(settings)
-    val clipboardSectionTitle = stringResource(R.string.stash_clipboard_section_clipboard)
 
     SettingsScreenScaffold(
         title = stringResource(R.string.stash_clipboard_settings_title),
         onBack = onBack,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
         groupedCardItems(
             keyPrefix = "sidebar-appearance",
@@ -84,17 +85,13 @@ fun StashClipboardSettingsScreen(
                 },
             ),
         )
-        settingsLazySmallTitle(
-            key = "sidebar-clipboard-section",
-            title = clipboardSectionTitle,
-        )
         groupedCardItems(
             keyPrefix = "sidebar-clipboard",
             items = listOf(
                 settingsCardScopeItem("clipboard-history") {
                     SettingNavigationRow(
                         icon = { label -> SymbolsIcon("History", contentDescription = label) },
-                        title = stringResource(R.string.stash_clipboard_section_history),
+                        title = stringResource(R.string.stash_clipboard_section_clipboard),
                         subtitle = clipboardIndexHistorySubtitle(settings, monitoringUi, clipboardEntryCount),
                         onClick = onOpenClipboardHistory,
                     )

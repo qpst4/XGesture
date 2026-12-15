@@ -232,7 +232,7 @@ internal object SettingsSearchIndex {
         page(R.string.link_dispatch_title, MainBottomNavDestination.Extension, AppNavKey.LinkDispatchSettings)
         page(R.string.link_extraction_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkExtractionRules, parent = AppNavKey.LinkRules)
         page(R.string.link_rules_title, MainBottomNavDestination.Extension, AppNavKey.LinkRules, parent = AppNavKey.LinkDispatchSettings)
-        page(R.string.macro_list_title, MainBottomNavDestination.Extension, AppNavKey.MacroList)
+        page(R.string.macro_list_title, MainBottomNavDestination.Library, AppNavKey.MacroList, parent = AppNavKey.LibraryHub)
         page(R.string.page_scroll_prefs_title, MainBottomNavDestination.Extension, AppNavKey.PageScrollSettings)
         // 2026-12-13：启动器/面板的设置入口搬进库（属“面板与启动”组）。
         page(R.string.quick_launcher_editor_title, MainBottomNavDestination.Library, AppNavKey.QuickLauncher, parent = AppNavKey.LibraryHub)

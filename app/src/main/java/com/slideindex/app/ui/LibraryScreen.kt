@@ -39,6 +39,7 @@ fun LibraryScreen(
     onOpenActions: () -> Unit,
     onOpenBuiltinComponents: () -> Unit,
     onOpenCompositePresets: () -> Unit,
+    onOpenMacro: () -> Unit,
     onOpenShortcuts: () -> Unit,
     onOpenDirectLinks: () -> Unit,
     onOpenQuickLauncher: () -> Unit,
@@ -104,6 +105,16 @@ fun LibraryScreen(
                         )
                     },
                 )
+                add(
+                    settingsCardScopeItem("library-macro") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.PlayCircle, contentDescription = label) },
+                            title = stringResource(R.string.macro_entry_title),
+                            subtitle = stringResource(R.string.macro_entry_desc),
+                            onClick = onOpenMacro,
+                        )
+                    },
+                )
             },
         )
 
@@ -155,6 +166,26 @@ fun LibraryScreen(
                     },
                 )
                 add(
+                    settingsCardScopeItem("library-widget-panel") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.Widgets, contentDescription = label) },
+                            title = stringResource(R.string.widget_panel_settings_title),
+                            subtitle = stringResource(R.string.widget_panel_hub_subtitle),
+                            onClick = onOpenWidgetPanel,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-ring-launcher") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.RingLauncher, contentDescription = label) },
+                            title = stringResource(R.string.fv_ring_launcher_entry_title),
+                            subtitle = stringResource(R.string.fv_ring_launcher_entry_desc),
+                            onClick = onOpenRingLauncher,
+                        )
+                    },
+                )
+                add(
                     settingsCardScopeItem("library-quick-wheel") {
                         SettingNavigationRow(
                             icon = { label -> Icon(ThinActionIcons.QuickWheel, contentDescription = label) },
@@ -175,32 +206,12 @@ fun LibraryScreen(
                     },
                 )
                 add(
-                    settingsCardScopeItem("library-ring-launcher") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.RingLauncher, contentDescription = label) },
-                            title = stringResource(R.string.fv_ring_launcher_entry_title),
-                            subtitle = stringResource(R.string.fv_ring_launcher_entry_desc),
-                            onClick = onOpenRingLauncher,
-                        )
-                    },
-                )
-                add(
                     settingsCardScopeItem("library-holographic-launcher") {
                         SettingNavigationRow(
                             icon = { label -> Icon(ThinActionIcons.Globe, contentDescription = label) },
                             title = stringResource(R.string.holographic_launcher_entry_title),
                             subtitle = stringResource(R.string.holographic_launcher_entry_desc),
                             onClick = onOpenHolographicLauncher,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("library-widget-panel") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.Widgets, contentDescription = label) },
-                            title = stringResource(R.string.widget_panel_settings_title),
-                            subtitle = stringResource(R.string.widget_panel_hub_subtitle),
-                            onClick = onOpenWidgetPanel,
                         )
                     },
                 )

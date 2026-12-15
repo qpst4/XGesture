@@ -38,6 +38,7 @@ fun NavEntryBuilder.libraryNavEntries(ctx: MainNavContext) {
             onOpenActions = { ctx.navigate(AppNavKey.ActionCenter) },
             onOpenBuiltinComponents = { ctx.navigate(AppNavKey.LibraryBuiltinComponents) },
             onOpenCompositePresets = { ctx.navigate(AppNavKey.ExtensionCompositePresets) },
+            onOpenMacro = { ctx.navigate(AppNavKey.MacroList) },
             onOpenShortcuts = { ctx.navigate(AppNavKey.LibraryShortcuts) },
             onOpenDirectLinks = { ctx.navigate(AppNavKey.LibraryDirectLinks) },
             onOpenQuickLauncher = { ctx.navigate(AppNavKey.QuickLauncher) },
