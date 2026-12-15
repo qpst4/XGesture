@@ -1697,6 +1697,10 @@
     <string name="clipboard_float_style_card">بطاقات متعددة الأسطر</string>
     <string name="clipboard_float_style_detail_card">قائمة متعددة الأسطر (عمود واحد)</string>
     <string name="clipboard_detail_card_skeleton">نمط القائمة متعددة الأسطر قيد التطوير</string>
+    <string name="clipboard_detail_source_filter">تصفية حسب المصدر</string>
+    <string name="clipboard_detail_source_all">الكل</string>
+    <string name="clipboard_detail_source_picked">استخراج النص</string>
+    <string name="clipboard_detail_source_screenshot">لقطة شاشة</string>
     <string name="clipboard_float_newest_at_bottom_title">الأحدث في الأسفل</string>
     <string name="clipboard_float_newest_at_bottom_desc">اعرض القائمة بترتيب معاكس بحيث يظهر أحدث عنصر في أسفل البطاقة، ويظهر زر «الانتقال إلى الأحدث» عند التمرير بعيدًا.</string>
     <string name="clipboard_float_tabs_at_bottom_title">شريط الفئات في الأسفل</string>

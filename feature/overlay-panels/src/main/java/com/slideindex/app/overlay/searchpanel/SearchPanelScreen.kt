@@ -1262,7 +1262,11 @@ fun SearchPanelScreen(
                                             val searchToolbarActions = OverlaySelectionToolbarActions(
                                                 editable = true,
                                                 onCopy = { copied ->
-                                                    com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, copied)
+                                                    com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                                                        context,
+                                                        copied,
+                                                        com.slideindex.app.clipboard.ClipboardSourceKind.SELF,
+                                                    )
                                                     // 复制后必须有反馈：本面板是全屏覆盖层窗口，
                                                     // 系统 toast 会被它整个盖住（用户反馈"没有反馈"），
                                                     // 所以走挂在无障碍层的 OverlayToastWindow。
@@ -1273,7 +1277,11 @@ fun SearchPanelScreen(
                                                 },
                                                 onCut = {
                                                     textFieldValue = cutTextFieldValue(textFieldValue) { copied ->
-                                                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, copied)
+                                                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                                                            context,
+                                                            copied,
+                                                            com.slideindex.app.clipboard.ClipboardSourceKind.SELF,
+                                                        )
                                                         OverlayToastWindow.show(
                                                             context,
                                                             copiedToastText

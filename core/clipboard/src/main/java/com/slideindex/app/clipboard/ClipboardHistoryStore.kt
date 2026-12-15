@@ -31,16 +31,24 @@ class ClipboardHistoryStore(
     fun count(
         filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All,
         starredOnly: Boolean = false,
+        sourcePackage: String? = null,
     ): Int {
-        val where = listOfNotNull(starredWhere(starredOnly), filter.sqlWhere(), JSON_SIZE_GUARD)
-            .joinToString(" AND ")
+        val source = sourcePackage?.takeIf { it.isNotEmpty() }
+        val sourceWhere = if (source == null) null else "$COL_SOURCE_PACKAGE = ?"
+        val where = listOfNotNull(
+            starredWhere(starredOnly),
+            sourceWhere,
+            filter.sqlWhere(),
+            JSON_SIZE_GUARD,
+        ).joinToString(" AND ")
         val db = readableDatabase
         val sql = if (where.isEmpty()) {
             "SELECT COUNT(*) FROM $TABLE"
         } else {
             "SELECT COUNT(*) FROM $TABLE WHERE $where"
         }
-        return db.rawQuery(sql, null).use { cursor ->
+        val args = if (source == null) null else arrayOf(source)
+        return db.rawQuery(sql, args).use { cursor ->
             if (!cursor.moveToFirst()) 0 else cursor.getInt(0)
         }
     }
@@ -72,6 +80,7 @@ class ClipboardHistoryStore(
         limit: Int,
         filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All,
         starredOnly: Boolean = false,
+        sourcePackage: String? = null,
     ): List<ClipboardEntry> {
         val pageSize = limit.coerceAtLeast(1)
         // 列表按「置顶优先，再按时间倒序」。
@@ -83,14 +92,27 @@ class ClipboardHistoryStore(
         } else {
             "$COL_CREATED < ? AND $COL_PINNED = 0"
         }
+        // 「按来源筛选」走 `source_package` 列（老数据该列为空，v8 迁移会从 entry_json 回填）。
+        // 它是唯一带用户输入的谓词，所以用占位符而不是字面量拼接。
+        val source = sourcePackage?.takeIf { it.isNotEmpty() }
+        val sourceSelection = if (source == null) null else "$COL_SOURCE_PACKAGE = ?"
         val filterSelection = filter.sqlWhere()
-        // 游标条件与筛选条件是 AND：两者都不带用户输入（筛选条件是常量字面量，没有占位符），
-        // 所以拼字符串不会有注入面，参数表也只需管游标那一个。
+        // 游标条件与筛选条件是 AND：游标 / 来源带占位符，筛选条件是常量字面量，
+        // 参数表必须按 selection 里 `?` 的出现顺序拼。
         // 收藏是独立的轴，与形态筛选（如果有）取交集。
-        val selection = listOfNotNull(cursorSelection, filterSelection, starredWhere(starredOnly), JSON_SIZE_GUARD)
+        val selection = listOfNotNull(
+            cursorSelection,
+            sourceSelection,
+            filterSelection,
+            starredWhere(starredOnly),
+            JSON_SIZE_GUARD,
+        )
             .joinToString(" AND ")
             .takeIf { it.isNotEmpty() }
-        val selectionArgs = if (createdBeforeMs == null) null else arrayOf(createdBeforeMs.toString())
+        val selectionArgs = buildList {
+            createdBeforeMs?.let { add(it.toString()) }
+            source?.let { add(it) }
+        }.takeIf { it.isNotEmpty() }?.toTypedArray()
         val db = readableDatabase
         return db.query(
             TABLE,
@@ -113,6 +135,27 @@ class ClipboardHistoryStore(
     fun queryPage(offset: Int, limit: Int): List<ClipboardEntry> =
         queryPageBefore(createdBeforeMs = null, limit = limit + offset.coerceAtLeast(0))
             .drop(offset.coerceAtLeast(0))
+
+    /**
+     * 「按来源筛选」的来源列表（按最近一次出现倒序去重）。
+     *
+     * 老数据没有 `source_package` 列值 → v8 迁移已从 `entry_json` 回填；来源未知的行不参与。
+     * 上限（默认 [MAX_SOURCE_FILTER_ITEMS]）防止来源过多把筛选行撑爆。
+     */
+    fun distinctSourcePackages(limit: Int = MAX_SOURCE_FILTER_ITEMS): List<String> {
+        if (limit <= 0) return emptyList()
+        val db = readableDatabase
+        return db.rawQuery(
+            "SELECT $COL_SOURCE_PACKAGE, MAX($COL_CREATED) AS latest FROM $TABLE" +
+                " WHERE $COL_SOURCE_PACKAGE <> '' AND $JSON_SIZE_GUARD" +
+                " GROUP BY $COL_SOURCE_PACKAGE ORDER BY latest DESC LIMIT ?",
+            arrayOf(limit.toString()),
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.getString(0))
+            }
+        }
+    }
 
     fun queryById(id: String): ClipboardEntry? {
         val db = readableDatabase
@@ -611,6 +654,8 @@ class ClipboardHistoryStore(
         put(COL_HAS_IMAGE, if (entry.hasImageContent()) 1 else 0)
         put(COL_PINNED, if (entry.pinned) 1 else 0)
         put(COL_STARRED, if (entry.starred) 1 else 0)
+        // 冗余成列只为「按来源筛选」能在 SQL 里过滤（JSON 里的同名字段仍是真相来源）。
+        put(COL_SOURCE_PACKAGE, entry.sourcePackage.orEmpty())
         put(COL_JSON, json.encodeToString(entry))
     }
 
@@ -675,6 +720,7 @@ class ClipboardHistoryStore(
             createIndexes(db)
             createPinnedIndex(db)
             createStarredIndex(db)
+            createSourcePackageIndex(db)
             createMetaTable(db)
             val enabled = tryEnableFtsAndRebuild(db)
             writeMetaFtsEnabled(db, enabled)
@@ -700,6 +746,9 @@ class ClipboardHistoryStore(
             if (oldVersion < 7) {
                 migrateToV7(db)
             }
+            if (oldVersion < 8) {
+                migrateToV8(db)
+            }
         }
 
         private fun createTable(db: SQLiteDatabase) {
@@ -716,6 +765,7 @@ class ClipboardHistoryStore(
                     $COL_HAS_IMAGE INTEGER NOT NULL DEFAULT 0,
                     $COL_PINNED INTEGER NOT NULL DEFAULT 0,
                     $COL_STARRED INTEGER NOT NULL DEFAULT 0,
+                    $COL_SOURCE_PACKAGE TEXT NOT NULL DEFAULT '',
                     $COL_JSON TEXT NOT NULL
                 )
                 """.trimIndent()
@@ -822,6 +872,48 @@ class ClipboardHistoryStore(
                 "CREATE INDEX IF NOT EXISTS idx_${TABLE}_starred_created " +
                     "ON $TABLE($COL_STARRED, $COL_CREATED DESC)"
             )
+        }
+
+        /**
+         * v7 → v8：来源应用列。
+         *
+         * 只为「按来源筛选」能在 SQL 里过滤，条目的 `entry_json` 里本来就有 `sourcePackage`
+         * （v8 之前写入的条目也带，所以这里逐行回填，回填失败的行保持空 = 来源未知）。
+         */
+        private fun migrateToV8(db: SQLiteDatabase) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_SOURCE_PACKAGE TEXT NOT NULL DEFAULT ''")
+            createSourcePackageIndex(db)
+            backfillSourcePackageColumn(db)
+        }
+
+        private fun createSourcePackageIndex(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_${TABLE}_source_created " +
+                    "ON $TABLE($COL_SOURCE_PACKAGE, $COL_CREATED DESC)"
+            )
+        }
+
+        private fun backfillSourcePackageColumn(db: SQLiteDatabase) {
+            db.query(
+                TABLE,
+                arrayOf(COL_ID, COL_JSON),
+                JSON_SIZE_GUARD,
+                null,
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    val entry = decodeEntryStatic(json, cursor.getString(1)) ?: continue
+                    val source = entry.sourcePackage
+                    if (source.isNullOrEmpty()) continue
+                    val values = ContentValues().apply {
+                        put(COL_SOURCE_PACKAGE, source)
+                    }
+                    db.update(TABLE, values, "$COL_ID = ?", arrayOf(id))
+                }
+            }
         }
 
         private fun tryEnableFtsAndRebuild(db: SQLiteDatabase): Boolean {
@@ -982,7 +1074,7 @@ class ClipboardHistoryStore(
 
     companion object {
         private const val DB_NAME = "clipboard_history.db"
-        private const val DB_VERSION = 7
+        private const val DB_VERSION = 8
         private const val TABLE = "clipboard_entries"
         private const val META_TABLE = "clipboard_meta"
         private const val FTS_TABLE = "clipboard_fts"
@@ -997,7 +1089,11 @@ class ClipboardHistoryStore(
         private const val COL_HAS_IMAGE = "has_image"
         private const val COL_PINNED = "pinned"
         private const val COL_STARRED = "starred"
+        private const val COL_SOURCE_PACKAGE = "source_package"
         private const val COL_JSON = "entry_json"
+
+        /** 「按来源筛选」来源列表的默认上限，防止来源过多把筛选行撑爆。 */
+        const val MAX_SOURCE_FILTER_ITEMS = 24
         private const val JSON_SIZE_GUARD =
             "length(CAST($COL_JSON AS BLOB)) <= ${ClipboardEntrySizeLimit.MAX_ENTRY_JSON_BYTES}"
         private const val META_COL_KEY = "meta_key"

@@ -1712,6 +1712,10 @@
     <string name="clipboard_float_style_card">複数行カード</string>
     <string name="clipboard_float_style_detail_card">複数行リスト（1列）</string>
     <string name="clipboard_detail_card_skeleton">複数行リスト表示は準備中です</string>
+    <string name="clipboard_detail_source_filter">ソースで絞り込み</string>
+    <string name="clipboard_detail_source_all">すべて</string>
+    <string name="clipboard_detail_source_picked">テキスト抽出</string>
+    <string name="clipboard_detail_source_screenshot">スクリーンショット</string>
     <string name="clipboard_float_newest_at_bottom_title">最新を下に表示</string>
     <string name="clipboard_float_newest_at_bottom_desc">リストを逆順にし、最新の項目をカードの一番下に表示します。下から離れると「最新へ戻る」ボタンが出ます。</string>
     <string name="clipboard_float_tabs_at_bottom_title">カテゴリバーを下に表示</string>

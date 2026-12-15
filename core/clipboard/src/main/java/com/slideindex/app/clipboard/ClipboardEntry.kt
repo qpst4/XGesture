@@ -29,6 +29,13 @@ data class ClipboardEntry(
      * （`ClipboardHistoryStore` 用 `starred` 列覆盖它，列是唯一真相）。
      */
     val starred: Boolean = false,
+    /**
+     * 来源应用包名；null = 未知，或本应用自身（[ClipboardSourceKind.SELF] 不记包名）。
+     * 放末尾且带默认值，兼容旧版本写进 `entry_json` 的数据。
+     */
+    val sourcePackage: String? = null,
+    /** 来源方式；旧数据缺省落回 [ClipboardSourceKind.UNKNOWN]。 */
+    val sourceKind: ClipboardSourceKind = ClipboardSourceKind.UNKNOWN,
 ) {
     fun contentKey(): String = ClipboardContentKey.forEntry(this)
 

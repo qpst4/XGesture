@@ -86,6 +86,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -136,6 +137,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardDragClipHelper
 import com.slideindex.app.clipboard.ClipboardEntry
@@ -152,6 +154,9 @@ import com.slideindex.app.clipboardfloat.ClipboardFloatHistoryAccess
 import com.slideindex.app.clipboardfloat.ClipboardPasteCoordinator
 import com.slideindex.app.clipboardfloat.PasteResult
 import com.slideindex.app.clipboardoverlay.ClipboardOverlayIntents
+import com.slideindex.app.iconpack.IconThemeStore
+import com.slideindex.app.ui.AppIconOverride
+import com.slideindex.app.ui.GlobalIconStore
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.ocr.MlKitTextRecognizer
 import com.slideindex.app.overlay.FloatBallPickResult
@@ -674,6 +679,12 @@ private fun ClipboardCardContent(
         mutableIntStateOf(minOf(ClipboardCardPageSize, maxLoaded))
     }
     var hasMore by remember(source, maxLoaded) { mutableStateOf(true) }
+    // 「按来源筛选」（仅详细卡片样式显示入口）：null = 全部来源。
+    // 筛选走 SQL（`source_package` 列），切换时重置分页并从第一页重新拉。
+    var sourceFilter by remember { mutableStateOf<String?>(null) }
+    var availableSources by remember { mutableStateOf<List<String>>(emptyList()) }
+    // 来源胶囊行默认收起：卡头那颗筛选按钮点一下才展开，再点收起。
+    var showSourceFilter by remember { mutableStateOf(false) }
 
     // 订阅仓库版本号：初始 0 是 StateFlow 的起点，跳过它避免和首屏加载重复；
     // 之后的删除 / 外部复制 / 置顶都触发按当前已加载条数重拉
@@ -682,17 +693,29 @@ private fun ClipboardCardContent(
         source?.revision?.drop(1)?.collect { refreshTick++ }
     }
 
-    LaunchedEffect(source, loadedLimit, refreshTick) {
+    LaunchedEffect(source, loadedLimit, refreshTick, sourceFilter) {
         val repo = source ?: return@LaunchedEffect
         val limit = loadedLimit.coerceAtLeast(1)
         val page = runCatching {
-            withContext(Dispatchers.IO) { repo.loadPage(limit) }
+            withContext(Dispatchers.IO) { repo.loadPage(limit, sourcePackage = sourceFilter) }
         }.getOrDefault(emptyList())
         entries = page
         // 返回不足一页 => 到底了；已到容量上限也不再请求。
         hasMore = page.size >= limit && limit < maxLoaded
         loading = false
         loadingMore = false
+    }
+
+    // 来源列表只在详细卡片样式下需要（上游两种样式不显示来源筛选，一行都不改）。
+    // 跟随仓库版本号刷新：新来源出现、某来源的记录被清空都会反映到筛选行。
+    LaunchedEffect(source, refreshTick, listStyle) {
+        val repo = source ?: return@LaunchedEffect
+        if (listStyle != ClipboardFloatListStyle.DETAIL_CARD) return@LaunchedEffect
+        val sources = runCatching {
+            withContext(Dispatchers.IO) { repo.distinctSourcePackages() }
+        }.getOrDefault(emptyList())
+        availableSources = sources
+        if (sourceFilter != null && sourceFilter !in sources) sourceFilter = null
     }
 
     // 「收藏」页单独走 SQL 分页（`starred = 1`）：收藏是记录属性，不能只过滤已加载的几页
@@ -704,12 +727,12 @@ private fun ClipboardCardContent(
     var favoriteHasMore by remember(source, maxLoaded) { mutableStateOf(true) }
     var favoriteLoadingMore by remember(source) { mutableStateOf(false) }
 
-    LaunchedEffect(source, favoriteLimit, refreshTick) {
+    LaunchedEffect(source, favoriteLimit, refreshTick, sourceFilter) {
         val repo = source ?: return@LaunchedEffect
         val limit = favoriteLimit.coerceAtLeast(1)
         val page = runCatching {
             withContext(Dispatchers.IO) {
-                repo.loadPage(limit, starredOnly = true)
+                repo.loadPage(limit, starredOnly = true, sourcePackage = sourceFilter)
             }
         }.getOrDefault(emptyList())
         favoriteEntries = page
@@ -1295,6 +1318,28 @@ private fun ClipboardCardContent(
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
                 if (!selecting) {
+                    // 来源筛选（仅详细卡片样式）：默认收起，点一下才展开胶囊行；已筛选时图标取主色。
+                    if (listStyle == ClipboardFloatListStyle.DETAIL_CARD && availableSources.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                showSourceFilter = !showSourceFilter
+                                actionBar.dismiss()
+                                ClipboardItemMenuOverlayWindow.dismiss()
+                            },
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_filter_list),
+                                contentDescription = stringResource(R.string.clipboard_detail_source_filter),
+                                tint = if (sourceFilter != null) {
+                                    scheme.primary
+                                } else {
+                                    scheme.onSurfaceVariantSummary
+                                },
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = { searchOpen = !searchOpen },
                         modifier = Modifier.size(24.dp),
@@ -1361,6 +1406,27 @@ private fun ClipboardCardContent(
                     )
 
                     Spacer(Modifier.height(7.dp))
+                }
+
+                // ── 来源筛选（仅「详细卡片」样式）：上游两种样式完全不渲染这一段 ──
+                if (
+                    listStyle == ClipboardFloatListStyle.DETAIL_CARD &&
+                    showSourceFilter &&
+                    availableSources.isNotEmpty()
+                ) {
+                    ClipboardDetailSourceFilterRow(
+                        sources = availableSources,
+                        selected = sourceFilter,
+                        onSelect = { picked ->
+                            actionBar.dismiss()
+                            ClipboardItemMenuOverlayWindow.dismiss()
+                            sourceFilter = picked
+                            // 筛选条件进 SQL，分页要回到第一页；收藏页同样重置。
+                            loadedLimit = minOf(ClipboardCardPageSize, maxLoaded)
+                            favoriteLimit = minOf(ClipboardCardPageSize, maxLoaded)
+                        },
+                    )
+                    Spacer(Modifier.height(6.dp))
                 }
 
                 // ── 主体：pager 的每一页是一条两列瀑布流，每格是**一条剪贴板记录** ────
@@ -2047,6 +2113,122 @@ private fun ClipboardSearchField(
                 )
             }
         }
+    }
+}
+
+/**
+ * 「按来源筛选」的横向胶囊行：第一个是「全部」，后面按出现顺序列出应用（带来源应用图标）。
+ *
+ * 只在详细卡片样式、且点了卡头筛选按钮之后展示。
+ */
+@Composable
+private fun ClipboardDetailSourceFilterRow(
+    sources: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+        item(key = "source_all") {
+            ClipboardDetailSourceChip(
+                label = stringResource(R.string.clipboard_detail_source_all),
+                selected = selected == null,
+                onClick = { onSelect(null) },
+            )
+        }
+        items(count = sources.size, key = { index -> "source_${sources[index]}" }) { index ->
+            val packageName = sources[index]
+            ClipboardDetailSourceChip(
+                label = rememberClipboardDetailSourceLabel(packageName),
+                icon = rememberClipboardDetailSourceChipIcon(packageName),
+                selected = selected == packageName,
+                onClick = { onSelect(packageName) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClipboardDetailSourceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageBitmap? = null,
+) {
+    val scheme = MiuixTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(ClipboardCapsuleShape)
+            .background(
+                if (selected) scheme.primary.copy(alpha = 0.14f) else scheme.surfaceContainer
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        if (icon != null) {
+            Image(
+                bitmap = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ClipboardDetailSourceChipIconSizeDp.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(
+            text = label,
+            color = if (selected) scheme.primary else scheme.onSurfaceVariantSummary,
+            fontSize = 11.sp,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val ClipboardDetailSourceChipIconSizeDp = 12
+/** 与详细卡片来源徽标共用同一 px 尺寸，命中 [AppIconOverride] 内同一份缓存。 */
+private const val ClipboardDetailSourceChipIconPx = 64
+
+/**
+ * 来源胶囊的图标：走 [AppIconOverride]（全局图标包 / 应用图标覆盖），未命中回退系统图标。
+ *
+ * 与徽标一样观察图标版本号，切换图标包后胶囊图标立即刷新。
+ */
+@Composable
+private fun rememberClipboardDetailSourceChipIcon(packageName: String): ImageBitmap? {
+    val context = LocalContext.current
+    val globalIconRevision = GlobalIconStore.revision
+    val themeRevision = IconThemeStore.revision
+    val icon by produceState<ImageBitmap?>(
+        initialValue = null,
+        packageName,
+        globalIconRevision,
+        themeRevision,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                AppIconOverride.bitmap(context, packageName, ClipboardDetailSourceChipIconPx)
+                    ?.asImageBitmap()
+                    ?: context.packageManager
+                        .getApplicationIcon(packageName)
+                        .toBitmap(48, 48)
+                        .asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    return icon
+}
+
+/** 来源包名 → 应用名（解析失败就用包名本身）。 */
+@Composable
+private fun rememberClipboardDetailSourceLabel(packageName: String): String {
+    val context = LocalContext.current
+    return remember(packageName) {
+        runCatching {
+            val pm = context.applicationContext.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+        }.getOrDefault(packageName)
     }
 }
 

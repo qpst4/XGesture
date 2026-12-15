@@ -1424,7 +1424,11 @@ class DragDropFlowController(
                             if (recognized.isNullOrBlank()) {
                                 Toast.makeText(context, R.string.drag_drop_flow_convert_empty, Toast.LENGTH_SHORT).show()
                             } else {
-                                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, recognized)
+                                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                                    context,
+                                    recognized,
+                                    com.slideindex.app.clipboard.ClipboardSourceKind.PICKED,
+                                )
                                 Toast.makeText(context, R.string.drag_drop_flow_toast_converted_to_text, Toast.LENGTH_SHORT).show()
                             }
                         }
@@ -1590,7 +1594,11 @@ class DragDropFlowController(
                         Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_text_unreadable), Toast.LENGTH_SHORT).show()
                     }
                     targetId == "copy_text" && !text.isNullOrBlank() -> {
-                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, text)
+                        com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                            context,
+                            text,
+                            com.slideindex.app.clipboard.ClipboardSourceKind.PICKED,
+                        )
                         Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_text_copied), Toast.LENGTH_SHORT).show()
                     }
                     targetId == "segment_text" && !text.isNullOrBlank() -> {
@@ -1676,7 +1684,11 @@ class DragDropFlowController(
                         if (bitmap != null) {
                             val recognized = com.slideindex.app.ocr.MlKitTextRecognizer.recognize(bitmap)
                             if (!recognized.isNullOrBlank()) {
-                                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, recognized)
+                                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                                    context,
+                                    recognized,
+                                    com.slideindex.app.clipboard.ClipboardSourceKind.PICKED,
+                                )
                                 Toast.makeText(context, context.getString(R.string.drag_drop_flow_toast_text_copied), Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(context, R.string.drag_drop_flow_convert_empty, Toast.LENGTH_SHORT).show()

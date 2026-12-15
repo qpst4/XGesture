@@ -218,7 +218,11 @@ object StashCoordinator {
             StashEntryType.TEXT -> {
                 val text = entry.text.orEmpty()
                 if (text.isBlank()) return false
-                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(context, text)
+                com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
+                    context,
+                    text,
+                    com.slideindex.app.clipboard.ClipboardSourceKind.SELF,
+                )
                 true
             }
             StashEntryType.IMAGE -> {

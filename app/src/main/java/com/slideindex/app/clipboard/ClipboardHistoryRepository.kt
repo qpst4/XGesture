@@ -8,6 +8,8 @@ import android.os.Looper
 import android.util.Log
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorController
 import com.slideindex.app.clipboard.monitor.ClipboardMonitorProcess
+import com.slideindex.app.service.OverlayService
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.ClipboardMonitoringMode
 import com.slideindex.app.settings.effectiveClipboardMonitoringMode
 import com.slideindex.app.widget.component.ClipboardWidgetPrefs
@@ -103,8 +105,12 @@ class ClipboardHistoryRepository @Inject constructor(
     suspend fun addPayload(
         payload: ClipboardPayload,
         promoteExistingOnMatch: Boolean = true,
-        fromPassiveRefresh: Boolean = false
+        fromPassiveRefresh: Boolean = false,
+        /** 显式来源（取词/截图）；null = 按"复制那一刻的前台应用"推断。 */
+        source: ClipboardSource? = null,
     ) {
+        // 来源必须在入库前解析好：协程调度/IO 延迟期间前台应用可能已经变了。
+        val resolvedSource = source ?: resolveSourceFor(payload)
         if (payload.text.trim().isEmpty() &&
             payload.uri.isNullOrBlank() &&
             payload.intentUri.isNullOrBlank() &&
@@ -123,7 +129,7 @@ class ClipboardHistoryRepository @Inject constructor(
                 lastCapturedKey = contentKey
                 lastCapturedFingerprint = fingerprint
                 lastCapturedAtMs = System.currentTimeMillis()
-                promoteExistingEntry(existing)
+                promoteExistingEntry(existing, resolvedSource)
                 return
             }
             val entryId = UUID.randomUUID().toString()
@@ -131,7 +137,9 @@ class ClipboardHistoryRepository @Inject constructor(
             val imageSources = ClipboardImageStore.collectImageSources(payload)
             val baseEntry = payload.toEntry(
                 id = entryId,
-                createdAtEpochMs = System.currentTimeMillis()
+                createdAtEpochMs = System.currentTimeMillis(),
+                sourcePackageOverride = resolvedSource.packageName,
+                sourceKindOverride = resolvedSource.kind,
             ).copy(
                 imageFileName = imageFileNames.firstOrNull() ?: payload.imageFileName,
                 imageFileNames = imageFileNames.ifEmpty { payload.resolvedImageFileNames() }
@@ -316,6 +324,27 @@ class ClipboardHistoryRepository @Inject constructor(
         clipboardMonitorController.config.ignoreOwnClipboardWrite()
     }
 
+    /**
+     * 本应用主动写剪贴板（取词复制）前的轻量回声压制。
+     *
+     * 与 [noteOutgoingWrite] 的区别：
+     * - 不调用 `ignoreOwnClipboardWrite()`：那会让监听 **3 秒全哑**，
+     *   用户紧接着在别的应用里复制的内容会整条丢失；
+     * - 只按「内容 + 1.5 秒」窗口压制这次写入的回声，其它事件一律放行。
+     */
+    fun beginSelfWrite(payload: ClipboardPayload) {
+        val key = payload.contentKey()
+        val fingerprint = ClipboardContentEquivalence.fingerprint(payload)
+        val now = System.currentTimeMillis()
+        lastCapturedKey = key
+        lastCapturedFingerprint = fingerprint
+        lastCapturedAtMs = now
+        outgoingWriteKey = key
+        outgoingWriteFingerprint = fingerprint
+        outgoingWriteSuppressUntilMs = now + SELF_WRITE_ECHO_WINDOW_MS
+        suppressedOutgoingEntryId = null
+    }
+
     fun promoteById(id: String) {
         scope.launch {
             writeMutex.withLock {
@@ -338,7 +367,24 @@ class ClipboardHistoryRepository @Inject constructor(
         fromPassiveRefresh: Boolean = false,
         showOverlay: Boolean = false,
         trustedTrigger: Boolean = true,
+        /** 跳过"自己写剪贴板"的回声压制（主动写入同时显式入库时用）。 */
+        bypassOutgoingSkip: Boolean = false,
+        /**
+         * 显式来源：由本应用主动发起的动作（取词 / 截图）。
+         *
+         * 非 null 时这条不是"自我写入的回声"，所以要跳过下面两层抑制，
+         * 并且用这个来源而不是"当前前台应用"。
+         */
+        explicitSource: ClipboardSource? = null,
     ) {
+        val explicit = explicitSource != null ||
+            payload.sourcePackage?.isNotBlank() == true ||
+            payload.sourceKind != ClipboardSourceKind.UNKNOWN
+        // bypassOutgoingSkip 与 explicit 都跳过「自己写剪贴板」的回声压制：
+        // 主动写入同时显式入库时，这次事件必须真的落库，不能再被 outgoing 窗口吞掉。
+        val skipOutgoingSuppression = explicit || bypassOutgoingSkip
+        // bypassOutgoingSkip 保留给"主动写入 + 显式入库"的调用方语义说明：
+        // explicit 分支本身已跳过回声压制，不再额外维护吞事件计数。
         if (payload.text.trim().isEmpty() &&
             payload.uri.isNullOrBlank() &&
             payload.intentUri.isNullOrBlank() &&
@@ -349,24 +395,27 @@ class ClipboardHistoryRepository @Inject constructor(
         }
         val contentKey = payload.contentKey()
         val fingerprint = ClipboardContentEquivalence.fingerprint(payload)
+        // 来源在 ingest 入口就解析定：前台应用可能随协程调度/IO 延迟变化。
+        val resolvedSource = explicitSource ?: resolveSourceFor(payload)
         // 不可信的线索必须真的看到内容变化才算一次复制，见 trustedTrigger 的说明。
-        if (!trustedTrigger &&
+        if (!explicit && !trustedTrigger &&
             (contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint)
         ) {
             Log.d(TAG, "ingest skip: untrusted duplicate")
             return
         }
         val now = System.currentTimeMillis()
-        if ((contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint) &&
+        if (!explicit &&
+            (contentKey == lastCapturedKey || fingerprint == lastCapturedFingerprint) &&
             now - lastCapturedAtMs < SAME_CLIP_DEDUP_MS
         ) {
             maybeShowClipboardOverlay(payload, fromPassiveRefresh, showOverlay)
             if (promoteExistingOnMatch) {
-                promoteExistingPayloadIfNeeded(payload, fromPassiveRefresh)
+                promoteExistingPayloadIfNeeded(payload, fromPassiveRefresh, resolvedSource)
             }
             return
         }
-        if (now < outgoingWriteSuppressUntilMs) {
+        if (!skipOutgoingSuppression && now < outgoingWriteSuppressUntilMs) {
             if (contentKey == outgoingWriteKey || fingerprint == outgoingWriteFingerprint) {
                 lastCapturedKey = contentKey
                 lastCapturedFingerprint = fingerprint
@@ -388,7 +437,7 @@ class ClipboardHistoryRepository @Inject constructor(
         if (!inFlightFingerprints.add(fingerprint)) {
             Log.d(TAG, "ingest skip: in-flight duplicate")
             if (promoteExistingOnMatch) {
-                promoteExistingPayloadIfNeeded(payload, fromPassiveRefresh)
+                promoteExistingPayloadIfNeeded(payload, fromPassiveRefresh, resolvedSource)
             }
             return
         }
@@ -398,7 +447,7 @@ class ClipboardHistoryRepository @Inject constructor(
         maybeShowClipboardOverlay(payload, fromPassiveRefresh, showOverlay)
         scope.launch {
             try {
-                addPayload(payload, promoteExistingOnMatch, fromPassiveRefresh)
+                addPayload(payload, promoteExistingOnMatch, fromPassiveRefresh, resolvedSource)
             } finally {
                 inFlightFingerprints.remove(fingerprint)
             }
@@ -475,7 +524,15 @@ class ClipboardHistoryRepository @Inject constructor(
             return
         }
         lastScreenshotIngestAtMs = now
-        ingestPayload(payload, showOverlay = showOverlay)
+        ingestPayload(
+            payload = payload,
+            showOverlay = showOverlay,
+            // 截图是「本应用发起的动作」：来源 = 截图那一刻的前台应用（精确），并标记为 SCREENSHOT。
+            explicitSource = ClipboardSource(
+                packageName = currentForegroundPackageOrNull(),
+                kind = ClipboardSourceKind.SCREENSHOT,
+            ),
+        )
     }
 
     fun syncClipboardMonitoringFromSettings() {
@@ -699,15 +756,21 @@ class ClipboardHistoryRepository @Inject constructor(
         limit: Int,
         filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All,
         starredOnly: Boolean = false,
+        sourcePackage: String? = null,
     ): ClipboardHistoryPage = withContext(Dispatchers.IO) {
         val pageSize = limit.coerceAtLeast(1)
-        val total = store.count(filter, starredOnly)
-        val slice = store.queryPageBefore(createdBeforeMs, pageSize, filter, starredOnly)
+        val total = store.count(filter, starredOnly, sourcePackage)
+        val slice = store.queryPageBefore(createdBeforeMs, pageSize, filter, starredOnly, sourcePackage)
         ClipboardHistoryPage(
             entries = slice,
             totalCount = total,
             hasMore = slice.size == pageSize
         )
+    }
+
+    /** 「按来源筛选」的来源列表（按最近一次出现倒序去重）。 */
+    suspend fun distinctSourcePackages(): List<String> = withContext(Dispatchers.IO) {
+        store.distinctSourcePackages()
     }
 
     /** @deprecated 使用 keyset [loadHistoryPage]；offset 仅作兼容。 */
@@ -780,7 +843,8 @@ class ClipboardHistoryRepository @Inject constructor(
 
     private fun promoteExistingPayloadIfNeeded(
         payload: ClipboardPayload,
-        fromPassiveRefresh: Boolean = false
+        fromPassiveRefresh: Boolean = false,
+        source: ClipboardSource? = null,
     ) {
         if (shouldBlockDisplacingScreenshot(payload, fromPassiveRefresh)) return
         val existing = findMatchingEntry(payload) ?: return
@@ -788,12 +852,19 @@ class ClipboardHistoryRepository @Inject constructor(
             writeMutex.withLock {
                 val match = store.queryById(existing.id) ?: return@withLock
                 if (store.queryLatest()?.id == match.id) return@withLock
-                promoteExistingEntry(match)
+                promoteExistingEntry(match, source ?: resolveSourceFor(payload))
             }
         }
     }
 
-    private fun promoteExistingEntry(existing: ClipboardEntry) {
+    /**
+     * 把已存在的条目提到最前。
+     *
+     * @param source 非 null 时顺带**更新来源**（同内容再次复制时用最近一次的信息补全/升级）；
+     *   ⚠️ 低精度来源不能覆盖高精度（剪贴板回声会以"本应用/前台应用"的身份再来一次），
+     *   判定见 [ClipboardSource.shouldReplaceSourceOf]。
+     */
+    private fun promoteExistingEntry(existing: ClipboardEntry, source: ClipboardSource? = null) {
         val fingerprint = ClipboardContentEquivalence.fingerprint(existing)
         val contentKey = existing.contentKey()
         val preservedImageNames = existing.resolvedImageFileNames().toSet()
@@ -802,7 +873,12 @@ class ClipboardHistoryRepository @Inject constructor(
             .filter { it.id != existing.id }
             .forEach { deleteEntryImagesExceptPreserved(it, preservedImageNames) }
         deleteMatchingRows(fingerprint, contentKey)
-        val promoted = existing.copy(createdAtEpochMs = System.currentTimeMillis())
+        val nextSource = source?.takeIf { it.shouldReplaceSourceOf(existing) }
+        val promoted = existing.copy(
+            createdAtEpochMs = System.currentTimeMillis(),
+            sourcePackage = nextSource?.packageName ?: existing.sourcePackage,
+            sourceKind = nextSource?.kind ?: existing.sourceKind,
+        )
         store.insert(promoted)
         applyTrimToConfiguredMaxLocked()
         bumpRevisionLocked()
@@ -924,6 +1000,49 @@ class ClipboardHistoryRepository @Inject constructor(
         return merged
     }
 
+    /**
+     * 取当前前台应用包名（用于「复制那一刻的来源」推断）。
+     *
+     * 无障碍前台跟踪最及时；服务未连接时退回 OverlayService 的缓存值。
+     */
+    private fun currentForegroundPackageOrNull(): String? {
+        val tracked = runCatching {
+            SlideIndexAccessibilityService.currentForegroundPackageName()
+        }.getOrNull()
+        return (tracked ?: OverlayService.foregroundPackage)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * 解析一条载荷的来源。
+     *
+     * 载荷自带显式来源（取词 / 截图）时优先采用；只指定了方式（如 `PICKED`）没给包名时，
+     * 用当前前台应用补包名（[ClipboardSourceKind.SELF] 除外，自身写入不记包名）。
+     * 否则按「复制那一刻的前台应用」推断：前台是本应用 → SELF，其它 → APP，取不到 → UNKNOWN。
+     */
+    private fun resolveSourceFor(payload: ClipboardPayload): ClipboardSource {
+        val explicitPackage = payload.sourcePackage?.trim()?.takeIf { it.isNotEmpty() }
+        val explicitKind = payload.sourceKind
+        if (explicitPackage != null || explicitKind != ClipboardSourceKind.UNKNOWN) {
+            val packageName = explicitPackage ?: when (explicitKind) {
+                ClipboardSourceKind.SELF -> null
+                ClipboardSourceKind.PICKED,
+                ClipboardSourceKind.SCREENSHOT,
+                ClipboardSourceKind.APP,
+                -> currentForegroundPackageOrNull()?.takeIf { it != context.packageName }
+                ClipboardSourceKind.UNKNOWN -> currentForegroundPackageOrNull()
+            }
+            return ClipboardSource(packageName, explicitKind)
+        }
+        val foreground = currentForegroundPackageOrNull() ?: return ClipboardSource.Unknown
+        return if (foreground == context.packageName) {
+            ClipboardSource(null, ClipboardSourceKind.SELF)
+        } else {
+            ClipboardSource(foreground, ClipboardSourceKind.APP)
+        }
+    }
+
     private fun refreshEntryCount() {
         _entryCount.value = store.count()
     }
@@ -944,6 +1063,8 @@ class ClipboardHistoryRepository @Inject constructor(
         private const val DIR_NAME = "clipboard"
         private const val INDEX_FILE_NAME = "history.json"
         private const val SAME_CLIP_DEDUP_MS = 400L
+        /** 主动写剪贴板后压制自身回声的窗口（[beginSelfWrite] 用）。 */
+        private const val SELF_WRITE_ECHO_WINDOW_MS = 1_500L
         private const val SCREENSHOT_TOP_GUARD_MS = 10_000L
         /** 主动探测模块状态的节流间隔。 */
         private const val MODULE_PROBE_THROTTLE_MS = 30_000L

@@ -3200,6 +3200,10 @@
     <string name="clipboard_float_style_card">Multi-line Cards</string>
     <string name="clipboard_float_style_detail_card">Multi-line List (Single Column)</string>
     <string name="clipboard_detail_card_skeleton">Multi-line list style is a work in progress</string>
+    <string name="clipboard_detail_source_filter">Filter by source</string>
+    <string name="clipboard_detail_source_all">All</string>
+    <string name="clipboard_detail_source_picked">Picked</string>
+    <string name="clipboard_detail_source_screenshot">Screenshot</string>
     <string name="clipboard_float_newest_at_bottom_title">Newest at Bottom</string>
     <string name="clipboard_float_newest_at_bottom_desc">Reverse the list so the latest item sits at the bottom; a jump button appears when you scroll away.</string>
     <string name="clipboard_float_tabs_at_bottom_title">Category Bar at Bottom</string>
