@@ -153,11 +153,11 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_lime"
+            android:icon="@mipmap/ic_launcher_arm"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:launchMode="singleTop"
             tools:targetApi="33"
-            android:theme="@style/Theme.SlideIndex.Icon.Lime"
+            android:theme="@style/Theme.SlideIndex.Icon.Arm"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -229,6 +229,24 @@
           这几个入口只负责「从桌面点开」，深链接仍然只挂在 MainActivity 上。
         -->
 
+        <!-- 图标主题：青柠 -->
+        <activity
+            android:name=".MainActivityLime"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_lime"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.SlideIndex.Icon.Lime"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="33">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- 图标主题：圆孔 -->
         <activity
             android:name=".MainActivityHole"
@@ -247,7 +265,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 图标主题：短臂 -->
+        <!-- 旧版默认图标：短臂。保留用于升级时承接已选短臂的用户，切主题时会被 AppIconTheme 禁用。 -->
         <activity
             android:name=".MainActivityArm"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

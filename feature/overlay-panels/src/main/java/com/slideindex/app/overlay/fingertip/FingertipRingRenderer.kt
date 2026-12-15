@@ -80,7 +80,8 @@ internal object FingertipRingRenderer {
             val left = iconX - drawDiameter / 2f
             val top = iconY - drawDiameter / 2f
             // 圆 = 图标外接方框的内切圆。旧实现把半径缩到 0.96，等于四条边各裁掉 4%
-            //（真机表现就是"圆形图标四边缺失"）；统一走 IconMaskDraw 的 contain 口径。
+            //（真机表现就是"圆形图标四边缺失"）。统一走 IconMaskDraw：裁透明留白后
+            // 按可见内容 contain 到遮罩，再按形状裁切。
             iconBoundsRect.set(left, top, left + drawDiameter, top + drawDiameter)
             com.slideindex.app.overlay.IconMaskDraw.draw(
                 canvas = canvas,

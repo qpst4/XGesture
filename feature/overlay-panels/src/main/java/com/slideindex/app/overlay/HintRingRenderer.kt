@@ -9,6 +9,7 @@ import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.util.LruCache
 import com.slideindex.app.overlay.layout.FvIconShape
+import com.slideindex.app.overlay.layout.IconShapeGeometry
 import kotlin.math.min
 
 /**
@@ -158,30 +159,52 @@ object HintRingRenderer {
     }
 
     private fun buildOutline(icon: Bitmap?, bounds: RectF, shape: FvIconShape) {
-        if (shape != FvIconShape.ORIGINAL) {
-            // 面板配置了形状：环贴着掩膜走（与容器同一份几何，不再按位图 alpha 猜）
-            maskPath.reset()
-            QuickLauncherIconMask.outlinePathFor(shape, bounds, maskPath)
-            // 掩膜路径从 3 点钟方向起笔；转 -90° 让进度仍从正上方开始。
-            // 圆 / 方圆 / 方形都是 90° 对称，旋转不改变环的外观。
-            val cx = bounds.centerX()
-            val cy = bounds.centerY()
-            maskMatrix.reset()
-            maskMatrix.setTranslate(-cx, -cy)
-            maskMatrix.postRotate(-90f)
-            maskMatrix.postTranslate(cx, cy)
-            outline.reset()
-            maskPath.transform(maskMatrix, outline)
-            return
-        }
-        val ratio = icon?.let(::probeRadiusRatio) ?: FALLBACK_RADIUS_RATIO
         outline.reset()
-        if (ratio >= OVAL_RADIUS_RATIO) {
-            outline.addArc(bounds, -90f, 360f)
+        if (shape == FvIconShape.ORIGINAL) {
+            val ratio = icon?.let(::probeRadiusRatio) ?: FALLBACK_RADIUS_RATIO
+            if (ratio >= OVAL_RADIUS_RATIO) {
+                outline.addArc(bounds, -90f, 360f)
+                return
+            }
+            buildRoundedRectOutline(bounds, min(bounds.width(), bounds.height()) * ratio)
             return
         }
-        val r = (min(bounds.width(), bounds.height()) * ratio)
-            .coerceIn(0f, min(bounds.width(), bounds.height()) / 2f)
+        when (shape) {
+            FvIconShape.CIRCLE -> {
+                // addArc(-90°) 从正上方起笔顺时针走，进度段和底环共用同一路径。
+                outline.addArc(bounds, -90f, 360f)
+            }
+
+            FvIconShape.SQUIRCLE -> {
+                // 超椭圆采样从 3 点钟起笔；转 -90° 后从正上方开始。
+                maskPath.reset()
+                QuickLauncherIconMask.outlinePathFor(shape, bounds, maskPath)
+                val cx = bounds.centerX()
+                val cy = bounds.centerY()
+                maskMatrix.reset()
+                maskMatrix.setTranslate(-cx, -cy)
+                maskMatrix.postRotate(-90f)
+                maskMatrix.postTranslate(cx, cy)
+                maskPath.transform(maskMatrix, outline)
+            }
+
+            // 圆角矩形 / 方形：不能直接拿 addRoundRect 的路径统一旋转。
+            // Skia 的 CW 圆角矩形从左侧起笔，统一 -90° 会把进度起点带到下方而不是正上方；
+            // 这里按与 IconShapeGeometry 相同的圆角半径手工构造一条从正上方起笔的路径。
+            FvIconShape.ROUNDED_RECT, FvIconShape.SQUARE -> {
+                val radius = min(bounds.width(), bounds.height()) *
+                    IconShapeGeometry.cornerRadiusRatio(shape)
+                buildRoundedRectOutline(bounds, radius)
+            }
+
+            FvIconShape.ORIGINAL -> Unit
+        }
+    }
+
+    /** 画一条从正上方中点起笔、顺时针闭合的圆角矩形路径。 */
+    private fun buildRoundedRectOutline(bounds: RectF, radius: Float) {
+        val minDim = min(bounds.width(), bounds.height())
+        val r = radius.coerceIn(0f, minDim / 2f)
         val left = bounds.left
         val top = bounds.top
         val right = bounds.right

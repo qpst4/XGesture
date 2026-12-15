@@ -15,14 +15,13 @@ enum class AppIconTheme(
     /** 关于页 hero 用的单色线稿；由页面 tint 成主题前景色，所以只画几何、不写颜色。 */
     val heroRes: Int,
 ) {
-    // 默认主题挂在本体 MainActivity 上（见 AndroidManifest 里 android:icon 指向 ic_launcher_lime）。
     // id 取 4 而不是 0：0 是老用户已经存进 SharedPreferences 的紫罗兰，换掉会让他们的图标被动变色。
     LIME(
         id = 4,
         titleRes = R.string.app_icon_lime,
         descRes = R.string.app_icon_lime_desc,
         iconRes = R.drawable.ic_launcher_preview_lime,
-        componentSimpleName = "MainActivity",
+        componentSimpleName = "MainActivityLime",
         heroRes = R.drawable.ic_hero_lime,
     ),
     HOLE(
@@ -33,12 +32,13 @@ enum class AppIconTheme(
         componentSimpleName = "MainActivityHole",
         heroRes = R.drawable.ic_hero_hole,
     ),
+    // 默认主题（短臂）挂在本体 MainActivity 上（见 AndroidManifest 的 icon/theme）。
     ARM(
         id = 6,
         titleRes = R.string.app_icon_arm,
         descRes = R.string.app_icon_arm_desc,
         iconRes = R.drawable.ic_launcher_preview_arm,
-        componentSimpleName = "MainActivityArm",
+        componentSimpleName = "MainActivity",
         heroRes = R.drawable.ic_hero_arm,
     ),
     VIOLET(
@@ -78,11 +78,17 @@ enum class AppIconTheme(
         internal const val PREFS_NAME = "app_icon_theme_prefs"
         private const val KEY_ICON_THEME_ID = "selected_icon_theme_id"
 
-        fun fromId(id: Int): AppIconTheme = entries.firstOrNull { it.id == id } ?: LIME
+        /**
+         * 旧版默认「短臂」入口。升级后短臂移到本体 MainActivity，但已选短臂的用户
+         * PackageManager 里启用的仍是这个组件，所以保留它并在切主题时一并禁用。
+         */
+        private val LEGACY_COMPONENT_SIMPLE_NAMES = listOf("MainActivityArm")
+
+        fun fromId(id: Int): AppIconTheme = entries.firstOrNull { it.id == id } ?: ARM
 
         fun getSelected(context: Context): AppIconTheme {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val savedId = prefs.getInt(KEY_ICON_THEME_ID, LIME.id)
+            val savedId = prefs.getInt(KEY_ICON_THEME_ID, ARM.id)
             return fromId(savedId)
         }
 
@@ -104,17 +110,19 @@ enum class AppIconTheme(
             } catch (_: Throwable) {
             }
 
-            entries.filter { it != targetTheme }.forEach { theme ->
-                val componentName = ComponentName(pkg, "$pkg.${theme.componentSimpleName}")
-                try {
-                    pm.setComponentEnabledSetting(
-                        componentName,
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP,
-                    )
-                } catch (_: Throwable) {
+            (entries.map { it.componentSimpleName } + LEGACY_COMPONENT_SIMPLE_NAMES)
+                .filter { it != targetTheme.componentSimpleName }
+                .forEach { simpleName ->
+                    val componentName = ComponentName(pkg, "$pkg.$simpleName")
+                    try {
+                        pm.setComponentEnabledSetting(
+                            componentName,
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP,
+                        )
+                    } catch (_: Throwable) {
+                    }
                 }
-            }
         }
 
         fun ensureSelectedThemeEnabled(context: Context) {
@@ -126,7 +134,9 @@ enum class AppIconTheme(
                 pm.getComponentEnabledSetting(targetComponent)
             }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
 
-            if (currentState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+            // DEFAULT 不算已启用：manifest 关掉的组件或升级后新入口的显式状态都是 DEFAULT，
+            // 只在 DISABLED 时重放会跳过，导致默认主题/切换后的主题没有真正生效。
+            if (currentState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 applyIconTheme(context, selected)
             }
         }

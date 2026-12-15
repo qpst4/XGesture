@@ -213,8 +213,7 @@ class SettingsBackupExternalStores @Inject constructor(
             }
             SettingsBackupExternalStore.APP_ICON_THEME -> {
                 SharedPreferencesBackupCodec.import(context, AppIconTheme.PREFS_NAME, raw)
-                // 只靠 ensureSelectedThemeEnabled 不够：首次安装时目标组件的 enabled 状态是
-                // DEFAULT（不是 DISABLED），会跳过应用；这里强制按恢复后的选择重放一次。
+                // 恢复的是整份 prefs，包管理器里的组件状态不会跟着变；这里按恢复后的选择强制重放一次。
                 AppIconTheme.applyIconTheme(context, AppIconTheme.getSelected(context))
             }
             SettingsBackupExternalStore.ICON_PACK_PROVENANCE ->

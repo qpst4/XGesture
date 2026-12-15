@@ -693,16 +693,28 @@ data class AppSettings(
             "TraceMoe",
             "AnimeTrace",
             "Copyseeker",
+            "Sogou",
+        )
+
+        /**
+         * 新增已知引擎补进旧配置时也走这里。
+         *
+         * 搜狗需要额外把图片上传到搜狗自有接口，属于新的数据外发行为；默认让它出现在
+         * 标签页里，但不在面板打开时自动预加载，等用户点开搜狗标签再上传。
+         */
+        fun defaultAggregatedImageSearchEngineConfig(
+            engineId: String,
+            sortOrder: Int,
+        ): AggregatedImageSearchEngineConfig = AggregatedImageSearchEngineConfig(
+            engineId = engineId,
+            sortOrder = sortOrder,
+            showInPanel = true,
+            preloadOnOpen = engineId != "Sogou",
         )
 
         fun defaultAggregatedImageSearchEngines(): List<AggregatedImageSearchEngineConfig> =
             knownAggregatedImageSearchEngineIds.mapIndexed { index, engineId ->
-                AggregatedImageSearchEngineConfig(
-                    engineId = engineId,
-                    sortOrder = index,
-                    showInPanel = true,
-                    preloadOnOpen = true,
-                )
+                defaultAggregatedImageSearchEngineConfig(engineId, index)
             }
     }
 }

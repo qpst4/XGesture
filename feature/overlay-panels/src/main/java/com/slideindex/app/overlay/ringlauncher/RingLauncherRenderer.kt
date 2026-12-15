@@ -16,6 +16,7 @@ import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.overlay.HoneycombRuntimeTarget
+import com.slideindex.app.overlay.IconMaskDraw
 import com.slideindex.app.overlay.ShellCommandBadgeRenderer
 import com.slideindex.app.overlay.HintRingRenderer
 import com.slideindex.app.overlay.MacroBadgeRenderer
@@ -390,8 +391,6 @@ private const val CENTER_ICON_SCALE = 2.4f
     private val hintRingRect = RectF()
     private val iconPlatePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconClipPath = Path()
-    /** 等比填满后的图标落位矩形（复用，避免每帧分配）。 */
-    private val iconFillRect = RectF()
 
     private fun drawAppIcon(
         canvas: Canvas,
@@ -419,7 +418,7 @@ private const val CENTER_ICON_SCALE = 2.4f
 
         iconPaint.isFilterBitmap = true
         iconPaint.alpha = 255
-        drawMaskedIcon(canvas, bitmap, iconDstRect, iconShape, iconPaint)
+        IconMaskDraw.draw(canvas, bitmap, iconDstRect, iconShape, iconPaint)
 
         // 分身黄点：裁剪之外画，圆形图标用 45° 圆内安全位
         if (isClone) {
@@ -467,42 +466,6 @@ private const val CENTER_ICON_SCALE = 2.4f
             QuickLauncherIconMask.outlinePathFor(iconShape, iconHighlightRect, iconClipPath)
             canvas.drawPath(iconClipPath, strokePaint)
         }
-    }
-
-    /**
-     * 按面板掩膜裁切（必要时**等比填满**）后画图标。
-     *
-     * 只裁不放大的话，系统自适应图标四周的透明留白会让掩膜边缘碰不到画面，
-     * 「图标形状」看起来等于没设置（见 [com.slideindex.app.overlay.IconMaskFill]）。
-     * [FvIconShape.ORIGINAL] 保持"完全不裁"的历史语义。
-     */
-    private fun drawMaskedIcon(
-        canvas: Canvas,
-        bitmap: android.graphics.Bitmap,
-        dst: RectF,
-        shape: FvIconShape,
-        paint: Paint,
-    ) {
-        if (shape == FvIconShape.ORIGINAL) {
-            canvas.drawBitmap(bitmap, null, dst, paint)
-            return
-        }
-        iconClipPath.reset()
-        QuickLauncherIconMask.outlinePathFor(shape, dst, iconClipPath)
-        val save = canvas.save()
-        canvas.clipPath(iconClipPath)
-        val scale = com.slideindex.app.overlay.IconMaskFill.scaleFor(bitmap)
-        if (scale <= 1f) {
-            canvas.drawBitmap(bitmap, null, dst, paint)
-        } else {
-            val halfW = dst.width() * scale / 2f
-            val halfH = dst.height() * scale / 2f
-            val cx = dst.centerX()
-            val cy = dst.centerY()
-            iconFillRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
-            canvas.drawBitmap(bitmap, null, iconFillRect, paint)
-        }
-        canvas.restoreToCount(save)
     }
 
     private fun drawEmptySlot(
@@ -638,7 +601,7 @@ private const val CENTER_ICON_SCALE = 2.4f
         val previewIconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             this.alpha = alpha
         }
-        drawMaskedIcon(canvas, bitmap, iconRect, iconShape, previewIconPaint)
+        IconMaskDraw.draw(canvas, bitmap, iconRect, iconShape, previewIconPaint)
 
         if (isClone) {
             com.slideindex.app.util.CloneBadge.draw(

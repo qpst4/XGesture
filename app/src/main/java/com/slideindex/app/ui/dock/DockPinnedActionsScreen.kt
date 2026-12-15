@@ -53,6 +53,7 @@ import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import com.slideindex.app.ui.miuix.MiuixSettingsScreenScaffold
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import sh.calvin.reorderable.ReorderableItem
@@ -120,6 +121,7 @@ fun DockPinnedActionsScreen(
         onBack = onBack,
         listState = listState,
         bottomContentPadding = bottomContentPadding,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
         fabInset = MiuixSettingsFabInset,
         floatingActionButton = {
             GlassFloatingActionButton(

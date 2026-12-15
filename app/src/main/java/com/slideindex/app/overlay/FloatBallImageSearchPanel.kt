@@ -522,6 +522,35 @@ private fun FloatBallImageSearchPanelContent(
             }
         }
 
+        // 所有引擎都关了“打开时预加载”时，初始选中的引擎并不在 orderedPreload 里。
+        // 若这里不主动触发，它会一直停在“等待上传”且用户也没有别的标签页可点。
+        if (initialEngine !in orderedPreload) {
+            loadingByEngine[initialEngine] = true
+            uploadFailed[initialEngine] = false
+            coroutineScope.launch {
+                if (session != webViewSession) return@launch
+                when {
+                    initialEngine.usesHostedUrl -> ensureHostedSearchUrls(
+                        source = source,
+                        engines = listOf(initialEngine),
+                        cachedHostedUrl = cachedHostedUrl,
+                        onUrlUploaded = onUrlUploaded,
+                        preloadedUrls = preloadedUrls,
+                        loadingByEngine = loadingByEngine,
+                        uploadFailed = uploadFailed
+                    )
+
+                    initialEngine.usesDirectPost -> ensurePostSearchResult(
+                        source = source,
+                        engine = initialEngine,
+                        postResults = postResults,
+                        loadingByEngine = loadingByEngine,
+                        uploadFailed = uploadFailed
+                    )
+                }
+            }
+        }
+
         coroutineScope.launch {
             orderedPreload.drop(1).forEach { engine ->
                 delay(PRELOAD_STAGGER_MS)

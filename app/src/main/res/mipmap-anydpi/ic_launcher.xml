@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 默认应用图标：短臂（与默认桌面入口 MainActivity 一致）。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_bg_lime" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground_lime" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome_lime" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground_arm" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome_arm" />
 </adaptive-icon>

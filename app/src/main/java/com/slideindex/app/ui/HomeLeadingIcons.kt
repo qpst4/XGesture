@@ -101,6 +101,9 @@ internal object HomeLeadingIcons {
 
     @Suppress("UNUSED_PARAMETER")
     fun overlayMaterial(outlined: Boolean) = symbol("Layers")
+
+    @Suppress("UNUSED_PARAMETER")
+    fun dock(outlined: Boolean) = HomeCustomIcons.DockBar
 }
 
 private fun symbol(name: String): ImageVector =

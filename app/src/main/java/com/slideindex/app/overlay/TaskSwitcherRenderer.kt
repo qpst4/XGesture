@@ -12,7 +12,6 @@ import androidx.core.graphics.withTranslation
 import com.slideindex.app.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.privilege.PrivilegeUiStrings
-import com.slideindex.app.overlay.layout.IconShapeNormalizer
 import com.slideindex.app.overlay.layout.TaskSwitcherLayoutEngine
 import com.slideindex.app.overlay.layout.TaskSwitcherPanelLayout
 import com.slideindex.app.util.AppLocaleApplier
@@ -44,8 +43,6 @@ internal class TaskSwitcherRenderer(
     private val iconBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val highlightPath = Path()
     private val tmpRect = RectF()
-    private val iconClipPath = Path()
-    private val iconBoundsRect = RectF()
     private val frostedGlassDrawable = LocalFrostedGlassDrawable { host.overlayView() }
 
     fun drawPanelContent(
@@ -395,22 +392,13 @@ internal class TaskSwitcherRenderer(
 
     private fun drawScaledIcon(canvas: Canvas, app: AppInfo, left: Float, top: Float, size: Float) {
         tmpRect.set(left, top, left + size, top + size)
-        val icon = host.iconFor(app)
-        // 全局图标形状：与索引面板 / 快速启动器同一套裁切；ORIGINAL 返回 null，保持原图标。
-        iconBoundsRect.set(tmpRect)
-        val clipPath = IconShapeNormalizer.createClipPath(
-            host.settings().globalIconShape,
-            iconBoundsRect,
-            iconClipPath,
+        IconMaskDraw.draw(
+            canvas = canvas,
+            bitmap = host.iconFor(app),
+            bounds = tmpRect,
+            shape = host.settings().globalIconShape,
+            paint = iconBitmapPaint,
         )
-        if (clipPath != null) {
-            val checkpoint = canvas.save()
-            canvas.clipPath(clipPath)
-            canvas.drawBitmap(icon, null, tmpRect, iconBitmapPaint)
-            canvas.restoreToCount(checkpoint)
-        } else {
-            canvas.drawBitmap(icon, null, tmpRect, iconBitmapPaint)
-        }
     }
 
     companion object {

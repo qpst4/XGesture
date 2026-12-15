@@ -19,7 +19,6 @@ import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
@@ -31,9 +30,9 @@ object WebImageSearchClient {
     private const val TAG = "WebImageSearch"
     const val TRACE_TAG = "ImageSearchTrace"
 
-    const val DEFAULT_SOGOU_TOKEN = "3dd0f65bb848429af2df7af5f393da34"
+    const val DEFAULT_SOGOU_TOKEN = com.slideindex.app.search.SogouImageSearchProtocol.DEFAULT_UPLOAD_TOKEN
     const val DESKTOP_CHROME_UA =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        com.slideindex.app.search.SogouImageSearchProtocol.DESKTOP_CHROME_USER_AGENT
     const val WEBVIEW_USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
@@ -169,8 +168,6 @@ object WebImageSearchClient {
             .build()
     }
 
-    private val sogouTokenPattern = Pattern.compile("\"uploadToken\"\\s*:\\s*\"([^\"]+)\"")
-    private val sogouUuidPattern = Pattern.compile("\"uuid\"\\s*:\\s*\"([^\"]+)\"")
     private val googleResultUrlPattern =
         Pattern.compile("https://(?:www|lens)\\.google\\.com/(?:search|uploadbyurl)\\?[^\\s\"'<>\\\\]+")
     private val yandexDataStatePattern = Pattern.compile("data-state=\"([^\"]{2000,})\"")
@@ -264,67 +261,16 @@ object WebImageSearchClient {
     }
 
     private fun searchSogou(jpegBytes: ByteArray): ImageSearchResponse {
-        var token = DEFAULT_SOGOU_TOKEN
-        var uuid = UUID.randomUUID().toString()
-
-        runCatching {
-            val homeReq = Request.Builder()
-                .url("https://pic.sogou.com/")
-                .header("User-Agent", DESKTOP_CHROME_UA)
-                .build()
-            httpClient.newCall(homeReq).execute().use { resp ->
-                val html = resp.body?.string().orEmpty()
-                sogouTokenPattern.matcher(html).let { m ->
-                    if (m.find()) token = m.group(1).orEmpty().ifBlank { token }
-                }
-                sogouUuidPattern.matcher(html).let { m ->
-                    if (m.find()) uuid = m.group(1).orEmpty().ifBlank { uuid }
-                }
-            }
-        }
-
-        val uploadBody = MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart(
-                "pic_path",
-                "image.jpg",
-                jpegBytes.toRequestBody("image/jpeg".toMediaType()),
-            )
-            .addFormDataPart("token", token)
-            .build()
-
-        val uploadUrl = "https://pic.sogou.com/pic/upload_pic.jsp?uuid=${urlEncode(uuid)}"
-        val uploadReq = Request.Builder()
-            .url(uploadUrl)
-            .post(uploadBody)
-            .header("User-Agent", DESKTOP_CHROME_UA)
-            .header("Referer", "https://pic.sogou.com/")
-            .build()
-
-        val uploadedImageUrl = httpClient.newCall(uploadReq).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty().trim().trim('"')
-            if (!resp.isSuccessful || !raw.startsWith("http")) {
-                throw IllegalStateException("Sogou image upload failed (HTTP ${resp.code})")
-            }
-            raw
-        }
-
-        val encodedQuery = urlEncode(uploadedImageUrl)
-        val webFallbackUrl = "https://pic.sogou.com/ris?query=$encodedQuery&flag=1&drag=0"
+        val uploadedImageUrl = com.slideindex.app.search.SogouImageSearchUploader.uploadJpeg(jpegBytes)
+            ?: throw IllegalStateException("Sogou image upload failed")
+        val webFallbackUrl = com.slideindex.app.search.SogouImageSearchProtocol.resultUrl(uploadedImageUrl)
+        val apiUrls = com.slideindex.app.search.SogouImageSearchProtocol.apiUrls(uploadedImageUrl)
         val items = mutableListOf<ImageSearchResultItem>()
         val seen = HashSet<String>()
 
-        fetchSogouApi(
-            url = "https://pic.sogou.com/risapi/pc/sim?query=$encodedQuery&start=0&plevel=-1",
-            items = items,
-            seen = seen,
-        )
-        if (items.isEmpty()) {
-            fetchSogouApi(
-                url = "https://pic.sogou.com/risapi/pc/ris?query=$encodedQuery&start=0&plevel=-1&dm=0",
-                items = items,
-                seen = seen,
-            )
+        for (url in apiUrls) {
+            fetchSogouApi(url = url, items = items, seen = seen)
+            if (items.isNotEmpty()) break
         }
 
         return ImageSearchResponse(

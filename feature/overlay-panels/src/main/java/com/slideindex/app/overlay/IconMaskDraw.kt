@@ -4,28 +4,57 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import com.slideindex.app.overlay.layout.FvIconShape
+import java.util.Collections
+import java.util.WeakHashMap
+import kotlin.math.min
 
 /**
- * 按面板掩膜画图标：**等比缩放、长边贴住遮罩外接方框、居中、再裁切**。
+ * 按面板掩膜画图标：**先裁掉四周透明留白，再按可见内容等比缩放到遮罩、居中、最后裁切**。
  *
- * 缩放口径（与用户确认过的方案）：
- * - 方形图标：边长 = 遮罩直径；
- * - 异形图标：长边 = 遮罩直径（短边方向和遮罩之间留白，不裁内容）。
+ * 缩放口径：
+ * - 方形可见内容：边长 = 遮罩直径；
+ * - 异形可见内容：长边 = 遮罩直径（短边方向留白，不裁内容）；
+ * - 满铺图标没有透明留白，等同于直接按整张位图 contain。
  *
- * 也就是 "contain"：绝不把图标的边画出遮罩之外，只在四个**角**上被圆形吃掉一点 ——
- * 与系统启动器的观感一致。
+ * 为什么要先裁透明留白：系统自适应图标的位图常常是 108dp 画布、真正的内容只在中间
+ * 约 72dp 的范围内。若把整张位图（含透明边）直接缩进遮罩，圆形 / 方圆掩膜只会裁到
+ * 透明区域，用户看到的是图标自带的轮廓，「图标形状」设置等于没生效。去掉透明留白后，
+ * 掩膜才会真正贴到可见图标上。
  *
- * 与 [IconMaskFill] 的分工：
- * - 本类只保证"图标位图与遮罩外框同尺寸"，解决**四条边被裁**（位图比遮罩大时）；
- * - 系统自适应图标"108dp 里只画 72dp"的留白，需要先放大再裁，那是 [IconMaskFill] 的取舍，
- *   由各面板自己决定要不要用（圆环启动器用了、其余面板暂未用）。
+ * [FvIconShape.ORIGINAL] 保持「不裁切」的语义：不裁透明留白、不按形状裁切，只做 contain
+ * 缩放到目标框，避免大位图溢出目标格子。
  */
 object IconMaskDraw {
 
+    private const val ALPHA_THRESHOLD = 8
+
+    /** 超大位图放弃 alpha 扫描，按满铺处理，避免在绘制路径上分配过大的像素数组。 */
+    private const val MAX_SCAN_PIXELS = 1_048_576L
+
+    private data class ContentBounds(
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+    ) {
+        val width: Int get() = right - left
+        val height: Int get() = bottom - top
+    }
+
     private val clipPath = Path()
     private val dstRect = RectF()
+    private val srcRect = Rect()
+    private val defaultPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /**
+     * 图标可见像素的最小外接矩形。用 WeakHashMap 按位图对象身份缓存，位图可被回收；
+     * 只在第一次绘制某张位图时扫描一次。
+     */
+    private val boundsCache =
+        Collections.synchronizedMap(WeakHashMap<Bitmap, ContentBounds>())
 
     fun draw(
         canvas: Canvas,
@@ -34,30 +63,91 @@ object IconMaskDraw {
         shape: FvIconShape,
         paint: Paint?,
     ) {
-        val width = bitmap.width.toFloat()
-        val height = bitmap.height.toFloat()
-        if (width <= 0f || height <= 0f || bounds.width() <= 0f || bounds.height() <= 0f) return
-        // contain：长边贴住外框
-        val scale = if (width >= height) {
-            bounds.width() / width
-        } else {
-            bounds.height() / height
+        val bitmapWidth = bitmap.width
+        val bitmapHeight = bitmap.height
+        if (bitmapWidth <= 0 || bitmapHeight <= 0 ||
+            bounds.width() <= 0f || bounds.height() <= 0f
+        ) {
+            return
         }
-        val drawWidth = width * scale
-        val drawHeight = height * scale
+
+        val content = if (shape == FvIconShape.ORIGINAL) {
+            ContentBounds(0, 0, bitmapWidth, bitmapHeight)
+        } else {
+            contentBounds(bitmap)
+        }
+        if (content.width <= 0 || content.height <= 0) return
+
+        val scale = min(
+            bounds.width() / content.width.toFloat(),
+            bounds.height() / content.height.toFloat(),
+        )
+        val drawWidth = content.width * scale
+        val drawHeight = content.height * scale
         val cx = bounds.centerX()
         val cy = bounds.centerY()
-        dstRect.set(cx - drawWidth / 2f, cy - drawHeight / 2f, cx + drawWidth / 2f, cy + drawHeight / 2f)
+        dstRect.set(
+            cx - drawWidth / 2f,
+            cy - drawHeight / 2f,
+            cx + drawWidth / 2f,
+            cy + drawHeight / 2f,
+        )
+        srcRect.set(content.left, content.top, content.right, content.bottom)
+
+        val drawPaint = if (paint != null) {
+            // 图标会被缩放，关闭位图过滤会明显锯齿；直接打开调用方 paint 的过滤标记。
+            if (!paint.isFilterBitmap) paint.isFilterBitmap = true
+            paint
+        } else {
+            defaultPaint
+        }
 
         if (shape == FvIconShape.ORIGINAL) {
-            canvas.drawBitmap(bitmap, null, dstRect, paint)
+            canvas.drawBitmap(bitmap, srcRect, dstRect, drawPaint)
             return
         }
         clipPath.reset()
         QuickLauncherIconMask.outlinePathFor(shape, bounds, clipPath)
         val save = canvas.save()
         canvas.clipPath(clipPath)
-        canvas.drawBitmap(bitmap, null, dstRect, paint)
+        canvas.drawBitmap(bitmap, srcRect, dstRect, drawPaint)
         canvas.restoreToCount(save)
+    }
+
+    private fun contentBounds(bitmap: Bitmap): ContentBounds {
+        boundsCache[bitmap]?.let { return it }
+        val bounds = runCatching { computeContentBounds(bitmap) }
+            .getOrNull()
+            ?: ContentBounds(0, 0, bitmap.width, bitmap.height)
+        boundsCache[bitmap] = bounds
+        return bounds
+    }
+
+    private fun computeContentBounds(bitmap: Bitmap): ContentBounds? {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0 || bitmap.isRecycled) return null
+        if (!bitmap.hasAlpha()) return ContentBounds(0, 0, width, height)
+        if (width.toLong() * height.toLong() > MAX_SCAN_PIXELS) return null
+
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        var left = width
+        var top = height
+        var right = -1
+        var bottom = -1
+        for (y in 0 until height) {
+            val row = y * width
+            for (x in 0 until width) {
+                if ((pixels[row + x] ushr 24) > ALPHA_THRESHOLD) {
+                    if (x < left) left = x
+                    if (x > right) right = x
+                    if (y < top) top = y
+                    if (y > bottom) bottom = y
+                }
+            }
+        }
+        if (right < left || bottom < top) return null
+        return ContentBounds(left, top, right + 1, bottom + 1)
     }
 }

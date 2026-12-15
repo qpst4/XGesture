@@ -9,6 +9,8 @@ enum class ImageSearchEngine(
     val displayName: String,
     val usesHostedUrl: Boolean = false,
     val usesDirectPost: Boolean = false,
+    /** 直传前还需要先走引擎自有上传协议（目前只有搜狗）。 */
+    val usesSogouUpload: Boolean = false,
     val postUploadUrl: String? = null,
     val webViewBaseUrl: String? = null,
     val externalPageUrl: String? = null
@@ -70,6 +72,14 @@ enum class ImageSearchEngine(
         displayName = "Copyseeker",
         usesHostedUrl = true,
         externalPageUrl = "https://copyseeker.net/"
+    ),
+    Sogou(
+        displayName = "Sogou",
+        usesDirectPost = true,
+        usesSogouUpload = true,
+        postUploadUrl = SogouImageSearchProtocol.UPLOAD_URL,
+        webViewBaseUrl = SogouImageSearchProtocol.HOME_URL,
+        externalPageUrl = SogouImageSearchProtocol.HOME_URL,
     ),
     ;
 

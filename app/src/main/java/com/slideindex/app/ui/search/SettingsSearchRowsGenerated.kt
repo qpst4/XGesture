@@ -387,6 +387,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.corner_wheel_home_title,
         R.string.multitouch_title,
         R.string.physical_key_title,
+        R.string.dock_title,
         R.string.keyboard_trigger_behavior_title,
         R.string.keyboard_trigger_narrow_percent_title,
         R.string.previous_app_blacklist_entry_title,
@@ -645,7 +646,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.quick_wheel_title,
         R.string.honeycomb_launcher_editor_title,
         R.string.holographic_launcher_entry_title,
-        R.string.dock_title,
         R.string.shell_panel_title,
     ),
     AppNavKey.LibraryShortcuts to listOf(

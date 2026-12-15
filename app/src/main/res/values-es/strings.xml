@@ -1079,6 +1079,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">Sube la imagen a un host, luego busca por URL</string>
     <string name="image_search_engine_mode_direct_post_desc">Sube la imagen directamente al buscador</string>
+    <string name="image_search_engine_mode_sogou_upload">Carga en Sogou</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">Sube la imagen a Sogou y abre sus resultados de búsqueda de imágenes</string>
     <string name="image_search_engine_share_section">Compartir a la aplicación (%1$d)</string>
     <string name="image_search_engine_share_hint">En la barra de imagen del panel de selección. Pulsa para compartir la aplicación de destino; pulsa la flecha para cambiar objetivos.Mantener presionadoy girar horizontalmente para interruptor rápido (mantener presionadoen reordenes de configuración).</string>
     <string name="image_search_engine_add_share_target">Añadirdestino para compartir</string>
@@ -3997,11 +3999,11 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="about_replay_onboarding_subtitle">Revisit edge trigger,puntero flotanteybola flotante</string>
     <string name="app_icon_theme_title">App icono estilo</string>
     <string name="app_icon_lime">Lima</string>
-    <string name="app_icon_lime_desc">Plano y audaz · nuevo predeterminado</string>
+    <string name="app_icon_lime_desc">Plano y audaz</string>
     <string name="app_icon_hole">Agujero redondo</string>
     <string name="app_icon_hole_desc">X sólida · un orificio en el cruce</string>
     <string name="app_icon_arm">Brazos cortos</string>
-    <string name="app_icon_arm_desc">Un trazo largo · dos brazos cortos</string>
+    <string name="app_icon_arm_desc">Un trazo largo · dos brazos cortos · nuevo predeterminado</string>
     <string name="app_icon_violet">Violeta tech</string>
     <string name="app_icon_violet_desc">Vibrant &amp;quot; default</string>
     <string name="app_icon_blue">Azul océano</string>

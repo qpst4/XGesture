@@ -75,6 +75,7 @@ fun MainScreen(
     pickOcrFallbackEnabled: Boolean,
     extensionHubSettings: ExtensionHubSettings,
     onOpenSearchPanel: () -> Unit,
+    onOpenDock: () -> Unit,
     onOpenFloatingPointer: () -> Unit,
     onOpenFreeWindowSettings: () -> Unit,
     onOpenExcludedAppsSettings: () -> Unit,
@@ -456,6 +457,23 @@ fun MainScreen(
                                 title = stringResource(R.string.physical_key_title),
                                 subtitle = stringResource(R.string.physical_key_home_summary),
                                 onClick = onOpenPhysicalKeySettings,
+                            )
+                        }
+                    },
+                )
+                add(
+                    settingsCardItem("dock") {
+                        SettingsCardScopeContent {
+                            SettingNavigationRow(
+                                icon = { label ->
+                                    Icon(
+                                        HomeLeadingIcons.dock(true),
+                                        contentDescription = label,
+                                    )
+                                },
+                                title = stringResource(R.string.dock_title),
+                                subtitle = stringResource(R.string.dock_subtitle),
+                                onClick = onOpenDock,
                             )
                         }
                     },

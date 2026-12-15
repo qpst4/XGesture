@@ -32,10 +32,15 @@ object ImageSearchPostUploader {
 
         val uploadBitmap = bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
         try {
-            val imageBytes = encodeBitmap(uploadBitmap)
+            val needsPngEncoding = postEngines.any { !it.usesSogouUpload }
+            val imageBytes = if (needsPngEncoding) encodeBitmap(uploadBitmap) else ByteArray(0)
             coroutineScope {
                 postEngines
-                    .map { engine -> async { engine to postImage(engine, imageBytes) } }
+                    .map { engine ->
+                        async {
+                            engine to upload(engine, uploadBitmap, imageBytes)
+                        }
+                    }
                     .awaitAll()
                     .toMap()
             }
@@ -43,6 +48,17 @@ object ImageSearchPostUploader {
             uploadBitmap.recycle()
         }
     }
+
+    private suspend fun upload(
+        engine: ImageSearchEngine,
+        bitmap: Bitmap,
+        imageBytes: ByteArray,
+    ): ImageSearchPostResult? =
+        if (engine.usesSogouUpload) {
+            SogouImageSearchUploader.search(bitmap)
+        } else {
+            postImage(engine, imageBytes)
+        }
 
     private fun encodeBitmap(bitmap: Bitmap): ByteArray =
         ByteArrayOutputStream().use { stream ->

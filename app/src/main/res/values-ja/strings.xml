@@ -2698,6 +2698,8 @@
     <string name="image_search_engine_mode_direct_post">POST</string>
     <string name="image_search_engine_mode_hosted_url_desc">画像をホストにアップロードし、URL で検索</string>
     <string name="image_search_engine_mode_direct_post_desc">画像を検索エンジンに直接アップロード</string>
+    <string name="image_search_engine_mode_sogou_upload">Sogou アップロード</string>
+    <string name="image_search_engine_mode_sogou_upload_desc">画像を Sogou にアップロードし、画像検索結果を開く</string>
     <string name="image_search_engine_share_section">アプリへ共有 (%1$d)</string>
     <string name="image_search_engine_share_hint">取詞パネルの画像バーに表示。タップで共有先アプリを開く。矢印で共有先を切り替え。長押し＋横スワイプでクイック切り替え（設定での長押しは並べ替え）。</string>
     <string name="image_search_engine_add_share_target">共有先を追加</string>
@@ -3903,11 +3905,11 @@
     <string name="about_replay_onboarding_subtitle">エッジトリガー、フローティングポインター、ボールのテキスト取得を再確認</string>
     <string name="app_icon_theme_title">アプリアイコンスタイル</string>
     <string name="app_icon_lime">ライム</string>
-    <string name="app_icon_lime_desc">フラットで大胆 · 新しいデフォルト</string>
+    <string name="app_icon_lime_desc">フラットで大胆</string>
     <string name="app_icon_hole">ラウンドホール</string>
     <string name="app_icon_hole_desc">ソリッド X · 中心に円い孔</string>
     <string name="app_icon_arm">ショートアーム</string>
-    <string name="app_icon_arm_desc">長い一筆 + 短い二筆</string>
+    <string name="app_icon_arm_desc">長い一筆 + 短い二筆 · 新しいデフォルト</string>
     <string name="app_icon_violet">テックバイオレット</string>
     <string name="app_icon_violet_desc">鮮やか · デフォルト</string>
     <string name="app_icon_blue">オーシャンブルー</string>

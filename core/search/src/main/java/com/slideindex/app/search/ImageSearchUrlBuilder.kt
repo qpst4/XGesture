@@ -26,6 +26,7 @@ object ImageSearchUrlBuilder {
             ImageSearchEngine.SauceNao,
             ImageSearchEngine.Iqdb3D,
             ImageSearchEngine.Ascii2d,
+            ImageSearchEngine.Sogou,
             ->
                 error("Direct POST engines do not use hosted URLs")
         }

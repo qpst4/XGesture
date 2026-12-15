@@ -60,6 +60,7 @@ import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixSettingsScreenScaffold
 import com.slideindex.app.ui.miuix.MiuixSliderRow
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -98,6 +99,7 @@ fun DockSettingsScreen(
     var showCapsuleDialog by remember { mutableStateOf(false) }
     var showCustomColorDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    val requireAtLeastOneSection = stringResource(R.string.dock_require_at_least_one_section)
 
     val validPinnedCount = remember(config.pinnedItems) {
         config.pinnedItems.count { it.enabled && it.actionType != GestureActionType.NONE }
@@ -107,6 +109,7 @@ fun DockSettingsScreen(
         title = stringResource(R.string.dock_title),
         onBack = onBack,
         bottomContentPadding = bottomContentPadding,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
         // 卡片 1：主开关、贴靠位置、胶囊样式
         groupedCardItems(
@@ -189,7 +192,7 @@ fun DockSettingsScreen(
                                 if (!checked && !config.showRecentApps) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.dock_require_at_least_one_section),
+                                        requireAtLeastOneSection,
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
@@ -244,7 +247,7 @@ fun DockSettingsScreen(
                                 if (!checked && !config.showPinnedActions) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.dock_require_at_least_one_section),
+                                        requireAtLeastOneSection,
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
@@ -314,7 +317,7 @@ fun DockSettingsScreen(
                                         DockThemeMode.SOLID -> {
                                             if (config.themeMode != DockThemeMode.SOLID) {
                                                 DockSettingsStore.update(context) {
-                                                    it.copy(backgroundColor = DockConfig.DEFAULT_BACKGROUND_COLOR)
+                                                    it.copy(backgroundColor = DockConfig.DEFAULT_SOLID_COLOR)
                                                 }
                                             }
                                         }
@@ -770,7 +773,7 @@ private fun DockCustomColorDialog(
 ) {
     var input by remember(initialHex, show) {
         mutableStateOf(
-            if (initialHex.startsWith("#")) initialHex else DockConfig.DEFAULT_BACKGROUND_COLOR,
+            if (initialHex.startsWith("#")) initialHex else DockConfig.DEFAULT_SOLID_COLOR,
         )
     }
     val parsedColor = remember(input) {
