@@ -298,11 +298,13 @@ object AccessibilityTextExtractor {
         }
         var best: PreviewBoundsEntry? = null
         val windowBounds = Rect()
+        val visitedWindowIds = HashSet<Int>(8)
         for (window in service.windows) {
             if (shouldSkipPickWindow(window)) continue
             window.getBoundsInScreen(windowBounds)
             if (!windowBounds.contains(px, py)) continue
             val root = window.root ?: continue
+            visitedWindowIds.add(window.id)
             if (shouldSkipWindowRoot(root, service)) {
                 releaseNode(root)
                 continue
@@ -317,13 +319,17 @@ object AccessibilityTextExtractor {
             }
             if (budget.visited >= maxNodes) break
         }
-        val active = service.rootInActiveWindow
-        if (active != null && !shouldSkipWindowRoot(active, service)) {
+        val active = if (budget.visited < maxNodes) service.rootInActiveWindow else null
+        if (active != null) {
             try {
-                best = pickBetterBoundsCandidate(
-                    best,
-                    findControlBoundsInNode(active, px, py, nodeBounds, budget)
-                )
+                if (!visitedWindowIds.contains(active.windowId) &&
+                    !shouldSkipWindowRoot(active, service)
+                ) {
+                    best = pickBetterBoundsCandidate(
+                        best,
+                        findControlBoundsInNode(active, px, py, nodeBounds, budget)
+                    )
+                }
             } finally {
                 releaseNode(active)
             }

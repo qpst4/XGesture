@@ -14,10 +14,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * RegionalPick-style pause → element select / region screenshot for continued floating-pointer
@@ -38,7 +41,13 @@ internal class FloatingPointerHoverSelectController(
     private var lastPauseScheduleY = Float.NaN
     private var pauseRunnable: Runnable? = null
     private var boundsLookupGeneration = 0
+    private var pendingBoundsLookup: PendingBoundsLookup? = null
     private var initialCacheRunnable: Runnable? = null
+
+    private data class PendingBoundsLookup(
+        val generation: Int,
+        val deferred: Deferred<Rect?>
+    )
 
     val hasPickIntent: Boolean
         get() = paused || selectionStart != null || regionalActive
@@ -101,11 +110,30 @@ internal class FloatingPointerHoverSelectController(
             reset()
             return false
         }
-        if (!regionalActive) {
-            ensurePreviewBoundsForPick()
-        }
-        // 先撤挡层：结果面板是另一扇窗，挡层盖在上面会吃掉它的点击。
+        // 先撤挡层：避免后续或异步取词期间挡层吃掉屏幕点击。
         PickTouchGuard.disarm(this)
+        if (!regionalActive && selectionPreviewBounds == null) {
+            val anchor = pickAnchor
+            val cached = FloatBallPreviewBoundsCache.hitTestAt(anchor.x, anchor.y)
+            if (cached != null) {
+                selectionPreviewBounds = cached
+            } else {
+                val reusableDeferred = pendingBoundsLookup
+                    ?.takeIf { it.generation == boundsLookupGeneration }
+                    ?.deferred
+                val ocrFallbackEnabled = settings.floatBallOcrFallbackEnabled
+                val ocrModelId = settings.floatBallOcrModelId
+                reset()
+                submitPreviewBoundsAsync(
+                    host = host,
+                    anchor = anchor,
+                    reusableDeferred = reusableDeferred,
+                    ocrFallbackEnabled = ocrFallbackEnabled,
+                    ocrModelId = ocrModelId
+                )
+                return true
+            }
+        }
         val submitted = submitPick(host, settings)
         reset()
         return submitted
@@ -120,14 +148,14 @@ internal class FloatingPointerHoverSelectController(
                 paused = false
                 selectionStart = null
                 selectionPreviewBounds = null
-                boundsLookupGeneration++
+                invalidateBoundsLookup()
                 PickPrefetchCache.invalidate()
             }
             return
         }
         if (distFromStart >= movePx) {
             regionalActive = true
-            boundsLookupGeneration++
+            invalidateBoundsLookup()
             PickPrefetchCache.invalidate()
             selectionPreviewBounds = null
         }
@@ -170,7 +198,7 @@ internal class FloatingPointerHoverSelectController(
         selectionStart = null
         selectionPreviewBounds = null
         cancelPauseTimer()
-        boundsLookupGeneration++
+        invalidateBoundsLookup()
         PickPrefetchCache.invalidate()
         val anchor = pickAnchor
         lastPauseScheduleX = anchor.x
@@ -179,39 +207,59 @@ internal class FloatingPointerHoverSelectController(
         return true
     }
 
+    private fun invalidateBoundsLookup() {
+        boundsLookupGeneration++
+        pendingBoundsLookup?.deferred?.cancel()
+        pendingBoundsLookup = null
+    }
+
     private fun launchPreviewBoundsLookupFallback(anchor: Offset) {
-        val generation = ++boundsLookupGeneration
-        scope.launch(Dispatchers.Default) {
-            val bounds = SlideIndexAccessibilityService.findControlBoundsAt(
+        invalidateBoundsLookup()
+        val generation = boundsLookupGeneration
+        val deferred = scope.async(Dispatchers.Default) {
+            SlideIndexAccessibilityService.findControlBoundsAt(
                 rawX = anchor.x,
                 rawY = anchor.y
             )
-            withContext(Dispatchers.Main) {
-                if (generation != boundsLookupGeneration) return@withContext
-                if (!active || !paused || regionalActive) return@withContext
-                if (bounds != null) {
-                    selectionPreviewBounds = bounds
-                    maybeStartPickPrefetch()
-                    publishChrome()
-                }
+        }
+        pendingBoundsLookup = PendingBoundsLookup(generation, deferred)
+        scope.launch {
+            val bounds = deferred.await()
+            if (generation != boundsLookupGeneration) return@launch
+            pendingBoundsLookup = null
+            if (!active || !paused || regionalActive) return@launch
+            if (bounds != null) {
+                selectionPreviewBounds = bounds
+                maybeStartPickPrefetch()
+                publishChrome()
             }
         }
     }
 
-    private fun ensurePreviewBoundsForPick() {
-        if (selectionPreviewBounds != null) return
-        val anchor = pickAnchor
-        val cached = FloatBallPreviewBoundsCache.hitTestAt(anchor.x, anchor.y)
-        if (cached != null) {
-            selectionPreviewBounds = cached
-            return
-        }
-        val bounds = SlideIndexAccessibilityService.findControlBoundsAt(
-            rawX = anchor.x,
-            rawY = anchor.y
-        )
-        if (bounds != null) {
-            selectionPreviewBounds = bounds
+    private fun submitPreviewBoundsAsync(
+        host: Context,
+        anchor: Offset,
+        reusableDeferred: Deferred<Rect?>?,
+        ocrFallbackEnabled: Boolean,
+        ocrModelId: String
+    ) {
+        scope.launch {
+            val bounds = withTimeoutOrNull(FINISH_BOUNDS_LOOKUP_TIMEOUT_MS) {
+                reusableDeferred?.await() ?: withContext(Dispatchers.Default) {
+                    SlideIndexAccessibilityService.findControlBoundsAt(
+                        rawX = anchor.x,
+                        rawY = anchor.y
+                    )
+                }
+            }
+            if (bounds != null) {
+                submitPreviewBoundsPick(
+                    host = host,
+                    bounds = bounds,
+                    ocrFallbackEnabled = ocrFallbackEnabled,
+                    ocrModelId = ocrModelId
+                )
+            }
         }
     }
 
@@ -268,27 +316,41 @@ internal class FloatingPointerHoverSelectController(
             }
             else -> {
                 val bounds = previewBounds ?: return false
-                val panelAnchorX = bounds.centerX().toFloat()
-                val panelAnchorY = bounds.bottom.toFloat()
-                PickPerf.beginSession("fp_hover_preview")
-                FloatBallPickResultPanel.showLoading(
-                    host,
-                    panelAnchorX,
-                    panelAnchorY,
-                    PickResultTextSource.A11Y
-                )
-                SlideIndexAccessibilityService.pickFloatBallTextInRect(
-                    context = host,
-                    rect = bounds,
+                submitPreviewBoundsPick(
+                    host = host,
+                    bounds = bounds,
                     ocrFallbackEnabled = ocrFallbackEnabled,
-                    ocrModelId = ocrModelId,
-                    previewBoundsPick = true
-                ) { result ->
-                    FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
-                    PickPerf.endSession("END", "fp_hover_preview")
-                }
+                    ocrModelId = ocrModelId
+                )
                 true
             }
+        }
+    }
+
+    private fun submitPreviewBoundsPick(
+        host: Context,
+        bounds: Rect,
+        ocrFallbackEnabled: Boolean,
+        ocrModelId: String
+    ) {
+        val panelAnchorX = bounds.centerX().toFloat()
+        val panelAnchorY = bounds.bottom.toFloat()
+        PickPerf.beginSession("fp_hover_preview")
+        FloatBallPickResultPanel.showLoading(
+            host,
+            panelAnchorX,
+            panelAnchorY,
+            PickResultTextSource.A11Y
+        )
+        SlideIndexAccessibilityService.pickFloatBallTextInRect(
+            context = host,
+            rect = bounds,
+            ocrFallbackEnabled = ocrFallbackEnabled,
+            ocrModelId = ocrModelId,
+            previewBoundsPick = true
+        ) { result ->
+            FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
+            PickPerf.endSession("END", "fp_hover_preview")
         }
     }
 
@@ -378,7 +440,7 @@ internal class FloatingPointerHoverSelectController(
         PickTouchGuard.disarm(this)
         cancelPauseTimer()
         cancelInitialCacheRefresh()
-        boundsLookupGeneration++
+        invalidateBoundsLookup()
         active = false
         paused = false
         regionalActive = false
@@ -400,6 +462,7 @@ internal class FloatingPointerHoverSelectController(
     private companion object {
         const val REGIONAL_RECT_MIN_SIDE_DP = 3f
         const val INITIAL_CACHE_DELAY_MS = 500L
+        const val FINISH_BOUNDS_LOOKUP_TIMEOUT_MS = 1200L
     }
 }
 

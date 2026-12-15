@@ -3,6 +3,7 @@ package com.slideindex.app.util
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Build
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -10,6 +11,12 @@ import android.view.inputmethod.InputMethodManager
 import com.slideindex.app.perf.PerfProbe
 import com.slideindex.app.service.OverlayService
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 从无障碍窗口树解析当前前台宿主包名；比单条 WINDOW_STATE_CHANGED 更可靠（游戏/全屏视频）。
@@ -54,6 +61,9 @@ object AccessibilityForegroundResolver {
     @Volatile
     private var cachedPackage: String? = null
 
+    private val asyncRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val asyncRefreshInFlight = AtomicBoolean(false)
+
     /**
      * 输入法包名集合：变化极少，而 `imm.enabledInputMethodList` 是跨进程查询。
      * 缓存到下次显式失效（IME 变化会带来窗口事件）。
@@ -85,6 +95,13 @@ object AccessibilityForegroundResolver {
         if (cacheValid && now - cachedAtMs < CACHE_TTL_MS) {
             return cachedPackage
         }
+        // 主线程禁止同步冷查 rootInActiveWindow / window.root：对端应用或系统无障碍服务卡顿时
+        // 单次 AccessibilityInteractionClient 超时即达 5000ms，会直接打满 InputDispatcher ANR。
+        // 主线程先返回上一份缓存兜底，同时切后台协程异步刷新并在包名变化时回推宿主。
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            triggerAsyncRefresh(service)
+            return cachedPackage
+        }
         val selfPackage = service.packageName
         val resolved = PerfProbe.probe("A11Y.resolveHostPackage.cold") {
             resolveHostPackageInner(service, selfPackage)
@@ -93,6 +110,30 @@ object AccessibilityForegroundResolver {
         cachedAtMs = now
         cacheValid = true
         return resolved
+    }
+
+    private fun triggerAsyncRefresh(service: AccessibilityService) {
+        if (!asyncRefreshInFlight.compareAndSet(false, true)) return
+        val selfPackage = service.packageName
+        val previousPackage = cachedPackage
+        asyncRefreshScope.launch {
+            try {
+                val resolved = PerfProbe.probe("A11Y.resolveHostPackage.async") {
+                    resolveHostPackageInner(service, selfPackage)
+                }
+                cachedPackage = resolved
+                cachedAtMs = SystemClock.uptimeMillis()
+                cacheValid = true
+                if (!resolved.isNullOrBlank() && resolved != previousPackage) {
+                    withContext(Dispatchers.Main) {
+                        (service as? SlideIndexAccessibilityService)
+                            ?.onAsyncForegroundPackageResolved(resolved)
+                    }
+                }
+            } finally {
+                asyncRefreshInFlight.set(false)
+            }
+        }
     }
 
     /**

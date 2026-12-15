@@ -1568,6 +1568,11 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             },
         ).also { previousAppSwitcher = it }
 
+    internal fun onAsyncForegroundPackageResolved(packageName: String) {
+        edgeOverlayHost?.updateForegroundPackage(packageName)
+        com.slideindex.app.overlay.OverlayStatePort.publish(this, "foregroundPackageAsync")
+    }
+
     internal fun foregroundPackageName(): String? =
         if (::foregroundTracker.isInitialized) foregroundTracker.currPackageName else null
 

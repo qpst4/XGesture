@@ -154,10 +154,12 @@ internal class SlideIndexAccessibilityForegroundTracker(
 
         syncLockScreenThrottled()
         val selfPackage = service.applicationContext.packageName
-        val activeRootPackage = service.rootInActiveWindow?.packageName?.toString()
+        val selfAppForeground = isSelfAppForeground()
         // 本应用页面在前台时，resolver 的兜底可能还停在上一个外部应用；
-        // 这里只在 activeRoot 指向本包时确认一次主进程状态，避免把前台又写回外部应用。
-        val resolvedPackage = if (activeRootPackage == selfPackage && isSelfAppForeground()) {
+        // 仅当 isSelfAppForeground() 为真时才补查一次 activeRoot，避免常规切 App 时在主线程发同步 A11y IPC。
+        val resolvedPackage = if (selfAppForeground &&
+            service.rootInActiveWindow?.packageName?.toString() == selfPackage
+        ) {
             selfPackage
         } else {
             AccessibilityForegroundResolver.resolveHostPackage(service)
