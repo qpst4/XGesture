@@ -595,7 +595,12 @@ class GestureSession(
                         rawX,
                         rawY,
                     )
-                    endSession()
+                    // 轮盘槽位可能绑「任务切换器 / 快速启动器 / 应用索引」：松手确认时
+                    // openDiscretePanel() 已经同步把面板开好（panelMode 已切走），这里再
+                    // endSession() 会 forceReset 掉 panelMode 并回调 onSessionEnd，刚开的面板
+                    // 连进场动画都跑不到 —— 真机表现就是"点了任务切换器没反应"。
+                    // 与圆环 / 指尖圆环同一规则（见 ContinuousReleaseHandoff）。
+                    finishContinuousPickRelease()
                     return
                 }
 
