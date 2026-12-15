@@ -28,6 +28,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +36,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -84,8 +86,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -103,6 +109,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
@@ -794,6 +801,8 @@ object ScreenPinManager {
                     onTap = { onPinTap(instance.id) },
                     onDoubleTap = { togglePinDoubleTapZoom(instance.id) },
                     onZoom = { zoomFactor -> zoomPin(instance.id, zoomFactor) },
+                    onResize = { dx, dy -> resizePin(instance.id, dx, dy) },
+                    onResizeFinished = {},
                     onLongPressDrag = {
                         dragScope.launch { startPinDrag(instance, dragSnapshot.capture()) }
                     },
@@ -910,6 +919,52 @@ object ScreenPinManager {
         instance.uiState.expandedWidthPx = newW
         instance.uiState.expandedHeightPx = newH
 
+        applyPinWindowLayout(instance)
+        runCatching { windowManager?.updateViewLayout(instance.composeView, instance.params) }
+    }
+
+    /**
+     * 文本框 / 图文框右下角缩放手柄拖动：宽高各自独立变化（不再锁比例）。
+     *
+     * 窗口左上角保持不动，只改内容尺寸 + 重新算窗口大小。内容框在面板里水平居中：
+     * 宽度小于控制条最小宽度时，右边缘只随宽度变化一半，因此按「右边缘跟手」反解目标宽度，
+     * 手柄才能一直贴着手指走。倍率缩放（双指 / 双击）仍保留原逻辑。
+     */
+    private fun resizePin(pinId: String, dx: Float, dy: Float) {
+        val instance = pins[pinId] ?: return
+        if (instance.uiState.isEdgeDocked.value) return
+        if (instance.content !is PinContent.Text && instance.content !is PinContent.Rich) return
+        val metrics = appContext?.resources?.displayMetrics ?: return
+        val density = metrics.density
+        val minW = (TEXT_PIN_MIN_WIDTH_DP * density).roundToInt().coerceAtLeast(1)
+        val minH = (TEXT_PIN_MIN_HEIGHT_DP * density).roundToInt().coerceAtLeast(1)
+        val barW = controlBarWidthPx(metrics)
+        val slotH = controlBarSlotHeightPx(metrics)
+        val maxW = minOf(metrics.widthPixels, metrics.widthPixels - instance.params.x)
+            .coerceAtLeast(minW)
+        val maxH = minOf(
+            metrics.heightPixels,
+            metrics.heightPixels - instance.params.y - slotH
+        ).coerceAtLeast(minH)
+
+        instance.uiState.animator?.cancel()
+        val currentW = instance.uiState.displayWidthPx.intValue.coerceAtLeast(1)
+        val currentH = instance.uiState.displayHeightPx.intValue.coerceAtLeast(1)
+        val rightEdge = (maxOf(currentW, barW) + currentW) / 2f
+        val desiredRightEdge = rightEdge + dx
+        val targetW = if (desiredRightEdge >= barW) {
+            desiredRightEdge
+        } else {
+            2f * desiredRightEdge - barW
+        }
+        val newW = targetW.roundToInt().coerceIn(minW, maxW)
+        val newH = (currentH + dy).roundToInt().coerceIn(minH, maxH)
+        if (newW == currentW && newH == currentH) return
+
+        instance.uiState.displayWidthPx.intValue = newW
+        instance.uiState.displayHeightPx.intValue = newH
+        instance.uiState.expandedWidthPx = newW
+        instance.uiState.expandedHeightPx = newH
         applyPinWindowLayout(instance)
         runCatching { windowManager?.updateViewLayout(instance.composeView, instance.params) }
     }
@@ -1863,6 +1918,9 @@ private fun ScreenPinContent(
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
     onZoom: (zoomFactor: Float) -> Unit,
+    /** 文本框 / 图文框右下角缩放手柄拖动（dx / dy 为手指位移，宽高各自独立变化）。 */
+    onResize: (dx: Float, dy: Float) -> Unit = { _, _ -> },
+    onResizeFinished: () -> Unit = {},
     onLongPressDrag: () -> Unit,
     onDragStart: () -> Unit,
     onDrag: (dx: Float, dy: Float, localX: Float, localY: Float) -> Unit,
@@ -1970,30 +2028,43 @@ private fun ScreenPinContent(
                         // 整块内容录一份：长按拖拽时钉图原样跟着手指（见 HistoryCardSnapshot）。
                         .then(if (snapshot != null) Modifier.recordHistoryCardSnapshot(snapshot) else Modifier)
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(12.dp)
                 ) {
-                    if (editing) {
-                        // 就地编辑：同一个方框里换成输入框，光标直接落在钉图上。
-                        BasicTextField(
-                            value = editText,
-                            onValueChange = onEditTextChange,
-                            textStyle = TextStyle(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
+                    ) {
+                        if (editing) {
+                            // 就地编辑：同一个方框里换成输入框，光标直接落在钉图上。
+                            BasicTextField(
+                                value = editText,
+                                onValueChange = onEditTextChange,
+                                textStyle = TextStyle(
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .focusRequester(editFocusRequester),
+                            )
+                        } else {
+                            Text(
+                                text = content.body,
                                 fontSize = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                            ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusRequester(editFocusRequester),
-                        )
-                    } else {
-                        Text(
-                            text = content.body,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(scrollState, enabled = scrollEnabled)
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(scrollState, enabled = scrollEnabled)
+                            )
+                        }
+                    }
+                    if (!isDocked && !editing) {
+                        ScreenPinResizeArcHandle(
+                            cornerRadius = 10.dp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                            onResize = onResize,
+                            onResizeFinished = onResizeFinished,
                         )
                     }
                 }
@@ -2040,11 +2111,11 @@ private fun ScreenPinContent(
                         // 整块内容录一份：长按拖拽时钉图原样跟着手指（见 HistoryCardSnapshot）。
                         .then(if (snapshot != null) Modifier.recordHistoryCardSnapshot(snapshot) else Modifier)
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(12.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .padding(12.dp)
                             .verticalScroll(scrollState, enabled = scrollEnabled),
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
                     ) {
@@ -2070,6 +2141,14 @@ private fun ScreenPinContent(
                                 }
                             }
                         }
+                    }
+                    if (!isDocked && !editing) {
+                        ScreenPinResizeArcHandle(
+                            cornerRadius = 10.dp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                            onResize = onResize,
+                            onResizeFinished = onResizeFinished,
+                        )
                     }
                 }
             }
@@ -2099,6 +2178,77 @@ private fun ScreenPinContent(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 文本框 / 图文框右下角圆弧缩放手柄（形式对齐剪贴板浮窗的右下角缩放手柄）。
+ *
+ * 热区固定 `max(圆角 + 12dp, 30dp)`，绘制为一枚贴着右下圆角的 90° 圆弧；
+ * 按下即消费 down，避免被外层「拖动 / 点击 / 双指缩放」手势抢走。
+ */
+@Composable
+private fun BoxScope.ScreenPinResizeArcHandle(
+    cornerRadius: Dp,
+    color: Color,
+    onResize: (dx: Float, dy: Float) -> Unit,
+    onResizeFinished: () -> Unit,
+) {
+    val touchSize = (cornerRadius.value + 12f).coerceAtLeast(30f).dp
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .size(touchSize)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val pointerId = down.id
+                    val touchSlop = viewConfiguration.touchSlop
+                    var dragging = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                        if (!change.pressed) {
+                            if (dragging) onResizeFinished()
+                            break
+                        }
+                        if (!dragging) {
+                            if ((change.position - down.position).getDistance() > touchSlop) {
+                                dragging = true
+                                change.consume()
+                            }
+                        }
+                        if (dragging) {
+                            val delta = change.positionChange()
+                            if (delta != Offset.Zero) {
+                                change.consume()
+                                onResize(delta.x, delta.y)
+                            }
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.BottomEnd,
+    ) {
+        Canvas(
+            modifier = Modifier
+                .padding(end = 2.dp, bottom = 2.dp)
+                .size(cornerRadius),
+        ) {
+            val radius = size.minDimension
+            val strokeWidth = 2.dp.toPx()
+            val inset = strokeWidth / 2f
+            drawArc(
+                color = color,
+                startAngle = 0f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(-radius + inset, -radius + inset),
+                size = Size((radius - inset) * 2f, (radius - inset) * 2f),
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
         }
     }
 }
