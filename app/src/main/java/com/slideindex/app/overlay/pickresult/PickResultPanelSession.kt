@@ -62,6 +62,9 @@ class PickResultPanelSession {
     /** 已经排了延迟露出，等截图/加载完成后执行。 */
     var deferredRevealPending: Boolean = false
 
+    /** 当前展示正在等待延后截图落地（可能已提前揭示，也可能还在等图揭示）。 */
+    var awaitingDeferredImage: Boolean = false
+
     /** 拖动进行中：面板挂起，避免和系统拖拽抢窗口。 */
     var dragSuspended: Boolean = false
 

@@ -19,6 +19,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 object PickPrefetchCache {
     private const val CONSUME_TIMEOUT_MS = 500L
 
+    sealed interface ConsumeResult {
+        data class Hit(val words: List<String>) : ConsumeResult
+        data object TimedOut : ConsumeResult
+        data object Miss : ConsumeResult
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var prefetchDeferred: Deferred<List<String>>? = null
@@ -60,18 +66,20 @@ object PickPrefetchCache {
         }.also { prefetchDeferred = it }
     }
 
-    suspend fun consumePreviewA11y(rect: Rect): List<String>? {
+    suspend fun consumePreviewA11y(rect: Rect, rawRect: Rect? = null): ConsumeResult {
         val normalized = Rect(rect)
-        val cachedRect = prefetchRect ?: return null
-        if (cachedRect != normalized) return null
-        val deferred = prefetchDeferred ?: return null
+        val cachedRect = prefetchRect ?: return ConsumeResult.Miss
+        if (cachedRect != normalized && (rawRect == null || cachedRect != rawRect)) {
+            return ConsumeResult.Miss
+        }
+        val deferred = prefetchDeferred ?: return ConsumeResult.Miss
         val words = withTimeoutOrNull(CONSUME_TIMEOUT_MS) { deferred.await() }
         invalidate()
         if (words == null) {
             PickPerf.mark("a11y_prefetch_miss", "reason=timeout")
-            return null
+            return ConsumeResult.TimedOut
         }
         PickPerf.mark("a11y_prefetch_hit", "words=${words.size}")
-        return words
+        return ConsumeResult.Hit(words)
     }
 }

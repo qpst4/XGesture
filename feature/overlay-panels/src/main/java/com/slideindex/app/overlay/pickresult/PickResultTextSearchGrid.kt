@@ -75,6 +75,11 @@ fun invalidateSearchEngineIconCache(engineId: String) {
     }
 }
 
+fun areAllPickResultSearchEngineIconsCached(engines: List<SearchEngineConfig>): Boolean =
+    engines.all { engine ->
+        searchEngineBitmapCache.get(searchEngineIconCacheKey(engine)) != null
+    }
+
 fun preloadPickResultSearchEngineIcons(
     context: Context,
     engines: List<SearchEngineConfig>,

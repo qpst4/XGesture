@@ -44,10 +44,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * GestureEVO Inspire pick pipeline: parallel accessibility + screenshot, then result UI.
  */
 object InspireCoordinator {
-    private const val CAPTURE_HIDE_DELAY_MS = 50L
+    private const val CAPTURE_HIDE_DELAY_MS = 0L
     /** [awaitCaptureFrame] 的兜底上限：Choreographer 回调丢了也不能把取词卡住。 */
     private const val CAPTURE_FRAME_TIMEOUT_MS = 150L
-    private const val TRANSITION_MAX_WAIT_MS = 250L
     private const val SCREENSHOT_TIMEOUT_MS = 2_000L
     /** Regional / preview a11y: abandon waiting after this (work may continue in background). */
     private const val A11Y_TIMEOUT_MS = 500L
@@ -56,6 +55,10 @@ object InspireCoordinator {
     /** Dedicated pick thread; avoids [Dispatchers.Default] starvation from a11y/OCR/app work. */
     private val pickDispatcher = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "PickPipeline").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+    /** Dedicated deferred-screenshot thread so it never queues behind or blocks subsequent picks. */
+    private val deferredScreenshotDispatcher = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "PickDeferredShot").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     private val ocrDispatcher = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "PickOcr").apply { isDaemon = true }
@@ -91,7 +94,7 @@ object InspireCoordinator {
         }
         val pickSession = pickSessionSeq.incrementAndGet()
         PickPerf.mark("pick_enqueued", "preview=$previewBoundsPick session=$pickSession")
-        scope.launch(pickDispatcher) {
+        scope.launch(deferredScreenshotDispatcher) {
             try {
                 PickPerf.mark("pick_dispatch_start", "preview=$previewBoundsPick")
                 val screenSizeStart = SystemClock.elapsedRealtime()
@@ -107,6 +110,7 @@ object InspireCoordinator {
                     service = service,
                     context = context,
                     dragSelectRect = safeRect,
+                    rawDragSelectRect = rect,
                     ocrFallbackEnabled = ocrFallbackEnabled,
                     ocrModelId = ocrModelId,
                     previewBoundsPick = previewBoundsPick,
@@ -155,7 +159,7 @@ object InspireCoordinator {
         }
         val pickSession = pickSessionSeq.incrementAndGet()
         PickPerf.mark("pick_enqueued", "regional=$regionalRect session=$pickSession")
-        scope.launch(pickDispatcher) {
+        scope.launch(deferredScreenshotDispatcher) {
             try {
                 PickPerf.mark("pick_dispatch_start", "regional=$regionalRect")
                 PickPerf.mark("pickOnRelease_start", "regionalRect=$regionalRect ocr=$ocrFallbackEnabled")
@@ -163,24 +167,32 @@ object InspireCoordinator {
                 val screenSizeStart = SystemClock.elapsedRealtime()
                 val (screenWidth, screenHeight) = FloatBallOcrRegions.accessibilityScreenSizePx(context)
                 PickPerf.markStepDuration("pick_screen_size", screenSizeStart)
-                val rect = if (regionalRect) {
+                val (rect, resolvedPreviewPick) = if (regionalRect) {
                     rectBetween(startX, startY, endX, endY).let {
                         FloatBallOcrRegions.clampToScreen(it, screenWidth, screenHeight)
-                    }
+                    } to false
                 } else {
-                    FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight)
+                    val controlBounds = runCatching {
+                        AccessibilityTextExtractor.findControlPreviewAt(service, startX, startY)?.rect
+                    }.getOrNull()
+                    if (controlBounds != null) {
+                        FloatBallOcrRegions.clampToScreen(controlBounds, screenWidth, screenHeight) to true
+                    } else {
+                        FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight) to false
+                    }
                 }
                 val ocrReadyStart = SystemClock.elapsedRealtime()
                 val ocrReady = isOcrReady(context, ocrFallbackEnabled, ocrModelId)
                 PickPerf.markStepDuration("ocr_ready_check", ocrReadyStart, "ready=$ocrReady")
                 val deferOcr = regionalRect && ocrReady
-                PickPerf.mark("pick_rect_ready", "regional=$regionalRect deferOcr=$deferOcr")
+                PickPerf.mark("pick_rect_ready", "regional=$regionalRect preview=$resolvedPreviewPick deferOcr=$deferOcr")
                 val result = processScreenContent(
                     service = service,
                     context = context,
                     dragSelectRect = rect,
                     ocrFallbackEnabled = ocrFallbackEnabled,
                     ocrModelId = ocrModelId,
+                    previewBoundsPick = resolvedPreviewPick,
                     presentPickPanel = true,
                     regionalRectPick = regionalRect,
                     deferOcr = deferOcr,
@@ -221,7 +233,8 @@ object InspireCoordinator {
         deferOcr: Boolean = false,
         ocrReady: Boolean? = null,
         // 发起本次取词的会话号；0 表示不追踪（无延后截图的入口）。
-        pickSession: Int = 0
+        pickSession: Int = 0,
+        rawDragSelectRect: Rect? = null,
     ): FloatBallPickResult {
         PickPerf.mark(
             "processScreenContent_start",
@@ -233,19 +246,28 @@ object InspireCoordinator {
         val startUptimeMs = SystemClock.uptimeMillis()
         var a11yTimedOut = false
         var a11yPrefetchHit = false
-        val a11yDeferred = if (previewBoundsPick) {
-            val prefetched = PickPrefetchCache.consumePreviewA11y(dragSelectRect)
-            if (prefetched != null) {
-                a11yPrefetchHit = true
-                a11yScope.async { prefetched }
-            } else {
-                PickPrefetchCache.invalidate()
-                launchA11yCollect(
-                    service = service,
-                    dragSelectRect = dragSelectRect,
-                    previewBoundsPick = true,
-                    regionalRectPick = regionalRectPick
-                )
+        var a11yPrefetchTimedOut = false
+        val a11yDeferred: Deferred<List<String>>? = if (previewBoundsPick) {
+            when (val consume = PickPrefetchCache.consumePreviewA11y(dragSelectRect, rawDragSelectRect)) {
+                is PickPrefetchCache.ConsumeResult.Hit -> {
+                    a11yPrefetchHit = true
+                    a11yScope.async { consume.words }
+                }
+                PickPrefetchCache.ConsumeResult.TimedOut -> {
+                    // 预取已经等满 500ms 超时，不再二次发起相同的无障碍遍历再等 500ms。
+                    a11yPrefetchTimedOut = true
+                    a11yTimedOut = true
+                    null
+                }
+                PickPrefetchCache.ConsumeResult.Miss -> {
+                    PickPrefetchCache.invalidate()
+                    launchA11yCollect(
+                        service = service,
+                        dragSelectRect = dragSelectRect,
+                        previewBoundsPick = true,
+                        regionalRectPick = regionalRectPick
+                    )
+                }
             }
         } else {
             PickPrefetchCache.invalidate()
@@ -258,7 +280,7 @@ object InspireCoordinator {
         }
 
         var prefetchedA11y: List<String>? = null
-        if (previewBoundsPick && a11yPrefetchHit) {
+        if (previewBoundsPick && a11yPrefetchHit && a11yDeferred != null) {
             val a11yWaitStart = SystemClock.elapsedRealtime()
             prefetchedA11y = withTimeoutOrNull(A11Y_TIMEOUT_MS) { a11yDeferred.await() }.orEmpty()
             if (prefetchedA11y.isNotEmpty()) {
@@ -307,35 +329,28 @@ object InspireCoordinator {
 
         captureScreenshotIntoHolder(service, dragSelectRect, deferred = false)
 
-        val a11yWaitStart = SystemClock.elapsedRealtime()
-        val collected = prefetchedA11y
-            ?: withTimeoutOrNull(A11Y_TIMEOUT_MS) { a11yDeferred.await() }.orEmpty()
-        if (collected.isEmpty()) {
-            a11yTimedOut = true
-            PickPerf.markStepDuration(
-                "a11y_wait_timeout",
-                a11yWaitStart,
-                "limit=${A11Y_TIMEOUT_MS}ms"
-            )
-        } else if (prefetchedA11y == null) {
-            PickPerf.markStepDuration("a11y_wait_done", a11yWaitStart, "words=${collected.size}")
+        val collected = if (a11yPrefetchTimedOut || a11yDeferred == null) {
+            emptyList()
+        } else {
+            val a11yWaitStart = SystemClock.elapsedRealtime()
+            val words = prefetchedA11y
+                ?: withTimeoutOrNull(A11Y_TIMEOUT_MS) { a11yDeferred.await() }.orEmpty()
+            if (words.isEmpty()) {
+                a11yTimedOut = true
+                PickPerf.markStepDuration(
+                    "a11y_wait_timeout",
+                    a11yWaitStart,
+                    "limit=${A11Y_TIMEOUT_MS}ms"
+                )
+            } else if (prefetchedA11y == null) {
+                PickPerf.markStepDuration("a11y_wait_done", a11yWaitStart, "words=${words.size}")
+            }
+            words
         }
         InspireDataHolder.setAccessibilityContent(collected)
 
         val elapsed = SystemClock.uptimeMillis() - startUptimeMs
-        val skipTransitionReason = when {
-            a11yTimedOut -> null
-            previewBoundsPick && a11yPrefetchHit -> "prefetch_hit"
-            regionalRectPick -> "regional_rect"
-            else -> null
-        }
-        if (skipTransitionReason != null) {
-            PickPerf.mark("transition_delay_skipped", "reason=$skipTransitionReason elapsed=${elapsed}ms")
-        } else if (!a11yTimedOut && elapsed < TRANSITION_MAX_WAIT_MS) {
-            val delayMs = TRANSITION_MAX_WAIT_MS - elapsed
-            PickPerf.mark("transition_delay", "delayMs=$delayMs")
-            delay(delayMs)
-        }
+        PickPerf.mark("transition_delay_skipped", "reason=no_artificial_delay elapsed=${elapsed}ms")
 
         PickPerf.mark("buildPickResult_start")
         val result = buildPickResult(
@@ -588,7 +603,7 @@ object InspireCoordinator {
         ocrReady: Boolean? = null,
         pickSession: Int = 0
     ) {
-        scope.launch(pickDispatcher) {
+        scope.launch(deferredScreenshotDispatcher) {
             // 排到队尾时可能已经开了新一轮取词：这一枪打下去只会白耗一次系统截图配额
             // （takeScreenshot 有最小间隔，白打一次会把新一轮那张图限流掉）。
             if (isStalePickSession(pickSession)) {
@@ -738,7 +753,9 @@ object InspireCoordinator {
         // 上面全是 View/窗口操作：要等它们真的合成过一帧再按快门。
         // 只 delay 一个固定值时，主线程一卡顿就会拍在"浮层还没撤下去"的那一帧上（偶发遮挡）。
         awaitCaptureFrame()
-        delay(CAPTURE_HIDE_DELAY_MS)
+        if (CAPTURE_HIDE_DELAY_MS > 0L) {
+            delay(CAPTURE_HIDE_DELAY_MS)
+        }
         return try {
             block()
         } finally {

@@ -3379,15 +3379,6 @@ object FloatBallOverlay : PickGuardSession {
         if (cached != null) {
             selectionPreviewBoundsState?.value = cached
             syncCursorChromeAppearance()
-            return
-        }
-        val bounds = SlideIndexAccessibilityService.findControlBoundsAt(
-            rawX = anchor.x,
-            rawY = anchor.y
-        )
-        if (bounds != null) {
-            selectionPreviewBoundsState?.value = bounds
-            syncCursorChromeAppearance()
         }
     }
 

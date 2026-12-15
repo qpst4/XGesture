@@ -212,9 +212,9 @@ object RegionalPickOverlay : PickGuardSession {
         screenHeight = bounds.height
     }
 
-    fun dismiss() {
+    fun dismiss(preservePrefetch: Boolean = false) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { dismiss() }
+            mainHandler.post { dismiss(preservePrefetch) }
             return
         }
         continuedGestureActive = false
@@ -226,7 +226,9 @@ object RegionalPickOverlay : PickGuardSession {
         cancelCacheRefresh()
         cancelInitialCacheRefresh()
         boundsLookupGeneration++
-        PickPrefetchCache.invalidate()
+        if (!preservePrefetch) {
+            PickPrefetchCache.invalidate()
+        }
         FloatBallPreviewBoundsCache.invalidate()
         cursorPreviewView?.visibility = View.GONE
         ballDragVisualView?.release()
@@ -514,13 +516,14 @@ object RegionalPickOverlay : PickGuardSession {
             return
         }
         val hadPickIntent = paused || selectionStart != null || regionalActive
+        var submittedPick = false
         if (hadPickIntent) {
             if (!regionalActive) {
                 ensurePreviewBoundsForPick()
             }
             // 先撤挡层：结果面板是另一扇窗，挡层盖在上面会吃掉它的点击。
             PickTouchGuard.disarm(this)
-            submitPick(host, currentSettings)
+            submittedPick = submitPick(host, currentSettings)
         } else if (!selectionCancelled) {
             val density = cursorPreviewView?.resources?.displayMetrics?.density ?: 1f
             com.slideindex.app.link.LinkRadarOverlay.onPointerTapRequested(
@@ -529,16 +532,15 @@ object RegionalPickOverlay : PickGuardSession {
                 22f * density,
             )
         }
-        dismiss()
+        dismiss(preservePrefetch = submittedPick)
     }
 
-    private fun submitPick(host: Context, currentSettings: AppSettings) {
+    private fun submitPick(host: Context, currentSettings: AppSettings): Boolean {
         val end = pickAnchor
         val start = selectionStart ?: end
         val dragRect = rectBetween(start, end)
         val isRegionalDrag = regionalActive
         val previewBounds = selectionPreviewBounds
-        if (!isRegionalDrag && previewBounds == null) return
 
         val ocrFallbackEnabled = currentSettings.floatBallOcrFallbackEnabled
         val ocrModelId = currentSettings.floatBallOcrModelId
@@ -547,7 +549,7 @@ object RegionalPickOverlay : PickGuardSession {
             isRegionalDrag -> {
                 val density = cursorPreviewView?.resources?.displayMetrics?.density ?: 1f
                 val minSidePx = (REGIONAL_RECT_MIN_SIDE_DP * density).roundToInt()
-                if (dragRect.width() < minSidePx || dragRect.height() < minSidePx) return
+                if (dragRect.width() < minSidePx || dragRect.height() < minSidePx) return false
                 PickPerf.beginSession("regional_rect_gesture")
                 val panelAnchorX = dragRect.centerX().toFloat()
                 val panelAnchorY = dragRect.bottom.toFloat()
@@ -570,9 +572,10 @@ object RegionalPickOverlay : PickGuardSession {
                     FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
                     PickPerf.endSession("END", "regional_rect_gesture")
                 }
+                return true
             }
-            else -> {
-                val bounds = previewBounds ?: return
+            previewBounds != null -> {
+                val bounds = previewBounds
                 val panelAnchorX = bounds.centerX().toFloat()
                 val panelAnchorY = bounds.bottom.toFloat()
                 PickPerf.beginSession("preview_bounds_gesture")
@@ -592,6 +595,33 @@ object RegionalPickOverlay : PickGuardSession {
                     FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
                     PickPerf.endSession("END", "preview_bounds_gesture")
                 }
+                return true
+            }
+            else -> {
+                // 缓存与异步查找均未就绪时，不阻塞主线程同步查树，交由后台管线按锚点兜底查控件/取词。
+                PickPerf.beginSession("preview_point_fallback")
+                val panelAnchorX = end.x
+                val panelAnchorY = end.y
+                FloatBallPickResultPanel.showLoading(
+                    host,
+                    panelAnchorX,
+                    panelAnchorY,
+                    PickResultTextSource.A11Y
+                )
+                SlideIndexAccessibilityService.pickFloatBallOnRelease(
+                    context = host,
+                    startX = end.x,
+                    startY = end.y,
+                    endX = end.x,
+                    endY = end.y,
+                    regionalRect = false,
+                    ocrFallbackEnabled = ocrFallbackEnabled,
+                    ocrModelId = ocrModelId
+                ) { result ->
+                    FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
+                    PickPerf.endSession("END", "preview_point_fallback")
+                }
+                return true
             }
         }
     }
@@ -729,14 +759,6 @@ object RegionalPickOverlay : PickGuardSession {
         val cached = FloatBallPreviewBoundsCache.hitTestAt(anchor.x, anchor.y)
         if (cached != null) {
             selectionPreviewBounds = cached
-            return
-        }
-        val bounds = SlideIndexAccessibilityService.findControlBoundsAt(
-            rawX = anchor.x,
-            rawY = anchor.y
-        )
-        if (bounds != null) {
-            selectionPreviewBounds = bounds
         }
     }
 

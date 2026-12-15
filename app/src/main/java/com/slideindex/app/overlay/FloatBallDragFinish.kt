@@ -222,25 +222,50 @@ internal object FloatBallDragFinish {
                 FloatBallOverlay.ensurePreviewBoundsForPick()
                 previewBounds = FloatBallOverlay.selectionPreviewBoundsState?.value
             }
-            val bounds = previewBounds ?: return
-            val panelAnchorX = bounds.centerX().toFloat()
-            val panelAnchorY = bounds.bottom.toFloat()
-            PickPerf.beginSession("preview_bounds")
-            FloatBallPickResultPanel.showLoading(
-                host,
-                panelAnchorX,
-                panelAnchorY,
-                PickResultTextSource.A11Y
-            )
-            SlideIndexAccessibilityService.pickFloatBallTextInRect(
-                context = host,
-                rect = bounds,
-                ocrFallbackEnabled = ocrFallbackEnabled,
-                ocrModelId = ocrModelId,
-                previewBoundsPick = true
-            ) { result ->
-                FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
-                PickPerf.endSession("END", "preview_bounds")
+            val bounds = previewBounds
+            if (bounds != null) {
+                val panelAnchorX = bounds.centerX().toFloat()
+                val panelAnchorY = bounds.bottom.toFloat()
+                PickPerf.beginSession("preview_bounds")
+                FloatBallPickResultPanel.showLoading(
+                    host,
+                    panelAnchorX,
+                    panelAnchorY,
+                    PickResultTextSource.A11Y
+                )
+                SlideIndexAccessibilityService.pickFloatBallTextInRect(
+                    context = host,
+                    rect = bounds,
+                    ocrFallbackEnabled = ocrFallbackEnabled,
+                    ocrModelId = ocrModelId,
+                    previewBoundsPick = true
+                ) { result ->
+                    FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
+                    PickPerf.endSession("END", "preview_bounds")
+                }
+            } else {
+                val panelAnchorX = end.x
+                val panelAnchorY = end.y
+                PickPerf.beginSession("preview_point_fallback")
+                FloatBallPickResultPanel.showLoading(
+                    host,
+                    panelAnchorX,
+                    panelAnchorY,
+                    PickResultTextSource.A11Y
+                )
+                SlideIndexAccessibilityService.pickFloatBallOnRelease(
+                    context = host,
+                    startX = end.x,
+                    startY = end.y,
+                    endX = end.x,
+                    endY = end.y,
+                    regionalRect = false,
+                    ocrFallbackEnabled = ocrFallbackEnabled,
+                    ocrModelId = ocrModelId
+                ) { result ->
+                    FloatBallPickResultPanel.showResult(host, panelAnchorX, panelAnchorY, result)
+                    PickPerf.endSession("END", "preview_point_fallback")
+                }
             }
         }
     }
