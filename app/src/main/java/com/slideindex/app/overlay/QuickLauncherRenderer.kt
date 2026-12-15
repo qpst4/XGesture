@@ -712,21 +712,14 @@ internal class QuickLauncherRenderer(
             iconTop + iconSize
         )
         val effectiveShape = quickLauncherEffectiveShape
-        val clipPath = QuickLauncherIconMask.pathFor(
-            shape = effectiveShape,
-            bounds = tmpRect,
-            out = iconClipPath
-        )
         if (icon != null) {
-            if (clipPath != null) {
-                canvas.withClip(clipPath) {
-                    drawBitmap(icon, null, tmpRect, iconBitmapPaint)
-                }
-            } else {
-                canvas.drawBitmap(icon, null, tmpRect, iconBitmapPaint)
-            }
+            IconMaskDraw.draw(canvas, icon, tmpRect, effectiveShape, iconBitmapPaint)
         } else {
-            val drawPath = clipPath ?: iconClipPath.apply {
+            val drawPath = QuickLauncherIconMask.pathFor(
+                shape = effectiveShape,
+                bounds = tmpRect,
+                out = iconClipPath
+            ) ?: iconClipPath.apply {
                 rewind()
                 addRoundRect(tmpRect, iconSize * 0.22f, iconSize * 0.22f, Path.Direction.CW)
             }

@@ -20,6 +20,7 @@ import com.slideindex.app.launcher.isShellActivityShortcut
 import com.slideindex.app.launcher.showsShellActivityShortcutBadge
 import com.slideindex.app.launcher.showsShellCommandBadge
 import com.slideindex.app.overlay.HintRingRenderer
+import com.slideindex.app.overlay.IconMaskDraw
 import com.slideindex.app.overlay.MacroBadgeRenderer
 import com.slideindex.app.overlay.QuickLauncherIconMask
 import com.slideindex.app.overlay.ShellCommandBadgeRenderer
@@ -32,11 +33,12 @@ import com.slideindex.app.util.CloneBadge
 import kotlin.math.min
 
 object CornerRadialMenuRenderer {
-    private val slotIconClipPath = Path()
     private val slotShapePath = Path()
     private val slotShapeRect = RectF()
+    private val slotIconRect = RectF()
     /** 提示卡片里图标外圈的进度用矩形（复用，避免每帧分配）。 */
     private val hintRingRect = RectF()
+    private val hintIconRect = RectF()
     private const val ICON_TINT = 0xFF374151.toInt()
     private const val ICON_TINT_HIGHLIGHT = 0xFF0D9488.toInt()
     private const val BUBBLE_FILL = 0xFFFFFFFF.toInt()
@@ -464,15 +466,19 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         )
         val iconLeft = left + paddingX
         val iconTop = centerY - iconSize / 2f
-        val iconScale = iconSize / iconBitmap.width
-        canvas.withScale(iconScale, iconScale, iconLeft + iconSize / 2f, centerY) {
-            drawBitmap(
-                iconBitmap,
-                iconLeft + iconSize / 2f - iconBitmap.width / 2f,
-                centerY - iconBitmap.height / 2f,
-                iconPaint,
-            )
-        }
+        hintIconRect.set(
+            iconLeft,
+            iconTop,
+            iconLeft + iconSize,
+            iconTop + iconSize,
+        )
+        IconMaskDraw.draw(
+            canvas = canvas,
+            bitmap = iconBitmap,
+            bounds = hintIconRect,
+            shape = shape,
+            paint = iconPaint,
+        )
         // 图标外圈的进度线（长按倒计时）。外扩 = 半边笔宽 + 1dp 间隙，正好贴在图标外侧。
         if (longPressRingProgress >= 0f) {
             val inflate = HintRingRenderer.STROKE_DP * density * 0.5f + 1f * density
@@ -561,18 +567,6 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         canvas.drawPath(slotShapePath, paint)
     }
 
-    private fun buildSlotShapePath(
-        centerX: Float,
-        centerY: Float,
-        radius: Float,
-        shape: FvIconShape,
-        path: Path,
-    ) {
-        path.rewind()
-        slotShapeRect.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius)
-        QuickLauncherIconMask.outlinePathFor(shape, slotShapeRect, path)
-    }
-
     private fun drawFilledSlotIcon(
         canvas: Canvas,
         context: Context,
@@ -606,15 +600,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         val drawSize = radius * 2f
         val left = centerX - drawSize / 2f
         val top = centerY - drawSize / 2f
-        if (shape != FvIconShape.ORIGINAL) {
-            slotIconClipPath.rewind()
-            buildSlotShapePath(centerX, centerY, radius, shape, slotIconClipPath)
-            canvas.withClip(slotIconClipPath) {
-                canvas.drawBitmap(bitmap, left, top, iconPaint)
-            }
-        } else {
-            canvas.drawBitmap(bitmap, left, top, iconPaint)
-        }
+        slotIconRect.set(left, top, left + drawSize, top + drawSize)
+        IconMaskDraw.draw(
+            canvas = canvas,
+            bitmap = bitmap,
+            bounds = slotIconRect,
+            shape = shape,
+            paint = iconPaint,
+        )
 
         if (highlighted) {
             strokePaint.color = BUBBLE_STROKE_HIGHLIGHT
