@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -14,9 +13,7 @@ import com.slideindex.app.data.AppInfo
 import com.slideindex.app.gesture.GestureSession
 import com.slideindex.app.gesture.GestureZoneLayout
 import com.slideindex.app.gesture.SlideAlongRailSession
-import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.GridLayoutInfo
-import com.slideindex.app.overlay.layout.IconShapeNormalizer
 import com.slideindex.app.overlay.layout.gridLayoutInfo
 import com.slideindex.app.overlay.layout.visualColumn
 import com.slideindex.app.settings.AppSettings
@@ -51,7 +48,6 @@ internal class IndexPanelRenderer(
     private val popupFrostedGlass = LocalFrostedGlassDrawable { host.overlayView() }
 
     private val iconBoundsRect = RectF()
-    private val iconClipPath = Path()
 
     private val railBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val panelBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -363,29 +359,16 @@ internal class IndexPanelRenderer(
             val iconCenterX = cell.centerX()
             val iconLeft = iconCenterX - gridIconSize / 2f
             val shape = host.settings().searchPanel.iconShape.resolve(host.settings().globalIconShape)
-            val clipPath = if (shape != FvIconShape.ORIGINAL) {
-                iconBoundsRect.set(iconLeft, iconTop, iconLeft + gridIconSize, iconTop + gridIconSize)
-                IconShapeNormalizer.createClipPath(shape, iconBoundsRect, iconClipPath)
-            } else null
-
-            if (clipPath != null) {
-                val checkpoint = canvas.save()
-                canvas.clipPath(clipPath)
-                canvas.drawBitmap(
-                    icon,
-                    iconLeft,
-                    iconTop,
-                    if (app.isFrozen || app.isPaused) frozenIconPaint else null,
-                )
-                canvas.restoreToCount(checkpoint)
-            } else {
-                canvas.drawBitmap(
-                    icon,
-                    iconLeft,
-                    iconTop,
-                    if (app.isFrozen || app.isPaused) frozenIconPaint else null,
-                )
-            }
+            iconBoundsRect.set(iconLeft, iconTop, iconLeft + gridIconSize, iconTop + gridIconSize)
+            // 统一"等比缩放到遮罩外框再裁"。旧实现按位图**原始尺寸**画：位图比格子大时
+            // （全局图标覆盖 / 高分辨率缓存 / 自定义图标）四条边会被裁掉。
+            com.slideindex.app.overlay.IconMaskDraw.draw(
+                canvas = canvas,
+                bitmap = icon,
+                bounds = iconBoundsRect,
+                shape = shape,
+                paint = if (app.isFrozen || app.isPaused) frozenIconPaint else null,
+            )
             when {
                 app.isFrozen -> drawFrozenBadge(canvas, iconCenterX, iconTop)
                 app.isPaused -> drawPausedBadge(canvas, iconCenterX, iconTop)

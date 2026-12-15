@@ -3,8 +3,6 @@ package com.slideindex.app.overlay.fingertip
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
-import androidx.core.graphics.withClip
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.isShellActivityShortcut
@@ -21,7 +19,7 @@ internal object FingertipRingRenderer {
     private const val BG_NORMAL = 0xB3282830.toInt()
     private const val BG_HIGHLIGHT = 0xE63D8BFD.toInt()
     private const val HIGHLIGHT_STROKE_PX = 2.5f
-    private val iconClipPath = Path()
+    private val iconBoundsRect = android.graphics.RectF()
 
     fun draw(
         context: Context,
@@ -81,11 +79,16 @@ internal object FingertipRingRenderer {
             ) ?: continue
             val left = iconX - drawDiameter / 2f
             val top = iconY - drawDiameter / 2f
-            iconClipPath.rewind()
-            iconClipPath.addCircle(iconX, iconY, bgRadius * 0.96f, Path.Direction.CW)
-            canvas.withClip(iconClipPath) {
-                drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + drawDiameter, top + drawDiameter), iconPaint)
-            }
+            // 圆 = 图标外接方框的内切圆。旧实现把半径缩到 0.96，等于四条边各裁掉 4%
+            //（真机表现就是"圆形图标四边缺失"）；统一走 IconMaskDraw 的 contain 口径。
+            iconBoundsRect.set(left, top, left + drawDiameter, top + drawDiameter)
+            com.slideindex.app.overlay.IconMaskDraw.draw(
+                canvas = canvas,
+                bitmap = bitmap,
+                bounds = iconBoundsRect,
+                shape = com.slideindex.app.overlay.layout.FvIconShape.CIRCLE,
+                paint = iconPaint,
+            )
 
             when {
                 action is GestureAction.LaunchShortcut -> {
