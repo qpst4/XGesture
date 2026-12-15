@@ -238,8 +238,8 @@ private fun ClipboardDetailCardItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 有来源时头部左侧显示「图标 + 应用名（· 取词 / 截图）」，日期挪到右侧；
-                // 没有来源信息的记录保持原样：左侧日期。
+                // 有来源时头部左侧显示「图标 + 应用名（· 取词 / 截图）」；右侧状态区与单行样式对齐：
+                // 置顶 ↑ → 收藏 ★ → 预览 / 多选 → 日期（紧挨三点）→ 三点按钮。
                 val sourceIcon = source?.icon
                 if (sourceIcon != null) {
                     Image(
@@ -249,24 +249,18 @@ private fun ClipboardDetailCardItem(
                     )
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(
-                    text = source?.label ?: dateLabel,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = scheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
                 if (source != null) {
-                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = dateLabel,
+                        text = source.label,
                         style = MiuixTheme.textStyles.footnote2,
                         color = scheme.onSurfaceVariantSummary,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.width(6.dp))
                 if (entry.pinned) {
                     ClipboardGroupStateIcon(
                         iconRes = R.drawable.ic_iconoir_arrow_up,
@@ -290,7 +284,15 @@ private fun ClipboardDetailCardItem(
                         onClick = { currentPreview(entry) },
                     )
                 }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = dateLabel,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = scheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                )
                 if (!selectionMode) {
+                    Spacer(Modifier.width(2.dp))
                     ClipboardMoreMenuButton(
                         entry = entry,
                         actionBar = actionBar,
