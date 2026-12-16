@@ -928,7 +928,6 @@ internal class ScreenDrawCanvasView(
                 is NumberItem -> hitElement.isSelected = true
                 else -> Unit
             }
-            if (hitElement is ShapeItem) notifySelectedShapeChanged()
             val dim = getElementDimensions(hitElement)
             if (dim != null) {
                 activeTransformMode = TransformTouchMode.MOVE
@@ -1758,13 +1757,22 @@ internal class ScreenDrawCanvasView(
      * 左上=删除、右上=旋转(含等比缩放)、左下=复制、右下=缩放。
      */
     private fun drawSelectionBoxAndHandles(canvas: Canvas, w: Float, h: Float) {
-        val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val dashLen = 5f * density
+        val boxRect = RectF(-w / 2f, -h / 2f, w / 2f, h / 2f)
+        val darkDashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF1A1A1A.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1.6f * density
+            pathEffect = DashPathEffect(floatArrayOf(dashLen, dashLen), 0f)
+        }
+        val whiteDashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
             strokeWidth = 1.6f * density
-            pathEffect = DashPathEffect(floatArrayOf(10f * density / 2f, 6f * density / 2f), 0f)
+            pathEffect = DashPathEffect(floatArrayOf(dashLen, dashLen), dashLen)
         }
-        canvas.drawRect(RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), dashPaint)
+        canvas.drawRect(boxRect, darkDashPaint)
+        canvas.drawRect(boxRect, whiteDashPaint)
         drawCornerHandles(canvas, w / 2f, h / 2f, 9f * density)
     }
 
@@ -1830,7 +1838,7 @@ internal class ScreenDrawCanvasView(
         // 左下：复制（白底 + 深灰圆角双卡片）
         drawWhiteCircle(-hw, hh)
         copyHandleDrawable?.let { drawable ->
-            val halfIcon = (r * 0.56f).toInt().coerceAtLeast(1)
+            val halfIcon = (r * 0.68f).toInt().coerceAtLeast(1)
             val cx = (-hw).toInt()
             val cy = hh.toInt()
             drawable.setBounds(cx - halfIcon, cy - halfIcon, cx + halfIcon, cy + halfIcon)
