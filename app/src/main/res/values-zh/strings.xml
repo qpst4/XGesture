@@ -4467,6 +4467,8 @@
     <string name="search_panel_card_contacts">联系人</string>
     <string name="search_panel_card_files">文件</string>
     <string name="search_panel_card_settings">系统设置</string>
+    <string name="search_panel_card_library">动作与组件</string>
+    <string name="search_panel_library_opens_config">打开配置</string>
     <string name="search_panel_card_shortcuts">应用快捷方式</string>
     <string name="search_panel_card_clipboard">剪贴板</string>
     <string name="search_panel_clipboard_image_entry">图片</string>

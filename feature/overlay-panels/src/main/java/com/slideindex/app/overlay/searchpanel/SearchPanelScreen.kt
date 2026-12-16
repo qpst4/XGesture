@@ -306,12 +306,24 @@ fun SearchPanelScreen(
     var contactCandidates by remember { mutableStateOf<List<ContactSearchEntry>>(emptyList()) }
     var fileCandidates by remember { mutableStateOf<List<DeviceFileEntry>>(emptyList()) }
     var appCandidates by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    // 「库（动作与组件）」：候选由 app 侧算好注入（动作中文名与执行入口都在 :app）。
+    var libraryCandidates by remember { mutableStateOf<List<SearchPanelLibraryEntry>>(emptyList()) }
+    LaunchedEffect(debouncedQuery) {
+        libraryCandidates = if (debouncedQuery.isBlank()) {
+            emptyList()
+        } else {
+            com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryEntries
+                ?.invoke(context, debouncedQuery)
+                .orEmpty()
+        }
+    }
     var shortcutCandidates by remember { mutableStateOf<List<ShortcutSearchEntry>>(emptyList()) }
     var clipboardCandidates by remember { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
     var webSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     var contactsExpanded by remember { mutableStateOf(false) }
     var filesExpanded by remember { mutableStateOf(false) }
     var appsExpanded by remember { mutableStateOf(false) }
+    var libraryExpanded by remember { mutableStateOf(false) }
     var shortcutsExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
     var clipboardExpanded by remember { mutableStateOf(false) }
@@ -1642,6 +1654,7 @@ fun SearchPanelScreen(
                                         if (showCalculator && lockedSection == SearchPanelResultSection.ALL) list.add("calculator")
                                         if (showHistoryPanel && lockedSection == SearchPanelResultSection.ALL) list.add("history")
                                         if (appCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.APPS)) list.add("apps")
+                                        if (libraryCandidates.isNotEmpty() && lockedSection == SearchPanelResultSection.ALL) list.add("library")
                                         if (shortcutCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.SHORTCUTS)) list.add("shortcuts")
                                         if (showFilePermissionPrompt && allowsResultSection(SearchPanelResultSection.FILES)) list.add("file_permission")
                                         if (fileCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.FILES)) list.add("files")
@@ -1768,6 +1781,27 @@ fun SearchPanelScreen(
                                                             appsExpanded = expanded
                                                         },
                                                         longPressEnabled = longPressEnabled,
+                                                    )
+                                                }
+                                                "library" -> {
+                                                    SearchPanelLibraryResultCards(
+                                                        entries = libraryCandidates,
+                                                        expanded = libraryExpanded,
+                                                        onExpandedChange = { expanded ->
+                                                            if (expanded) hideSearchKeyboard()
+                                                            libraryExpanded = expanded
+                                                        },
+                                                        longPressEnabled = longPressEnabled,
+                                                        onTap = { entry, longPress ->
+                                                            SearchPanelOverlayWindow.hide()
+                                                            if (!longPress && entry.opensConfig) {
+                                                                com.slideindex.app.overlay.panels.PanelRuntimeHooks
+                                                                    .searchLibraryOpenConfig?.invoke(context, entry.type)
+                                                            } else {
+                                                                com.slideindex.app.overlay.panels.PanelRuntimeHooks
+                                                                    .searchLibraryRun?.invoke(context, entry.type)
+                                                            }
+                                                        },
                                                     )
                                                 }
                                                 "shortcuts" -> {

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -614,6 +615,64 @@ internal fun SearchPanelAppIcon(
                     ),
                     modifier = Modifier.size(12.dp),
                     tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 「库（动作与组件）」分区：内置动作。
+ *
+ * 行显示**原名**，别名作为副标题（别名只参与匹配，不替换显示名）。
+ */
+@Composable
+fun SearchPanelLibraryResultCards(
+    entries: List<SearchPanelLibraryEntry>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onTap: (SearchPanelLibraryEntry, longPressTriggered: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    longPressEnabled: Boolean = false,
+) {
+    if (entries.isEmpty()) return
+    val displayEntries = if (expanded) entries else entries.take(INITIAL_VISIBLE_COUNT)
+    val opensConfigLabel = stringResource(R.string.search_panel_library_opens_config)
+
+    SearchPanelGroupedResultCard(
+        modifier = modifier,
+        sectionTitle = stringResource(R.string.search_panel_card_library),
+        itemCount = entries.size,
+        expanded = expanded,
+        onToggleExpand = if (entries.size > INITIAL_VISIBLE_COUNT) {
+            { onExpandedChange(!expanded) }
+        } else {
+            null
+        },
+        collapseThreshold = INITIAL_VISIBLE_COUNT,
+        scrollWhenExpanded = expanded && entries.size > INITIAL_VISIBLE_COUNT,
+        maxHeight = ExpandedCardMaxHeight,
+    ) {
+        displayEntries.forEachIndexed { index, entry ->
+            val subtitle = buildString {
+                if (entry.alias.isNotBlank()) append(entry.alias)
+                if (entry.opensConfig) {
+                    if (isNotEmpty()) append(" · ")
+                    append(opensConfigLabel)
+                }
+            }
+            SearchPanelResultCard(
+                title = entry.title,
+                subtitle = subtitle,
+                leadingIcon = Icons.Default.PlayArrow,
+                longPressEnabled = longPressEnabled,
+                onClick = { onTap(entry, false) },
+                onLongClick = { onTap(entry, true) },
+            )
+            if (index < displayEntries.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 )
             }
         }

@@ -4289,6 +4289,8 @@
     <string name="search_panel_card_contacts">Контакты</string>
     <string name="search_panel_card_files">Файлы</string>
     <string name="search_panel_card_settings">Системные настройки</string>
+    <string name="search_panel_card_library">Действия и компоненты</string>
+    <string name="search_panel_library_opens_config">Открыть настройки</string>
     <string name="search_panel_card_shortcuts">Ярлыки приложений</string>
     <string name="search_panel_card_clipboard">Буфер обмена</string>
     <string name="search_panel_clipboard_image_entry">Изображение</string>

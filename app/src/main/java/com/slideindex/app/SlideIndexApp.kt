@@ -376,6 +376,62 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconOverrideBitmap = { ctx, pkg, size ->
             com.slideindex.app.ui.AppIconOverride.bitmap(ctx, pkg, size)
         }
+        // 搜索面板「库（动作与组件）」：动作中文名与执行入口都在本模块，面板只负责渲染。
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryEntries = { ctx, query ->
+            runCatching {
+                val normalized = query.trim().lowercase()
+                if (normalized.isEmpty()) return@runCatching emptyList()
+                val aliases = com.slideindex.app.settings.SearchLibraryPrefs.aliases(ctx)
+                val hidden = com.slideindex.app.settings.SearchLibraryPrefs.hiddenTypes(ctx)
+                val opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfigTypes(ctx)
+                com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                    .asSequence()
+                    .filterNot { it.type.name in hidden }
+                    .mapNotNull { item ->
+                        val alias = aliases[item.type.name].orEmpty()
+                        // 设过别名就只按别名匹配；结果仍显示原名。
+                        val haystack = (alias.ifBlank { item.label }).lowercase()
+                        val score = when {
+                            haystack == normalized -> 0
+                            haystack.startsWith(normalized) -> 1
+                            haystack.contains(normalized) -> 2
+                            else -> return@mapNotNull null
+                        }
+                        com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
+                            type = item.type,
+                            title = item.label,
+                            alias = alias,
+                            opensConfig = item.type.name in opensConfig,
+                        ) to score
+                    }
+                    .sortedWith(compareBy({ it.second }, { it.first.title }))
+                    .take(8)
+                    .map { it.first }
+                    .toList()
+            }.getOrDefault(emptyList())
+        }
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun = { ctx, type ->
+            val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                .firstOrNull { it.type == type }?.action
+            if (action != null) {
+                com.slideindex.app.gesture.ActionInvocation.invoke(
+                    ctx,
+                    action,
+                    deps.settingsRepository.readSnapshot(),
+                )
+            }
+        }
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, type ->
+            val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                .firstOrNull { it.type == type }?.action
+            if (action != null) {
+                runCatching {
+                    ctx.startActivity(
+                        com.slideindex.app.ui.actionconfig.ActionConfigActivity.createIntent(ctx, action),
+                    )
+                }
+            }
+        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync = { x, y, onFinished ->
             com.slideindex.app.util.InputTapUtil.dispatchTapAsync(x, y, onFinished = onFinished)
         }

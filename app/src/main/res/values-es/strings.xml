@@ -4182,6 +4182,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="search_panel_card_contacts">Contactos</string>
     <string name="search_panel_card_files">Archivos</string>
     <string name="search_panel_card_settings">Ajustes del sistema</string>
+    <string name="search_panel_card_library">Acciones y componentes</string>
+    <string name="search_panel_library_opens_config">Abre los ajustes</string>
     <string name="search_panel_card_shortcuts">Accesos directos de la app</string>
     <string name="search_panel_card_clipboard">Portapapeles</string>
     <string name="search_panel_clipboard_image_entry">Imagen</string>

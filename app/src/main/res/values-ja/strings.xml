@@ -5027,6 +5027,8 @@
     <string name="search_panel_card_contacts">連絡先</string>
     <string name="search_panel_card_files">ファイル</string>
     <string name="search_panel_card_settings">システム設定</string>
+    <string name="search_panel_card_library">アクションとコンポーネント</string>
+    <string name="search_panel_library_opens_config">設定を開く</string>
     <string name="search_panel_card_shortcuts">アプリのショートカット</string>
     <string name="search_panel_card_clipboard">クリップボード</string>
     <string name="search_panel_clipboard_image_entry">画像</string>
