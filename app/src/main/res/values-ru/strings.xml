@@ -6819,6 +6819,7 @@ RAM</string>
     <string name="screen_draw_toolbar_option_radius">Радиус</string>
     <string name="screen_draw_toolbar_option_size">Размер</string>
     <string name="screen_draw_toolbar_option_width">Толщина</string>
+    <string name="screen_draw_shape_fill">Заливка</string>
     <string name="screen_draw_toolbar_restore">Вернуться к рисованию</string>
     <string name="search_engine_import_action_count">Импортировать %1$d</string>
     <string name="search_engine_import_action_empty">Выберите элементы для импорта</string>

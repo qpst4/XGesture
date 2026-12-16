@@ -13,6 +13,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,6 +36,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Remove
@@ -559,6 +562,8 @@ internal fun getOptionsPanelHeightDp(
     tool: ScreenDrawTool?,
     isFinishActions: Boolean = false,
     hasSelectedText: Boolean = false,
+    /** 用户上滑拉出抽屉：给小窗多加高度（形状要能看全填充色板）。 */
+    expanded: Boolean = false,
 ): Float {
     if (isFinishActions) {
         return if (orientation == ScreenDrawOrientation.VERTICAL) 264f else 52f
@@ -566,7 +571,7 @@ internal fun getOptionsPanelHeightDp(
     if (orientation == ScreenDrawOrientation.VERTICAL) {
         return 316f
     }
-    return when (tool) {
+    val base = when (tool) {
         ScreenDrawTool.MOSAIC -> 56f
         // 滑杆 + 「纯色填充」标题+色板（10 个圆点）。标签在小语种会折成两行，留足余量。
         ScreenDrawTool.BACKGROUND -> 132f
@@ -577,6 +582,9 @@ internal fun getOptionsPanelHeightDp(
         ScreenDrawTool.BOX_SELECT -> if (hasSelectedText) 142f else 96f
         else -> 96f
     }
+    if (!expanded) return base
+    // 拉出后多加的高度：形状要多看一行色板，其它工具也给一点余量。
+    return base + if (tool == ScreenDrawTool.SHAPE) 108f else 72f
 }
 
 /**
@@ -595,6 +603,12 @@ internal fun ScreenDrawOptionsPanelCompose(
     textFontSizeSp: Float,
     textBackgroundColor: Int,
     selectedText: SelectedTextStyle?,
+    selectedShape: SelectedShapeStyle?,
+    shapeFillColor: Int,
+    onShapeFill: (Int) -> Unit,
+    /** 面板是否被用户"上滑拉出"（小窗变高，填充色等更多内容可见）。 */
+    panelExpanded: Boolean = false,
+    onPanelExpandedChange: (Boolean) -> Unit = {},
     numberStyle: ScreenDrawNumberStyle,
     numberSizeDp: Float,
     mosaicRadiusDp: Float,
@@ -626,6 +640,13 @@ internal fun ScreenDrawOptionsPanelCompose(
     val borderColor = scheme.outline.copy(alpha = 0.18f)
     val capsuleShadow = if (blurEnabled) 16.dp else 10.dp
     val isVertical = orientation == ScreenDrawOrientation.VERTICAL
+    // 选中某个形状时，颜色/粗细两行显示的是**那个形状**的当前值。
+    val density = LocalDensity.current.density
+    val effectiveColor = selectedShape?.color ?: color
+    val effectiveWidthDp = selectedShape?.let { it.widthPx / density } ?: widthDp
+    val shapeFillLabel = stringResource(R.string.screen_draw_shape_fill)
+    // 填充色默认收起（色板太高，小窗里会露到可见范围外）；点标题展开。
+    var shapeFillExpanded by remember { mutableStateOf(false) }
     val widthLabel = stringResource(R.string.screen_draw_toolbar_option_width)
     val radiusLabel = stringResource(R.string.screen_draw_toolbar_option_radius)
     val fontSizeLabel = stringResource(R.string.screen_draw_toolbar_option_font_size)
@@ -641,10 +662,26 @@ internal fun ScreenDrawOptionsPanelCompose(
     val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false, selectedText != null).dp
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
+        // 上滑拉出抽屉（小窗变高）／下滑收起：这样矮面板里够不着的控件（比如填充色）能拉出来看。
+        var dragAccum by remember { mutableStateOf(0f) }
         Box(
             modifier = Modifier
                 .width(panelWidth)
                 .height(panelHeight)
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { dragAccum = 0f },
+                        onVerticalDrag = { _, delta -> dragAccum += delta },
+                        onDragEnd = {
+                            when {
+                                dragAccum < -24f -> onPanelExpandedChange(true)
+                                dragAccum > 24f -> onPanelExpandedChange(false)
+                            }
+                            dragAccum = 0f
+                        },
+                        onDragCancel = { dragAccum = 0f },
+                    )
+                }
                 .animateContentSize(animationSpec = tween(140))
                 .padding(
                     horizontal = if (isVertical) 12.dp else 14.dp,
@@ -654,9 +691,10 @@ internal fun ScreenDrawOptionsPanelCompose(
         ) {
             Crossfade(targetState = activeTool, animationSpec = tween(140)) { target ->
                 Column(
+                    // 两种方向都可滚动：拉出面板后内容超高时能滑到下面的控件。
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (isVertical) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(if (isVertical) 12.dp else 8.dp),
                 ) {
                     when (target) {
@@ -678,8 +716,65 @@ internal fun ScreenDrawOptionsPanelCompose(
                         }
                         ScreenDrawTool.SHAPE -> {
                             ShapeSelectorGroup(shape, isVertical, onShape)
-                            ColorPickerGroup(color, isVertical, onColor)
-                            OptionSliderRow(widthLabel, widthDp, 1f..20f, isVertical, onWidth)
+                            // 选中某个形状时，这两行改的是那一个形状（overlay 侧会分派）。
+                            ColorPickerGroup(effectiveColor, isVertical, onColor)
+                            OptionSliderRow(
+                                widthLabel,
+                                effectiveWidthDp,
+                                1f..20f,
+                                isVertical,
+                                onWidth,
+                            )
+                            // 填充色抽屉：收起时只占一行（带当前色预览），要用再展开。
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { shapeFillExpanded = !shapeFillExpanded },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = shapeFillLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if ((shapeFillColor ushr 24) == 0) {
+                                                MaterialTheme.colorScheme.surfaceVariant
+                                            } else {
+                                                Color(shapeFillColor)
+                                            },
+                                        )
+                                        .border(
+                                            0.8.dp,
+                                            MaterialTheme.colorScheme.outline,
+                                            CircleShape,
+                                        ),
+                                )
+                                Icon(
+                                    imageVector = if (shapeFillExpanded) {
+                                        Icons.Default.KeyboardArrowUp
+                                    } else {
+                                        Icons.Default.KeyboardArrowDown
+                                    },
+                                    contentDescription = shapeFillLabel,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            if (shapeFillExpanded) {
+                                ShapeFillGroup(
+                                    label = shapeFillLabel,
+                                    selectedColor = shapeFillColor,
+                                    isVertical = isVertical,
+                                    onSelect = onShapeFill,
+                                    showLabel = false,
+                                )
+                            }
                         }
                         ScreenDrawTool.TEXT -> {
                             TextStyleGroup(
@@ -881,17 +976,74 @@ private fun ColorCircleItem(
                     .border(2.dp, scheme.primary, CircleShape),
             )
         }
+        val transparent = (color ushr 24) == 0
         Box(
             modifier = Modifier
                 .size(if (isSelected) diameter * 0.72f else diameter * 0.86f)
                 .clip(CircleShape)
-                .background(Color(color))
+                .background(if (transparent) scheme.surfaceVariant else Color(color))
                 .border(
                     0.8.dp,
                     if (color == 0xFFFFFFFF.toInt()) scheme.onSurface.copy(alpha = 0.25f) else scheme.outline.copy(alpha = 0.15f),
                     CircleShape,
                 ),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            // 「透明 / 无填充」画一条斜杠，避免和白色圆点混淆。
+            if (transparent) {
+                Box(
+                    modifier = Modifier
+                        .size(if (isSelected) diameter * 0.60f else diameter * 0.72f)
+                        .rotate(45f)
+                        .height(2.dp)
+                        .background(scheme.onSurfaceVariant.copy(alpha = 0.6f)),
+                )
+            }
+        }
+    }
+}
+
+/** 形状填充色选择：最前面是"透明"（无填充），后面复用预设色板。 */
+@Composable
+private fun ShapeFillGroup(
+    label: String,
+    selectedColor: Int,
+    isVertical: Boolean,
+    onSelect: (Int) -> Unit,
+    showLabel: Boolean = true,
+) {
+    val transparentSelected = (selectedColor ushr 24) == 0
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (showLabel) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val render: @Composable (Int) -> Unit = { c ->
+            ColorCircleItem(c, if (c == android.graphics.Color.TRANSPARENT) transparentSelected else selectedColor == c, onSelect)
+        }
+        val colors = listOf(android.graphics.Color.TRANSPARENT) + PRESET_COLORS.toList()
+        if (isVertical) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                colors.chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { render(it) }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                colors.forEach { render(it) }
+            }
+        }
     }
 }
 

@@ -6832,6 +6832,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="screen_draw_toolbar_option_radius">Radius</string>
     <string name="screen_draw_toolbar_option_size">Size</string>
     <string name="screen_draw_toolbar_option_width">Width</string>
+    <string name="screen_draw_shape_fill">Fill</string>
     <string name="screen_draw_toolbar_restore">Resume on-screen drawing</string>
     <string name="search_engine_import_action_count">Import %1$d items</string>
     <string name="search_engine_import_action_empty">Select items to import</string>

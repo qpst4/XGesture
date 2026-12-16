@@ -25,6 +25,11 @@ internal object ScreenDrawPrefs {
     const val KEY_DEFAULT_SHAPE = "default_shape"
     const val KEY_LAST_SHAPE = "last_shape"
     const val KEY_TEXT_BACKGROUND_COLOR = "text_background_color"
+    const val KEY_SHAPE_COLOR = "shape_color"
+    const val KEY_TEXT_COLOR = "text_color"
+    const val KEY_SHAPE_FILL_COLOR = "shape_fill_color"
+    /** 颜色记忆的兜底默认值（与画布默认色一致）。 */
+    private const val DEFAULT_REMEMBERED_COLOR = 0xFFFF3B30.toInt()
 
     /** 「记忆」选项的存储值；不是 [ScreenDrawTool] 的枚举名。 */
     const val MEMORY = "MEMORY"
@@ -132,6 +137,43 @@ internal object ScreenDrawPrefs {
         if (configured == MEMORY) return readLastShape(context)
         return runCatching { ScreenDrawShape.valueOf(configured) }
             .getOrDefault(ScreenDrawShape.RECTANGLE)
+    }
+
+    /** 形状描边色 / 文字颜色 / 形状填充色：各自记忆，下次打开沿用。 */
+    fun readShapeColor(context: Context): Int = runCatching {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_SHAPE_COLOR, DEFAULT_REMEMBERED_COLOR)
+    }.getOrDefault(DEFAULT_REMEMBERED_COLOR)
+
+    fun writeShapeColor(context: Context, color: Int) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_SHAPE_COLOR, color).apply()
+        }
+    }
+
+    fun readTextColor(context: Context): Int = runCatching {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_TEXT_COLOR, DEFAULT_REMEMBERED_COLOR)
+    }.getOrDefault(DEFAULT_REMEMBERED_COLOR)
+
+    fun writeTextColor(context: Context, color: Int) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_TEXT_COLOR, color).apply()
+        }
+    }
+
+    fun readShapeFillColor(context: Context): Int = runCatching {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_SHAPE_FILL_COLOR, Color.TRANSPARENT)
+    }.getOrDefault(Color.TRANSPARENT)
+
+    fun writeShapeFillColor(context: Context, color: Int) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_SHAPE_FILL_COLOR, color).apply()
+        }
     }
 
     /** 文字背景色（ARGB）；默认透明 = 历史行为（文字直接叠在画面上）。 */

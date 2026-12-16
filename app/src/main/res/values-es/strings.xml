@@ -6798,6 +6798,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="screen_draw_toolbar_option_radius">Radio</string>
     <string name="screen_draw_toolbar_option_size">Tamaño</string>
     <string name="screen_draw_toolbar_option_width">Grosor</string>
+    <string name="screen_draw_shape_fill">Relleno</string>
     <string name="screen_draw_toolbar_restore">Reanudar el dibujo en pantalla</string>
     <string name="search_engine_import_action_count">Importar %1$d elementos</string>
     <string name="search_engine_import_action_empty">Selecciona los elementos que quieras importar</string>

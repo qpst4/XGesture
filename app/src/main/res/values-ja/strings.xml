@@ -6786,6 +6786,7 @@
     <string name="screen_draw_toolbar_option_radius">半径</string>
     <string name="screen_draw_toolbar_option_size">サイズ</string>
     <string name="screen_draw_toolbar_option_width">太さ</string>
+    <string name="screen_draw_shape_fill">塗り</string>
     <string name="screen_draw_toolbar_restore">画面描画を再開</string>
     <string name="search_engine_import_action_count">%1$d 件をインポート</string>
     <string name="search_engine_import_action_empty">インポートする項目を選択してください</string>

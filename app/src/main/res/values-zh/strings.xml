@@ -6815,6 +6815,7 @@ RAM</string>
     <string name="screen_draw_toolbar_option_radius">半径</string>
     <string name="screen_draw_toolbar_option_size">大小</string>
     <string name="screen_draw_toolbar_option_width">粗细</string>
+    <string name="screen_draw_shape_fill">填充颜色</string>
     <string name="screen_draw_toolbar_restore">恢复屏幕绘制</string>
     <string name="search_engine_import_action_count">导入 %1$d 项</string>
     <string name="search_engine_import_action_empty">请选择要导入的项目</string>

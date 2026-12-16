@@ -63,6 +63,18 @@ internal enum class ScreenDrawEraserMode {
  * 属性面板要显示"这一条文字"的颜色/底色/字号，而不是全局的"下一段文字"默认值；
  * 画布在选中变化、以及面板改值时回调一份快照过来（null = 没有选中文字）。
  */
+/**
+ * 当前选中形状的样式快照（颜色 / 线宽）。
+ *
+ * 面板为「形状」工具本来就有颜色与线宽两行；选中一个已画好的形状后，这两行要改的是
+ * **那一个形状**，而不是"下一笔的默认值"。
+ */
+internal data class SelectedShapeStyle(
+    val color: Int,
+    val widthPx: Float,
+    val fillColor: Int = Color.TRANSPARENT,
+)
+
 internal data class SelectedTextStyle(
     val color: Int,
     val backgroundColor: Int,
@@ -106,6 +118,8 @@ internal class ScreenDrawCanvasView(
         override val id: Long = SystemClock.uptimeMillis(),
         var shape: ScreenDrawShape,
         var color: Int,
+        /** 填充色；默认透明（只描边）。 */
+        var fillColor: Int = Color.TRANSPARENT,
         var widthPx: Float,
         var cx: Float,
         var cy: Float,
@@ -125,6 +139,9 @@ internal class ScreenDrawCanvasView(
         /** 文字背景底色（ARGB）；0 = 透明（历史行为）。 */
         var backgroundColor: Int = Color.TRANSPARENT,
         var rotationDeg: Float = 0f,
+        /** 右下角的**变形**缩放（横向 / 纵向各走各的）；右上角仍保持等比。 */
+        var scaleX: Float = 1f,
+        var scaleY: Float = 1f,
         var isSelected: Boolean = false,
     ) : Element()
 
@@ -161,10 +178,24 @@ internal class ScreenDrawCanvasView(
     // 配置属性
     var tool: ScreenDrawTool = ScreenDrawTool.PEN
         set(value) {
+            // 重复设置同一个工具（点工具入口只是为了打开设置小窗）不能把选中状态清掉；
+            // 切到「形状 / 文字」时若当前选中的正好是同类图元，也保留选中，方便直接改样式。
+            if (field == value) {
+                invalidate()
+                return
+            }
+            val keepSelection = when (value) {
+                ScreenDrawTool.SHAPE -> selectedShape() != null
+                ScreenDrawTool.TEXT -> selectedText() != null
+                else -> false
+            }
             field = value
-            deselectAll()
+            if (!keepSelection) deselectAll()
             invalidate()
         }
+
+    /** 「下一笔形状」的填充色：默认透明。 */
+    var shapeFillColor: Int = Color.TRANSPARENT
 
     var color: Int = DEFAULT_COLOR
         set(value) {
@@ -300,7 +331,7 @@ internal class ScreenDrawCanvasView(
     private var boxInitialRect = RectF()
 
     // 形状、文字、序号通用交互控制状态
-    private enum class TransformTouchMode { NONE, MOVE, ROTATE_SCALE }
+    private enum class TransformTouchMode { NONE, MOVE, ROTATE_SCALE, RESIZE_CORNER }
     private var activeTransformMode = TransformTouchMode.NONE
     private var activeTransformElement: Element? = null
     private var transformTouchDownX = 0f
@@ -312,6 +343,10 @@ internal class ScreenDrawCanvasView(
     private var transformInitialRotation = 0f
     private var transformInitialSize1 = 0f
     private var transformInitialSize2 = 0f
+    /** RESIZE_CORNER：这次按下的角（0=左上 1=右上 2=左下 3=右下）。 */
+    private var resizeCornerIndex = 0
+    /** 右上角旋转手柄：文字/序号只旋转、不改字号；松手复位。 */
+    private var rotateOnlyUntilRelease = false
     private var shapeTouchDownX = 0f
     private var shapeTouchDownY = 0f
 
@@ -325,6 +360,10 @@ internal class ScreenDrawCanvasView(
     var onContentChanged: (() -> Unit)? = null
     /** 选中文字变化（含面板改了颜色/底色/字号、拖手柄缩放改了字号）时回调快照。 */
     var onSelectedTextChanged: ((SelectedTextStyle?) -> Unit)? = null
+
+    /** 选中形状 / 取消选中 / 面板改值时回调。 */
+    var onSelectedShapeChanged: ((SelectedShapeStyle?) -> Unit)? = null
+    private var lastSelectedShapeStyle: SelectedShapeStyle? = null
 
     /** 上一次推给面板的快照，用来去重（见 [notifySelectedTextChanged]）。 */
     private var lastSelectedTextStyle: SelectedTextStyle? = null
@@ -462,6 +501,45 @@ internal class ScreenDrawCanvasView(
         onSelectedTextChanged?.invoke(style)
     }
     fun selectedShape(): ShapeItem? = elements.filterIsInstance<ShapeItem>().find { it.isSelected }
+
+    /** 把选中形状的样式推给面板（同值不重复回调，避免拖动时刷状态）。 */
+    private fun notifySelectedShapeChanged() {
+        val item = selectedShape()
+        val style = item?.let { SelectedShapeStyle(it.color, it.widthPx, it.fillColor) }
+        if (style == lastSelectedShapeStyle) return
+        lastSelectedShapeStyle = style
+        onSelectedShapeChanged?.invoke(style)
+    }
+
+    /**
+     * 改**已选中形状**的颜色 / 线宽。
+     *
+     * 面板上的"颜色""粗细"两行对形状工具是常驻的，这里让它们在选中形状时改那一个形状。
+     */
+    fun updateSelectedShapeStyle(
+        color: Int? = null,
+        widthPx: Float? = null,
+        fillColor: Int? = null,
+    ) {
+        val item = selectedShape() ?: return
+        var changed = false
+        if (color != null && item.color != color) {
+            item.color = color
+            changed = true
+        }
+        if (fillColor != null && item.fillColor != fillColor) {
+            item.fillColor = fillColor
+            changed = true
+        }
+        if (widthPx != null && item.widthPx != widthPx) {
+            item.widthPx = widthPx
+            changed = true
+        }
+        if (!changed) return
+        invalidate()
+        onContentChanged?.invoke()
+        notifySelectedShapeChanged()
+    }
     fun selectedNumber(): NumberItem? = elements.filterIsInstance<NumberItem>().find { it.isSelected }
 
     fun currentBoxSelectRect(): RectF? {
@@ -484,6 +562,7 @@ internal class ScreenDrawCanvasView(
         }
         if (changed) {
             notifySelectedTextChanged()
+            notifySelectedShapeChanged()
             invalidate()
         }
     }
@@ -616,6 +695,150 @@ internal class ScreenDrawCanvasView(
                     return true
                 }
 
+                // 文字 / 序号：与形状一致的四角分工（右上=旋转、左下=复制；左上删除、右下缩放在下面处理）。
+                // ⚠️ 取**最近**的那个角：字号小时四个角的命中圈会重叠，
+                // 按顺序匹配会让左上"删除"总把别的角吃掉（用户反馈"四角没变化"就是这个）。
+                if (curSelected is TextItem || curSelected is NumberItem) {
+                    val corners = elementCornerPoints(dim)
+                    val nearest = corners.indices.minByOrNull { i ->
+                        hypot(x - corners[i][0], y - corners[i][1])
+                    }
+                    val nearestDist = nearest?.let {
+                        hypot(x - corners[it][0], y - corners[it][1])
+                    } ?: Float.MAX_VALUE
+                    if (nearest != null && nearestDist <= 22f * density) {
+                        when (nearest) {
+                            1 -> {
+                                activeTransformMode = TransformTouchMode.ROTATE_SCALE
+                                activeTransformElement = curSelected
+                                transformTouchDownX = x
+                                transformTouchDownY = y
+                                transformInitialDist = hypot(x - dim.cx, y - dim.cy)
+                                    .coerceAtLeast(10f)
+                                transformInitialAngle = atan2(
+                                    (y - dim.cy).toDouble(),
+                                    (x - dim.cx).toDouble(),
+                                )
+                                transformInitialRotation = dim.rotationDeg
+                                when (curSelected) {
+                                    is TextItem -> transformInitialSize1 =
+                                        curSelected.fontSizeSp
+                                    is NumberItem -> transformInitialSize1 =
+                                        curSelected.sizePx
+                                    else -> Unit
+                                }
+                                // 旋转手柄：只转不改字号（形状也是这个语义）。
+                                rotateOnlyUntilRelease = true
+                                return true
+                            }
+                            3 -> {
+                                // 右下角：文字的**变形**缩放（宽高各自缩放，像形状的自由拉伸）。
+                                activeTransformMode = TransformTouchMode.RESIZE_CORNER
+                                activeTransformElement = curSelected
+                                resizeCornerIndex = 3
+                                transformTouchDownX = x
+                                transformTouchDownY = y
+                                transformInitialSize1 = dim.w
+                                transformInitialSize2 = dim.h
+                                transformInitialRotation = dim.rotationDeg
+                                transformInitialX = dim.cx
+                                transformInitialY = dim.cy
+                                return true
+                            }
+                            2 -> {
+                                when (curSelected) {
+                                    is TextItem -> elements.add(
+                                        curSelected.copy(
+                                            id = SystemClock.uptimeMillis(),
+                                            x = curSelected.x + 24f * density,
+                                            y = curSelected.y + 24f * density,
+                                            isSelected = false,
+                                        ),
+                                    )
+                                    is NumberItem -> elements.add(
+                                        curSelected.copy(
+                                            id = SystemClock.uptimeMillis(),
+                                            x = curSelected.x + 24f * density,
+                                            y = curSelected.y + 24f * density,
+                                            isSelected = false,
+                                        ),
+                                    )
+                                    else -> Unit
+                                }
+                                invalidate()
+                                onContentChanged?.invoke()
+                                return true
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+
+                // 形状专属：四角可自由拉伸（宽高独立）→ 长方形 / 任意长短轴椭圆 / 任意底高三角形。
+                if (curSelected is ShapeItem) {
+                    // 四角分工（图标在 drawShape 里画得很明确）：
+                    //   0 左上 = 删除；1 右上 = 旋转；2 左下 = 复制；3 右下 = 自由拉伸（宽高独立）。
+                    val shapeCorners = shapeCornerPoints(curSelected)
+                    val nearestShape = shapeCorners.indices.minByOrNull { i ->
+                        hypot(x - shapeCorners[i][0], y - shapeCorners[i][1])
+                    }
+                    val nearestShapeDist = nearestShape?.let {
+                        hypot(x - shapeCorners[it][0], y - shapeCorners[it][1])
+                    } ?: Float.MAX_VALUE
+                    if (nearestShape != null && nearestShapeDist <= 24f * density) {
+                        when (nearestShape) {
+                            0 -> {
+                                elements.remove(curSelected)
+                                invalidate()
+                                onContentChanged?.invoke()
+                                return true
+                            }
+                            1 -> {
+                                activeTransformMode = TransformTouchMode.ROTATE_SCALE
+                                activeTransformElement = curSelected
+                                transformTouchDownX = x
+                                transformTouchDownY = y
+                                transformInitialDist = hypot(x - curSelected.cx, y - curSelected.cy)
+                                    .coerceAtLeast(10f)
+                                transformInitialAngle = atan2(
+                                    (y - curSelected.cy).toDouble(),
+                                    (x - curSelected.cx).toDouble(),
+                                )
+                                transformInitialRotation = curSelected.rotationDeg
+                                transformInitialSize1 = curSelected.width
+                                transformInitialSize2 = curSelected.height
+                                return true
+                            }
+                            2 -> {
+                                // 复制一份（偏移一点，避免完全重叠看不出效果）。
+                                val copy = curSelected.copy(
+                                    id = SystemClock.uptimeMillis(),
+                                    cx = curSelected.cx + 24f * density,
+                                    cy = curSelected.cy + 24f * density,
+                                    isSelected = false,
+                                )
+                                elements.add(copy)
+                                invalidate()
+                                onContentChanged?.invoke()
+                                return true
+                            }
+                            3 -> {
+                                activeTransformMode = TransformTouchMode.RESIZE_CORNER
+                                activeTransformElement = curSelected
+                                resizeCornerIndex = 3
+                                transformTouchDownX = x
+                                transformTouchDownY = y
+                                transformInitialSize1 = curSelected.width
+                                transformInitialSize2 = curSelected.height
+                                transformInitialRotation = curSelected.rotationDeg
+                                transformInitialX = curSelected.cx
+                                transformInitialY = curSelected.cy
+                                return true
+                            }
+                        }
+                    }
+                }
+
                 val handleBtn = getRotateScaleHandleCenter(dim)
                 if (hypot(x - handleBtn.x, y - handleBtn.y) <= 28f * density) {
                     activeTransformMode = TransformTouchMode.ROTATE_SCALE
@@ -668,6 +891,7 @@ internal class ScreenDrawCanvasView(
                 is NumberItem -> hitElement.isSelected = true
                 else -> Unit
             }
+            if (hitElement is ShapeItem) notifySelectedShapeChanged()
             val dim = getElementDimensions(hitElement)
             if (dim != null) {
                 activeTransformMode = TransformTouchMode.MOVE
@@ -761,6 +985,7 @@ internal class ScreenDrawCanvasView(
                 currentShape = ShapeItem(
                     shape = shape,
                     color = color,
+                    fillColor = shapeFillColor,
                     widthPx = widthPx,
                     cx = x,
                     cy = y,
@@ -886,21 +1111,33 @@ internal class ScreenDrawCanvasView(
                         is TextItem -> {
                             // 只保留下限：拖手柄放大没有上限（用户要求解除 120sp 封顶），
                             // 缩到看不见就没法再抓回来，所以下限仍然守着。
-                            transformElement.fontSizeSp = (transformInitialSize1 * scaleFactor).coerceAtLeast(12f)
+                            // 右上角=旋转 + 等比例缩放（四角里的"右下"仍是拉伸/改字号）。
+                            transformElement.fontSizeSp =
+                                (transformInitialSize1 * scaleFactor).coerceAtLeast(12f)
                             transformElement.rotationDeg = newRotation
                             // 拖手柄缩放改了字号：面板上的数值要跟着走，否则用户看到的是旧值。
                             notifySelectedTextChanged()
                         }
                         is NumberItem -> {
-                            transformElement.sizePx = (transformInitialSize1 * scaleFactor).coerceIn(24f * density, 180f * density)
+                            transformElement.sizePx =
+                                (transformInitialSize1 * scaleFactor)
+                                    .coerceIn(24f * density, 180f * density)
                             transformElement.rotationDeg = newRotation
                         }
                         is ShapeItem -> {
-                            if (transformElement.shape == ScreenDrawShape.LINE || transformElement.shape == ScreenDrawShape.DASHED_LINE) {
-                                transformElement.width = (transformInitialSize1 * scaleFactor).coerceAtLeast(16f * density)
+                            // 右上角 = 旋转 + **等比例**缩放（宽高同乘，不变形）；
+                            // 想要改宽高比请用四角中的"右下"自由拉伸。
+                            if (transformElement.shape == ScreenDrawShape.LINE ||
+                                transformElement.shape == ScreenDrawShape.DASHED_LINE ||
+                                transformElement.shape == ScreenDrawShape.ARROW
+                            ) {
+                                transformElement.width = (transformInitialSize1 * scaleFactor)
+                                    .coerceAtLeast(16f * density)
                             } else {
-                                transformElement.width = (transformInitialSize1 * scaleFactor).coerceAtLeast(16f * density)
-                                transformElement.height = (transformInitialSize2 * scaleFactor).coerceAtLeast(16f * density)
+                                transformElement.width = (transformInitialSize1 * scaleFactor)
+                                    .coerceAtLeast(16f * density)
+                                transformElement.height = (transformInitialSize2 * scaleFactor)
+                                    .coerceAtLeast(16f * density)
                             }
                             transformElement.rotationDeg = newRotation
                         }
@@ -908,6 +1145,34 @@ internal class ScreenDrawCanvasView(
                     }
                     invalidate()
                     return true
+                }
+                TransformTouchMode.RESIZE_CORNER -> {
+                    val text = transformElement as? TextItem
+                    if (text != null) {
+                        val rad = Math.toRadians(-transformInitialRotation.toDouble())
+                        val dxp = x - transformInitialX
+                        val dyp = y - transformInitialY
+                        val localX = (dxp * cos(rad) - dyp * sin(rad)).toFloat()
+                        val localY = (dxp * sin(rad) + dyp * cos(rad)).toFloat()
+                        val (baseW, baseH) = getTextDimensions(text)
+                        text.scaleX = (abs(localX) * 2f / baseW).coerceIn(0.3f, 6f)
+                        text.scaleY = (abs(localY) * 2f / baseH).coerceIn(0.3f, 6f)
+                        invalidate()
+                        return true
+                    }
+                    val shape = transformElement as? ShapeItem
+                    if (shape != null) {
+                        val rad = Math.toRadians(-transformInitialRotation.toDouble())
+                        val dxp = x - transformInitialX
+                        val dyp = y - transformInitialY
+                        val localX = (dxp * cos(rad) - dyp * sin(rad)).toFloat()
+                        val localY = (dxp * sin(rad) + dyp * cos(rad)).toFloat()
+                        val minSide = 16f * density
+                        shape.width = (abs(localX) * 2f).coerceAtLeast(minSide)
+                        shape.height = (abs(localY) * 2f).coerceAtLeast(minSide)
+                        invalidate()
+                        return true
+                    }
                 }
                 TransformTouchMode.NONE -> Unit
             }
@@ -1006,6 +1271,7 @@ internal class ScreenDrawCanvasView(
             invalidate()
         }
 
+        rotateOnlyUntilRelease = false
         currentShape?.let { shp ->
             if (shp.width > 6f * density || shp.height > 6f * density) {
                 deselectAll()
@@ -1212,6 +1478,36 @@ internal class ScreenDrawCanvasView(
         return path
     }
 
+    /** 任意图元的四角**屏幕坐标**（0=左上 1=右上 2=左下 3=右下）。 */
+    private fun elementCornerPoints(dim: ElementDimensions): List<FloatArray> {
+        val hw = dim.w / 2f
+        val hh = dim.h / 2f
+        val rad = Math.toRadians(dim.rotationDeg.toDouble())
+        val cosR = cos(rad).toFloat()
+        val sinR = sin(rad).toFloat()
+        return listOf(-hw to -hh, hw to -hh, -hw to hh, hw to hh).map { (lx, ly) ->
+            floatArrayOf(
+                dim.cx + lx * cosR - ly * sinR,
+                dim.cy + lx * sinR + ly * cosR,
+            )
+        }
+    }
+
+    /** 形状四角的**屏幕坐标**（0=左上 1=右上 2=左下 3=右下），供四角拉伸命中用。 */
+    private fun shapeCornerPoints(item: ShapeItem): List<FloatArray> {
+        val hw = item.width / 2f + 12f * density
+        val hh = item.height / 2f + 12f * density
+        val rad = Math.toRadians(item.rotationDeg.toDouble())
+        val cosR = cos(rad).toFloat()
+        val sinR = sin(rad).toFloat()
+        return listOf(-hw to -hh, hw to -hh, -hw to hh, hw to hh).map { (lx, ly) ->
+            floatArrayOf(
+                item.cx + lx * cosR - ly * sinR,
+                item.cy + lx * sinR + ly * cosR,
+            )
+        }
+    }
+
     private fun drawShape(canvas: Canvas, item: ShapeItem) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = item.color
@@ -1220,6 +1516,15 @@ internal class ScreenDrawCanvasView(
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
+        // 填充：默认透明（alpha=0 直接跳过），只在矩形/椭圆/三角形上生效。
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = item.fillColor
+            style = Paint.Style.FILL
+        }
+        val hasFill = (item.fillColor ushr 24) != 0 &&
+            (item.shape == ScreenDrawShape.RECTANGLE ||
+                item.shape == ScreenDrawShape.OVAL ||
+                item.shape == ScreenDrawShape.TRIANGLE)
         val w = item.width
         val h = item.height
         val pad = 12f * density
@@ -1232,10 +1537,13 @@ internal class ScreenDrawCanvasView(
 
         when (item.shape) {
             ScreenDrawShape.RECTANGLE -> {
+                if (hasFill) canvas.drawRect(-w / 2f, -h / 2f, w / 2f, h / 2f, fillPaint)
                 canvas.drawRect(-w / 2f, -h / 2f, w / 2f, h / 2f, paint)
             }
             ScreenDrawShape.OVAL -> {
-                canvas.drawOval(RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), paint)
+                val ovalRect = RectF(-w / 2f, -h / 2f, w / 2f, h / 2f)
+                if (hasFill) canvas.drawOval(ovalRect, fillPaint)
+                canvas.drawOval(ovalRect, paint)
             }
             ScreenDrawShape.TRIANGLE -> {
                 val path = Path().apply {
@@ -1244,6 +1552,7 @@ internal class ScreenDrawCanvasView(
                     lineTo(w / 2f, h / 2f)
                     close()
                 }
+                if (hasFill) canvas.drawPath(path, fillPaint)
                 canvas.drawPath(path, paint)
             }
             ScreenDrawShape.LINE -> {
@@ -1274,6 +1583,27 @@ internal class ScreenDrawCanvasView(
         if (item.isSelected) {
             drawSelectionBoxAndHandles(canvas, boxW, boxH)
         }
+        // 选中态四角：左上=删除、右上=旋转、下两角=拉伸（图标区分开，别靠猜）
+        if (item.isSelected) {
+            val hw = w / 2f + pad
+            val hh = h / 2f + pad
+            val r = 9f * density
+            val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+            val whiteStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFFFFFFF.toInt()
+                style = Paint.Style.STROKE
+                strokeWidth = 1.6f * density
+                strokeCap = Paint.Cap.ROUND
+            }
+            val red = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE53935.toInt() }
+            val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
+            val resizeRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF1E88E5.toInt()
+                style = Paint.Style.STROKE
+                strokeWidth = 2f * density
+            }
+            drawCornerHandles(canvas, hw, hh, r)
+        }
         canvas.restore()
     }
 
@@ -1284,11 +1614,15 @@ internal class ScreenDrawCanvasView(
             textSize = item.fontSizeSp * density
             textAlign = Paint.Align.CENTER
         }
-        val (w, h) = getTextDimensions(item)
+        val (baseW, baseH) = getTextDimensions(item)
+        val w = baseW
+        val h = baseH
 
         canvas.save()
         canvas.translate(item.x, item.y)
         canvas.rotate(item.rotationDeg)
+        // 变形缩放只作用在内容上；外框/手柄稍后按缩放后的尺寸单独画，避免图标被压扁。
+        canvas.scale(item.scaleX, item.scaleY)
 
         // 背景底色：页面级「文字背景色」。透明时不画，保持历史观感。
         if (Color.alpha(item.backgroundColor) != 0) {
@@ -1312,11 +1646,15 @@ internal class ScreenDrawCanvasView(
         val textY = -(fontMetrics.ascent + fontMetrics.descent) / 2f
         canvas.drawText(item.text, 0f, textY, textPaint)
 
-        // 若处于选中态，绘制编辑框与手柄
-        if (item.isSelected) {
-            drawSelectionBoxAndHandles(canvas, w, h)
-        }
         canvas.restore()
+
+        if (item.isSelected) {
+            canvas.save()
+            canvas.translate(item.x, item.y)
+            canvas.rotate(item.rotationDeg)
+            drawSelectionBoxAndHandles(canvas, w * item.scaleX, h * item.scaleY)
+            canvas.restore()
+        }
     }
 
     /** 绘制序号角标 */
@@ -1369,7 +1707,10 @@ internal class ScreenDrawCanvasView(
         canvas.restore()
     }
 
-    /** 统一绘制图元选中时的虚线外框、左上角关闭按钮 (✕) 与右下角旋转缩放手柄 (⤢) */
+    /**
+     * 图元（文字 / 序号）选中态：虚线外框 + 与形状**完全一致**的四角手柄。
+     * 左上=删除、右上=旋转(含等比缩放)、左下=复制、右下=缩放。
+     */
     private fun drawSelectionBoxAndHandles(canvas: Canvas, w: Float, h: Float) {
         val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -1377,44 +1718,77 @@ internal class ScreenDrawCanvasView(
             strokeWidth = 1.6f * density
             pathEffect = DashPathEffect(floatArrayOf(10f * density / 2f, 6f * density / 2f), 0f)
         }
-        val rect = RectF(-w / 2f, -h / 2f, w / 2f, h / 2f)
-        canvas.drawRect(rect, dashPaint)
+        canvas.drawRect(RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), dashPaint)
+        drawCornerHandles(canvas, w / 2f, h / 2f, 9f * density)
+    }
 
-        // 左上角关闭按钮 (✕)
-        val btnR = 12f * density
-        val delPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-            setShadowLayer(4f * density, 0f, 2f * density, 0x44000000)
+    /** 四角手柄图标（形状/文字/序号共用，避免两份画法不一致）。 */
+    private fun drawCornerHandles(canvas: Canvas, hw: Float, hh: Float, r: Float) {
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+        val whiteStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1.6f * density
+            strokeCap = Paint.Cap.ROUND
         }
-        canvas.drawCircle(-w / 2f, -h / 2f, btnR, delPaint)
-        val crossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF333333.toInt()
+        val red = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE53935.toInt() }
+        val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
+        val green = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF43A047.toInt() }
+        val resizeRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF1E88E5.toInt()
+            style = Paint.Style.STROKE
             strokeWidth = 2f * density
-            strokeCap = Paint.Cap.ROUND
         }
-        val crossR = 4.5f * density
-        canvas.drawLine(-w / 2f - crossR, -h / 2f - crossR, -w / 2f + crossR, -h / 2f + crossR, crossPaint)
-        canvas.drawLine(-w / 2f + crossR, -h / 2f - crossR, -w / 2f - crossR, -h / 2f + crossR, crossPaint)
-
-        // 右下角旋转/缩放手柄 (⤢)
-        val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-            setShadowLayer(4f * density, 0f, 2f * density, 0x44000000)
+        // 左上：删除（红底 + 白 ×）
+        canvas.drawCircle(-hw, -hh, r, red)
+        canvas.drawLine(
+            -hw - r * 0.45f, -hh - r * 0.45f,
+            -hw + r * 0.45f, -hh + r * 0.45f, whiteStroke,
+        )
+        canvas.drawLine(
+            -hw + r * 0.45f, -hh - r * 0.45f,
+            -hw - r * 0.45f, -hh + r * 0.45f, whiteStroke,
+        )
+        // 右上：旋转（蓝底 + 白圆弧箭头）
+        canvas.drawCircle(hw, -hh, r, blue)
+        canvas.drawArc(
+            RectF(hw - r * 0.55f, -hh - r * 0.55f, hw + r * 0.55f, -hh + r * 0.55f),
+            -60f, 280f, false, whiteStroke,
+        )
+        canvas.drawPath(
+            Path().apply {
+                moveTo(hw + r * 0.55f, -hh - r * 0.55f)
+                lineTo(hw + r * 0.55f + r * 0.34f, -hh - r * 0.10f)
+                lineTo(hw + r * 0.18f, -hh - r * 0.30f)
+                close()
+            },
+            white,
+        )
+        // 左下：复制（绿底 + 两个叠放的小方框）
+        canvas.drawCircle(-hw, hh, r, green)
+        val boxSize = r * 0.62f
+        val boxStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFFFFF.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1.4f * density
         }
-        canvas.drawCircle(w / 2f, h / 2f, btnR, handlePaint)
-        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF333333.toInt()
-            strokeWidth = 1.8f * density
-            strokeCap = Paint.Cap.ROUND
-        }
-        val aR = 5f * density
-        canvas.drawLine(w / 2f - aR, h / 2f - aR, w / 2f + aR, h / 2f + aR, arrowPaint)
-        canvas.drawLine(w / 2f - aR, h / 2f - aR, w / 2f - aR + 3f * density, h / 2f - aR, arrowPaint)
-        canvas.drawLine(w / 2f - aR, h / 2f - aR, w / 2f - aR, h / 2f - aR + 3f * density, arrowPaint)
-        canvas.drawLine(w / 2f + aR, h / 2f + aR, w / 2f + aR - 3f * density, h / 2f + aR, arrowPaint)
-        canvas.drawLine(w / 2f + aR, h / 2f + aR, w / 2f + aR, h / 2f + aR - 3f * density, arrowPaint)
+        canvas.drawRect(
+            RectF(
+                -hw - boxSize * 0.75f, hh - boxSize * 0.75f,
+                -hw + boxSize * 0.25f, hh + boxSize * 0.25f,
+            ),
+            boxStroke,
+        )
+        canvas.drawRect(
+            RectF(
+                -hw - boxSize * 0.15f, hh - boxSize * 0.15f,
+                -hw + boxSize * 0.85f, hh + boxSize * 0.85f,
+            ),
+            boxStroke,
+        )
+        // 右下：缩放（白底 + 蓝圈）
+        canvas.drawCircle(hw, hh, r * 0.8f, white)
+        canvas.drawCircle(hw, hh, r * 0.8f, resizeRing)
     }
 
     private data class ElementDimensions(
@@ -1429,7 +1803,13 @@ internal class ScreenDrawCanvasView(
         return when (element) {
             is TextItem -> {
                 val (w, h) = getTextDimensions(element)
-                ElementDimensions(element.x, element.y, w, h, element.rotationDeg)
+                ElementDimensions(
+                    element.x,
+                    element.y,
+                    w * element.scaleX,
+                    h * element.scaleY,
+                    element.rotationDeg,
+                )
             }
             is ShapeItem -> {
                 val pad = 12f * density
