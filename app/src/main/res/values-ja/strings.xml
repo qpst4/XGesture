@@ -2631,6 +2631,7 @@
     <string name="search_app_settings_only_hidden">非表示のみ</string>
     <string name="search_app_settings_filter_all">すべて</string>
     <string name="search_app_settings_filter_hidden">非表示 %1$d</string>
+    <string name="search_app_settings_filter_config">設定と編集 %1$d</string>
     <string name="search_app_settings_hidden_tag">非表示</string>
     <string name="search_app_settings_restore_all">非表示をすべて復元（%1$d）</string>
     <string name="search_panel_settings_search_desc">システム設定を検索して開く（システムインデックス優先、Settings マニフェストにフォールバック）</string>

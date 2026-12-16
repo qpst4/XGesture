@@ -61,8 +61,10 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         }
         val navRoute = intent?.getStringExtra(EXTRA_NAV_ROUTE)
         if (navRoute != null) {
+            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+                ?: Intent(this, com.slideindex.app.MainActivity::class.java)
             startActivity(
-                Intent(this, com.slideindex.app.MainActivity::class.java)
+                launchIntent
                     .putExtra(com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE, navRoute)
                     .addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or

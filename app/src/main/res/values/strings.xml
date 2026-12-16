@@ -1057,6 +1057,7 @@
     <string name="search_app_settings_only_hidden">Only hidden</string>
     <string name="search_app_settings_filter_all">All</string>
     <string name="search_app_settings_filter_hidden">Hidden %1$d</string>
+    <string name="search_app_settings_filter_config">Config &amp; edit %1$d</string>
     <string name="search_app_settings_hidden_tag">Hidden</string>
     <string name="search_app_settings_restore_all">Restore all hidden (%1$d)</string>
     <string name="search_panel_settings_search_desc">Search system settings and open them (system index first; falls back to Settings manifest)</string>

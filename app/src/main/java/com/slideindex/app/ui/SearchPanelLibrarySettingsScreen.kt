@@ -1,5 +1,7 @@
 package com.slideindex.app.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +55,8 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var aliasTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var aliasText by remember { mutableStateOf("") }
+    // 0 = 全部，1 = 已隐藏，2 = 配置&编辑
+    var filter by remember { mutableIntStateOf(0) }
 
     val actions = remember { SearchLibraryActions.build(context) }
     var aliases by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -66,21 +70,6 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
         opensConfig = SearchLibraryPrefs.opensConfigKeys(context)
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { reloadPrefs() }
-
-    val normalizedQuery = query.trim().lowercase()
-    val visible = remember(actions, aliases, normalizedQuery) {
-        if (normalizedQuery.isEmpty()) {
-            actions
-        } else {
-            actions.filter { item ->
-                val alias = aliases[SearchLibraryPrefs.actionKey(item.type)].orEmpty()
-                item.label.lowercase().contains(normalizedQuery) ||
-                    alias.lowercase().contains(normalizedQuery) ||
-                    com.slideindex.app.util.PinyinHelper.sortKey(item.label).contains(normalizedQuery) ||
-                    com.slideindex.app.util.PinyinHelper.initialKey(item.label).contains(normalizedQuery)
-            }
-        }
-    }
 
     // 组合动作库 / 手势宏 / 微件组件：只支持隐藏（暂无独立编辑页可直达）
     val extras = remember {
@@ -103,6 +92,34 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
         }
     }
 
+    val allKeys = remember(actions, extras) {
+        actions.map { SearchLibraryPrefs.actionKey(it.type) } + extras.map { it.first }
+    }
+    val hiddenCount = allKeys.count { SearchLibraryPrefs.isHidden(context, it) }
+    val configCount = allKeys.count { SearchLibraryPrefs.opensConfig(context, it) }
+    val normalizedQuery = query.trim().lowercase()
+    val visible = remember(actions, aliases, normalizedQuery, filter, hidden, opensConfig) {
+        val byFilter = actions.filter { item ->
+            val key = SearchLibraryPrefs.actionKey(item.type)
+            when (filter) {
+                1 -> key in hidden
+                2 -> key in opensConfig
+                else -> true
+            }
+        }
+        if (normalizedQuery.isEmpty()) {
+            byFilter
+        } else {
+            byFilter.filter { item ->
+                val alias = aliases[SearchLibraryPrefs.actionKey(item.type)].orEmpty()
+                item.label.lowercase().contains(normalizedQuery) ||
+                    alias.lowercase().contains(normalizedQuery) ||
+                    com.slideindex.app.util.PinyinHelper.sortKey(item.label).contains(normalizedQuery) ||
+                    com.slideindex.app.util.PinyinHelper.initialKey(item.label).contains(normalizedQuery)
+            }
+        }
+    }
+
     SettingsLazyScreenScaffoldWithExpandableSearch(
         title = stringResource(R.string.search_panel_library_search_title),
         searchQuery = query,
@@ -111,6 +128,30 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
         pageHint = stringResource(R.string.search_panel_library_search_desc),
         hintResId = R.string.search_app_settings_search_label,
     ) {
+        item(key = "library-filter-tabs") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                LibraryFilterPill(
+                    label = stringResource(R.string.search_app_settings_filter_all),
+                    selected = filter == 0,
+                    onClick = { filter = 0 },
+                )
+                LibraryFilterPill(
+                    label = stringResource(R.string.search_app_settings_filter_hidden, hiddenCount),
+                    selected = filter == 1,
+                    onClick = { filter = 1 },
+                )
+                LibraryFilterPill(
+                    label = stringResource(R.string.search_app_settings_filter_config, configCount),
+                    selected = filter == 2,
+                    onClick = { filter = 2 },
+                )
+            }
+        }
         if (visible.isEmpty()) {
             item(key = "library-settings-empty") {
                 SmallTitle(stringResource(R.string.search_app_settings_empty))
@@ -143,10 +184,20 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                 },
             )
         }
-        if (extras.isNotEmpty()) {
+        val visibleExtras = extras.filter { (key, title, subtitle) ->
+            val matchFilter = when (filter) {
+                1 -> SearchLibraryPrefs.isHidden(context, key)
+                2 -> SearchLibraryPrefs.opensConfig(context, key)
+                else -> true
+            }
+            matchFilter && (normalizedQuery.isEmpty() ||
+                title.lowercase().contains(normalizedQuery) ||
+                subtitle.lowercase().contains(normalizedQuery))
+        }
+        if (visibleExtras.isNotEmpty()) {
             groupedCardItems(
                 keyPrefix = "search-library-extras",
-                items = extras.map { (key, title, subtitle) ->
+                items = visibleExtras.map { (key, title, subtitle) ->
                     settingsCardScopeItem("extra-$key") {
                         SearchLibraryExtraRow(
                             key = key,
@@ -399,4 +450,33 @@ private fun SearchLibraryExtraRow(
             capsule = false,
         )
     }
+}
+
+/** 「全部 / 已隐藏 / 配置&编辑」的筛选标签。 */
+@Composable
+private fun LibraryFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val background = if (selected) {
+        MiuixTheme.colorScheme.primary
+    } else {
+        MiuixTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (selected) {
+        MiuixTheme.colorScheme.onPrimary
+    } else {
+        MiuixTheme.colorScheme.onSecondaryContainer
+    }
+    Text(
+        text = label,
+        style = MiuixTheme.textStyles.footnote1,
+        color = contentColor,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
 }

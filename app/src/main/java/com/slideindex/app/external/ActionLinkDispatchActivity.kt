@@ -103,8 +103,12 @@ class ActionLinkDispatchActivity : ComponentActivity() {
      */
     private fun openActionPage(type: GestureActionType?) {
         type ?: return
+        // 主题会切换启用哪个 MainActivity*（基础 MainActivity 可能被禁用），
+        // 硬编码类名会抛 ActivityNotFoundException；优先用系统解析到的启动 Intent。
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(this, MainActivity::class.java)
         startActivity(
-            Intent(this, MainActivity::class.java)
+            launchIntent
                 .putExtra(
                     MainActivity.EXTRA_NAV_ROUTE,
                     MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX + type.name,

@@ -996,6 +996,7 @@
     <string name="search_app_settings_only_hidden">Только скрытые</string>
     <string name="search_app_settings_filter_all">Все</string>
     <string name="search_app_settings_filter_hidden">Скрытые %1$d</string>
+    <string name="search_app_settings_filter_config">Настройка и правка %1$d</string>
     <string name="search_app_settings_hidden_tag">Скрыто</string>
     <string name="search_app_settings_restore_all">Восстановить все скрытые (%1$d)</string>
     <string name="search_panel_settings_search_desc">Поиск системных настроек с открытием (сначала системный индекс; затем манифест «Настроек»)</string>

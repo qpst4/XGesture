@@ -2629,6 +2629,7 @@
     <string name="search_app_settings_only_hidden">المخفية فقط</string>
     <string name="search_app_settings_filter_all">الكل</string>
     <string name="search_app_settings_filter_hidden">المخفية %1$d</string>
+    <string name="search_app_settings_filter_config">إعداد وتحرير %1$d</string>
     <string name="search_app_settings_hidden_tag">مخفي</string>
     <string name="search_app_settings_restore_all">استعادة كل المخفية (%1$d)</string>
     <string name="search_panel_settings_search_desc">البحث عن عناصر الإعدادات بالنظام والانتقال إليها مباشرة (يستخدم فهرس النظام أولًا، وإذا لم يكن متاحًا، يحلل قائمة الإعدادات)</string>
