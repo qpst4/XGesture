@@ -183,6 +183,7 @@ object SearchPanelOverlayWindow {
         ++dismissToken
         suppressRestoreAfterSystemNavigation = false
         if (isShowing) {
+            SearchPanelSessionState.markPanelOpened()
             applyPanelShellActive()
             composeView?.post {
                 panelVisibilityState?.targetState = true
@@ -225,6 +226,7 @@ object SearchPanelOverlayWindow {
                 panelVisibilityState?.targetState = true
             }
         }
+        SearchPanelSessionState.markPanelOpened()
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelShown?.invoke()
         scheduleBringFloatBallAbovePanels()
         return composeView != null

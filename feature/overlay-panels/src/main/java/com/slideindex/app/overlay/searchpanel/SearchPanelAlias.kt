@@ -7,13 +7,13 @@ import java.util.Locale
 enum class SearchPanelResultSection {
     ALL,
     APPS,
+    /** 库（动作与组件）：内置动作 / 组合动作 / 手势宏 / 微件组件。 */
+    LIBRARY,
     SHORTCUTS,
     CONTACTS,
     FILES,
     SETTINGS,
     CLIPBOARD,
-    /** 库（动作与组件）：内置动作 / 组合动作 / 手势宏。 */
-    LIBRARY,
 }
 
 sealed class SearchPanelAliasMatch {

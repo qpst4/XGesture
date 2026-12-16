@@ -805,6 +805,36 @@ fun SearchPanelScreen(
         }
     }
 
+
+
+    // 窗口壳子是「热身复用」的：hide() 只把窗口转成 passive，组合不会重建，
+    // 所以 inputBehaviorApplied 会一直是 true。用呼出序号重置一次，
+    // 否则「打开时输入框行为」只有第一次生效（真机表现：再次呼出还留着上次文本）。
+    val panelOpenCount = SearchPanelSessionState.openCount.value
+    LaunchedEffect(panelOpenCount) {
+        if (panelOpenCount == 0) return@LaunchedEffect
+        inputBehaviorApplied = false
+        showSearchHistory = false
+        showSectionMenu = false
+        manuallySwitchedToNumberKeyboard = false
+        clearSearchLocks()
+        contactsExpanded = false
+        filesExpanded = false
+        appsExpanded = false
+        shortcutsExpanded = false
+        settingsExpanded = false
+        clipboardExpanded = false
+        historyExpanded = false
+        if (settingsReady && mode == SearchMode.TEXT) {
+            textFieldValue = textFieldValueForInputBehavior(
+                behavior = settings.searchPanelInputBehavior,
+                lastQuery = SearchPanelSessionState.lastTextQuery,
+            )
+            debouncedQuery = textFieldValue.text
+            inputBehaviorApplied = true
+        }
+    }
+
     LaunchedEffect(visibilityState.targetState, settings.searchPanelInputBehavior, settingsReady) {
         val visible = visibilityState.targetState
         if (!visible) {
@@ -1802,6 +1832,10 @@ fun SearchPanelScreen(
                                                             SearchPanelOverlayWindow.hide()
                                                             // 执行失败不能让搜索面板崩掉：钩子内部可能拿不到
                                                             // 无障碍服务 / 依赖图，静默失败即可。
+                                                            // 先把面板收起、等一帧再执行：浮层组件窗口与搜索面板窗口
+                                                            // 共用 overlay 层，紧接着执行时偶发"窗口在但看不见"。
+                                                            coroutineScope.launch {
+                                                            kotlinx.coroutines.delay(120)
                                                             runCatching {
                                                                 // 是否打开配置由 app 侧**当场**按偏好判断：
                                                                 // 面板里的候选可能是旧快照（用户刚改过开关），
@@ -1813,6 +1847,7 @@ fun SearchPanelScreen(
                                                                     com.slideindex.app.overlay.panels.PanelRuntimeHooks
                                                                         .searchLibraryRun?.invoke(context, entry.key)
                                                                 }
+                                                            }
                                                             }
                                                         },
                                                     )

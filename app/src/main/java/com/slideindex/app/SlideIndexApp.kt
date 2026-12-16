@@ -447,7 +447,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         key = key,
                         title = preset.name,
                         subtitle = alias,
-                        opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key),
+                        opensConfig = false,
                     ) to score
                 }
                 // 手势宏（默认打开编辑 → opensConfig = true）
@@ -506,7 +506,14 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key),
                     ) to score
                 }
-                hits.sortedWith(compareBy({ it.second }, { it.first.title }))
+                hits.sortedWith(
+                    compareBy(
+                        { it.second },
+                        // 同名时优先保留组件 / 组合 / 宏，其次才是动作目录展开的条目
+                        { if (it.first.key.startsWith("action:")) 1 else 0 },
+                        { it.first.title },
+                    ),
+                )
                     // 兜底去重：动作目录里有可能与组件同名（例如「热点资讯」）
                     .distinctBy { it.first.title }
                     .take(8)
@@ -550,7 +557,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         )
                     }.isSuccess
                 }
-                key.startsWith("composite:") || key.startsWith("macro:") -> {
+                key.startsWith("composite:") -> false
+                key.startsWith("macro:") -> {
                     // 组合动作 / 手势宏没有独立编辑 Activity：落到对应动作详情页，
                     // 页面里的「打开配置」再进库/宏编辑器。
                     val type = if (key.startsWith("composite:")) "COMPOSITE" else "RUN_MACRO"
