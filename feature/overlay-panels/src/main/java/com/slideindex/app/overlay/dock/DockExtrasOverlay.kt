@@ -734,6 +734,9 @@ internal class DockToolbarWindow(
         val existingRoot = root
         val existingParams = params
         if (existingRoot != null && existingParams != null) {
+            if (existingRoot.visibility != android.view.View.VISIBLE) {
+                existingRoot.visibility = android.view.View.VISIBLE
+            }
             var changed = false
             if (existingParams.y != bottomAnchorPx) { existingParams.y = bottomAnchorPx; changed = true }
             if (existingParams.x != dockLeftPx) { existingParams.x = dockLeftPx; changed = true }
@@ -767,7 +770,7 @@ internal class DockToolbarWindow(
                             syncPopupWindow()
                         },
                         onExitComplete = {
-                            if (!targetVisibleState) dismiss()
+                            if (!targetVisibleState) hideWindow()
                         },
                         onExecuteAction = onExecuteAction,
                     )
@@ -799,6 +802,7 @@ internal class DockToolbarWindow(
             composeView = cv
             owner = newOwner
             params = lp
+            ensurePopupAttached(initialVisible = false)
         }.onFailure {
             runCatching { windowManager.removeViewImmediate(container) }
             com.slideindex.app.overlay.OverlayCompose.teardownOverlayCompose(cv, newOwner)
@@ -821,6 +825,9 @@ internal class DockToolbarWindow(
         val existingRoot = popupRoot
         val existingParams = popupParams
         if (existingRoot != null && existingParams != null) {
+            if (existingRoot.visibility != android.view.View.VISIBLE) {
+                existingRoot.visibility = android.view.View.VISIBLE
+            }
             var changed = false
             if (existingParams.y != popupY) { existingParams.y = popupY; changed = true }
             if (existingParams.x != currentDockLeftPx) { existingParams.x = currentDockLeftPx; changed = true }
@@ -830,6 +837,14 @@ internal class DockToolbarWindow(
             }
             return
         }
+        ensurePopupAttached(initialVisible = true)
+    }
+
+    private fun ensurePopupAttached(initialVisible: Boolean) {
+        if (popupRoot != null) return
+        val density = hostContext.resources.displayMetrics.density
+        val popupY = currentBottomAnchorPx + (44f * density).roundToInt()
+        val popupW = min((316f * density).roundToInt(), max((240f * density).roundToInt(), dockWidthPxState))
         val themedCtx = com.slideindex.app.overlay.OverlayCompose.themedContext(hostContext)
         val newOwner = OverlayComposeOwner()
         val cv = com.slideindex.app.overlay.OverlayCompose.createComposeView(themedCtx, newOwner).apply {
@@ -841,13 +856,14 @@ internal class DockToolbarWindow(
                         targetVisible = popupTargetVisibleState,
                         brightnessBridge = brightnessBridge,
                         onExitComplete = {
-                            if (!popupTargetVisibleState) dismissPopup()
+                            if (!popupTargetVisibleState) hidePopupWindow()
                         },
                     )
                 }
             }
         }
         val container = FrameLayout(themedCtx).apply {
+            visibility = if (initialVisible) android.view.View.VISIBLE else android.view.View.GONE
             com.slideindex.app.overlay.OverlayCompose.bindOwners(this, newOwner)
             addView(cv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
@@ -877,6 +893,12 @@ internal class DockToolbarWindow(
         }
     }
 
+    private fun hidePopupWindow() {
+        popupVisibleState = false
+        popupTargetVisibleState = false
+        popupRoot?.visibility = android.view.View.GONE
+    }
+
     private fun dismissPopup() {
         popupVisibleState = false
         popupTargetVisibleState = false
@@ -891,12 +913,23 @@ internal class DockToolbarWindow(
         com.slideindex.app.overlay.OverlayCompose.teardownOverlayCompose(cv, o)
     }
 
+    fun hideWindow() {
+        shrinkWidthRunnable?.let { mainHandler.removeCallbacks(it) }
+        shrinkWidthRunnable = null
+        hidePopupWindow()
+        visibleState = false
+        targetVisibleState = false
+        toolbarModeState = 0
+        root?.visibility = android.view.View.GONE
+    }
+
     fun dismiss() {
         shrinkWidthRunnable?.let { mainHandler.removeCallbacks(it) }
         shrinkWidthRunnable = null
         dismissPopup()
         visibleState = false
         targetVisibleState = false
+        toolbarModeState = 0
         val r = root
         val cv = composeView
         val o = owner

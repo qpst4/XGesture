@@ -249,7 +249,11 @@ internal class DockOverlayManager(
         longPressJob = null
         dismissAppMenu()
         renderState.edgeRepositionTarget = null
-        toolbarWindow.dismiss()
+        if (removeWindow) {
+            toolbarWindow.dismiss()
+        } else {
+            toolbarWindow.hideWindow()
+        }
         closeFolder(clearSelection = true)
         clearPointerState()
         val interactive = powerManager?.isInteractive ?: true
