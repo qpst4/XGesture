@@ -38,11 +38,13 @@ internal class ClipboardGlassPlate @JvmOverloads constructor(
     private var isDark = false
     private var glassEnabled = false
     private var blurAllowed = false
+    private var transitionBlurSuppressed = false
 
     fun bind(enabled: Boolean, spec: OverlayMaterialSpec, isDark: Boolean) {
         this.spec = spec
         this.isDark = isDark
         this.glassEnabled = enabled
+        this.transitionBlurSuppressed = false
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
         // 总开关 × 系统跨窗模糊能力；硬件加速这条由 drawable 自己兜（失败返回 false）。
         blurAllowed = OverlayBlurGate.canBlur(windowManager, spec.blurEnabled)
@@ -50,6 +52,17 @@ internal class ClipboardGlassPlate @JvmOverloads constructor(
         // 模糊区域要靠一次 surface 事务才被合成器采纳，静止卡片可能再没有下一帧。
         postInvalidateOnAnimation()
     }
+
+    /** 过渡动画期间临时切换原生模糊：View.alpha 无法衰减系统级模糊，淡入前/淡出时改由同色底色承接。 */
+    fun setTransitionBlurSuppressed(suppressed: Boolean) {
+        if (!glassEnabled || transitionBlurSuppressed == suppressed) return
+        transitionBlurSuppressed = suppressed
+        invalidate()
+        if (!suppressed) postInvalidateOnAnimation()
+    }
+
+    /** 退场淡出开始时调用：View.alpha 无法衰减系统级模糊，立即切回同色半透明底色随面板同步淡出。 */
+    fun prepareForExitFadeOut() = setTransitionBlurSuppressed(true)
 
     override fun onDraw(canvas: Canvas) {
         if (!glassEnabled) return
@@ -61,6 +74,11 @@ internal class ClipboardGlassPlate @JvmOverloads constructor(
         if (right <= left || heightPx <= 0f) return
         bounds.set(left, 0f, right, heightPx)
         val radius = heightPx / 2f
+        if (transitionBlurSuppressed) {
+            solidPaint.color = MessageGlassMaterial.tintColor(spec, isDark)
+            canvas.drawRoundRect(bounds, radius, radius, solidPaint)
+            return
+        }
         val drawn = frostedGlass.draw(
             canvas = canvas,
             bounds = bounds,

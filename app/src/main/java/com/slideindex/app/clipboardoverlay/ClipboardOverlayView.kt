@@ -500,6 +500,7 @@ class ClipboardOverlayView @JvmOverloads constructor(
         val alphaAnim = ValueAnimator.ofFloat(0f, 1f)
         alphaAnim.interpolator = linearInterpolator
         alphaAnim.duration = 283
+        var enterBlurRestored = false
         alphaAnim.addUpdateListener { animation ->
             val a = animation.animatedFraction
             minimizedPreview.alpha = a
@@ -507,9 +508,17 @@ class ClipboardOverlayView @JvmOverloads constructor(
             previewBorder.alpha = a
             dismissButton.alpha = a
             actionContainer.alpha = a
+            actionContainerBackground.alpha = a
+            if (!enterBlurRestored && a >= 0.45f) {
+                enterBlurRestored = true
+                actionContainerBackground.setTransitionBlurSuppressed(false)
+            }
         }
+        // 前 116ms 内容仍处于 alpha=0；先抑制原生模糊避免毛玻璃抢跑于按钮前出现。
+        actionContainerBackground.setTransitionBlurSuppressed(true)
         minimizedPreview.alpha = 0f
         actionContainer.alpha = 0f
+        actionContainerBackground.alpha = 0f
         previewBorder.alpha = 0f
         clipboardPreview.alpha = 0f
         enterAnim.play(rootAnim).with(scaleAnim)
@@ -517,6 +526,7 @@ class ClipboardOverlayView @JvmOverloads constructor(
         enterAnim.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
                 alpha = 1f
+                actionContainerBackground.setTransitionBlurSuppressed(false)
             }
         })
         return enterAnim
@@ -574,9 +584,15 @@ class ClipboardOverlayView @JvmOverloads constructor(
             previewBorder.alpha = a
             dismissButton.alpha = a
             actionContainer.alpha = a
+            actionContainerBackground.alpha = a
         }
+        exitAnim.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationStart(animation: Animator) {
+                actionContainerBackground.prepareForExitFadeOut()
+            }
+        })
         exitAnim.play(alphaAnim).with(scaleAnim)
-        exitAnim.play(rootAnim).after(150).after(alphaAnim)
+        exitAnim.play(rootAnim).after(alphaAnim)
         return exitAnim
     }
 

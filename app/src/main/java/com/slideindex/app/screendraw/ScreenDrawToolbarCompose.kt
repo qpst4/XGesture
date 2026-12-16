@@ -50,6 +50,7 @@ import top.yukonga.miuix.kmp.basic.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
 import com.slideindex.app.overlay.rememberOverlayBlurEnabled
+import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import kotlin.math.roundToInt
 
 internal enum class ScreenDrawOrientation { HORIZONTAL, VERTICAL }
@@ -855,6 +857,8 @@ internal fun ScreenDrawOptionsPanelCompose(
 
 // ================= 组件子项 =================
 
+internal val LocalScreenDrawAllowNativeBlur = compositionLocalOf { true }
+
 @Composable
 private fun GlassCapsule(
     containerColor: Color,
@@ -863,6 +867,8 @@ private fun GlassCapsule(
     shadowElevation: Dp,
     content: @Composable () -> Unit,
 ) {
+    val allowNativeBlur = LocalScreenDrawAllowNativeBlur.current
+    val useNativeBlur = blurEnabled && allowNativeBlur
     val shape = RoundedCornerShape(24.dp)
     val isDark = isSystemInDarkTheme()
     // 柔光微透双轨高光边框：暗色模式采用晶莹白光，亮色模式下沿引入深色环境折射，解决纯白背景下隐形无边框感的问题
@@ -902,16 +908,22 @@ private fun GlassCapsule(
 
     Box(
         modifier = Modifier
-            .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.12f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.18f else 0.26f),
+            .then(
+                if (allowNativeBlur) {
+                    Modifier.shadow(
+                        elevation = shadowElevation,
+                        shape = shape,
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.12f else 0.16f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.18f else 0.26f),
+                    )
+                } else {
+                    Modifier
+                },
             )
             .clip(shape)
             .border(BorderStroke(1.dp, softGlassBorder), shape),
     ) {
-        if (blurEnabled) {
+        if (useNativeBlur) {
             // 能糊时底色由 backdrop 的 tint 负责；糊不了（系统不支持 / 软件渲染）时它自己降级成实色。
             LocalFrostedGlassBackdrop(
                 modifier = Modifier.matchParentSize(),
@@ -919,12 +931,17 @@ private fun GlassCapsule(
                 solidFallbackColor = MaterialTheme.colorScheme.surface.toArgb(),
             )
         } else {
-            // 面板毛玻璃关闭：LocalFrostedGlassBackdrop 会整层 early-return，
-            // 必须自己铺不透明底色，否则胶囊只剩描边和一层白色微光（用户报的"工具栏透明"）。
+            // 退场时改铺与毛玻璃同色同透明度的半透明 tint 底色，避免从半透切到 100% 实色闪白；
+            // 面板毛玻璃开关本身关闭时，才铺不透明 containerColor。
+            val fallbackTint = if (blurEnabled) {
+                Color(rememberOverlayMaterialSpec().tintColor(isDark))
+            } else {
+                containerColor
+            }
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(containerColor),
+                    .background(fallbackTint),
             )
         }
         // 柔光漫反射覆层

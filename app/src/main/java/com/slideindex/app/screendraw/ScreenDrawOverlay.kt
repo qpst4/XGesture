@@ -91,6 +91,7 @@ object ScreenDrawOverlay {
     private val isFinishActionsShowingState = mutableStateOf(false)
     private var isOptionsPopupShowing = false
     private var optionsPopupView: View? = null
+    private val optionsPopupAllowNativeBlurState = mutableStateOf(true)
     private var optionsOwner: OverlayComposeOwner? = null
     private val passthroughState = mutableStateOf(false)
     private val canUndoState = mutableStateOf(false)
@@ -272,6 +273,9 @@ object ScreenDrawOverlay {
             visibility = View.GONE
             setContent {
                 OverlayAwareModuleTheme {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalScreenDrawAllowNativeBlur provides optionsPopupAllowNativeBlurState.value,
+                    ) {
                     if (isFinishActionsShowingState.value) {
                         ScreenDrawFinishActionsCard(
                             orientation = orientationState.value,
@@ -383,6 +387,7 @@ object ScreenDrawOverlay {
                                 canvas?.eraserRadiusPx = it * density
                             },
                         )
+                    }
                     }
                 }
             }
@@ -661,6 +666,7 @@ object ScreenDrawOverlay {
 
         isFinishActionsShowingState.value = false
         popupOptionsToolState.value = tool
+        optionsPopupAllowNativeBlurState.value = true
         if (!isOptionsPopupShowing) {
             popup.translationX = targetX
             popup.translationY = targetY
@@ -718,6 +724,7 @@ object ScreenDrawOverlay {
         popup.translationY = targetY
         popupOptionsToolState.value = null
         isFinishActionsShowingState.value = true
+        optionsPopupAllowNativeBlurState.value = true
         if (!isOptionsPopupShowing) {
             popup.alpha = 0f
             popup.visibility = View.VISIBLE
@@ -739,6 +746,8 @@ object ScreenDrawOverlay {
         isFinishActionsShowingState.value = false
         if (!isOptionsPopupShowing) return
         isOptionsPopupShowing = false
+        // 退场动画开始时立刻撤掉原生模糊层，仅留半透明底色随 popup.alpha 同步淡出。
+        optionsPopupAllowNativeBlurState.value = false
         popup.animate().alpha(0f).setDuration(120L).withEndAction {
             popup.visibility = View.GONE
             popupOptionsToolState.value = null

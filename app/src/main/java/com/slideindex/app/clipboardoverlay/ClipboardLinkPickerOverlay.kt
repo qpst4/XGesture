@@ -365,6 +365,7 @@ private fun ClipboardLinkPickerContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(sheetShape)
+                    .then(if (!visible) Modifier.background(Color(sheetTint)) else Modifier)
                     .clickable(
                         indication = null,
                         interactionSource = sheetInteraction,
@@ -373,10 +374,12 @@ private fun ClipboardLinkPickerContent(
                     .navigationBarsPadding(),
             ) {
                 Box {
-                    LocalFrostedGlassBackdrop(
-                        modifier = Modifier.matchParentSize(),
-                        cornerRadiusPx = cornerPx,
-                    )
+                    if (visible) {
+                        LocalFrostedGlassBackdrop(
+                            modifier = Modifier.matchParentSize(),
+                            cornerRadiusPx = cornerPx,
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
