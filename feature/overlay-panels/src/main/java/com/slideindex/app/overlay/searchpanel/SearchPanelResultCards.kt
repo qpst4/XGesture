@@ -114,6 +114,9 @@ import java.util.Calendar
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.withContext
 
 private const val INITIAL_VISIBLE_COUNT = 1
@@ -665,9 +668,18 @@ fun SearchPanelLibraryResultCards(
                 title = entry.title,
                 subtitle = subtitle,
                 leadingIcon = Icons.Default.PlayArrow,
-                longPressEnabled = longPressEnabled,
-                onClick = { onTap(entry, false) },
-                onLongClick = { onTap(entry, true) },
+                // 长按/单击都由下面的 modifier 接管：长按**松手**才执行。
+                longPressEnabled = false,
+                onClick = if (longPressEnabled) ({}) else ({ onTap(entry, false) }),
+                onLongClick = if (longPressEnabled) ({}) else ({ onTap(entry, true) }),
+                modifier = if (longPressEnabled) {
+                    Modifier.libraryPressGesture(
+                        onClick = { onTap(entry, false) },
+                        onLongPressRelease = { onTap(entry, true) },
+                    )
+                } else {
+                    Modifier
+                },
             )
             if (index < displayEntries.lastIndex) {
                 HorizontalDivider(
@@ -676,6 +688,31 @@ fun SearchPanelLibraryResultCards(
                 )
             }
         }
+    }
+}
+
+/**
+ * 「长按后松手才执行」的按压处理。
+ *
+ * `combinedClickable` 的 `onLongClick` 在达到时长那一刻就回调，本分区要求**松手**再执行，
+ * 所以这里自己计时：按下 → 等抬起 → 按按住时长决定走单击还是长按。
+ */
+@Composable
+private fun Modifier.libraryPressGesture(
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+): Modifier {
+    val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    return pointerInput(longPressTimeout) {
+        detectTapGestures(
+            onPress = {
+                val startedAt = android.os.SystemClock.uptimeMillis()
+                if (tryAwaitRelease()) {
+                    val heldMs = android.os.SystemClock.uptimeMillis() - startedAt
+                    if (heldMs >= longPressTimeout) onLongPressRelease() else onClick()
+                }
+            },
+        )
     }
 }
 
