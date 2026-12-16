@@ -198,7 +198,7 @@ internal class QuickLauncherScrollHandler(
         private const val PAGE_SWIPE_DIRECTION_LOCK_DP = 8f
         private const val PAGE_COMMIT_FRACTION = 0.22f
         private const val PAGE_EDGE_RESISTANCE = 0.35f
-        private const val EDGE_AUTO_PAGE_THRESHOLD_DP = 14f
+        internal const val EDGE_AUTO_PAGE_THRESHOLD_DP = 14f
 
         internal data class AdjacentPageLayer(
             val pageIndex: Int,

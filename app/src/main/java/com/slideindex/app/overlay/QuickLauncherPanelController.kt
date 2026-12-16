@@ -41,6 +41,10 @@ internal class QuickLauncherPanelController(
         fun onEditDragMove(touchX: Float, localY: Float, panelRect: RectF)
         fun onEditDragBegan()
         fun resolveEditDragTargetGlobal(touchX: Float, localY: Float, panelRect: RectF): Int
+        fun editDragSlotMetrics(globalSlot: Int, panelRect: RectF): EditDragSlotMetrics?
+        fun isInEditAutoPageZone(touchX: Float, panelRect: RectF): Boolean
+        fun currentPageDragOffset(): Float
+        fun currentPageIndex(): Int
         fun postDelayed(runnable: Runnable, delayMs: Long)
         fun removeCallbacks(runnable: Runnable)
         fun switchToNextPanel()
@@ -55,6 +59,12 @@ internal class QuickLauncherPanelController(
         fun onFolderItemsUpdated(globalIndex: Int, newChildren: List<QuickLauncherItem>)
     }
 
+    internal data class EditDragSlotMetrics(
+        val iconCenterX: Float,
+        val iconCenterY: Float,
+        val iconSize: Float
+    )
+
     typealias ToolbarAction = QuickLauncherPanelToolbar.ToolbarAction
     typealias ToolbarLayoutMetrics = QuickLauncherPanelToolbar.ToolbarLayoutMetrics
 
@@ -64,6 +74,7 @@ internal class QuickLauncherPanelController(
     fun togglePinMode() = host.togglePinMode()
 
     private val toolbar = QuickLauncherPanelToolbar(this, host)
+    internal val dragAnimator = QuickLauncherDragAnimator()
     private val management = QuickLauncherPanelManagementHandler(this, host, toolbar)
 
     var editMode: Boolean = false
@@ -94,10 +105,12 @@ internal class QuickLauncherPanelController(
         editMode = false
         toolbar.reset()
         management.reset()
+        dragAnimator.reset()
         localItems = null
     }
 
     fun onActivePanelChanged() {
+        dragAnimator.reset()
         localItems = null
     }
 
@@ -107,6 +120,7 @@ internal class QuickLauncherPanelController(
         if (!enabled) {
             management.onEditModeDisabled()
             toolbar.onEditModeDisabled()
+            dragAnimator.reset()
             persistLocalItems()
         }
         host.invalidate()
@@ -195,6 +209,8 @@ internal class QuickLauncherPanelController(
     fun dragSourceGlobal(): Int = management.dragSourceGlobal()
     fun dragDestinationGlobal(): Int = management.dragDestinationGlobal()
     fun dragMergeTargetGlobal(): Int = management.dragMergeTargetGlobal()
+    fun dragMergeCandidateGlobal(): Int = management.dragMergeCandidateGlobal()
+    fun dragMergeProgress(): Float = management.dragMergeProgress()
     fun dragSourceOnPage(pageStart: Int, pageSize: Int): Boolean =
         management.dragSourceOnPage(pageStart, pageSize)
     fun dragSourceOnCurrentPage(): Boolean = management.dragSourceOnCurrentPage()

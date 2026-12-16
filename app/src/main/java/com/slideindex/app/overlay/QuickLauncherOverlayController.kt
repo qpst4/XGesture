@@ -134,7 +134,7 @@ internal class QuickLauncherOverlayController(
         context = host.context,
         applyTheme = { content -> ModuleTheme(settings = host.settings()) { content() } }
     )
-    internal val quickLauncherPanelController = QuickLauncherPanelController(
+    internal val quickLauncherPanelController: QuickLauncherPanelController = QuickLauncherPanelController(
         object : QuickLauncherPanelController.Host {
             override val context: Context get() = host.context
             override fun settings(): AppSettings = host.settings()
@@ -225,6 +225,53 @@ internal class QuickLauncherOverlayController(
                 localY: Float,
                 panelRect: RectF
             ): Int = quickLauncherGlobalIndexAt(touchX, localY, panelRect)
+            override fun editDragSlotMetrics(
+                globalSlot: Int,
+                panelRect: RectF
+            ): QuickLauncherPanelController.EditDragSlotMetrics? {
+                val pageSize = quickLauncherPageSize().coerceAtLeast(1)
+                val currentPage = quickLauncherPageIndex.coerceIn(0, (quickLauncherPageCount - 1).coerceAtLeast(0))
+                val pageStart = currentPage * pageSize
+                val localIndex = globalSlot - pageStart
+                if (localIndex !in 0 until pageSize) return null
+                val columns = quickLauncherColumnsPerPage().coerceAtLeast(1)
+                val col = localIndex % columns
+                val row = localIndex / columns
+                val visualCol = when (quickLauncherLayoutSide()) {
+                    PanelSide.RIGHT -> columns - 1 - col
+                    else -> col
+                }
+                val left = panelRect.left + quickLauncherGridPadding + visualCol * quickLauncherCellWidth
+                val topOffset = if (quickLauncherHeaderHeight > 0f) {
+                    quickLauncherHeaderHeight
+                } else {
+                    quickLauncherHeaderHeight + quickLauncherGridPadding
+                }
+                val top = panelRect.top + topOffset + row * quickLauncherCellHeight
+                val display = host.settings().quickLauncherDisplay
+                val iconSize = host.dp(display.iconSizeDp.toFloat())
+                val iconTop = if (display.showLabels) {
+                    top + host.dp(4f)
+                } else {
+                    top + (quickLauncherCellHeight - iconSize) / 2f
+                }
+                return QuickLauncherPanelController.EditDragSlotMetrics(
+                    iconCenterX = left + quickLauncherCellWidth / 2f,
+                    iconCenterY = iconTop + iconSize / 2f,
+                    iconSize = iconSize
+                )
+            }
+            override fun isInEditAutoPageZone(touchX: Float, panelRect: RectF): Boolean {
+                if (quickLauncherPageCount <= 1 || panelRect.isEmpty) return false
+                return QuickLauncherScrollHandler.computeEdgePageZone(
+                    touchX = touchX,
+                    panelRect = panelRect,
+                    side = quickLauncherLayoutSide(),
+                    edgePx = host.dp(QuickLauncherScrollHandler.EDGE_AUTO_PAGE_THRESHOLD_DP)
+                ) != 0
+            }
+            override fun currentPageDragOffset(): Float = quickLauncherPageDragOffset
+            override fun currentPageIndex(): Int = quickLauncherPageIndex
             override fun postDelayed(runnable: Runnable, delayMs: Long) =
                 host.postDelayed(runnable, delayMs)
             override fun removeCallbacks(runnable: Runnable) =
@@ -476,7 +523,7 @@ internal class QuickLauncherOverlayController(
         host.dp(scaledCellDp)
     }
     internal val quickLauncherGridPadding get() = host.dp(8f)
-    internal val quickLauncherHeaderHeight get() =
+    internal val quickLauncherHeaderHeight: Float get() =
         if (quickLauncherPanelController.shouldShowToolbar(host.settings())) host.dp(44f) else 0f
 
     fun handleTouch(event: MotionEvent, localX: Float, localY: Float): Boolean =
