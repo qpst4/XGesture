@@ -17,6 +17,8 @@ data class SearchLibraryAction(
     val label: String,
     /** 立即执行用的实例（payload 为空的代表实例）。 */
     val action: GestureAction,
+    /** 是否有值得打开的配置页（「打开配置」只在有配置可改时出现）。 */
+    val needsConfig: Boolean,
 )
 
 /**
@@ -38,6 +40,17 @@ object SearchLibraryActions {
         GestureActionType.WIDGET_POPUP_OVERLAY,
     )
 
+    /** 纯执行类动作（返回 / 主屏幕 / 截图…）没有可改的配置，别给「打开配置」。 */
+    fun needsConfiguration(type: GestureActionType): Boolean {
+        val entry = com.slideindex.app.ui.ActionCenterCatalog.entryOf(type)
+        val inlinePayloadForm = entry?.testKind == com.slideindex.app.ui.ActionTestKind.OPEN_LINK ||
+            entry?.testKind == com.slideindex.app.ui.ActionTestKind.SHELL ||
+            entry?.testKind == com.slideindex.app.ui.ActionTestKind.KEY
+        return com.slideindex.app.ui.navigation.actionSettingsRoute(type) != null ||
+            entry?.needsParams == true ||
+            inlinePayloadForm
+    }
+
     fun build(context: Context): List<SearchLibraryAction> {
         val collator = Collator.getInstance(Locale.CHINA)
         val built = GestureActionCatalog.build(
@@ -56,6 +69,7 @@ object SearchLibraryActions {
                     type = action.type,
                     label = labels.getValue(action),
                     action = action,
+                    needsConfig = needsConfiguration(action.type),
                 )
             }
     }

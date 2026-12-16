@@ -421,7 +421,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         key = "action:${item.type.name}",
                         title = item.label,
                         subtitle = alias,
-                        opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type) in opensConfig,
+                        opensConfig = item.needsConfig && (com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type) in opensConfig),
                     ) to score
                 }
                 // 组合动作库（默认打开编辑 → opensConfig = true）
@@ -521,26 +521,36 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             }.getOrDefault(emptyList())
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun = { ctx, key ->
-            val action = when {
-                key.startsWith("action:") ->
-                    com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                        .firstOrNull { "action:${it.type.name}" == key }?.action
-                key.startsWith("composite:") ->
-                    com.slideindex.app.gesture.GestureAction.CompositeRef(key.removePrefix("composite:"))
-                key.startsWith("macro:") ->
-                    com.slideindex.app.gesture.GestureAction.RunMacro(key.removePrefix("macro:"))
-                key.startsWith("component:") ->
-                    com.slideindex.app.gesture.GestureAction.FloatComponent(
-                        key.removePrefix("component:"),
+            if (key.startsWith("component:")) {
+                // 浮层组件（尤其剪贴板）在服务 context 下窗口拿不到焦点，改用 Activity 中转执行
+                runCatching {
+                    ctx.startActivity(
+                        com.slideindex.app.service.SearchLibraryConfigTrampolineActivity.createRunIntent(
+                            ctx,
+                            com.slideindex.app.gesture.GestureAction.FloatComponent(
+                                key.removePrefix("component:"),
+                            ),
+                        ),
                     )
-                else -> null
-            }
-            if (action != null) {
-                com.slideindex.app.gesture.ActionInvocation.invoke(
-                    ctx,
-                    action,
-                    deps.settingsRepository.readSnapshot(),
-                )
+                }
+            } else {
+                val action = when {
+                    key.startsWith("action:") ->
+                        com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                            .firstOrNull { "action:${it.type.name}" == key }?.action
+                    key.startsWith("composite:") ->
+                        com.slideindex.app.gesture.GestureAction.CompositeRef(key.removePrefix("composite:"))
+                    key.startsWith("macro:") ->
+                        com.slideindex.app.gesture.GestureAction.RunMacro(key.removePrefix("macro:"))
+                    else -> null
+                }
+                if (action != null) {
+                    com.slideindex.app.gesture.ActionInvocation.invoke(
+                        ctx,
+                        action,
+                        deps.settingsRepository.readSnapshot(),
+                    )
+                }
             }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
@@ -570,9 +580,10 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     }.isSuccess
                 }
                 else -> {
-                    val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                        .firstOrNull { "action:${it.type.name}" == key }?.action
-                    if (action == null) {
+                    val item = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                        .firstOrNull { "action:${it.type.name}" == key }
+                    val action = item?.action
+                    if (action == null || !item.needsConfig) {
                         false
                     } else {
                         runCatching {

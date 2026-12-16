@@ -166,6 +166,7 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             alias = aliases[SearchLibraryPrefs.actionKey(item.type)].orEmpty(),
                             hidden = SearchLibraryPrefs.actionKey(item.type) in hidden,
                             opensConfig = SearchLibraryPrefs.actionKey(item.type) in opensConfig,
+                            opensConfigAvailable = item.needsConfig,
                             onEditAlias = {
                                 val key = SearchLibraryPrefs.actionKey(item.type)
                                 aliasTarget = key to item.label
@@ -262,6 +263,7 @@ private fun SearchLibraryActionRow(
     alias: String,
     hidden: Boolean,
     opensConfig: Boolean,
+    opensConfigAvailable: Boolean,
     onEditAlias: () -> Unit,
     onToggleHidden: (Boolean) -> Unit,
     onToggleOpensConfig: (Boolean) -> Unit,
@@ -329,24 +331,32 @@ private fun SearchLibraryActionRow(
         MiuixGlassIconDropdown(
             entries = listOf(
                 DropdownEntry(
-                    items = listOf(
-                        DropdownItem(
-                            text = stringResource(R.string.search_app_settings_alias_title),
-                            onClick = onEditAlias,
-                        ),
-                        DropdownItem(
-                            text = if (hidden) {
-                                stringResource(R.string.search_app_settings_show)
-                            } else {
-                                stringResource(R.string.search_app_settings_hide)
-                            },
-                            onClick = { onToggleHidden(!hidden) },
-                        ),
-                        DropdownItem(
-                            text = stringResource(R.string.search_app_settings_opens_config),
-                            onClick = { onToggleOpensConfig(!opensConfig) },
-                        ),
-                    ),
+                    items = buildList {
+                        add(
+                            DropdownItem(
+                                text = stringResource(R.string.search_app_settings_alias_title),
+                                onClick = onEditAlias,
+                            ),
+                        )
+                        add(
+                            DropdownItem(
+                                text = if (hidden) {
+                                    stringResource(R.string.search_app_settings_show)
+                                } else {
+                                    stringResource(R.string.search_app_settings_hide)
+                                },
+                                onClick = { onToggleHidden(!hidden) },
+                            ),
+                        )
+                        if (opensConfigAvailable) {
+                            add(
+                                DropdownItem(
+                                    text = stringResource(R.string.search_app_settings_opens_config),
+                                    onClick = { onToggleOpensConfig(!opensConfig) },
+                                ),
+                            )
+                        }
+                    },
                 ),
             ),
             icon = materialSymbol("MoreVert"),

@@ -6,9 +6,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.slideindex.app.di.AppDependencies
+import com.slideindex.app.gesture.ActionInvocation
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.ui.actionconfig.ActionConfigActivity
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * 搜索面板「库」里点「打开配置」的中转。
@@ -18,7 +22,11 @@ import com.slideindex.app.ui.actionconfig.ActionConfigActivity
  * 等窗口真正可见后再启动目标页——`ActionLinkDispatchActivity` 也是这么做的，
  * 在 `onCreate` 里同步 `startActivity` 会因为窗口还没 resumed 而被拒。
  */
+@AndroidEntryPoint
 class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var deps: AppDependencies
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +50,19 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
     }
 
     private fun dispatch(intent: Intent?) {
+        // 用 Activity context 执行动作：浮层/服务 context 下部分组件（剪贴板）窗口拿不到焦点
+        val runActionPayload = intent?.getStringExtra(EXTRA_RUN_ACTION)
+        if (runActionPayload != null) {
+            val action = actionFrom(intent)
+            if (action != null) {
+                ActionInvocation.invoke(
+                    context = this,
+                    action = action,
+                    settings = deps.settingsRepository.readSnapshot(),
+                )
+            }
+            return
+        }
         val componentDetailType = intent?.getStringExtra(EXTRA_COMPONENT_DETAIL_TYPE)
         if (componentDetailType != null) {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
@@ -110,9 +131,18 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         private const val EXTRA_NAV_ROUTE = "nav_route"
         private const val EXTRA_FORCE_PAGE_TYPE = "force_page_type"
         private const val EXTRA_COMPONENT_DETAIL_TYPE = "component_detail_type"
+        private const val EXTRA_RUN_ACTION = "run_action"
 
         fun createIntent(context: Context, action: GestureAction): Intent {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        fun createRunIntent(context: Context, action: GestureAction): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_RUN_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
                 .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
