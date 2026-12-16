@@ -1260,6 +1260,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setSearchPanelShortcutSearchEnabled(enabled: Boolean) =
         overlay.setSearchPanelShortcutSearchEnabled(enabled)
+    suspend fun setSearchPanelLibrarySearchEnabled(enabled: Boolean) =
+        overlay.setSearchPanelLibrarySearchEnabled(enabled)
 
     suspend fun setSearchPanelClipboardSearchEnabled(enabled: Boolean) =
         overlay.setSearchPanelClipboardSearchEnabled(enabled)

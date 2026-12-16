@@ -370,6 +370,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         searchPanelAppSearchEnabled = searchPanelAppSearchEnabled,
         searchPanelSettingsSearchEnabled = searchPanelSettingsSearchEnabled,
         searchPanelShortcutSearchEnabled = searchPanelShortcutSearchEnabled,
+        searchPanelLibrarySearchEnabled = searchPanelLibrarySearchEnabled,
         searchPanelClipboardSearchEnabled = searchPanelClipboardSearchEnabled,
         searchPanelFileTypesEnabled = searchPanelFileTypesEnabled,
         searchPanelFileShowFolders = searchPanelFileShowFolders,
