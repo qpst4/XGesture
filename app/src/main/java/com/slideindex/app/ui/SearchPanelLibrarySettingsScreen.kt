@@ -50,15 +50,22 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var revision by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var aliasTarget by remember { mutableStateOf<SearchLibraryAction?>(null) }
     var aliasText by remember { mutableStateOf("") }
 
     val actions = remember { SearchLibraryActions.build(context) }
-    val aliases = remember(revision) { SearchLibraryPrefs.aliases(context) }
-    val hidden = remember(revision) { SearchLibraryPrefs.hiddenTypes(context) }
-    val opensConfig = remember(revision) { SearchLibraryPrefs.opensConfigTypes(context) }
+    var aliases by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var opensConfig by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // 与本页其它入口保持一致：偏好变更后主动重读，而不是靠局部版本号刷新
+    //（AGENTS 5.5：列表必须订阅可观察数据或主动重新加载）。
+    fun reloadPrefs() {
+        aliases = SearchLibraryPrefs.aliases(context)
+        hidden = SearchLibraryPrefs.hiddenTypes(context)
+        opensConfig = SearchLibraryPrefs.opensConfigTypes(context)
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { reloadPrefs() }
 
     val normalizedQuery = query.trim().lowercase()
     val visible = remember(actions, aliases, normalizedQuery) {
@@ -103,11 +110,11 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             },
                             onToggleHidden = { hide ->
                                 SearchLibraryPrefs.setHidden(context, item.type, hide)
-                                revision++
+                                reloadPrefs()
                             },
                             onToggleOpensConfig = { enabled ->
                                 SearchLibraryPrefs.setOpensConfig(context, item.type, enabled)
-                                revision++
+                                reloadPrefs()
                             },
                         )
                     }
@@ -124,7 +131,7 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
         onConfirm = {
             editing?.let { target ->
                 SearchLibraryPrefs.setAlias(context, target.type, aliasText)
-                revision++
+                reloadPrefs()
             }
         },
         confirmEnabled = true,

@@ -103,6 +103,12 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
         )
     }
 
+    hiltEntry<AppNavKey.SearchPanelLibrarySettings> {
+        com.slideindex.app.ui.SearchPanelLibrarySettingsScreen(
+            onBack = { ctx.navigateBackTo(AppNavKey.SearchPanel) },
+        )
+    }
+
     hiltEntry<AppNavKey.SearchPanelShortcutSearch> {
         SearchPanelShortcutSearchSettingsScreen(
             onBack = { ctx.navigateBackTo(AppNavKey.SearchPanel) },
