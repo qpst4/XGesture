@@ -114,7 +114,10 @@ import java.util.Calendar
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.withContext
@@ -664,22 +667,12 @@ fun SearchPanelLibraryResultCards(
                     append(opensConfigLabel)
                 }
             }
-            SearchPanelResultCard(
+            SearchPanelLibraryRow(
                 title = entry.title,
-                subtitle = subtitle,
-                leadingIcon = Icons.Default.PlayArrow,
-                // 长按/单击都由下面的 modifier 接管：长按**松手**才执行。
-                longPressEnabled = false,
-                onClick = if (longPressEnabled) ({}) else ({ onTap(entry, false) }),
-                onLongClick = if (longPressEnabled) ({}) else ({ onTap(entry, true) }),
-                modifier = if (longPressEnabled) {
-                    Modifier.libraryPressGesture(
-                        onClick = { onTap(entry, false) },
-                        onLongPressRelease = { onTap(entry, true) },
-                    )
-                } else {
-                    Modifier
-                },
+                subtitle = subtitle.ifBlank { null },
+                longPressEnabled = longPressEnabled,
+                onClick = { onTap(entry, false) },
+                onLongPressRelease = { onTap(entry, true) },
             )
             if (index < displayEntries.lastIndex) {
                 HorizontalDivider(
@@ -692,27 +685,75 @@ fun SearchPanelLibraryResultCards(
 }
 
 /**
- * 「长按后松手才执行」的按压处理。
+ * 动作行：**不用 `combinedClickable`**。
  *
- * `combinedClickable` 的 `onLongClick` 在达到时长那一刻就回调，本分区要求**松手**再执行，
- * 所以这里自己计时：按下 → 等抬起 → 按按住时长决定走单击还是长按。
+ * 卡片自带的 `combinedClickable` 会吃掉抬手事件，导致"长按松手执行"拿不到 release；
+ * 这里自绘同款布局，按压全部由本行接管：按住 ≥ 系统长按时长 → 松手走长按，否则松手算单击。
  */
 @Composable
-private fun Modifier.libraryPressGesture(
+private fun SearchPanelLibraryRow(
+    title: String,
+    subtitle: String?,
+    longPressEnabled: Boolean,
     onClick: () -> Unit,
     onLongPressRelease: () -> Unit,
-): Modifier {
+) {
     val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
-    return pointerInput(longPressTimeout) {
-        detectTapGestures(
-            onPress = {
-                val startedAt = android.os.SystemClock.uptimeMillis()
-                if (tryAwaitRelease()) {
-                    val heldMs = android.os.SystemClock.uptimeMillis() - startedAt
+    val gestureModifier = if (longPressEnabled) {
+        Modifier.pointerInput(longPressTimeout) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                val up = waitForUpOrCancellation()
+                up?.consume()
+                if (up != null) {
+                    val heldMs = up.uptimeMillis - down.uptimeMillis
                     if (heldMs >= longPressTimeout) onLongPressRelease() else onClick()
                 }
-            },
+            }
+        }
+    } else {
+        Modifier.pointerInput(Unit) { detectTapGestures { onClick() } }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(gestureModifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Default.PlayArrow,
+            contentDescription = null,
+            modifier = Modifier
+                .size(LeadingSlotSize)
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    RoundedCornerShape(8.dp),
+                )
+                .padding(8.dp),
+            tint = MaterialTheme.colorScheme.primary,
         )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
