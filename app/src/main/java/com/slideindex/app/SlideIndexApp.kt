@@ -541,16 +541,15 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             when {
                 !wantsConfig -> false
                 key.startsWith("component:") -> {
-                    // 微件组件没有独立的配置 Activity：走 deep link 打开组件详情/配置入口
+                    // 组件深链会被 ActionLinkDispatch 直接执行；配置页只能走主界面的
+                    // action_detail 路由（与动作详情页同一条）。
                     runCatching {
                         ctx.startActivity(
                             com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
-                                .createUriIntent(
+                                .createNavRouteIntent(
                                     ctx,
-                                    com.slideindex.app.external.AppLinks.actionUriString(
+                                    com.slideindex.app.MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX +
                                         "FLOAT_COMPONENT",
-                                        key.removePrefix("component:"),
-                                    ),
                                 ),
                         )
                     }.isSuccess

@@ -22,7 +22,22 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
+        val navRoute = intent.getStringExtra(EXTRA_NAV_ROUTE)
         val uri = intent.getStringExtra(EXTRA_URI)
+        if (navRoute != null) {
+            // 动作详情页只能走主界面内部路由：EXTRA_NAV_ROUTE = "action_detail:<TYPE>"
+            runCatching {
+                startActivity(
+                    Intent(this, com.slideindex.app.MainActivity::class.java)
+                        .putExtra(com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE, navRoute)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return
+        }
         if (uri != null) {
             // 微件组件等没有独立配置 Activity 的条目：交给 deep link 处理（与动作详情页同一入口）
             runCatching {
@@ -45,10 +60,18 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_ACTION = "action"
         private const val EXTRA_URI = "uri"
+        private const val EXTRA_NAV_ROUTE = "nav_route"
 
         fun createIntent(context: Context, action: GestureAction): Intent {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
                 .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        fun createNavRouteIntent(context: Context, route: String): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_NAV_ROUTE, route)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }
