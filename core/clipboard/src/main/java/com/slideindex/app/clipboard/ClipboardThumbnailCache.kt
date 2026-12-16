@@ -40,16 +40,18 @@ object ClipboardThumbnailCache {
         context: Context,
         entry: ClipboardEntry,
         targetWidthPx: Int,
-        maxVisibleHeightPx: Int
+        maxVisibleHeightPx: Int,
+        /** true = 整图等比缩进目标框、**不裁切**（详细卡片图集）。 */
+        fitWhole: Boolean = false,
     ): List<Bitmap> {
         val fileNames = entry.resolvedImageFileNames()
         if (fileNames.isNotEmpty()) {
             return fileNames.mapNotNull { fileName ->
-                getOrLoadFileForCard(context, fileName, targetWidthPx, maxVisibleHeightPx)
+                getOrLoadFileForCard(context, fileName, targetWidthPx, maxVisibleHeightPx, fitWhole)
             }
         }
         if (!entry.hasImageContent() || entry.uri.isNullOrBlank()) return emptyList()
-        return getOrLoadUriForCard(context, entry.uri, targetWidthPx, maxVisibleHeightPx)
+        return getOrLoadUriForCard(context, entry.uri, targetWidthPx, maxVisibleHeightPx, fitWhole)
             ?.let { listOf(it) }
             ?: emptyList()
     }
@@ -58,8 +60,10 @@ object ClipboardThumbnailCache {
         context: Context,
         fileName: String,
         targetWidthPx: Int,
-        maxVisibleHeightPx: Int
-    ): Bitmap? = getOrLoadFileForCard(context, fileName, targetWidthPx, maxVisibleHeightPx)
+        maxVisibleHeightPx: Int,
+        /** true = 整图等比缩进目标框、**不裁切**（详细卡片图集）。 */
+        fitWhole: Boolean = false,
+    ): Bitmap? = getOrLoadFileForCard(context, fileName, targetWidthPx, maxVisibleHeightPx, fitWhole)
 
     fun evictEntry(entry: ClipboardEntry) {
         val fileNames = entry.resolvedImageFileNames()
@@ -95,15 +99,17 @@ object ClipboardThumbnailCache {
         context: Context,
         fileName: String,
         targetWidthPx: Int,
-        maxVisibleHeightPx: Int
+        maxVisibleHeightPx: Int,
+        fitWhole: Boolean = false,
     ): Bitmap? {
-        val key = fileCardKey(fileName, targetWidthPx, maxVisibleHeightPx)
+        val key = fileCardKey(fileName, targetWidthPx, maxVisibleHeightPx, fitWhole)
         bitmapCache.get(key)?.let { return it }
         val loaded = ClipboardImageStore.loadThumbnailForCard(
             context,
             fileName,
             targetWidthPx,
-            maxVisibleHeightPx
+            maxVisibleHeightPx,
+            fitWhole
         ) ?: return null
         bitmapCache.put(key, loaded)
         return loaded
@@ -113,15 +119,17 @@ object ClipboardThumbnailCache {
         context: Context,
         uri: String,
         targetWidthPx: Int,
-        maxVisibleHeightPx: Int
+        maxVisibleHeightPx: Int,
+        fitWhole: Boolean = false,
     ): Bitmap? {
-        val key = uriCardKey(uri, targetWidthPx, maxVisibleHeightPx)
+        val key = uriCardKey(uri, targetWidthPx, maxVisibleHeightPx, fitWhole)
         bitmapCache.get(key)?.let { return it }
         val loaded = ClipboardImageStore.loadUriThumbnailForCard(
             context,
             uri,
             targetWidthPx,
-            maxVisibleHeightPx
+            maxVisibleHeightPx,
+            fitWhole
         ) ?: return null
         bitmapCache.put(key, loaded)
         return loaded
@@ -131,9 +139,17 @@ object ClipboardThumbnailCache {
 
     private fun uriKey(uri: String, maxSidePx: Int = 0): String = "uri:$uri:$maxSidePx"
 
-    private fun fileCardKey(fileName: String, targetWidthPx: Int, maxVisibleHeightPx: Int): String =
-        "file:$fileName:w$targetWidthPx:h$maxVisibleHeightPx"
+    private fun fileCardKey(
+        fileName: String,
+        targetWidthPx: Int,
+        maxVisibleHeightPx: Int,
+        fitWhole: Boolean = false,
+    ): String = "file:$fileName:w$targetWidthPx:h$maxVisibleHeightPx${if (fitWhole) ":fit" else ""}"
 
-    private fun uriCardKey(uri: String, targetWidthPx: Int, maxVisibleHeightPx: Int): String =
-        "uri:$uri:w$targetWidthPx:h$maxVisibleHeightPx"
+    private fun uriCardKey(
+        uri: String,
+        targetWidthPx: Int,
+        maxVisibleHeightPx: Int,
+        fitWhole: Boolean = false,
+    ): String = "uri:$uri:w$targetWidthPx:h$maxVisibleHeightPx${if (fitWhole) ":fit" else ""}"
 }
