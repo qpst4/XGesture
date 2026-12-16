@@ -5038,6 +5038,7 @@
     <string name="search_panel_clipboard_image_entry">صورة</string>
     <string name="search_panel_section_shortcuts">اختصارات التطبيقات</string>
     <string name="search_panel_section_clipboard">الحافظة</string>
+    <string name="search_panel_section_library">الإجراءات والمكوّنات</string>
     <string name="search_panel_shortcut_search_desc">ابحث في الاختصارات التي تنشرها التطبيقات المثبَّتة</string>
     <string name="search_panel_library_search_title">الإجراءات والمكوّنات</string>
     <string name="search_panel_library_search_desc">البحث في الإجراءات المدمجة والإجراءات المركّبة وماكرو الإيماءات</string>

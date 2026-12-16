@@ -4296,6 +4296,7 @@
     <string name="search_panel_clipboard_image_entry">Изображение</string>
     <string name="search_panel_section_shortcuts">Ярлыки приложений</string>
     <string name="search_panel_section_clipboard">Буфер обмена</string>
+    <string name="search_panel_section_library">Действия и компоненты</string>
     <string name="search_panel_shortcut_search_desc">Поиск ярлыков, опубликованных установленными приложениями</string>
     <string name="search_panel_library_search_title">Действия и компоненты</string>
     <string name="search_panel_library_search_desc">Поиск встроенных действий, составных действий и макросов жестов</string>

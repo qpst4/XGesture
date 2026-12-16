@@ -374,6 +374,7 @@ fun SearchPanelScreen(
             SearchPanelResultSection.FILES -> settings.searchPanelFileSearchEnabled
             SearchPanelResultSection.SETTINGS -> settings.searchPanelSettingsSearchEnabled
             SearchPanelResultSection.CLIPBOARD -> settings.searchPanelClipboardSearchEnabled
+            SearchPanelResultSection.LIBRARY -> settings.searchPanelLibrarySearchEnabled
             SearchPanelResultSection.ALL -> false
         }
     }
@@ -531,6 +532,7 @@ fun SearchPanelScreen(
         settings.searchPanelSettingsSearchEnabled,
         settings.searchPanelShortcutSearchEnabled,
         settings.searchPanelClipboardSearchEnabled,
+        settings.searchPanelLibrarySearchEnabled,
         settings.searchPanelFileTypesEnabled,
         settings.searchPanelFileShowFolders,
         settings.searchPanelFileShowSystemFiles,
@@ -564,6 +566,8 @@ fun SearchPanelScreen(
             append(settings.searchPanelShortcutSearchEnabled)
             append('|')
             append(settings.searchPanelClipboardSearchEnabled)
+            append('|')
+            append(settings.searchPanelLibrarySearchEnabled)
             append('|')
             append(settings.searchPanelFileTypesEnabled.joinToString(","))
             append('|')
@@ -1655,7 +1659,7 @@ fun SearchPanelScreen(
                                         if (showCalculator && lockedSection == SearchPanelResultSection.ALL) list.add("calculator")
                                         if (showHistoryPanel && lockedSection == SearchPanelResultSection.ALL) list.add("history")
                                         if (appCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.APPS)) list.add("apps")
-                                        if (libraryCandidates.isNotEmpty() && lockedSection == SearchPanelResultSection.ALL) list.add("library")
+                                        if (libraryCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.LIBRARY)) list.add("library")
                                         if (shortcutCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.SHORTCUTS)) list.add("shortcuts")
                                         if (showFilePermissionPrompt && allowsResultSection(SearchPanelResultSection.FILES)) list.add("file_permission")
                                         if (fileCandidates.isNotEmpty() && allowsResultSection(SearchPanelResultSection.FILES)) list.add("files")
@@ -2138,6 +2142,7 @@ private fun SearchPanelResultSection.icon(): ImageVector = when (this) {
     SearchPanelResultSection.FILES -> Icons.Default.Folder
     SearchPanelResultSection.SETTINGS -> Icons.Default.Settings
     SearchPanelResultSection.CLIPBOARD -> Icons.Default.ContentPaste
+    SearchPanelResultSection.LIBRARY -> Icons.Default.Bolt
 }
 
 private fun SearchPanelResultSection.labelResId(): Int = when (this) {
@@ -2148,4 +2153,5 @@ private fun SearchPanelResultSection.labelResId(): Int = when (this) {
     SearchPanelResultSection.FILES -> R.string.search_panel_section_files
     SearchPanelResultSection.SETTINGS -> R.string.search_panel_section_settings
     SearchPanelResultSection.CLIPBOARD -> R.string.search_panel_section_clipboard
+    SearchPanelResultSection.LIBRARY -> R.string.search_panel_section_library
 }

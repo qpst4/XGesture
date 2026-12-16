@@ -12,6 +12,8 @@ enum class SearchPanelResultSection {
     FILES,
     SETTINGS,
     CLIPBOARD,
+    /** 库（动作与组件）：内置动作 / 组合动作 / 手势宏。 */
+    LIBRARY,
 }
 
 sealed class SearchPanelAliasMatch {

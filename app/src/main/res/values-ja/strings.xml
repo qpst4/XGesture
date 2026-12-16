@@ -5034,6 +5034,7 @@
     <string name="search_panel_clipboard_image_entry">画像</string>
     <string name="search_panel_section_shortcuts">アプリのショートカット</string>
     <string name="search_panel_section_clipboard">クリップボード</string>
+    <string name="search_panel_section_library">アクションとコンポーネント</string>
     <string name="search_panel_shortcut_search_desc">インストール済みアプリが公開するショートカットを検索</string>
     <string name="search_panel_library_search_title">アクションとコンポーネント</string>
     <string name="search_panel_library_search_desc">検索パネルで組み込みアクション・組み合わせアクション・ジェスチャーマクロを検索します</string>

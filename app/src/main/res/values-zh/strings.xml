@@ -4474,6 +4474,7 @@
     <string name="search_panel_clipboard_image_entry">图片</string>
     <string name="search_panel_section_shortcuts">应用快捷方式</string>
     <string name="search_panel_section_clipboard">剪贴板</string>
+    <string name="search_panel_section_library">动作与组件</string>
     <string name="search_panel_shortcut_search_desc">搜索已安装应用发布的快捷方式</string>
     <string name="search_panel_library_search_title">动作与组件</string>
     <string name="search_panel_library_search_desc">在搜索面板中检索内置动作、组合动作与手势宏</string>
