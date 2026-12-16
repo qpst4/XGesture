@@ -1803,10 +1803,13 @@ fun SearchPanelScreen(
                                                             // 执行失败不能让搜索面板崩掉：钩子内部可能拿不到
                                                             // 无障碍服务 / 依赖图，静默失败即可。
                                                             runCatching {
-                                                                if (!longPress && entry.opensConfig) {
+                                                                // 是否打开配置由 app 侧**当场**按偏好判断：
+                                                                // 面板里的候选可能是旧快照（用户刚改过开关），
+                                                                // 不能把 opensConfig 缓存进列表再据此分支。
+                                                                val handled = !longPress &&
                                                                     com.slideindex.app.overlay.panels.PanelRuntimeHooks
-                                                                        .searchLibraryOpenConfig?.invoke(context, entry.key)
-                                                                } else {
+                                                                        .searchLibraryOpenConfig?.invoke(context, entry.key) == true
+                                                                if (!handled) {
                                                                     com.slideindex.app.overlay.panels.PanelRuntimeHooks
                                                                         .searchLibraryRun?.invoke(context, entry.key)
                                                                 }

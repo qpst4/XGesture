@@ -470,20 +470,28 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
-            if (key.startsWith("action:")) {
+            // 返回 true = 已接管（打开了配置页）；false = 交给调用方立即执行。
+            val wantsConfig = if (key.startsWith("action:")) {
+                key.removePrefix("action:") in
+                    com.slideindex.app.settings.SearchLibraryPrefs.opensConfigTypes(ctx)
+            } else {
+                false // 组合动作 / 手势宏暂无编辑页直达通道
+            }
+            if (!wantsConfig) {
+                false
+            } else {
                 val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
                     .firstOrNull { "action:${it.type.name}" == key }?.action
-                if (action != null) {
+                if (action == null) {
+                    false
+                } else {
                     runCatching {
                         ctx.startActivity(
                             com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
                                 .createIntent(ctx, action),
                         )
-                    }
+                    }.isSuccess
                 }
-            } else {
-                // 组合动作 / 手势宏没有独立 trampoline：暂时退化为执行（编辑入口随后补）
-                com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun?.invoke(ctx, key)
             }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync = { x, y, onFinished ->

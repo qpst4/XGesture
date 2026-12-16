@@ -266,7 +266,7 @@ object PanelRuntimeHooks {
     var searchLibraryRun: ((android.content.Context, String) -> Unit)? = null
 
     /** 打开该动作的配置页（勾选「打开配置」后单击）。 */
-    var searchLibraryOpenConfig: ((android.content.Context, String) -> Unit)? = null
+    var searchLibraryOpenConfig: ((android.content.Context, String) -> Boolean)? = null
 
     /** OCR 模型是否已安装。 */
     @Volatile
