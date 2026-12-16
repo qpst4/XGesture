@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">Toast 记录</string>
+    <string name="toast_history_entry_desc">查看近期的标准 Toast 提示</string>
+    <string name="toast_history_entry_summary">已记录 %1$d 条</string>
+    <string name="toast_history_title">Toast 记录</string>
+    <string name="toast_history_subtitle">只记录标准文本 Toast；自定义 View 或应用自绘的提示不会出现。</string>
+    <string name="toast_history_empty_title">暂无 Toast 记录</string>
+    <string name="toast_history_empty_summary">保持无障碍服务开启，其他应用弹出标准 Toast 后会显示在这里。</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">清空</string>
+    <string name="toast_history_clear_confirm_title">清空 Toast 记录</string>
+    <string name="toast_history_clear_confirm_message">将删除本次运行中记录的全部 Toast，且不可恢复。</string>
+    <string name="toast_history_clear_action">清空</string>
+    <string name="toast_history_cancel">取消</string>
+</resources>

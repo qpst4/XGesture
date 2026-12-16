@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">Toast history</string>
+    <string name="toast_history_entry_desc">Review recent standard toast messages</string>
+    <string name="toast_history_entry_summary">%1$d recorded</string>
+    <string name="toast_history_title">Toast history</string>
+    <string name="toast_history_subtitle">Only standard text toasts are recorded. Custom views and app-drawn popups will not appear.</string>
+    <string name="toast_history_empty_title">No toasts yet</string>
+    <string name="toast_history_empty_summary">Keep the accessibility service on. Standard toasts shown by other apps will appear here.</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">Clear</string>
+    <string name="toast_history_clear_confirm_title">Clear toast history</string>
+    <string name="toast_history_clear_confirm_message">All toasts recorded in this app session will be deleted. This cannot be undone.</string>
+    <string name="toast_history_clear_action">Clear</string>
+    <string name="toast_history_cancel">Cancel</string>
+</resources>

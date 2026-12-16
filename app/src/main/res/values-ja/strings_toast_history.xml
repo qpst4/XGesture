@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">Toast の履歴</string>
+    <string name="toast_history_entry_desc">最近の標準 Toast メッセージを確認</string>
+    <string name="toast_history_entry_summary">%1$d 件を記録</string>
+    <string name="toast_history_title">Toast の履歴</string>
+    <string name="toast_history_subtitle">標準のテキスト Toast のみを記録します。カスタムビューやアプリが独自に描画したポップアップは表示されません。</string>
+    <string name="toast_history_empty_title">Toast はまだありません</string>
+    <string name="toast_history_empty_summary">ユーザー補助サービスを有効にしたままにしてください。他のアプリが表示した標準 Toast がここに表示されます。</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">消去</string>
+    <string name="toast_history_clear_confirm_title">Toast の履歴を消去</string>
+    <string name="toast_history_clear_confirm_message">このアプリの実行中に記録されたすべての Toast が削除されます。元に戻せません。</string>
+    <string name="toast_history_clear_action">消去</string>
+    <string name="toast_history_cancel">キャンセル</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">Historial de Toast</string>
+    <string name="toast_history_entry_desc">Revisa los mensajes Toast estándar recientes</string>
+    <string name="toast_history_entry_summary">%1$d registrados</string>
+    <string name="toast_history_title">Historial de Toast</string>
+    <string name="toast_history_subtitle">Solo se registran los Toast de texto estándar. Las vistas personalizadas y los popups dibujados por la app no aparecerán.</string>
+    <string name="toast_history_empty_title">Aún no hay Toast</string>
+    <string name="toast_history_empty_summary">Mantén activado el servicio de accesibilidad. Los Toast estándar que muestren otras apps aparecerán aquí.</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">Borrar</string>
+    <string name="toast_history_clear_confirm_title">Borrar historial de Toast</string>
+    <string name="toast_history_clear_confirm_message">Se eliminarán todos los Toast registrados en esta sesión de la app. No se puede deshacer.</string>
+    <string name="toast_history_clear_action">Borrar</string>
+    <string name="toast_history_cancel">Cancelar</string>
+</resources>

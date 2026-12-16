@@ -38,11 +38,13 @@ fun ExtensionHubScreen(
     messageReminderEnabled: Boolean,
     messageReminderSettings: MessageSettings,
     notificationHistoryCount: Int,
+    toastHistoryCount: Int,
     notificationListenerEnabled: Boolean,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
     onOpenMessageReminder: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
+    onOpenToastHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
     onOpenExternalInvocations: () -> Unit,
     onOpenStashClipboard: () -> Unit,
@@ -99,6 +101,20 @@ fun ExtensionHubScreen(
                             listenerEnabled = notificationListenerEnabled,
                             outlinedLeadingIcons = true,
                             onClick = onOpenNotificationHistory,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("toast-history") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("History", contentDescription = label) },
+                            title = stringResource(R.string.toast_history_entry_title),
+                            subtitle = if (toastHistoryCount > 0) {
+                                stringResource(R.string.toast_history_entry_summary, toastHistoryCount)
+                            } else {
+                                stringResource(R.string.toast_history_entry_desc)
+                            },
+                            onClick = onOpenToastHistory,
                         )
                     }
                 )

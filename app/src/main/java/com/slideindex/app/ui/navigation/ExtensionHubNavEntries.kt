@@ -63,6 +63,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import com.slideindex.app.ui.PrivacyPolicyScreen
 import com.slideindex.app.ui.SettingsBackupScreen
 import com.slideindex.app.ui.ThirdPartyNoticesScreen
+import com.slideindex.app.ui.ToastHistoryScreen
 import com.slideindex.app.ui.viewmodel.CloudBackupViewModel
 import com.slideindex.app.ui.viewmodel.CloudStorageSettingsViewModel
 import com.slideindex.app.ui.viewmodel.DiagnosticLogViewModel
@@ -72,6 +73,7 @@ import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 import com.slideindex.app.ui.viewmodel.HomeDetailSettingsViewModel
 import com.slideindex.app.ui.viewmodel.MultiTouchGestureViewModel
 import com.slideindex.app.ui.viewmodel.SettingsBackupViewModel
+import com.slideindex.app.ui.viewmodel.ToastHistoryViewModel
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.ui.viewmodel.SearchEngineSettingsViewModel
 
@@ -85,6 +87,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val messageViewModel: NotificationHubViewModel = hiltViewModel()
         val messageSettings by messageViewModel.messageReminderSettings.collectAsStateWithLifecycle()
         val visibleHistoryCount by messageViewModel.visibleHistoryCount.collectAsStateWithLifecycle()
+        val toastViewModel: ToastHistoryViewModel = hiltViewModel()
+        val toastRecords by toastViewModel.records.collectAsStateWithLifecycle()
         ExtensionHubScreen(
             settings = hubSettings,
             clipboardEntryCount = clipboardEntryCount,
@@ -92,11 +96,13 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 messageSettings.hasAnyStyleEnabled(),
             messageReminderSettings = messageSettings,
             notificationHistoryCount = visibleHistoryCount,
+            toastHistoryCount = toastRecords.size,
             notificationListenerEnabled = permissions.notificationListenerEnabled,
             bottomContentPadding = ctx.rootBottomContentPadding,
             bottomNavReselectCount = ctx.bottomNavReselectCount,
             onOpenMessageReminder = { ctx.navigate(AppNavKey.MessageReminder) },
             onOpenNotificationHistory = { ctx.navigate(AppNavKey.NotificationHistory) },
+            onOpenToastHistory = { ctx.navigate(AppNavKey.ToastHistory) },
             onOpenOtpHub = { ctx.navigate(AppNavKey.OtpHub) },
             onOpenExternalInvocations = { ctx.navigate(AppNavKey.ExtensionExternalInvocations) },
             onOpenStashClipboard = { ctx.navigate(AppNavKey.StashClipboard) },
@@ -111,6 +117,16 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenIconLibrary = { ctx.navigate(AppNavKey.GlobalIconLibrary) },
             onOpenIconTheme = { ctx.navigate(AppNavKey.IconThemeSettings) },
             onOpenAbout = { ctx.navigate(AppNavKey.ExtensionAbout) },
+        )
+    }
+
+    hiltEntry<AppNavKey.ToastHistory> {
+        val viewModel: ToastHistoryViewModel = hiltViewModel()
+        val records by viewModel.records.collectAsStateWithLifecycle()
+        ToastHistoryScreen(
+            records = records,
+            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
+            onClear = viewModel::clear,
         )
     }
 

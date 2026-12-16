@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">سجل Toast</string>
+    <string name="toast_history_entry_desc">راجع رسائل Toast القياسية الأخيرة</string>
+    <string name="toast_history_entry_summary">%1$d مسجّلة</string>
+    <string name="toast_history_title">سجل Toast</string>
+    <string name="toast_history_subtitle">يتم تسجيل رسائل Toast النصية القياسية فقط. لن تظهر العروض المخصصة والنوافذ المرسومة من التطبيقات.</string>
+    <string name="toast_history_empty_title">لا توجد رسائل Toast بعد</string>
+    <string name="toast_history_empty_summary">أبقِ خدمة إمكانية الوصول مفعّلة. ستظهر هنا رسائل Toast القياسية التي تعرضها التطبيقات الأخرى.</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">مسح</string>
+    <string name="toast_history_clear_confirm_title">مسح سجل Toast</string>
+    <string name="toast_history_clear_confirm_message">سيتم حذف جميع رسائل Toast المسجلة في جلسة التطبيق هذه. لا يمكن التراجع عن ذلك.</string>
+    <string name="toast_history_clear_action">مسح</string>
+    <string name="toast_history_cancel">إلغاء</string>
+</resources>

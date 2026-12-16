@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="toast_history_entry_title">История Toast</string>
+    <string name="toast_history_entry_desc">Просмотр недавних стандартных сообщений Toast</string>
+    <string name="toast_history_entry_summary">Записано: %1$d</string>
+    <string name="toast_history_title">История Toast</string>
+    <string name="toast_history_subtitle">Записываются только стандартные текстовые Toast. Пользовательские представления и всплывающие окна, отрисованные приложением, не появятся.</string>
+    <string name="toast_history_empty_title">Пока нет Toast</string>
+    <string name="toast_history_empty_summary">Оставьте службу специальных возможностей включённой. Здесь появятся стандартные Toast, показанные другими приложениями.</string>
+    <string name="toast_history_row_summary">%1$s · %2$s</string>
+    <string name="toast_history_clear_title">Очистить</string>
+    <string name="toast_history_clear_confirm_title">Очистить историю Toast</string>
+    <string name="toast_history_clear_confirm_message">Все Toast, записанные за этот сеанс работы приложения, будут удалены. Это действие нельзя отменить.</string>
+    <string name="toast_history_clear_action">Очистить</string>
+    <string name="toast_history_cancel">Отмена</string>
+</resources>

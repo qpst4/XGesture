@@ -337,6 +337,8 @@ sealed interface AppNavKey : NavKey {
 
     // Extension tab
     @Serializable data object ExtensionHub : AppNavKey
+    /** 扩展 → 消息 → Toast 记录：查看无障碍事件抓到的标准文本 Toast。 */
+    @Serializable data object ToastHistory : AppNavKey
 
     // Library tab
     /**
@@ -919,6 +921,7 @@ fun AppNavKey.toBottomNavDestination(): MainBottomNavDestination = when (this) {
     -> MainBottomNavDestination.Library
     AppNavKey.ExtensionHub,
     AppNavKey.NotificationHub,
+    AppNavKey.ToastHistory,
     -> MainBottomNavDestination.Extension
     else -> MainBottomNavDestination.Home
 }

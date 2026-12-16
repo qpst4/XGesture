@@ -108,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 752, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 753, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -136,10 +136,11 @@ class SettingsSearchIndexTest {
                 // 2026-12-16：合并 PR #141/#142/#143 后按主分支实际行数校准（Home +1 / Library +1）；
                 //             PR #140 新增全局图标「放大量」滑条（Home +1）；
                 //             PR #145 补齐规则胶囊与长按触发设置（Extension +8）。
+                // 2026-12-16：扩展 hub 新增「Toast 记录」入口（Extension +1）。
                 MainBottomNavDestination.Home to 399,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 97,
-                MainBottomNavDestination.Extension to 218,
+                MainBottomNavDestination.Extension to 219,
             ),
             byTab,
         )
