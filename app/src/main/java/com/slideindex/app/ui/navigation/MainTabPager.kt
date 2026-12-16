@@ -112,10 +112,7 @@ internal fun MainTabPagerHost(
     // （胶囊指示器最明显：首/末 tab 的胶囊正好贴在这条边上，看起来像"按钮变色"）。
     // 参见 miuix docs/guide/blur.md：「捕获内容有透明区域时，模糊会向透明处扩散出脏色」。
     val liquidGlassBaseColor = MiuixTheme.colorScheme.surface
-    val liquidGlassBackdrop = rememberLayerBackdrop {
-        drawRect(liquidGlassBaseColor)
-        drawContent()
-    }
+    val liquidGlassBackdrop = rememberLayerBackdrop(backgroundColor = liquidGlassBaseColor)
     val floatingNavBackdrop = rememberMiuixBlurBackdrop(bottomNavUsesHaze)
     val activeBackdrop = when (bottomNavStyle) {
         BottomNavStyle.LIQUID_GLASS -> liquidGlassBackdrop
