@@ -1,0 +1,47 @@
+package com.slideindex.app.service
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.launcher.QuickLauncherItemCodec
+import com.slideindex.app.ui.actionconfig.ActionConfigActivity
+
+/**
+ * 搜索面板「库」里点「打开配置」的中转。
+ *
+ * 搜索面板是浮层窗口，直接从浮层 context `startActivity` 打开配置页会被后台启动限制拦掉
+ * （真机表现：面板收起了，配置页没出来）。这里用透明 Activity 中转一次：
+ * 它在**前台应用身份**下启动 [ActionConfigActivity]，随后立刻 finish。
+ */
+class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+        val action = actionFrom(intent)
+        if (action != null) {
+            runCatching { startActivity(ActionConfigActivity.createIntent(this, action)) }
+        }
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+    }
+
+    companion object {
+        private const val EXTRA_ACTION = "action"
+
+        fun createIntent(context: Context, action: GestureAction): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        fun actionFrom(intent: Intent?): GestureAction? =
+            intent?.getStringExtra(EXTRA_ACTION)?.let(QuickLauncherItemCodec::parseActionPayload)
+    }
+}

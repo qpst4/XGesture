@@ -400,7 +400,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     val alias = aliases[item.type.name].orEmpty()
                     // 设过别名 = 只匹配别名；否则原名 + 全拼 + 首字母 + 口语同义词
                     val texts = if (alias.isNotBlank()) {
-                        listOf(alias.lowercase())
+                        // 别名同样支持全拼 / 首字母：别名「火山」→ hs / huoshan
+                        listOf(
+                            alias.lowercase(),
+                            com.slideindex.app.util.PinyinHelper.sortKey(alias).lowercase(),
+                            com.slideindex.app.util.PinyinHelper.initialKey(alias).lowercase(),
+                        )
                     } else {
                         buildList {
                             add(item.label.lowercase())
@@ -471,7 +476,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 if (action != null) {
                     runCatching {
                         ctx.startActivity(
-                            com.slideindex.app.ui.actionconfig.ActionConfigActivity.createIntent(ctx, action),
+                            com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
+                                .createIntent(ctx, action),
                         )
                     }
                 }
