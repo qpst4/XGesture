@@ -389,14 +389,29 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     .filterNot { it.type.name in hidden }
                     .mapNotNull { item ->
                         val alias = aliases[item.type.name].orEmpty()
-                        // 设过别名就只按别名匹配；结果仍显示原名。
-                        val haystack = (alias.ifBlank { item.label }).lowercase()
-                        val score = when {
-                            haystack == normalized -> 0
-                            haystack.startsWith(normalized) -> 1
-                            haystack.contains(normalized) -> 2
-                            else -> return@mapNotNull null
+                        // 设过别名 = 只匹配别名（结果仍显示原名）；没别名则原名 + 全拼 +
+                        // 首字母 + 口语同义词一起匹配，避免「录屏」搜不到「屏幕录制」。
+                        val haystacks = if (alias.isNotBlank()) {
+                            listOf(alias.lowercase())
+                        } else {
+                            buildList {
+                                add(item.label.lowercase())
+                                add(com.slideindex.app.util.PinyinHelper.sortKey(item.label).lowercase())
+                                add(com.slideindex.app.util.PinyinHelper.initialKey(item.label).lowercase())
+                                com.slideindex.app.ui.searchlibrary.SearchLibrarySynonyms
+                                    .keywords(item.type)
+                                    .forEach { add(it.lowercase()) }
+                            }
                         }
+                        val score = haystacks.minOfOrNull { hay ->
+                            when {
+                                hay == normalized -> 0
+                                hay.startsWith(normalized) -> 1
+                                hay.contains(normalized) -> 2
+                                else -> Int.MAX_VALUE
+                            }
+                        } ?: Int.MAX_VALUE
+                        if (score == Int.MAX_VALUE) return@mapNotNull null
                         com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
                             type = item.type,
                             title = item.label,
