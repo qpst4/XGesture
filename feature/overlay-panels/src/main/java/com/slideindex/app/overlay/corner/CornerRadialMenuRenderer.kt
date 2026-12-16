@@ -1,6 +1,7 @@
 package com.slideindex.app.overlay.corner
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -27,6 +28,7 @@ import com.slideindex.app.overlay.ShellCommandBadgeRenderer
 import com.slideindex.app.overlay.ShortcutBadgeRenderer
 import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.settings.CornerGestureSettings
+import com.slideindex.app.settings.CornerRadialMenuCodec
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellCommandLabelResolver
 import com.slideindex.app.util.CloneBadge
@@ -103,9 +105,12 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         slotOffsetPx: (Int) -> Offset = { Offset.Zero },
         /** 拖动中的槽位不按固定位置绘制（由浮层画跟手图标）；-1 = 全部正常绘制。 */
         hiddenSlot: Int = -1,
+        /** 渐进图层模式下各层（0..N-1）独立的展开进度 0..1；非渐进模式默认恒为 1f。 */
+        layerRevealProgress: (Int) -> Float = { 1f },
     ) {
-        val progress = revealProgress.coerceIn(0f, 1f)
-        if (progress <= 0.01f) return
+        val rawProgress = revealProgress.coerceAtLeast(0f)
+        val progress = rawProgress.coerceIn(0f, 1f)
+        if (rawProgress <= 0.01f) return
         val effectiveShape = settings.slotIconShape.resolve(globalIconShape)
 
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SHADOW_COLOR }
@@ -121,17 +126,47 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         }
 
         // 编辑模式由调用方把 activeLayerCount 传成"已启用的层数"，因此空槽位只在启用层内渲染。
+        val layerCounts = settings.normalizedLayerSlotCounts
         val lastSlot = CornerRadialMenuGeometry.lastVisibleSlotIndex(
             activeLayerCount,
-            settings.normalizedLayerSlotCounts,
+            layerCounts,
         )
 
-        for (slot in 0..lastSlot) {
+        // 逆序绘制（外层先画、内层后画）：外层从上一层冒出时能呈现从内层底下抽出的层次感。
+        for (slot in lastSlot downTo 0) {
             if (slot == hiddenSlot) continue
             val action = slots.getOrElse(slot) { GestureAction.None }
             val isEmpty = action is GestureAction.None
             // 透明空槽只约束展示态；编辑态必须画出空位和加号，否则用户没地方添加动作。
             if (!editMode && isEmpty) continue
+
+            val slotLayer = CornerRadialMenuCodec.layerOf(slot, layerCounts)
+            val effectiveProgress = layerEffectiveProgress(
+                layer = slotLayer,
+                rawProgress = rawProgress,
+                layerRevealProgress = layerRevealProgress,
+            )
+            val clampedProgress = effectiveProgress.coerceIn(0f, 1f)
+            val appearAlpha = (clampedProgress / 0.40f).coerceIn(0f, 1f)
+            if (appearAlpha <= 0.01f) continue
+            val appearScale = 0.35f + 0.65f * clampedProgress
+
+            // 第 2 层及以外从上一层圆弧的当前径向位置接力冒出，而不是从屏幕边角长途穿越内圈。
+            val radialFactor = if (slotLayer == 0) {
+                effectiveProgress
+            } else {
+                val prevEffective = layerEffectiveProgress(
+                    layer = slotLayer - 1,
+                    rawProgress = rawProgress,
+                    layerRevealProgress = layerRevealProgress,
+                )
+                val prevRadius = CornerWheelLayout.layerRadiusPx(settings, density, slotLayer - 1)
+                val currRadius = CornerWheelLayout.layerRadiusPx(settings, density, slotLayer)
+                    .coerceAtLeast(1f)
+                val prevRatio = (prevRadius / currRadius).coerceIn(0f, 0.95f)
+                val startRatio = prevRatio * prevEffective
+                startRatio + (1f - startRatio) * effectiveProgress
+            }
 
             val target = CornerRadialMenuGeometry.bubbleCenterForSlot(
                 anchor = anchor,
@@ -142,32 +177,36 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 density = density,
             )
             val slotOffset = slotOffsetPx(slot)
-            val centerX = anchorX + (target.x - anchorX) * progress + slotOffset.x
-            val centerY = anchorY + (target.y - anchorY) * progress + slotOffset.y
+            val centerX = anchorX + (target.x - anchorX) * radialFactor + slotOffset.x
+            val centerY = anchorY + (target.y - anchorY) * radialFactor + slotOffset.y
             val highlighted = slot == highlightedSlot
             val bubbleRadius = CornerRadialMenuGeometry.bubbleRadiusPx(settings, density, slot)
             val scale = if (highlighted) 1.06f else 1f
             val radius = bubbleRadius * scale
 
             if (isEmpty && editMode) {
-                drawBubble(
-                    canvas = canvas,
-                    centerX = centerX,
-                    centerY = centerY,
-                    radius = radius,
-                    highlighted = highlighted,
-                    empty = true,
-                    density = density,
-                    progress = progress,
-                    shadowPaint = shadowPaint,
-                    fillPaint = fillPaint,
-                    strokePaint = strokePaint,
-                    shape = effectiveShape,
-                )
-                plusPaint.color = if (highlighted) PLUS_COLOR_HIGHLIGHT else PLUS_COLOR
-                plusPaint.textSize = radius * 1.1f
-                val textY = centerY - (plusPaint.descent() + plusPaint.ascent()) / 2f
-                canvas.drawText("+", centerX, textY, plusPaint)
+                canvas.withScale(appearScale, appearScale, centerX, centerY) {
+                    drawBubble(
+                        canvas = this,
+                        centerX = centerX,
+                        centerY = centerY,
+                        radius = radius,
+                        highlighted = highlighted,
+                        empty = true,
+                        density = density,
+                        progress = clampedProgress,
+                        alpha = appearAlpha,
+                        shadowPaint = shadowPaint,
+                        fillPaint = fillPaint,
+                        strokePaint = strokePaint,
+                        shape = effectiveShape,
+                    )
+                    plusPaint.color = if (highlighted) PLUS_COLOR_HIGHLIGHT else PLUS_COLOR
+                    plusPaint.alpha = (255f * appearAlpha).toInt().coerceIn(0, 255)
+                    plusPaint.textSize = radius * 1.1f
+                    val textY = centerY - (plusPaint.descent() + plusPaint.ascent()) / 2f
+                    drawText("+", centerX, textY, plusPaint)
+                }
             } else if (!isEmpty) {
                 drawFilledSlotIcon(
                     canvas = canvas,
@@ -178,7 +217,9 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     highlighted = highlighted,
                     action = action,
                     density = density,
-                    progress = progress,
+                    progress = clampedProgress,
+                    appearScale = appearScale,
+                    appearAlpha = appearAlpha,
                     shadowPaint = shadowPaint,
                     strokePaint = strokePaint,
                     iconPaint = iconPaint,
@@ -245,6 +286,16 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 appRepository = appRepository,
             )
         }
+    }
+
+    private fun layerEffectiveProgress(
+        layer: Int,
+        rawProgress: Float,
+        layerRevealProgress: (Int) -> Float,
+    ): Float {
+        val layerDelay = (layer * 0.09f).coerceAtMost(0.27f)
+        val staggered = ((rawProgress - layerDelay) / (1f - layerDelay)).coerceAtLeast(0f)
+        return staggered * layerRevealProgress(layer).coerceIn(0f, 1f)
     }
 
     private fun drawShortcutSubMenu(
@@ -577,6 +628,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         action: GestureAction,
         density: Float,
         progress: Float,
+        appearScale: Float,
+        appearAlpha: Float,
         shadowPaint: Paint,
         strokePaint: Paint,
         iconPaint: Paint,
@@ -585,6 +638,7 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         appRepository: AppRepository?,
         shape: FvIconShape,
     ) {
+        // 位图尺寸始终取未缩放的最终直径，保证动画期间稳命中 LruCache 不重复光栅化。
         val diameterPx = (radius * 2f).toInt().coerceAtLeast(12)
         val bitmap = CornerSlotIconBitmap.get(
             context = context,
@@ -601,80 +655,87 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         val left = centerX - drawSize / 2f
         val top = centerY - drawSize / 2f
         slotIconRect.set(left, top, left + drawSize, top + drawSize)
-        IconMaskDraw.draw(
-            canvas = canvas,
-            bitmap = bitmap,
-            bounds = slotIconRect,
-            shape = shape,
-            paint = iconPaint,
-        )
+        val iconAlpha = (255f * appearAlpha).toInt().coerceIn(0, 255)
+        val badgeProgress = progress * appearAlpha
 
-        if (highlighted) {
-            strokePaint.color = BUBBLE_STROKE_HIGHLIGHT
-            val strokeOffset = 1.5f * density
-            drawSlotShape(
-                canvas = canvas,
-                centerX = centerX,
-                centerY = centerY,
-                radius = radius + strokeOffset,
+        canvas.withScale(appearScale, appearScale, centerX, centerY) {
+            iconPaint.alpha = iconAlpha
+            IconMaskDraw.draw(
+                canvas = this,
+                bitmap = bitmap,
+                bounds = slotIconRect,
                 shape = shape,
-                paint = strokePaint,
+                paint = iconPaint,
             )
-        }
 
-        if (action is GestureAction.LaunchShortcut) {
-            when {
-                action.showsShellActivityShortcutBadge(activityShortcuts) -> {
-                    ShellCommandBadgeRenderer.draw(
-                        canvas,
-                        centerX,
-                        centerY,
-                        drawSize,
-                        progress,
-                        density,
-                    )
-                }
-                !action.isShellActivityShortcut(activityShortcuts) -> {
-                    ShortcutBadgeRenderer.draw(
-                        canvas,
-                        centerX,
-                        centerY,
-                        drawSize,
-                        progress,
-                        density,
-                    )
-                }
+            if (highlighted) {
+                strokePaint.color = BUBBLE_STROKE_HIGHLIGHT
+                strokePaint.alpha = iconAlpha
+                val strokeOffset = 1.5f * density
+                drawSlotShape(
+                    canvas = this,
+                    centerX = centerX,
+                    centerY = centerY,
+                    radius = radius + strokeOffset,
+                    shape = shape,
+                    paint = strokePaint,
+                )
             }
-        } else if (action.showsShellCommandBadge(shellCommands)) {
-            ShellCommandBadgeRenderer.draw(
-                canvas,
-                centerX,
-                centerY,
-                drawSize,
-                progress,
-                density,
-            )
-        } else if (action is GestureAction.RunMacro) {
-            MacroBadgeRenderer.draw(
-                canvas,
-                centerX,
-                centerY,
-                drawSize,
-                progress,
-                density,
-            )
-        }
 
-        // 分身黄点画在形状裁剪之外，圆形槽位也不会被裁（烘焙版会掉一半）
-        if (action.isCloneTarget(context)) {
-            CloneBadge.draw(
-                canvas,
-                centerX,
-                centerY,
-                drawSize,
-                progress,
-                circular = shape == FvIconShape.CIRCLE,
-            )
+            if (action is GestureAction.LaunchShortcut) {
+                when {
+                    action.showsShellActivityShortcutBadge(activityShortcuts) -> {
+                        ShellCommandBadgeRenderer.draw(
+                            this,
+                            centerX,
+                            centerY,
+                            drawSize,
+                            badgeProgress,
+                            density,
+                        )
+                    }
+                    !action.isShellActivityShortcut(activityShortcuts) -> {
+                        ShortcutBadgeRenderer.draw(
+                            this,
+                            centerX,
+                            centerY,
+                            drawSize,
+                            badgeProgress,
+                            density,
+                        )
+                    }
+                }
+            } else if (action.showsShellCommandBadge(shellCommands)) {
+                ShellCommandBadgeRenderer.draw(
+                    this,
+                    centerX,
+                    centerY,
+                    drawSize,
+                    badgeProgress,
+                    density,
+                )
+            } else if (action is GestureAction.RunMacro) {
+                MacroBadgeRenderer.draw(
+                    this,
+                    centerX,
+                    centerY,
+                    drawSize,
+                    badgeProgress,
+                    density,
+                )
+            }
+
+            // 分身黄点画在形状裁剪之外，圆形槽位也不会被裁（烘焙版会掉一半）
+            if (action.isCloneTarget(context)) {
+                CloneBadge.draw(
+                    this,
+                    centerX,
+                    centerY,
+                    drawSize,
+                    badgeProgress,
+                    circular = shape == FvIconShape.CIRCLE,
+                )
+            }
         }
     }
 
@@ -687,12 +748,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         empty: Boolean,
         density: Float,
         progress: Float,
+        alpha: Float,
         shadowPaint: Paint,
         fillPaint: Paint,
         strokePaint: Paint,
         shape: FvIconShape,
     ) {
         val shadowOffset = 3f * density * progress
+        shadowPaint.alpha = (Color.alpha(SHADOW_COLOR) * alpha).toInt().coerceIn(0, 255)
         drawSlotShape(
             canvas = canvas,
             centerX = centerX + shadowOffset,
@@ -706,12 +769,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
             empty -> BUBBLE_FILL_EMPTY
             else -> BUBBLE_FILL
         }
+        fillPaint.alpha = (Color.alpha(fillPaint.color) * alpha).toInt().coerceIn(0, 255)
         drawSlotShape(canvas, centerX, centerY, radius, shape, fillPaint)
         strokePaint.color = when {
             highlighted -> BUBBLE_STROKE_HIGHLIGHT
             empty -> BUBBLE_STROKE_EMPTY
             else -> BUBBLE_STROKE
         }
+        strokePaint.alpha = (Color.alpha(strokePaint.color) * alpha).toInt().coerceIn(0, 255)
         drawSlotShape(canvas, centerX, centerY, radius, shape, strokePaint)
     }
 
@@ -733,11 +798,16 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         val target = CornerWheelLayout.editButtonCenter(anchor, anchorX, anchorY, settings, density)
         val centerX = anchorX + (target.x - anchorX) * progress
         val centerY = anchorY + (target.y - anchorY) * progress
-        val radius = CornerWheelLayout.editButtonRadius(density) * (0.85f + 0.15f * progress)
+        val appearScale = 0.35f + 0.65f * progress
+        val appearAlpha = (progress / 0.40f).coerceIn(0f, 1f)
+        if (appearAlpha <= 0.01f) return
+        val radius = CornerWheelLayout.editButtonRadius(density) * appearScale
 
         fillPaint.color = if (highlighted) EDIT_FILL_HIGHLIGHT else EDIT_FILL
+        fillPaint.alpha = (255f * appearAlpha).toInt().coerceIn(0, 255)
         canvas.drawCircle(centerX, centerY, radius, fillPaint)
         strokePaint.color = if (highlighted) EDIT_STROKE_HIGHLIGHT else EDIT_STROKE
+        strokePaint.alpha = (Color.alpha(strokePaint.color) * appearAlpha).toInt().coerceIn(0, 255)
         canvas.drawCircle(centerX, centerY, radius, strokePaint)
 
         val drawable = editPencilDrawable ?: androidx.core.content.ContextCompat.getDrawable(
@@ -748,6 +818,7 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
         if (drawable != null) {
             val tint = if (highlighted) ICON_TINT_HIGHLIGHT else ICON_TINT
             drawable.setTint(tint)
+            drawable.alpha = (255f * appearAlpha).toInt().coerceIn(0, 255)
             val iconSize = radius * 1.05f
             val left = (centerX - iconSize / 2f).toInt()
             val top = (centerY - iconSize / 2f).toInt()

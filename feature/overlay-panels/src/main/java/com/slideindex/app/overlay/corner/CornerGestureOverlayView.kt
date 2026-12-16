@@ -20,8 +20,13 @@ import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import androidx.dynamicanimation.animation.FloatValueHolder
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.isCornerInnerZoneOnly
@@ -95,7 +100,13 @@ class CornerGestureOverlayView(
     private var menuActivationRadDist = 0f
     private var maxInwardSlop = 0f
     private var menuRevealProgress = 0f
-    private var revealAnimator: ValueAnimator? = null
+    private var revealSpring: SpringAnimation? = null
+    private var dismissAnimator: ValueAnimator? = null
+    private var dismissing = false
+    private var velocityTracker: VelocityTracker? = null
+    private val layerFromProgress = FloatArray(CornerRadialMenuCodec.layerCount()) { 1f }
+    private val layerTargetProgress = FloatArray(CornerRadialMenuCodec.layerCount()) { 1f }
+    private val layerAnimStartMs = LongArray(CornerRadialMenuCodec.layerCount())
     private var editModeEntered = false
     private var slotPressIndex = -1
     private var slotPressDownTime = 0L
@@ -154,6 +165,9 @@ class CornerGestureOverlayView(
     }
 
     override fun onDetachedFromWindow() {
+        cancelRevealAnimation()
+        cancelDismissAnimation()
+        releaseVelocityTracker()
         ringerModeReceiver?.let { receiver ->
             runCatching { context.applicationContext.unregisterReceiver(receiver) }
         }
@@ -179,19 +193,20 @@ class CornerGestureOverlayView(
         invalidate()
     }
 
-    fun isSessionActive(): Boolean = activeAnchor != null && !wheelPinned
+    fun isSessionActive(): Boolean = activeAnchor != null && !wheelPinned && !dismissing
 
-    fun isWheelPinned(): Boolean = wheelPinned && activeAnchor != null
+    fun isWheelPinned(): Boolean = wheelPinned && activeAnchor != null && !dismissing
 
     fun shouldPassthroughTap(): Boolean =
-        activeAnchor != null && !wheelPinned && !menuActive && !activated
+        activeAnchor != null && !wheelPinned && !menuActive && !activated && !dismissing
 
     fun isOverlayVisible(): Boolean = activeAnchor != null
 
-    fun dismissPinnedWheel() = dismissWheel()
+    fun dismissPinnedWheel() = dismissWheel(immediate = true)
 
     fun beginSession(anchor: CornerAnchor, event: MotionEvent) {
-        if (wheelPinned) dismissWheel()
+        cancelDismissAnimation()
+        if (wheelPinned) dismissWheel(immediate = true)
         clearOverride()
         activeAnchor = anchor
         wheelPinned = false
@@ -207,14 +222,18 @@ class CornerGestureOverlayView(
         menuActivationRadDist = 0f
         maxInwardSlop = 0f
         menuRevealProgress = 0f
+        resetAllLayerStates(1f)
         editModeEntered = false
         cancelSlotLongPress()
-        revealAnimator?.cancel()
+        cancelRevealAnimation()
+        releaseVelocityTracker()
+        velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
         startRawX = event.rawX
         startRawY = event.rawY
     }
 
     fun handleTouch(event: MotionEvent): Boolean {
+        if (dismissing) return false
         val anchor = activeAnchor ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -229,6 +248,7 @@ class CornerGestureOverlayView(
                     updateSlotDrag(anchor, event.rawX, event.rawY)
                     return true
                 }
+                velocityTracker?.addMovement(event)
                 val slopPx = cornerSettings.triggerSlopDp * density * landscapeSlopScale()
                 val inward = CornerRadialMenuGeometry.inwardSlopDistance(
                     anchor = anchor,
@@ -243,13 +263,18 @@ class CornerGestureOverlayView(
                     activated = true
                     if (!isProgressiveReveal()) {
                         activeLayerCount = cornerSettings.enabledLayerCount
+                        resetAllLayerStates(1f)
                     } else {
                         val (anchorX, anchorY) = anchorCenter(anchor)
                         menuActivationRadDist = hypot(event.rawX - anchorX, event.rawY - anchorY)
+                        resetLayerState(0, 1f)
+                        for (layer in 1 until layerTargetProgress.size) {
+                            resetLayerState(layer, 0f)
+                        }
                     }
                     setMenuVisualActive(true)
                     HapticHelper.gestureStart(this, settings)
-                    animateMenuReveal()
+                    animateMenuReveal(anchor, event)
                 }
                 if (menuActive) {
                     updateInteraction(anchor, event.rawX, event.rawY, event.eventTime)
@@ -277,7 +302,8 @@ class CornerGestureOverlayView(
     }
 
     fun cancelSession() {
-        revealAnimator?.cancel()
+        cancelRevealAnimation()
+        cancelDismissAnimation()
         cancelSlotDrag(clearHighlight = true)
         clearSessionState()
     }
@@ -725,7 +751,10 @@ class CornerGestureOverlayView(
     }
 
     private fun pinWheel(anchor: CornerAnchor) {
-        revealAnimator?.cancel()
+        cancelDismissAnimation()
+        revealRemainingLayersOnPin()
+        cancelRevealAnimation()
+        releaseVelocityTracker()
         wheelPinned = true
         activeAnchor = anchor
         sessionMode = SessionMode.NORMAL
@@ -745,7 +774,10 @@ class CornerGestureOverlayView(
     }
 
     private fun pinWheelForEdit(anchor: CornerAnchor) {
-        revealAnimator?.cancel()
+        cancelDismissAnimation()
+        revealRemainingLayersOnPin()
+        cancelRevealAnimation()
+        releaseVelocityTracker()
         wheelPinned = true
         activeAnchor = anchor
         sessionMode = SessionMode.EDIT
@@ -858,13 +890,63 @@ class CornerGestureOverlayView(
         revealProgress = menuRevealProgress,
     )
 
-    private fun dismissWheel() {
-        revealAnimator?.cancel()
-        clearSessionState()
-        onSessionEnd()
+    private fun dismissWheel(immediate: Boolean = false) {
+        cancelRevealAnimation()
+        if (immediate || !menuActive || menuRevealProgress <= 0.01f || activeAnchor == null) {
+            cancelDismissAnimation()
+            clearSessionState()
+            onSessionEnd()
+            return
+        }
+        startDismissAnimation()
+    }
+
+    private fun startDismissAnimation() {
+        cancelDismissAnimation()
+        releaseVelocityTracker()
+        dismissing = true
+        wheelPinned = false
+        setMenuVisualActive(false)
+        cancelSlotLongPress()
+        hideShortcutSubMenu()
+        onReleaseCapture()
+        val startProgress = menuRevealProgress.coerceIn(0f, 1f)
+        dismissAnimator = ValueAnimator.ofFloat(startProgress, 0f).apply {
+            duration = (110L * startProgress).toLong().coerceAtLeast(45L)
+            interpolator = AccelerateInterpolator(1.3f)
+            addUpdateListener { animator ->
+                menuRevealProgress = animator.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                private var wasCanceled = false
+
+                override fun onAnimationCancel(animation: Animator) {
+                    wasCanceled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    dismissAnimator = null
+                    dismissing = false
+                    if (!wasCanceled) {
+                        clearSessionState()
+                        onSessionEnd()
+                    }
+                }
+            })
+            start()
+        }
+    }
+
+    private fun cancelDismissAnimation() {
+        dismissing = false
+        dismissAnimator?.cancel()
+        dismissAnimator = null
     }
 
     private fun clearSessionState() {
+        dismissing = false
+        releaseVelocityTracker()
         activeAnchor = null
         wheelPinned = false
         sessionMode = SessionMode.NORMAL
@@ -877,6 +959,7 @@ class CornerGestureOverlayView(
         activeLayerCount = 1
         menuActivationRadDist = 0f
         menuRevealProgress = 0f
+        resetAllLayerStates(1f)
         editModeEntered = false
         autoFillCandidates = null
         cancelSlotLongPress()
@@ -890,17 +973,50 @@ class CornerGestureOverlayView(
         onMenuVisualActiveChange(active)
     }
 
-    private fun animateMenuReveal() {
-        revealAnimator?.cancel()
-        revealAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 180L
-            interpolator = DecelerateInterpolator()
-            addUpdateListener { animator ->
-                menuRevealProgress = animator.animatedValue as Float
+    private fun cancelRevealAnimation() {
+        revealSpring?.cancel()
+        revealSpring = null
+    }
+
+    private fun releaseVelocityTracker() {
+        velocityTracker?.recycle()
+        velocityTracker = null
+    }
+
+    private fun computeRevealStartVelocity(anchor: CornerAnchor, rawX: Float, rawY: Float): Float {
+        val tracker = velocityTracker ?: return 2.2f
+        tracker.computeCurrentVelocity(1000)
+        val (anchorX, anchorY) = anchorCenter(anchor)
+        val dx = rawX - anchorX
+        val dy = rawY - anchorY
+        val dist = hypot(dx, dy).coerceAtLeast(1f)
+        val radialSpeedPx = ((tracker.xVelocity * dx + tracker.yVelocity * dy) / dist)
+            .coerceAtLeast(0f)
+        val wheelRadiusPx = (CornerWheelLayout.wheelOuterEdgeDp(cornerSettings) * density)
+            .coerceAtLeast(80f)
+        return (radialSpeedPx / wheelRadiusPx).coerceIn(1.8f, 8.5f)
+    }
+
+    private fun animateMenuReveal(anchor: CornerAnchor, triggerEvent: MotionEvent) {
+        cancelRevealAnimation()
+        val startVelocity = computeRevealStartVelocity(anchor, triggerEvent.rawX, triggerEvent.rawY)
+        releaseVelocityTracker()
+        menuRevealProgress = 0f
+        revealSpring = SpringAnimation(FloatValueHolder(0f)).apply {
+            spring = SpringForce(1f).apply {
+                stiffness = 620f
+                dampingRatio = 0.84f
+            }
+            minimumVisibleChange = 0.002f
+            setStartVelocity(startVelocity)
+            addUpdateListener { _, value, _ ->
+                menuRevealProgress = value.coerceAtLeast(0f)
                 invalidate()
             }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
+            addEndListener { _, canceled, _, _ ->
+                revealSpring = null
+                if (!canceled) {
+                    menuRevealProgress = 1f
                     lastHapticHighlightedSlot = -1
                     // 揭示动画期间 scheduleSlotLongPress 会直接返回（见 isMenuRevealing 判断）。
                     // 手指按住不动时 ACTION_MOVE 不来，若不在这里补排，长按就一直不会成立
@@ -911,13 +1027,68 @@ class CornerGestureOverlayView(
                     ) {
                         scheduleSlotLongPress(pressingSlot)
                     }
+                    invalidate()
                 }
-            })
+            }
             start()
         }
     }
 
-    private fun isMenuRevealing(): Boolean = menuRevealProgress < 1f
+    private fun resetAllLayerStates(value: Float) {
+        for (layer in layerTargetProgress.indices) {
+            resetLayerState(layer, value)
+        }
+    }
+
+    private fun resetLayerState(layer: Int, value: Float) {
+        if (layer !in layerTargetProgress.indices) return
+        layerFromProgress[layer] = value
+        layerTargetProgress[layer] = value
+        layerAnimStartMs[layer] = 0L
+    }
+
+    private fun setLayerTarget(layer: Int, target: Float, nowMs: Long) {
+        if (layer !in layerTargetProgress.indices) return
+        if (layerTargetProgress[layer] == target) return
+        val current = layerProgress(layer, nowMs)
+        layerFromProgress[layer] = current
+        layerTargetProgress[layer] = target
+        layerAnimStartMs[layer] = nowMs
+    }
+
+    private fun revealRemainingLayersOnPin() {
+        val nowMs = SystemClock.uptimeMillis()
+        val previouslyVisible = if (menuActive) menuActiveLayerCount() else 0
+        for (layer in 0 until cornerSettings.enabledLayerCount) {
+            if (layer >= previouslyVisible && layerProgress(layer, nowMs) < 1f) {
+                if (layerAnimStartMs[layer] <= 0L) {
+                    resetLayerState(layer, 0f)
+                }
+                setLayerTarget(layer, 1f, nowMs)
+            } else if (layerProgress(layer, nowMs) < 1f) {
+                setLayerTarget(layer, 1f, nowMs)
+            }
+        }
+    }
+
+    private fun layerProgress(layer: Int, nowMs: Long): Float {
+        if (layer !in layerTargetProgress.indices) return 1f
+        val startMs = layerAnimStartMs[layer]
+        val target = layerTargetProgress[layer]
+        if (startMs <= 0L) return target
+        val durationMs = if (target > layerFromProgress[layer]) 130f else 110f
+        val raw = ((nowMs - startMs) / durationMs).coerceIn(0f, 1f)
+        if (raw >= 1f) {
+            layerFromProgress[layer] = target
+            layerAnimStartMs[layer] = 0L
+            return target
+        }
+        val inv = 1f - raw
+        val eased = 1f - inv * inv * inv
+        return layerFromProgress[layer] + (target - layerFromProgress[layer]) * eased
+    }
+
+    private fun isMenuRevealing(): Boolean = menuRevealProgress < 0.99f
 
     private fun isProgressiveReveal(): Boolean =
         cornerSettings.progressiveLayers &&
@@ -935,21 +1106,26 @@ class CornerGestureOverlayView(
             activeLayerCount = cornerSettings.enabledLayerCount
             return
         }
-        if (isFingerInInnerZone(anchor, rawX, rawY)) {
-            activeLayerCount = 1
-            return
+        val next = if (isFingerInInnerZone(anchor, rawX, rawY)) {
+            1
+        } else {
+            CornerWheelLayout.activeLayerCount(
+                anchor = anchor,
+                anchorX = anchorX,
+                anchorY = anchorY,
+                fingerX = rawX,
+                fingerY = rawY,
+                settings = cornerSettings,
+                density = density,
+                progressive = true,
+                activationRadDist = menuActivationRadDist,
+            )
         }
-        activeLayerCount = CornerWheelLayout.activeLayerCount(
-            anchor = anchor,
-            anchorX = anchorX,
-            anchorY = anchorY,
-            fingerX = rawX,
-            fingerY = rawY,
-            settings = cornerSettings,
-            density = density,
-            progressive = true,
-            activationRadDist = menuActivationRadDist,
-        )
+        val nowMs = SystemClock.uptimeMillis()
+        for (layer in 0 until cornerSettings.enabledLayerCount) {
+            setLayerTarget(layer, if (layer < next) 1f else 0f, nowMs)
+        }
+        activeLayerCount = next
     }
 
     private fun updateInteraction(anchor: CornerAnchor, rawX: Float, rawY: Float, eventTime: Long) {
@@ -1291,6 +1467,7 @@ class CornerGestureOverlayView(
     }
 
     private fun handlePinnedTouch(event: MotionEvent): Boolean {
+        if (dismissing) return false
         val anchor = activeAnchor ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -1433,14 +1610,32 @@ class CornerGestureOverlayView(
         val (anchorX, anchorY) = anchorCenter(anchor)
         val hintRing = hintRingProgress()
         val (modeSuffix, modePip) = hintLongPressMode()
+        val nowMs = SystemClock.uptimeMillis()
+        var progressiveAnimating = false
+        var highestVisibleLayerCount = 0
+        for (layer in 0 until cornerSettings.enabledLayerCount) {
+            val lp = layerProgress(layer, nowMs)
+            if (layerAnimStartMs[layer] > 0L) {
+                progressiveAnimating = true
+            }
+            if (lp > 0.01f) {
+                highestVisibleLayerCount = layer + 1
+            }
+        }
         // 按住期间逐帧刷新（进度线按"按住时长"实时推进）
-        if (hintRing in 0f..0.999f) postInvalidateOnAnimation()
-        drawBackgroundMask(canvas, menuRevealProgress)
+        if (hintRing in 0f..0.999f || progressiveAnimating) postInvalidateOnAnimation()
+        drawBackgroundMask(canvas, (menuRevealProgress / 0.55f).coerceIn(0f, 1f))
         val subMenuItems = if (shortcutSubMenuVisible && shortcutSubMenuSlot >= 0) {
             cornerSettings.slotSubMenuFor(anchor, shortcutSubMenuSlot).items
         } else {
             emptyList()
         }
+        val baseDisplayLayers = CornerRadialMenuGeometry.displayLayerCount(
+            activeLayerCount = menuActiveLayerCount(),
+            highlightedSlot = highlightedSlot,
+            maxLayerCount = cornerSettings.enabledLayerCount,
+            slotCounts = cornerSettings.normalizedLayerSlotCounts,
+        )
         CornerRadialMenuRenderer.draw(
             context = context,
             canvas = canvas,
@@ -1452,14 +1647,10 @@ class CornerGestureOverlayView(
             highlightedSlot = highlightedSlot,
             highlightedEditButton = highlightedEditButton,
             editMode = sessionMode == SessionMode.EDIT,
-            activeLayerCount = CornerRadialMenuGeometry.displayLayerCount(
-                activeLayerCount = menuActiveLayerCount(),
-                highlightedSlot = highlightedSlot,
-                maxLayerCount = cornerSettings.enabledLayerCount,
-                slotCounts = cornerSettings.normalizedLayerSlotCounts,
-            ),
+            activeLayerCount = maxOf(baseDisplayLayers, highestVisibleLayerCount),
             density = density,
             revealProgress = menuRevealProgress,
+            layerRevealProgress = { layer -> layerProgress(layer, nowMs) },
             globalIconShape = settings.globalIconShape,
             hintIconSizeDp = cornerSettings.selectedHintIconSizeDp,
             activityShortcuts = settings.activityShortcuts,
