@@ -1796,10 +1796,10 @@ fun SearchPanelScreen(
                                                             SearchPanelOverlayWindow.hide()
                                                             if (!longPress && entry.opensConfig) {
                                                                 com.slideindex.app.overlay.panels.PanelRuntimeHooks
-                                                                    .searchLibraryOpenConfig?.invoke(context, entry.type)
+                                                                    .searchLibraryOpenConfig?.invoke(context, entry.key)
                                                             } else {
                                                                 com.slideindex.app.overlay.panels.PanelRuntimeHooks
-                                                                    .searchLibraryRun?.invoke(context, entry.type)
+                                                                    .searchLibraryRun?.invoke(context, entry.key)
                                                             }
                                                         },
                                                     )

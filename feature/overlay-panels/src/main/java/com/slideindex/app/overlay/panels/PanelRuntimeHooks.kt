@@ -263,10 +263,10 @@ object PanelRuntimeHooks {
     var searchLibraryEntries: ((android.content.Context, String) -> List<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry>)? = null
 
     /** 立即执行一条动作（长按松手 / 未勾选「打开配置」的单击）。 */
-    var searchLibraryRun: ((android.content.Context, com.slideindex.app.gesture.GestureActionType) -> Unit)? = null
+    var searchLibraryRun: ((android.content.Context, String) -> Unit)? = null
 
     /** 打开该动作的配置页（勾选「打开配置」后单击）。 */
-    var searchLibraryOpenConfig: ((android.content.Context, com.slideindex.app.gesture.GestureActionType) -> Unit)? = null
+    var searchLibraryOpenConfig: ((android.content.Context, String) -> Unit)? = null
 
     /** OCR 模型是否已安装。 */
     @Volatile

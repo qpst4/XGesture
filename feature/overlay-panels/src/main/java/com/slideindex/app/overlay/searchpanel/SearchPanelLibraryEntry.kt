@@ -1,7 +1,5 @@
 package com.slideindex.app.overlay.searchpanel
 
-import com.slideindex.app.gesture.GestureActionType
-
 /**
  * 搜索面板「库（动作与组件）」的一条候选。
  *
@@ -9,11 +7,12 @@ import com.slideindex.app.gesture.GestureActionType
  * `ActionInvocation` / `ActionConfigActivity`），`:feature:overlay-panels` 不能反向依赖它。
  */
 data class SearchPanelLibraryEntry(
-    val type: GestureActionType,
+    /** `action:<TYPE>` / `composite:<id>` / `macro:<id>`。 */
+    val key: String,
     /** 结果显示原名（不是别名）。 */
     val title: String,
-    /** 设过别名时显示在副标题；同时也用于匹配。 */
-    val alias: String,
+    /** 副标题：别名，或条目的种类说明。 */
+    val subtitle: String = "",
     /** 点击时打开配置页（否则立即执行）。 */
-    val opensConfig: Boolean,
+    val opensConfig: Boolean = false,
 )

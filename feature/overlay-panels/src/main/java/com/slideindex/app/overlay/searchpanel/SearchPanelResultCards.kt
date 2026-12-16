@@ -658,7 +658,7 @@ fun SearchPanelLibraryResultCards(
     ) {
         displayEntries.forEachIndexed { index, entry ->
             val subtitle = buildString {
-                if (entry.alias.isNotBlank()) append(entry.alias)
+                if (entry.subtitle.isNotBlank()) append(entry.subtitle)
                 if (entry.opensConfig) {
                     if (isNotEmpty()) append(" · ")
                     append(opensConfigLabel)

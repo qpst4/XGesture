@@ -384,50 +384,78 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 val aliases = com.slideindex.app.settings.SearchLibraryPrefs.aliases(ctx)
                 val hidden = com.slideindex.app.settings.SearchLibraryPrefs.hiddenTypes(ctx)
                 val opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfigTypes(ctx)
-                com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                    .asSequence()
-                    .filterNot { it.type.name in hidden }
-                    .mapNotNull { item ->
-                        val alias = aliases[item.type.name].orEmpty()
-                        // 设过别名 = 只匹配别名（结果仍显示原名）；没别名则原名 + 全拼 +
-                        // 首字母 + 口语同义词一起匹配，避免「录屏」搜不到「屏幕录制」。
-                        val haystacks = if (alias.isNotBlank()) {
-                            listOf(alias.lowercase())
-                        } else {
-                            buildList {
-                                add(item.label.lowercase())
-                                add(com.slideindex.app.util.PinyinHelper.sortKey(item.label).lowercase())
-                                add(com.slideindex.app.util.PinyinHelper.initialKey(item.label).lowercase())
-                                com.slideindex.app.ui.searchlibrary.SearchLibrarySynonyms
-                                    .keywords(item.type)
-                                    .forEach { add(it.lowercase()) }
-                            }
-                        }
-                        val score = haystacks.minOfOrNull { hay ->
-                            when {
-                                hay == normalized -> 0
-                                hay.startsWith(normalized) -> 1
-                                hay.contains(normalized) -> 2
-                                else -> Int.MAX_VALUE
-                            }
-                        } ?: Int.MAX_VALUE
-                        if (score == Int.MAX_VALUE) return@mapNotNull null
-                        com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
-                            type = item.type,
-                            title = item.label,
-                            alias = alias,
-                            opensConfig = item.type.name in opensConfig,
-                        ) to score
+                fun scoreOf(texts: List<String>): Int? = texts.minOfOrNull { hay ->
+                    when {
+                        hay == normalized -> 0
+                        hay.startsWith(normalized) -> 1
+                        hay.contains(normalized) -> 2
+                        else -> Int.MAX_VALUE
                     }
-                    .sortedWith(compareBy({ it.second }, { it.first.title }))
+                }?.takeIf { it != Int.MAX_VALUE }
+
+                val hits = mutableListOf<Pair<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry, Int>>()
+                // 内置动作
+                com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx).forEach { item ->
+                    if (item.type.name in hidden) return@forEach
+                    val alias = aliases[item.type.name].orEmpty()
+                    // 设过别名 = 只匹配别名；否则原名 + 全拼 + 首字母 + 口语同义词
+                    val texts = if (alias.isNotBlank()) {
+                        listOf(alias.lowercase())
+                    } else {
+                        buildList {
+                            add(item.label.lowercase())
+                            add(com.slideindex.app.util.PinyinHelper.sortKey(item.label).lowercase())
+                            add(com.slideindex.app.util.PinyinHelper.initialKey(item.label).lowercase())
+                            com.slideindex.app.ui.searchlibrary.SearchLibrarySynonyms
+                                .keywords(item.type)
+                                .forEach { add(it.lowercase()) }
+                        }
+                    }
+                    val score = scoreOf(texts) ?: return@forEach
+                    hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
+                        key = "action:${item.type.name}",
+                        title = item.label,
+                        subtitle = alias,
+                        opensConfig = item.type.name in opensConfig,
+                    ) to score
+                }
+                // 组合动作库（默认打开编辑 → opensConfig = true）
+                com.slideindex.app.ui.composite.CompositeActionPresetStore.load(ctx).forEach { preset ->
+                    val score = scoreOf(listOf(preset.name.lowercase())) ?: return@forEach
+                    hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
+                        key = "composite:${preset.id}",
+                        title = preset.name,
+                        subtitle = "",
+                        opensConfig = true,
+                    ) to score
+                }
+                // 手势宏（默认打开编辑 → opensConfig = true）
+                com.slideindex.app.macro.MacroStore.all(ctx).forEach { macro ->
+                    val name = macro.name.ifBlank { macro.id }
+                    val score = scoreOf(listOf(name.lowercase())) ?: return@forEach
+                    hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
+                        key = "macro:${macro.id}",
+                        title = name,
+                        subtitle = "",
+                        opensConfig = true,
+                    ) to score
+                }
+                hits.sortedWith(compareBy({ it.second }, { it.first.title }))
                     .take(8)
                     .map { it.first }
-                    .toList()
             }.getOrDefault(emptyList())
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun = { ctx, type ->
-            val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                .firstOrNull { it.type == type }?.action
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun = { ctx, key ->
+            val action = when {
+                key.startsWith("action:") ->
+                    com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                        .firstOrNull { "action:${it.type.name}" == key }?.action
+                key.startsWith("composite:") ->
+                    com.slideindex.app.gesture.GestureAction.CompositeRef(key.removePrefix("composite:"))
+                key.startsWith("macro:") ->
+                    com.slideindex.app.gesture.GestureAction.RunMacro(key.removePrefix("macro:"))
+                else -> null
+            }
             if (action != null) {
                 com.slideindex.app.gesture.ActionInvocation.invoke(
                     ctx,
@@ -436,15 +464,20 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 )
             }
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, type ->
-            val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                .firstOrNull { it.type == type }?.action
-            if (action != null) {
-                runCatching {
-                    ctx.startActivity(
-                        com.slideindex.app.ui.actionconfig.ActionConfigActivity.createIntent(ctx, action),
-                    )
+        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
+            if (key.startsWith("action:")) {
+                val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                    .firstOrNull { "action:${it.type.name}" == key }?.action
+                if (action != null) {
+                    runCatching {
+                        ctx.startActivity(
+                            com.slideindex.app.ui.actionconfig.ActionConfigActivity.createIntent(ctx, action),
+                        )
+                    }
                 }
+            } else {
+                // 组合动作 / 手势宏没有独立 trampoline：暂时退化为执行（编辑入口随后补）
+                com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun?.invoke(ctx, key)
             }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync = { x, y, onFinished ->
