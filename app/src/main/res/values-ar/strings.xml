@@ -5126,7 +5126,7 @@
     <string name="clipboard_monitoring_capture_logcat">قراءة سجل النظام</string>
     <string name="clipboard_monitoring_capture_logcat_desc">يقرأ logcat ويصفّي تغييرات الحافظة؛ توافق أفضل مع الأجهزة الأقدم</string>
     <string name="clipboard_monitor_notification_lsposed_running">وضع قائمة سماح LSPosed</string>
-    <string name="clipboard_link_capsule_section">كبسولة الروابط</string>
+    <string name="clipboard_link_capsule_section">كبسولة عائمة</string>
     <string name="clipboard_link_capsule_enabled">إظهار كبسولة الروابط</string>
     <string name="clipboard_link_capsule_enabled_desc">عند نسخ نص يحتوي على روابط تظهر كبسولة على حافة الشاشة، اضغط عليها لفتح التطبيق مباشرة</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">إذن العرض فوق التطبيقات غير ممنوح، لذا لا يمكن عرض الكبسولة. امنحه من قسم التشخيص أعلاه</string>
@@ -5802,15 +5802,47 @@
     <string name="link_capsule_spacing">تباعد القائمة</string>
     <string name="link_capsule_display">المحتوى</string>
     <string name="link_capsule_display_sentence">أيقونة + «فتح في …»</string>
+    <string name="link_capsule_open_prefix" formatted="false">افتح في </string>
+    <string name="link_capsule_open_suffix" formatted="false"></string>
     <string name="link_capsule_display_icon">الأيقونة فقط</string>
     <string name="link_capsule_display_name">اسم القاعدة فقط</string>
     <string name="link_capsule_display_both">الأيقونة + اسم القاعدة</string>
     <string name="link_capsule_duration">مدة العرض</string>
+    <string name="link_capsule_max_items">الحد الأقصى</string>
+    <string name="link_capsule_dismiss_outside">إغلاق بالنقر خارجًا</string>
+    <string name="link_capsule_dismiss_outside_summary">انقر خارج الكبسولات لإخفائها</string>
+    <string name="link_capsule_unmatched">إظهار عند عدم التطابق</string>
+    <string name="link_capsule_unmatched_summary">يوجد رابط دون تطابق: اعرض خيار الفتح</string>
+    <string name="link_capsule_notify">إشعار أيضًا</string>
+    <string name="link_capsule_notify_summary">إظهار إشعار مع الكبسولات</string>
+    <string name="link_capsule_notify_channel_name">الكبسولة العائمة (تنبيه بارز)</string>
+    <string name="link_capsule_notify_channel_desc">يعرض تنبيهًا بارزًا عند تطابق نص الحافظة مع قاعدة توزيع</string>
+    <string name="link_capsule_notify_multi_title">%1$s و%2$d قواعد أخرى</string>
     <string name="link_capsule_duration_value">%1$d ث</string>
     <string name="link_capsule_animation">حركة الظهور</string>
-    <string name="link_capsule_animation_slide">انزلاق</string>
+
+    <string name="link_capsule_animation_title">الحركة</string>    <string name="link_capsule_animation_slide">انزلاق</string>
+    <string name="link_capsule_anim_duration">مدة الظهور (لكل كبسولة)</string>
+    <string name="link_capsule_long_press">الضغط المطوّل على النص</string>
+    <string name="link_capsule_long_press_summary">الضغط المطوّل على أي نص لتطبيق القواعد (يستخدم تدفق اللمس عبر Shizuku)</string>
+    <string name="link_capsule_long_press_ms">مدة الضغط</string>
+    <string name="link_capsule_stagger">فاصل الطابور</string>
+    <string name="link_capsule_stagger_value">%1$d مللي ثانية</string>
+    <string name="link_capsule_direction">الاتجاه</string>
+    <string name="link_capsule_dir_auto">الحافة</string>
+    <string name="link_capsule_dir_inner_out">داخل→خارج</string>
+    <string name="link_capsule_dir_outer_in">خارج→داخل</string>
+    <string name="link_capsule_dir_ltr">يسار→يمين</string>
+    <string name="link_capsule_dir_rtl">يمين→يسار</string>
+    <string name="link_capsule_dir_ttb">أعلى→أسفل</string>
+    <string name="link_capsule_dir_btt">أسفل→أعلى</string>
+    <string name="link_capsule_exit_mode">الخروج</string>
+    <string name="link_capsule_exit_together">معًا</string>
+    <string name="link_capsule_exit_sequential">واحدًا تلو الآخر</string>
+    <string name="link_capsule_damping">التخميد</string>
     <string name="link_capsule_animation_fade">تلاشي</string>
     <string name="link_capsule_animation_scale">تكبير</string>
+    <string name="link_capsule_animation_particle">جزيئات</string>
     <string name="link_rules_reorder_title">تم تحديد %1$d</string>
     <string name="link_extraction_rules_title">قواعد استخراج الروابط</string>
     <string name="link_extraction_rules_subtitle">تعبيرات نمطية للعثور على الروابط في النص، تُطابَق بالترتيب</string>
@@ -6484,6 +6516,14 @@ RAM</string>
     <string name="link_edit_dispatch_failed">فشلت محاكاة التوزيع (حلقة إعادة توجيه أو نتيجة إعادة كتابة فارغة)</string>
     <string name="link_edit_domain_exempted">النطاق موجود في قائمة الاستثناءات (%1$s)؛ سيُفتح بالطريقة الافتراضية للنظام</string>
     <string name="link_edit_edit_rule">تعديل القاعدة</string>
+
+    <string name="link_edit_write_clipboard_long_press">الكتابة إلى الحافظة عند التطابق بالضغط المطوّل</string>
+    <string name="link_edit_clipboard_content">محتوى الحافظة</string>
+    <string name="link_edit_clipboard_content_hint">اتركه فارغًا لاستخدام الرابط النهائي.</string>
+    <string name="link_edit_clipboard_var_text">النص المطابق</string>
+    <string name="link_edit_clipboard_var_date">التاريخ</string>
+    <string name="link_edit_clipboard_var_time">الوقت</string>
+    <string name="link_edit_write_clipboard_long_press_desc">ينسخ النص المطابق قبل تنفيذ الإجراء لتقرأه أوامر Shell. هذا النسخ لا يعيد تشغيل القواعد.</string>
     <string name="link_edit_exclude_from_recents">إخفاء من المهام الأخيرة</string>
     <string name="link_edit_exclude_from_recents_summary">عدم إبقاء تطبيق الهدف في قائمة المهام الأخيرة للنظام</string>
     <string name="link_edit_final_match">المطابقة النهائية</string>

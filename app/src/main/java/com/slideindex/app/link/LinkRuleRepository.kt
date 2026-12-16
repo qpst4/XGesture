@@ -314,4 +314,228 @@ object LinkRuleRepository {
             }
         }
     }
+
+    // 胶囊动画的四个新参数（其余键定义在文件上方的胶囊分区里）。
+    val KEY_CAPSULE_STAGGER_MS = intPreferencesKey("link_capsule_stagger_ms")
+    val KEY_CAPSULE_DIRECTION = stringPreferencesKey("link_capsule_direction")
+    val KEY_CAPSULE_EXIT_MODE = stringPreferencesKey("link_capsule_exit_mode")
+    val KEY_CAPSULE_DAMPING = floatPreferencesKey("link_capsule_damping")
+    val KEY_CAPSULE_MAX_ITEMS = intPreferencesKey("link_capsule_max_items")
+    val KEY_CAPSULE_DISMISS_OUTSIDE = booleanPreferencesKey("link_capsule_dismiss_outside")
+    val KEY_CAPSULE_HIDE_UNMATCHED = booleanPreferencesKey("link_capsule_hide_unmatched")
+    val KEY_CAPSULE_NOTIFY = booleanPreferencesKey("link_capsule_notify")
+    val KEY_CAPSULE_ANIM_MS = intPreferencesKey("link_capsule_animation_ms")
+    val KEY_CAPSULE_LONG_PRESS = booleanPreferencesKey("link_capsule_long_press")
+    val KEY_CAPSULE_LONG_PRESS_MS = intPreferencesKey("link_capsule_long_press_ms")
+
+    suspend fun readCapsulePosition(context: Context): Pair<Boolean, Float> {
+        val prefs = context.linkDataStore.data.first()
+        val onRight = prefs[KEY_CAPSULE_ON_RIGHT] ?: true
+        val fraction = (prefs[KEY_CAPSULE_Y_FRACTION] ?: 0.5f).coerceIn(0f, 1f)
+        return onRight to fraction
+    }
+
+    suspend fun writeCapsulePosition(context: Context, onRightEdge: Boolean, yFraction: Float) {
+        context.linkDataStore.edit { prefs ->
+            prefs[KEY_CAPSULE_ON_RIGHT] = onRightEdge
+            prefs[KEY_CAPSULE_Y_FRACTION] = yFraction.coerceIn(0f, 1f)
+        }
+    }
+
+    suspend fun readCapsuleSettings(context: Context): LinkCapsuleSettings {
+        val prefs = context.linkDataStore.data.first()
+        return LinkCapsuleSettings(
+            enabled = prefs[KEY_CAPSULE_ENABLED] ?: true,
+            sizeDp = (prefs[KEY_CAPSULE_SIZE_DP] ?: LinkCapsuleLimits.DEFAULT_SIZE_DP)
+                .coerceIn(LinkCapsuleLimits.MIN_SIZE_DP, LinkCapsuleLimits.MAX_SIZE_DP),
+            spacingDp = (prefs[KEY_CAPSULE_SPACING_DP] ?: LinkCapsuleLimits.DEFAULT_SPACING_DP)
+                .coerceIn(LinkCapsuleLimits.MIN_SPACING_DP, LinkCapsuleLimits.MAX_SPACING_DP),
+            display = LinkCapsuleDisplay.fromStorageKey(prefs[KEY_CAPSULE_DISPLAY]),
+            dismissSeconds = (prefs[KEY_CAPSULE_DURATION_SECONDS]
+                ?: LinkCapsuleLimits.DEFAULT_DURATION_SECONDS)
+                .coerceIn(
+                    LinkCapsuleLimits.MIN_DURATION_SECONDS,
+                    LinkCapsuleLimits.MAX_DURATION_SECONDS,
+                ),
+            animation = LinkCapsuleAnimation.fromStorageKey(prefs[KEY_CAPSULE_ANIMATION]),
+            staggerMs = (prefs[KEY_CAPSULE_STAGGER_MS]
+                ?: LinkCapsuleLimits.DEFAULT_STAGGER_MS).coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            ),
+            direction = LinkCapsuleAnimationDirection.fromStorageKey(prefs[KEY_CAPSULE_DIRECTION]),
+            exitMode = LinkCapsuleExitMode.fromStorageKey(prefs[KEY_CAPSULE_EXIT_MODE]),
+            damping = (prefs[KEY_CAPSULE_DAMPING] ?: LinkCapsuleLimits.DEFAULT_DAMPING)
+                .coerceIn(LinkCapsuleLimits.MIN_DAMPING, LinkCapsuleLimits.MAX_DAMPING),
+            maxItems = (prefs[KEY_CAPSULE_MAX_ITEMS] ?: LinkCapsuleLimits.DEFAULT_MAX_ITEMS)
+                .coerceIn(LinkCapsuleLimits.MIN_MAX_ITEMS, LinkCapsuleLimits.MAX_MAX_ITEMS),
+            dismissOnTouchOutside = prefs[KEY_CAPSULE_DISMISS_OUTSIDE] ?: true,
+            hideWhenUnmatched = prefs[KEY_CAPSULE_HIDE_UNMATCHED] ?: false,
+            notifyEnabled = prefs[KEY_CAPSULE_NOTIFY] ?: false,
+            animationDurationMs = (prefs[KEY_CAPSULE_ANIM_MS]
+                ?: LinkCapsuleLimits.DEFAULT_ANIMATION_MS).coerceIn(
+                LinkCapsuleLimits.MIN_ANIMATION_MS,
+                LinkCapsuleLimits.MAX_ANIMATION_MS,
+            ),
+            longPressEnabled = prefs[KEY_CAPSULE_LONG_PRESS] ?: false,
+            longPressMs = (prefs[KEY_CAPSULE_LONG_PRESS_MS]
+                ?: LinkCapsuleLimits.DEFAULT_LONG_PRESS_MS).coerceIn(
+                LinkCapsuleLimits.MIN_LONG_PRESS_MS,
+                LinkCapsuleLimits.MAX_LONG_PRESS_MS,
+            ),
+        )
+    }
+
+    fun observeCapsuleSettings(context: Context): Flow<LinkCapsuleSettings> =
+        context.linkDataStore.data.map { prefs ->
+            LinkCapsuleSettings(
+                enabled = prefs[KEY_CAPSULE_ENABLED] ?: true,
+                sizeDp = (prefs[KEY_CAPSULE_SIZE_DP] ?: LinkCapsuleLimits.DEFAULT_SIZE_DP)
+                    .coerceIn(LinkCapsuleLimits.MIN_SIZE_DP, LinkCapsuleLimits.MAX_SIZE_DP),
+                spacingDp = (prefs[KEY_CAPSULE_SPACING_DP] ?: LinkCapsuleLimits.DEFAULT_SPACING_DP)
+                    .coerceIn(LinkCapsuleLimits.MIN_SPACING_DP, LinkCapsuleLimits.MAX_SPACING_DP),
+                display = LinkCapsuleDisplay.fromStorageKey(prefs[KEY_CAPSULE_DISPLAY]),
+                dismissSeconds = (prefs[KEY_CAPSULE_DURATION_SECONDS]
+                    ?: LinkCapsuleLimits.DEFAULT_DURATION_SECONDS)
+                    .coerceIn(
+                        LinkCapsuleLimits.MIN_DURATION_SECONDS,
+                        LinkCapsuleLimits.MAX_DURATION_SECONDS,
+                    ),
+                animation = LinkCapsuleAnimation.fromStorageKey(prefs[KEY_CAPSULE_ANIMATION]),
+                maxItems = (prefs[KEY_CAPSULE_MAX_ITEMS] ?: LinkCapsuleLimits.DEFAULT_MAX_ITEMS)
+                    .coerceIn(LinkCapsuleLimits.MIN_MAX_ITEMS, LinkCapsuleLimits.MAX_MAX_ITEMS),
+                dismissOnTouchOutside = prefs[KEY_CAPSULE_DISMISS_OUTSIDE] ?: true,
+                hideWhenUnmatched = prefs[KEY_CAPSULE_HIDE_UNMATCHED] ?: false,
+                notifyEnabled = prefs[KEY_CAPSULE_NOTIFY] ?: false,
+                animationDurationMs = (prefs[KEY_CAPSULE_ANIM_MS]
+                    ?: LinkCapsuleLimits.DEFAULT_ANIMATION_MS).coerceIn(
+                    LinkCapsuleLimits.MIN_ANIMATION_MS,
+                    LinkCapsuleLimits.MAX_ANIMATION_MS,
+                ),
+                longPressEnabled = prefs[KEY_CAPSULE_LONG_PRESS] ?: false,
+                longPressMs = (prefs[KEY_CAPSULE_LONG_PRESS_MS]
+                    ?: LinkCapsuleLimits.DEFAULT_LONG_PRESS_MS).coerceIn(
+                    LinkCapsuleLimits.MIN_LONG_PRESS_MS,
+                    LinkCapsuleLimits.MAX_LONG_PRESS_MS,
+                ),
+            staggerMs = (prefs[KEY_CAPSULE_STAGGER_MS]
+                ?: LinkCapsuleLimits.DEFAULT_STAGGER_MS).coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            ),
+            direction = LinkCapsuleAnimationDirection.fromStorageKey(prefs[KEY_CAPSULE_DIRECTION]),
+            exitMode = LinkCapsuleExitMode.fromStorageKey(prefs[KEY_CAPSULE_EXIT_MODE]),
+            damping = (prefs[KEY_CAPSULE_DAMPING] ?: LinkCapsuleLimits.DEFAULT_DAMPING)
+                .coerceIn(LinkCapsuleLimits.MIN_DAMPING, LinkCapsuleLimits.MAX_DAMPING),
+            )
+        }
+
+    suspend fun setCapsuleEnabled(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_ENABLED] = enabled }
+    }
+
+    suspend fun setCapsuleSizeDp(context: Context, value: Float) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_SIZE_DP] = value.coerceIn(
+                LinkCapsuleLimits.MIN_SIZE_DP,
+                LinkCapsuleLimits.MAX_SIZE_DP,
+            )
+        }
+    }
+
+    suspend fun setCapsuleSpacingDp(context: Context, value: Float) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_SPACING_DP] = value.coerceIn(
+                LinkCapsuleLimits.MIN_SPACING_DP,
+                LinkCapsuleLimits.MAX_SPACING_DP,
+            )
+        }
+    }
+
+    suspend fun setCapsuleDisplay(context: Context, display: LinkCapsuleDisplay) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_DISPLAY] = display.storageKey }
+    }
+
+    suspend fun setCapsuleDismissSeconds(context: Context, seconds: Float) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_DURATION_SECONDS] = seconds.coerceIn(
+                LinkCapsuleLimits.MIN_DURATION_SECONDS,
+                LinkCapsuleLimits.MAX_DURATION_SECONDS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleAnimation(context: Context, animation: LinkCapsuleAnimation) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_ANIMATION] = animation.storageKey }
+    }
+
+    suspend fun setCapsuleStaggerMs(context: Context, ms: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_STAGGER_MS] = ms.coerceIn(
+                LinkCapsuleLimits.MIN_STAGGER_MS,
+                LinkCapsuleLimits.MAX_STAGGER_MS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleDirection(context: Context, direction: LinkCapsuleAnimationDirection) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_DIRECTION] = direction.storageKey }
+    }
+
+    suspend fun setCapsuleExitMode(context: Context, mode: LinkCapsuleExitMode) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_EXIT_MODE] = mode.storageKey }
+    }
+
+    suspend fun setCapsuleMaxItems(context: Context, value: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_MAX_ITEMS] = value.coerceIn(
+                LinkCapsuleLimits.MIN_MAX_ITEMS,
+                LinkCapsuleLimits.MAX_MAX_ITEMS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleDismissOnTouchOutside(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_DISMISS_OUTSIDE] = enabled }
+    }
+
+    suspend fun setCapsuleHideWhenUnmatched(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_HIDE_UNMATCHED] = enabled }
+    }
+
+    suspend fun setCapsuleAnimationDurationMs(context: Context, ms: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_ANIM_MS] = ms.coerceIn(
+                LinkCapsuleLimits.MIN_ANIMATION_MS,
+                LinkCapsuleLimits.MAX_ANIMATION_MS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleLongPressEnabled(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_LONG_PRESS] = enabled }
+    }
+
+    suspend fun setCapsuleLongPressMs(context: Context, ms: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_LONG_PRESS_MS] = ms.coerceIn(
+                LinkCapsuleLimits.MIN_LONG_PRESS_MS,
+                LinkCapsuleLimits.MAX_LONG_PRESS_MS,
+            )
+        }
+    }
+
+    suspend fun setCapsuleNotifyEnabled(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_NOTIFY] = enabled }
+    }
+
+    suspend fun setCapsuleDamping(context: Context, damping: Float) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_DAMPING] = damping.coerceIn(
+                LinkCapsuleLimits.MIN_DAMPING,
+                LinkCapsuleLimits.MAX_DAMPING,
+            )
+        }
+    }
+
 }

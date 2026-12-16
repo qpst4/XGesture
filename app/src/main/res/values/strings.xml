@@ -3985,7 +3985,7 @@
     <string name="settings_module_free_window">Free window</string>
     <string name="settings_module_freezer">Freezer</string>
     <string name="settings_module_shell">Shell commands</string>
-    <string name="settings_module_link_dispatch">Link dispatch</string>
+    <string name="settings_module_link_dispatch">Rule dispatch</string>
     <string name="settings_module_activity_shortcuts">In-app shortcuts</string>
     <string name="settings_module_theme_ui">Appearance</string>
     <string name="settings_module_general">General &amp; permissions</string>
@@ -5364,7 +5364,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="clipboard_monitoring_capture_logcat_desc">Reads logcat and filters clipboard changes; better compatibility with older devices</string>
     <string name="clipboard_monitor_notification_lsposed_running">LSPosed allowlist mode</string>
     <!-- 剪贴板链接悬浮胶囊（移植自 LinkGo-X）：设置页分区 + 胶囊文案 + 实时活动通知。 -->
-    <string name="clipboard_link_capsule_section">Link capsule</string>
+    <string name="clipboard_link_capsule_section">Floating capsule</string>
     <string name="clipboard_link_capsule_enabled">Show link capsule</string>
     <string name="clipboard_link_capsule_enabled_desc">When copied text contains links, a capsule pops up at the screen edge; tap it to open the target app directly</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">Overlay permission is missing, so the capsule cannot be displayed. Grant it in the diagnostics above.</string>
@@ -5900,15 +5900,47 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_capsule_spacing">Queue spacing</string>
     <string name="link_capsule_display">Content</string>
     <string name="link_capsule_display_sentence">Icon + “Open in …”</string>
+    <string name="link_capsule_open_prefix" formatted="false">Open in </string>
+    <string name="link_capsule_open_suffix" formatted="false"></string>
     <string name="link_capsule_display_icon">Icon only</string>
     <string name="link_capsule_display_name">Rule name only</string>
     <string name="link_capsule_display_both">Icon + rule name</string>
     <string name="link_capsule_duration">Stay duration</string>
+    <string name="link_capsule_max_items">Max capsules</string>
+    <string name="link_capsule_dismiss_outside">Dismiss on outside tap</string>
+    <string name="link_capsule_dismiss_outside_summary">Tap anywhere outside the capsules to hide them</string>
+    <string name="link_capsule_unmatched">Show when no rule matches</string>
+    <string name="link_capsule_unmatched_summary">Clipboard has a link but no rule matched: still offer to open it</string>
+    <string name="link_capsule_notify">Also post a notification</string>
+    <string name="link_capsule_notify_summary">Show a notification with the matched rule while capsules are up</string>
+    <string name="link_capsule_notify_channel_name">Floating capsule (heads-up)</string>
+    <string name="link_capsule_notify_channel_desc">Shows a heads-up notification when clipboard text matches a dispatch rule</string>
+    <string name="link_capsule_notify_multi_title">%1$s and %2$d more rules</string>
     <string name="link_capsule_duration_value">%1$d s</string>
     <string name="link_capsule_animation">Entrance animation</string>
-    <string name="link_capsule_animation_slide">Slide in</string>
+
+    <string name="link_capsule_animation_title">Animation</string>    <string name="link_capsule_animation_slide">Slide in</string>
+    <string name="link_capsule_anim_duration">Entrance duration (per capsule)</string>
+    <string name="link_capsule_long_press">Long-press text to match</string>
+    <string name="link_capsule_long_press_summary">Long-press any text to run rule matching (needs the Shizuku touch stream, same as global drag-flow)</string>
+    <string name="link_capsule_long_press_ms">Long-press duration</string>
+    <string name="link_capsule_stagger">Queue stagger</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_capsule_direction">Direction</string>
+    <string name="link_capsule_dir_auto">Edge</string>
+    <string name="link_capsule_dir_inner_out">In → out</string>
+    <string name="link_capsule_dir_outer_in">Out → in</string>
+    <string name="link_capsule_dir_ltr">Left → right</string>
+    <string name="link_capsule_dir_rtl">Right → left</string>
+    <string name="link_capsule_dir_ttb">Top → bottom</string>
+    <string name="link_capsule_dir_btt">Bottom → top</string>
+    <string name="link_capsule_exit_mode">Exit</string>
+    <string name="link_capsule_exit_together">Together</string>
+    <string name="link_capsule_exit_sequential">One by one</string>
+    <string name="link_capsule_damping">Damping</string>
     <string name="link_capsule_animation_fade">Fade in</string>
     <string name="link_capsule_animation_scale">Scale in</string>
+    <string name="link_capsule_animation_particle">Particles</string>
     <string name="link_rules_reorder_title">%1$d selected</string>
     <string name="link_extraction_rules_title">Link extraction rules</string>
     <string name="link_extraction_rules_subtitle">Regexes that find links in text, matched from top to bottom</string>
@@ -6525,6 +6557,14 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_edit_dispatch_failed">Dispatch simulation failed (redirect loop or empty rewrite result)</string>
     <string name="link_edit_domain_exempted">Domain is on the exemption list (%1$s); it will open via the system default</string>
     <string name="link_edit_edit_rule">Edit rule</string>
+
+    <string name="link_edit_write_clipboard_long_press">Write to clipboard on long-press match</string>
+    <string name="link_edit_clipboard_content">Clipboard content</string>
+    <string name="link_edit_clipboard_content_hint">Leave empty to use the resolved target URL.</string>
+    <string name="link_edit_clipboard_var_text">Matched text</string>
+    <string name="link_edit_clipboard_var_date">Date</string>
+    <string name="link_edit_clipboard_var_time">Time</string>
+    <string name="link_edit_write_clipboard_long_press_desc">Copy the matched text before running the action, so Shell commands can read it. That copy will not trigger the rules again.</string>
     <string name="link_edit_exclude_from_recents">Hide from Recents</string>
     <string name="link_edit_exclude_from_recents_summary">Do not keep the target app in the system Recents list</string>
     <string name="link_edit_final_match">Final match</string>

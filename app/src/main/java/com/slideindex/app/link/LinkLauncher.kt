@@ -160,7 +160,17 @@ object LinkLauncher {
 
         var shellOk = false
         if (needsShell) {
-            shellOk = runShellAction(context, result.url)
+            // 「长按写入剪贴板」：Android 的 shell（root/Shizuku uid）**读不到剪贴板**，
+            // 所以除了写剪贴板，还把内容以环境变量 `CLIPBOARD` 传给命令，
+            // 脚本用 $CLIPBOARD 就能拿到重构后的内容（这才是真正可用的依赖途径）。
+            // 留空 = 写「命中的链接本身」（{url}），不是重构结果，更不是 Shell 命令。
+            // （RUN_SHELL 时 result.url 其实是**命令**，直接用它会把命令写进剪贴板。）
+            val clipboardEnv = if (rule.writeClipboardOnLongPress) {
+                com.slideindex.app.link.LinkRuleClipboardContent.expand(rule, rawUrl)
+            } else {
+                null
+            }
+            shellOk = runShellAction(context, result.url, clipboardEnv)
         }
 
         val success = when (rule.action) {
@@ -188,9 +198,14 @@ object LinkLauncher {
         return success
     }
 
+    /** 展开规则里的小模板（`{url}` / `{text}` / 日期时间），与胶囊写入剪贴板用同一套变量。 */
+    /** POSIX 单引号转义：内容里带单引号也能安全塞进环境变量。 */
+    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
     private suspend fun runShellAction(
         context: Context,
         command: String,
+        clipboardEnv: String? = null,
     ): Boolean {
         if (command.isBlank()) {
             withContext(Dispatchers.Main) {
@@ -202,6 +217,12 @@ object LinkLauncher {
             }
             return false
         }
+        // 前缀一个环境变量赋值：`CLIPBOARD='…' <原命令>`，脚本里可直接用 $CLIPBOARD。
+        val effectiveCommand = if (clipboardEnv != null) {
+            "CLIPBOARD=${shellQuote(clipboardEnv)} " + command
+        } else {
+            command
+        }
         val label = ShellCommandResultDelivery.defaultLabel(command)
         val mode = ShellCommandModeResolver.currentDefault()
         val outcome = withContext(Dispatchers.IO) {
@@ -209,7 +230,7 @@ object LinkLauncher {
                 context = context.applicationContext,
                 command = ShellCommand(
                     label = label,
-                    command = command,
+                    command = effectiveCommand,
                     executionMode = mode,
                 ),
             )

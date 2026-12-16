@@ -4015,7 +4015,7 @@
     <string name="settings_module_free_window">小窗与启动策略</string>
     <string name="settings_module_freezer">冰箱</string>
     <string name="settings_module_shell">Shell 命令</string>
-    <string name="settings_module_link_dispatch">链接分发</string>
+    <string name="settings_module_link_dispatch">规则分发</string>
     <string name="settings_module_activity_shortcuts">应用内直达</string>
     <string name="settings_module_theme_ui">外观与主题</string>
     <string name="settings_module_general">通用与权限</string>
@@ -4804,7 +4804,7 @@
     <string name="stash_clipboard_entry_summary_clipboard_standard">标准 API 监听</string>
     <string name="clipboard_monitor_notification_standard_running">标准 API 模式</string>
     <string name="clipboard_monitor_notification_lsposed_running">LSPosed 白名单模式</string>
-    <string name="clipboard_link_capsule_section">链接悬浮胶囊</string>
+    <string name="clipboard_link_capsule_section">悬浮胶囊</string>
     <string name="clipboard_link_capsule_enabled">显示链接胶囊</string>
     <string name="clipboard_link_capsule_enabled_desc">复制到链接时在屏幕边缘弹出胶囊，点一下直达目标应用</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">缺少悬浮窗权限，胶囊无法显示；请在上方诊断项里授予</string>
@@ -5895,15 +5895,47 @@ adb 模式应返回 uid=2000。
     <string name="link_capsule_spacing">队列间距</string>
     <string name="link_capsule_display">显示内容</string>
     <string name="link_capsule_display_sentence">图标 +「在…中打开」</string>
+    <string name="link_capsule_open_prefix" formatted="false">在 </string>
+    <string name="link_capsule_open_suffix" formatted="false"> 中打开</string>
     <string name="link_capsule_display_icon">只显示图标</string>
     <string name="link_capsule_display_name">只显示规则名称</string>
     <string name="link_capsule_display_both">图标 + 规则名称</string>
     <string name="link_capsule_duration">停留时长</string>
+    <string name="link_capsule_max_items">最多同时显示</string>
+    <string name="link_capsule_dismiss_outside">点外部关闭</string>
+    <string name="link_capsule_dismiss_outside_summary">点胶囊以外的空白处即收起</string>
+    <string name="link_capsule_unmatched">无匹配时也提示</string>
+    <string name="link_capsule_unmatched_summary">剪贴板里有链接但没有规则命中时，也给一条「打开链接」胶囊</string>
+    <string name="link_capsule_notify">同时发通知</string>
+    <string name="link_capsule_notify_summary">弹胶囊时同步发一条通知（可点开 App）</string>
+    <string name="link_capsule_notify_channel_name">悬浮胶囊（横幅提示）</string>
+    <string name="link_capsule_notify_channel_desc">剪贴板命中分发规则时以横幅提示</string>
+    <string name="link_capsule_notify_multi_title">%1$s 等 %2$d 条规则</string>
     <string name="link_capsule_duration_value">%1$d 秒</string>
     <string name="link_capsule_animation">弹出动画</string>
-    <string name="link_capsule_animation_slide">滑入</string>
+
+    <string name="link_capsule_animation_title">入场动画</string>    <string name="link_capsule_animation_slide">滑入</string>
+    <string name="link_capsule_anim_duration">入场时长（单条）</string>
+    <string name="link_capsule_long_press">长按文本触发</string>
+    <string name="link_capsule_long_press_summary">长按任意文字即按规则匹配弹出胶囊（走 Shizuku 触摸流，与全局长按拖拽共用）</string>
+    <string name="link_capsule_long_press_ms">长按判定时长</string>
+    <string name="link_capsule_stagger">队列间隔</string>
+    <string name="link_capsule_stagger_value">%1$d 毫秒</string>
+    <string name="link_capsule_direction">动画方向</string>
+    <string name="link_capsule_dir_auto">贴边</string>
+    <string name="link_capsule_dir_inner_out">内→外</string>
+    <string name="link_capsule_dir_outer_in">外→内</string>
+    <string name="link_capsule_dir_ltr">左→右</string>
+    <string name="link_capsule_dir_rtl">右→左</string>
+    <string name="link_capsule_dir_ttb">上→下</string>
+    <string name="link_capsule_dir_btt">下→上</string>
+    <string name="link_capsule_exit_mode">退出效果</string>
+    <string name="link_capsule_exit_together">同时</string>
+    <string name="link_capsule_exit_sequential">依次</string>
+    <string name="link_capsule_damping">阻尼系数</string>
     <string name="link_capsule_animation_fade">淡入</string>
     <string name="link_capsule_animation_scale">缩放</string>
+    <string name="link_capsule_animation_particle">粒子聚合</string>
     <string name="link_rules_reorder_title">已选 %1$d 项</string>
     <string name="link_extraction_rules_title">链接提取规则</string>
     <string name="link_extraction_rules_subtitle">从文本中找出链接的正则，按顺序匹配</string>
@@ -6508,6 +6540,14 @@ RAM</string>
     <string name="link_edit_dispatch_failed">分发推演失败（重定向循环或改写结果为空）</string>
     <string name="link_edit_domain_exempted">域名在豁免名单中 (%1$s)，将按系统默认方式打开</string>
     <string name="link_edit_edit_rule">编辑规则</string>
+
+    <string name="link_edit_write_clipboard_long_press">长按触发时写入剪贴板</string>
+    <string name="link_edit_clipboard_content">写入内容</string>
+    <string name="link_edit_clipboard_content_hint">留空则写入命中的链接本身（{url}）。支持 {url} / {1} / {2} / {text} / {date} / {time}。</string>
+    <string name="link_edit_clipboard_var_text">命中原文</string>
+    <string name="link_edit_clipboard_var_date">日期</string>
+    <string name="link_edit_clipboard_var_time">时间</string>
+    <string name="link_edit_write_clipboard_long_press_desc">执行动作前把命中的文字写入剪贴板，方便 Shell 命令读取；这次写入不会再触发规则匹配。</string>
     <string name="link_edit_exclude_from_recents">不显示在最近任务</string>
     <string name="link_edit_exclude_from_recents_summary">打开目标应用时不保留在系统最近任务列表</string>
     <string name="link_edit_final_match">最终匹配</string>
