@@ -690,6 +690,7 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object SearchPanelFileSearch : AppNavKey
     @Serializable data object SearchPanelAppSearch : AppNavKey
     @Serializable data object SearchPanelShortcutSearch : AppNavKey
+    @Serializable data object SearchPanelLibrarySettings : AppNavKey
     @Serializable data object SearchPanelClipboardSearch : AppNavKey
     @Serializable data object SearchPanelContactSearch : AppNavKey
     @Serializable data object SearchPanelSystemSettingsSearch : AppNavKey

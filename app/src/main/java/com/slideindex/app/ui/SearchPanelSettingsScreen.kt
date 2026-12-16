@@ -78,6 +78,7 @@ fun SearchPanelSettingsScreen(
     onSetSearchPanelSettingsSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelShortcutSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelLibrarySearchEnabled: (Boolean) -> Unit,
+    onOpenLibrarySettings: () -> Unit = {},
     onSetSearchPanelClipboardSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelSectionAliases: (SearchPanelSectionAliasSettings) -> Unit,
     onOpenAppSearchSettings: () -> Unit,
@@ -299,7 +300,7 @@ fun SearchPanelSettingsScreen(
                             checked = settings.searchPanelLibrarySearchEnabled,
                             enabled = true,
                             onCheckedChange = onSetSearchPanelLibrarySearchEnabled,
-                            onNavigate = {},
+                            onNavigate = onOpenLibrarySettings,
                         )
                     }
                 )

@@ -34,6 +34,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelSettingsSearchEnabled = viewModel::setSearchPanelSettingsSearchEnabled,
             onSetSearchPanelShortcutSearchEnabled = viewModel::setSearchPanelShortcutSearchEnabled,
             onSetSearchPanelLibrarySearchEnabled = viewModel::setSearchPanelLibrarySearchEnabled,
+            onOpenLibrarySettings = { ctx.navigate(AppNavKey.SearchPanelLibrarySettings) },
             onSetSearchPanelClipboardSearchEnabled = viewModel::setSearchPanelClipboardSearchEnabled,
             onSetSearchPanelSectionAliases = viewModel::setSearchPanelSectionAliases,
             onOpenAppSearchSettings = { ctx.navigate(AppNavKey.SearchPanelAppSearch) },

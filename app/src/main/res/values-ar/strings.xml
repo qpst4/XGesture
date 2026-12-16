@@ -2621,6 +2621,8 @@
     <string name="search_app_settings_alias_summary">الاسم المستعار: %1$s</string>
     <string name="search_app_settings_hidden_summary">مخفي من البحث</string>
     <string name="search_app_settings_hide">إخفاء</string>
+    <string name="search_app_settings_opens_config">فتح الإعدادات</string>
+    <string name="search_app_settings_opens_config_tag">يفتح الإعدادات</string>
     <string name="search_app_settings_show">استعادة</string>
     <string name="search_app_settings_empty">لا توجد تطبيقات مطابقة</string>
     <string name="search_app_settings_search_label">بحث عن التطبيقات</string>

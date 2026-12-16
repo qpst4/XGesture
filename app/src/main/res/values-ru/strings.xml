@@ -988,6 +988,8 @@
     <string name="search_app_settings_alias_summary">Псевдоним: %1$s</string>
     <string name="search_app_settings_hidden_summary">Скрыто из поиска</string>
     <string name="search_app_settings_hide">Скрыть</string>
+    <string name="search_app_settings_opens_config">Открыть настройки</string>
+    <string name="search_app_settings_opens_config_tag">Открыть настройки</string>
     <string name="search_app_settings_show">Показать</string>
     <string name="search_app_settings_empty">Нет подходящих приложений</string>
     <string name="search_app_settings_search_label">Поиск приложений</string>

@@ -995,6 +995,8 @@
     <string name="search_app_settings_alias_summary">Alias: %1$s</string>
     <string name="search_app_settings_hidden_summary">Oculta de la búsqueda</string>
     <string name="search_app_settings_hide">Ocultar</string>
+    <string name="search_app_settings_opens_config">Abrir ajustes</string>
+    <string name="search_app_settings_opens_config_tag">Abre ajustes</string>
     <string name="search_app_settings_show">Mostrar</string>
     <string name="search_app_settings_empty">No hay aplicaciones coincidentes</string>
     <string name="search_app_settings_search_label">Buscar apps</string>

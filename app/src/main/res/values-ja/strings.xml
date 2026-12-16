@@ -2623,6 +2623,8 @@
     <string name="search_app_settings_alias_summary">別名：%1$s</string>
     <string name="search_app_settings_hidden_summary">検索から非表示</string>
     <string name="search_app_settings_hide">非表示</string>
+    <string name="search_app_settings_opens_config">設定を開く</string>
+    <string name="search_app_settings_opens_config_tag">設定を開く</string>
     <string name="search_app_settings_show">再表示</string>
     <string name="search_app_settings_empty">一致するアプリがありません</string>
     <string name="search_app_settings_search_label">アプリを検索</string>
