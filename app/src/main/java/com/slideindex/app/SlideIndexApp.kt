@@ -536,27 +536,38 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
             // 返回 true = 已接管（打开了配置页）；false = 交给调用方立即执行。
-            // 内置动作与微件组件都有可直达的配置页；组合动作 / 手势宏暂无。
             val wantsConfig = (key.startsWith("action:") || key.startsWith("component:")) &&
                 com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key)
-            if (!wantsConfig) {
-                false
-            } else {
-                val action = if (key.startsWith("component:")) {
-                    com.slideindex.app.gesture.GestureAction.FloatComponent(key.removePrefix("component:"))
-                } else {
-                    com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
-                        .firstOrNull { "action:${it.type.name}" == key }?.action
-                }
-                if (action == null) {
-                    false
-                } else {
+            when {
+                !wantsConfig -> false
+                key.startsWith("component:") -> {
+                    // 微件组件没有独立的配置 Activity：走 deep link 打开组件详情/配置入口
                     runCatching {
                         ctx.startActivity(
                             com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
-                                .createIntent(ctx, action),
+                                .createUriIntent(
+                                    ctx,
+                                    com.slideindex.app.external.AppLinks.actionUriString(
+                                        "FLOAT_COMPONENT",
+                                        key.removePrefix("component:"),
+                                    ),
+                                ),
                         )
                     }.isSuccess
+                }
+                else -> {
+                    val action = com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx)
+                        .firstOrNull { "action:${it.type.name}" == key }?.action
+                    if (action == null) {
+                        false
+                    } else {
+                        runCatching {
+                            ctx.startActivity(
+                                com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
+                                    .createIntent(ctx, action),
+                            )
+                        }.isSuccess
+                    }
                 }
             }
         }

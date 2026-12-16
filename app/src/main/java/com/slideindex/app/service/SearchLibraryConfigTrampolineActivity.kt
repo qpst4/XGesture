@@ -22,9 +22,20 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
-        val action = actionFrom(intent)
-        if (action != null) {
-            runCatching { startActivity(ActionConfigActivity.createIntent(this, action)) }
+        val uri = intent.getStringExtra(EXTRA_URI)
+        if (uri != null) {
+            // 微件组件等没有独立配置 Activity 的条目：交给 deep link 处理（与动作详情页同一入口）
+            runCatching {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        } else {
+            val action = actionFrom(intent)
+            if (action != null) {
+                runCatching { startActivity(ActionConfigActivity.createIntent(this, action)) }
+            }
         }
         finish()
         @Suppress("DEPRECATION")
@@ -33,10 +44,18 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_ACTION = "action"
+        private const val EXTRA_URI = "uri"
 
         fun createIntent(context: Context, action: GestureAction): Intent {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
                 .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        fun createUriIntent(context: Context, uri: String): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_URI, uri)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }

@@ -247,22 +247,6 @@ private fun SearchLibraryActionRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (hidden) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.search_app_settings_hidden_tag),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary,
-                    )
-                }
-                if (opensConfig) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.search_app_settings_opens_config_tag),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary,
-                    )
-                }
             }
             if (alias.isNotBlank()) {
                 Text(
@@ -275,6 +259,22 @@ private fun SearchLibraryActionRow(
             }
         }
         Spacer(Modifier.width(8.dp))
+        if (hidden) {
+            Text(
+                text = stringResource(R.string.search_app_settings_hidden_tag),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        if (opensConfig) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.search_app_settings_opens_config_tag),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         MiuixGlassIconDropdown(
             entries = listOf(
                 DropdownEntry(
@@ -354,6 +354,15 @@ private fun SearchLibraryExtraRow(
                 color = MiuixTheme.colorScheme.primary,
             )
         }
+        if (opensConfig) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.search_app_settings_opens_config_tag),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         MiuixGlassIconDropdown(
             entries = listOf(
                 DropdownEntry(
