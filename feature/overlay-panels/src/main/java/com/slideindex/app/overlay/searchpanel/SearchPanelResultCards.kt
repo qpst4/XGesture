@@ -689,6 +689,7 @@ fun SearchPanelLibraryResultCards(
                 }
             }
             SearchPanelLibraryRow(
+                icon = entry.libraryIcon(),
                 title = entry.title,
                 subtitle = subtitle.ifBlank { null },
                 longPressEnabled = longPressEnabled,
@@ -790,6 +791,7 @@ private fun Modifier.libraryPressGesture(
 
 @Composable
 private fun SearchPanelLibraryRow(
+    icon: ImageVector,
     title: String,
     subtitle: String?,
     longPressEnabled: Boolean,
@@ -822,7 +824,7 @@ private fun SearchPanelLibraryRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.PlayArrow,
+            imageVector = icon,
             contentDescription = null,
             modifier = Modifier
                 .size(LeadingSlotSize)
