@@ -1638,6 +1638,7 @@ fun SearchPanelScreen(
                                         showCalculator,
                                         showHistoryPanel,
                                         appCandidates.isNotEmpty(),
+                                        libraryCandidates.isNotEmpty(),
                                         shortcutCandidates.isNotEmpty(),
                                         showFilePermissionPrompt,
                                         fileCandidates.isNotEmpty(),
@@ -1794,12 +1795,16 @@ fun SearchPanelScreen(
                                                         longPressEnabled = longPressEnabled,
                                                         onTap = { entry, longPress ->
                                                             SearchPanelOverlayWindow.hide()
-                                                            if (!longPress && entry.opensConfig) {
-                                                                com.slideindex.app.overlay.panels.PanelRuntimeHooks
-                                                                    .searchLibraryOpenConfig?.invoke(context, entry.key)
-                                                            } else {
-                                                                com.slideindex.app.overlay.panels.PanelRuntimeHooks
-                                                                    .searchLibraryRun?.invoke(context, entry.key)
+                                                            // 执行失败不能让搜索面板崩掉：钩子内部可能拿不到
+                                                            // 无障碍服务 / 依赖图，静默失败即可。
+                                                            runCatching {
+                                                                if (!longPress && entry.opensConfig) {
+                                                                    com.slideindex.app.overlay.panels.PanelRuntimeHooks
+                                                                        .searchLibraryOpenConfig?.invoke(context, entry.key)
+                                                                } else {
+                                                                    com.slideindex.app.overlay.panels.PanelRuntimeHooks
+                                                                        .searchLibraryRun?.invoke(context, entry.key)
+                                                                }
                                                             }
                                                         },
                                                     )
