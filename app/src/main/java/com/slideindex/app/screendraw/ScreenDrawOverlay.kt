@@ -206,6 +206,7 @@ object ScreenDrawOverlay {
         backgroundColorState.value = Color.TRANSPARENT
         eraserRadiusState.value = 20f
         colorState.value = rememberColorFor(host, currentToolState.value)
+            ?: ScreenDrawCanvasView.DEFAULT_COLOR
         shapeState.value = ScreenDrawPrefs.resolveInitialShape(host)
         textBackgroundColorState.value = ScreenDrawPrefs.readTextBackgroundColor(host)
         shapeFillColorState.value = ScreenDrawPrefs.readShapeFillColor(host)
@@ -335,8 +336,6 @@ object ScreenDrawOverlay {
                                         else -> Unit
                                     }
                                 }
-                                // 选中了某个形状 → 这一下改的是那一个形状，而不是"下一笔"的颜色。
-                                canvas?.updateSelectedShapeStyle(color = it)
                             },
                             onWidth = {
                                 strokeWidthState.value = it
@@ -554,16 +553,16 @@ object ScreenDrawOverlay {
     }
 
     /**
-     * 取某个工具"上次用过的颜色"。
+     * 取某个工具记忆的颜色；文字/形状各自有记忆，其它工具返回 null。
      *
-     * 文字/形状各自有记忆；其它工具**保持当前颜色不变**（旧版本切工具本来就不清色，
-     * 之前这里返回默认红，导致"画笔选蓝 → 切形状 → 切回画笔"被重置成红）。
+     * 其它工具没有独立记忆：切换过去时保持当前颜色不变（旧版本切工具本来就不清色），
+     * 打开绘制时由调用方回落到默认色。
      */
-    private fun rememberColorFor(ctx: android.content.Context, tool: ScreenDrawTool): Int =
+    private fun rememberColorFor(ctx: android.content.Context, tool: ScreenDrawTool): Int? =
         when (tool) {
             ScreenDrawTool.TEXT -> ScreenDrawPrefs.readTextColor(ctx)
             ScreenDrawTool.SHAPE -> ScreenDrawPrefs.readShapeColor(ctx)
-            else -> colorState.value
+            else -> null
         }
 
     private fun handleToolClick(target: ScreenDrawTool) {
@@ -571,11 +570,12 @@ object ScreenDrawOverlay {
         val canvasView = canvas ?: return
         canvasView.tool = target
         currentToolState.value = target
-        // 每个工具的颜色各自记忆：切过去就把上次用的颜色套上。
+        // 文字/形状切过去套用上次用过的颜色；其它工具保持当前颜色（没有独立记忆）。
         hostContext?.let { ctx ->
-            val remembered = rememberColorFor(ctx, target)
-            colorState.value = remembered
-            canvasView.color = remembered
+            rememberColorFor(ctx, target)?.let { remembered ->
+                colorState.value = remembered
+                canvasView.color = remembered
+            }
         }
         // 「记忆」选项要读到"上次实际用过的工具"，所以每次切换都落盘。
         hostContext?.let { ScreenDrawPrefs.writeLastTool(it, target) }

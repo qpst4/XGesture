@@ -348,8 +348,6 @@ internal class ScreenDrawCanvasView(
     private var transformInitialRotation = 0f
     private var transformInitialSize1 = 0f
     private var transformInitialSize2 = 0f
-    /** RESIZE_CORNER：这次按下的角（0=左上 1=右上 2=左下 3=右下）。 */
-    private var resizeCornerIndex = 0
     private var shapeTouchDownX = 0f
     private var shapeTouchDownY = 0f
 
@@ -554,12 +552,6 @@ internal class ScreenDrawCanvasView(
         notifySelectedTextChanged()
     }
 
-    /** 兼容旧调用名（overlay 里的形状样式写入）。 */
-    fun updateSelectedShapeStyle(
-        color: Int? = null,
-        widthPx: Float? = null,
-        fillColor: Int? = null,
-    ) = applyStyleToSelection(color = color, widthPx = widthPx, fillColor = fillColor)
     fun selectedNumber(): NumberItem? = elements.filterIsInstance<NumberItem>().find { it.isSelected }
 
     fun currentBoxSelectRect(): RectF? {
@@ -761,11 +753,12 @@ internal class ScreenDrawCanvasView(
                                 // 右下角：文字的**变形**缩放（宽高各自缩放，像形状的自由拉伸）。
                                 activeTransformMode = TransformTouchMode.RESIZE_CORNER
                                 activeTransformElement = curSelected
-                                resizeCornerIndex = 3
                                 transformTouchDownX = x
                                 transformTouchDownY = y
                                 transformInitialSize1 = dim.w
                                 transformInitialSize2 = dim.h
+                                transformInitialDist = hypot(x - dim.cx, y - dim.cy)
+                                    .coerceAtLeast(10f)
                                 transformInitialRotation = dim.rotationDeg
                                 transformInitialX = dim.cx
                                 transformInitialY = dim.cy
@@ -853,7 +846,6 @@ internal class ScreenDrawCanvasView(
                             3 -> {
                                 activeTransformMode = TransformTouchMode.RESIZE_CORNER
                                 activeTransformElement = curSelected
-                                resizeCornerIndex = 3
                                 transformTouchDownX = x
                                 transformTouchDownY = y
                                 transformInitialSize1 = curSelected.width
@@ -1177,9 +1169,13 @@ internal class ScreenDrawCanvasView(
                 TransformTouchMode.RESIZE_CORNER -> {
                     val number = transformElement as? NumberItem
                     if (number != null) {
-                        // 序号没有宽高比概念：按到中心的距离等比缩放（等同于拖右下角手柄）。
-                        val dist = hypot(x - transformInitialX, y - transformInitialY)
-                        number.sizePx = (dist * 2f).coerceIn(24f * density, 180f * density)
+                        // 序号没有宽高比概念：按「当前角到中心的距离 / 按下时的距离」等比缩放。
+                        // 选中框是 sizePx + 16dp 的方形，手柄在角上而不是半径端点上，不能直接
+                        // 用 dist * 2（那样 48dp 的序号一碰手柄就会跳到约 90dp）。
+                        val scaleFactor = hypot(x - transformInitialX, y - transformInitialY) /
+                            transformInitialDist.coerceAtLeast(1f)
+                        number.sizePx = ((transformInitialSize1 - 16f * density) * scaleFactor)
+                            .coerceIn(24f * density, 180f * density)
                         invalidate()
                         return true
                     }
