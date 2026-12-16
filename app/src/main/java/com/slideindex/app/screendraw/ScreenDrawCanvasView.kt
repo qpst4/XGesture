@@ -197,20 +197,23 @@ internal class ScreenDrawCanvasView(
     /** 「下一笔形状」的填充色：默认透明。 */
     var shapeFillColor: Int = Color.TRANSPARENT
 
+    /**
+     * 「下一笔」的颜色。
+     *
+     * ⚠️ 只改默认值，**不碰当前选中图元**：点工具按钮也会写这个属性，
+     * 如果这里顺带改选中项，就会出现"只是开关一下面板，选中图形被偷偷改色"。
+     * 要改选中项请走 [applyStyleToSelection]。
+     */
     var color: Int = DEFAULT_COLOR
         set(value) {
             field = value
-            selectedText()?.let { it.color = value }
-            selectedShape()?.let { it.color = value }
-            selectedNumber()?.let { it.color = value }
-            notifySelectedTextChanged()
             invalidate()
         }
 
+    /** 「下一笔」的线宽，同样不碰选中项。 */
     var widthPx: Float = 3f * density
         set(value) {
             field = value
-            selectedShape()?.let { it.widthPx = value }
             invalidate()
         }
 
@@ -345,8 +348,6 @@ internal class ScreenDrawCanvasView(
     private var transformInitialSize2 = 0f
     /** RESIZE_CORNER：这次按下的角（0=左上 1=右上 2=左下 3=右下）。 */
     private var resizeCornerIndex = 0
-    /** 右上角旋转手柄：文字/序号只旋转、不改字号；松手复位。 */
-    private var rotateOnlyUntilRelease = false
     private var shapeTouchDownX = 0f
     private var shapeTouchDownY = 0f
 
@@ -512,34 +513,44 @@ internal class ScreenDrawCanvasView(
     }
 
     /**
-     * 改**已选中形状**的颜色 / 线宽。
+     * 把样式写到**当前选中的图元**上（唯一写入路径）。
      *
-     * 面板上的"颜色""粗细"两行对形状工具是常驻的，这里让它们在选中形状时改那一个形状。
+     * 面板的颜色/线宽/填充三行都走这里：既改图元，也把最新快照推回面板，
+     * 避免"值其实变了但面板还显示旧的"（`if (!changed) return` 把通知吞掉的老 bug）。
      */
-    fun updateSelectedShapeStyle(
+    fun applyStyleToSelection(
         color: Int? = null,
         widthPx: Float? = null,
         fillColor: Int? = null,
     ) {
-        val item = selectedShape() ?: return
         var changed = false
-        if (color != null && item.color != color) {
-            item.color = color
-            changed = true
+        selectedText()?.let { if (color != null && it.color != color) { it.color = color; changed = true } }
+        selectedNumber()?.let {
+            if (color != null && it.color != color) { it.color = color; changed = true }
         }
-        if (fillColor != null && item.fillColor != fillColor) {
-            item.fillColor = fillColor
-            changed = true
+        selectedShape()?.let { shape ->
+            if (color != null && shape.color != color) { shape.color = color; changed = true }
+            if (widthPx != null && shape.widthPx != widthPx) { shape.widthPx = widthPx; changed = true }
+            if (fillColor != null && shape.fillColor != fillColor) {
+                shape.fillColor = fillColor
+                changed = true
+            }
         }
-        if (widthPx != null && item.widthPx != widthPx) {
-            item.widthPx = widthPx
-            changed = true
+        if (changed) {
+            invalidate()
+            onContentChanged?.invoke()
         }
-        if (!changed) return
-        invalidate()
-        onContentChanged?.invoke()
+        // 无论 changed 与否都刷新面板：面板快照是本方法的唯一消费者，重复通知会被去重。
         notifySelectedShapeChanged()
+        notifySelectedTextChanged()
     }
+
+    /** 兼容旧调用名（overlay 里的形状样式写入）。 */
+    fun updateSelectedShapeStyle(
+        color: Int? = null,
+        widthPx: Float? = null,
+        fillColor: Int? = null,
+    ) = applyStyleToSelection(color = color, widthPx = widthPx, fillColor = fillColor)
     fun selectedNumber(): NumberItem? = elements.filterIsInstance<NumberItem>().find { it.isSelected }
 
     fun currentBoxSelectRect(): RectF? {
@@ -578,6 +589,8 @@ internal class ScreenDrawCanvasView(
         }
         invalidate()
         onContentChanged?.invoke()
+        notifySelectedTextChanged()
+        notifySelectedShapeChanged()
     }
 
     fun redo() {
@@ -589,6 +602,8 @@ internal class ScreenDrawCanvasView(
         }
         invalidate()
         onContentChanged?.invoke()
+        notifySelectedTextChanged()
+        notifySelectedShapeChanged()
     }
 
     fun clear() {
@@ -604,6 +619,8 @@ internal class ScreenDrawCanvasView(
         activeTransformElement = null
         invalidate()
         onContentChanged?.invoke()
+        notifySelectedTextChanged()
+        notifySelectedShapeChanged()
     }
 
     fun addTextAt(x: Float, y: Float, text: String) {
@@ -684,17 +701,6 @@ internal class ScreenDrawCanvasView(
         if (curSelected != null) {
             val dim = getElementDimensions(curSelected)
             if (dim != null) {
-                val delBtn = getDeleteButtonCenter(dim)
-                if (hypot(x - delBtn.x, y - delBtn.y) <= 26f * density) {
-                    elements.remove(curSelected)
-                    if (curSelected is NumberItem && nextNumberIndex > 1) {
-                        nextNumberIndex--
-                    }
-                    invalidate()
-                    onContentChanged?.invoke()
-                    return true
-                }
-
                 // 文字 / 序号：与形状一致的四角分工（右上=旋转、左下=复制；左上删除、右下缩放在下面处理）。
                 // ⚠️ 取**最近**的那个角：字号小时四个角的命中圈会重叠，
                 // 按顺序匹配会让左上"删除"总把别的角吃掉（用户反馈"四角没变化"就是这个）。
@@ -708,6 +714,18 @@ internal class ScreenDrawCanvasView(
                     } ?: Float.MAX_VALUE
                     if (nearest != null && nearestDist <= 22f * density) {
                         when (nearest) {
+                            0 -> {
+                                // 左上角=删除（统一走最近角判定，旧的前置删除已移除）。
+                                elements.remove(curSelected)
+                                if (curSelected is NumberItem && nextNumberIndex > 1) {
+                                    nextNumberIndex--
+                                }
+                                invalidate()
+                                onContentChanged?.invoke()
+                                notifySelectedTextChanged()
+                                notifySelectedShapeChanged()
+                                return true
+                            }
                             1 -> {
                                 activeTransformMode = TransformTouchMode.ROTATE_SCALE
                                 activeTransformElement = curSelected
@@ -727,8 +745,7 @@ internal class ScreenDrawCanvasView(
                                         curSelected.sizePx
                                     else -> Unit
                                 }
-                                // 旋转手柄：只转不改字号（形状也是这个语义）。
-                                rotateOnlyUntilRelease = true
+                                // 右上角 = 旋转 + 等比缩放（与形状一致）。
                                 return true
                             }
                             3 -> {
@@ -791,6 +808,8 @@ internal class ScreenDrawCanvasView(
                                 elements.remove(curSelected)
                                 invalidate()
                                 onContentChanged?.invoke()
+                                notifySelectedShapeChanged()
+                                notifySelectedTextChanged()
                                 return true
                             }
                             1 -> {
@@ -1111,7 +1130,7 @@ internal class ScreenDrawCanvasView(
                         is TextItem -> {
                             // 只保留下限：拖手柄放大没有上限（用户要求解除 120sp 封顶），
                             // 缩到看不见就没法再抓回来，所以下限仍然守着。
-                            // 右上角=旋转 + 等比例缩放（四角里的"右下"仍是拉伸/改字号）。
+                            // 右上角=旋转 + 等比缩放（右下角另外负责"变形"缩放）。
                             transformElement.fontSizeSp =
                                 (transformInitialSize1 * scaleFactor).coerceAtLeast(12f)
                             transformElement.rotationDeg = newRotation
@@ -1147,6 +1166,14 @@ internal class ScreenDrawCanvasView(
                     return true
                 }
                 TransformTouchMode.RESIZE_CORNER -> {
+                    val number = transformElement as? NumberItem
+                    if (number != null) {
+                        // 序号没有宽高比概念：按到中心的距离等比缩放（等同于拖右下角手柄）。
+                        val dist = hypot(x - transformInitialX, y - transformInitialY)
+                        number.sizePx = (dist * 2f).coerceIn(24f * density, 180f * density)
+                        invalidate()
+                        return true
+                    }
                     val text = transformElement as? TextItem
                     if (text != null) {
                         val rad = Math.toRadians(-transformInitialRotation.toDouble())
@@ -1243,6 +1270,7 @@ internal class ScreenDrawCanvasView(
         } finally {
             // 选中/取消选中都发生在 DOWN 里；到 UP 再通知，避免面板"先被点掉又立刻点开"地闪一下。
             notifySelectedTextChanged()
+            notifySelectedShapeChanged()
         }
     }
 
@@ -1271,7 +1299,6 @@ internal class ScreenDrawCanvasView(
             invalidate()
         }
 
-        rotateOnlyUntilRelease = false
         currentShape?.let { shp ->
             if (shp.width > 6f * density || shp.height > 6f * density) {
                 deselectAll()
@@ -1279,6 +1306,8 @@ internal class ScreenDrawCanvasView(
                 elements.add(shp)
                 redoElements.clear()
                 onContentChanged?.invoke()
+                notifySelectedShapeChanged()
+                notifySelectedTextChanged()
             }
             currentShape = null
             invalidate()
@@ -1493,19 +1522,15 @@ internal class ScreenDrawCanvasView(
         }
     }
 
-    /** 形状四角的**屏幕坐标**（0=左上 1=右上 2=左下 3=右下），供四角拉伸命中用。 */
+    /**
+     * 形状四角的**屏幕坐标**（0=左上 1=右上 2=左下 3=右下）。
+     *
+     * 直接复用 [getElementDimensions] 的盒子尺寸——它与 `drawShape` 画选中框用的是同一份
+     * `maxOf(width, 24dp) + 24dp`，所以极小形状时图标与命中区不会错位。
+     */
     private fun shapeCornerPoints(item: ShapeItem): List<FloatArray> {
-        val hw = item.width / 2f + 12f * density
-        val hh = item.height / 2f + 12f * density
-        val rad = Math.toRadians(item.rotationDeg.toDouble())
-        val cosR = cos(rad).toFloat()
-        val sinR = sin(rad).toFloat()
-        return listOf(-hw to -hh, hw to -hh, -hw to hh, hw to hh).map { (lx, ly) ->
-            floatArrayOf(
-                item.cx + lx * cosR - ly * sinR,
-                item.cy + lx * sinR + ly * cosR,
-            )
-        }
+        val dim = getElementDimensions(item) ?: return emptyList()
+        return elementCornerPoints(dim)
     }
 
     private fun drawShape(canvas: Canvas, item: ShapeItem) {
@@ -1582,27 +1607,6 @@ internal class ScreenDrawCanvasView(
 
         if (item.isSelected) {
             drawSelectionBoxAndHandles(canvas, boxW, boxH)
-        }
-        // 选中态四角：左上=删除、右上=旋转、下两角=拉伸（图标区分开，别靠猜）
-        if (item.isSelected) {
-            val hw = w / 2f + pad
-            val hh = h / 2f + pad
-            val r = 9f * density
-            val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-            val whiteStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0xFFFFFFFF.toInt()
-                style = Paint.Style.STROKE
-                strokeWidth = 1.6f * density
-                strokeCap = Paint.Cap.ROUND
-            }
-            val red = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE53935.toInt() }
-            val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
-            val resizeRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0xFF1E88E5.toInt()
-                style = Paint.Style.STROKE
-                strokeWidth = 2f * density
-            }
-            drawCornerHandles(canvas, hw, hh, r)
         }
         canvas.restore()
     }
@@ -1823,15 +1827,6 @@ internal class ScreenDrawCanvasView(
             }
             else -> null
         }
-    }
-
-    private fun getDeleteButtonCenter(dim: ElementDimensions): Point {
-        val rad = Math.toRadians(dim.rotationDeg.toDouble())
-        val lx = -dim.w / 2f
-        val ly = -dim.h / 2f
-        val gx = dim.cx + (lx * cos(rad) - ly * sin(rad)).toFloat()
-        val gy = dim.cy + (lx * sin(rad) + ly * cos(rad)).toFloat()
-        return Point(gx, gy)
     }
 
     private fun getRotateScaleHandleCenter(dim: ElementDimensions): Point {

@@ -569,7 +569,8 @@ internal fun getOptionsPanelHeightDp(
         return if (orientation == ScreenDrawOrientation.VERTICAL) 264f else 52f
     }
     if (orientation == ScreenDrawOrientation.VERTICAL) {
-        return 316f
+        // 竖排同样允许"上滑拉出"：多给一截高度，内容本来就可滚动。
+        return if (expanded) 420f else 316f
     }
     val base = when (tool) {
         ScreenDrawTool.MOSAIC -> 56f
@@ -659,7 +660,14 @@ internal fun ScreenDrawOptionsPanelCompose(
     val eraserPixelLabel = stringResource(R.string.screen_draw_toolbar_eraser_pixel)
 
     val panelWidth = if (isVertical) 148.dp else 316.dp
-    val panelHeight = getOptionsPanelHeightDp(orientation, activeTool, false, selectedText != null).dp
+    // 上滑拉出后 Compose 卡片本身也要变高（只改外层 View 高度会多出空白、且竖排完全无效）。
+    val panelHeight = getOptionsPanelHeightDp(
+        orientation = orientation,
+        tool = activeTool,
+        isFinishActions = false,
+        hasSelectedText = selectedText != null,
+        expanded = panelExpanded,
+    ).dp
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         // 上滑拉出抽屉（小窗变高）／下滑收起：这样矮面板里够不着的控件（比如填充色）能拉出来看。

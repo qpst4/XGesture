@@ -210,12 +210,15 @@ object ScreenDrawOverlay {
         textBackgroundColorState.value = ScreenDrawPrefs.readTextBackgroundColor(host)
         shapeFillColorState.value = ScreenDrawPrefs.readShapeFillColor(host)
         selectedTextState.value = null
+        selectedShapeState.value = null
         optionsOpenedForSelection = false
         numberStyleState.value = ScreenDrawNumberStyle.SOLID_CIRCLE
         eraserModeState.value = ScreenDrawEraserMode.STROKE
 
         val drawCanvas = ScreenDrawCanvasView(host) { dismiss() }
         drawCanvas.tool = currentToolState.value
+        // 记忆色只进面板不画布会让"第一笔仍是默认红"，这里必须同步给画布。
+        drawCanvas.color = colorState.value
         drawCanvas.shape = shapeState.value
         drawCanvas.shapeFillColor = shapeFillColorState.value
         drawCanvas.textBackgroundColor = textBackgroundColorState.value
@@ -301,7 +304,7 @@ object ScreenDrawOverlay {
                                 canvas?.shapeFillColor = it
                                 hostContext?.let { ctx -> ScreenDrawPrefs.writeShapeFillColor(ctx, it) }
                                 // 选中了某个形状 → 直接改它的填充色。
-                                canvas?.updateSelectedShapeStyle(fillColor = it)
+                                canvas?.applyStyleToSelection(fillColor = it)
                             },
                             numberStyle = numberStyleState.value,
                             numberSizeDp = numberSizeState.value,
@@ -319,6 +322,7 @@ object ScreenDrawOverlay {
                             onColor = {
                                 colorState.value = it
                                 canvas?.color = it
+                                canvas?.applyStyleToSelection(color = it)
                                 // 记忆：按当前工具分别落盘（文字/形状/画笔互不覆盖）。
                                 hostContext?.let { ctx ->
                                     when (popupOptionsToolState.value ?: currentToolState.value) {
@@ -335,7 +339,8 @@ object ScreenDrawOverlay {
                             onWidth = {
                                 strokeWidthState.value = it
                                 canvas?.widthPx = it * density
-                                canvas?.updateSelectedShapeStyle(widthPx = it * density)
+                                // 统一走"选中项写入"入口：改完会把最新快照推回面板。
+                                canvas?.applyStyleToSelection(widthPx = it * density)
                             },
                             onTextFontSize = {
                                 textFontSizeState.value = it
@@ -546,12 +551,17 @@ object ScreenDrawOverlay {
         return true
     }
 
-    /** 取某个工具"上次用过的颜色"（文字/形状各自记忆，其它工具用默认色）。 */
+    /**
+     * 取某个工具"上次用过的颜色"。
+     *
+     * 文字/形状各自有记忆；其它工具**保持当前颜色不变**（旧版本切工具本来就不清色，
+     * 之前这里返回默认红，导致"画笔选蓝 → 切形状 → 切回画笔"被重置成红）。
+     */
     private fun rememberColorFor(ctx: android.content.Context, tool: ScreenDrawTool): Int =
         when (tool) {
             ScreenDrawTool.TEXT -> ScreenDrawPrefs.readTextColor(ctx)
             ScreenDrawTool.SHAPE -> ScreenDrawPrefs.readShapeColor(ctx)
-            else -> ScreenDrawCanvasView.DEFAULT_COLOR
+            else -> colorState.value
         }
 
     private fun handleToolClick(target: ScreenDrawTool) {
