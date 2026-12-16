@@ -106,7 +106,7 @@
     <string name="gesture_action_switch_input_method_desc">切换到下一个输入法</string>
     <string name="gesture_action_widget_popup_overlay_desc">弹出小组件面板</string>
     <string name="gesture_action_floating_pointer_desc">显示或隐藏悬浮指针</string>
-    <string name="gesture_action_open_stash_panel_desc">打开侧边面板，初始页签跟随「把手打开时显示」设置</string>
+    <string name="gesture_action_open_stash_panel_desc">打开侧边栏，初始页签跟随「把手打开时显示」设置</string>
     <string name="gesture_action_execute_shell_command_desc">执行一条 Shell 命令</string>
     <string name="gesture_action_open_clipboard_panel_desc">打开剪贴板历史面板</string>
     <string name="gesture_action_honeycomb_launcher_desc">打开蜂窝启动器</string>

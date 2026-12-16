@@ -26,17 +26,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.ui.gestureActionTypeOutlinedIcon
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +97,8 @@ internal fun DockAppIconImage(
 }
 
 /**
- * 按贴靠边绘制 Lucide 风格的 `panel-bottom-close` / `panel-left-close` / `panel-right-close` 线框图标。
+ * 最小化 Dock 图标，使用 Tabler 的 `layout-bottombar-collapse` /
+ * `layout-sidebar-left-collapse` / `layout-sidebar-right-collapse`。
  */
 @Composable
 fun DockTogglePanelIcon(
@@ -105,69 +107,17 @@ fun DockTogglePanelIcon(
     sizeDp: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier.size(sizeDp)) {
-        val w = size.width
-        val h = size.height
-        val strokePx = (w * 0.0625f).coerceAtLeast(1.5f)
-        val pad = w * 0.125f
-        val rectW = w - pad * 2f
-        val rectH = h - pad * 2f
-        val r = w * 0.10f
-        val stroke = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        drawRoundRect(
-            color = tint,
-            topLeft = Offset(pad, pad),
-            size = Size(rectW, rectH),
-            cornerRadius = CornerRadius(r, r),
-            style = stroke,
-        )
-
-        when (edge) {
-            DockEdge.BOTTOM -> {
-                val barY = pad + rectH * 0.67f
-                drawLine(tint, Offset(pad, barY), Offset(pad + rectW, barY), strokeWidth = strokePx, cap = StrokeCap.Round)
-                val cx = w * 0.5f
-                val topY = pad + rectH * 0.25f
-                val tipY = pad + rectH * 0.45f
-                val half = rectW * 0.16f
-                val p = Path().apply {
-                    moveTo(cx - half, topY)
-                    lineTo(cx, tipY)
-                    lineTo(cx + half, topY)
-                }
-                drawPath(p, tint, style = stroke)
-            }
-            DockEdge.LEFT -> {
-                val barX = pad + rectW * 0.33f
-                drawLine(tint, Offset(barX, pad), Offset(barX, pad + rectH), strokeWidth = strokePx, cap = StrokeCap.Round)
-                val cy = h * 0.5f
-                val tipX = pad + rectW * 0.54f
-                val rightX = pad + rectW * 0.72f
-                val half = rectH * 0.16f
-                val p = Path().apply {
-                    moveTo(rightX, cy - half)
-                    lineTo(tipX, cy)
-                    lineTo(rightX, cy + half)
-                }
-                drawPath(p, tint, style = stroke)
-            }
-            DockEdge.RIGHT -> {
-                val barX = pad + rectW * 0.67f
-                drawLine(tint, Offset(barX, pad), Offset(barX, pad + rectH), strokeWidth = strokePx, cap = StrokeCap.Round)
-                val cy = h * 0.5f
-                val leftX = pad + rectW * 0.28f
-                val tipX = pad + rectW * 0.46f
-                val half = rectH * 0.16f
-                val p = Path().apply {
-                    moveTo(leftX, cy - half)
-                    lineTo(tipX, cy)
-                    lineTo(leftX, cy + half)
-                }
-                drawPath(p, tint, style = stroke)
-            }
-        }
+    val iconRes = when (edge) {
+        DockEdge.BOTTOM -> R.drawable.ic_dock_minimize_bottom
+        DockEdge.LEFT -> R.drawable.ic_dock_minimize_left
+        DockEdge.RIGHT -> R.drawable.ic_dock_minimize_right
     }
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(sizeDp),
+    )
 }
 
 /** 空 Dock 兜底 `dock` 线框图标（0.56×iconSize）。 */

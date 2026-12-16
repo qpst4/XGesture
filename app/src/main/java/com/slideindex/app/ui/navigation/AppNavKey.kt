@@ -675,7 +675,6 @@ sealed interface AppNavKey : NavKey {
     @Serializable data class WidgetPanelEdit(val pageId: Long = 0L) : AppNavKey
     @Serializable data object FloatingPointer : AppNavKey
     @Serializable data object StashClipboard : AppNavKey
-    @Serializable data object ClipboardHistorySettings : AppNavKey
     @Serializable data object ClipboardMonitoringSettings : AppNavKey
     @Serializable data object StashPanelSettings : AppNavKey
     @Serializable data object ClipboardFloatSettings : AppNavKey

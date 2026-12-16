@@ -52,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -338,13 +339,17 @@ fun DragDropFlowBarLayout(
         }
     }
 
+    val panelVisible = visible && (position != DragDropFlowPosition.RING || dragAnchor != null)
     AnimatedVisibility(
-        visible = visible && (position != DragDropFlowPosition.RING || dragAnchor != null),
+        visible = panelVisible,
         enter = fadeIn(tween(160)),
         exit = fadeOut(tween(140)),
         modifier = Modifier.fillMaxSize(),
     ) {
-        CompositionLocalProvider(LocalDragFlowShowLabels provides showLabels) {
+        CompositionLocalProvider(
+            LocalDragFlowShowLabels provides showLabels,
+            LocalDragFlowNativeBlurVisible provides panelVisible,
+        ) {
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -409,7 +414,11 @@ fun DragDropFlowBarLayout(
                         offsetYDp = ringOffsetYDp,
                         spacingDp = ringSpacingDp,
                         iconSizeDp = ringIconSizeDp,
-                        dragPosition = dragPosition,
+                        dragPosition = if (ringAnchorMode == com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH && dragAnchor == null) {
+                            dragPosition
+                        } else {
+                            null
+                        },
                         dragAnchor = dragAnchor,
                     )
                 }
@@ -886,7 +895,13 @@ private fun RingFlowContent(
         val scheme = MaterialTheme.colorScheme
         val plateShape = RoundedCornerShape(18.dp)
         if (plateStyle == com.slideindex.app.settings.RingPlateStyle.UNIFIED_DISC) {
+            val nativeBlurVisible = LocalDragFlowNativeBlurVisible.current
             val discDiameterPx = bandOuterPx * 2f
+            val fallbackDiscColor = if (isSystemInDarkTheme()) {
+                scheme.surface.copy(alpha = 0.58f)
+            } else {
+                scheme.surface.copy(alpha = 0.56f)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -895,16 +910,19 @@ private fun RingFlowContent(
                     }
                     .size(with(density) { discDiameterPx.toDp() })
                     .clip(CircleShape)
+                    .then(if (!nativeBlurVisible) Modifier.background(fallbackDiscColor) else Modifier)
                     .border(
                         BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)),
                         CircleShape,
                     ),
             ) {
-                LocalFrostedGlassBackdrop(
-                    modifier = Modifier.matchParentSize(),
-                    cornerRadiusPx = discDiameterPx / 2f,
-                    solidFallbackColor = scheme.surface.toArgb(),
-                )
+                if (nativeBlurVisible) {
+                    LocalFrostedGlassBackdrop(
+                        modifier = Modifier.matchParentSize(),
+                        cornerRadiusPx = discDiameterPx / 2f,
+                        solidFallbackColor = scheme.surface.toArgb(),
+                    )
+                }
             }
         }
         items.forEachIndexed { index, item ->
@@ -951,6 +969,12 @@ private fun RingFlowContent(
                 // 每格独立底板：模糊只落在这块板子里，圆心保持透明。
                 // 整块圆盘样式走上面的 UNIFIED_DISC，不会走这里。
                 if (plateStyle == com.slideindex.app.settings.RingPlateStyle.SEPARATE) {
+                    val itemNativeBlurVisible = LocalDragFlowNativeBlurVisible.current && appear.value > 0.01f
+                    val fallbackPlateColor = if (isSystemInDarkTheme()) {
+                        scheme.surface.copy(alpha = 0.58f)
+                    } else {
+                        scheme.surface.copy(alpha = 0.56f)
+                    }
                     Box(
                         modifier = Modifier
                             .size(
@@ -966,13 +990,16 @@ private fun RingFlowContent(
                                 },
                             )
                             .clip(plateShape)
+                            .then(if (!itemNativeBlurVisible) Modifier.background(fallbackPlateColor) else Modifier)
                             .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.16f)), plateShape),
                     ) {
-                        LocalFrostedGlassBackdrop(
-                            modifier = Modifier.matchParentSize(),
-                            cornerRadiusPx = with(density) { 18.dp.toPx() },
-                            solidFallbackColor = scheme.surface.toArgb(),
-                        )
+                        if (itemNativeBlurVisible) {
+                            LocalFrostedGlassBackdrop(
+                                modifier = Modifier.matchParentSize(),
+                                cornerRadiusPx = with(density) { 18.dp.toPx() },
+                                solidFallbackColor = scheme.surface.toArgb(),
+                            )
+                        }
                     }
                 }
                 FlowItemCard(
@@ -1075,7 +1102,7 @@ private fun PillActionCapsule(
     isHovered: Boolean,
     onPositioned: (Rect) -> Unit,
 ) {
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (isHovered) 1.15f else 1.0f,
         animationSpec = tween(120, easing = FastOutSlowInEasing),
         label = "pillScale",
@@ -1095,14 +1122,22 @@ private fun PillActionCapsule(
         else -> scheme.onSurface.copy(alpha = 0.92f)
     }
 
+    val nativeBlurVisible = LocalDragFlowNativeBlurVisible.current
     Box(
         modifier = Modifier
-            .scale(scale)
             .width(82.dp)
             .height(38.dp)
+            // 先上报未缩放的静态布局矩形，再套用 graphicsLayer 缩放，避免动画期间每帧改写
+            // cancelBounds / restoreBounds 引发顶层重组、LaunchedEffect 重启与环形触区重算。
             .onGloballyPositioned { onPositioned(it.boundsInWindow()) }
-            .shadow(if (isHovered) 10.dp else 4.dp, shape)
+            .graphicsLayer {
+                val s = scaleState.value
+                scaleX = s
+                scaleY = s
+            }
+            .then(if (nativeBlurVisible) Modifier.shadow(if (isHovered) 10.dp else 4.dp, shape) else Modifier)
             .clip(shape)
+            .then(if (!nativeBlurVisible) Modifier.background(tintColor) else Modifier)
             .border(
                 BorderStroke(
                     width = 1.dp,
@@ -1112,11 +1147,13 @@ private fun PillActionCapsule(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        LocalFrostedGlassBackdrop(
-            modifier = Modifier.matchParentSize(),
-            cornerRadiusPx = with(density) { 20.dp.toPx() },
-            solidFallbackColor = scheme.surface.toArgb(),
-        )
+        if (nativeBlurVisible) {
+            LocalFrostedGlassBackdrop(
+                modifier = Modifier.matchParentSize(),
+                cornerRadiusPx = with(density) { 20.dp.toPx() },
+                solidFallbackColor = scheme.surface.toArgb(),
+            )
+        }
         Text(
             text = text,
             color = textColor,
@@ -1133,6 +1170,7 @@ private fun PillActionCapsule(
  * 用户对着名字松手就会"看起来没反应"。震动另用 [onIconPositioned] 收窄到图标。
  */
 private val LocalDragFlowShowLabels = staticCompositionLocalOf { true }
+private val LocalDragFlowNativeBlurVisible = compositionLocalOf { true }
 
 @Composable
 private fun FlowItemCard(
@@ -1250,6 +1288,7 @@ private fun FlowItemCard(
 @Composable
 private fun GlassCapsuleContainer(
     cornerRadius: Dp = 24.dp,
+    allowNativeBlur: Boolean = LocalDragFlowNativeBlurVisible.current,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -1277,15 +1316,18 @@ private fun GlassCapsuleContainer(
 
     Box(
         modifier = Modifier
-            .shadow(16.dp, shape = shape)
+            .then(if (allowNativeBlur) Modifier.shadow(16.dp, shape = shape) else Modifier)
             .clip(shape)
+            .then(if (!allowNativeBlur) Modifier.background(containerColor) else Modifier)
             .border(BorderStroke(1.dp, softGlassBorder), shape),
     ) {
-        LocalFrostedGlassBackdrop(
-            modifier = Modifier.matchParentSize(),
-            cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() },
-            solidFallbackColor = scheme.surface.toArgb(),
-        )
+        if (allowNativeBlur) {
+            LocalFrostedGlassBackdrop(
+                modifier = Modifier.matchParentSize(),
+                cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() },
+                solidFallbackColor = scheme.surface.toArgb(),
+            )
+        }
         content()
     }
 }
@@ -1316,7 +1358,10 @@ fun DragActionPreviewBubble(
             val current = displayItem
             if (current != null) {
                 val iconShape = RoundedCornerShape(14.dp)
-                GlassCapsuleContainer(cornerRadius = 24.dp) {
+                GlassCapsuleContainer(
+                    cornerRadius = 24.dp,
+                    allowNativeBlur = item != null,
+                ) {
                     Column(
                         modifier = Modifier
                             .size(100.dp)

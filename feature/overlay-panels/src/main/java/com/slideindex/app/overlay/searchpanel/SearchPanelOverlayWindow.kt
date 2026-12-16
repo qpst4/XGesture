@@ -14,8 +14,11 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -67,6 +70,17 @@ object SearchPanelOverlayWindow {
      * 只有 [show] 会清掉它——用户重新呼出才算"又要用这块面板"。
      */
     private var suppressRestoreAfterSystemNavigation = false
+    private var panelClosedNotified = true
+    private var desiredBlurEnabled = false
+    private var desiredBlurRadiusDp = 0
+    private var appliedBlurRadiusPx = 0
+
+    /** 实时 IME 底部像素（支持逐帧 WindowInsetsAnimation 的机型上每帧更新）。 */
+    internal val imeBottomPxState = mutableIntStateOf(0)
+    /** 系统导航栏底部像素，用于从 IME 高度中去重。 */
+    internal val navBarBottomPxState = mutableIntStateOf(0)
+    /** 当前是否正处在系统 IME 逐帧动画过程中。 */
+    internal val isImeAnimatingState = mutableStateOf(false)
 
     /** Warm-up keeps [composeView] alive while hidden; only treat visible window as showing. */
     val isShowing: Boolean get() = composeView?.visibility == View.VISIBLE
@@ -77,8 +91,9 @@ object SearchPanelOverlayWindow {
      * 必须和 [suspendForDrag] 藏起来的是**同一个 View**：系统拖拽的
      * `ACTION_DRAG_ENDED` 会派到这个发起拖拽的窗口/视图上，藏了别的层会收不到兜底事件。
      * 用窗口内容根（FrameLayout）而不是 Compose 内部的 ComposeView，道理相同。
+     * 面板收起/预热隐藏（`GONE`）时返回 null，仅在展示或拖拽挂起（`INVISIBLE`）时暴露。
      */
-    val dragHostView: View? get() = composeView
+    val dragHostView: View? get() = composeView?.takeIf { it.visibility != View.GONE }
 
     /** True when [FLAG_BLUR_BEHIND] is active — Compose must not draw screenshot blur. */
     val isNativeBlurActive: Boolean get() = nativeBlurActive
@@ -189,18 +204,26 @@ object SearchPanelOverlayWindow {
             Log.w(TAG, "show: accessibility service not connected")
             return false
         }
+        val hadWarmShell = composeView != null &&
+            composeView?.isAttachedToWindow == true &&
+            (composeView?.width ?: 0) > 0
         ensureWindow(hostContext)
         applyPanelShellActive()
-        composeView?.post {
-            // 预热阶段建的壳子可能因宿未就绪而没真正挂上（attached=false）：
-            // 首帧校验一次，必要时销毁重建并重新激活，避免"状态对、画面没有"的幽灵窗口。
-            if (composeView?.isAttachedToWindow != true || composeView?.width == 0) {
-                Log.w(TAG, "show: shell not attached after first frame, rebuilding")
-                destroyWindow()
-                ensureWindow(hostContext)
-                applyPanelShellActive()
-            }
+        if (hadWarmShell) {
+            // 预热壳已就绪并完成首帧测量：直接触发入场动画，省去 post 等待一帧。
             panelVisibilityState?.targetState = true
+        } else {
+            composeView?.post {
+                // 预热阶段建的壳子可能因宿未就绪而没真正挂上（attached=false）：
+                // 首帧校验一次，必要时销毁重建并重新激活，避免"状态对、画面没有"的幽灵窗口。
+                if (composeView?.isAttachedToWindow != true || composeView?.width == 0) {
+                    Log.w(TAG, "show: shell not attached after first frame, rebuilding")
+                    destroyWindow()
+                    ensureWindow(hostContext)
+                    applyPanelShellActive()
+                }
+                panelVisibilityState?.targetState = true
+            }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelShown?.invoke()
         scheduleBringFloatBallAbovePanels()
@@ -222,8 +245,14 @@ object SearchPanelOverlayWindow {
             if (panelVisibilityState?.targetState == true) return@postDelayed
             applyPanelShellPassive()
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelHidden?.invoke()
-            destroyWindow()
+            notifyPanelClosedIfNeeded()
         }, 140L)
+    }
+
+    private fun notifyPanelClosedIfNeeded() {
+        if (panelClosedNotified) return
+        panelClosedNotified = true
+        SearchPanelSessionState.onPanelClosed?.invoke()
     }
 
     /**
@@ -340,26 +369,57 @@ object SearchPanelOverlayWindow {
             runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
             return result
         }
+        if (blurEnabled) {
+            desiredBlurEnabled = true
+            desiredBlurRadiusDp = blurRadiusDp
+        } else if (isShowing) {
+            desiredBlurEnabled = false
+            desiredBlurRadiusDp = 0
+        }
         val wm = windowManager ?: return false
         val view = composeView ?: return false
         val params = layoutParams ?: return false
 
+        val changed = applyBlurFlagsToParams(
+            context = context,
+            wm = wm,
+            params = params,
+            blurEnabled = blurEnabled,
+            blurRadiusDp = blurRadiusDp,
+        )
+        if (changed) {
+            runCatching { wm.updateViewLayout(view, params) }
+        }
+        return nativeBlurActive
+    }
+
+    private fun applyBlurFlagsToParams(
+        context: Context,
+        wm: WindowManager,
+        params: WindowManager.LayoutParams,
+        blurEnabled: Boolean,
+        blurRadiusDp: Int,
+    ): Boolean {
         val wantsNativeBlur = blurEnabled && blurRadiusDp > 0
         val canNativeBlur = wantsNativeBlur && OverlayBlurGate.isSystemBlurEnabled(wm)
         nativeBlurActive = canNativeBlur
 
+        val hadBlurFlag = (params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND) != 0
         if (canNativeBlur) {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
             val density = context.resources.displayMetrics.density
-            val rawBlurPx = (blurRadiusDp * density).roundToInt()
-            val clampedBlurPx = rawBlurPx.coerceIn(1, 100)
+            val clampedBlurPx = (blurRadiusDp * density).roundToInt().coerceIn(1, 100)
+            if (hadBlurFlag && appliedBlurRadiusPx == clampedBlurPx) return false
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
             params.setBlurBehindRadius(clampedBlurPx)
+            appliedBlurRadiusPx = clampedBlurPx
+            return true
         } else {
+            if (!hadBlurFlag && appliedBlurRadiusPx == 0) return false
             params.flags = params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
             params.setBlurBehindRadius(0)
+            appliedBlurRadiusPx = 0
+            return true
         }
-        runCatching { wm.updateViewLayout(view, params) }
-        return nativeBlurActive
     }
 
     /**
@@ -454,6 +514,9 @@ object SearchPanelOverlayWindow {
         params.flags = params.flags or
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        applyBlurFlagsToParams(view.context, wm, params, blurEnabled = false, blurRadiusDp = 0)
+        imeBottomPxState.intValue = 0
+        isImeAnimatingState.value = false
         view.clearFocus()
         view.visibility = View.GONE
         runCatching { wm.updateViewLayout(view, params) }
@@ -463,8 +526,26 @@ object SearchPanelOverlayWindow {
         val wm = windowManager ?: return
         val view = composeView ?: return
         val params = layoutParams ?: return
+        panelClosedNotified = false
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        val wantsTextIme = SearchPanelSessionState.pendingImage.value == null
+        imeOnWindowFocusEnabled = wantsTextIme
+        val alwaysVisibleFlag = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        params.softInputMode = if (wantsTextIme) {
+            params.softInputMode or alwaysVisibleFlag
+        } else {
+            params.softInputMode and alwaysVisibleFlag.inv()
+        }
+        if (desiredBlurEnabled && desiredBlurRadiusDp > 0) {
+            applyBlurFlagsToParams(
+                context = view.context,
+                wm = wm,
+                params = params,
+                blurEnabled = true,
+                blurRadiusDp = desiredBlurRadiusDp,
+            )
+        }
         view.visibility = View.VISIBLE
         view.isFocusable = true
         view.isFocusableInTouchMode = true
@@ -530,6 +611,7 @@ object SearchPanelOverlayWindow {
             viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
                 if (hasFocus) onWindowFocusGained()
             }
+            installImeInsetsTracking(this)
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             val cv = OverlayCompose.createComposeView(panelHostContext, owner!!).apply {
@@ -564,8 +646,8 @@ object SearchPanelOverlayWindow {
         ).apply {
             title = "XG:search-panel"
             gravity = Gravity.TOP or Gravity.START
-            @Suppress("DEPRECATION")
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            // 由根视图的 WindowInsetsAnimationCompat 唯一驱动底部偏移，避免与系统自动 resize 冲突抖动。
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
@@ -619,11 +701,69 @@ object SearchPanelOverlayWindow {
         layoutParams = null
         nativeBlurActive = false
         imeOnWindowFocusEnabled = false
+        appliedBlurRadiusPx = 0
+        imeBottomPxState.intValue = 0
+        isImeAnimatingState.value = false
         panelVisibilityState = null
         screenOffUnregister?.invoke()
         screenOffUnregister = null
         appContext = null
-        // 所有关闭路径都收敛在这里：通知「因搜图而隐藏」的取词面板恢复。
-        SearchPanelSessionState.onPanelClosed?.invoke()
+        // 所有关闭路径都收敛在这里：通知「因搜图而隐藏」的取词面板恢复（若 dismiss 收尾已触发则不重复）。
+        notifyPanelClosedIfNeeded()
+    }
+
+    private fun installImeInsetsTracking(root: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            navBarBottomPxState.intValue = navBottom
+            if (!isImeAnimatingState.value) {
+                imeBottomPxState.intValue = imeBottom
+            }
+            insets
+        }
+
+        ViewCompat.setWindowInsetsAnimationCallback(
+            root,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onStart(
+                    animation: WindowInsetsAnimationCompat,
+                    bounds: WindowInsetsAnimationCompat.BoundsCompat,
+                ): WindowInsetsAnimationCompat.BoundsCompat {
+                    if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+                        isImeAnimatingState.value = true
+                    }
+                    return bounds
+                }
+
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat {
+                    val hasImeAnim = runningAnimations.any {
+                        (it.typeMask and WindowInsetsCompat.Type.ime()) != 0
+                    }
+                    if (hasImeAnim) {
+                        imeBottomPxState.intValue =
+                            insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    }
+                    return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+                        isImeAnimatingState.value = false
+                        val currentInsets = ViewCompat.getRootWindowInsets(root)
+                        val navBottom = currentInsets
+                            ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom
+                            ?: navBarBottomPxState.intValue
+                        val imeBottom = currentInsets
+                            ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+                        navBarBottomPxState.intValue = navBottom
+                        imeBottomPxState.intValue = imeBottom
+                    }
+                }
+            },
+        )
     }
 }

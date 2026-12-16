@@ -1570,10 +1570,10 @@ private fun ClipboardCardContent(
                                     }
                                 },
                                 onOpen = openEntry,
-                                onPreview = { target ->
+                                onPreview = { target, imageIndex ->
                                     actionBar.dismiss()
                                     ClipboardItemMenuOverlayWindow.dismiss()
-                                    ClipboardPreviewOverlayWindow.show(context, target)
+                                    ClipboardPreviewOverlayWindow.show(context, target, imageIndex)
                                 },
                                 onShowToolbar = { target, anchorX ->
                                     ClipboardItemMenuOverlayWindow.dismiss()

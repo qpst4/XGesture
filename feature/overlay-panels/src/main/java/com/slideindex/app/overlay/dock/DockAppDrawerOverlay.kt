@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.overlay.OverlayCompose
@@ -118,9 +120,16 @@ object DockAppDrawerOverlay {
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
     private var isShowingState by mutableStateOf(false)
+    private var pendingAnchorScreen: Offset? = null
+    private var activeAnchorState by mutableStateOf<Offset?>(null)
 
     val isShowing: Boolean
         get() = rootContainer != null && isShowingState
+
+    /** 记录下一次展开/收起对齐的触发图标屏幕坐标（与文件夹弹窗锚点飞出同源）。 */
+    fun setPendingAnchor(screenX: Float, screenY: Float) {
+        pendingAnchorScreen = Offset(screenX, screenY)
+    }
 
     fun toggle(
         context: Context,
@@ -137,10 +146,14 @@ object DockAppDrawerOverlay {
         context: Context,
         onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
     ) {
+        val anchor = pendingAnchorScreen
+        pendingAnchorScreen = null
         if (rootContainer != null) {
+            if (anchor != null) activeAnchorState = anchor
             isShowingState = true
             return
         }
+        activeAnchorState = anchor
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         val windowType = OverlayWindowTypes.overlayWindowType(context)
         val themedCtx = OverlayCompose.themedContext(context)
@@ -150,6 +163,7 @@ object DockAppDrawerOverlay {
             setContent {
                 DockAppDrawerContent(
                     visible = isShowingState,
+                    anchorScreen = activeAnchorState,
                     onDismiss = { dismiss() },
                     onExitComplete = {
                         if (!isShowingState) destroyWindow()
@@ -221,6 +235,7 @@ object DockAppDrawerOverlay {
         val cv = composeView
         val owner = composeOwner
         isShowingState = false
+        activeAnchorState = null
         windowManager = null
         rootContainer = null
         composeView = null
@@ -236,6 +251,7 @@ object DockAppDrawerOverlay {
 @Composable
 private fun DockAppDrawerContent(
     visible: Boolean,
+    anchorScreen: Offset?,
     onDismiss: () -> Unit,
     onExitComplete: () -> Unit,
     onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
@@ -315,24 +331,33 @@ private fun DockAppDrawerContent(
     val animProgress = remember { Animatable(0f) }
     LaunchedEffect(visible) {
         if (visible) {
+            // 复用 Dock 文件夹展开/收起物理手感：欠阻尼轻弹展开，临界阻尼干脆收回原按钮锚点。
             animProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.84f, stiffness = 680f),
+                animationSpec = spring(dampingRatio = 0.88f, stiffness = 480f),
             )
         } else {
             animProgress.animateTo(
                 targetValue = 0f,
-                animationSpec = spring(dampingRatio = 1.0f, stiffness = 600f),
+                animationSpec = spring(dampingRatio = 1.0f, stiffness = 620f),
             )
             onExitComplete()
         }
     }
 
+    var stageSize by remember { mutableStateOf(IntSize.Zero) }
     val p = animProgress.value
+    val pClamped = p.coerceIn(0f, 1f)
+    val panelAlpha = if (visible) {
+        (pClamped / 0.42f).coerceIn(0f, 1f)
+    } else {
+        (pClamped / 0.55f).coerceIn(0f, 1f)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.24f * p.coerceIn(0f, 1f)))
+            .onSizeChanged { stageSize = it }
+            .background(Color.Black.copy(alpha = 0.24f * pClamped))
             .then(
                 if (visible) {
                     Modifier.clickable(
@@ -350,11 +375,17 @@ private fun DockAppDrawerContent(
         Box(
             modifier = Modifier
                 .graphicsLayer {
-                    val s = (0.86f + 0.14f * p).coerceAtLeast(0.05f)
+                    val s = (0.34f + 0.66f * p).coerceAtLeast(0.08f)
                     scaleX = s
                     scaleY = s
-                    translationY = (1f - p) * 24.dp.toPx()
-                    alpha = p.coerceIn(0f, 1f)
+                    val anchor = anchorScreen
+                    if (anchor != null && stageSize.width > 0 && stageSize.height > 0) {
+                        translationX = (anchor.x - stageSize.width * 0.5f) * (1f - p)
+                        translationY = (anchor.y - stageSize.height * 0.5f) * (1f - p)
+                    } else {
+                        translationY = (1f - p) * 24.dp.toPx()
+                    }
+                    alpha = panelAlpha
                 }
                 .padding(horizontal = 14.dp, vertical = 42.dp)
                 .widthIn(max = if (isLandscape) 600.dp else 420.dp)

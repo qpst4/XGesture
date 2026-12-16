@@ -319,7 +319,6 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         clipboardHistoryFloatHandleWidthDp = clipboardHistoryFloatHandleWidthDp,
         clipboardHistoryFloatHandleHeightDp = clipboardHistoryFloatHandleHeightDp,
         clipboardHistoryFloatHandleAlpha = clipboardHistoryFloatHandleAlpha,
-        clipboardFloatEnabled = clipboardFloatEnabled,
         clipboardFloatShowChip = clipboardFloatShowChip,
         clipboardImeAutoShow = clipboardImeAutoShow,
         clipboardFloatChipFollowIme = clipboardFloatChipFollowIme,

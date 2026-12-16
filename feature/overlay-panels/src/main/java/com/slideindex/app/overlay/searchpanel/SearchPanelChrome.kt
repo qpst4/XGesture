@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,14 @@ val SearchPanelEngineDockTopPadding = 10.dp
 val SearchPanelEngineDockBottomPadding = 2.dp
 val SearchPanelPageIndicatorTopPadding = 3.dp
 val SearchPanelPageIndicatorBottomPadding = 3.dp
+
+/**
+ * 搜索面板内容层的实时显隐透明度（底栏文本模式下在键盘冒头前为 0）。
+ *
+ * 用于同步关闭 [LocalFrostedGlassBackdrop] 等原生 `AndroidView` 模糊层——
+ * Compose 外层的 `graphicsLayer { alpha = 0f }` 无法隐藏 SurfaceFlinger 级模糊框。
+ */
+internal val LocalSearchPanelContentRevealAlpha = compositionLocalOf { 1f }
 
 @Composable
 fun SearchPanelEngineDockCard(
@@ -84,7 +93,9 @@ fun SearchPanelFrostedCard(
     val isDark = LocalAppDarkTheme.current
     val density = LocalDensity.current
     val cornerPx = with(density) { SearchPanelCardCorner.toPx() }
+    val revealAlpha = LocalSearchPanelContentRevealAlpha.current
     val cardBlurActive = spec.isSearchPanelCardBlurEnabled
+    val renderNativeCardBlur = cardBlurActive && revealAlpha > 0.01f
     val fallbackColor = if (cardBlurActive) {
         Color(spec.tintColor(isDark))
     } else {
@@ -95,10 +106,16 @@ fun SearchPanelFrostedCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = PickResultPanelCardElevation,
-                shape = SearchPanelCardShape,
-                clip = false,
+            .then(
+                if (revealAlpha > 0.01f) {
+                    Modifier.shadow(
+                        elevation = PickResultPanelCardElevation,
+                        shape = SearchPanelCardShape,
+                        clip = false,
+                    )
+                } else {
+                    Modifier
+                },
             )
             .clip(SearchPanelCardShape)
             .border(width = 0.5.dp, color = borderColor, shape = SearchPanelCardShape)
@@ -115,7 +132,7 @@ fun SearchPanelFrostedCard(
                     .matchParentSize()
                     .background(fallbackColor),
             )
-            if (cardBlurActive) {
+            if (renderNativeCardBlur) {
                 LocalFrostedGlassBackdrop(
                     modifier = Modifier.matchParentSize(),
                     cornerRadiusPx = cornerPx,

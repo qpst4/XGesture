@@ -1,9 +1,6 @@
 package com.slideindex.app.screencontrol
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.widget.FrameLayout
 
 /**
@@ -21,70 +18,13 @@ internal class ScreenControlShadowHost(
     private val shadowPadPx: Int,
 ) : FrameLayout(context) {
 
-    /** 挂起成球时投影是圆的；否则跟着面板的 18dp 圆角走。 */
+    /** 挂起成球时保留属性供外层调度；实际阴影改由子视图原生 elevation 承担。 */
     var minimized: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            invalidate()
-        }
-
-    private val density = resources.displayMetrics.density
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val panelCornerPx = 18f * density
-    private val ballSizePx = ScreenControlPanelView.BALL_SIZE_DP * density
 
     init {
         setPadding(shadowPadPx, shadowPadPx, shadowPadPx, shadowPadPx)
-        setWillNotDraw(false)
+        setWillNotDraw(true)
         clipChildren = false
         clipToPadding = false
-    }
-
-    override fun dispatchDraw(canvas: Canvas) {
-        drawShadow(canvas)
-        super.dispatchDraw(canvas)
-    }
-
-    private fun drawShadow(canvas: Canvas) {
-        val left = shadowPadPx.toFloat()
-        val top = shadowPadPx.toFloat()
-        val right = width - shadowPadPx.toFloat()
-        val bottom = height - shadowPadPx.toFloat()
-        if (right <= left || bottom <= top) return
-
-        val layers = 4
-        val blur = 3f * density
-        val shadowDy = 0f
-        val baseAlpha = 26
-        val halfBall = ballSizePx / 2f
-        val centerX = width / 2f
-        val centerY = height / 2f + shadowDy
-        for (layer in layers downTo 1) {
-            val fraction = layer / layers.toFloat()
-            val spread = blur * fraction * 0.8f
-            val alpha = (baseAlpha * fraction * fraction / layers).toInt().coerceIn(1, 255)
-            shadowPaint.color = Color.argb(alpha, 0, 0, 0)
-            if (minimized) {
-                canvas.drawOval(
-                    centerX - halfBall - spread,
-                    centerY - halfBall - spread,
-                    centerX + halfBall + spread,
-                    centerY + halfBall + spread,
-                    shadowPaint,
-                )
-            } else {
-                val radius = panelCornerPx + spread * 0.2f
-                canvas.drawRoundRect(
-                    left - spread,
-                    top - spread + shadowDy,
-                    right + spread,
-                    bottom + spread + shadowDy,
-                    radius,
-                    radius,
-                    shadowPaint,
-                )
-            }
-        }
     }
 }

@@ -450,6 +450,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.NativeEnginePacks to listOf(
         R.string.ocr_download_wifi_only,
+        R.string.native_engine_handwriting_model_title,
     ),
     AppNavKey.OcrModels to listOf(
         R.string.ocr_download_wifi_only,
@@ -664,7 +665,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.app_carousel_cancel_distance_down,
     ),
     AppNavKey.ClipboardFloatSettings to listOf(
-        R.string.clipboard_float_master_title,
         R.string.clipboard_float_enabled_title,
         R.string.clipboard_float_show_chip_title,
         R.string.clipboard_float_style_title,
@@ -674,17 +674,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.clipboard_float_auto_close_title,
         R.string.clipboard_float_auto_dim_title,
         R.string.clipboard_float_app_blacklist,
-    ),
-    AppNavKey.ClipboardHistorySettings to listOf(
-        R.string.clipboard_background_monitoring_title,
-        R.string.clipboard_overlay_enabled_title,
-        R.string.clipboard_overlay_preview_size_title,
-        R.string.clipboard_overlay_glass_title,
-        R.string.clipboard_history_capacity_title,
-        R.string.clipboard_clear_history,
-        R.string.clipboard_paste_fv_style_enabled,
-        R.string.clipboard_media_read_status_title,
-        R.string.clipboard_screenshot_monitoring_title,
     ),
     AppNavKey.ClipboardMonitoringSettings to listOf(
         R.string.clipboard_lsposed_whitelist,
@@ -885,6 +874,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.fv_ring_launcher_end_margin_title,
         R.string.fv_ring_launcher_show_toolbar_title,
         R.string.fv_ring_launcher_search_enabled_title,
+        R.string.native_engine_handwriting_model_title,
         R.string.fv_ring_launcher_search_side_title,
         R.string.fv_ring_launcher_search_offset_x_title,
         R.string.fv_ring_launcher_search_offset_y_title,
@@ -896,8 +886,16 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.StashClipboard to listOf(
         R.string.floating_panel_title,
-        R.string.stash_clipboard_section_clipboard,
         R.string.clipboard_float_section,
+        R.string.clipboard_background_monitoring_title,
+        R.string.clipboard_overlay_enabled_title,
+        R.string.clipboard_overlay_preview_size_title,
+        R.string.clipboard_overlay_glass_title,
+        R.string.clipboard_screenshot_monitoring_title,
+        R.string.clipboard_media_read_status_title,
+        R.string.clipboard_paste_fv_style_enabled,
+        R.string.clipboard_history_capacity_title,
+        R.string.clipboard_clear_history,
     ),
     AppNavKey.StashPanelSettings to listOf(
         R.string.clipboard_history_float_open_overlay_permission,

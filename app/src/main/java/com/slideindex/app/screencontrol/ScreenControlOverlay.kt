@@ -55,7 +55,7 @@ object ScreenControlOverlay {
      * 面板的投影由 [ScreenControlShadowHost] 自绘（不用 elevation：悬浮窗根视图的
      * elevation 会被部分 ROM 当成整窗高度，套一层巨大的系统阴影）。
      */
-    private const val SHADOW_PAD_DP = 8f
+    private const val SHADOW_PAD_DP = 12f
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -442,6 +442,7 @@ object ScreenControlOverlay {
         panel.animate().cancel()
         val interpolator = android.view.animation.DecelerateInterpolator()
         if (dismiss) {
+            panel.prepareForDismissFadeOut()
             panel.animate()
                 .translationY(-dp(56f) * 1.4f)
                 .scaleX(0.84f)

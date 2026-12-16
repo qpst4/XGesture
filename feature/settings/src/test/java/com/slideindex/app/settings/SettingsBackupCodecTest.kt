@@ -242,7 +242,7 @@ class SettingsBackupCodecTest {
     fun export_skipsSettingsSchemaVersion() {
         val prefs = mutablePreferencesOf(
             SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION to 2,
-            SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED to true,
+            SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP to true,
         )
 
         val json = SettingsBackupCodec.encode(prefs, "1.2.3")
@@ -251,7 +251,53 @@ class SettingsBackupCodecTest {
             "schema 版本不该进备份：还原旧备份会把版本回滚、下次启动重放全部迁移",
             json.contains(SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION.name),
         )
-        assertTrue("普通设置仍要照常导出", json.contains(SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED.name))
+        assertTrue("普通设置仍要照常导出", json.contains(SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP.name))
+    }
+
+    @Test
+    fun export_skipsLegacyClipboardFloatMasterSwitch() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED to false,
+            SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW to true,
+        )
+
+        val json = SettingsBackupCodec.encode(prefs, "1.2.3")
+
+        assertFalse(
+            "已废弃的浮动剪贴板总开关不该继续被备份搬运",
+            json.contains(SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name),
+        )
+        assertTrue(json.contains(SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW.name))
+    }
+
+    @Test
+    fun import_legacyClipboardFloatOffAlsoDisablesImeAutoShow() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW to true,
+        )
+        val legacyDocument = SettingsBackupDocument(
+            formatVersion = 1,
+            exportedAtEpochMs = 0L,
+            appVersionName = "1.10.0",
+            preferences = listOf(
+                SettingsPreferenceEntry(
+                    key = SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name,
+                    type = "boolean",
+                    value = "false",
+                ),
+            ),
+        )
+
+        SettingsBackupCodec.apply(legacyDocument, prefs)
+
+        assertFalse(
+            "旧备份关过总开关，导入后不能再自动弹出键盘小窗",
+            prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: true,
+        )
+        assertNull(
+            "旧总开关键只做迁移读取，不能写进新数据",
+            prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED],
+        )
     }
 
     @Test

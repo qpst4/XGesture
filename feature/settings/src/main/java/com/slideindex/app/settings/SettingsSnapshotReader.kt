@@ -882,7 +882,6 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_HISTORY_FLOAT_HANDLE_ALPHA]
                     ?: HistoryFloatHandleAppearance.DEFAULT_ALPHA,
             ),
-            clipboardFloatEnabled = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED] ?: false,
             clipboardFloatShowChip = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP] ?: true,
             clipboardImeAutoShow =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: false,

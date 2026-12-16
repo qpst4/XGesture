@@ -50,6 +50,29 @@ git diff ${last_tag}..HEAD --name-only --diff-filter=A
 
 ---
 
+### 1.1 PR 贡献署名（必须）
+
+发版日志必须为当版并入的外部 PR 署名，不能只凭 `git log` 作者推断：
+
+1. 以上一版发版 Tag 为界列清单，并与合并提交双向核对：
+
+   ```bash
+   gh pr list --repo qpst4/XGesture --state merged --base main \
+     --search "merged:>=<上一版发布日期>" \
+     --json number,title,author,mergedAt
+   ```
+
+   - 以 **GitHub PR 作者**（`author.login`）为准，不取 git commit 作者：PR 可能被维护者重写提交（例：PR #137 作者 `yarny89`，合并后的 commit 作者是 `qpst4`）。
+   - 已关闭但提交被手工合入的 PR 也计入（例：PR #129）；被取代且提交未进版的 closed PR 不计。
+   - 维护者自己的 PR 不写感谢；PR 含外部 co-author 时只署外部作者。
+
+2. 沿用 1.70.0 / 1.80.0 的写法：在对应条目末尾写中文 `（感谢 @login）`、英文 `(thanks @login)`；多个外部贡献者写 `（感谢 @A、@B）` / `(thanks @A, @B)`。**只写 GitHub 用户名，不附 PR 号。**
+3. 署名直接写在 `Added` / `Changed` / `Fixed` 条目内，不另开 `### Contributors` 或 `### 致谢` 分组：`scripts/update-release-manifest.py` 只识别这三个分组，新分组下的条目会被并入上一组；`scripts/extract-changelog-section.py --lint` 也不校验署名。
+4. 每个有用户可见变更的外部 PR 至少署名一次。一条日志混合外部贡献与维护者改动时，能拆成独立条目就拆；不拆时在行尾署外部贡献者。没有用户可见条目的纯内部 PR 不硬造条目。
+5. `CHANGELOG.md` 与 `CHANGELOG.en.md` 必须同步修改、条目一一对应；署名随正文进入 GitHub Release 和 `update.json` 的 `notes` / `notesEn`。给已发布版本回填署名时，也必须同步对应的 GitHub Release 正文与 `update.json`；只改仓库文件不算完成。回填不重打 Tag、不重传 APK；重生成 `update.json` 要沿用 CI 的 `--max-items-per-group 20`，避免截断说明。
+
+---
+
 ### 1.5 双语更新日志（英文在前）
 
 英文用户此前只能看到中文日志（GitHub Issue 反馈）。现在同一版内容维护两份文件：

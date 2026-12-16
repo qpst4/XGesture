@@ -644,13 +644,11 @@ data class ClipboardSettings(
     val clipboardHistoryFloatHandleHeightDp: Float = HistoryFloatHandleAppearance.DEFAULT_HEIGHT_DP,
     /** 贴边把手静止态不透明度（0..1）。 */
     val clipboardHistoryFloatHandleAlpha: Float = HistoryFloatHandleAppearance.DEFAULT_ALPHA,
-    /** Floating clipboard window for input scenarios (grid, resize, paste on tap). */
-    val clipboardFloatEnabled: Boolean = false,
     /** When true, show a chip above the keyboard before expanding the full window. */
     val clipboardFloatShowChip: Boolean = true,
     /**
      * 键盘弹出时自动显示内置剪贴板组件浮窗（旧剪贴板浮窗已下线）。
-     * 默认 false：新组件也只能由用户显式开启后跟随键盘。
+     * 默认 false：需要用户显式打开后才会跟随键盘自动出现。
      */
     val clipboardImeAutoShow: Boolean = false,
     /** When true, the chip follows the keyboard top edge instead of a saved position. */

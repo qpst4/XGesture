@@ -1346,6 +1346,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         GestureToggleTileWarmup.requestListening(this, "a11yConnected")
         // 预热分享面板的目标列表（文本分享最常见）：延迟几秒，避开服务连接高峰期；命中缓存时是空操作。
         com.slideindex.app.overlay.share.ShareSheetTargetCache.warmUpAsync(this)
+        // 空闲预热搜索面板壳：避开服务启动高峰，避免首次/后续呼出时冷建窗与冷组合卡顿。
+        mainHandler.removeCallbacks(searchPanelWarmUpRunnable)
+        mainHandler.postDelayed(searchPanelWarmUpRunnable, 3_500L)
         notifyModuleHostState(ready = true)
         logDiagnosticEnvironment()
         Log.i(TAG, "onServiceConnected: edge overlays attached")
@@ -1425,6 +1428,11 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         edgeOverlayHost?.refreshOverlaySuppression()
     }
 
+    private val searchPanelWarmUpRunnable = Runnable {
+        if (instance !== this) return@Runnable
+        com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.warmUp(this)
+    }
+
     private fun scheduleOverlaySuppressionAfterConfigurationChange() {
         mainHandler.removeCallbacks(configChangeSuppressionRunnable)
         mainHandler.removeCallbacks(configChangeFinalSettleRunnable)
@@ -1473,7 +1481,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             runCatching { watchdog.unregisterScreenLockReceiver() }
             runCatching { watchdog.releaseWakeLock() }
         }
+        mainHandler.removeCallbacks(searchPanelWarmUpRunnable)
         runCatching { ScreenSearchFloating.destroy() }
+        runCatching { com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.releaseWarmUp() }
         if (::backTapGestureHost.isInitialized) runCatching { backTapGestureHost.stop() }
         instance = null
         AccessibilityLink.reset()
@@ -1516,7 +1526,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         }
         runCatching { edgeOverlayHost?.stop() }
         edgeOverlayHost = null
+        mainHandler.removeCallbacks(searchPanelWarmUpRunnable)
         runCatching { ScreenSearchFloating.destroy() }
+        runCatching { com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow.releaseWarmUp() }
         if (::backTapGestureHost.isInitialized) runCatching { backTapGestureHost.stop() }
         runCatching { serviceScope.cancel() }
         instance = null
