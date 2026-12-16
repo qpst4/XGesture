@@ -316,6 +316,8 @@ object ScreenDrawOverlay {
                             onShape = {
                                 shapeState.value = it
                                 canvas?.shape = it
+                                // 选中了某个形状 → 形状选择器改的是那一个形状的类型。
+                                canvas?.applyStyleToSelection(shape = it)
                                 // 「记忆」与默认形状设置都要读到最后一次实际用的形状。
                                 hostContext?.let { ctx -> ScreenDrawPrefs.writeLastShape(ctx, it) }
                             },

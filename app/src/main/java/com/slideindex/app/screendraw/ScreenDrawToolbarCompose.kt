@@ -645,6 +645,8 @@ internal fun ScreenDrawOptionsPanelCompose(
     val density = LocalDensity.current.density
     val effectiveColor = selectedShape?.color ?: color
     val effectiveWidthDp = selectedShape?.let { it.widthPx / density } ?: widthDp
+    // 形状选择高亮的是"选中形状的类型"；没选中才是"下一笔的类型"。
+    val effectiveShape = selectedShape?.shape ?: shape
     val shapeFillLabel = stringResource(R.string.screen_draw_shape_fill)
     // 填充色默认收起（色板太高，小窗里会露到可见范围外）；点标题展开。
     var shapeFillExpanded by remember { mutableStateOf(false) }
@@ -723,7 +725,7 @@ internal fun ScreenDrawOptionsPanelCompose(
                             OptionSliderRow(radiusLabel, eraserRadiusDp, 6f..50f, isVertical, onEraserRadius)
                         }
                         ScreenDrawTool.SHAPE -> {
-                            ShapeSelectorGroup(shape, isVertical, onShape)
+                            ShapeSelectorGroup(effectiveShape, isVertical, onShape)
                             // 选中某个形状时，这两行改的是那一个形状（overlay 侧会分派）。
                             ColorPickerGroup(effectiveColor, isVertical, onColor)
                             OptionSliderRow(

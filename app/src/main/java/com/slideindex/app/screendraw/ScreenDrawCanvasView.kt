@@ -73,6 +73,8 @@ internal data class SelectedShapeStyle(
     val color: Int,
     val widthPx: Float,
     val fillColor: Int = Color.TRANSPARENT,
+    /** 选中形状的类型：面板的形状选择要高亮**它**，而不是"下一笔"的类型。 */
+    val shape: ScreenDrawShape = ScreenDrawShape.RECTANGLE,
 )
 
 internal data class SelectedTextStyle(
@@ -217,10 +219,10 @@ internal class ScreenDrawCanvasView(
             invalidate()
         }
 
+    /** 「下一笔」的形状类型；不碰选中项（点形状按钮只是选"下一笔画什么"）。 */
     var shape: ScreenDrawShape = ScreenDrawShape.RECTANGLE
         set(value) {
             field = value
-            selectedShape()?.let { it.shape = value }
             invalidate()
         }
 
@@ -506,7 +508,9 @@ internal class ScreenDrawCanvasView(
     /** 把选中形状的样式推给面板（同值不重复回调，避免拖动时刷状态）。 */
     private fun notifySelectedShapeChanged() {
         val item = selectedShape()
-        val style = item?.let { SelectedShapeStyle(it.color, it.widthPx, it.fillColor) }
+        val style = item?.let {
+            SelectedShapeStyle(it.color, it.widthPx, it.fillColor, it.shape)
+        }
         if (style == lastSelectedShapeStyle) return
         lastSelectedShapeStyle = style
         onSelectedShapeChanged?.invoke(style)
@@ -522,17 +526,22 @@ internal class ScreenDrawCanvasView(
         color: Int? = null,
         widthPx: Float? = null,
         fillColor: Int? = null,
+        shape: ScreenDrawShape? = null,
     ) {
         var changed = false
         selectedText()?.let { if (color != null && it.color != color) { it.color = color; changed = true } }
         selectedNumber()?.let {
             if (color != null && it.color != color) { it.color = color; changed = true }
         }
-        selectedShape()?.let { shape ->
-            if (color != null && shape.color != color) { shape.color = color; changed = true }
-            if (widthPx != null && shape.widthPx != widthPx) { shape.widthPx = widthPx; changed = true }
-            if (fillColor != null && shape.fillColor != fillColor) {
-                shape.fillColor = fillColor
+        selectedShape()?.let { item ->
+            if (color != null && item.color != color) { item.color = color; changed = true }
+            if (widthPx != null && item.widthPx != widthPx) { item.widthPx = widthPx; changed = true }
+            if (fillColor != null && item.fillColor != fillColor) {
+                item.fillColor = fillColor
+                changed = true
+            }
+            if (shape != null && item.shape != shape) {
+                item.shape = shape
                 changed = true
             }
         }
