@@ -480,6 +480,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.search_panel_default_engine_title,
         R.string.image_search_engine_settings_title,
         R.string.search_panel_section_apps,
+        R.string.search_panel_library_search_title,
         R.string.search_panel_section_shortcuts,
         R.string.search_panel_section_contacts,
         R.string.search_panel_section_files,

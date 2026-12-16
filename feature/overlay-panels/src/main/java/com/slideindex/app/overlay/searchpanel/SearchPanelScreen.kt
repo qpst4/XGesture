@@ -308,8 +308,8 @@ fun SearchPanelScreen(
     var appCandidates by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     // 「库（动作与组件）」：候选由 app 侧算好注入（动作中文名与执行入口都在 :app）。
     var libraryCandidates by remember { mutableStateOf<List<SearchPanelLibraryEntry>>(emptyList()) }
-    LaunchedEffect(debouncedQuery) {
-        libraryCandidates = if (debouncedQuery.isBlank()) {
+    LaunchedEffect(debouncedQuery, settings.searchPanelLibrarySearchEnabled) {
+        libraryCandidates = if (debouncedQuery.isBlank() || !settings.searchPanelLibrarySearchEnabled) {
             emptyList()
         } else {
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryEntries

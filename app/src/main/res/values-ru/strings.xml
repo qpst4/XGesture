@@ -4297,6 +4297,8 @@
     <string name="search_panel_section_shortcuts">Ярлыки приложений</string>
     <string name="search_panel_section_clipboard">Буфер обмена</string>
     <string name="search_panel_shortcut_search_desc">Поиск ярлыков, опубликованных установленными приложениями</string>
+    <string name="search_panel_library_search_title">Действия и компоненты</string>
+    <string name="search_panel_library_search_desc">Поиск встроенных действий, составных действий и макросов жестов</string>
     <string name="search_panel_clipboard_search_desc">Поиск текста, ссылок и изображений, записанных в истории буфера обмена</string>
     <string name="search_panel_shortcut_index_title">Индекс ярлыков</string>
     <string name="search_panel_shortcut_index_refresh">Повторно сканировать ярлыки</string>

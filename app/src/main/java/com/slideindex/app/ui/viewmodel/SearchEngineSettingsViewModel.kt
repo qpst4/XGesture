@@ -758,6 +758,10 @@ class SearchEngineSettingsViewModel @Inject constructor(
         settingsRepository.setSearchPanelShortcutSearchEnabled(enabled)
     }
 
+    fun setSearchPanelLibrarySearchEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setSearchPanelLibrarySearchEnabled(enabled)
+    }
+
     fun setSearchPanelClipboardSearchEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setSearchPanelClipboardSearchEnabled(enabled)
     }

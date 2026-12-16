@@ -4190,6 +4190,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="search_panel_section_shortcuts">Accesos directos de la app</string>
     <string name="search_panel_section_clipboard">Portapapeles</string>
     <string name="search_panel_shortcut_search_desc">Buscar atajos publicados por aplicaciones instaladas</string>
+    <string name="search_panel_library_search_title">Acciones y componentes</string>
+    <string name="search_panel_library_search_desc">Busca acciones integradas, acciones compuestas y macros de gestos</string>
     <string name="search_panel_clipboard_search_desc">Buscar texto, enlaces e imágenes grabados enhistorial del portapapeles</string>
     <string name="search_panel_shortcut_index_title">Índice de acceso directo</string>
     <string name="search_panel_shortcut_index_refresh">Atajos de resina</string>

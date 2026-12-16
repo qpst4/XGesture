@@ -5039,6 +5039,8 @@
     <string name="search_panel_section_shortcuts">اختصارات التطبيقات</string>
     <string name="search_panel_section_clipboard">الحافظة</string>
     <string name="search_panel_shortcut_search_desc">ابحث في الاختصارات التي تنشرها التطبيقات المثبَّتة</string>
+    <string name="search_panel_library_search_title">الإجراءات والمكوّنات</string>
+    <string name="search_panel_library_search_desc">البحث في الإجراءات المدمجة والإجراءات المركّبة وماكرو الإيماءات</string>
     <string name="search_panel_clipboard_search_desc">ابحث في النصوص والروابط والصور المسجَّلة في سجل الحافظة</string>
     <string name="search_panel_shortcut_index_title">فهرس الاختصارات</string>
     <string name="search_panel_shortcut_index_refresh">إعادة فحص الاختصارات</string>
