@@ -442,6 +442,7 @@ object ScreenControlOverlay {
         panel.animate().cancel()
         val interpolator = android.view.animation.DecelerateInterpolator()
         if (dismiss) {
+            panel.prepareForDismissFadeOut()
             panel.animate()
                 .translationY(-dp(56f) * 1.4f)
                 .scaleX(0.84f)

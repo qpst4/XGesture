@@ -495,6 +495,15 @@ object ComponentFloatOverlayWindow {
                     onSwipeRelease = { shouldDismiss ->
                         view.animate().cancel()
                         if (shouldDismiss) {
+                            // 退出动画期间 View.alpha 无法衰减 SurfaceFlinger 级 BackgroundBlurDrawable，
+                            // 松手确认关闭时立刻切换为同圆角半透明纯色底随 view.alpha 同步淡出。
+                            if (blurVisible) {
+                                view.background = GradientDrawable().apply {
+                                    setColor(tintColor)
+                                    cornerRadius = cornerRadiusPx
+                                }
+                                applyWindowBackgroundAlpha()
+                            }
                             view.animate()
                                 .translationY(-dismissThresholdPx * 1.4f)
                                 .scaleX(0.84f)
