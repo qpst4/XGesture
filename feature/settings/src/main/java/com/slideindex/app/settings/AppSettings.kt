@@ -540,7 +540,6 @@ data class AppSettings(
     val clipboardHistoryFloatHandleWidthDp get() = clipboard.clipboardHistoryFloatHandleWidthDp
     val clipboardHistoryFloatHandleHeightDp get() = clipboard.clipboardHistoryFloatHandleHeightDp
     val clipboardHistoryFloatHandleAlpha get() = clipboard.clipboardHistoryFloatHandleAlpha
-    val clipboardFloatEnabled get() = clipboard.clipboardFloatEnabled
     val clipboardFloatShowChip get() = clipboard.clipboardFloatShowChip
     val clipboardImeAutoShow get() = clipboard.clipboardImeAutoShow
     val clipboardFloatChipFollowIme get() = clipboard.clipboardFloatChipFollowIme

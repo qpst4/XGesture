@@ -721,7 +721,7 @@ private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (typ
     GestureActionType.OPEN_CLIPBOARD_PANEL,
     GestureActionType.CLIPBOARD_PICK,
     GestureActionType.CLIPBOARD_PASTE,
-    -> AppNavKey.ClipboardHistorySettings
+    -> AppNavKey.StashClipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> AppNavKey.ClipboardFloatSettings
     GestureActionType.CORNER_INNER_CANCEL,
     GestureActionType.CORNER_INNER_PIN_WHEEL,

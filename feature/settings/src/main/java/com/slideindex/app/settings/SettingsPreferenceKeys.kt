@@ -967,7 +967,14 @@ internal object SettingsPreferenceKeys {
      */
     val LEGACY_CLIPBOARD_HISTORY_FLOAT_HANDLE_WIDTH_DP =
         intPreferencesKey("clipboard_history_float_handle_width_dp")
-    val CLIPBOARD_FLOAT_ENABLED = booleanPreferencesKey("clipboard_float_enabled")
+
+    /**
+     * @deprecated 旧「启用浮动剪贴板」总开关。
+     *
+     * 只由 [SettingsSchemaMigrations] 读一次并删除，备份导入也只在旧备份里兼容它：
+     * 关闭总开关的旧用户迁移为关闭「键盘弹出时显示小窗」，避免升级后输入法自动弹窗。
+     */
+    val LEGACY_CLIPBOARD_FLOAT_ENABLED = booleanPreferencesKey("clipboard_float_enabled")
     val CLIPBOARD_FLOAT_SHOW_CHIP = booleanPreferencesKey("clipboard_float_show_chip")
 
     /**

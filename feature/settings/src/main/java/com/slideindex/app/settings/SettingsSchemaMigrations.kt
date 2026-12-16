@@ -24,7 +24,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 internal object SettingsSchemaMigrations {
 
     /** 当前 schema 版本；每次新增迁移都必须同步加一。 */
-    const val CURRENT_VERSION = 3
+    const val CURRENT_VERSION = 4
 
     class Migration(
         val version: Int,
@@ -43,6 +43,14 @@ internal object SettingsSchemaMigrations {
             if (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] == 3) {
                 prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] = 1
             }
+        },
+        Migration(4) { prefs ->
+            // 浮动剪贴板总开关已移除、功能强制开启。旧数据里关掉总开关的用户，
+            // 当时意图是「不要任何自动弹窗」；迁移成关闭键盘自动显示，手势入口不受影响。
+            if (prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED] == false) {
+                prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = false
+            }
+            prefs.remove(SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED)
         },
     )
 

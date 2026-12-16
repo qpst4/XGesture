@@ -6,9 +6,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -22,7 +19,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardPermissionHelper
-import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.ClipboardFloatEntryClickAction
 import com.slideindex.app.settings.ClipboardFloatListStyle
@@ -55,96 +51,32 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlin.math.roundToInt
 
-/** 「侧边栏」一级入口：外观与布局 + 剪贴板 / 浮动剪贴板子页目录。 */
+/** 「侧边栏·剪贴板」一级入口：外观与布局、浮动剪贴板入口 + 剪贴板监听 / 粘贴 / 历史设置。 */
 @Composable
 fun StashClipboardSettingsScreen(
     settings: AppSettings,
     clipboardEntryCount: Int,
     onBack: () -> Unit,
-    onOpenClipboardHistory: () -> Unit,
     onOpenStashPanel: () -> Unit,
     onOpenClipboardFloat: () -> Unit,
-) {
-    val monitoringUi = rememberClipboardMonitoringUiState(settings)
-
-    SettingsScreenScaffold(
-        title = stringResource(R.string.stash_clipboard_settings_title),
-        onBack = onBack,
-        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
-    ) {
-        groupedCardItems(
-            keyPrefix = "sidebar-appearance",
-            items = listOf(
-                settingsCardScopeItem("sidebar-appearance") {
-                    SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("Layers", contentDescription = label) },
-                        title = stringResource(R.string.floating_panel_title),
-                        subtitle = stringResource(R.string.stash_panel_settings_desc),
-                        onClick = onOpenStashPanel,
-                    )
-                },
-            ),
-        )
-        groupedCardItems(
-            keyPrefix = "sidebar-clipboard",
-            items = listOf(
-                settingsCardScopeItem("clipboard-history") {
-                    SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("History", contentDescription = label) },
-                        title = stringResource(R.string.stash_clipboard_section_clipboard),
-                        subtitle = clipboardIndexHistorySubtitle(settings, monitoringUi, clipboardEntryCount),
-                        onClick = onOpenClipboardHistory,
-                    )
-                },
-                settingsCardScopeItem("clipboard-float") {
-                    SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("ContentPaste", contentDescription = label) },
-                        title = stringResource(R.string.clipboard_float_section),
-                        subtitle = stringResource(R.string.stash_clipboard_index_clipboard_float_desc),
-                        onClick = onOpenClipboardFloat,
-                    )
-                },
-            ),
-        )
-    }
-}
-
-@Composable
-private fun clipboardIndexHistorySubtitle(
-    settings: AppSettings,
-    monitoringUi: ClipboardMonitoringUiState,
-    entryCount: Int,
-): String {
-    val count = pluralStringResource(R.plurals.clipboard_history_count, entryCount, entryCount)
-    // 以真实运行状态为准（扩展 tab 的卡片共用同一个 helper，避免两处再走偏）。
-    val monitor = clipboardMonitorSummaryText(settings.clipboardBackgroundMonitoring, monitoringUi)
-    return stringResource(R.string.stash_clipboard_entry_summary, count, monitor)
-}
-
-/** 剪贴板历史子页：容量 / 清空 / 截图监听 / 后台监听。 */
-@Composable
-fun ClipboardHistorySettingsScreen(
-    settings: AppSettings,
-    clipboardEntryCount: Int,
-    onBack: () -> Unit,
     onClipboardHistoryMaxEntriesChange: (Int) -> Unit,
     onClearClipboardHistory: () -> Unit,
     onClipboardScreenshotMonitoringChange: (Boolean) -> Unit,
     onClipboardMonitoringChange: (Boolean) -> Unit,
     onClipboardOverlayEnabledChange: (Boolean) -> Unit,
     onClipboardOverlayScalePercentChange: (Int) -> Unit,
-    onClipboardOverlayGlassEnabledChange: (Boolean) -> Unit = {},
+    onClipboardOverlayGlassEnabledChange: (Boolean) -> Unit,
     onClipboardPasteFvStyleEnabledChange: (Boolean) -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onOpenClipboardMonitoringSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val monitoringUi = rememberClipboardMonitoringUiState(settings)
     var showClearClipboardDialog by remember { mutableStateOf(false) }
     val capacityPresets = ClipboardHistoryCapacity.presets
     val capacityIndex = capacityPresets.indexOf(settings.clipboardHistoryMaxEntries).let {
         if (it >= 0) it else capacityPresets.indexOf(100).coerceAtLeast(0)
     }
-    val monitoringUi = rememberClipboardMonitoringUiState(settings)
     var mediaReadGranted by remember {
         mutableStateOf(ClipboardPermissionHelper.hasMediaReadPermission(context))
     }
@@ -193,15 +125,35 @@ fun ClipboardHistorySettingsScreen(
     val pasteBehaviorSectionTitle = stringResource(R.string.clipboard_paste_behavior_section)
     val pasteFvStyleScopeHint = stringResource(R.string.clipboard_paste_fv_style_scope_hint)
     val accessibilityGranted = com.slideindex.app.overlay.OverlayStatePort.isServiceConnected()
-    val screenshotSectionTitle = stringResource(R.string.clipboard_screenshot_monitoring_section)
     val backgroundSectionTitle = stringResource(R.string.clipboard_background_monitoring_section)
 
     SettingsScreenScaffold(
-        title = stringResource(R.string.stash_clipboard_section_clipboard),
-        subtitle = stringResource(R.string.clipboard_history_settings_desc),
+        title = stringResource(R.string.stash_clipboard_settings_title),
         onBack = onBack,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
-        // 后台监听：整段放在剪贴板页最上面（状态与权限诊断在独立页里）。
+        // 两个内容量大的子页继续保留入口；原「剪贴板」子页的控件全部平铺到下面。
+        groupedCardItems(
+            keyPrefix = "sidebar-subpages",
+            items = listOf(
+                settingsCardScopeItem("sidebar-appearance") {
+                    SettingNavigationRow(
+                        icon = { label -> SymbolsIcon("Layers", contentDescription = label) },
+                        title = stringResource(R.string.floating_panel_title),
+                        subtitle = stringResource(R.string.stash_panel_settings_desc),
+                        onClick = onOpenStashPanel,
+                    )
+                },
+                settingsCardScopeItem("clipboard-float") {
+                    SettingNavigationRow(
+                        icon = { label -> SymbolsIcon("ContentPaste", contentDescription = label) },
+                        title = stringResource(R.string.clipboard_float_section),
+                        subtitle = stringResource(R.string.stash_clipboard_index_clipboard_float_desc),
+                        onClick = onOpenClipboardFloat,
+                    )
+                },
+            ),
+        )
         settingsLazySmallTitle(
             key = "clipboard-background-section",
             title = backgroundSectionTitle,
@@ -261,6 +213,75 @@ fun ClipboardHistorySettingsScreen(
                 )
             },
         )
+        groupedCardItems(
+            keyPrefix = "clipboard-screenshot",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("screenshot-monitoring") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.clipboard_screenshot_monitoring_title),
+                            subtitle = stringResource(R.string.clipboard_screenshot_monitoring_desc),
+                            checked = settings.clipboardScreenshotMonitoring,
+                            enabled = true,
+                            onCheckedChange = { enabled ->
+                                if (!enabled) {
+                                    pendingScreenshotEnable = false
+                                    onClipboardScreenshotMonitoringChange(false)
+                                    return@SettingSwitchRow
+                                }
+                                if (mediaReadGranted) {
+                                    onClipboardScreenshotMonitoringChange(true)
+                                } else {
+                                    pendingScreenshotEnable = true
+                                    requestMediaReadPermission()
+                                }
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("screenshot-media-read-status") {
+                        SettingLinkRow(
+                            title = stringResource(R.string.clipboard_media_read_status_title),
+                            subtitle = stringResource(
+                                if (mediaReadGranted) {
+                                    R.string.clipboard_media_read_status_granted
+                                } else {
+                                    R.string.clipboard_media_read_status_denied
+                                },
+                            ),
+                            onClick = {
+                                if (!mediaReadGranted) {
+                                    requestMediaReadPermission()
+                                }
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        settingsLazySmallTitle(
+            key = "clipboard-paste-behavior-section",
+            title = pasteBehaviorSectionTitle,
+        )
+        settingsLazyTipCard(
+            key = "clipboard-paste-fv-scope-tip",
+            text = pasteFvStyleScopeHint,
+        )
+        groupedCardItems(
+            keyPrefix = "clipboard-paste-behavior",
+            items = listOf(
+                settingsCardScopeItem("paste-fv-style") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.clipboard_paste_fv_style_enabled),
+                        subtitle = stringResource(R.string.clipboard_paste_fv_style_enabled_desc),
+                        checked = settings.clipboardPasteFvStyleEnabled,
+                        enabled = accessibilityGranted,
+                        onCheckedChange = onClipboardPasteFvStyleEnabledChange,
+                    )
+                },
+            ),
+        )
         settingsLazySmallTitle(
             key = "clipboard-history-section",
             title = historySectionTitle,
@@ -294,79 +315,6 @@ fun ClipboardHistorySettingsScreen(
                 )
             },
         )
-        settingsLazySmallTitle(
-            key = "clipboard-paste-behavior-section",
-            title = pasteBehaviorSectionTitle,
-        )
-        settingsLazyTipCard(
-            key = "clipboard-paste-fv-scope-tip",
-            text = pasteFvStyleScopeHint,
-        )
-        groupedCardItems(
-            keyPrefix = "clipboard-paste-behavior",
-            items = listOf(
-                settingsCardScopeItem("paste-fv-style") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.clipboard_paste_fv_style_enabled),
-                        subtitle = stringResource(R.string.clipboard_paste_fv_style_enabled_desc),
-                        checked = settings.clipboardPasteFvStyleEnabled,
-                        enabled = accessibilityGranted,
-                        onCheckedChange = onClipboardPasteFvStyleEnabledChange,
-                    )
-                },
-            ),
-        )
-        settingsLazySmallTitle(
-            key = "clipboard-screenshot-section",
-            title = screenshotSectionTitle,
-        )
-        groupedCardItems(
-            keyPrefix = "clipboard-screenshot",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("screenshot-media-read-status") {
-                        SettingLinkRow(
-                            title = stringResource(R.string.clipboard_media_read_status_title),
-                            subtitle = stringResource(
-                                if (mediaReadGranted) {
-                                    R.string.clipboard_media_read_status_granted
-                                } else {
-                                    R.string.clipboard_media_read_status_denied
-                                },
-                            ),
-                            onClick = {
-                                if (!mediaReadGranted) {
-                                    requestMediaReadPermission()
-                                }
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("screenshot-monitoring") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.clipboard_screenshot_monitoring_title),
-                            subtitle = stringResource(R.string.clipboard_screenshot_monitoring_desc),
-                            checked = settings.clipboardScreenshotMonitoring,
-                            enabled = true,
-                            onCheckedChange = { enabled ->
-                                if (!enabled) {
-                                    pendingScreenshotEnable = false
-                                    onClipboardScreenshotMonitoringChange(false)
-                                    return@SettingSwitchRow
-                                }
-                                if (mediaReadGranted) {
-                                    onClipboardScreenshotMonitoringChange(true)
-                                } else {
-                                    pendingScreenshotEnable = true
-                                    requestMediaReadPermission()
-                                }
-                            },
-                        )
-                    },
-                )
-            },
-        )
     }
 
     MiuixConfirmDialog(
@@ -376,7 +324,18 @@ fun ClipboardHistorySettingsScreen(
         message = stringResource(R.string.clipboard_clear_history_confirm_message),
         onConfirm = onClearClipboardHistory,
     )
+}
 
+@Composable
+private fun clipboardIndexHistorySubtitle(
+    settings: AppSettings,
+    monitoringUi: ClipboardMonitoringUiState,
+    entryCount: Int,
+): String {
+    val count = pluralStringResource(R.plurals.clipboard_history_count, entryCount, entryCount)
+    // 以真实运行状态为准（扩展 tab 的卡片共用同一个 helper，避免两处再走偏）。
+    val monitor = clipboardMonitorSummaryText(settings.clipboardBackgroundMonitoring, monitoringUi)
+    return stringResource(R.string.stash_clipboard_entry_summary, count, monitor)
 }
 
 /** 收纳面板子页：贴边收纳把手。 */
@@ -567,23 +526,21 @@ fun StashPanelSettingsScreen(
 }
 
 /**
- * 浮动剪贴板小窗子页：收敛到 6 项，全部作用在新组件
+ * 浮动剪贴板小窗子页，全部作用在新组件
  * （`ComponentFloatOverlayWindow` 外壳 + `ClipboardCard` 内容）上。
  *
- * 1. 启用浮动剪贴板：新组件浮窗的总闸门，关掉后任何入口都唤不起；
- * 2. 键盘弹出时显示（+ 先显示入口按钮）：IME 自动弹出，勾选则先出 chip 态；
- * 3. 列表样式：`ClipboardCard` 的单行 / 多行卡片两种布局；
- * 4. 自动关闭秒数：新浮窗无操作后自动 dismiss；
- * 5. 失焦自动半透明：浮窗失焦时内容 alpha 降低，回焦恢复；
- * 6. 应用黑名单：IME 弹出时不显示（前台包名命中即不弹）。
+ * 总开关已移除、功能强制开启；剩余的主要设置：
+ * 1. 键盘弹出时显示（+ 先显示入口按钮）：IME 自动弹出，勾选则先出 chip 态；
+ * 2. 列表样式：`ClipboardCard` 的单行 / 多行卡片两种布局；
+ * 3. 自动关闭秒数：新浮窗无操作后自动 dismiss；
+ * 4. 失焦自动半透明：浮窗失焦时内容 alpha 降低，回焦恢复；
+ * 5. 应用黑名单：IME 弹出时不显示（前台包名命中即不弹）。
  */
 @Composable
 fun ClipboardFloatSettingsScreen(
     settings: AppSettings,
     accessibilityGranted: Boolean,
     onBack: () -> Unit,
-    onRequestAccessibility: () -> Unit,
-    onClipboardFloatEnabledChange: (Boolean) -> Unit,
     onClipboardFloatImeAutoShowChange: (Boolean) -> Unit,
     onClipboardFloatShowChipChange: (Boolean) -> Unit,
     onClipboardFloatListStyleChange: (ClipboardFloatListStyle) -> Unit,
@@ -634,29 +591,13 @@ fun ClipboardFloatSettingsScreen(
         groupedCardItems(
             keyPrefix = "clipboard-float-ime",
             items = listOf(
-                // 1) 总开关：新组件浮窗的唯一闸门（手势入口也走这里）。
-                settingsCardScopeItem("float-master") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.clipboard_float_master_title),
-                        subtitle = stringResource(R.string.clipboard_float_master_desc),
-                        checked = settings.clipboardFloatEnabled,
-                        enabled = accessibilityGranted,
-                        onCheckedChange = { enabled ->
-                            if (!accessibilityGranted) {
-                                onRequestAccessibility()
-                            } else {
-                                onClipboardFloatEnabledChange(enabled)
-                            }
-                        },
-                    )
-                },
-                // 2) IME 自动弹出；子项「先显示入口按钮」决定弹出的形态（chip / 直接大窗）。
+                // IME 自动弹出；子项「先显示入口按钮」决定弹出的形态（chip / 直接大窗）。
                 settingsCardScopeItem("float-ime-enabled") {
                     SettingExpandableSwitchRow(
                         title = stringResource(R.string.clipboard_float_enabled_title),
                         subtitle = stringResource(R.string.clipboard_float_enabled_desc),
                         checked = settings.clipboardImeAutoShow,
-                        enabled = settings.clipboardFloatEnabled,
+                        enabled = true,
                         onCheckedChange = onClipboardFloatImeAutoShowChange,
                     ) {
                         SettingSwitchRow(

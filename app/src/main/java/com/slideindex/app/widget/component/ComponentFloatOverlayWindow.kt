@@ -186,8 +186,7 @@ object ComponentFloatOverlayWindow {
      * @param startCollapsed 首帧就按 chip 态开窗（IME 弹出时「先显示入口按钮」勾选的情形），
      *   不经过一次「大窗闪一下再缩成球」。
      *
-     * 「浮动剪贴板」页剩下的 6 项里有 3 项是窗口级的，外壳自己读一次设置快照：
-     * - 启用浮动剪贴板（`clipboardFloatEnabled`）：关掉时 [show] 直接返回 false，任何入口都唤不起；
+     * 剪贴板组件有两项窗口级设置，外壳自己读一次设置快照：
      * - 自动关闭秒数（`clipboardFloatAutoCloseSeconds`）：无操作到点自动 [dismiss]；
      *   钉住时到点跳过（不关窗），取消钉住后重新按该秒数计时；
      * - 失焦自动半透明（`clipboardFloatAutoDimWhenUnfocused`）：钉住时点窗外变暗、点回恢复。
@@ -222,8 +221,6 @@ object ComponentFloatOverlayWindow {
         } else {
             null
         }
-        // 1) 总开关：关掉后手势入口与键盘入口都唤不起新组件浮窗。
-        if (clipboardSettings != null && !clipboardSettings.clipboardFloatEnabled) return false
         val autoCloseSeconds = clipboardSettings?.clipboardFloatAutoCloseSeconds ?: 0
         val autoDimWhenUnfocused = clipboardSettings?.clipboardFloatAutoDimWhenUnfocused ?: false
 

@@ -4452,17 +4452,15 @@
     <string name="stash_search_empty">Нет подходящих идей</string>
     <string name="panel_close">Закрыть</string>
     <string name="stash_count_today">Элементов: %1$d · сегодня: %2$d</string>
-    <string name="stash_clipboard_entry_title">Боковая панель</string>
+    <string name="stash_clipboard_entry_title">Боковая панель · Буфер обмена</string>
     <string name="stash_clipboard_entry_summary">%1$s · %2$s</string>
     <string name="stash_clipboard_entry_summary_clipboard_off">Мониторинг выключен</string>
-    <string name="stash_clipboard_settings_title">Боковая панель</string>
-    <string name="stash_clipboard_section_clipboard">Буфер обмена</string>
+    <string name="stash_clipboard_settings_title">Боковая панель · Буфер обмена</string>
     <string name="stash_clipboard_section_history">История буфера обмена</string>
     <string name="stash_clipboard_section_stash">Идеи</string>
     <string name="stash_clipboard_index_nav_section">Буфер обмена и боковая панель</string>
     <string name="stash_clipboard_index_stash_panel_desc">Краевой маркер и другое</string>
     <string name="stash_clipboard_index_clipboard_float_desc">Стиль, действие нажатия, чёрный список и другое</string>
-    <string name="clipboard_history_settings_desc">История буфера обмена, скриншоты и фоновый мониторинг</string>
     <string name="stash_panel_settings_desc">Настройки краевого маркера, внешнего вида и расположения</string>
     <string name="clipboard_float_settings_desc">Внешний вид и взаимодействие плавающего окна буфера обмена; настройки ниже также применяются при открытии через жесты.</string>
     <string name="stash_panel_section_appearance">Боковая панель</string>
@@ -4470,7 +4468,7 @@
     <string name="stash_panel_blur_mode_desc">Режим размытия боковой панели (заметки / буфер обмена)</string>
     <string name="overlay_blur_enabled">Размытие панели</string>
     <string name="overlay_blur_enabled_desc">Матовое стекло за плавающими панелями. Отключите для сплошных панелей: системное межоконное размытие и размытие внутри панели отключаются. Размытие обоев не затрагивается</string>
-    <string name="clipboard_background_monitoring_section">Фоновый мониторинг</string>
+    <string name="clipboard_background_monitoring_section">Мониторинг и предпросмотр</string>
     <string name="clipboard_background_monitoring_title">Фоновый мониторинг буфера обмена</string>
     <string name="clipboard_background_monitoring_desc">Автоматически записывать копирования из других приложений (через привилегированный слушатель Shizuku/Root)</string>
     <string name="clipboard_overlay_enabled_title">Плавающий предпросмотр копирования</string>
@@ -4504,7 +4502,6 @@
     <string name="clipboard_background_monitoring_mode_title">Режим мониторинга</string>
     <string name="clipboard_monitoring_mode_follow_privilege">Следовать режиму привилегий (рекомендуется)</string>
     <string name="clipboard_monitoring_mode_follow_privilege_desc">Следует привилегированному выполнению; сейчас %1$s</string>
-    <string name="clipboard_screenshot_monitoring_section">Мониторинг скриншотов</string>
     <string name="clipboard_screenshot_monitoring_title">Скриншоты в историю буфера обмена</string>
     <string name="clipboard_screenshot_monitoring_desc">Отслеживать скриншоты, сохраняемые в галерею системой и другими приложениями, и автоматически добавлять их в историю буфера обмена (требуется доступ к фото)</string>
     <string name="clipboard_media_read_status_title">Доступ к медиатеке</string>
@@ -5989,8 +5986,6 @@
     <string name="clipboard_card_type_text">Текст</string>
     <string name="clipboard_card_unavailable">История буфера отключена</string>
     <string name="clipboard_card_yesterday">Вчера</string>
-    <string name="clipboard_float_master_desc">Главный переключатель плавающего буфера обмена. При выключении его нельзя открыть ни с клавиатуры, ни жестами.</string>
-    <string name="clipboard_float_master_title">Включить плавающий буфер обмена</string>
     <string name="float_ball_gesture_app_row_summary">Свои жесты; не следует глобальным</string>
     <string name="float_ball_gesture_app_scope_hint">Редактирование жестов плавающего шара для «%1$s». У приложения свои жесты вместо глобальных.</string>
     <string name="float_ball_gesture_app_section">Для приложений</string>

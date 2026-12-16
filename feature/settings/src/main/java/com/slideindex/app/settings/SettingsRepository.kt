@@ -1021,8 +1021,6 @@ class SettingsRepository @Inject constructor(
     suspend fun setClipboardHistoryFloatHandleAlpha(alpha: Float) =
         overlay.setClipboardHistoryFloatHandleAlpha(alpha)
 
-    suspend fun setClipboardFloatEnabled(enabled: Boolean) =
-        overlay.setClipboardFloatEnabled(enabled)
 
     suspend fun setClipboardFloatShowChip(showChip: Boolean) =
         overlay.setClipboardFloatShowChip(showChip)
