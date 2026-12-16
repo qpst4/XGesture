@@ -445,6 +445,24 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         opensConfig = true,
                     ) to score
                 }
+                // 微件组件（T9 启动器 / 热点资讯 / 通知聚合 / 剪贴板 / 运行情况 / 以图搜图 / AI 翻译）
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach { spec ->
+                    val title = ctx.getString(spec.titleRes)
+                    val score = scoreOf(
+                        buildList {
+                            add(title.lowercase())
+                            add(com.slideindex.app.util.PinyinHelper.sortKey(title).lowercase())
+                            add(com.slideindex.app.util.PinyinHelper.initialKey(title).lowercase())
+                            add(ctx.getString(spec.subtitleRes).lowercase())
+                        },
+                    ) ?: return@forEach
+                    hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
+                        key = "component:${spec.type}",
+                        title = title,
+                        subtitle = ctx.getString(spec.subtitleRes),
+                        opensConfig = false,
+                    ) to score
+                }
                 hits.sortedWith(compareBy({ it.second }, { it.first.title }))
                     .take(8)
                     .map { it.first }
@@ -459,6 +477,10 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     com.slideindex.app.gesture.GestureAction.CompositeRef(key.removePrefix("composite:"))
                 key.startsWith("macro:") ->
                     com.slideindex.app.gesture.GestureAction.RunMacro(key.removePrefix("macro:"))
+                key.startsWith("component:") ->
+                    com.slideindex.app.gesture.GestureAction.FloatComponent(
+                        key.removePrefix("component:"),
+                    )
                 else -> null
             }
             if (action != null) {
