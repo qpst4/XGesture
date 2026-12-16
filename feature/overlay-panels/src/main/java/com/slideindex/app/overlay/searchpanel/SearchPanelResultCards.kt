@@ -751,6 +751,18 @@ private fun SearchPanelLibraryIconItem(
 }
 
 private fun SearchPanelLibraryEntry.libraryIcon(): ImageVector {
+    if (key.startsWith("component:")) {
+        return when (key.removePrefix("component:")) {
+            "app_launcher" -> com.slideindex.app.ui.ThinActionIcons.AppsNineDots
+            "hot_news" -> com.slideindex.app.ui.ThinActionIcons.HotNews
+            "notification_center" -> com.slideindex.app.ui.ThinActionIcons.Notifications
+            "clipboard" -> com.slideindex.app.ui.ThinActionIcons.ContentPaste
+            "running_status" -> com.slideindex.app.ui.ThinActionIcons.RunningStatus
+            "image_search" -> com.slideindex.app.ui.ThinActionIcons.ImageSearch
+            "ai_translation" -> com.slideindex.app.ui.ThinActionIcons.Translate
+            else -> Icons.Default.PlayArrow
+        }
+    }
     if (!key.startsWith("action:")) return Icons.Default.PlayArrow
     val type = runCatching {
         com.slideindex.app.gesture.GestureActionType.valueOf(key.removePrefix("action:"))

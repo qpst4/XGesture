@@ -42,6 +42,25 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
     }
 
     private fun dispatch(intent: Intent?) {
+        val componentDetailType = intent?.getStringExtra(EXTRA_COMPONENT_DETAIL_TYPE)
+        if (componentDetailType != null) {
+            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+                ?: Intent(this, com.slideindex.app.MainActivity::class.java)
+            startActivity(
+                launchIntent
+                    .putExtra(
+                        com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE,
+                        com.slideindex.app.MainActivity.NAV_ROUTE_COMPONENT_DETAIL_PREFIX +
+                            componentDetailType,
+                    )
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                    ),
+            )
+            return
+        }
         val forcePageType = intent?.getStringExtra(EXTRA_FORCE_PAGE_TYPE)
         if (forcePageType != null) {
             // 走已验证的动作链接分发器，只开详情页不执行
@@ -90,10 +109,18 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         private const val EXTRA_URI = "uri"
         private const val EXTRA_NAV_ROUTE = "nav_route"
         private const val EXTRA_FORCE_PAGE_TYPE = "force_page_type"
+        private const val EXTRA_COMPONENT_DETAIL_TYPE = "component_detail_type"
 
         fun createIntent(context: Context, action: GestureAction): Intent {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
                 .putExtra(EXTRA_ACTION, QuickLauncherItemCodec.encodeActionPayload(action))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        fun createComponentDetailIntent(context: Context, componentType: String): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_COMPONENT_DETAIL_TYPE, componentType)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }

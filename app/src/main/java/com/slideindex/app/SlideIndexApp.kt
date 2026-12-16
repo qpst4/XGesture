@@ -507,6 +507,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     ) to score
                 }
                 hits.sortedWith(compareBy({ it.second }, { it.first.title }))
+                    // 兜底去重：动作目录里有可能与组件同名（例如「热点资讯」）
+                    .distinctBy { it.first.title }
                     .take(8)
                     .map { it.first }
             }.getOrDefault(emptyList())
@@ -540,11 +542,11 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             when {
                 !wantsConfig -> false
                 key.startsWith("component:") -> {
-                    // 组件直接执行会弹出组件本身；走分发器的 force_page 才能落到详情页
+                    // 每个组件有自己的详情/配置页（BuiltinComponentDetail）
                     runCatching {
                         ctx.startActivity(
                             com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
-                                .createForcePageIntent(ctx, "FLOAT_COMPONENT"),
+                                .createComponentDetailIntent(ctx, key.removePrefix("component:")),
                         )
                     }.isSuccess
                 }

@@ -28,6 +28,7 @@ object SearchLibraryExclusions {
         GestureActionType.MOVE_SCREEN,
         GestureActionType.FINGERTIP_RING,
         GestureActionType.RUN_MACRO,
+    GestureActionType.FLOAT_COMPONENT,
         GestureActionType.COMPOSITE,
         GestureActionType.COMPOSITE_REF,
         GestureActionType.EXECUTE_SHELL_COMMAND,
