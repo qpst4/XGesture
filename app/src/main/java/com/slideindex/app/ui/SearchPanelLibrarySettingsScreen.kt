@@ -62,8 +62,8 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     //（AGENTS 5.5：列表必须订阅可观察数据或主动重新加载）。
     fun reloadPrefs() {
         aliases = SearchLibraryPrefs.aliases(context)
-        hidden = SearchLibraryPrefs.hiddenTypes(context)
-        opensConfig = SearchLibraryPrefs.opensConfigTypes(context)
+        hidden = SearchLibraryPrefs.hiddenKeys(context)
+        opensConfig = SearchLibraryPrefs.opensConfigKeys(context)
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { reloadPrefs() }
 
@@ -73,11 +73,32 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
             actions
         } else {
             actions.filter { item ->
-                val alias = aliases[item.type.name].orEmpty()
+                val alias = aliases[SearchLibraryPrefs.actionKey(item.type)].orEmpty()
                 item.label.lowercase().contains(normalizedQuery) ||
                     alias.lowercase().contains(normalizedQuery) ||
                     com.slideindex.app.util.PinyinHelper.sortKey(item.label).contains(normalizedQuery) ||
                     com.slideindex.app.util.PinyinHelper.initialKey(item.label).contains(normalizedQuery)
+            }
+        }
+    }
+
+    // 组合动作库 / 手势宏 / 微件组件：只支持隐藏（暂无独立编辑页可直达）
+    val extras = remember {
+        buildList {
+            com.slideindex.app.ui.composite.CompositeActionPresetStore.load(context).forEach {
+                add(Triple("composite:${it.id}", it.name, ""))
+            }
+            com.slideindex.app.macro.MacroStore.all(context).forEach {
+                add(Triple("macro:${it.id}", it.name.ifBlank { it.id }, ""))
+            }
+            com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach {
+                add(
+                    Triple(
+                        "component:${it.type}",
+                        context.getString(it.titleRes),
+                        context.getString(it.subtitleRes),
+                    ),
+                )
             }
         }
     }
@@ -101,9 +122,9 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                     settingsCardScopeItem("library-${item.type.name}") {
                         SearchLibraryActionRow(
                             item = item,
-                            alias = aliases[item.type.name].orEmpty(),
-                            hidden = item.type.name in hidden,
-                            opensConfig = item.type.name in opensConfig,
+                            alias = aliases[SearchLibraryPrefs.actionKey(item.type)].orEmpty(),
+                            hidden = SearchLibraryPrefs.actionKey(item.type) in hidden,
+                            opensConfig = SearchLibraryPrefs.actionKey(item.type) in opensConfig,
                             onEditAlias = {
                                 aliasTarget = item
                                 aliasText = aliases[item.type.name].orEmpty()
@@ -114,6 +135,24 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             },
                             onToggleOpensConfig = { enabled ->
                                 SearchLibraryPrefs.setOpensConfig(context, item.type, enabled)
+                                reloadPrefs()
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        if (extras.isNotEmpty()) {
+            groupedCardItems(
+                keyPrefix = "search-library-extras",
+                items = extras.map { (key, title, subtitle) ->
+                    settingsCardScopeItem("extra-$key") {
+                        SearchLibraryExtraRow(
+                            title = title,
+                            subtitle = subtitle,
+                            hidden = SearchLibraryPrefs.isHidden(context, key),
+                            onToggleHidden = { hide ->
+                                SearchLibraryPrefs.setHidden(context, key, hide)
                                 reloadPrefs()
                             },
                         )
@@ -248,6 +287,70 @@ private fun SearchLibraryActionRow(
             ),
             icon = materialSymbol("MoreVert"),
             contentDescription = item.label,
+            capsule = false,
+        )
+    }
+}
+
+@Composable
+private fun SearchLibraryExtraRow(
+    title: String,
+    subtitle: String,
+    hidden: Boolean,
+    onToggleHidden: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.title4,
+                color = if (hidden) {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceContainer
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (hidden) {
+            Text(
+                text = stringResource(R.string.search_app_settings_hidden_tag),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        MiuixGlassIconDropdown(
+            entries = listOf(
+                DropdownEntry(
+                    items = listOf(
+                        DropdownItem(
+                            text = if (hidden) {
+                                stringResource(R.string.search_app_settings_show)
+                            } else {
+                                stringResource(R.string.search_app_settings_hide)
+                            },
+                            onClick = { onToggleHidden(!hidden) },
+                        ),
+                    ),
+                ),
+            ),
+            icon = materialSymbol("MoreVert"),
+            contentDescription = title,
             capsule = false,
         )
     }

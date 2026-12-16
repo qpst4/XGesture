@@ -7,10 +7,11 @@ import org.json.JSONObject
 /**
  * 搜索面板「库（动作与组件）」的条目偏好：别名 / 隐藏 / 是否打开配置。
  *
- * 键一律用 [GestureActionType.name]（不是 id）：枚举以后重排不会串味，导出备份也能人读。
- * 别名语义与「应用别名」一致——**设了别名就只能搜别名**，但结果里仍显示原名。
+ * 键是**条目 key**：`action:<GestureActionType.name>` / `composite:<id>` /
+ * `macro:<id>` / `component:<type>`。用 key 而不是类型名，是为了让组合动作、手势宏、
+ * 微件组件也能共用同一套偏好；动作相关的旧方法只是给 key 套一层前缀。
  *
- * 与 [com.slideindex.app.data.SearchAppPrefs] 一样是独立 SharedPreferences；
+ * 别名语义与「应用别名」一致：**设了别名就只能搜别名**，但结果里仍显示原名。
  * 已登记到 [SettingsBackupExternalStore.SEARCH_LIBRARY_PREFS]，随搜索模块一起备份。
  */
 object SearchLibraryPrefs {
@@ -20,6 +21,8 @@ object SearchLibraryPrefs {
     private const val KEY_ALIASES = "aliases"
     private const val KEY_HIDDEN = "hidden_types"
     private const val KEY_OPENS_CONFIG = "opens_config_types"
+
+    fun actionKey(type: GestureActionType): String = "action:${type.name}"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -37,52 +40,64 @@ object SearchLibraryPrefs {
         }
     }.getOrDefault(emptyMap())
 
-    fun aliasOf(context: Context, type: GestureActionType): String =
-        aliases(context)[type.name].orEmpty()
+    fun aliasOf(context: Context, key: String): String = aliases(context)[key].orEmpty()
 
-    fun setAlias(context: Context, type: GestureActionType, alias: String) {
+    fun setAlias(context: Context, key: String, alias: String) {
         runCatching {
             val updated = aliases(context).toMutableMap()
             val trimmed = alias.trim()
-            if (trimmed.isEmpty()) updated -= type.name else updated[type.name] = trimmed
+            if (trimmed.isEmpty()) updated -= key else updated[key] = trimmed
             val json = JSONObject()
-            updated.forEach { (key, value) -> json.put(key, value) }
+            updated.forEach { (k, v) -> json.put(k, v) }
             prefs(context).edit().putString(KEY_ALIASES, json.toString()).apply()
         }
     }
 
+    fun aliasOf(context: Context, type: GestureActionType): String = aliasOf(context, actionKey(type))
+
+    fun setAlias(context: Context, type: GestureActionType, alias: String) =
+        setAlias(context, actionKey(type), alias)
+
     // ---------------------------------------------------------------- 隐藏
 
-    fun hiddenTypes(context: Context): Set<String> = runCatching {
+    fun hiddenKeys(context: Context): Set<String> = runCatching {
         prefs(context).getStringSet(KEY_HIDDEN, emptySet()).orEmpty().toSet()
     }.getOrDefault(emptySet())
 
-    fun isHidden(context: Context, type: GestureActionType): Boolean =
-        type.name in hiddenTypes(context)
+    fun isHidden(context: Context, key: String): Boolean = key in hiddenKeys(context)
 
-    fun setHidden(context: Context, type: GestureActionType, hidden: Boolean) {
+    fun setHidden(context: Context, key: String, hidden: Boolean) {
         runCatching {
-            val updated = hiddenTypes(context).toMutableSet()
-            if (hidden) updated += type.name else updated -= type.name
+            val updated = hiddenKeys(context).toMutableSet()
+            if (hidden) updated += key else updated -= key
             prefs(context).edit().putStringSet(KEY_HIDDEN, updated).apply()
         }
     }
 
+    fun isHidden(context: Context, type: GestureActionType): Boolean = isHidden(context, actionKey(type))
+
+    fun setHidden(context: Context, type: GestureActionType, hidden: Boolean) =
+        setHidden(context, actionKey(type), hidden)
+
     // ---------------------------------------------------------------- 打开配置
 
-    fun opensConfigTypes(context: Context): Set<String> = runCatching {
+    fun opensConfigKeys(context: Context): Set<String> = runCatching {
         prefs(context).getStringSet(KEY_OPENS_CONFIG, emptySet()).orEmpty().toSet()
     }.getOrDefault(emptySet())
 
-    /** 该动作在**搜索结果**里点击时是否打开配置页（而不是立即执行）。 */
-    fun opensConfig(context: Context, type: GestureActionType): Boolean =
-        type.name in opensConfigTypes(context)
+    fun opensConfig(context: Context, key: String): Boolean = key in opensConfigKeys(context)
 
-    fun setOpensConfig(context: Context, type: GestureActionType, enabled: Boolean) {
+    fun setOpensConfig(context: Context, key: String, enabled: Boolean) {
         runCatching {
-            val updated = opensConfigTypes(context).toMutableSet()
-            if (enabled) updated += type.name else updated -= type.name
+            val updated = opensConfigKeys(context).toMutableSet()
+            if (enabled) updated += key else updated -= key
             prefs(context).edit().putStringSet(KEY_OPENS_CONFIG, updated).apply()
         }
     }
+
+    fun opensConfig(context: Context, type: GestureActionType): Boolean =
+        opensConfig(context, actionKey(type))
+
+    fun setOpensConfig(context: Context, type: GestureActionType, enabled: Boolean) =
+        setOpensConfig(context, actionKey(type), enabled)
 }

@@ -382,8 +382,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 val normalized = query.trim().lowercase()
                 if (normalized.isEmpty()) return@runCatching emptyList()
                 val aliases = com.slideindex.app.settings.SearchLibraryPrefs.aliases(ctx)
-                val hidden = com.slideindex.app.settings.SearchLibraryPrefs.hiddenTypes(ctx)
-                val opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfigTypes(ctx)
+                val hidden = com.slideindex.app.settings.SearchLibraryPrefs.hiddenKeys(ctx)
+                val opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfigKeys(ctx)
                 fun scoreOf(texts: List<String>): Int? = texts.minOfOrNull { hay ->
                     when {
                         hay == normalized -> 0
@@ -396,8 +396,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 val hits = mutableListOf<Pair<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry, Int>>()
                 // 内置动作
                 com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx).forEach { item ->
-                    if (item.type.name in hidden) return@forEach
-                    val alias = aliases[item.type.name].orEmpty()
+                    if (com.slideindex.app.settings.SearchLibraryPrefs.isHidden(ctx, com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type))) return@forEach
+                    val alias = aliases[com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type)].orEmpty()
                     // 设过别名 = 只匹配别名；否则原名 + 全拼 + 首字母 + 口语同义词
                     val texts = if (alias.isNotBlank()) {
                         // 别名同样支持全拼 / 首字母：别名「火山」→ hs / huoshan
@@ -421,11 +421,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         key = "action:${item.type.name}",
                         title = item.label,
                         subtitle = alias,
-                        opensConfig = item.type.name in opensConfig,
+                        opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type) in opensConfig,
                     ) to score
                 }
                 // 组合动作库（默认打开编辑 → opensConfig = true）
                 com.slideindex.app.ui.composite.CompositeActionPresetStore.load(ctx).forEach { preset ->
+                    if (com.slideindex.app.settings.SearchLibraryPrefs.isHidden(ctx, "composite:${preset.id}")) return@forEach
                     val score = scoreOf(listOf(preset.name.lowercase())) ?: return@forEach
                     hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
                         key = "composite:${preset.id}",
@@ -436,6 +437,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
                 // 手势宏（默认打开编辑 → opensConfig = true）
                 com.slideindex.app.macro.MacroStore.all(ctx).forEach { macro ->
+                    if (com.slideindex.app.settings.SearchLibraryPrefs.isHidden(ctx, "macro:${macro.id}")) return@forEach
                     val name = macro.name.ifBlank { macro.id }
                     val score = scoreOf(listOf(name.lowercase())) ?: return@forEach
                     hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
@@ -447,6 +449,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
                 // 微件组件（T9 启动器 / 热点资讯 / 通知聚合 / 剪贴板 / 运行情况 / 以图搜图 / AI 翻译）
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL.forEach { spec ->
+                    if (com.slideindex.app.settings.SearchLibraryPrefs.isHidden(ctx, "component:${spec.type}")) return@forEach
                     val title = ctx.getString(spec.titleRes)
                     val score = scoreOf(
                         buildList {
@@ -493,12 +496,9 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
             // 返回 true = 已接管（打开了配置页）；false = 交给调用方立即执行。
-            val wantsConfig = if (key.startsWith("action:")) {
-                key.removePrefix("action:") in
-                    com.slideindex.app.settings.SearchLibraryPrefs.opensConfigTypes(ctx)
-            } else {
-                false // 组合动作 / 手势宏暂无编辑页直达通道
-            }
+            // 目前只有内置动作有可直达的配置页；组合动作 / 手势宏 / 微件组件暂无。
+            val wantsConfig = key.startsWith("action:") &&
+                com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key)
             if (!wantsConfig) {
                 false
             } else {
