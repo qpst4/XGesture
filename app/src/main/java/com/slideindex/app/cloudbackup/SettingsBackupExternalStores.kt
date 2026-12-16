@@ -31,6 +31,7 @@ import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
 import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.settings.SettingsBackupExternalStore
+import com.slideindex.app.settings.SearchLibraryPrefs
 import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.stash.StashMetaRepository
 import com.slideindex.app.stash.StashReminderMirror
@@ -95,6 +96,7 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.SHORTCUT_ICON_SNAPSHOT -> prefs(ShortcutIconSnapshotStore.PREFS)
         SettingsBackupExternalStore.PHYSICAL_KEY -> prefs(PhysicalKeySettingsStore.PREFS_NAME)
         SettingsBackupExternalStore.SEARCH_APP_PREFS -> prefs(SearchAppPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.SEARCH_LIBRARY_PREFS -> prefs(SearchLibraryPrefs.PREFS_NAME)
         SettingsBackupExternalStore.MAGNIFIER -> prefs(MagnifierPrefs.PREFS_NAME)
         SettingsBackupExternalStore.BRIGHTNESS_CURVE -> prefs(BrightnessCurveStore.PREFS)
         SettingsBackupExternalStore.FLOAT_NAV -> prefs(FloatNavPrefs.PREFS_NAME)
@@ -230,6 +232,8 @@ class SettingsBackupExternalStores @Inject constructor(
             }
             SettingsBackupExternalStore.SEARCH_APP_PREFS ->
                 SharedPreferencesBackupCodec.import(context, SearchAppPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.SEARCH_LIBRARY_PREFS ->
+                SharedPreferencesBackupCodec.import(context, SearchLibraryPrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.MAGNIFIER ->
                 SharedPreferencesBackupCodec.import(context, MagnifierPrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.BRIGHTNESS_CURVE ->
