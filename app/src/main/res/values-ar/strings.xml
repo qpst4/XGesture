@@ -5695,6 +5695,8 @@
 <string name="expand_panel_blur_mode_title">تمويه لوحة التوسيع</string>
 <string name="fv_icon_shape_original">الشكل التكيّفي الأصلي</string>
 <string name="global_icon_shape_desc">يوحّد شكل الأيقونات في 7 مشغّلات. الشكل الافتراضي مربع مستدير، ويمكن تخصيصه لكل مشغّل</string>
+    <string name="global_icon_fill_scale_title">مقدار تكبير الأيقونة</string>
+    <string name="global_icon_fill_scale_desc">للمظهر الدائري فقط: أكثر من 100% يخرج الحواف المستقيمة من الدائرة، وأقل من 100% يحصرها داخلها. الافتراضي 110%</string>
 <string name="global_icon_shape_title">الشكل العام للأيقونات</string>
 <string name="icon_shape_follow_global">استخدام الإعداد العام</string>
 <string name="overlay_advanced_shimmer_desc">يتيح ضبط لمعان الحواف واللمعان الشعاعي والرأسي بشكل مستقل</string>

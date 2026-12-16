@@ -50,6 +50,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.GLOBAL_ICON_SHAPE] = shape.name
     }
 
+    suspend fun setGlobalIconFillScale(scale: Float) = editor.edit {
+        it[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE] = IconFillScaleLimits.normalize(scale)
+    }
+
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_ICON_SHAPE] = shape.name
     }

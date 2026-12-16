@@ -5691,6 +5691,8 @@
 <string name="expand_panel_blur_mode_title">展開パネルのぼかし</string>
 <string name="fv_icon_shape_original">元のアダプティブ形状</string>
 <string name="global_icon_shape_desc">7 種類のランチャーでアイコンの形を統一します。既定は角丸四角形で、ランチャーごとに変更できます</string>
+    <string name="global_icon_fill_scale_title">アイコンの拡大率</string>
+    <string name="global_icon_fill_scale_desc">円形のみ有効：100% を超えると直線の縁が円の外に出て、下回ると円内に収まります。既定 110%</string>
 <string name="global_icon_shape_title">アイコン形状の共通設定</string>
 <string name="icon_shape_follow_global">共通設定に従う</string>
 <string name="overlay_advanced_shimmer_desc">縁、放射方向、縦方向の光沢を個別に調整できます</string>

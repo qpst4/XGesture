@@ -176,6 +176,14 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setGlobalIconShape(shape)
     }
 
+    /** 全局图标放大量（圆形遮罩"外扩"程度）。 */
+    fun setGlobalIconFillScale(scale: Float) = launchSettingsWrite {
+        com.slideindex.app.overlay.IconFillScaleState.scale =
+            com.slideindex.app.settings.IconFillScaleLimits.normalize(scale)
+        runCatching { com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow.refreshFromSettings() }
+        settingsRepository.setGlobalIconFillScale(scale)
+    }
+
     fun setThemeColorSpec(spec: AppColorSpec) = launchSettingsWrite {
         settingsRepository.setThemeColorSpec(spec)
     }

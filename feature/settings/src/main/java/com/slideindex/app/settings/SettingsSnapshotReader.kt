@@ -406,6 +406,10 @@ internal object SettingsSnapshotReader {
             globalIconShape = prefs[SettingsPreferenceKeys.GLOBAL_ICON_SHAPE]
                 ?.let { name -> runCatching { FvIconShape.valueOf(name) }.getOrNull() }
                 ?: FvIconShape.SQUIRCLE,
+            globalIconFillScale = IconFillScaleLimits.normalize(
+                prefs[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE]
+                    ?: IconFillScaleLimits.DEFAULT_SCALE,
+            ),
             uiDensityScale = UiDensityScaleLimits.normalize(
                 prefs[SettingsPreferenceKeys.UI_DENSITY_SCALE] ?: UiDensityScaleLimits.DEFAULT_SCALE,
             ),

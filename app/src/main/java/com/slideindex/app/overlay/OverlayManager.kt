@@ -68,6 +68,8 @@ class OverlayManager(
         Log.d("XGStartup", "applySettings serviceEnabled=" + settings.serviceEnabled +
             " triggersShown=" + triggersShown + " suppressed=" + triggersSuppressed)
         currentSettings = settings
+        // 图标"放大量"是所有面板共用的绘制参数，在唯一的设置入口刷新一次即可。
+        com.slideindex.app.overlay.IconFillScaleState.scale = settings.globalIconFillScale
         if (!settings.serviceEnabled) {
             Log.d("XGStartup", "applySettings SKIP: serviceEnabled=false")
             clearAllOverlayBrightness()

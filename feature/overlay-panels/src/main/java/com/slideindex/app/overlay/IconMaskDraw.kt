@@ -26,8 +26,19 @@ import kotlin.math.min
  *
  * [FvIconShape.ORIGINAL] 保持「不裁切」的语义：不裁透明留白、不按形状裁切，只做 contain
  * 缩放到目标框，避免大位图溢出目标格子。
+ *
+ * **外扩（[artScale]）**：只把可见内容缩到"正好等于遮罩"时，方形底图的四条直边会与圆形
+ * 遮罩正切，屏幕上看起来就是"四条边被切平"。默认外扩 [DEFAULT_ART_SCALE]（10%），让直边
+ * / 四角退到遮罩之外，只剩圆的轮廓；小于 1 则会缩小留白（内接观感）。
  */
 object IconMaskDraw {
+
+    /** 可见内容相对遮罩的默认比例：1.10 = 外扩 10%，避免方形底图的直边贴住圆。 */
+    const val DEFAULT_ART_SCALE = 1.10f
+
+    /** 外扩系数的可用范围（后续设置项也用它做约束）。 */
+    const val MIN_ART_SCALE = 0.75f
+    const val MAX_ART_SCALE = 1.25f
 
     private const val ALPHA_THRESHOLD = 8
 
@@ -62,6 +73,7 @@ object IconMaskDraw {
         bounds: RectF,
         shape: FvIconShape,
         paint: Paint?,
+        artScale: Float = IconFillScaleState.scale,
     ) {
         val bitmapWidth = bitmap.width
         val bitmapHeight = bitmap.height
@@ -78,10 +90,16 @@ object IconMaskDraw {
         }
         if (content.width <= 0 || content.height <= 0) return
 
+        // 内容 contain 到遮罩，再乘以外扩系数（ORIGINAL 不参与，保持"原样 contain"）
+        val overscan = if (shape == FvIconShape.ORIGINAL) {
+            1f
+        } else {
+            artScale.coerceIn(MIN_ART_SCALE, MAX_ART_SCALE)
+        }
         val scale = min(
             bounds.width() / content.width.toFloat(),
             bounds.height() / content.height.toFloat(),
-        )
+        ) * overscan
         val drawWidth = content.width * scale
         val drawHeight = content.height * scale
         val cx = bounds.centerX()
@@ -150,4 +168,20 @@ object IconMaskDraw {
         if (right < left || bottom < top) return null
         return ContentBounds(left, top, right + 1, bottom + 1)
     }
+}
+
+/**
+ * 全局图标"放大量"的运行时状态。
+ *
+ * 设置层写入（`OverlayManager.applySettings` / 用户拖动滑条），所有面板绘制时默认读取。
+ * 用单例而不是逐层传参：圆环、轮盘、索引、快捷启动器、任务切换器、边角轮盘共 6 个入口，
+ * 逐个加参数只会像之前那样"修了一处漏三处"。
+ */
+object IconFillScaleState {
+
+    @Volatile
+    var scale: Float = IconMaskDraw.DEFAULT_ART_SCALE
+        set(value) {
+            field = value.coerceIn(IconMaskDraw.MIN_ART_SCALE, IconMaskDraw.MAX_ART_SCALE)
+        }
 }

@@ -375,6 +375,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.overlay_material_settings_title,
         R.string.icon_plate_mode_section,
         R.string.global_icon_shape_title,
+        R.string.global_icon_fill_scale_title,
         R.string.haptic_settings_title,
         R.string.settings_swipe_dismiss,
         R.string.settings_predictive_back,
