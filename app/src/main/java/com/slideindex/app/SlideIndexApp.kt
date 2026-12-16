@@ -447,7 +447,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         key = key,
                         title = preset.name,
                         subtitle = alias,
-                        opensConfig = false,
+                        opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key),
                     ) to score
                 }
                 // 手势宏（默认打开编辑 → opensConfig = true）
@@ -474,7 +474,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         key = key,
                         title = name,
                         subtitle = alias,
-                        opensConfig = false,
+                        opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key),
                     ) to score
                 }
                 // 微件组件（T9 启动器 / 热点资讯 / 通知聚合 / 剪贴板 / 运行情况 / 以图搜图 / AI 翻译）
@@ -536,21 +536,26 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
             // 返回 true = 已接管（打开了配置页）；false = 交给调用方立即执行。
-            val wantsConfig = (key.startsWith("action:") || key.startsWith("component:")) &&
-                com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key)
+            val wantsConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key)
             when {
                 !wantsConfig -> false
                 key.startsWith("component:") -> {
-                    // 组件深链会被 ActionLinkDispatch 直接执行；配置页只能走主界面的
-                    // action_detail 路由（与动作详情页同一条）。
+                    // 组件直接执行会弹出组件本身；走分发器的 force_page 才能落到详情页
                     runCatching {
                         ctx.startActivity(
                             com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
-                                .createNavRouteIntent(
-                                    ctx,
-                                    com.slideindex.app.MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX +
-                                        "FLOAT_COMPONENT",
-                                ),
+                                .createForcePageIntent(ctx, "FLOAT_COMPONENT"),
+                        )
+                    }.isSuccess
+                }
+                key.startsWith("composite:") || key.startsWith("macro:") -> {
+                    // 组合动作 / 手势宏没有独立编辑 Activity：落到对应动作详情页，
+                    // 页面里的「打开配置」再进库/宏编辑器。
+                    val type = if (key.startsWith("composite:")) "COMPOSITE" else "RUN_MACRO"
+                    runCatching {
+                        ctx.startActivity(
+                            com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
+                                .createForcePageIntent(ctx, type),
                         )
                     }.isSuccess
                 }

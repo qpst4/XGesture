@@ -60,6 +60,12 @@ class ActionLinkDispatchActivity : ComponentActivity() {
             ?: ""
         val entry = type?.let(ActionCenterCatalog::entryOf)
 
+        // 应用内「打开配置」用：跳过执行判断，直接落动作详情页
+        if (intent?.getBooleanExtra(EXTRA_FORCE_PAGE, false) == true) {
+            openActionPage(type)
+            return
+        }
+
         when (ActionLinkRoute.decide(type, payload, entry?.testKind)) {
             ActionLinkTarget.IGNORE -> toast(R.string.action_link_unknown)
             ActionLinkTarget.OPEN_PAGE -> openActionPage(type)
@@ -133,5 +139,8 @@ class ActionLinkDispatchActivity : ComponentActivity() {
 
         const val EXTRA_TYPE = AppLinks.TYPE_PARAM
         const val EXTRA_PAYLOAD = AppLinks.PAYLOAD_PARAM
+
+        /** 只开动作详情页、不执行（搜索面板「打开配置」用）。 */
+        const val EXTRA_FORCE_PAGE = "force_page"
     }
 }

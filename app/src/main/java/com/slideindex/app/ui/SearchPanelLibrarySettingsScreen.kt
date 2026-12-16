@@ -155,7 +155,7 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             alias = aliases[key].orEmpty(),
                             hidden = SearchLibraryPrefs.isHidden(context, key),
                             opensConfig = SearchLibraryPrefs.opensConfig(context, key),
-                            opensConfigAvailable = key.startsWith("component:"),
+                            opensConfigAvailable = true,
                             onEditAlias = {
                                 aliasTarget = key to title
                                 aliasText = aliases[key].orEmpty()
