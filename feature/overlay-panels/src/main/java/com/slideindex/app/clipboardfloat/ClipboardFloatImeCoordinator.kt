@@ -57,7 +57,8 @@ object ClipboardFloatImeCoordinator {
     private var tickContext: Context? = null
 
     fun applySettings(settings: AppSettings) {
-        enabled = settings.clipboardFloatEnabled
+        // 浮动剪贴板功能本身始终可用；键盘自动弹出只由「键盘弹出时显示」开关控制。
+        enabled = settings.clipboardImeAutoShow
         showChip = settings.clipboardFloatShowChip
         blockedPackages = settings.clipboardFloatBlockedPackages
     }
@@ -157,16 +158,8 @@ object ClipboardFloatImeCoordinator {
 
     suspend fun syncFromSettings(context: Context, settingsRepository: SettingsRepository) {
         val settings = settingsRepository.settings.first()
-        // 两级闸门都在这里合成：启用浮动剪贴板（clipboardFloatEnabled）是总开关，
-        // 键盘弹出时显示（clipboardImeAutoShow）才允许跟随 IME 自动弹。
-        applySettings(
-            settings.copy(
-                clipboard = settings.clipboard.copy(
-                    clipboardFloatEnabled = settings.clipboardFloatEnabled &&
-                        settings.clipboardImeAutoShow,
-                ),
-            ),
-        )
+        // 总开关已移除；键盘弹出时显示（clipboardImeAutoShow）是 IME 自动弹出的唯一闸门。
+        applySettings(settings)
         val service = com.slideindex.app.clipboardfloat.ClipboardFloatHostAccess.host
             ?.accessibilityService()
         if (!enabled || (service != null && isForegroundBlocked(service))) {

@@ -185,7 +185,8 @@ class SettingsModuleRegistryTest {
         //        `floating_pointer_hint_style_custom`，全部落 FLOATING_POINTER）；
         //   +10 圆环手写检索 `fv_ring_launcher_search_*`（QUICK_LAUNCHER）。
         // 829 = 826 + 3：剪贴板浮窗「最新记录置底 / 类型栏置底 / 单击动作」3 个键（CLIPBOARD）。
-        const val EXPECTED_TOTAL_KEYS = 829
+        // 830 = 829 + 1：全局图标「放大量」`global_icon_fill_scale`（无匹配前缀，落 GENERAL）。
+        const val EXPECTED_TOTAL_KEYS = 830
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -208,7 +209,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 22,
-            SettingsModule.GENERAL to 59,
+            SettingsModule.GENERAL to 60,
         )
     }
 }

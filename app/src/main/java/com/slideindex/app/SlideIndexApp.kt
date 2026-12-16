@@ -879,13 +879,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     imeTop: Int,
                     showChip: Boolean,
                 ) {
-                    // 输入法上方的剪贴板浮窗已由内置组件接管。新组件这条路径上有
-                    // 两道闸门 + 一层过滤，全部来自「浮动剪贴板」页保留下来的设置：
-                    //   1) 启用浮动剪贴板（clipboardFloatEnabled）= 总开关；
-                    //   2) 键盘弹出时显示（clipboardImeAutoShow）= 允许跟随 IME 自动弹；
-                    //   3) 应用黑名单（clipboardFloatBlockedPackages）= 前台包名命中就不弹。
+                    // 输入法上方的剪贴板浮窗已由内置组件接管。新组件这条路径上有一道
+                    // 开关 + 一层过滤，来自「浮动剪贴板」页的键盘入口设置：
+                    //   1) 键盘弹出时显示（clipboardImeAutoShow）= 允许跟随 IME 自动弹；
+                    //   2) 应用黑名单（clipboardFloatBlockedPackages）= 前台包名命中就不弹。
                     val snapshot = deps.settingsRepository.readSnapshot()
-                    if (!snapshot.clipboardFloatEnabled || !snapshot.clipboardImeAutoShow) return
+                    if (!snapshot.clipboardImeAutoShow) return
                     if (com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isShowing &&
                         !com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isComponentShowing(
                             com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,

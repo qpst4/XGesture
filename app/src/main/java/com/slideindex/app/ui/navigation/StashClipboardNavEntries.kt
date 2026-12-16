@@ -7,12 +7,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import com.slideindex.app.R
-import com.slideindex.app.clipboard.ClipboardPermissionHelper
 import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.ui.ClipboardFloatSettingsScreen
 import com.slideindex.app.ui.ClipboardMonitoringSettingsScreen
-import com.slideindex.app.ui.ClipboardHistorySettingsScreen
 import com.slideindex.app.ui.ShakeGestureBlacklistScreen
 import com.slideindex.app.ui.StashClipboardSettingsScreen
 import com.slideindex.app.ui.StashPanelSettingsScreen
@@ -22,39 +20,16 @@ import com.slideindex.app.ui.viewmodel.StashClipboardSettingsViewModel
 fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.StashClipboard> {
         val viewModel: StashClipboardSettingsViewModel = hiltViewModel()
-        val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
-        val settings = overlaySettings.toMinimalAppSettings()
+        val context = LocalContext.current
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
         val permissions = ctx.collectPermissions()
         val clipboardEntryCount by viewModel.clipboardHistoryRepository.entryCount.collectAsStateWithLifecycle()
         StashClipboardSettingsScreen(
             settings = settings,
             clipboardEntryCount = clipboardEntryCount,
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
-            onOpenClipboardHistory = { ctx.navigate(AppNavKey.ClipboardHistorySettings) },
             onOpenStashPanel = { ctx.navigate(AppNavKey.StashPanelSettings) },
             onOpenClipboardFloat = { ctx.navigate(AppNavKey.ClipboardFloatSettings) },
-        )
-        LaunchedEffect(permissions.overlayGranted) {
-            if (permissions.overlayGranted) {
-                viewModel.syncHistoryFloatFromSettings()
-            }
-        }
-        LaunchedEffect(permissions.accessibilityGranted, settings.clipboardFloatEnabled) {
-            if (permissions.accessibilityGranted) {
-                viewModel.syncClipboardFloatFromSettings()
-            }
-        }
-    }
-
-    hiltEntry<AppNavKey.ClipboardHistorySettings> {
-        val viewModel: StashClipboardSettingsViewModel = hiltViewModel()
-        val context = LocalContext.current
-        val settings by viewModel.settings.collectAsStateWithLifecycle()
-        val clipboardEntryCount by viewModel.clipboardHistoryRepository.entryCount.collectAsStateWithLifecycle()
-        ClipboardHistorySettingsScreen(
-            settings = settings,
-            clipboardEntryCount = clipboardEntryCount,
-            onBack = { ctx.navigateBackTo(AppNavKey.StashClipboard) },
             onClipboardHistoryMaxEntriesChange = viewModel::setClipboardHistoryMaxEntries,
             onClearClipboardHistory = viewModel::clearClipboardHistory,
             onClipboardScreenshotMonitoringChange = viewModel::setClipboardScreenshotMonitoring,
@@ -70,6 +45,16 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
                 ctx.navigate(AppNavKey.ClipboardMonitoringSettings)
             },
         )
+        LaunchedEffect(permissions.overlayGranted) {
+            if (permissions.overlayGranted) {
+                viewModel.syncHistoryFloatFromSettings()
+            }
+        }
+        LaunchedEffect(permissions.accessibilityGranted) {
+            if (permissions.accessibilityGranted) {
+                viewModel.syncClipboardFloatFromSettings()
+            }
+        }
     }
 
     hiltEntry<AppNavKey.ClipboardMonitoringSettings> {
@@ -77,7 +62,7 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
         val settings by viewModel.settings.collectAsStateWithLifecycle()
         ClipboardMonitoringSettingsScreen(
             settings = settings,
-            onBack = { ctx.navigateBackTo(AppNavKey.ClipboardHistorySettings) },
+            onBack = { ctx.navigateBackTo(AppNavKey.StashClipboard) },
             onClipboardMonitoringChannelChange = viewModel::setClipboardMonitoringChannel,
             onClipboardMonitoringCaptureChange = viewModel::setClipboardMonitoringCapture,
             onOpenClipboardLsposedWhitelist = { ctx.navigate(AppNavKey.ClipboardLsposedWhitelist) },
@@ -117,8 +102,6 @@ fun NavEntryBuilder.stashClipboardNavEntries(ctx: MainNavContext) {
             settings = settings,
             accessibilityGranted = permissions.accessibilityGranted,
             onBack = { ctx.navigateBackTo(AppNavKey.StashClipboard) },
-            onRequestAccessibility = { ctx.openAccessibilitySettings() },
-            onClipboardFloatEnabledChange = viewModel::setClipboardFloatEnabled,
             onClipboardFloatImeAutoShowChange = viewModel::setClipboardImeAutoShow,
             onClipboardFloatShowChipChange = viewModel::setClipboardFloatShowChip,
             onClipboardFloatListStyleChange = viewModel::setClipboardFloatListStyle,

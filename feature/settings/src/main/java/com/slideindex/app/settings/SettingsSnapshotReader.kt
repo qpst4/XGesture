@@ -406,6 +406,10 @@ internal object SettingsSnapshotReader {
             globalIconShape = prefs[SettingsPreferenceKeys.GLOBAL_ICON_SHAPE]
                 ?.let { name -> runCatching { FvIconShape.valueOf(name) }.getOrNull() }
                 ?: FvIconShape.SQUIRCLE,
+            globalIconFillScale = IconFillScaleLimits.normalize(
+                prefs[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE]
+                    ?: IconFillScaleLimits.DEFAULT_SCALE,
+            ),
             uiDensityScale = UiDensityScaleLimits.normalize(
                 prefs[SettingsPreferenceKeys.UI_DENSITY_SCALE] ?: UiDensityScaleLimits.DEFAULT_SCALE,
             ),
@@ -878,7 +882,6 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_HISTORY_FLOAT_HANDLE_ALPHA]
                     ?: HistoryFloatHandleAppearance.DEFAULT_ALPHA,
             ),
-            clipboardFloatEnabled = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED] ?: false,
             clipboardFloatShowChip = prefs[SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP] ?: true,
             clipboardImeAutoShow =
                 prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: false,

@@ -344,17 +344,7 @@ class StashClipboardSettingsViewModel @Inject constructor(
         }
     }
 
-    fun setClipboardFloatEnabled(enabled: Boolean) = launchOptimisticSettingsWrite(
-        optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardFloatEnabled = enabled)) },
-    ) {
-        settingsRepository.setClipboardFloatEnabled(enabled).also { result ->
-            if (result.isSuccess) {
-                ClipboardFloatImeCoordinator.syncFromSettings(appContext, settingsRepository)
-            }
-        }
-    }
-
-    /** 「键盘弹出时显示」：总开关关掉时这一项不生效，由协调器的 `enabled` 一起判。 */
+    /** 「键盘弹出时显示」：键盘入口的唯一开关；浮动剪贴板功能本身始终可用。 */
     fun setClipboardImeAutoShow(enabled: Boolean) = launchOptimisticSettingsWrite(
         optimisticUpdate = { it.copy(clipboard = it.clipboard.copy(clipboardImeAutoShow = enabled)) },
     ) {

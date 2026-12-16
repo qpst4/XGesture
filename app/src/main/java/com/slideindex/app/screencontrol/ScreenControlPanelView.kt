@@ -84,6 +84,7 @@ internal class ScreenControlPanelView(
 
     private val density = resources.displayMetrics.density
     private val themeColors = OverlayPanelTheme.colors(context)
+    private val isDarkTheme = OverlayPanelTheme.isDarkTheme(context)
 
     private val content: LinearLayout
     private val header: FrameLayout
@@ -91,6 +92,7 @@ internal class ScreenControlPanelView(
     private val resizeHandle: ResizeHandleView
     private val ball: BallView
     private var minimized = false
+    private var dismissing = false
 
     init {
         background = if (blurEnabled) null else panelBackground()
@@ -104,10 +106,8 @@ internal class ScreenControlPanelView(
                 }
             }
         }
-        // 不用 elevation 阴影：这是悬浮窗根视图，AOSP 上本来就画不出窗口阴影；
-        // 但部分 ROM 会把它当窗口高度，给整个悬浮窗套一层很大的系统阴影（用户反馈“面板下方阴影很大”）。
-        // 投影改由外层 [ScreenControlShadowHost] 用画布自绘，这里显式保持零海拔。
-        elevation = 0f
+        // 恢复原生 elevation 供真机验证阴影光影表现（外层 ShadowHost 留有 padding 防止被窗口边界裁剪）。
+        elevation = 10f * density
 
         content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -264,10 +264,28 @@ internal class ScreenControlPanelView(
             density = density,
         )
         post {
+            if (dismissing) return@post
             val bg = background
             if (bg == null || !bg.javaClass.name.contains("BackgroundBlurDrawable")) {
                 background = panelBackground()
             }
+        }
+    }
+
+    /**
+     * 上拉松手确认关闭时调用：View.alpha 动画无法衰减 SurfaceFlinger 级 BackgroundBlurDrawable，
+     * 立刻替换为同圆角、同色系的半透明纯色底，使背景随 panel.alpha 同步淡出。
+     */
+    fun prepareForDismissFadeOut() {
+        dismissing = true
+        if (!blurEnabled) return
+        val spec = OverlayMaterialSpec.fromContext(context)
+        val isDark = OverlayPanelTheme.isDarkTheme(context)
+        val corner = if (minimized) BALL_SIZE_DP / 2f * density else spec.cornerRadiusPx(density)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = corner
+            setColor(spec.tintColor(isDark))
         }
     }
 
@@ -334,15 +352,31 @@ internal class ScreenControlPanelView(
             gravity = Gravity.CENTER
         }
         val items = listOf(
-            HairlineIconType.BACK to ScreenControlNav.BACK,
-            HairlineIconType.RECENTS to ScreenControlNav.RECENTS,
-            HairlineIconType.HOME to ScreenControlNav.HOME,
+            R.drawable.ic_fluent_arrow_left_24_regular to ScreenControlNav.BACK,
+            R.drawable.ic_fluent_app_recent_24_regular to ScreenControlNav.RECENTS,
+            R.drawable.ic_fluent_home_24_regular to ScreenControlNav.HOME,
         )
-        items.forEach { (iconType, nav) ->
-            val key = HairlineKeyIconView(context, iconType).apply {
+        items.forEach { (iconRes, nav) ->
+            val icon = ImageView(context).apply {
+                setImageResource(iconRes)
+                imageTintList = ColorStateList.valueOf(themeColors.textPrimary)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            val key = FrameLayout(context).apply {
+                isClickable = true
+                isFocusable = true
                 background = rippleKey(selected = false)
+                addView(
+                    icon,
+                    FrameLayout.LayoutParams(dp(19f), dp(19f)).apply {
+                        gravity = Gravity.CENTER
+                    },
+                )
                 setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    // 全局 BACK 由系统无障碍链路自带返回震动，避免再叠加一次 KEYBOARD_TAP 震动两次。
+                    if (nav != ScreenControlNav.BACK) {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
                     listener.onNav(nav)
                 }
             }
@@ -384,13 +418,13 @@ internal class ScreenControlPanelView(
     private val panelBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 0.85f * density
-        color = Color.argb(135, 255, 255, 255)
+        color = if (isDarkTheme) Color.argb(46, 255, 255, 255) else Color.argb(135, 255, 255, 255)
     }
     // 外层极微深色轮廓，在纯白背景下形成立体边界，防止面板边缘被吞噬
     private val panelOuterShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1f * density
-        color = Color.argb(32, 0, 0, 0)
+        color = if (isDarkTheme) Color.argb(56, 0, 0, 0) else Color.argb(32, 0, 0, 0)
     }
     private val panelBorderRect = RectF()
 
@@ -412,23 +446,34 @@ internal class ScreenControlPanelView(
     private fun panelBackground(): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 18f * density
-        setColor(Color.argb(if (blurEnabled) 165 else 248, 245, 247, 252))
-        setStroke((1f * density).roundToInt(), Color.argb(35, 0, 0, 0))
+        setColor(withAlpha(themeColors.panelBackground, if (blurEnabled) 175 else 248))
+        setStroke(
+            (1f * density).roundToInt(),
+            if (isDarkTheme) Color.argb(42, 255, 255, 255) else Color.argb(35, 0, 0, 0),
+        )
     }
 
     private fun ballBackground(): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(Color.argb(if (blurEnabled) 130 else 220, 235, 240, 248))
-        setStroke((0.9f * density).roundToInt(), Color.argb(110, 255, 255, 255))
+        setColor(withAlpha(themeColors.panelBackground, if (blurEnabled) 150 else 228))
+        setStroke(
+            (0.9f * density).roundToInt(),
+            if (isDarkTheme) Color.argb(72, 255, 255, 255) else Color.argb(110, 255, 255, 255),
+        )
     }
 
     private fun padBackground(): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 12f * density
-        // 纯净高亮浅白，在毛玻璃上稍微带一点点微阶梯对比度
-        setColor(Color.argb(if (blurEnabled) 60 else 185, 255, 255, 255))
-        // 关键：0.85dp 双层对比感细腻边框——用极轻的半透明灰边（14% 暗灰），在纯白背景下立刻把触控区勾勒出来
-        setStroke((0.85f * density).roundToInt(), Color.argb(38, 0, 0, 0))
+        // 浅色高亮微透白、深色微透灰，保证触控区层次与边界清晰
+        val fillColor = if (isDarkTheme) {
+            Color.argb(if (blurEnabled) 26 else 185, 255, 255, 255)
+        } else {
+            Color.argb(if (blurEnabled) 60 else 185, 255, 255, 255)
+        }
+        val strokeColor = if (isDarkTheme) Color.argb(36, 255, 255, 255) else Color.argb(38, 0, 0, 0)
+        setColor(fillColor)
+        setStroke((0.85f * density).roundToInt(), strokeColor)
     }
 
     private fun rippleKey(selected: Boolean = false, accent: Boolean = false): RippleDrawable {
@@ -439,7 +484,7 @@ internal class ScreenControlPanelView(
                 when {
                     accent -> themeColors.accent
                     selected -> withAlpha(themeColors.accentSoft, 220)
-                    blurEnabled -> Color.argb(70, 255, 255, 255)
+                    blurEnabled -> if (isDarkTheme) Color.argb(32, 255, 255, 255) else Color.argb(70, 255, 255, 255)
                     else -> withAlpha(themeColors.cardBackground, 180)
                 }
             )
@@ -447,7 +492,7 @@ internal class ScreenControlPanelView(
                 (0.85f * density).roundToInt(),
                 when {
                     accent || selected -> themeColors.accent
-                    // 微暗灰轮廓+白光混合（22% 暗灰），让按键在白底上边缘清晰可辨，不再费眼
+                    isDarkTheme -> Color.argb(34, 255, 255, 255)
                     else -> Color.argb(32, 0, 0, 0)
                 }
             )
@@ -460,7 +505,7 @@ internal class ScreenControlPanelView(
     }
 
     private enum class HairlineIconType {
-        UP, DOWN, LEFT, RIGHT, BACK, RECENTS, HOME, MINIMIZE
+        UP, DOWN, LEFT, RIGHT, MINIMIZE
     }
 
     private class HairlineKeyIconView(
@@ -468,10 +513,11 @@ internal class ScreenControlPanelView(
         private val type: HairlineIconType,
     ) : View(context) {
         private val density = resources.displayMetrics.density
+        private val iconTintColor = OverlayPanelTheme.colors(context).textPrimary
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
+            color = iconTintColor
             style = Paint.Style.STROKE
-            strokeWidth = 1.35f * density
+            strokeWidth = 1.45f * density
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
@@ -479,7 +525,6 @@ internal class ScreenControlPanelView(
             style = Paint.Style.FILL
         }
         private val iconPath = android.graphics.Path()
-        private val arcRect = RectF()
 
         init {
             setWillNotDraw(false)
@@ -525,79 +570,6 @@ internal class ScreenControlPanelView(
                     iconPath.moveTo(cx - 2.2f * density, cy - 5.5f * density)
                     iconPath.lineTo(cx + 3.2f * density, cy)
                     iconPath.lineTo(cx - 2.2f * density, cy + 5.5f * density)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.BACK -> {
-                    // 1. 箭头尖端
-                    iconPath.moveTo(cx - 2.5f * density, cy - 4.5f * density)
-                    iconPath.lineTo(cx - 6.2f * density, cy - 1f * density)
-                    iconPath.lineTo(cx - 2.5f * density, cy + 2.5f * density)
-
-                    // 2. 水平向右线段
-                    iconPath.moveTo(cx - 6.2f * density, cy - 1f * density)
-                    iconPath.lineTo(cx + 1.5f * density, cy - 1f * density)
-
-                    // 3. 右下圆角弯钩（无缝平滑，绝无交叉）
-                    val corner = 4.2f * density
-                    arcRect.set(
-                        cx + 1.5f * density - corner,
-                        cy - 1f * density,
-                        cx + 1.5f * density + corner,
-                        cy - 1f * density + 2f * corner,
-                    )
-                    iconPath.arcTo(arcRect, 270f, 90f, false)
-                    iconPath.lineTo(cx + 1.5f * density + corner, cy + 4.8f * density)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.RECENTS -> {
-                    // ViewCarousel：标准任务切换器（纯单线全镂空，中央主卡片 + 左右对称侧卡片，无任何白块）
-                    val centerW = 6.8f * density
-                    val centerH = 10.5f * density
-                    val centerR = 1.6f * density
-
-                    // 1. 中央主任务卡片（纯单线圆角矩形）
-                    arcRect.set(
-                        cx - centerW / 2f,
-                        cy - centerH / 2f,
-                        cx + centerW / 2f,
-                        cy + centerH / 2f,
-                    )
-                    canvas.drawRoundRect(arcRect, centerR, centerR, strokePaint)
-
-                    // 2. 左右两侧对称的侧翼任务卡片（高度略收敛，上下右/左各一折线，全镂空）
-                    val sideGap = 2.0f * density
-                    val sideW = 2.4f * density
-                    val sideTop = cy - 3.8f * density
-                    val sideBottom = cy + 3.8f * density
-
-                    // 左侧翼
-                    val leftEdge = cx - centerW / 2f - sideGap
-                    iconPath.moveTo(leftEdge, sideTop)
-                    iconPath.lineTo(leftEdge - sideW, sideTop)
-                    iconPath.lineTo(leftEdge - sideW, sideBottom)
-                    iconPath.lineTo(leftEdge, sideBottom)
-                    canvas.drawPath(iconPath, strokePaint)
-
-                    // 右侧翼
-                    iconPath.reset()
-                    val rightEdge = cx + centerW / 2f + sideGap
-                    iconPath.moveTo(rightEdge, sideTop)
-                    iconPath.lineTo(rightEdge + sideW, sideTop)
-                    iconPath.lineTo(rightEdge + sideW, sideBottom)
-                    iconPath.lineTo(rightEdge, sideBottom)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.HOME -> {
-                    iconPath.moveTo(cx - 6.2f * density, cy - 1f * density)
-                    iconPath.lineTo(cx, cy - 6f * density)
-                    iconPath.lineTo(cx + 6.2f * density, cy - 1f * density)
-                    canvas.drawPath(iconPath, strokePaint)
-
-                    iconPath.reset()
-                    iconPath.moveTo(cx - 4.5f * density, cy - 1f * density)
-                    iconPath.lineTo(cx - 4.5f * density, cy + 5.5f * density)
-                    iconPath.lineTo(cx + 4.5f * density, cy + 5.5f * density)
-                    iconPath.lineTo(cx + 4.5f * density, cy - 1f * density)
                     canvas.drawPath(iconPath, strokePaint)
                 }
                 HairlineIconType.MINIMIZE -> {

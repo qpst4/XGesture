@@ -25,11 +25,14 @@ internal object SettingsBackupCodec {
         // 回滚，下次启动 `SettingsSchemaMigrations.pending()` 就会把已经跑过的迁移全部重放一遍
         // —— 真机踩过：还原旧备份后外观被旧策略重算了一次。同理也不许从备份写回来。
         SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION.name,
+        // 旧「启用浮动剪贴板」总开关已废弃；新备份不带，免得旧状态被反复搬来搬去。
+        SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name,
     )
 
     /** 导入时必须忽略的键：新备份已经不带了，但**旧备份文件里仍然有**。 */
     private val ignoredImportKeys = setOf(
         SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION.name,
+        SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name,
     )
 
     fun encode(
@@ -91,10 +94,21 @@ internal object SettingsBackupCodec {
         )
 
     fun apply(document: SettingsBackupDocument, prefs: MutablePreferences) {
+        var legacyClipboardFloatDisabled = false
         document.preferences.forEach { entry ->
+            // 旧备份里可能带着已废弃的浮动剪贴板总开关：不写回键，但沿用旧意图。
+            if (entry.key == SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name) {
+                if (entry.type == TYPE_BOOLEAN && entry.value == "false") {
+                    legacyClipboardFloatDisabled = true
+                }
+                return@forEach
+            }
             // 旧备份里可能还带着 schema 版本：一律不写，免得把版本回滚、下次启动重放迁移。
             if (entry.key in ignoredImportKeys) return@forEach
             applyEntry(prefs, entry)
+        }
+        if (legacyClipboardFloatDisabled) {
+            prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = false
         }
     }
 

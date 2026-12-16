@@ -50,10 +50,7 @@ fun rememberMiuixBlurBackdrop(enabled: Boolean = true): LayerBackdrop? {
         return null
     }
     val surfaceColor = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = surfaceColor)
 }
 
 @Composable

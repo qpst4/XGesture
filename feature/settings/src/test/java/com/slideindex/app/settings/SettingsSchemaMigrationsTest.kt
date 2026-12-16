@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,5 +102,48 @@ class SettingsSchemaMigrationsTest {
 
         assertNull("同名记录必须清掉，不管它是什么类型", prefs.asMap()[wrongType])
         assertNull(prefs[widthKey])
+    }
+
+    // ---- 浮动剪贴板总开关移除：旧「关闭」意图迁移为关闭键盘自动显示 ----
+
+    @Test
+    fun `legacy floating clipboard off turns off ime auto show`() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED to false,
+            SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW to true,
+        )
+
+        migrate(prefs)
+
+        assertFalse(
+            "旧总开关关闭 = 不要任何自动弹窗；迁移后键盘自动显示必须关闭",
+            prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: true,
+        )
+        assertNull(prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED])
+    }
+
+    @Test
+    fun `legacy floating clipboard on keeps ime auto show`() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED to true,
+            SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW to true,
+        )
+
+        migrate(prefs)
+
+        assertTrue(prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] ?: false)
+        assertNull(prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED])
+    }
+
+    @Test
+    fun `legacy floating clipboard cleanup is idempotent`() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED to false,
+        )
+
+        migrate(prefs)
+        migrate(prefs)
+
+        assertNull(prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED])
     }
 }

@@ -130,10 +130,15 @@ class SettingsSearchIndexTest {
                 // 2026-12-15：蜂窝/圆环/全息/HotNewsSettings 迁入 Library；侧边栏与剪贴板结构调整。
                 // 2026-12-15：手势宏移到库动作与组件，并在库页增加搜索行（Library +1）。
                 // 2026-12-15：Dock 设置页 15 行与首页 dock_title 行从 Library 迁到 Home（Home +16 / Library -16）。
-                MainBottomNavDestination.Home to 397,
+                // 2026-12-16：剪贴板设置页平铺进侧边栏（行随页迁移，总数不变）；
+                //             移除浮动剪贴板总开关行（Extension -1）；
+                //             删除「剪贴板」分组标题与入口标题重复行（Extension -2）。
+                // 2026-12-16：合并 PR #141/#142/#143 后按主分支实际行数校准（Home +1 / Library +1）；
+                //             PR #140 新增全局图标「放大量」滑条（Home +1）。
+                MainBottomNavDestination.Home to 399,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 213,
+                MainBottomNavDestination.Library to 97,
+                MainBottomNavDestination.Extension to 210,
             ),
             byTab,
         )

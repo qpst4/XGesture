@@ -10,8 +10,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -30,13 +32,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -68,6 +71,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -90,6 +94,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -189,9 +194,14 @@ private const val SEARCH_PANEL_IME_FOCUS_ATTEMPTS = 3
 /**
  * 面板呼出 / 退出的过渡时长，同时作为 [SearchPanelOverlayWindow] 退出后的收尾隐藏延迟。
  *
- * 超过 200ms 呼出会有明显「慢」的感觉，压到 0 又会像闪一下，这里取 140ms。
+ * 退出保持 140ms 利落收起；底栏文本模式入场与键盘升起同步，位移完全由逐帧 IME 提供。
  */
 const val SEARCH_PANEL_ANIM_MS = 140
+private const val SEARCH_PANEL_ENTER_FADE_MS = 160
+/** 呼出后延后再刷新应用列表与快捷方式索引，避免抢占首帧与入场动画 CPU。 */
+private const val SEARCH_PANEL_POST_OPEN_REFRESH_DELAY_MS = 280L
+/** 底栏文本模式等待键盘起跑的最长兜底时间（兼容外接物理键盘等不弹软键盘场景）。 */
+private const val SEARCH_PANEL_IME_REVEAL_FALLBACK_MS = 280L
 
 /** 单行搜索框粘贴多行文本时，换行符会导致 TextField 内容不可见。 */
 private fun normalizeSearchPanelQuery(input: String): String =
@@ -422,6 +432,9 @@ fun SearchPanelScreen(
     LaunchedEffect(appRepository, visibilityState.targetState) {
         val repository = appRepository ?: return@LaunchedEffect
         if (!visibilityState.targetState) return@LaunchedEffect
+        // 首帧直接使用内存缓存；等入场与键盘动画落定后再强刷应用列表与快捷方式索引，
+        // 避免在动画中途触发 appsForSearchRevision 变化造成二次重组卡顿。
+        delay(SEARCH_PANEL_POST_OPEN_REFRESH_DELAY_MS)
         repository.loadAppsForSearch(force = true)
         SearchPanelCandidateCache.clear()
         // 快捷方式目录解析较慢（要读各 App 清单），在面板刚呼出、用户还没输入时先预热。
@@ -781,6 +794,22 @@ fun SearchPanelScreen(
         if (!visible) {
             clearPreviewState()
             inputBehaviorApplied = false
+            showSearchHistory = false
+            showSectionMenu = false
+            manuallySwitchedToNumberKeyboard = false
+            clearSearchLocks()
+            contactsExpanded = false
+            filesExpanded = false
+            appsExpanded = false
+            shortcutsExpanded = false
+            settingsExpanded = false
+            clipboardExpanded = false
+            historyExpanded = false
+            if (pendingImage == null && mode == SearchMode.IMAGE) {
+                mode = SearchMode.TEXT
+                imageUri = null
+                imageBitmap = null
+            }
         } else if (!inputBehaviorApplied && settingsReady && mode == SearchMode.TEXT) {
             // 同步快照 + 首帧设置都已就绪才落值：避免拿默认 KEEP 把「清空 / 全选」吃掉，
             // 也避免设置晚到时再改一次已经输入的内容。
@@ -1156,13 +1185,78 @@ fun SearchPanelScreen(
 
     val dismissInteraction = remember { MutableInteractionSource() }
     val isLandscape = overlayIsLandscape()
+    val density = LocalDensity.current
     val landscapeImagePreviewMaxHeight = 160.dp
     val backdropDimColor = Color(materialSpec.backdropDimColor(alphaScale = 1f))
     val showDimMask = materialSpec.backdropDimPercent > 0
-    val panelAnimSpec = tween<Float>(SEARCH_PANEL_ANIM_MS, easing = FastOutSlowInEasing)
-    val panelSlideSpec = tween<IntOffset>(SEARCH_PANEL_ANIM_MS, easing = FastOutSlowInEasing)
-    val enterTransition = fadeIn(panelAnimSpec) + slideInVertically(panelSlideSpec) { it / 8 }
-    val exitTransition = fadeOut(panelAnimSpec) + slideOutVertically(panelSlideSpec) { it / 8 }
+    val enterFadeSpec = tween<Float>(SEARCH_PANEL_ENTER_FADE_MS, easing = FastOutSlowInEasing)
+    val exitFadeSpec = tween<Float>(SEARCH_PANEL_ANIM_MS, easing = FastOutSlowInEasing)
+    val exitSlideSpec = tween<IntOffset>(SEARCH_PANEL_ANIM_MS, easing = FastOutSlowInEasing)
+    val syncRevealWithIme = barAtBottom && mode == SearchMode.TEXT
+
+    val trackedImeBottomPx = SearchPanelOverlayWindow.imeBottomPxState.intValue
+    val trackedNavBottomPx = SearchPanelOverlayWindow.navBarBottomPxState.intValue
+    val isImeAnimating = SearchPanelOverlayWindow.isImeAnimatingState.value
+    val composeNavBottomPx = WindowInsets.navigationBars.getBottom(density)
+    val composeImeBottomPx = WindowInsets.ime.getBottom(density)
+    val liveNavBottomPx = maxOf(trackedNavBottomPx, composeNavBottomPx)
+    val liveImeBottomPx = maxOf(trackedImeBottomPx, composeImeBottomPx)
+    // 单一数据源逐帧 1:1 跟随键盘高度，避免双轨切换/预占位导致的下坠与回弹抖动。
+    val effectiveBottomInsetDp = with(density) { maxOf(liveImeBottomPx, liveNavBottomPx).toDp() }
+
+    // 底栏文本模式：TextField 立即进入组合以抢焦点拉起键盘，但视觉上在键盘真正从底边冒头前保持透明，
+    // 随键盘升起高度（0 -> 140dp）逐帧同步淡入；一旦完全显形或兜底超时即锁死 alpha=1，
+    // 避免后续用户主动收起键盘时面板跟着变透明。
+    val imeLiftPx = (liveImeBottomPx - liveNavBottomPx).coerceAtLeast(0)
+    val imeFadeDistancePx = with(density) { 140.dp.toPx() }.coerceAtLeast(1f)
+    var revealedForCurrentOpen by remember { mutableStateOf(false) }
+    var fallbackRevealTriggered by remember { mutableStateOf(false) }
+    LaunchedEffect(visibilityState.targetState, syncRevealWithIme) {
+        if (!visibilityState.targetState) {
+            revealedForCurrentOpen = false
+            fallbackRevealTriggered = false
+            return@LaunchedEffect
+        }
+        if (!syncRevealWithIme) {
+            revealedForCurrentOpen = true
+            fallbackRevealTriggered = false
+            return@LaunchedEffect
+        }
+        delay(SEARCH_PANEL_IME_REVEAL_FALLBACK_MS)
+        if (!revealedForCurrentOpen) {
+            fallbackRevealTriggered = true
+        }
+    }
+    LaunchedEffect(visibilityState.targetState, syncRevealWithIme, imeLiftPx, imeFadeDistancePx) {
+        if (visibilityState.targetState && syncRevealWithIme && imeLiftPx >= imeFadeDistancePx) {
+            revealedForCurrentOpen = true
+        }
+    }
+    val fallbackRevealAlpha by animateFloatAsState(
+        targetValue = if (fallbackRevealTriggered) 1f else 0f,
+        animationSpec = enterFadeSpec,
+        label = "SearchPanelFallbackRevealAlpha",
+    )
+    val contentRevealAlpha = when {
+        !syncRevealWithIme || revealedForCurrentOpen -> 1f
+        fallbackRevealTriggered -> maxOf((imeLiftPx / imeFadeDistancePx).coerceIn(0f, 1f), fallbackRevealAlpha)
+        else -> (imeLiftPx / imeFadeDistancePx).coerceIn(0f, 1f)
+    }
+
+    val topEnterSlideOffsetPx = with(density) { (-16).dp.roundToPx() }
+    val exitSlideOffsetPx = with(density) {
+        (if (barAtBottom) 20.dp else (-14).dp).roundToPx()
+    }
+    val enterTransition = if (syncRevealWithIme) {
+        // 底栏文本模式位移由键盘逐帧顶起提供，透明度由 contentRevealAlpha 同步控制。
+        EnterTransition.None
+    } else {
+        fadeIn(enterFadeSpec) + slideInVertically(
+            tween(SEARCH_PANEL_ENTER_FADE_MS, easing = FastOutSlowInEasing),
+        ) { topEnterSlideOffsetPx }
+    }
+    val exitTransition = fadeOut(exitFadeSpec) + slideOutVertically(exitSlideSpec) { exitSlideOffsetPx }
+
     val rootAlignment = if (barAtBottom) {
         Alignment.BottomCenter
     } else {
@@ -1175,8 +1269,8 @@ fun SearchPanelScreen(
     ) {
         AnimatedVisibility(
             visibleState = visibilityState,
-            enter = fadeIn(panelAnimSpec),
-            exit = fadeOut(panelAnimSpec),
+            enter = fadeIn(enterFadeSpec),
+            exit = fadeOut(exitFadeSpec),
             modifier = Modifier.fillMaxSize(),
         ) {
             Box(
@@ -1202,12 +1296,12 @@ fun SearchPanelScreen(
             exit = exitTransition,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            // imePadding 留在 panelModifier 里：键盘弹出时面板内容（含引擎 Dock）整体上移，不被 IME 遮住。
+            // 底部留白由逐帧 IME 单一数据源驱动，内容透明度在底栏文本模式下同步键盘起跑。
             val panelModifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
+                .padding(bottom = effectiveBottomInsetDp)
+                .graphicsLayer { alpha = contentRevealAlpha }
             val followSide = if (settings.searchPanelFollowTriggerSide) {
                 SearchPanelSessionState.triggerSide
             } else {
@@ -1218,6 +1312,10 @@ fun SearchPanelScreen(
                 com.slideindex.app.overlay.PanelSide.RIGHT -> Alignment.TopEnd
                 else -> Alignment.TopCenter
             }
+            // 关闭瞬间立刻撤掉原生 AndroidView 模糊层（Compose 的 fadeOut 无法衰减 SurfaceFlinger 模糊），
+            // 仅留半透明磨砂底色随 AnimatedVisibility 一起淡出，消除关闭时残留模糊块的穿帮。
+            val cardNativeBlurAlpha = if (visibilityState.targetState) contentRevealAlpha else 0f
+            CompositionLocalProvider(LocalSearchPanelContentRevealAlpha provides cardNativeBlurAlpha) {
             Box(
                 modifier = panelModifier,
                 contentAlignment = panelContentAlignment,
@@ -1957,6 +2055,7 @@ fun SearchPanelScreen(
                         }
                     }
                 }
+            }
             }
 
         previewFile?.let { previewTarget ->

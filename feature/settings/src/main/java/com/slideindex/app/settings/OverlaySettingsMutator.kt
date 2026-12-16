@@ -50,6 +50,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.GLOBAL_ICON_SHAPE] = shape.name
     }
 
+    suspend fun setGlobalIconFillScale(scale: Float) = editor.edit {
+        it[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE] = IconFillScaleLimits.normalize(scale)
+    }
+
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_ICON_SHAPE] = shape.name
     }
@@ -1740,10 +1744,6 @@ class OverlaySettingsMutator @Inject constructor(
             HistoryFloatHandleAppearance.coerceAlpha(alpha)
     }
 
-    suspend fun setClipboardFloatEnabled(enabled: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_ENABLED] = enabled
-    }
-
     suspend fun setClipboardFloatShowChip(showChip: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_FLOAT_SHOW_CHIP] = showChip
     }
@@ -1751,7 +1751,7 @@ class OverlaySettingsMutator @Inject constructor(
     /**
      * 「键盘弹出时显示」：是否允许内置剪贴板组件浮窗跟随 IME 自动弹出。
      *
-     * 与 [setClipboardFloatEnabled]（总开关）是两级闸门：总开关关掉时这项不生效。
+     * 浮动剪贴板功能已强制开启，这里是键盘自动弹出路径的唯一开关。
      */
     suspend fun setClipboardImeAutoShow(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = enabled

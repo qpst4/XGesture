@@ -967,7 +967,14 @@ internal object SettingsPreferenceKeys {
      */
     val LEGACY_CLIPBOARD_HISTORY_FLOAT_HANDLE_WIDTH_DP =
         intPreferencesKey("clipboard_history_float_handle_width_dp")
-    val CLIPBOARD_FLOAT_ENABLED = booleanPreferencesKey("clipboard_float_enabled")
+
+    /**
+     * @deprecated 旧「启用浮动剪贴板」总开关。
+     *
+     * 只由 [SettingsSchemaMigrations] 读一次并删除，备份导入也只在旧备份里兼容它：
+     * 关闭总开关的旧用户迁移为关闭「键盘弹出时显示小窗」，避免升级后输入法自动弹窗。
+     */
+    val LEGACY_CLIPBOARD_FLOAT_ENABLED = booleanPreferencesKey("clipboard_float_enabled")
     val CLIPBOARD_FLOAT_SHOW_CHIP = booleanPreferencesKey("clipboard_float_show_chip")
 
     /**
@@ -1221,6 +1228,8 @@ internal object SettingsPreferenceKeys {
 
     /** 全局图标形状（FvIconShape.name），默认 SQUIRCLE。 */
     val GLOBAL_ICON_SHAPE = stringPreferencesKey("global_icon_shape")
+    /** 全局图标放大量（可见内容相对遮罩的比例），默认 1.10。 */
+    val GLOBAL_ICON_FILL_SCALE = floatPreferencesKey("global_icon_fill_scale")
     val SEARCH_PANEL_ICON_SHAPE = stringPreferencesKey("search_panel_icon_shape")
     val QUICK_LAUNCHER_ICON_SHAPE_NAME = stringPreferencesKey("quick_launcher_icon_shape_name")
     val WIDGET_PANEL_ICON_SHAPE = stringPreferencesKey("widget_panel_icon_shape")

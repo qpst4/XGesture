@@ -107,6 +107,7 @@ data class AppSettings(
     val launcher: LauncherSettings = LauncherSettings(),
     val iconPlateModeId: Int = IconPlateMode.SYSTEM_DARK.id,
     val globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
+    val globalIconFillScale: Float = IconFillScaleLimits.DEFAULT_SCALE,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
     val themePaletteStyleId: Int = ThemePaletteStyle.TONAL_SPOT.id,
     val themeModeId: Int = AppThemeMode.SYSTEM.id,
@@ -540,7 +541,6 @@ data class AppSettings(
     val clipboardHistoryFloatHandleWidthDp get() = clipboard.clipboardHistoryFloatHandleWidthDp
     val clipboardHistoryFloatHandleHeightDp get() = clipboard.clipboardHistoryFloatHandleHeightDp
     val clipboardHistoryFloatHandleAlpha get() = clipboard.clipboardHistoryFloatHandleAlpha
-    val clipboardFloatEnabled get() = clipboard.clipboardFloatEnabled
     val clipboardFloatShowChip get() = clipboard.clipboardFloatShowChip
     val clipboardImeAutoShow get() = clipboard.clipboardImeAutoShow
     val clipboardFloatChipFollowIme get() = clipboard.clipboardFloatChipFollowIme

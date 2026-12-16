@@ -19,11 +19,12 @@
 - keyset 分页（`queryPageBefore`），首屏 40 条、滚到底 `loadMore`；容量由 `ClipboardHistoryCapacity` 封顶；
 - 收藏与当前 tab：`ClipboardWidgetPrefs`（`clipboard_widget`，已登记备份）。
 
-## 3. 设置（「浮动剪贴板」页，共 6 项）
+## 3. 设置（「浮动剪贴板」页）
+
+> 总开关已移除，剪贴板浮窗功能强制开启；键盘入口由「键盘弹出时显示」单独控制。
 
 | 设置 | 接线点 |
 |---|---|
-| 启用 | `ComponentFloatOverlayWindow.show` 对 `TYPE_CLIPBOARD` 先读快照 |
 | 键盘弹出显示 + 先显示入口 | `ClipboardFloatHost.showForIme` → 新组件，勾选时 `startCollapsed` |
 | 列表样式 | `ClipboardCard` 读 `clipboardFloatListStyle` 切单行/多行 |
 | 自动关闭秒数 | 外壳 `resetAutoClose`，钉住时跳过 |

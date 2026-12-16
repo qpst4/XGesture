@@ -365,7 +365,7 @@
     <string name="clipboard_float_title">Clipboard</string>
     <string name="clipboard_float_open">Open clipboard</string>
     <string name="clipboard_float_keep_visible">Keep visible when keyboard hides</string>
-    <string name="clipboard_float_open_stash_panel">Open side panel</string>
+    <string name="clipboard_float_open_stash_panel">Open sidebar</string>
     <string name="clipboard_float_collapse">Collapse</string>
     <string name="clipboard_float_close">Close</string>
     <string name="clipboard_float_meta_image">Image</string>
@@ -385,7 +385,7 @@
     <string name="page_scroll_action_name">Page Scroll</string>
     <string name="page_scroll_action_description">Opens a floating bar that keeps scrolling the page smoothly until you pause or close it.</string>
     <string name="quick_menu_macro_desc">Pick a recorded macro and run it</string>
-    <string name="external_invocation_entry_stash_desc">Open side panel</string>
+    <string name="external_invocation_entry_stash_desc">Open sidebar</string>
     <string name="external_invocation_entry_clipboard_desc">Open clipboard panel</string>
     <string name="external_invocation_entry_search_panel_desc">Open search panel</string>
     <string name="gesture_action_pin_to_screen">Pin to screen</string>
@@ -439,7 +439,7 @@
     <string name="quick_menu_reminder_channel_name">Reminders</string>
     <string name="quick_menu_reminder_minutes">%1$d min</string>
     <string name="gesture_action_widget_popup_overlay">Widget popup</string>
-    <string name="gesture_action_stash_panel">Side panel</string>
+    <string name="gesture_action_stash_panel">Sidebar</string>
     <string name="gesture_action_clipboard_panel">Open clipboard</string>
     <string name="widget_panel_settings_title">Widget panel</string>
     <string name="float_ball_translate_engine_google">Google</string>
@@ -786,5 +786,5 @@
     <string name="ring_launcher_search_confirm">打开</string>
     <string name="ring_launcher_search_prev">上一个</string>
     <string name="ring_launcher_search_next">下一个</string>
-    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Extensions → Runtime engines</string>
+    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Ring launcher settings</string>
 </resources>

@@ -20,9 +20,6 @@ internal object SettingsSearchRowOverrides {
         AppNavKey.ActivityShortcutPresets to listOf(
             R.string.activity_shortcut_entry_title,
         ),
-        AppNavKey.ClipboardFloatSettings to listOf(
-            R.string.stash_clipboard_entry_title,
-        ),
         AppNavKey.ExtensionAbout to listOf(
             R.string.app_icon_theme_title,
         ),
