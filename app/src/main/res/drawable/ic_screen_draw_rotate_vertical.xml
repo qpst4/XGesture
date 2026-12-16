@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 目标竖排胶囊（右侧） -->
+    <path
+        android:pathData="M16,3.5 L18,3.5 A2.5,2.5 0 0,1 20.5,6 L20.5,18 A2.5,2.5 0 0,1 18,20.5 L16,20.5 A2.5,2.5 0 0,1 13.5,18 L13.5,6 A2.5,2.5 0 0,1 16,3.5 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- 胶囊内三点 -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M17,8.05 A0.75,0.75 0 1,1 17,9.55 A0.75,0.75 0 1,1 17,8.05 Z M17,11.25 A0.75,0.75 0 1,1 17,12.75 A0.75,0.75 0 1,1 17,11.25 Z M17,14.45 A0.75,0.75 0 1,1 17,15.95 A0.75,0.75 0 1,1 17,14.45 Z" />
+    <!-- 原横排轮廓（左下） -->
+    <path
+        android:pathData="M10.5,13.5 L5.5,13.5 A2,2 0 0,0 3.5,15.5 L3.5,18.5 A2,2 0 0,0 5.5,20.5 L10.5,20.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- 顺时针旋转弧线 -->
+    <path
+        android:pathData="M4.5,10.6 A6,6 0 0,1 10.3,4.8"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- 箭头 -->
+    <path
+        android:pathData="M8.6,2.6 L10.5,4.8 L8.9,7.1"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

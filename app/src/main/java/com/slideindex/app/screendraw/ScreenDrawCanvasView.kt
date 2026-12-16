@@ -17,6 +17,9 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import androidx.core.content.ContextCompat
+import com.slideindex.app.R
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -339,6 +342,12 @@ internal class ScreenDrawCanvasView(
     private enum class TransformTouchMode { NONE, MOVE, ROTATE_SCALE, RESIZE_CORNER }
     private var activeTransformMode = TransformTouchMode.NONE
     private var activeTransformElement: Element? = null
+    private var transformElementWasSelected = false
+    private var transformMovedBeyondSlop = false
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private val copyHandleDrawable by lazy {
+        ContextCompat.getDrawable(context, R.drawable.ic_screen_draw_handle_copy)?.mutate()
+    }
     private var transformTouchDownX = 0f
     private var transformTouchDownY = 0f
     private var transformInitialX = 0f
@@ -618,6 +627,8 @@ internal class ScreenDrawCanvasView(
         currentBoxSelect = null
         activeTransformMode = TransformTouchMode.NONE
         activeTransformElement = null
+        transformElementWasSelected = false
+        transformMovedBeyondSlop = false
         invalidate()
         onContentChanged?.invoke()
         notifySelectedTextChanged()
@@ -903,7 +914,13 @@ internal class ScreenDrawCanvasView(
                 }
             }
 
-            // 选中该图元并立即进入平移拖拽模式
+            // 选中该图元并立即进入平移拖拽模式（若本来已选中且本次未拖动，抬手时取消选中）
+            val wasAlreadySelected = when (hitElement) {
+                is TextItem -> hitElement.isSelected
+                is ShapeItem -> hitElement.isSelected
+                is NumberItem -> hitElement.isSelected
+                else -> false
+            }
             deselectAll()
             when (hitElement) {
                 is TextItem -> hitElement.isSelected = true
@@ -916,6 +933,8 @@ internal class ScreenDrawCanvasView(
             if (dim != null) {
                 activeTransformMode = TransformTouchMode.MOVE
                 activeTransformElement = hitElement
+                transformElementWasSelected = wasAlreadySelected
+                transformMovedBeyondSlop = false
                 transformTouchDownX = x
                 transformTouchDownY = y
                 transformInitialX = dim.cx
@@ -1096,6 +1115,12 @@ internal class ScreenDrawCanvasView(
                 TransformTouchMode.MOVE -> {
                     val dx = x - transformTouchDownX
                     val dy = y - transformTouchDownY
+                    if (!transformMovedBeyondSlop && hypot(dx, dy) > touchSlop) {
+                        transformMovedBeyondSlop = true
+                    }
+                    if (!transformMovedBeyondSlop) {
+                        return true
+                    }
                     when (transformElement) {
                         is TextItem -> {
                             transformElement.x = transformInitialX + dx
@@ -1288,9 +1313,19 @@ internal class ScreenDrawCanvasView(
         }
 
         if (activeTransformMode != TransformTouchMode.NONE) {
+            val shouldDeselectOnTap = activeTransformMode == TransformTouchMode.MOVE &&
+                transformElementWasSelected &&
+                !transformMovedBeyondSlop
             activeTransformMode = TransformTouchMode.NONE
             activeTransformElement = null
-            onContentChanged?.invoke()
+            transformElementWasSelected = false
+            transformMovedBeyondSlop = false
+            if (shouldDeselectOnTap) {
+                deselectAll()
+                invalidate()
+            } else {
+                onContentChanged?.invoke()
+            }
             return
         }
 
@@ -1341,6 +1376,8 @@ internal class ScreenDrawCanvasView(
         activeBoxItem = null
         activeTransformMode = TransformTouchMode.NONE
         activeTransformElement = null
+        transformElementWasSelected = false
+        transformMovedBeyondSlop = false
         currentFreehand = null
         currentShape = null
         currentBoxSelect = null
@@ -1733,71 +1770,82 @@ internal class ScreenDrawCanvasView(
 
     /** 四角手柄图标（形状/文字/序号共用，避免两份画法不一致）。 */
     private fun drawCornerHandles(canvas: Canvas, hw: Float, hh: Float, r: Float) {
-        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-        val whiteStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val handleBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFFFFFFF.toInt()
+            setShadowLayer(2.5f * density, 0f, 1f * density, 0x33000000)
+        }
+        val handleBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x22000000
+            style = Paint.Style.STROKE
+            strokeWidth = 0.8f * density
+        }
+        val iconTint = 0xFF333333.toInt()
+        val iconStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = iconTint
             style = Paint.Style.STROKE
             strokeWidth = 1.6f * density
             strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
         }
-        val red = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE53935.toInt() }
-        val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
-        val green = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF43A047.toInt() }
-        val resizeRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF1E88E5.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = 2f * density
+        val iconFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = iconTint
+            style = Paint.Style.FILL
         }
-        // 左上：删除（红底 + 白 ×）
-        canvas.drawCircle(-hw, -hh, r, red)
-        canvas.drawLine(
-            -hw - r * 0.45f, -hh - r * 0.45f,
-            -hw + r * 0.45f, -hh + r * 0.45f, whiteStroke,
-        )
-        canvas.drawLine(
-            -hw + r * 0.45f, -hh - r * 0.45f,
-            -hw - r * 0.45f, -hh + r * 0.45f, whiteStroke,
-        )
-        // 右上：旋转（蓝底 + 白圆弧箭头）
-        canvas.drawCircle(hw, -hh, r, blue)
+
+        fun drawWhiteCircle(cx: Float, cy: Float) {
+            canvas.drawCircle(cx, cy, r, handleBg)
+            canvas.drawCircle(cx, cy, r, handleBorder)
+        }
+
+        // 左上：删除（白底 + 深灰 ×）
+        drawWhiteCircle(-hw, -hh)
+        val crossHalf = r * 0.36f
+        canvas.drawLine(-hw - crossHalf, -hh - crossHalf, -hw + crossHalf, -hh + crossHalf, iconStroke)
+        canvas.drawLine(-hw + crossHalf, -hh - crossHalf, -hw - crossHalf, -hh + crossHalf, iconStroke)
+
+        // 右上：旋转（白底 + 深灰顺时针圆弧箭头）
+        drawWhiteCircle(hw, -hh)
+        val arcR = r * 0.44f
         canvas.drawArc(
-            RectF(hw - r * 0.55f, -hh - r * 0.55f, hw + r * 0.55f, -hh + r * 0.55f),
-            -60f, 280f, false, whiteStroke,
+            RectF(hw - arcR, -hh - arcR, hw + arcR, -hh + arcR),
+            -25f,
+            295f,
+            false,
+            iconStroke,
         )
+        // 顺时针末端（12 点钟方向）朝右的实心小三角箭头
+        val arrowTipX = hw + arcR * 0.42f
+        val arrowMidY = -hh - arcR
+        val arrowHalfH = r * 0.22f
         canvas.drawPath(
             Path().apply {
-                moveTo(hw + r * 0.55f, -hh - r * 0.55f)
-                lineTo(hw + r * 0.55f + r * 0.34f, -hh - r * 0.10f)
-                lineTo(hw + r * 0.18f, -hh - r * 0.30f)
+                moveTo(hw - r * 0.04f, arrowMidY - arrowHalfH)
+                lineTo(hw - r * 0.04f, arrowMidY + arrowHalfH)
+                lineTo(arrowTipX, arrowMidY)
                 close()
             },
-            white,
+            iconFill,
         )
-        // 左下：复制（绿底 + 两个叠放的小方框）
-        canvas.drawCircle(-hw, hh, r, green)
-        val boxSize = r * 0.62f
-        val boxStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = 1.4f * density
+
+        // 左下：复制（白底 + 深灰圆角双卡片）
+        drawWhiteCircle(-hw, hh)
+        copyHandleDrawable?.let { drawable ->
+            val halfIcon = (r * 0.56f).toInt().coerceAtLeast(1)
+            val cx = (-hw).toInt()
+            val cy = hh.toInt()
+            drawable.setBounds(cx - halfIcon, cy - halfIcon, cx + halfIcon, cy + halfIcon)
+            drawable.draw(canvas)
         }
-        canvas.drawRect(
-            RectF(
-                -hw - boxSize * 0.75f, hh - boxSize * 0.75f,
-                -hw + boxSize * 0.25f, hh + boxSize * 0.25f,
-            ),
-            boxStroke,
-        )
-        canvas.drawRect(
-            RectF(
-                -hw - boxSize * 0.15f, hh - boxSize * 0.15f,
-                -hw + boxSize * 0.85f, hh + boxSize * 0.85f,
-            ),
-            boxStroke,
-        )
-        // 右下：缩放（白底 + 蓝圈）
-        canvas.drawCircle(hw, hh, r * 0.8f, white)
-        canvas.drawCircle(hw, hh, r * 0.8f, resizeRing)
+
+        // 右下：缩放（白底 + 深灰斜向双箭头）
+        drawWhiteCircle(hw, hh)
+        val d = r * 0.38f
+        val arm = r * 0.28f
+        canvas.drawLine(hw - d, hh - d, hw + d, hh + d, iconStroke)
+        canvas.drawLine(hw - d, hh - d + arm, hw - d, hh - d, iconStroke)
+        canvas.drawLine(hw - d, hh - d, hw - d + arm, hh - d, iconStroke)
+        canvas.drawLine(hw + d - arm, hh + d, hw + d, hh + d, iconStroke)
+        canvas.drawLine(hw + d, hh + d, hw + d, hh + d - arm, iconStroke)
     }
 
     private data class ElementDimensions(

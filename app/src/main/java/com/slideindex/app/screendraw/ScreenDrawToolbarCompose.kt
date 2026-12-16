@@ -167,8 +167,8 @@ internal fun ScreenDrawMainToolbarCompose(
 
     GlassCapsule(containerColor, borderColor, blurEnabled, capsuleShadow) {
         if (orientation == ScreenDrawOrientation.VERTICAL) {
-            // 竖排：86dp × 316dp，第一列 8 个工具、第二列 7 个按钮（列宽 34dp，左右 padding 各 7dp）
-            // 两列 SpaceBetween 后仍是 4dp 间距，加「背景」后总宽不变（窗口尺寸与阴影留白都靠它）。
+            // 竖排：86dp × 316dp，第一列 8 个工具、第二列 8 个按钮（列宽 34dp，左右 padding 各 7dp）
+            // 两列 SpaceBetween 后仍是 4dp 间距，两列上下完全对称（总高不变）。
             Row(
                 modifier = Modifier
                     .width(86.dp)
@@ -221,6 +221,9 @@ internal fun ScreenDrawMainToolbarCompose(
                     ToolButton(painterResource(R.drawable.ic_iconoir_trash), false) { onClear() }
                     ToolButton(painterResource(R.drawable.ic_iconoir_undo), false, enabled = canUndo) { onUndo() }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_redo), false, enabled = canRedo) { onRedo() }
+                    ToolButton(painterResource(R.drawable.ic_screen_draw_rotate_horizontal), false) {
+                        onToggleOrientation()
+                    }
                     ToolButton(
                         icon = painterResource(R.drawable.ic_iconoir_reduce),
                         selected = false,
@@ -238,8 +241,8 @@ internal fun ScreenDrawMainToolbarCompose(
                 }
             }
         } else {
-            // 横排：316dp × 86dp，第一行 8 个工具、第二行 7 个按钮（行高 34dp，上下 padding 各 7dp）
-            // 8 个 34dp 按钮塞进 300dp 内容宽后 SpaceBetween 间距 4dp；宽度不能再涨，
+            // 横排：316dp × 86dp，第一行 8 个工具、第二行 8 个按钮（行高 34dp，上下 padding 各 7dp）
+            // 两行均 8 个 34dp 按钮塞进 300dp 内容宽后 SpaceBetween 间距 4dp；宽度不能再涨，
             // 316dp + 40dp 阴影留白已经接近窄屏（360dp）上限。
             Column(
                 modifier = Modifier
@@ -285,7 +288,7 @@ internal fun ScreenDrawMainToolbarCompose(
                     }
                 }
 
-                // 第二行：7 个操作与控制按钮（高 34dp）
+                // 第二行：8 个操作与控制按钮（高 34dp）
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -296,6 +299,9 @@ internal fun ScreenDrawMainToolbarCompose(
                     ToolButton(painterResource(R.drawable.ic_iconoir_trash), false) { onClear() }
                     ToolButton(painterResource(R.drawable.ic_iconoir_undo), false, enabled = canUndo) { onUndo() }
                     ToolButton(painterResource(R.drawable.ic_screen_draw_redo), false, enabled = canRedo) { onRedo() }
+                    ToolButton(painterResource(R.drawable.ic_screen_draw_rotate_vertical), false) {
+                        onToggleOrientation()
+                    }
                     ToolButton(
                         icon = painterResource(R.drawable.ic_iconoir_reduce),
                         selected = false,
