@@ -1354,6 +1354,19 @@ internal class DockOverlayManager(
         executeEntry(entry, barIndex = barIdx, rawX = rawX, rawY = rawY)
     }
 
+    private fun resolveBarEntryAnchorScreen(barIndex: Int, fallbackX: Float, fallbackY: Float): Pair<Float, Float> {
+        val geom = renderState.barGeometry ?: return fallbackX to fallbackY
+        val frame = renderState.layoutFrame ?: return fallbackX to fallbackY
+        if (barIndex !in frame.itemCenterStagePx.indices) return fallbackX to fallbackY
+        val alongStage = frame.itemCenterStagePx[barIndex]
+        val normalOffset = (DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp * 0.5f) * geom.density
+        return when (geom.edge) {
+            DockEdge.LEFT -> (geom.stageRect.left + normalOffset) to (geom.stageRect.top + alongStage)
+            DockEdge.RIGHT -> (geom.stageRect.right - normalOffset) to (geom.stageRect.top + alongStage)
+            DockEdge.BOTTOM -> (geom.stageRect.left + alongStage) to (geom.stageRect.bottom - normalOffset)
+        }
+    }
+
     private fun executeEntry(entry: DockEntry, barIndex: Int, rawX: Float, rawY: Float) {
         performHaptic(HapticFeedbackConstants.CONTEXT_CLICK)
         when (entry) {
@@ -1366,6 +1379,10 @@ internal class DockOverlayManager(
                     renderState.clickLiftIndex = barIndex
                     clickLiftStartMs = SystemClock.uptimeMillis()
                     ensureAnimatorRunning()
+                }
+                if (entry.action == com.slideindex.app.gesture.GestureAction.DockAppDrawer) {
+                    val (anchorX, anchorY) = resolveBarEntryAnchorScreen(barIndex, rawX, rawY)
+                    DockAppDrawerOverlay.setPendingAnchor(anchorX, anchorY)
                 }
                 callbacks.executeAction(entry.action, rawX, rawY)
             }

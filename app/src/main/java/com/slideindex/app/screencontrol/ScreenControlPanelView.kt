@@ -106,10 +106,8 @@ internal class ScreenControlPanelView(
                 }
             }
         }
-        // 不用 elevation 阴影：这是悬浮窗根视图，AOSP 上本来就画不出窗口阴影；
-        // 但部分 ROM 会把它当窗口高度，给整个悬浮窗套一层很大的系统阴影（用户反馈“面板下方阴影很大”）。
-        // 投影改由外层 [ScreenControlShadowHost] 用画布自绘，这里显式保持零海拔。
-        elevation = 0f
+        // 恢复原生 elevation 供真机验证阴影光影表现（外层 ShadowHost 留有 padding 防止被窗口边界裁剪）。
+        elevation = 10f * density
 
         content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -354,15 +352,31 @@ internal class ScreenControlPanelView(
             gravity = Gravity.CENTER
         }
         val items = listOf(
-            HairlineIconType.BACK to ScreenControlNav.BACK,
-            HairlineIconType.RECENTS to ScreenControlNav.RECENTS,
-            HairlineIconType.HOME to ScreenControlNav.HOME,
+            R.drawable.ic_fluent_arrow_left_24_regular to ScreenControlNav.BACK,
+            R.drawable.ic_fluent_app_recent_24_regular to ScreenControlNav.RECENTS,
+            R.drawable.ic_fluent_home_24_regular to ScreenControlNav.HOME,
         )
-        items.forEach { (iconType, nav) ->
-            val key = HairlineKeyIconView(context, iconType).apply {
+        items.forEach { (iconRes, nav) ->
+            val icon = ImageView(context).apply {
+                setImageResource(iconRes)
+                imageTintList = ColorStateList.valueOf(themeColors.textPrimary)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            val key = FrameLayout(context).apply {
+                isClickable = true
+                isFocusable = true
                 background = rippleKey(selected = false)
+                addView(
+                    icon,
+                    FrameLayout.LayoutParams(dp(19f), dp(19f)).apply {
+                        gravity = Gravity.CENTER
+                    },
+                )
                 setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    // 全局 BACK 由系统无障碍链路自带返回震动，避免再叠加一次 KEYBOARD_TAP 震动两次。
+                    if (nav != ScreenControlNav.BACK) {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
                     listener.onNav(nav)
                 }
             }
@@ -491,7 +505,7 @@ internal class ScreenControlPanelView(
     }
 
     private enum class HairlineIconType {
-        UP, DOWN, LEFT, RIGHT, BACK, RECENTS, HOME, MINIMIZE
+        UP, DOWN, LEFT, RIGHT, MINIMIZE
     }
 
     private class HairlineKeyIconView(
@@ -511,7 +525,6 @@ internal class ScreenControlPanelView(
             style = Paint.Style.FILL
         }
         private val iconPath = android.graphics.Path()
-        private val arcRect = RectF()
 
         init {
             setWillNotDraw(false)
@@ -557,55 +570,6 @@ internal class ScreenControlPanelView(
                     iconPath.moveTo(cx - 2.2f * density, cy - 5.5f * density)
                     iconPath.lineTo(cx + 3.2f * density, cy)
                     iconPath.lineTo(cx - 2.2f * density, cy + 5.5f * density)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.BACK -> {
-                    // Fluent arrow-left (24 regular) 映射到 20dp 区域
-                    val u = (20f * density) / 24f
-                    val ox = cx - 12f * u
-                    val oy = cy - 12f * u
-                    iconPath.moveTo(ox + 19.25f * u, oy + 12f * u)
-                    iconPath.lineTo(ox + 4.75f * u, oy + 12f * u)
-                    iconPath.moveTo(ox + 11.25f * u, oy + 5.5f * u)
-                    iconPath.lineTo(ox + 4.75f * u, oy + 12f * u)
-                    iconPath.lineTo(ox + 11.25f * u, oy + 18.5f * u)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.RECENTS -> {
-                    // Fluent app-recent (24 regular)：中央圆角主卡片 + 左右对称竖线
-                    val u = (20f * density) / 24f
-                    val ox = cx - 12f * u
-                    val oy = cy - 12f * u
-                    arcRect.set(ox + 8f * u, oy + 5f * u, ox + 16f * u, oy + 19f * u)
-                    canvas.drawRoundRect(arcRect, 2f * u, 2f * u, strokePaint)
-                    iconPath.moveTo(ox + 4.5f * u, oy + 7.25f * u)
-                    iconPath.lineTo(ox + 4.5f * u, oy + 16.75f * u)
-                    iconPath.moveTo(ox + 19.5f * u, oy + 7.25f * u)
-                    iconPath.lineTo(ox + 19.5f * u, oy + 16.75f * u)
-                    canvas.drawPath(iconPath, strokePaint)
-                }
-                HairlineIconType.HOME -> {
-                    // Fluent home (24 regular)：屋顶轮廓 + 底部居中门洞
-                    val u = (20f * density) / 24f
-                    val ox = cx - 12f * u
-                    val oy = cy - 12f * u
-                    iconPath.moveTo(ox + 9.25f * u, oy + 20f * u)
-                    iconPath.lineTo(ox + 9.25f * u, oy + 14.5f * u)
-                    iconPath.quadTo(ox + 9.25f * u, oy + 13.5f * u, ox + 10.25f * u, oy + 13.5f * u)
-                    iconPath.lineTo(ox + 13.75f * u, oy + 13.5f * u)
-                    iconPath.quadTo(ox + 14.75f * u, oy + 13.5f * u, ox + 14.75f * u, oy + 14.5f * u)
-                    iconPath.lineTo(ox + 14.75f * u, oy + 20f * u)
-                    iconPath.lineTo(ox + 18f * u, oy + 20f * u)
-                    iconPath.quadTo(ox + 19f * u, oy + 20f * u, ox + 19f * u, oy + 19f * u)
-                    iconPath.lineTo(ox + 19f * u, oy + 10.6f * u)
-                    iconPath.quadTo(ox + 19f * u, oy + 9.7f * u, ox + 18.3f * u, oy + 9.1f * u)
-                    iconPath.lineTo(ox + 12.9f * u, oy + 4.4f * u)
-                    iconPath.quadTo(ox + 12f * u, oy + 3.65f * u, ox + 11.1f * u, oy + 4.4f * u)
-                    iconPath.lineTo(ox + 5.7f * u, oy + 9.1f * u)
-                    iconPath.quadTo(ox + 5f * u, oy + 9.7f * u, ox + 5f * u, oy + 10.6f * u)
-                    iconPath.lineTo(ox + 5f * u, oy + 19f * u)
-                    iconPath.quadTo(ox + 5f * u, oy + 20f * u, ox + 6f * u, oy + 20f * u)
-                    iconPath.close()
                     canvas.drawPath(iconPath, strokePaint)
                 }
                 HairlineIconType.MINIMIZE -> {

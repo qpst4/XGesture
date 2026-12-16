@@ -78,7 +78,16 @@ CompositionLocalProvider(LocalPanelContentRevealAlpha provides cardNativeBlurAlp
 
 ---
 
-## 3. 窗口级整屏模糊（`FLAG_BLUR_BEHIND`）的配合
+## 3. 原生 View 悬浮窗（`View.background` / 投影）规范
+
+当悬浮窗直接使用原生 `FrameLayout` + `setupBackgroundBlur(view, ...)` 时，同样适用上述规则，外加投影与退场约束：
+
+1. **退场立刻切换为半透明纯色底**：在开始 `ViewPropertyAnimator.alpha(0f)` 退场动画前，立即将 `view.background`（`BackgroundBlurDrawable`）替换为同圆角、同 `tintColor` 的 `GradientDrawable`（并阻止 `post` 异步兜底回写），让底色随 `view.alpha` 同步淡出。
+2. **用外层 `ShadowHost` 缓冲 + 子视图原生 `elevation`**：不要把 `elevation` 直接设在贴着 `WindowManager` 窗口边界的根视图上（易被窗口裁切或触发部分 ROM 的异常黑框）；应由外层透明宿主留出 `10~12dp` padding 并设置 `clipChildren = false / clipToPadding = false`，内部面板子视图再设 `elevation`（配合 `Outline` 提供标准双层硬件阴影，且原生跟随 `panel.alpha` 同步退场，不垫在毛玻璃底下）。
+
+---
+
+## 4. 窗口级整屏模糊（`FLAG_BLUR_BEHIND`）的配合
 
 如果面板同时支持窗口级整屏模糊（`WindowManager.LayoutParams.FLAG_BLUR_BEHIND`）：
 
@@ -87,7 +96,7 @@ CompositionLocalProvider(LocalPanelContentRevealAlpha provides cardNativeBlurAlp
 
 ---
 
-## 4. 呼出速度与带输入框面板的键盘同步范式
+## 5. 呼出速度与带输入框面板的键盘同步范式
 
 如果毛玻璃浮层面板同时承担**高频呼出**或**自动弹键盘**职责，配套遵循以下 4 点：
 
@@ -105,7 +114,7 @@ CompositionLocalProvider(LocalPanelContentRevealAlpha provides cardNativeBlurAlp
 
 ---
 
-## 5. 反例与正例速查
+## 6. 反例与正例速查
 
 | 做法 | 结果 | 结论 |
 |---|---|---|
@@ -116,16 +125,20 @@ CompositionLocalProvider(LocalPanelContentRevealAlpha provides cardNativeBlurAlp
 
 ---
 
-## 6. 参考实现
+## 7. 参考实现
 
 - 窗口复用、参数合并与逐帧 IME 跟踪：`feature/overlay-panels/src/main/java/com/slideindex/app/overlay/searchpanel/SearchPanelOverlayWindow.kt`
 - 键盘同步显隐、退场撤模糊与重活延后：`feature/overlay-panels/src/main/java/com/slideindex/app/overlay/searchpanel/SearchPanelScreen.kt`
 - 卡片毛玻璃与阴影显隐同步：`feature/overlay-panels/src/main/java/com/slideindex/app/overlay/searchpanel/SearchPanelChrome.kt`
 - 空闲预热与服务退出清理：`app/src/main/java/com/slideindex/app/service/SlideIndexAccessibilityService.kt`
 
+- 触控板退场撤模糊与挖空自绘投影：`app/src/main/java/com/slideindex/app/screencontrol/ScreenControlShadowHost.kt`、`app/src/main/java/com/slideindex/app/screencontrol/ScreenControlPanelView.kt`、`app/src/main/java/com/slideindex/app/screencontrol/ScreenControlOverlay.kt`
+- 微件浮窗退场撤模糊：`app/src/main/java/com/slideindex/app/widget/component/ComponentFloatOverlayWindow.kt`
+- 拖拽流转栏与预览气泡退/入场同步：`feature/overlay-panels/src/main/java/com/slideindex/app/overlay/dragdrop/DragDropFlowBarCompose.kt`
+
 ---
 
-## 7. 真机验收清单
+## 8. 真机验收清单
 
 新增或改造毛玻璃悬浮窗面板时，真机至少逐项确认：
 
