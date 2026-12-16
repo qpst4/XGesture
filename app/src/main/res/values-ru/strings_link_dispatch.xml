@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="link_dispatch_title">Рассылка по правилам</string>
+    <string name="link_dispatch_title">Рассылка ссылок</string>
     <string name="link_dispatch_desc">Автоматически распознаёт ссылки в тексте или на экране и открывает целевые приложения напрямую или в свободном окне. Поддерживаются правила LinkGo и обнаружение радаром ссылок.</string>
     <string name="link_dispatch_actions_title">Управление правилами</string>
     <string name="link_dispatch_import_linkgo">Импортировать правила LinkGo из буфера обмена</string>
@@ -28,7 +28,7 @@
     <string name="link_dispatch_export_success">Конфигурация скопирована в буфер обмена</string>
     <string name="link_dispatch_reset_success">Восстановлено рекомендуемых правил: %1$d</string>
     <string name="link_dispatch_rule_deleted">Правило удалено: %1$s</string>
-    <string name="link_dispatch_hub_subtitle">Рассылка по правилам и радар: переход в приложение или малое окно</string>
+    <string name="link_dispatch_hub_subtitle">Правила LinkGo и умные перенаправления со свободным окном и радаром ссылок</string>
     <string name="link_dispatch_sandbox_title">Песочница проверки совпадения правил</string>
     <string name="link_dispatch_sandbox_hint">Введите тестовый URL для проверки правила…</string>
     <string name="link_dispatch_sandbox_test_btn">Проверить совпадение</string>

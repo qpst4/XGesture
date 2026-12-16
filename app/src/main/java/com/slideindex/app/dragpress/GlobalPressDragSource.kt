@@ -51,12 +51,6 @@ class GlobalPressDragSource(
     private val isVibrateEnabled: () -> Boolean,
     private val isImmediateEnabled: () -> Boolean = { false },
     private val isEarlyTextEnabled: () -> Boolean = { false },
-    /** 「规则分发 → 长按文本触发」：与拖拽**并存**——两者都从按下那一刻开始计时。 */
-    private val isCapsuleEnabled: () -> Boolean = { false },
-    private val getCapsuleTimeoutMs: () -> Int = { 500 },
-    /** 拖拽是否启用（原来由 isEnabled 兼职，现在拆开，避免"开了胶囊就把拖拽关掉"）。 */
-    private val isDragEnabled: () -> Boolean = { true },
-    private val onLongPressText: ((text: String, sourcePackage: String?) -> Unit)? = null,
     private val getWhitelist: () -> Set<String> = { emptySet() },
     private val panel: () -> ContentDragTarget?,
 ) {
@@ -91,9 +85,6 @@ class GlobalPressDragSource(
     private var latestY = 0f
 
     private val input = TouchInputSource(context, scope, ::onPointer) { cancel("input_disconnected") }
-
-    /** 胶囊长按计时（与拖拽计时独立，但都从按下那一刻算起）。 */
-    private var capsuleFireRunnable: Runnable? = null
 
     private val arm = Runnable {
         if (!allowed()) {
@@ -162,24 +153,9 @@ class GlobalPressDragSource(
             active = true
             downX = x
             downY = y
-            // 拖拽和胶囊**共享同一次按下**：拖拽按自己的时长判定，胶囊按自己的时长判定，
-            // 所以"弹出胶囊所花的时间"自然算进拖拽长按里（不会再多等一份）。
-            val dragMs = getTimeoutMs().coerceIn(200, 2000).toLong()
-            val capsuleMs = getCapsuleTimeoutMs()
-                .coerceIn(
-                    com.slideindex.app.link.LinkCapsuleLimits.MIN_LONG_PRESS_MS,
-                    com.slideindex.app.link.LinkCapsuleLimits.MAX_LONG_PRESS_MS,
-                )
-                .toLong()
-            val primaryMs = if (isDragEnabled()) dragMs else capsuleMs
-            detector.start(x, y, time, primaryMs)
+            detector.start(x, y, time, getTimeoutMs().coerceIn(200, 2000).toLong())
             checkSource(x, y)
             main.postAtTime(arm, detector.deadline())
-            if (isCapsuleEnabled()) {
-                val capsuleFire = Runnable { fireCapsuleLongPress() }
-                capsuleFireRunnable = capsuleFire
-                main.postAtTime(capsuleFire, time + capsuleMs)
-            }
             main.postDelayed(expiry, 15_000)
             return
         }
@@ -255,34 +231,6 @@ class GlobalPressDragSource(
         }
     }
 
-    /** 抓取手指下的文字并回调（不动触摸流、不掐断源应用）。 */
-    private fun fireCapsuleLongPress() {
-        val callback = onLongPressText ?: return
-        // 手指已经抬起 / 手势被打断（比如已开始拖拽后松手）就不再补弹。
-        if (!active || !isCapsuleEnabled()) return
-        val origin = sourcePackage
-        val x = captureX
-        val y = captureY
-        val request = generation
-        scope.launch(Dispatchers.IO) {
-            if (!captureGate.tryLock()) return@launch
-            try {
-                val saved = earlyText
-                val text = saved ?: runCatching {
-                    capture.capture(x, y)
-                }.getOrNull()?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-                if (text.isNullOrBlank()) return@launch
-                withContext(Dispatchers.Main) {
-                    if (generation == request) callback(text, origin)
-                }
-            } catch (_: Exception) {
-                // 抓文字失败就静默放弃：长按本身不该因为匹配失败而报错。
-            } finally {
-                captureGate.unlock()
-            }
-        }
-    }
-
     private fun performHapticFeedback() {
         val vibrator = context.getSystemService(Vibrator::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -294,8 +242,6 @@ class GlobalPressDragSource(
     }
 
     private fun prepareDrag() {
-        // 拖拽未启用时不做准备（胶囊只是"顺带匹配"，不抢占拖拽）。
-        if (!isDragEnabled()) return
         if (shown || preparing || !(detector.isFired || (isImmediateEnabled() && detector.isReady)) || !allowed()) return
         val origin = sourcePackage ?: return
         val savedText = earlyText
@@ -512,8 +458,6 @@ class GlobalPressDragSource(
             Log.d("GlobalPressDragSource", "cancel: $reason")
         }
         generation++
-        capsuleFireRunnable?.let(main::removeCallbacks)
-        capsuleFireRunnable = null
         interruptionAllowed?.set(false)
         interruptionAllowed = null
         preparation?.cancel()

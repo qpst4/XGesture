@@ -86,22 +86,6 @@ data class LinkDispatchRule(
     val shellCommand: String? = null,
     /** 打开目标前是否先拉起目标应用主入口，等一会儿再跳转。 */
     val isPreheatEnabled: Boolean = false,
-    /**
-     * 长按触发这条规则时，先把命中的文字写入剪贴板。
-     *
-     * 场景：动作是「执行 Shell 命令」，脚本里读 `$CLIPBOARD` / 剪贴板内容。
-     * 长按本身不会复制任何东西，所以这里补一次写入。
-     * ⚠️ 写入会走系统剪贴板 → 会再触发一次剪贴板监听；执行端必须按内容哈希
-     * 抑制这一次回环（见 LinkCapsuleNotifier.suppressClipboardEcho），否则会重复弹胶囊。
-     */
-    val writeClipboardOnLongPress: Boolean = false,
-    /**
-     * 写入剪贴板时用的内容模板。
-     *
-     * - 留空：用**重构后的目标地址**（`LinkDispatchResult.Routed.url`，即模板/提取规则处理后的结果）；
-     * - 支持常用变量：`{url}` 重构结果、`{text}` 原始命中文本、`{date}` / `{time}` / `{datetime}`。
-     */
-    val clipboardTemplate: String? = null,
     /** 预热延迟（毫秒）；<=0 时执行端按 300ms 处理。 */
     val preheatDelayMillis: Long = 0L,
 ) {

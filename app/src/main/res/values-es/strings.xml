@@ -5068,7 +5068,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="clipboard_monitoring_capture_logcat">Sistema de lectura de registros</string>
     <string name="clipboard_monitoring_capture_logcat_desc">Lea los cambios de puntero y filtros de portapapeles; mejor compatibilidad con dispositivos antiguos</string>
     <string name="clipboard_monitor_notification_lsposed_running">Modo permisible LSPosed</string>
-    <string name="clipboard_link_capsule_section">Cápsula flotante</string>
+    <string name="clipboard_link_capsule_section">Cápsula de enlaces</string>
     <string name="clipboard_link_capsule_enabled">Mostrar cápsula de enlaces</string>
     <string name="clipboard_link_capsule_enabled_desc">Si el texto copiado contiene enlaces, aparece una cápsula en el borde de la pantalla; tócala para abrir la app destino directamente</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">Falta el permiso de superposición, así que la cápsula no puede mostrarse. Concédelo en los diagnósticos de arriba</string>
@@ -5810,47 +5810,15 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_spacing">Espaciado de la cola</string>
     <string name="link_capsule_display">Contenido</string>
     <string name="link_capsule_display_sentence">Icono + «Abrir en …»</string>
-    <string name="link_capsule_open_prefix" formatted="false">Abrir en </string>
-    <string name="link_capsule_open_suffix" formatted="false"></string>
     <string name="link_capsule_display_icon">Solo icono</string>
     <string name="link_capsule_display_name">Solo nombre de la regla</string>
     <string name="link_capsule_display_both">Icono + nombre de la regla</string>
     <string name="link_capsule_duration">Duración</string>
-    <string name="link_capsule_max_items">Máx. cápsulas</string>
-    <string name="link_capsule_dismiss_outside">Cerrar al tocar fuera</string>
-    <string name="link_capsule_dismiss_outside_summary">Toca fuera de las cápsulas para cerrarlas</string>
-    <string name="link_capsule_unmatched">Mostrar sin coincidencia</string>
-    <string name="link_capsule_unmatched_summary">Hay un enlace pero ninguna regla coincide: ofrece abrirlo</string>
-    <string name="link_capsule_notify">También notificar</string>
-    <string name="link_capsule_notify_summary">Muestra una notificación junto con las cápsulas</string>
-    <string name="link_capsule_notify_channel_name">Cápsula flotante (aviso emergente)</string>
-    <string name="link_capsule_notify_channel_desc">Muestra un aviso emergente cuando el texto del portapapeles coincide con una regla de distribución</string>
-    <string name="link_capsule_notify_multi_title">%1$s y %2$d reglas más</string>
     <string name="link_capsule_duration_value">%1$d s</string>
     <string name="link_capsule_animation">Animación de entrada</string>
-
-    <string name="link_capsule_animation_title">Animación</string>    <string name="link_capsule_animation_slide">Deslizar</string>
-    <string name="link_capsule_anim_duration">Duración de entrada (por cápsula)</string>
-    <string name="link_capsule_long_press">Mantener pulsado para buscar</string>
-    <string name="link_capsule_long_press_summary">Mantén pulsado cualquier texto para aplicar las reglas (usa el flujo táctil de Shizuku)</string>
-    <string name="link_capsule_long_press_ms">Duración de la pulsación</string>
-    <string name="link_capsule_stagger">Intervalo de cola</string>
-    <string name="link_capsule_stagger_value">%1$d ms</string>
-    <string name="link_capsule_direction">Dirección</string>
-    <string name="link_capsule_dir_auto">Borde</string>
-    <string name="link_capsule_dir_inner_out">Int→ext</string>
-    <string name="link_capsule_dir_outer_in">Ext→int</string>
-    <string name="link_capsule_dir_ltr">Izq→der</string>
-    <string name="link_capsule_dir_rtl">Der→izq</string>
-    <string name="link_capsule_dir_ttb">Arr→aba</string>
-    <string name="link_capsule_dir_btt">Aba→arr</string>
-    <string name="link_capsule_exit_mode">Salida</string>
-    <string name="link_capsule_exit_together">Juntos</string>
-    <string name="link_capsule_exit_sequential">Uno a uno</string>
-    <string name="link_capsule_damping">Amortiguación</string>
+    <string name="link_capsule_animation_slide">Deslizar</string>
     <string name="link_capsule_animation_fade">Fundido</string>
     <string name="link_capsule_animation_scale">Escalar</string>
-    <string name="link_capsule_animation_particle">Partículas</string>
     <string name="link_rules_reorder_title">%1$d seleccionados</string>
     <string name="link_extraction_rules_title">Reglas de extracción de enlaces</string>
     <string name="link_extraction_rules_subtitle">Expresiones regulares que encuentran enlaces en el texto, en orden</string>
@@ -6523,14 +6491,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_edit_dispatch_failed">La simulación de envío falló (bucle de redirección o resultado reescrito vacío)</string>
     <string name="link_edit_domain_exempted">El dominio está en la lista de excepciones (%1$s); se abrirá con el sistema predeterminado</string>
     <string name="link_edit_edit_rule">Editar regla</string>
-
-    <string name="link_edit_write_clipboard_long_press">Copiar al portapapeles al coincidir por pulsación larga</string>
-    <string name="link_edit_clipboard_content">Contenido del portapapeles</string>
-    <string name="link_edit_clipboard_content_hint">Vacío = URL resuelta.</string>
-    <string name="link_edit_clipboard_var_text">Texto coincidente</string>
-    <string name="link_edit_clipboard_var_date">Fecha</string>
-    <string name="link_edit_clipboard_var_time">Hora</string>
-    <string name="link_edit_write_clipboard_long_press_desc">Copia el texto coincidente antes de la acción para que los comandos Shell puedan leerlo. Esa copia no vuelve a disparar las reglas.</string>
     <string name="link_edit_exclude_from_recents">Ocultar de Recientes</string>
     <string name="link_edit_exclude_from_recents_summary">No mantener la app de destino en la lista de Recientes del sistema</string>
     <string name="link_edit_final_match">Coincidencia final</string>

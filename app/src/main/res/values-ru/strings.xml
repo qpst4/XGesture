@@ -5186,7 +5186,7 @@
     <string name="clipboard_monitoring_capture_logcat">Чтение системных журналов</string>
     <string name="clipboard_monitoring_capture_logcat_desc">Читает logcat и фильтрует изменения буфера обмена; лучшая совместимость со старыми устройствами</string>
     <string name="clipboard_monitor_notification_lsposed_running">Режим списка разрешённых LSPosed</string>
-    <string name="clipboard_link_capsule_section">Плавающая капсула</string>
+    <string name="clipboard_link_capsule_section">Капсула ссылок</string>
     <string name="clipboard_link_capsule_enabled">Показывать капсулу ссылок</string>
     <string name="clipboard_link_capsule_enabled_desc">Если скопированный текст содержит ссылки, на краю экрана появляется капсула; нажмите её, чтобы сразу открыть приложение</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">Нет разрешения на наложение поверх других приложений, поэтому капсула не может отображаться. Выдайте его в разделе диагностики выше</string>
@@ -5830,47 +5830,15 @@
     <string name="link_capsule_spacing">Интервал в очереди</string>
     <string name="link_capsule_display">Содержимое</string>
     <string name="link_capsule_display_sentence">Значок + «Открыть в …»</string>
-    <string name="link_capsule_open_prefix" formatted="false">Открыть в </string>
-    <string name="link_capsule_open_suffix" formatted="false"></string>
     <string name="link_capsule_display_icon">Только значок</string>
     <string name="link_capsule_display_name">Только название правила</string>
     <string name="link_capsule_display_both">Значок + название</string>
     <string name="link_capsule_duration">Время показа</string>
-    <string name="link_capsule_max_items">Макс. капсул</string>
-    <string name="link_capsule_dismiss_outside">Закрывать по тапу снаружи</string>
-    <string name="link_capsule_dismiss_outside_summary">Тап вне капсул скрывает их</string>
-    <string name="link_capsule_unmatched">Показывать без совпадения</string>
-    <string name="link_capsule_unmatched_summary">Ссылка есть, правило не совпало: предложить открыть</string>
-    <string name="link_capsule_notify">Ещё и уведомление</string>
-    <string name="link_capsule_notify_summary">Показывать уведомление вместе с капсулами</string>
-    <string name="link_capsule_notify_channel_name">Плавающая капсула (всплывающее уведомление)</string>
-    <string name="link_capsule_notify_channel_desc">Показывает всплывающее уведомление, когда текст буфера обмена совпадает с правилом</string>
-    <string name="link_capsule_notify_multi_title">%1$s и ещё %2$d правил</string>
     <string name="link_capsule_duration_value">%1$d с</string>
     <string name="link_capsule_animation">Анимация появления</string>
-
-    <string name="link_capsule_animation_title">Анимация</string>    <string name="link_capsule_animation_slide">Выезд</string>
-    <string name="link_capsule_anim_duration">Длительность появления (одной)</string>
-    <string name="link_capsule_long_press">Долгое нажатие по тексту</string>
-    <string name="link_capsule_long_press_summary">Долгое нажатие на любом тексте запускает проверку правил (нужен поток касаний Shizuku)</string>
-    <string name="link_capsule_long_press_ms">Длительность нажатия</string>
-    <string name="link_capsule_stagger">Интервал</string>
-    <string name="link_capsule_stagger_value">%1$d мс</string>
-    <string name="link_capsule_direction">Направление</string>
-    <string name="link_capsule_dir_auto">Край</string>
-    <string name="link_capsule_dir_inner_out">Вн→нар</string>
-    <string name="link_capsule_dir_outer_in">Нар→вн</string>
-    <string name="link_capsule_dir_ltr">Слева→спр</string>
-    <string name="link_capsule_dir_rtl">Справа→лев</string>
-    <string name="link_capsule_dir_ttb">Сверху→вниз</string>
-    <string name="link_capsule_dir_btt">Снизу→вверх</string>
-    <string name="link_capsule_exit_mode">Выход</string>
-    <string name="link_capsule_exit_together">Вместе</string>
-    <string name="link_capsule_exit_sequential">По одному</string>
-    <string name="link_capsule_damping">Демпфирование</string>
+    <string name="link_capsule_animation_slide">Выезд</string>
     <string name="link_capsule_animation_fade">Проявление</string>
     <string name="link_capsule_animation_scale">Масштаб</string>
-    <string name="link_capsule_animation_particle">Частицы</string>
     <string name="link_rules_reorder_title">Выбрано: %1$d</string>
     <string name="link_extraction_rules_title">Правила извлечения ссылок</string>
     <string name="link_extraction_rules_subtitle">Регулярные выражения для поиска ссылок в тексте, по порядку</string>
@@ -6544,14 +6512,6 @@ RAM</string>
     <string name="link_edit_dispatch_failed">Не удалось выполнить симуляцию диспетчеризации (цикл перенаправлений или пустой результат перезаписи)</string>
     <string name="link_edit_domain_exempted">Домен в списке исключений (%1$s); ссылка откроется способом по умолчанию</string>
     <string name="link_edit_edit_rule">Редактировать правило</string>
-
-    <string name="link_edit_write_clipboard_long_press">Копировать в буфер при совпадении по долгому нажатию</string>
-    <string name="link_edit_clipboard_content">Содержимое буфера</string>
-    <string name="link_edit_clipboard_content_hint">Пусто = итоговый URL.</string>
-    <string name="link_edit_clipboard_var_text">Найденный текст</string>
-    <string name="link_edit_clipboard_var_date">Дата</string>
-    <string name="link_edit_clipboard_var_time">Время</string>
-    <string name="link_edit_write_clipboard_long_press_desc">Копирует найденный текст перед действием, чтобы команды Shell могли его прочитать. Эта запись не запускает правила повторно.</string>
     <string name="link_edit_exclude_from_recents">Скрыть из недавних</string>
     <string name="link_edit_exclude_from_recents_summary">Не оставлять целевое приложение в списке недавних задач системы</string>
     <string name="link_edit_final_match">Итоговое совпадение</string>

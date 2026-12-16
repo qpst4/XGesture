@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="link_dispatch_title">إرسال حسب القواعد</string>
+    <string name="link_dispatch_title">إرسال الروابط</string>
     <string name="link_dispatch_desc">يتعرّف تلقائيًا على الروابط في النص أو على الشاشة لفتح التطبيقات الهدف مباشرة أو في نافذة حرة. متوافق مع قواعد LinkGo واكتشاف رادار الروابط.</string>
     <string name="link_dispatch_actions_title">إدارة القواعد</string>
     <string name="link_dispatch_import_linkgo">استيراد قواعد LinkGo من الحافظة</string>
@@ -28,7 +28,7 @@
     <string name="link_dispatch_export_success">تم نسخ الإعدادات إلى الحافظة</string>
     <string name="link_dispatch_reset_success">تمت استعادة %1$d قاعدة موصى بها</string>
     <string name="link_dispatch_rule_deleted">تم حذف القاعدة: %1$s</string>
-    <string name="link_dispatch_hub_subtitle">إرسال حسب القواعد والرادار: الانتقال إلى التطبيق أو فتحه في نافذة صغيرة</string>
+    <string name="link_dispatch_hub_subtitle">قواعد LinkGo وإعادة توجيه ذكية مع نافذة صغيرة ورادار روابط</string>
     <string name="link_dispatch_sandbox_title">صندوق اختبار مطابقة القواعد</string>
     <string name="link_dispatch_sandbox_hint">أدخل رابطًا تجريبيًا للتحقق من مطابقة القاعدة…</string>
     <string name="link_dispatch_sandbox_test_btn">اختبار المطابقة</string>

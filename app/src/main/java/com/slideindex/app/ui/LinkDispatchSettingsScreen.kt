@@ -184,17 +184,6 @@ fun LinkDispatchSettingsScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-
-    // 自建胶囊（按剪贴板全文匹配）的外观参数：直接订阅 LinkRuleRepository。
-    // 注意：必须在**本 composable** 作用域里声明；页面主体是 LazyListScope 构建器，
-    // 放在里面会报 "@Composable invocations can only happen from ..."。
-    var capsuleLegacy by remember { mutableStateOf(com.slideindex.app.link.LinkCapsuleSettings()) }
-    LaunchedEffect(Unit) {
-        com.slideindex.app.link.LinkRuleRepository
-            .observeCapsuleSettings(context)
-            .collect { capsuleLegacy = it }
-    }
-
     val clipboardManager = LocalClipboardManager.current
 
     val pageTitle = stringResource(R.string.link_dispatch_title)
@@ -352,12 +341,12 @@ fun LinkDispatchSettingsScreen(
             keyPrefix = "link-capsule",
             items = listOf(
                 settingsCardScopeItem("capsule-appearance") {
-                    val capsuleSummary = if (!capsuleLegacy.enabled) {
+                    val capsuleSummary = if (!capsule.clipboardLinkCapsuleEnabled) {
                         stringResource(R.string.clipboard_link_capsule_enabled)
                     } else {
                         stringResource(R.string.clipboard_link_capsule_section) + " · " +
-                            capsuleLegacy.sizeDp.toInt() + "dp / " +
-                            capsuleLegacy.spacingDp.toInt() + "dp"
+                            capsule.clipboardLinkCapsuleSizeDp.toInt() + "dp / " +
+                            capsule.clipboardLinkCapsuleSpacingDp.toInt() + "dp"
                     }
                     SettingExpandableRow(
                         title = stringResource(R.string.clipboard_link_capsule_section),
@@ -372,283 +361,85 @@ fun LinkDispatchSettingsScreen(
                                 } else {
                                     stringResource(R.string.clipboard_link_capsule_enabled_desc_no_overlay)
                                 },
-                                checked = capsuleLegacy.enabled,
-                                onCheckedChange = { on ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleEnabled(context, on)
-                                    }
+                                checked = capsule.clipboardLinkCapsuleEnabled,
+                                onCheckedChange = onCapsuleEnabledChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.link_capsule_size),
+                                value = capsule.clipboardLinkCapsuleSizeDp,
+                                range = ClipboardLinkCapsuleLimits.SIZE_MIN_DP..
+                                    ClipboardLinkCapsuleLimits.SIZE_MAX_DP,
+                                formatLabel = { value -> "${value.toInt()} dp" },
+                                onValueChange = onCapsuleSizeChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.clipboard_link_capsule_auto_dismiss_title),
+                                value = capsule.clipboardLinkCapsuleAutoDismissSeconds.toFloat(),
+                                range = ClipboardLinkCapsuleLimits.AUTO_DISMISS_MIN_SECONDS.toFloat()..
+                                    ClipboardLinkCapsuleLimits.AUTO_DISMISS_MAX_SECONDS.toFloat(),
+                                formatLabel = { value ->
+                                    resources.getString(
+                                        R.string.clipboard_link_capsule_seconds,
+                                        value.roundToInt(),
+                                    )
                                 },
+                                onValueChange = { onCapsuleAutoDismissSecondsChange(it.roundToInt()) },
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.link_capsule_spacing),
+                                value = capsule.clipboardLinkCapsuleSpacingDp,
+                                range = ClipboardLinkCapsuleLimits.SPACING_MIN_DP..
+                                    ClipboardLinkCapsuleLimits.SPACING_MAX_DP,
+                                formatLabel = { value -> "${value.toInt()} dp" },
+                                onValueChange = onCapsuleSpacingChange,
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.clipboard_link_capsule_max_items_title),
+                                value = capsule.clipboardLinkCapsuleMaxItems.toFloat(),
+                                range = ClipboardLinkCapsuleLimits.MAX_ITEMS_MIN.toFloat()..
+                                    ClipboardLinkCapsuleLimits.MAX_ITEMS_MAX.toFloat(),
+                                formatLabel = { value ->
+                                    resources.getString(
+                                        R.string.clipboard_link_capsule_items_value,
+                                        value.roundToInt(),
+                                    )
+                                },
+                                onValueChange = { onCapsuleMaxItemsChange(it.roundToInt()) },
                             )
                             CapsuleSegmentedRow(
                                 title = stringResource(R.string.link_capsule_display),
                                 options = listOf(
+                                    stringResource(R.string.link_capsule_display_sentence),
                                     stringResource(R.string.link_capsule_display_icon),
                                     stringResource(R.string.link_capsule_display_name),
                                     stringResource(R.string.link_capsule_display_both),
-                                    stringResource(R.string.link_capsule_display_sentence),
                                 ),
-                                selectedIndex = com.slideindex.app.link.LinkCapsuleDisplay.entries
-                                    .indexOf(capsuleLegacy.display).coerceAtLeast(0),
+                                selectedIndex = capsuleDisplayIndex,
                                 onSelect = { index ->
-                                    com.slideindex.app.link.LinkCapsuleDisplay.entries.getOrNull(index)?.let { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleDisplay(context, value)
-                                    }
-                                }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_size),
-                                value = capsuleLegacy.sizeDp,
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_SIZE_DP..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_SIZE_DP,
-                                formatLabel = { value -> "${value.toInt()} dp" },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleSizeDp(context, value)
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_spacing),
-                                value = capsuleLegacy.spacingDp,
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_SPACING_DP..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_SPACING_DP,
-                                formatLabel = { value -> "${value.toInt()} dp" },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleSpacingDp(context, value)
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_duration),
-                                value = capsuleLegacy.dismissSeconds,
-                                range = com.slideindex.app.link.LinkCapsuleLimits
-                                    .MIN_DURATION_SECONDS..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_DURATION_SECONDS,
-                                formatLabel = { value -> "${value.toInt()} s" },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleDismissSeconds(context, value)
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_max_items),
-                                value = capsuleLegacy.maxItems.toFloat(),
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_MAX_ITEMS
-                                    .toFloat()..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_MAX_ITEMS.toFloat(),
-                                formatLabel = { value -> value.toInt().toString() },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleMaxItems(context, value.roundToInt())
-                                    }
+                                    capsuleDisplayStyles.getOrNull(index)?.let(onCapsuleDisplayStyleChange)
                                 },
                             )
                             CapsuleSwitchRow(
-                                title = stringResource(R.string.link_capsule_dismiss_outside),
-                                summary = stringResource(R.string.link_capsule_dismiss_outside_summary),
-                                checked = capsuleLegacy.dismissOnTouchOutside,
-                                onCheckedChange = { on ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleDismissOnTouchOutside(context, on)
-                                    }
-                                },
-                            )
-                            CapsuleSwitchRow(
-                                title = stringResource(R.string.link_capsule_unmatched),
-                                summary = stringResource(R.string.link_capsule_unmatched_summary),
-                                checked = !capsuleLegacy.hideWhenUnmatched,
-                                onCheckedChange = { on ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleHideWhenUnmatched(context, !on)
-                                    }
-                                },
-                            )
-                            CapsuleSwitchRow(
-                                title = stringResource(R.string.link_capsule_notify),
-                                summary = stringResource(R.string.link_capsule_notify_summary),
-                                checked = capsuleLegacy.notifyEnabled,
-                                onCheckedChange = { on ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleNotifyEnabled(context, on)
-                                    }
-                                },
-                            )
-                            CapsuleSegmentedRow(
-                                title = stringResource(R.string.link_capsule_animation_title),
-                                options = listOf(
-                                    stringResource(R.string.link_capsule_animation_slide),
-                                    stringResource(R.string.link_capsule_animation_fade),
-                                    stringResource(R.string.link_capsule_animation_scale),
-                                    stringResource(R.string.link_capsule_animation_particle),
+                                title = stringResource(R.string.clipboard_link_capsule_hide_unmatched_title),
+                                summary = stringResource(
+                                    R.string.clipboard_link_capsule_hide_unmatched_summary,
                                 ),
-                                selectedIndex = com.slideindex.app.link.LinkCapsuleAnimation.entries
-                                    .indexOf(capsuleLegacy.animation).coerceAtLeast(0),
-                                onSelect = { index ->
-                                    com.slideindex.app.link.LinkCapsuleAnimation.entries.getOrNull(index)?.let { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleAnimation(context, value)
-                                    }
-                                }
-                                },
+                                checked = capsule.clipboardLinkCapsuleHideWhenUnmatched,
+                                onCheckedChange = onCapsuleHideWhenUnmatchedChange,
                             )
                             CapsuleSwitchRow(
-                                title = stringResource(R.string.link_capsule_long_press),
-                                summary = stringResource(R.string.link_capsule_long_press_summary),
-                                checked = capsuleLegacy.longPressEnabled,
-                                onCheckedChange = { on ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleLongPressEnabled(context, on)
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_long_press_ms),
-                                value = capsuleLegacy.longPressMs.toFloat(),
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_LONG_PRESS_MS
-                                    .toFloat()..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_LONG_PRESS_MS
-                                    .toFloat(),
-                                formatLabel = { value ->
-                                    resources.getString(
-                                        R.string.link_capsule_stagger_value,
-                                        value.roundToInt(),
-                                    )
-                                },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleLongPressMs(context, value.roundToInt())
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_anim_duration),
-                                value = capsuleLegacy.animationDurationMs.toFloat(),
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_ANIMATION_MS
-                                    .toFloat()..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_ANIMATION_MS
-                                    .toFloat(),
-                                formatLabel = { value ->
-                                    resources.getString(
-                                        R.string.link_capsule_stagger_value,
-                                        value.roundToInt(),
-                                    )
-                                },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleAnimationDurationMs(
-                                                context,
-                                                value.roundToInt(),
-                                            )
-                                    }
-                                },
-                            )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_stagger),
-                                value = capsuleLegacy.staggerMs.toFloat(),
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_STAGGER_MS
-                                    .toFloat()..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_STAGGER_MS.toFloat(),
-                                formatLabel = { value ->
-                                    resources.getString(
-                                        R.string.link_capsule_stagger_value,
-                                        value.roundToInt(),
-                                    )
-                                },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleStaggerMs(context, value.roundToInt())
-                                    }
-                                },
-                            )
-                            CapsuleSegmentedRow(
-                                title = stringResource(R.string.link_capsule_direction),
-                                options = com.slideindex.app.link.LinkCapsuleAnimationDirection
-                                    .entries.map { direction ->
-                                        stringResource(
-                                            when (direction) {
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.AUTO ->
-                                                    R.string.link_capsule_dir_auto
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.INNER_TO_OUTER ->
-                                                    R.string.link_capsule_dir_inner_out
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.OUTER_TO_INNER ->
-                                                    R.string.link_capsule_dir_outer_in
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.LEFT_TO_RIGHT ->
-                                                    R.string.link_capsule_dir_ltr
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.RIGHT_TO_LEFT ->
-                                                    R.string.link_capsule_dir_rtl
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.TOP_TO_BOTTOM ->
-                                                    R.string.link_capsule_dir_ttb
-                                                com.slideindex.app.link
-                                                    .LinkCapsuleAnimationDirection.BOTTOM_TO_TOP ->
-                                                    R.string.link_capsule_dir_btt
-                                            },
-                                        )
-                                    },
-                                selectedIndex = com.slideindex.app.link.LinkCapsuleAnimationDirection
-                                    .entries.indexOf(capsuleLegacy.direction).coerceAtLeast(0),
-                                onSelect = { index ->
-                                    com.slideindex.app.link.LinkCapsuleAnimationDirection
-                                        .entries.getOrNull(index)?.let { value ->
-                                            scope.launch {
-                                                com.slideindex.app.link.LinkRuleRepository
-                                                    .setCapsuleDirection(context, value)
-                                            }
-                                        }
-                                },
-                            )
-                            CapsuleSegmentedRow(
-                                title = stringResource(R.string.link_capsule_exit_mode),
-                                options = listOf(
-                                    stringResource(R.string.link_capsule_exit_together),
-                                    stringResource(R.string.link_capsule_exit_sequential),
+                                title = stringResource(R.string.clipboard_link_capsule_dismiss_outside_title),
+                                summary = stringResource(
+                                    R.string.clipboard_link_capsule_dismiss_outside_summary,
                                 ),
-                                selectedIndex = com.slideindex.app.link.LinkCapsuleExitMode.entries
-                                    .indexOf(capsuleLegacy.exitMode).coerceAtLeast(0),
-                                onSelect = { index ->
-                                    com.slideindex.app.link.LinkCapsuleExitMode.entries.getOrNull(index)?.let { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleExitMode(context, value)
-                                    }
-                                }
-                                },
+                                checked = capsule.clipboardLinkCapsuleDismissOnTouchOutside,
+                                onCheckedChange = onCapsuleDismissOnTouchOutsideChange,
                             )
-                            CapsuleSliderRow(
-                                title = stringResource(R.string.link_capsule_damping),
-                                value = capsuleLegacy.damping,
-                                range = com.slideindex.app.link.LinkCapsuleLimits.MIN_DAMPING..
-                                    com.slideindex.app.link.LinkCapsuleLimits.MAX_DAMPING,
-                                formatLabel = { value -> String.format("%.2f", value) },
-                                onValueChange = { value ->
-                                    scope.launch {
-                                        com.slideindex.app.link.LinkRuleRepository
-                                            .setCapsuleDamping(context, value)
-                                    }
-                                },
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.clipboard_link_capsule_notify_title),
+                                summary = stringResource(R.string.clipboard_link_capsule_notify_summary),
+                                checked = capsule.clipboardLinkCapsuleNotifyEnabled,
+                                onCheckedChange = onCapsuleNotifyEnabledChange,
                             )
                             BasicComponent(
                                 modifier = Modifier.fillMaxWidth(),

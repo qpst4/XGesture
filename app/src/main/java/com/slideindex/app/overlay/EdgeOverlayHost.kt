@@ -263,38 +263,15 @@ class EdgeOverlayHost(
                     dragDropFlowController?.onContentConverted = listener
                 }
             }
-            com.slideindex.app.link.LinkCapsuleNotifier
-                .startSettingsCache(context)
             globalPressDragSource = com.slideindex.app.dragpress.GlobalPressDragSource(
                 service = service,
                 scope = scope,
                 isEnabled = {
                     val s = deps.settingsRepository.readSnapshot()
-                    val capsule = com.slideindex.app.link.LinkCapsuleNotifier
-                        .cachedSettings.longPressEnabled
-                    (s.dragDropFlowEnabled && s.dragDropFlowGlobalPressEnabled) || capsule
-                },
-                // 拖拽时长只由拖拽设置决定；胶囊有自己独立的计时（getCapsuleTimeoutMs），
-                // 两者都从按下那一刻开始算，谁更短谁先触发。
-                getTimeoutMs = {
-                    deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressTimeoutMs
-                },
-                isCapsuleEnabled = {
-                    com.slideindex.app.link.LinkCapsuleNotifier.cachedSettings.longPressEnabled
-                },
-                getCapsuleTimeoutMs = {
-                    com.slideindex.app.link.LinkCapsuleNotifier.cachedSettings.longPressMs
-                },
-                isDragEnabled = {
-                    val s = deps.settingsRepository.readSnapshot()
                     s.dragDropFlowEnabled && s.dragDropFlowGlobalPressEnabled
                 },
-                onLongPressText = { text, sourcePackage ->
-                    com.slideindex.app.link.LinkCapsuleNotifier.onLongPressText(
-                        context = context,
-                        text = text,
-                        sourcePackage = sourcePackage,
-                    )
+                getTimeoutMs = {
+                    deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressTimeoutMs
                 },
                 isVibrateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressVibrate
