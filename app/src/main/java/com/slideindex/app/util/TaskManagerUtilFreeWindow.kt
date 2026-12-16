@@ -29,6 +29,20 @@ internal object TaskManagerUtilFreeWindow {
         }
     }
 
+    fun moveTaskToFreeWindow(
+        taskId: Int,
+        settings: AppSettings,
+        hasPermission: Boolean,
+        bindFreshService: (Int) -> ITaskManagerService?,
+    ): Boolean {
+        if (taskId <= 0 || !hasPermission) return false
+        val appContext = TaskManagerUtil.applicationContext()
+        return TaskManagerUtil.runOnTaskWorker {
+            val taskService = bindFreshService(MIN_FREE_WINDOW_API) ?: return@runOnTaskWorker false
+            invokeMoveTaskToFreeWindow(taskService, taskId.toString(), settings, appContext)
+        }
+    }
+
     fun moveFrontTaskToFreeWindow(
         settings: AppSettings,
         hasPermission: Boolean,

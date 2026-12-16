@@ -322,6 +322,7 @@ object SearchEngineLauncher {
                 intent = link.intent,
                 autoInputQuery = query.takeIf { autoInput },
                 windowMode = settings.privilegedLaunchWindowMode(longPressTriggered, fullscreenOverride),
+                preheatSettings = settings,
             )
             LaunchTarget.DIRECT -> {
                 val started = startActivity(
@@ -385,6 +386,7 @@ object SearchEngineLauncher {
                 activity,
                 query,
                 engine.autoInputEnter,
+                settings,
                 settings.privilegedLaunchWindowMode(longPressTriggered, fullscreenOverride),
             )
         }
@@ -410,6 +412,7 @@ object SearchEngineLauncher {
         activity: String,
         query: String,
         autoInputEnter: Boolean,
+        settings: AppSettings,
         windowMode: Int?,
     ): Boolean {
         if (!TaskManagerUtil.hasPermission()) {
@@ -420,21 +423,29 @@ object SearchEngineLauncher {
             Toast.makeText(context, R.string.search_engine_accessibility_required, Toast.LENGTH_LONG).show()
             return false
         }
-        NonExportedActivityLauncher.launch(
-            context = context,
-            packageName = pkg,
-            activityName = activity,
-            windowMode = windowMode,
-        ) { success ->
-            if (!success) {
-                Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
-                return@launch
+        val launchNow: () -> Boolean = {
+            NonExportedActivityLauncher.launch(
+                context = context,
+                packageName = pkg,
+                activityName = activity,
+                windowMode = windowMode,
+            ) { success ->
+                if (!success) {
+                    Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                if (autoInputEnter) {
+                    scheduleAutoInput(query, initialDelayMs = 700L, retryDelaysMs = listOf(600L, 900L))
+                }
             }
-            if (autoInputEnter) {
-                scheduleAutoInput(query, initialDelayMs = 700L, retryDelaysMs = listOf(600L, 900L))
-            }
+            true
         }
-        return true
+        if (windowMode != null &&
+            SearchEngineFreeWindowBootstrap.preheatAndThen(context, pkg, settings) { launchNow() }
+        ) {
+            return true
+        }
+        return launchNow()
     }
 
     private fun scheduleAutoInput(
@@ -568,21 +579,31 @@ object SearchEngineLauncher {
         intent: Intent,
         autoInputQuery: String?,
         windowMode: Int?,
+        preheatSettings: AppSettings? = null,
     ): Boolean {
         if (!TaskManagerUtil.hasPermission()) {
             Toast.makeText(context, PrivilegeUiStrings.privilegedAccessRequiredRes(), Toast.LENGTH_LONG).show()
             return false
         }
-        NonExportedActivityLauncher.launch(context, intent, windowMode = windowMode) { success ->
-            if (!success) {
-                Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
-            } else {
-                autoInputQuery?.takeIf { it.isNotBlank() }?.let {
-                    scheduleAutoInput(it, initialDelayMs = 700L, retryDelaysMs = listOf(600L, 900L))
+        val launchNow: () -> Boolean = {
+            NonExportedActivityLauncher.launch(context, intent, windowMode = windowMode) { success ->
+                if (!success) {
+                    Toast.makeText(context, R.string.float_ball_action_failed, Toast.LENGTH_SHORT).show()
+                } else {
+                    autoInputQuery?.takeIf { it.isNotBlank() }?.let {
+                        scheduleAutoInput(it, initialDelayMs = 700L, retryDelaysMs = listOf(600L, 900L))
+                    }
                 }
             }
+            true
         }
-        return true
+        val packageName = intent.component?.packageName
+        if (preheatSettings != null && windowMode != null && !packageName.isNullOrBlank() &&
+            SearchEngineFreeWindowBootstrap.preheatAndThen(context, packageName, preheatSettings) { launchNow() }
+        ) {
+            return true
+        }
+        return launchNow()
     }
 
     private fun startActivity(

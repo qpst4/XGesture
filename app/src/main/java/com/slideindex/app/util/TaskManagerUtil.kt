@@ -733,6 +733,35 @@ object TaskManagerUtil {
         )
     }
 
+    /**
+     * 把指定任务搬进小窗并回读校验。
+     *
+     * [movePackageToFreeWindow] 只按包名取第一个任务；同一包在主用户和分身空间各有任务时，
+     * 可能拿到分身任务。调用方已经选好目标任务（例如只限主用户）时用这个入口。
+     */
+    fun moveTaskToFreeWindow(taskId: Int, settings: AppSettings): Boolean {
+        if (taskId <= 0 || !hasPrivilegedAccess()) return false
+        if (privilegedTaskService() != null) {
+            return TaskManagerUtilFreeWindow.moveTaskToFreeWindow(
+                taskId = taskId,
+                settings = settings,
+                hasPermission = true,
+                bindFreshService = { minApi -> privilegedTaskService(minApi) },
+            )
+        }
+        if (PrivilegeGateway.isRootMode()) {
+            return runOnTaskWorker {
+                RootPrivilegedOperations.moveTaskToFreeWindow(taskId.toString(), settings, appContext())
+            }
+        }
+        return TaskManagerUtilFreeWindow.moveTaskToFreeWindow(
+            taskId = taskId,
+            settings = settings,
+            hasPermission = true,
+            bindFreshService = ::bindFreshService,
+        )
+    }
+
     fun getPublishedShortcuts(packageName: String): List<Pair<String, String>> {
         if (packageName.isBlank() || !hasPrivilegedAccess()) return emptyList()
         return runOnTaskWorker {
