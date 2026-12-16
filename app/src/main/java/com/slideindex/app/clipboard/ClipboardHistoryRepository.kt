@@ -478,10 +478,13 @@ class ClipboardHistoryRepository @Inject constructor(
                 com.slideindex.app.clipboardoverlay.ClipboardOverlayWindow.show(context, payload)
             }
         }
-        com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator.onClipboardCaptured(
+        // 侧边胶囊：走**按规则匹配剪贴板全文**的自建实现（link/LinkCapsuleNotifier）。
+        // 上游 clipboardoverlay/capsule 那套只对「能抽取出可打开 URL」的文本弹胶囊，
+        // 纯文本 / 正则命中的规则永远不弹（用户反馈的"无法匹配弹出"就是它）。
+        com.slideindex.app.link.LinkCapsuleNotifier.onClipboardPayload(
             context = context,
             payload = payload,
-            settings = settings,
+            masterEnabled = settings.clipboardLinkCapsuleEnabled,
         )
     }
 
