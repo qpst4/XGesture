@@ -30,7 +30,13 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
                 startActivity(
                     Intent(this, com.slideindex.app.MainActivity::class.java)
                         .putExtra(com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE, navRoute)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        // 与 ActionLinkDispatchActivity.openActionPage 同一组 flag：
+                        // 已有主界面实例时必须走 CLEAR_TOP 才会回调 onNewIntent，否则路由被忽略
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                        ),
                 )
             }
             finish()
