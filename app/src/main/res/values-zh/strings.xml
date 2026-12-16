@@ -6932,7 +6932,7 @@ RAM</string>
     <string name="fv_ring_launcher_search_offset_x_title">距边缘距离</string>
     <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>
     <string name="fv_ring_launcher_search_size_title">按钮大小</string>
-    <string name="ring_launcher_search_model_missing">手写模型未下载，请到 扩展→运行时引擎 下载</string>
+    <string name="ring_launcher_search_model_missing">手写模型未下载，请到 圆环启动器设置 下载</string>
     <string name="fv_ring_launcher_search_side_title">位置</string>
     <string name="gesture_action_toggle_dock">最小化 Dock 栏</string>
     <string name="gesture_action_toggle_dock_desc">最小化为边缘胶囊，再次触发可展开</string>

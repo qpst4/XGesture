@@ -6903,7 +6903,7 @@
     <string name="fv_ring_launcher_search_offset_x_title">端からの距離</string>
     <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>
     <string name="fv_ring_launcher_search_size_title">ボタンのサイズ</string>
-    <string name="ring_launcher_search_model_missing">手書きモデル未ダウンロード。拡張機能 → ランタイムエンジンからダウンロードしてください</string>
+    <string name="ring_launcher_search_model_missing">手書きモデル未ダウンロード。円環ランチャーの設定からダウンロードしてください</string>
     <string name="fv_ring_launcher_search_side_title">位置</string>
 
     <string name="gesture_action_toggle_dock">Dock を最小化</string>

@@ -15,11 +15,30 @@ import com.slideindex.app.diagnostic.EdgeDiag
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+
+/** 手写识别模型最近一次操作的结果（设置页显示失败文案用）。 */
+enum class HandwritingModelFailure { DOWNLOAD, DELETE }
+
+/**
+ * 手写模型状态：圆环启动器设置页、运行时引擎页、圆环内自动下载共用这一份，
+ * 避免两个入口各自记状态，出现一边下载完另一边还显示"未下载"。
+ */
+data class HandwritingModelState(
+    /** null = 还没查询过。 */
+    val downloaded: Boolean? = null,
+    val downloading: Boolean = false,
+    val deleting: Boolean = false,
+    val failure: HandwritingModelFailure? = null,
+)
 
 /**
  * 圆环手写检索的识别引擎：**ML Kit 数字墨水识别**（`en-US` 模型）。
@@ -46,6 +65,11 @@ object RingHandwritingRecognizer {
 
     private val initMutex = Mutex()
 
+    private val _modelState = MutableStateFlow(HandwritingModelState())
+
+    /** 模型状态，多个入口共用（设置页按它显示下载/删除/失败）。 */
+    val modelState: StateFlow<HandwritingModelState> = _modelState.asStateFlow()
+
     @Volatile
     private var recognizer: DigitalInkRecognizer? = null
 
@@ -71,6 +95,15 @@ object RingHandwritingRecognizer {
         }
     }
 
+    /** 重新查询本机模型是否已下载；设置页进入/回到前台时调用，避免状态过期。 */
+    suspend fun refreshModelState(): Boolean {
+        val downloaded = isModelDownloaded()
+        _modelState.update { current ->
+            if (current.downloading || current.deleting) current else current.copy(downloaded = downloaded)
+        }
+        return downloaded
+    }
+
     /**
      * 删除本机已下载的手写模型（"运行时引擎"页的「删除」按钮）。
      *
@@ -78,11 +111,15 @@ object RingHandwritingRecognizer {
      */
     suspend fun deleteModel(): Boolean {
         val identifier = DigitalInkRecognitionModelIdentifier.fromLanguageTag(LANGUAGE_TAG)
-            ?: return false
+        if (identifier == null) {
+            _modelState.update { it.copy(deleting = false, failure = HandwritingModelFailure.DELETE) }
+            return false
+        }
         val inkModel = model ?: DigitalInkRecognitionModel.builder(identifier).build().also {
             model = it
         }
-        return withContext(Dispatchers.Default) {
+        _modelState.update { it.copy(deleting = true, failure = null) }
+        val ok = withContext(Dispatchers.Default) {
             runCatching { recognizer?.close() }
             recognizer = null
             lastFailureAt = 0L
@@ -95,6 +132,14 @@ object RingHandwritingRecognizer {
                 false
             }
         }
+        _modelState.update {
+            if (ok) {
+                it.copy(downloaded = false, deleting = false, failure = null)
+            } else {
+                it.copy(deleting = false, failure = HandwritingModelFailure.DELETE)
+            }
+        }
+        return ok
     }
 
     /**
@@ -114,6 +159,9 @@ object RingHandwritingRecognizer {
                         Log.w(TAG, "ensureReady failed", it)
                         EdgeDiag.log(DIAG_TAG, "ensureReady failed: ${it.javaClass.simpleName}: ${it.message}")
                         lastFailureAt = System.currentTimeMillis()
+                        _modelState.update {
+                            it.copy(downloading = false, failure = HandwritingModelFailure.DOWNLOAD)
+                        }
                         false
                     }
             }
@@ -125,6 +173,9 @@ object RingHandwritingRecognizer {
             ?: run {
                 Log.w(TAG, "no model identifier for $LANGUAGE_TAG")
                 EdgeDiag.log(DIAG_TAG, "no model identifier for $LANGUAGE_TAG")
+                _modelState.update {
+                    it.copy(downloading = false, failure = HandwritingModelFailure.DOWNLOAD)
+                }
                 return false
             }
         val inkModel = model ?: DigitalInkRecognitionModel.builder(identifier).build().also {
@@ -134,6 +185,7 @@ object RingHandwritingRecognizer {
         val downloaded = manager.isModelDownloaded(inkModel).awaitTaskOrNull() ?: false
         EdgeDiag.log(DIAG_TAG, "model downloaded=$downloaded")
         if (!downloaded) {
+            _modelState.update { it.copy(downloading = true, failure = null) }
             Log.i(TAG, "handwriting model not downloaded, start download")
             EdgeDiag.log(DIAG_TAG, "start downloading handwriting model")
             // 下载成功的 Task 是 `Task<Void>`：回调值是 null，绝不能拿"返回值是否为 null"
@@ -147,15 +199,22 @@ object RingHandwritingRecognizer {
             if (!downloadedOk) {
                 Log.w(TAG, "handwriting model download failed or timed out")
                 EdgeDiag.log(DIAG_TAG, "handwriting model download failed or timed out")
+                _modelState.update {
+                    it.copy(downloading = false, failure = HandwritingModelFailure.DOWNLOAD)
+                }
                 return false
             }
             EdgeDiag.log(DIAG_TAG, "handwriting model downloaded")
+            _modelState.update { it.copy(downloaded = true, downloading = false) }
+        } else {
+            _modelState.update { it.copy(downloaded = true, downloading = false, failure = null) }
         }
         val client = DigitalInkRecognition.getClient(
             DigitalInkRecognizerOptions.builder(inkModel).build(),
         )
         recognizer = client
         lastFailureAt = 0L
+        _modelState.update { it.copy(downloaded = true, downloading = false, failure = null) }
         Log.i(TAG, "handwriting recognizer ready")
         EdgeDiag.log(DIAG_TAG, "recognizer ready")
         return true

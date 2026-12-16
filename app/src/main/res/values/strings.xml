@@ -6935,7 +6935,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="fv_ring_launcher_search_offset_x_title">Distance from edge</string>
     <string name="fv_ring_launcher_search_offset_y_title">Vertical position</string>
     <string name="fv_ring_launcher_search_size_title">Button size</string>
-    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Extensions → Runtime engines</string>
+    <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Ring launcher settings</string>
     <string name="fv_ring_launcher_search_side_title">Position</string>
     <string name="gesture_action_toggle_dock">Minimize Dock</string>
     <string name="gesture_action_toggle_dock_desc">Minimize into the edge capsule; trigger again to expand</string>

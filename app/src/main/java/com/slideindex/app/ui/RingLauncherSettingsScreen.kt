@@ -17,13 +17,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
+import com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
 import com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow
 import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.PanelIconShape
@@ -48,6 +52,7 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.util.PermissionHelper
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private enum class RingLauncherSyncDialogTarget {
     APPEARANCE,
@@ -65,6 +70,12 @@ fun RingLauncherSettingsScreen(
     onOpenAutoFillBlacklist: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val handwritingModelState by RingHandwritingRecognizer.modelState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        scope.launch { RingHandwritingRecognizer.refreshModelState() }
+        onPauseOrDispose { }
+    }
     var selectedAxis by remember { mutableStateOf(FvRingLauncherAxis.HORIZONTAL) }
     var pendingSyncTarget by remember { mutableStateOf<RingLauncherSyncDialogTarget?>(null) }
 
@@ -395,6 +406,24 @@ fun RingLauncherSettingsScreen(
                         )
                     },
                 )
+
+                // 手写检索模型：开关打开且模型未就绪时显示下载入口，下载完成后收起。
+                // 与运行时引擎页共用 HandwritingModelRow 和同一份状态。
+                if (currentAxisSettings.searchEnabled && handwritingModelState.downloaded == false) {
+                    add(
+                        settingsCardScopeItem("handwriting-model") {
+                            HandwritingModelRow(
+                                title = stringResource(R.string.native_engine_handwriting_model_title),
+                                state = handwritingModelState,
+                                onDownload = {
+                                    scope.launch {
+                                        RingHandwritingRecognizer.ensureReady(context, force = true)
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
 
                 // 四个按钮作为一个整体，位置模型对齐悬浮球：贴左/贴右 + 距边缘 + 垂直位置。
                 add(

@@ -6908,7 +6908,7 @@ RAM</string>
     <string name="fv_ring_launcher_search_offset_x_title">المسافة من الحافة</string>
     <string name="fv_ring_launcher_search_offset_y_title">الوضع الرأسي</string>
     <string name="fv_ring_launcher_search_size_title">حجم الأزرار</string>
-    <string name="ring_launcher_search_model_missing">لم يتم تنزيل نموذج الكتابة اليدوية؛ نزّله من الإضافات ← محركات التشغيل</string>
+    <string name="ring_launcher_search_model_missing">لم يتم تنزيل نموذج الكتابة اليدوية؛ نزّله من إعدادات مشغّل الحلقة</string>
     <string name="fv_ring_launcher_search_side_title">الوضع</string>
 
     <string name="gesture_action_toggle_dock">تصغير شريط Dock</string>
