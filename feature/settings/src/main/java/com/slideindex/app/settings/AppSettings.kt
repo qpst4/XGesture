@@ -587,6 +587,7 @@ data class AppSettings(
     val searchPanelSettingsSearchEnabled get() = searchPanel.searchPanelSettingsSearchEnabled
     val searchPanelShortcutSearchEnabled get() = searchPanel.searchPanelShortcutSearchEnabled
     val searchPanelLibrarySearchEnabled get() = searchPanel.searchPanelLibrarySearchEnabled
+    val searchPanelLibraryDisplayStyle get() = searchPanel.searchPanelLibraryDisplayStyle
     val searchPanelClipboardSearchEnabled get() = searchPanel.searchPanelClipboardSearchEnabled
     val searchPanelFileTypesEnabled get() = searchPanel.searchPanelFileTypesEnabled
     val searchPanelFileShowFolders get() = searchPanel.searchPanelFileShowFolders

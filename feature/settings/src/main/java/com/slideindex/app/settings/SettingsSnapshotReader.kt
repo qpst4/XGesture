@@ -1037,6 +1037,9 @@ internal object SettingsSnapshotReader {
             searchPanelSettingsSearchEnabled = prefs[SettingsPreferenceKeys.SEARCH_PANEL_SETTINGS_SEARCH_ENABLED] ?: true,
             searchPanelShortcutSearchEnabled = prefs[SettingsPreferenceKeys.SEARCH_PANEL_SHORTCUT_SEARCH_ENABLED] ?: true,
             searchPanelLibrarySearchEnabled = prefs[SettingsPreferenceKeys.SEARCH_PANEL_LIBRARY_SEARCH_ENABLED] ?: true,
+            searchPanelLibraryDisplayStyle = SearchPanelAppDisplayStyle.fromId(
+                prefs[SettingsPreferenceKeys.SEARCH_PANEL_LIBRARY_DISPLAY_STYLE],
+            ),
             searchPanelClipboardSearchEnabled = prefs[SettingsPreferenceKeys.SEARCH_PANEL_CLIPBOARD_SEARCH_ENABLED] ?: true,
             searchPanelFileTypesEnabled =
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_FILE_TYPES_ENABLED] ?: emptySet(),

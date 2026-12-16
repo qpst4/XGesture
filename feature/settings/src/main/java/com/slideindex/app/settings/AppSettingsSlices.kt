@@ -716,6 +716,7 @@ data class SearchPanelSettings(
     /** 应用快捷方式（清单 android.app.shortcuts）搜索。 */
     val searchPanelShortcutSearchEnabled: Boolean = true,
     val searchPanelLibrarySearchEnabled: Boolean = true,
+    val searchPanelLibraryDisplayStyle: SearchPanelAppDisplayStyle = SearchPanelAppDisplayStyle.ICONS,
     /** 剪贴板历史内容搜索。 */
     val searchPanelClipboardSearchEnabled: Boolean = true,
     /** Enum names of enabled file types; empty means all. */
