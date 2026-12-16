@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="link_dispatch_title">Envío de enlaces</string>
+    <string name="link_dispatch_title">Envío por reglas</string>
     <string name="link_dispatch_desc">Identifica automáticamente enlaces en el texto o en la pantalla para abrir las apps de destino directamente o en ventanas flotantes. Compatible con las reglas de LinkGo y la detección de Link Radar.</string>
     <string name="link_dispatch_actions_title">Gestión de reglas</string>
     <string name="link_dispatch_import_linkgo">Importar reglas de LinkGo desde el portapapeles</string>
@@ -28,7 +28,7 @@
     <string name="link_dispatch_export_success">Configuración copiada al portapapeles</string>
     <string name="link_dispatch_reset_success">Se restauraron %1$d reglas recomendadas</string>
     <string name="link_dispatch_rule_deleted">Regla eliminada: %1$s</string>
-    <string name="link_dispatch_hub_subtitle">Reglas de LinkGo y redirecciones inteligentes con ventana flotante y radar de enlaces</string>
+    <string name="link_dispatch_hub_subtitle">Envío por reglas y radar: ir a la app o abrir en ventana flotante</string>
     <string name="link_dispatch_sandbox_title">Banco de pruebas de coincidencia de reglas</string>
     <string name="link_dispatch_sandbox_hint">Introduce una URL de prueba para verificar la regla…</string>
     <string name="link_dispatch_sandbox_test_btn">Probar coincidencia</string>

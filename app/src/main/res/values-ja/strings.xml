@@ -5125,7 +5125,7 @@
     <string name="clipboard_monitoring_capture_logcat">システムログ読み取り</string>
     <string name="clipboard_monitoring_capture_logcat_desc">logcat を読み取ってクリップボード変更を抽出します。古い端末との互換性が高い方式です</string>
     <string name="clipboard_monitor_notification_lsposed_running">LSPosed 許可リストモード</string>
-    <string name="clipboard_link_capsule_section">リンクカプセル</string>
+    <string name="clipboard_link_capsule_section">フローティングカプセル</string>
     <string name="clipboard_link_capsule_enabled">リンクカプセルを表示</string>
     <string name="clipboard_link_capsule_enabled_desc">コピーしたテキストにリンクが含まれると画面端にカプセルを表示し、タップで対象アプリを直接開きます</string>
     <string name="clipboard_link_capsule_enabled_desc_no_overlay">オーバーレイ権限がないためカプセルを表示できません。上の診断項目から許可してください</string>
@@ -5799,15 +5799,44 @@
     <string name="link_capsule_spacing">キューの間隔</string>
     <string name="link_capsule_display">表示内容</string>
     <string name="link_capsule_display_sentence">アイコン +「…で開く」</string>
+    <string name="link_capsule_open_prefix" formatted="false"></string>
+    <string name="link_capsule_open_suffix" formatted="false"> で開く</string>
     <string name="link_capsule_display_icon">アイコンのみ</string>
     <string name="link_capsule_display_name">ルール名のみ</string>
     <string name="link_capsule_display_both">アイコン + ルール名</string>
     <string name="link_capsule_duration">表示時間</string>
+    <string name="link_capsule_max_items">最大表示数</string>
+    <string name="link_capsule_dismiss_outside">外側タップで閉じる</string>
+    <string name="link_capsule_dismiss_outside_summary">カプセル以外をタップすると閉じる</string>
+    <string name="link_capsule_unmatched">未一致でも表示</string>
+    <string name="link_capsule_unmatched_summary">リンクはあるがルール未一致のときも「開く」を出す</string>
+    <string name="link_capsule_notify">通知も出す</string>
+    <string name="link_capsule_notify_summary">カプセル表示時に通知も出す</string>
     <string name="link_capsule_duration_value">%1$d 秒</string>
     <string name="link_capsule_animation">表示アニメーション</string>
-    <string name="link_capsule_animation_slide">スライドイン</string>
+
+    <string name="link_capsule_animation_title">アニメーション</string>    <string name="link_capsule_animation_slide">スライドイン</string>
+    <string name="link_capsule_anim_duration">登場時間（1件ごと）</string>
+    <string name="link_capsule_long_press">長押しでテキスト照合</string>
+    <string name="link_capsule_long_press_summary">任意のテキストを長押しするとルール照合（Shizuku タッチストリーム使用）</string>
+    <string name="link_capsule_long_press_ms">長押し時間</string>
+    <string name="link_capsule_stagger">キューの間隔</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_capsule_direction">方向</string>
+    <string name="link_capsule_dir_auto">端</string>
+    <string name="link_capsule_dir_inner_out">内→外</string>
+    <string name="link_capsule_dir_outer_in">外→内</string>
+    <string name="link_capsule_dir_ltr">左→右</string>
+    <string name="link_capsule_dir_rtl">右→左</string>
+    <string name="link_capsule_dir_ttb">上→下</string>
+    <string name="link_capsule_dir_btt">下→上</string>
+    <string name="link_capsule_exit_mode">退出</string>
+    <string name="link_capsule_exit_together">同時</string>
+    <string name="link_capsule_exit_sequential">順番</string>
+    <string name="link_capsule_damping">減衰係数</string>
     <string name="link_capsule_animation_fade">フェードイン</string>
     <string name="link_capsule_animation_scale">スケールイン</string>
+    <string name="link_capsule_animation_particle">粒子</string>
     <string name="link_rules_reorder_title">%1$d 件選択中</string>
     <string name="link_extraction_rules_title">リンク抽出ルール</string>
     <string name="link_extraction_rules_subtitle">テキストからリンクを検出する正規表現（上から順に照合）</string>
@@ -6482,6 +6511,14 @@
     <string name="link_edit_dispatch_failed">配信シミュレーションに失敗しました（リダイレクトループまたは書き換え結果が空）</string>
     <string name="link_edit_domain_exempted">ドメインは除外リストにあります（%1$s）。システムの既定の方法で開きます</string>
     <string name="link_edit_edit_rule">ルールを編集</string>
+
+    <string name="link_edit_write_clipboard_long_press">長押し時にクリップボードへ書き込む</string>
+    <string name="link_edit_clipboard_content">書き込む内容</string>
+    <string name="link_edit_clipboard_content_hint">空欄なら再構成後のURLを使います。</string>
+    <string name="link_edit_clipboard_var_text">一致した原文</string>
+    <string name="link_edit_clipboard_var_date">日付</string>
+    <string name="link_edit_clipboard_var_time">時刻</string>
+    <string name="link_edit_write_clipboard_long_press_desc">アクション実行前に一致したテキストをコピーします（Shell から参照可能）。このコピーでは再トリガーしません。</string>
     <string name="link_edit_exclude_from_recents">最近のタスクに表示しない</string>
     <string name="link_edit_exclude_from_recents_summary">対象アプリをシステムの最近のタスク一覧に残しません</string>
     <string name="link_edit_final_match">最終一致</string>

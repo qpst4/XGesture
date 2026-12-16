@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="link_dispatch_title">链接分发</string>
-    <string name="link_dispatch_desc">自动识别文本或屏幕中的链接，一键直达对应应用或以小窗打开。兼容 LinkGo 规则并支持链接雷达实时感知。</string>
+    <string name="link_dispatch_title">规则分发</string>
+    <string name="link_dispatch_desc">自动识别剪贴板文本或屏幕内容，按自定义规则一键直达对应应用或以小窗打开。兼容 LinkGo 规则并支持链接雷达实时感知。</string>
     <string name="link_dispatch_actions_title">规则管理</string>
     <string name="link_dispatch_import_linkgo">从剪贴板导入 LinkGo 规则</string>
     <string name="link_dispatch_import_clipboard">从剪贴板导入备份</string>
@@ -28,7 +28,7 @@
     <string name="link_dispatch_export_success">配置已成功复制到剪贴板</string>
     <string name="link_dispatch_reset_success">已恢复 %1$d 条推荐规则</string>
     <string name="link_dispatch_rule_deleted">已删除规则：%1$s</string>
-    <string name="link_dispatch_hub_subtitle">LinkGo 规则体系与智能重定向；支持小窗打开与链接雷达</string>
+    <string name="link_dispatch_hub_subtitle">规则分发与雷达：命中规则直达应用、小窗打开</string>
     <string name="link_dispatch_sandbox_title">规则匹配沙盒测试</string>
     <string name="link_dispatch_sandbox_hint">输入测试链接或淘口令验证规则…</string>
     <string name="link_dispatch_sandbox_test_btn">测试匹配</string>
