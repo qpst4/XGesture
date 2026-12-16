@@ -1,5 +1,6 @@
 package com.slideindex.app.overlay.searchpanel
 
+import androidx.compose.foundation.layout.Spacer
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Size
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -640,6 +642,7 @@ fun SearchPanelLibraryResultCards(
     onTap: (SearchPanelLibraryEntry, longPressTriggered: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     longPressEnabled: Boolean = false,
+    style: SearchPanelAppDisplayStyle = SearchPanelAppDisplayStyle.LIST,
 ) {
     if (entries.isEmpty()) return
     val displayEntries = if (expanded) entries else entries.take(INITIAL_VISIBLE_COUNT)
@@ -659,6 +662,24 @@ fun SearchPanelLibraryResultCards(
         scrollWhenExpanded = expanded && entries.size > INITIAL_VISIBLE_COUNT,
         maxHeight = ExpandedCardMaxHeight,
     ) {
+        if (style == SearchPanelAppDisplayStyle.ICONS) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                entries.forEach { entry ->
+                    SearchPanelLibraryIconItem(
+                        entry = entry,
+                        longPressEnabled = longPressEnabled,
+                        onClick = { onTap(entry, false) },
+                        onLongPressRelease = { onTap(entry, true) },
+                    )
+                }
+            }
+        } else {
         displayEntries.forEachIndexed { index, entry ->
             val subtitle = buildString {
                 if (entry.subtitle.isNotBlank()) append(entry.subtitle)
@@ -681,7 +702,59 @@ fun SearchPanelLibraryResultCards(
                 )
             }
         }
+        }
     }
+}
+
+/** 图标样式下的一格：图形 + 单行名称。 */
+@Composable
+private fun SearchPanelLibraryIconItem(
+    entry: SearchPanelLibraryEntry,
+    longPressEnabled: Boolean,
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+) {
+    val icon = entry.libraryIcon()
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .libraryPressGesture(
+                enabled = longPressEnabled,
+                onClick = onClick,
+                onLongPressRelease = onLongPressRelease,
+            )
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(44.dp)
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    RoundedCornerShape(12.dp),
+                )
+                .padding(10.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = entry.title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun SearchPanelLibraryEntry.libraryIcon(): ImageVector {
+    if (!key.startsWith("action:")) return Icons.Default.PlayArrow
+    val type = runCatching {
+        com.slideindex.app.gesture.GestureActionType.valueOf(key.removePrefix("action:"))
+    }.getOrNull() ?: return Icons.Default.PlayArrow
+    return com.slideindex.app.ui.gestureActionTypeOutlinedIcon(type)
 }
 
 /**
@@ -690,6 +763,31 @@ fun SearchPanelLibraryResultCards(
  * 卡片自带的 `combinedClickable` 会吃掉抬手事件，导致"长按松手执行"拿不到 release；
  * 这里自绘同款布局，按压全部由本行接管：按住 ≥ 系统长按时长 → 松手走长按，否则松手算单击。
  */
+/**
+ * 网格样式下每一格的按压处理：按住 ≥ 系统长按时长 → 松手走长按，否则松手算单击。
+ */
+@Composable
+private fun Modifier.libraryPressGesture(
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+    enabled: Boolean = true,
+): Modifier {
+    val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    if (!enabled) return pointerInput(Unit) { detectTapGestures { onClick() } }
+    return pointerInput(longPressTimeout) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            val up = waitForUpOrCancellation()
+            up?.consume()
+            if (up != null) {
+                val heldMs = up.uptimeMillis - down.uptimeMillis
+                if (heldMs >= longPressTimeout) onLongPressRelease() else onClick()
+            }
+        }
+    }
+}
+
 @Composable
 private fun SearchPanelLibraryRow(
     title: String,

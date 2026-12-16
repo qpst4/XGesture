@@ -69,6 +69,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelFollowTriggerSide = viewModel::setSearchPanelFollowTriggerSide,
             onSetSearchPanelListOrder = viewModel::setSearchPanelListOrder,
             onSetSearchPanelAppDisplayStyle = viewModel::setSearchPanelAppDisplayStyle,
+            onSetSearchPanelLibraryDisplayStyle = viewModel::setSearchPanelLibraryDisplayStyle,
             onSetSearchPanelIconShape = viewModel::setSearchPanelIconShape,
             onSetSearchEngineGridColumns = viewModel::setGridColumns,
             onSetSearchEngineGridRows = viewModel::setGridRows,

@@ -1791,6 +1791,7 @@ fun SearchPanelScreen(
                                                 "library" -> {
                                                     SearchPanelLibraryResultCards(
                                                         entries = libraryCandidates,
+                                                        style = settings.searchPanelLibraryDisplayStyle,
                                                         expanded = libraryExpanded,
                                                         onExpandedChange = { expanded ->
                                                             if (expanded) hideSearchKeyboard()

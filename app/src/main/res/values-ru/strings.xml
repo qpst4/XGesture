@@ -4221,6 +4221,7 @@
     <string name="search_panel_list_order_top_down">Сверху вниз</string>
     <string name="search_panel_list_order_bottom_up">Снизу вверх</string>
     <string name="search_panel_app_display_style_title">Стиль отображения приложений</string>
+    <string name="search_panel_library_display_style_title">Стиль отображения действий</string>
     <string name="search_panel_app_display_style_icons">Значки</string>
     <string name="search_panel_app_display_style_list">Список</string>
     <string name="search_panel_expand_more_apps">Показать больше приложений</string>

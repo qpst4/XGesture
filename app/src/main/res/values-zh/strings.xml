@@ -4398,6 +4398,7 @@
     <string name="search_panel_list_order_top_down">自上而下</string>
     <string name="search_panel_list_order_bottom_up">自下而上</string>
     <string name="search_panel_app_display_style_title">应用展示样式</string>
+    <string name="search_panel_library_display_style_title">动作展示样式</string>
     <string name="search_panel_app_icon_shape_title">应用图标形状</string>
     <string name="search_panel_app_display_style_icons">图标</string>
     <string name="search_panel_app_display_style_list">列表</string>

@@ -809,6 +809,12 @@ class SearchEngineSettingsViewModel @Inject constructor(
             settingsRepository.setSearchPanelAppDisplayStyle(style)
         }
 
+    fun setSearchPanelLibraryDisplayStyle(
+        style: com.slideindex.app.settings.SearchPanelAppDisplayStyle,
+    ) = launchSettingsWrite {
+        settingsRepository.setSearchPanelLibraryDisplayStyle(style)
+    }
+
     fun setSearchPanelIconShape(shape: com.slideindex.app.overlay.layout.PanelIconShape) =
         launchSettingsWrite {
             settingsRepository.setSearchPanelIconShape(shape)
