@@ -105,11 +105,17 @@ object ScreenDrawOverlay {
     private val backgroundColorState = mutableStateOf(Color.TRANSPARENT)
     private val eraserRadiusState = mutableStateOf(20f)
     private val colorState = mutableStateOf(ScreenDrawCanvasView.DEFAULT_COLOR)
+    /** 形状填充色：默认透明。 */
+    private val shapeFillColorState = mutableStateOf(android.graphics.Color.TRANSPARENT)
+    /** 小窗是否被"上滑拉出"（变高，显示更多控件）。 */
+    private val optionsPanelExpandedState = mutableStateOf(false)
     private val shapeState = mutableStateOf(ScreenDrawShape.RECTANGLE)
     private val textBackgroundColorState = mutableStateOf(Color.TRANSPARENT)
 
     /** 当前选中文字的样式（null = 没选中）；属性面板显示的就是它。 */
     private val selectedTextState = mutableStateOf<SelectedTextStyle?>(null)
+    /** 选中的形状样式：面板的"颜色/粗细"两行在选中形状时改的是这一条。 */
+    private val selectedShapeState = mutableStateOf<SelectedShapeStyle?>(null)
 
     /** 面板是不是"因为选中了文字"才自动弹出来的：是的话，取消选中就把它收回去。 */
     private var optionsOpenedForSelection = false
@@ -199,17 +205,23 @@ object ScreenDrawOverlay {
         backgroundBlurState.value = 0f
         backgroundColorState.value = Color.TRANSPARENT
         eraserRadiusState.value = 20f
-        colorState.value = ScreenDrawCanvasView.DEFAULT_COLOR
+        colorState.value = rememberColorFor(host, currentToolState.value)
+            ?: ScreenDrawCanvasView.DEFAULT_COLOR
         shapeState.value = ScreenDrawPrefs.resolveInitialShape(host)
         textBackgroundColorState.value = ScreenDrawPrefs.readTextBackgroundColor(host)
+        shapeFillColorState.value = ScreenDrawPrefs.readShapeFillColor(host)
         selectedTextState.value = null
+        selectedShapeState.value = null
         optionsOpenedForSelection = false
         numberStyleState.value = ScreenDrawNumberStyle.SOLID_CIRCLE
         eraserModeState.value = ScreenDrawEraserMode.STROKE
 
         val drawCanvas = ScreenDrawCanvasView(host) { dismiss() }
         drawCanvas.tool = currentToolState.value
+        // 记忆色只进面板不画布会让"第一笔仍是默认红"，这里必须同步给画布。
+        drawCanvas.color = colorState.value
         drawCanvas.shape = shapeState.value
+        drawCanvas.shapeFillColor = shapeFillColorState.value
         drawCanvas.textBackgroundColor = textBackgroundColorState.value
         // 选中/取消选中、以及面板改值时同步面板显示；选中一条文字就顺手把面板打开，不然用户不知道能改。
         drawCanvas.onSelectedTextChanged = { style ->
@@ -221,6 +233,21 @@ object ScreenDrawOverlay {
                 }
             } else if (optionsOpenedForSelection) {
                 // 取消选中（或把选中文字删掉）→ 自动弹出的面板跟着收起，不留一张空面板。
+                optionsOpenedForSelection = false
+                hideOptionsPopup()
+            }
+        }
+        // 选中一个已画好的形状：面板里的颜色/粗细就要改它，顺手把面板打开。
+        drawCanvas.onSelectedShapeChanged = { style ->
+            selectedShapeState.value = style
+            if (style != null) {
+                if (!isOptionsPopupShowing) {
+                    optionsOpenedForSelection = true
+                    showOptionsPopup(ScreenDrawTool.SHAPE)
+                }
+            } else if (optionsOpenedForSelection &&
+                popupOptionsToolState.value == ScreenDrawTool.SHAPE
+            ) {
                 optionsOpenedForSelection = false
                 hideOptionsPopup()
             }
@@ -262,6 +289,24 @@ object ScreenDrawOverlay {
                             textFontSizeSp = textFontSizeState.value,
                             textBackgroundColor = textBackgroundColorState.value,
                             selectedText = selectedTextState.value,
+                            selectedShape = selectedShapeState.value,
+                            panelExpanded = optionsPanelExpandedState.value,
+                            onPanelExpandedChange = { expanded ->
+                                if (optionsPanelExpandedState.value != expanded) {
+                                    optionsPanelExpandedState.value = expanded
+                                    // 高度变了要重算窗口尺寸与位置（否则内容会被裁掉）。
+                                    popupOptionsToolState.value?.let { showOptionsPopup(it) }
+                                }
+                            },
+                            shapeFillColor = selectedShapeState.value?.fillColor
+                                ?: shapeFillColorState.value,
+                            onShapeFill = {
+                                shapeFillColorState.value = it
+                                canvas?.shapeFillColor = it
+                                hostContext?.let { ctx -> ScreenDrawPrefs.writeShapeFillColor(ctx, it) }
+                                // 选中了某个形状 → 直接改它的填充色。
+                                canvas?.applyStyleToSelection(fillColor = it)
+                            },
                             numberStyle = numberStyleState.value,
                             numberSizeDp = numberSizeState.value,
                             mosaicRadiusDp = mosaicRadiusState.value,
@@ -272,16 +317,31 @@ object ScreenDrawOverlay {
                             onShape = {
                                 shapeState.value = it
                                 canvas?.shape = it
+                                // 选中了某个形状 → 形状选择器改的是那一个形状的类型。
+                                canvas?.applyStyleToSelection(shape = it)
                                 // 「记忆」与默认形状设置都要读到最后一次实际用的形状。
                                 hostContext?.let { ctx -> ScreenDrawPrefs.writeLastShape(ctx, it) }
                             },
                             onColor = {
                                 colorState.value = it
                                 canvas?.color = it
+                                canvas?.applyStyleToSelection(color = it)
+                                // 记忆：按当前工具分别落盘（文字/形状/画笔互不覆盖）。
+                                hostContext?.let { ctx ->
+                                    when (popupOptionsToolState.value ?: currentToolState.value) {
+                                        ScreenDrawTool.TEXT ->
+                                            ScreenDrawPrefs.writeTextColor(ctx, it)
+                                        ScreenDrawTool.SHAPE ->
+                                            ScreenDrawPrefs.writeShapeColor(ctx, it)
+                                        else -> Unit
+                                    }
+                                }
                             },
                             onWidth = {
                                 strokeWidthState.value = it
                                 canvas?.widthPx = it * density
+                                // 统一走"选中项写入"入口：改完会把最新快照推回面板。
+                                canvas?.applyStyleToSelection(widthPx = it * density)
                             },
                             onTextFontSize = {
                                 textFontSizeState.value = it
@@ -492,11 +552,31 @@ object ScreenDrawOverlay {
         return true
     }
 
+    /**
+     * 取某个工具记忆的颜色；文字/形状各自有记忆，其它工具返回 null。
+     *
+     * 其它工具没有独立记忆：切换过去时保持当前颜色不变（旧版本切工具本来就不清色），
+     * 打开绘制时由调用方回落到默认色。
+     */
+    private fun rememberColorFor(ctx: android.content.Context, tool: ScreenDrawTool): Int? =
+        when (tool) {
+            ScreenDrawTool.TEXT -> ScreenDrawPrefs.readTextColor(ctx)
+            ScreenDrawTool.SHAPE -> ScreenDrawPrefs.readShapeColor(ctx)
+            else -> null
+        }
+
     private fun handleToolClick(target: ScreenDrawTool) {
         val current = currentToolState.value
         val canvasView = canvas ?: return
         canvasView.tool = target
         currentToolState.value = target
+        // 文字/形状切过去套用上次用过的颜色；其它工具保持当前颜色（没有独立记忆）。
+        hostContext?.let { ctx ->
+            rememberColorFor(ctx, target)?.let { remembered ->
+                colorState.value = remembered
+                canvasView.color = remembered
+            }
+        }
         // 「记忆」选项要读到"上次实际用过的工具"，所以每次切换都落盘。
         hostContext?.let { ScreenDrawPrefs.writeLastTool(it, target) }
 
@@ -525,6 +605,7 @@ object ScreenDrawOverlay {
     }
 
     private fun showOptionsPopup(tool: ScreenDrawTool) {
+        if (popupOptionsToolState.value != tool) optionsPanelExpandedState.value = false
         val popup = optionsPopupView ?: return
         val tbParams = toolbarParams ?: return
         val isVertical = orientationState.value == ScreenDrawOrientation.VERTICAL
@@ -537,6 +618,7 @@ object ScreenDrawOverlay {
                 tool = tool,
                 isFinishActions = false,
                 hasSelectedText = selectedTextState.value != null,
+                expanded = optionsPanelExpandedState.value,
             ),
         )
         val gap = dp(8f)

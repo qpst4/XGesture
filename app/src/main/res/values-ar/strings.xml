@@ -6791,6 +6791,7 @@ RAM</string>
     <string name="screen_draw_toolbar_option_radius">نصف القطر</string>
     <string name="screen_draw_toolbar_option_size">الحجم</string>
     <string name="screen_draw_toolbar_option_width">السماكة</string>
+    <string name="screen_draw_shape_fill">التعبئة</string>
     <string name="screen_draw_toolbar_restore">استئناف الرسم على الشاشة</string>
     <string name="search_engine_import_action_count">استيراد %1$d عنصرًا</string>
     <string name="search_engine_import_action_empty">حدّد العناصر المراد استيرادها</string>
