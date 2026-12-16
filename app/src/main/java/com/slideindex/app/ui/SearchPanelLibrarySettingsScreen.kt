@@ -51,7 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var aliasTarget by remember { mutableStateOf<SearchLibraryAction?>(null) }
+    var aliasTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var aliasText by remember { mutableStateOf("") }
 
     val actions = remember { SearchLibraryActions.build(context) }
@@ -126,8 +126,9 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             hidden = SearchLibraryPrefs.actionKey(item.type) in hidden,
                             opensConfig = SearchLibraryPrefs.actionKey(item.type) in opensConfig,
                             onEditAlias = {
-                                aliasTarget = item
-                                aliasText = aliases[item.type.name].orEmpty()
+                                val key = SearchLibraryPrefs.actionKey(item.type)
+                                aliasTarget = key to item.label
+                                aliasText = aliases[key].orEmpty()
                             },
                             onToggleHidden = { hide ->
                                 SearchLibraryPrefs.setHidden(context, item.type, hide)
@@ -148,11 +149,23 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                 items = extras.map { (key, title, subtitle) ->
                     settingsCardScopeItem("extra-$key") {
                         SearchLibraryExtraRow(
+                            key = key,
                             title = title,
                             subtitle = subtitle,
+                            alias = aliases[key].orEmpty(),
                             hidden = SearchLibraryPrefs.isHidden(context, key),
+                            opensConfig = SearchLibraryPrefs.opensConfig(context, key),
+                            opensConfigAvailable = key.startsWith("component:"),
+                            onEditAlias = {
+                                aliasTarget = key to title
+                                aliasText = aliases[key].orEmpty()
+                            },
                             onToggleHidden = { hide ->
                                 SearchLibraryPrefs.setHidden(context, key, hide)
+                                reloadPrefs()
+                            },
+                            onToggleOpensConfig = { enabled ->
+                                SearchLibraryPrefs.setOpensConfig(context, key, enabled)
                                 reloadPrefs()
                             },
                         )
@@ -168,8 +181,8 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
         title = stringResource(R.string.search_app_settings_alias_title),
         onDismissRequest = { aliasTarget = null },
         onConfirm = {
-            editing?.let { target ->
-                SearchLibraryPrefs.setAlias(context, target.type, aliasText)
+            editing?.let { (key, _) ->
+                SearchLibraryPrefs.setAlias(context, key, aliasText)
                 reloadPrefs()
             }
         },
@@ -182,9 +195,9 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        editing?.let { target ->
+        editing?.let { (_, label) ->
             Text(
-                text = target.label,
+                text = label,
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -294,10 +307,16 @@ private fun SearchLibraryActionRow(
 
 @Composable
 private fun SearchLibraryExtraRow(
+    key: String,
     title: String,
     subtitle: String,
+    alias: String,
     hidden: Boolean,
+    opensConfig: Boolean,
+    opensConfigAvailable: Boolean,
+    onEditAlias: () -> Unit,
     onToggleHidden: (Boolean) -> Unit,
+    onToggleOpensConfig: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -317,9 +336,10 @@ private fun SearchLibraryExtraRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle.isNotBlank()) {
+            val secondary = alias.ifBlank { subtitle }
+            if (secondary.isNotBlank()) {
                 Text(
-                    text = subtitle,
+                    text = secondary,
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
@@ -337,16 +357,32 @@ private fun SearchLibraryExtraRow(
         MiuixGlassIconDropdown(
             entries = listOf(
                 DropdownEntry(
-                    items = listOf(
-                        DropdownItem(
-                            text = if (hidden) {
-                                stringResource(R.string.search_app_settings_show)
-                            } else {
-                                stringResource(R.string.search_app_settings_hide)
-                            },
-                            onClick = { onToggleHidden(!hidden) },
-                        ),
-                    ),
+                    items = buildList {
+                        add(
+                            DropdownItem(
+                                text = stringResource(R.string.search_app_settings_alias_title),
+                                onClick = onEditAlias,
+                            ),
+                        )
+                        add(
+                            DropdownItem(
+                                text = if (hidden) {
+                                    stringResource(R.string.search_app_settings_show)
+                                } else {
+                                    stringResource(R.string.search_app_settings_hide)
+                                },
+                                onClick = { onToggleHidden(!hidden) },
+                            ),
+                        )
+                        if (opensConfigAvailable) {
+                            add(
+                                DropdownItem(
+                                    text = stringResource(R.string.search_app_settings_opens_config),
+                                    onClick = { onToggleOpensConfig(!opensConfig) },
+                                ),
+                            )
+                        }
+                    },
                 ),
             ),
             icon = materialSymbol("MoreVert"),
