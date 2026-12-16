@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
+import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardPayload
 import kotlinx.coroutines.CoroutineScope
@@ -40,9 +41,6 @@ object LinkCapsuleNotifier {
 
     /** 规则名太长时截断，胶囊不能变成一条长条。 */
     private const val MAX_NAME_LENGTH = 24
-
-    /** 「无规则命中」那条手动胶囊的标题。 */
-    private const val MANUAL_LABEL = "打开链接"
 
     /** 回环抑制窗口：我们自己写剪贴板后，这段时间内同一内容的剪贴板事件一律忽略。 */
     private const val ECHO_WINDOW_MS = 3_000L
@@ -172,7 +170,7 @@ object LinkCapsuleNotifier {
                             listOf(
                                 LinkRuleCapsuleOffer(
                                     ruleId = "",
-                                    name = MANUAL_LABEL,
+                                    name = context.getString(R.string.link_extract_open_link),
                                     icon = null,
                                     text = url.toString(),
                                     sourcePackage = "",
@@ -212,17 +210,21 @@ object LinkCapsuleNotifier {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             val channel = android.app.NotificationChannel(
                 channelId,
-                "链接胶囊（横幅提示）",
+                context.getString(R.string.link_capsule_notify_channel_name),
                 android.app.NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "剪贴板命中链接分发规则时以横幅提示"
+                description = context.getString(R.string.link_capsule_notify_channel_desc)
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
         }
         val first = offers.firstOrNull() ?: return
         val title = if (offers.size > 1) {
-            "${first.name} 等 ${offers.size} 条规则"
+            context.getString(
+                R.string.link_capsule_notify_multi_title,
+                first.name,
+                offers.size,
+            )
         } else {
             first.name
         }

@@ -5844,6 +5844,9 @@
     <string name="link_capsule_unmatched_summary">Ссылка есть, правило не совпало: предложить открыть</string>
     <string name="link_capsule_notify">Ещё и уведомление</string>
     <string name="link_capsule_notify_summary">Показывать уведомление вместе с капсулами</string>
+    <string name="link_capsule_notify_channel_name">Плавающая капсула (всплывающее уведомление)</string>
+    <string name="link_capsule_notify_channel_desc">Показывает всплывающее уведомление, когда текст буфера обмена совпадает с правилом</string>
+    <string name="link_capsule_notify_multi_title">%1$s и ещё %2$d правил</string>
     <string name="link_capsule_duration_value">%1$d с</string>
     <string name="link_capsule_animation">Анимация появления</string>
 

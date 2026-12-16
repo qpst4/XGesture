@@ -5816,6 +5816,9 @@
     <string name="link_capsule_unmatched_summary">يوجد رابط دون تطابق: اعرض خيار الفتح</string>
     <string name="link_capsule_notify">إشعار أيضًا</string>
     <string name="link_capsule_notify_summary">إظهار إشعار مع الكبسولات</string>
+    <string name="link_capsule_notify_channel_name">الكبسولة العائمة (تنبيه بارز)</string>
+    <string name="link_capsule_notify_channel_desc">يعرض تنبيهًا بارزًا عند تطابق نص الحافظة مع قاعدة توزيع</string>
+    <string name="link_capsule_notify_multi_title">%1$s و%2$d قواعد أخرى</string>
     <string name="link_capsule_duration_value">%1$d ث</string>
     <string name="link_capsule_animation">حركة الظهور</string>
 

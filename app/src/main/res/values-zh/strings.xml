@@ -5911,6 +5911,9 @@ adb 模式应返回 uid=2000。
     <string name="link_capsule_unmatched_summary">剪贴板里有链接但没有规则命中时，也给一条「打开链接」胶囊</string>
     <string name="link_capsule_notify">同时发通知</string>
     <string name="link_capsule_notify_summary">弹胶囊时同步发一条通知（可点开 App）</string>
+    <string name="link_capsule_notify_channel_name">悬浮胶囊（横幅提示）</string>
+    <string name="link_capsule_notify_channel_desc">剪贴板命中分发规则时以横幅提示</string>
+    <string name="link_capsule_notify_multi_title">%1$s 等 %2$d 条规则</string>
     <string name="link_capsule_duration_value">%1$d 秒</string>
     <string name="link_capsule_animation">弹出动画</string>
 

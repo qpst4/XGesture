@@ -5916,6 +5916,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_capsule_unmatched_summary">Clipboard has a link but no rule matched: still offer to open it</string>
     <string name="link_capsule_notify">Also post a notification</string>
     <string name="link_capsule_notify_summary">Show a notification with the matched rule while capsules are up</string>
+    <string name="link_capsule_notify_channel_name">Floating capsule (heads-up)</string>
+    <string name="link_capsule_notify_channel_desc">Shows a heads-up notification when clipboard text matches a dispatch rule</string>
+    <string name="link_capsule_notify_multi_title">%1$s and %2$d more rules</string>
     <string name="link_capsule_duration_value">%1$d s</string>
     <string name="link_capsule_animation">Entrance animation</string>
 

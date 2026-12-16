@@ -5812,6 +5812,9 @@
     <string name="link_capsule_unmatched_summary">リンクはあるがルール未一致のときも「開く」を出す</string>
     <string name="link_capsule_notify">通知も出す</string>
     <string name="link_capsule_notify_summary">カプセル表示時に通知も出す</string>
+    <string name="link_capsule_notify_channel_name">フローティングカプセル（ヘッドアップ通知）</string>
+    <string name="link_capsule_notify_channel_desc">クリップボードのテキストがルールディスパッチに一致したときにヘッドアップ通知を表示します</string>
+    <string name="link_capsule_notify_multi_title">%1$s など %2$d 件のルール</string>
     <string name="link_capsule_duration_value">%1$d 秒</string>
     <string name="link_capsule_animation">表示アニメーション</string>
 

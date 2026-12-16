@@ -5824,6 +5824,9 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_unmatched_summary">Hay un enlace pero ninguna regla coincide: ofrece abrirlo</string>
     <string name="link_capsule_notify">También notificar</string>
     <string name="link_capsule_notify_summary">Muestra una notificación junto con las cápsulas</string>
+    <string name="link_capsule_notify_channel_name">Cápsula flotante (aviso emergente)</string>
+    <string name="link_capsule_notify_channel_desc">Muestra un aviso emergente cuando el texto del portapapeles coincide con una regla de distribución</string>
+    <string name="link_capsule_notify_multi_title">%1$s y %2$d reglas más</string>
     <string name="link_capsule_duration_value">%1$d s</string>
     <string name="link_capsule_animation">Animación de entrada</string>
 
