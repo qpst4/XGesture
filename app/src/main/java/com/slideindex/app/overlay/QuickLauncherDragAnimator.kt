@@ -204,9 +204,9 @@ internal class QuickLauncherDragAnimator {
     }
 
     companion object {
-        private const val CELL_MOVE_SPEED = 22f
-        private const val FLOATER_SCALE_SPEED = 24f
+        private const val CELL_MOVE_SPEED = 13f
+        private const val FLOATER_SCALE_SPEED = 18f
         private const val SNAP_THRESHOLD_PX = 0.5f
-        private const val SETTLE_DURATION_MS = 140L
+        private const val SETTLE_DURATION_MS = 160L
     }
 }

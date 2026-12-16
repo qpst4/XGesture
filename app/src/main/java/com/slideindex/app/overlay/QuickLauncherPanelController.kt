@@ -27,6 +27,7 @@ internal class QuickLauncherPanelController(
         fun dp(value: Float): Float
         fun sp(value: Float): Float
         fun invalidate()
+        fun postInvalidateOnAnimation() = invalidate()
         fun hapticTick()
         fun showAddDialog(
             configuredAppPackages: Set<String>,
@@ -62,7 +63,11 @@ internal class QuickLauncherPanelController(
     internal data class EditDragSlotMetrics(
         val iconCenterX: Float,
         val iconCenterY: Float,
-        val iconSize: Float
+        val iconSize: Float,
+        val cellLeft: Float,
+        val cellTop: Float,
+        val cellWidth: Float,
+        val cellHeight: Float
     )
 
     typealias ToolbarAction = QuickLauncherPanelToolbar.ToolbarAction
@@ -100,18 +105,27 @@ internal class QuickLauncherPanelController(
      * 并写回，否则会退回读设置里的旧列表，最后一项看起来又复活了。
      */
     private var localItems: List<QuickLauncherItem>? = null
+    private var hasPendingPersist: Boolean = false
 
     fun reset() {
+        if (hasPendingPersist) {
+            persistLocalItems()
+        }
         editMode = false
         toolbar.reset()
         management.reset()
         dragAnimator.reset()
         localItems = null
+        hasPendingPersist = false
     }
 
     fun onActivePanelChanged() {
+        if (hasPendingPersist) {
+            persistLocalItems()
+        }
         dragAnimator.reset()
         localItems = null
+        hasPendingPersist = false
     }
 
     fun setEditMode(enabled: Boolean) {
@@ -362,7 +376,11 @@ internal class QuickLauncherPanelController(
         val item = current.removeAt(from)
         current.add(to.coerceIn(0, current.size), item)
         localItems = current
-        persistLocalItems()
+        if (editMode) {
+            hasPendingPersist = true
+        } else {
+            persistLocalItems()
+        }
     }
 
     internal fun mergeItemsGlobal(from: Int, target: Int) {
@@ -382,6 +400,7 @@ internal class QuickLauncherPanelController(
      * 空列表照样写：用户把最后一项删掉后，"面板是空的"必须落盘，否则下次打开会读回旧列表。
      */
     private fun persistLocalItems() {
+        hasPendingPersist = false
         val items = localItems ?: return
         host.onPersist(items)
     }

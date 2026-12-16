@@ -125,6 +125,8 @@ internal class EdgeGestureOverlayHosts(
 
     override fun invalidate() = view.invalidate()
 
+    override fun postInvalidateOnAnimation() = view.postInvalidateOnAnimation()
+
     @Suppress("DEPRECATION")
     override fun invalidatePanel(rect: RectF) {
         // 缩窗（钉住面板）时脏矩形还是整屏坐标，和窗口本地坐标对不上 → 整窗重画即可（窗口本身很小）。

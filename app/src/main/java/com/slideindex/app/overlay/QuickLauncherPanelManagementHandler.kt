@@ -20,6 +20,10 @@ internal class QuickLauncherPanelManagementHandler(
     private var dragStartY = 0f
     private var dragCurrentX = 0f
     private var dragCurrentY = 0f
+    private var visitedMergeCoreSlot = -1
+    private var entrySlotGlobal = -1
+    private var entryFromX = 0f
+    private var entryFromY = 0f
     private var managementTouchActive = false
 
     private var pendingDragCellIndex = -1
@@ -36,8 +40,6 @@ internal class QuickLauncherPanelManagementHandler(
     private var mergeDwellDurationMs = FOLDER_CREATE_DWELL_MS
     private var hoverDwellRunnable: Runnable? = null
 
-    private var pendingReorderSlot = -1
-    private var reorderDelayRunnable: Runnable? = null
     private var lastDragPageOffset = -1
 
     internal fun cancelPendingDrag() {
@@ -45,12 +47,6 @@ internal class QuickLauncherPanelManagementHandler(
         dragLongPressRunnable = null
         pendingDragCellIndex = -1
         pendingDragGlobal = -1
-    }
-
-    private fun cancelPendingReorder() {
-        reorderDelayRunnable?.let { host.removeCallbacks(it) }
-        reorderDelayRunnable = null
-        pendingReorderSlot = -1
     }
 
     private fun cancelHoverDwell() {
@@ -69,24 +65,26 @@ internal class QuickLauncherPanelManagementHandler(
 
     fun reset() {
         cancelPendingDrag()
-        cancelPendingReorder()
         cancelHoverDwell()
         dragFromIndex = -1
         dragTargetIndex = -1
         dragFromGlobal = -1
         dragToGlobal = -1
+        visitedMergeCoreSlot = -1
+        entrySlotGlobal = -1
         lastDragPageOffset = -1
         managementTouchActive = false
     }
 
     fun onEditModeDisabled() {
         cancelPendingDrag()
-        cancelPendingReorder()
         cancelHoverDwell()
         dragFromIndex = -1
         dragTargetIndex = -1
         dragFromGlobal = -1
         dragToGlobal = -1
+        visitedMergeCoreSlot = -1
+        entrySlotGlobal = -1
         lastDragPageOffset = -1
     }
 
@@ -162,6 +160,10 @@ internal class QuickLauncherPanelManagementHandler(
                                 dragStartY = pendingDragStartY
                                 dragCurrentX = pendingDragStartX
                                 dragCurrentY = pendingDragStartY
+                                visitedMergeCoreSlot = -1
+                                entrySlotGlobal = pendingDragGlobal
+                                entryFromX = pendingDragStartX
+                                entryFromY = pendingDragStartY
                                 hoverAnchorX = pendingDragStartX
                                 hoverAnchorY = pendingDragStartY
                                 hoverCandidateGlobal = -1
@@ -253,13 +255,14 @@ internal class QuickLauncherPanelManagementHandler(
                                 dragSlotGlobal = dragToGlobal,
                                 itemCount = itemCount
                             )
-                            val finalGlobal = if (insertIndex in 0 until itemCount) insertIndex else dragFromGlobal
+                            val finalGlobal = if (itemCount > 0) insertIndex.coerceIn(0, itemCount - 1) else -1
                             if (insertIndex in 0..itemCount && dragFromGlobal != insertIndex) {
                                 controller.dragAnimator.onItemsMoved(dragFromGlobal, insertIndex)
                                 controller.moveItemGlobal(dragFromGlobal, insertIndex)
                                 handled = true
                             }
                             if (draggedItem != null &&
+                                finalGlobal >= 0 &&
                                 kotlin.math.abs(host.currentPageDragOffset()) <= host.dp(1f)
                             ) {
                                 val pageSize = host.quickLauncherPageSize().coerceAtLeast(1)
@@ -284,12 +287,13 @@ internal class QuickLauncherPanelManagementHandler(
                         }
                     }
                 }
-                cancelPendingReorder()
                 cancelHoverDwell()
                 dragFromIndex = -1
                 dragTargetIndex = -1
                 dragFromGlobal = -1
                 dragToGlobal = -1
+                visitedMergeCoreSlot = -1
+                entrySlotGlobal = -1
                 lastDragPageOffset = -1
                 managementTouchActive = false
                 if (handled) host.invalidate()
@@ -308,14 +312,27 @@ internal class QuickLauncherPanelManagementHandler(
         if (dragFromGlobal < 0) return
         if (controller.itemPageOffset != lastDragPageOffset || host.isInEditAutoPageZone(localX, panelRect)) {
             lastDragPageOffset = controller.itemPageOffset
-            cancelPendingReorder()
+            visitedMergeCoreSlot = -1
+            entrySlotGlobal = -1
             cancelHoverDwell()
             return
         }
 
         val slotGlobal = resolveSlotGlobal(localX, localY, panelRect, quickCells)
         if (slotGlobal < 0) {
-            cancelPendingReorder()
+            cancelHoverDwell()
+            return
+        }
+
+        if (slotGlobal != entrySlotGlobal) {
+            entrySlotGlobal = slotGlobal
+            entryFromX = localX
+            entryFromY = localY
+        }
+
+        // 当前指针就在已经让位成的空洞上时，保持空洞稳定，避免追逐拉扯
+        if (slotGlobal == dragToGlobal) {
+            visitedMergeCoreSlot = -1
             cancelHoverDwell()
             return
         }
@@ -323,7 +340,6 @@ internal class QuickLauncherPanelManagementHandler(
         val items = controller.workingItems()
         val draggedItem = items.getOrNull(dragFromGlobal)
         if (draggedItem == null || draggedItem.type == QuickLauncherItemType.FOLDER) {
-            cancelPendingReorder()
             cancelHoverDwell()
             commitReorderTarget(slotGlobal)
             return
@@ -337,24 +353,24 @@ internal class QuickLauncherPanelManagementHandler(
         }
 
         if (targetItem == null) {
-            cancelPendingReorder()
             cancelHoverDwell()
             commitReorderTarget(slotGlobal)
             return
         }
 
         val metrics = host.editDragSlotMetrics(slotGlobal, panelRect)
-        val inMergeCore = if (metrics != null) {
-            val radius = (metrics.iconSize * MERGE_CORE_RADIUS_RATIO).coerceAtLeast(host.dp(18f))
-            val dx = localX - metrics.iconCenterX
-            val dy = localY - metrics.iconCenterY
-            dx * dx + dy * dy <= radius * radius
+        val inMergeRect = if (metrics != null) {
+            val halfCoreW = metrics.cellWidth * MERGE_RECT_HALF_WIDTH_RATIO
+            val coreTop = metrics.cellTop + metrics.cellHeight * MERGE_RECT_TOP_RATIO
+            val coreBottom = metrics.cellTop + metrics.cellHeight * MERGE_RECT_BOTTOM_RATIO
+            kotlin.math.abs(localX - metrics.iconCenterX) <= halfCoreW &&
+                localY in coreTop..coreBottom
         } else {
             false
         }
 
-        if (inMergeCore) {
-            cancelPendingReorder()
+        if (inMergeRect) {
+            visitedMergeCoreSlot = slotGlobal
             startOrContinueMergeDwell(
                 candidateOrig = displayedOrig,
                 isExistingFolder = targetItem.type == QuickLauncherItemType.FOLDER,
@@ -364,29 +380,34 @@ internal class QuickLauncherPanelManagementHandler(
             return
         }
 
-        // 在格子外缘/缝隙：若刚从该目标中心区滑出，立刻取消合并并让位；否则短延迟后让位，避免入口边缘误让位。
-        if (hoverCandidateGlobal == displayedOrig || mergeTargetGlobal == displayedOrig) {
-            cancelPendingReorder()
-            cancelHoverDwell()
+        // 只有在明确穿过中心或从远端外侧离开时才触发让位；入口一侧的外缘保持稳定不提前让位
+        cancelHoverDwell()
+        if (metrics != null && shouldReorderOnEdge(localX, localY, metrics)) {
+            visitedMergeCoreSlot = -1
             commitReorderTarget(slotGlobal)
-            return
         }
+    }
 
-        if (slotGlobal != dragToGlobal && pendingReorderSlot != slotGlobal) {
-            cancelHoverDwell()
-            cancelPendingReorder()
-            pendingReorderSlot = slotGlobal
-            val scheduledSlot = slotGlobal
-            val runnable = Runnable {
-                if (dragFromGlobal >= 0 && pendingReorderSlot == scheduledSlot) {
-                    pendingReorderSlot = -1
-                    commitReorderTarget(scheduledSlot)
-                    host.invalidate()
-                }
-            }
-            reorderDelayRunnable = runnable
-            host.postDelayed(runnable, EDGE_REORDER_DEFER_MS)
+    private fun shouldReorderOnEdge(
+        localX: Float,
+        localY: Float,
+        metrics: QuickLauncherPanelController.EditDragSlotMetrics
+    ): Boolean {
+        val cellCenterX = metrics.cellLeft + metrics.cellWidth / 2f
+        val cellCenterY = metrics.cellTop + metrics.cellHeight / 2f
+        val enteredFromLeft = entryFromX <= cellCenterX
+        val enteredFromTop = entryFromY <= cellCenterY
+        val pastHorizontalCenter = if (enteredFromLeft) {
+            localX > cellCenterX + metrics.cellWidth * REORDER_PAST_CENTER_RATIO
+        } else {
+            localX < cellCenterX - metrics.cellWidth * REORDER_PAST_CENTER_RATIO
         }
+        val pastVerticalCenter = if (enteredFromTop) {
+            localY > cellCenterY + metrics.cellHeight * REORDER_PAST_CENTER_RATIO
+        } else {
+            localY < cellCenterY - metrics.cellHeight * REORDER_PAST_CENTER_RATIO
+        }
+        return pastHorizontalCenter || pastVerticalCenter
     }
 
     private fun startOrContinueMergeDwell(
@@ -396,7 +417,7 @@ internal class QuickLauncherPanelManagementHandler(
         localY: Float
     ) {
         if (mergeTargetGlobal == candidateOrig) return
-        val deadzone = host.dp(14f)
+        val deadzone = host.dp(18f)
         val dx = localX - hoverAnchorX
         val dy = localY - hoverAnchorY
         val movedOutOfDeadzone = (dx * dx + dy * dy) > (deadzone * deadzone)
@@ -431,7 +452,7 @@ internal class QuickLauncherPanelManagementHandler(
             dragFrom = dragFromGlobal,
             dragSlotGlobal = dragToGlobal,
             mappingSize = slotGlobal + 1,
-            mergeTargetGlobal = mergeTargetGlobal
+            mergeTargetGlobal = -1
         )
         return mapping.getOrNull(slotGlobal) ?: -1
     }
@@ -563,9 +584,11 @@ internal class QuickLauncherPanelManagementHandler(
     }
 
     companion object {
-        private const val MERGE_CORE_RADIUS_RATIO = 0.62f
-        private const val FOLDER_CREATE_DWELL_MS = 400L
-        private const val FOLDER_INTO_DWELL_MS = 240L
-        private const val EDGE_REORDER_DEFER_MS = 85L
+        private const val MERGE_RECT_HALF_WIDTH_RATIO = 0.32f
+        private const val MERGE_RECT_TOP_RATIO = 0.05f
+        private const val MERGE_RECT_BOTTOM_RATIO = 0.92f
+        private const val REORDER_PAST_CENTER_RATIO = 0.32f
+        private const val FOLDER_CREATE_DWELL_MS = 220L
+        private const val FOLDER_INTO_DWELL_MS = 150L
     }
 }

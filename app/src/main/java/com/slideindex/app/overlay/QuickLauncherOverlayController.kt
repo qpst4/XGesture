@@ -106,6 +106,9 @@ internal class QuickLauncherOverlayController(
         fun overlayView(): android.view.View? = null
         fun density(): Float = dp(1f)
         fun invalidate()
+        fun postInvalidateOnAnimation() {
+            overlayView()?.postInvalidateOnAnimation() ?: invalidate()
+        }
         fun invalidatePartial(left: Int, top: Int, right: Int, bottom: Int)
         fun post(action: () -> Unit)
         fun postDelayed(runnable: Runnable, delayMs: Long)
@@ -149,6 +152,7 @@ internal class QuickLauncherOverlayController(
             override fun dp(value: Float): Float = host.dp(value)
             override fun sp(value: Float): Float = host.sp(value)
             override fun invalidate() = host.invalidate()
+            override fun postInvalidateOnAnimation() = host.postInvalidateOnAnimation()
             override fun hapticTick() = host.hapticTick()
             override fun showAddDialog(
                 configuredAppPackages: Set<String>,
@@ -258,7 +262,11 @@ internal class QuickLauncherOverlayController(
                 return QuickLauncherPanelController.EditDragSlotMetrics(
                     iconCenterX = left + quickLauncherCellWidth / 2f,
                     iconCenterY = iconTop + iconSize / 2f,
-                    iconSize = iconSize
+                    iconSize = iconSize,
+                    cellLeft = left,
+                    cellTop = top,
+                    cellWidth = quickLauncherCellWidth,
+                    cellHeight = quickLauncherCellHeight
                 )
             }
             override fun isInEditAutoPageZone(touchX: Float, panelRect: RectF): Boolean {

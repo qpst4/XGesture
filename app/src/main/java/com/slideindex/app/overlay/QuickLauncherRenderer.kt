@@ -197,7 +197,7 @@ internal class QuickLauncherRenderer(
             ctrl.quickLauncherPanelController.dragMergeCandidateGlobal() >= 0 &&
             ctrl.quickLauncherPanelController.dragMergeTargetGlobal() < 0
         if (dragAnimator.hasActiveAnimations() || mergeDwellActive) {
-            host.invalidate()
+            host.postInvalidateOnAnimation()
         }
     }
 
@@ -476,7 +476,7 @@ internal class QuickLauncherRenderer(
                 dragFrom = fromGlobal,
                 dragSlotGlobal = toGlobal,
                 mappingSize = mappingSize,
-                mergeTargetGlobal = mergeTargetGlobal
+                mergeTargetGlobal = -1
             )
         } else {
             null
@@ -535,7 +535,12 @@ internal class QuickLauncherRenderer(
                 canvas.translate(offsetX, offsetY)
             }
             if (recordCells) {
-                host.panelGridSession().cellBounds.add(item to cell)
+                val recordedCell = if (offsetX != 0f || offsetY != 0f) {
+                    RectF(cell.left + offsetX, cell.top + offsetY, cell.right + offsetX, cell.bottom + offsetY)
+                } else {
+                    cell
+                }
+                host.panelGridSession().cellBounds.add(item to recordedCell)
             }
             val isMergeConfirmed = recordCells && mergeTargetGlobal >= 0 && origIndex == mergeTargetGlobal
             val isMergeCandidate = recordCells && !isMergeConfirmed &&
@@ -625,8 +630,8 @@ internal class QuickLauncherRenderer(
             iconCenterY + half
         )
         val corner = host.dp(14f) * scale
-        val fillAlpha = if (confirmed) 95 else (20 + 60 * progress).toInt()
-        val strokeAlpha = if (confirmed) 235 else (55 + 135 * progress).toInt()
+        val fillAlpha = if (confirmed) 105 else (42 + 53 * progress).toInt()
+        val strokeAlpha = if (confirmed) 240 else (120 + 110 * progress).toInt()
 
         cellHighlightPaint.style = Paint.Style.FILL
         cellHighlightPaint.color = if (isExistingFolder) {
