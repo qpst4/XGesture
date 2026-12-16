@@ -11,19 +11,19 @@ Where the two files differ, `CHANGELOG.md` is authoritative.
 ## [1.97.0] - 2026-12-15
 
 ### Added
-- Added a global floating Dock with an app drawer, pinned quick actions, recent apps, and an extras toolbar
-- Added the "Inject text" action, grouped snippet library, and floating panel with placeholder support
-- Added handwriting search to the ring launcher (off by default) to look up apps and actions after downloading the recognition model
-- Added the "Screen color picker" action
-- Added clipboard link capsules: display side capsules when a copied link matches dispatch rules, emit multiple capsules sequentially on multi-rule matches, and configure capsule appearance and limits
+- Added a global floating Dock with an app drawer, pinned quick actions, recent apps, and an extras toolbar (thanks @yarny89)
+- Added the "Inject text" action, grouped snippet library, and floating panel with placeholder support (thanks @cszcszv163)
+- Added handwriting search to the ring launcher (off by default) to look up apps and actions after downloading the recognition model (thanks @4Cwanzi)
+- Added the "Screen color picker" action (thanks @cszcszv163)
+- Added clipboard link capsules: display side capsules when a copied link matches dispatch rules, emit multiple capsules sequentially on multi-rule matches, and configure capsule appearance and limits (thanks @cszcszv163)
 - Added "Jump / Rule" mode switching and scheme handler app detection to the link picker
-- Added a multi-line list style, batch cleanup panel, and bottom type filter bar to the floating clipboard, with source app detection/filtering, configurable tap actions, and reverse order
+- Added a multi-line list style, batch cleanup panel, and bottom type filter bar to the floating clipboard, with source app detection/filtering, configurable tap actions, and reverse order (thanks @looper-w)
 - Added built-in Sogou search to aggregated reverse image search
-- Added a "Background" tool to screen drawing with full-screen frosted glass or solid fill, plus runtime text style editing for selected text
-- Added per-mode selection frame parameters (text, node highlight, screenshot) to the floating pointer with adjustable dash flow speed and corner radius
+- Added a "Background" tool to screen drawing with full-screen frosted glass or solid fill, plus runtime text style editing for selected text (thanks @cszcszv163)
+- Added per-mode selection frame parameters (text, node highlight, screenshot) to the floating pointer with adjustable dash flow speed and corner radius (thanks @cszcszv163)
 - Added quick slider tap actions in the extension panel to open the system volume panel or toggle auto-brightness, and removed the 8-item cap on pinned quick apps
-- Added ring spacing and icon size controls to the radial compass
-- Added long-press copy and paste on edge gesture rows
+- Added ring spacing and icon size controls to the radial compass (thanks @cszcszv163)
+- Added long-press copy and paste on edge gesture rows (thanks @cszcszv163)
 - Connected side panel blur to global backdrop and dim settings with four modes: Off, All, Background only, and Panel only
 - Added a ring launcher option to hide secondary badges, a long-press edit/delete menu for the widget list, a "Clear selection after copy" toggle, and removed the 8-item cap on pinned share targets
 - Added Pinyin initial search to settings search
@@ -36,8 +36,8 @@ Where the two files differ, `CHANGELOG.md` is authoritative.
 - Consolidated three-state text-picking hint styles into "Text picking → Hint style" and changed the default hint badge text colour to white
 - Switched vertical long screenshots to the new stitching engine and adjusted stitching entry points
 - Adjusted the ring handwriting search bar to avoid overlapping the ring, redesigned its four action buttons, and aligned long-press open behavior with the launch strategy
-- Adjusted the text-picking panel to float above the keyboard instead of dismissing the input method
-- Unified hint rings and action icon plates under the panel mask geometry, with progress starting from the top center
+- Adjusted the text-picking panel to float above the keyboard instead of dismissing the input method (thanks @cszcszv163)
+- Unified hint rings and action icon plates under the panel mask geometry, with progress starting from the top center (thanks @4Cwanzi)
 - Reduced pick-result panel reveal latency and optimized responsiveness and audio release to prevent stutters
 - Improved notification history saving to prevent file corruption from clearing records, and stopped skipping the app itself in "Previous app" switching
 
@@ -45,18 +45,18 @@ Where the two files differ, `CHANGELOG.md` is authoritative.
 - Fixed lingering touch-blocking overlays after multi-finger interruptions during text picking, extending multi-finger exemption to the floating ball and pointer
 - Fixed missed touches and stale window counts when floating windows were detached by the system without reattaching
 - Fixed screen-off transition animations being interrupted by rapid taps or click-through events
-- Fixed releasing a continuous trigger prematurely closing the newly opened task switcher panel, and fixed the floating ball disappearing after releasing in place from a ring launch
+- Fixed releasing a continuous trigger prematurely closing the newly opened task switcher panel, and fixed the floating ball disappearing after releasing in place from a ring launch (thanks @4Cwanzi)
 - Fixed in-place highlight and remaining-slot auto-fill anomalies in ring handwriting search
 - Fixed chat images and stickers being dragged as text instead of image crops
-- Fixed the floating clipboard failing to reset to the "All" category on open and swallowing consecutive real copies after writing to the clipboard
+- Fixed the floating clipboard failing to reset to the "All" category on open and swallowing consecutive real copies after writing to the clipboard (thanks @looper-w)
 - Fixed link capsules failing to re-evaluate rules after short-link resolution and spinning indefinitely on multi-rule matches
-- Fixed unresponsive shake pinned overlays and unresponsive "Run shell command" and "Simulate key" actions in composite actions
+- Fixed unresponsive shake pinned overlays and unresponsive "Run shell command" and "Simulate key" actions in composite actions (thanks @cszcszv163)
 - Fixed freeform window launches ignoring bounds when reusing existing tasks on certain systems
 - Fixed the quick tools panel failing to reopen during collapse animations and fixed a timer leak in sidebar auto-collapse
-- Fixed gesture "Back" failing to close the pointer text-picking panel and fixed out-of-bounds crashes in selection and cut/paste operations
+- Fixed gesture "Back" failing to close the pointer text-picking panel and fixed out-of-bounds crashes in selection and cut/paste operations (thanks @cszcszv163)
 - Fixed missing touch-through selection and reference frames during vertical long-screenshot capture
-- Fixed the input method immediately collapsing inside the drawer and input flickering in the rule live-test panel
-- Fixed the missing icon on the "Inject text" extension entry, crashes when opening certain component detail pages from settings search, and crashes on short windows in widget detail previews
+- Fixed the input method immediately collapsing inside the drawer and input flickering in the rule live-test panel (thanks @cszcszv163)
+- Fixed the missing icon on the "Inject text" extension entry, crashes when opening certain component detail pages from settings search, and crashes on short windows in widget detail previews (thanks @cszcszv163)
 - Fixed background rendering issues on built-in components and side panels when overlay blur is disabled, and fixed dialog button styling in the ring sync prompt
 - Fixed panel paging and full-page scrolling not working in built-in widgets
 
