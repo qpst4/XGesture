@@ -89,6 +89,65 @@ object ClipboardPasteCoordinator {
         }
     }
 
+    /**
+     * 统一「粘贴」动作：把系统剪贴板当前内容交给目标输入框。
+     *
+     * 内容不经过历史库，也不回写/还原剪贴板；FV 模式只负责选目标输入框。
+     */
+    fun pasteCurrentClipboard(
+        service: AccessibilityService,
+        context: Context,
+        fvStyle: Boolean = false,
+        onFinished: (PasteResult?) -> Unit,
+    ) {
+        scope.launch {
+            if (!fvStyle) {
+                val result = withContext(Dispatchers.Default) {
+                    ClipboardPasteHelper.pasteCurrentClipboardToFocusedField(service)
+                }
+                onFinished(result)
+                return@launch
+            }
+            val targets = withContext(Dispatchers.IO) {
+                ClipboardPasteTargetFinder.findTargetRects(service)
+            }
+            when {
+                targets.isEmpty() -> {
+                    val result = withContext(Dispatchers.Default) {
+                        ClipboardPasteHelper.pasteCurrentClipboardToFocusedField(service)
+                    }
+                    onFinished(result)
+                }
+                targets.size == 1 -> {
+                    val result = withContext(Dispatchers.Default) {
+                        ClipboardPasteHelper.pasteCurrentClipboardAtScreenRect(service, targets.single())
+                    }
+                    onFinished(result)
+                }
+                else -> ClipboardPasteTargetOverlay.showCurrentClipboard(
+                    context = context,
+                    service = service,
+                    targets = targets,
+                    onFinished = onFinished,
+                )
+            }
+        }
+    }
+
+    /** FV 红框点选后，粘贴系统剪贴板当前内容到该目标。 */
+    fun pasteCurrentClipboardAtScreenRect(
+        service: AccessibilityService,
+        rect: Rect,
+        onFinished: (PasteResult) -> Unit,
+    ) {
+        scope.launch {
+            val result = withContext(Dispatchers.Default) {
+                ClipboardPasteHelper.pasteCurrentClipboardAtScreenRect(service, rect)
+            }
+            onFinished(result)
+        }
+    }
+
     /** Paste into a known screen rect (drag-ball / red-frame tap). Runs off the UI thread. */
     fun pasteEntryAtScreenRect(
         service: AccessibilityService,

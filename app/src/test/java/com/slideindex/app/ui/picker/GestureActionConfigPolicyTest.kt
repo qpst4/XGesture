@@ -20,6 +20,7 @@ class GestureActionConfigPolicyTest {
         GestureActionType.RUN_MACRO,
         GestureActionType.COMPOSITE,
         GestureActionType.INJECT_TEXT,
+        GestureActionType.MOVE_CURSOR,
         GestureActionType.XIAOMI_MINI_WINDOW,
         GestureActionType.SHAKE_MENU,
     )

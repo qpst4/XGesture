@@ -40,6 +40,37 @@ object ClipboardPasteTargetOverlay {
         targets: List<Rect>,
         entry: ClipboardEntry,
         onFinished: (PasteResult?) -> Unit,
+    ) = showForTargetPick(context, targets, onFinished) { hostContext, rect, complete ->
+        ClipboardPasteCoordinator.pasteEntryAtScreenRect(
+            service = service,
+            context = hostContext,
+            entry = entry,
+            rect = rect,
+            // 红框选择器只可能在 fvStyle 路径下弹出，这里必须显式传 true，
+            // 否则协调器会走 pasteEntryToFocusedField，点红框等于没点。
+            fvStyle = true,
+            onFinished = complete,
+        )
+    }
+
+    internal fun showCurrentClipboard(
+        context: Context,
+        service: AccessibilityService,
+        targets: List<Rect>,
+        onFinished: (PasteResult?) -> Unit,
+    ) = showForTargetPick(context, targets, onFinished) { _, rect, complete ->
+        ClipboardPasteCoordinator.pasteCurrentClipboardAtScreenRect(
+            service = service,
+            rect = rect,
+            onFinished = complete,
+        )
+    }
+
+    private fun showForTargetPick(
+        context: Context,
+        targets: List<Rect>,
+        onFinished: (PasteResult?) -> Unit,
+        onTargetPicked: (Context, Rect, (PasteResult) -> Unit) -> Unit,
     ) {
         handler.post {
             dismiss()
@@ -104,16 +135,7 @@ object ClipboardPasteTargetOverlay {
                     }
                     val hitRect = Rect(hit)
                     removeOverlayViewOnly()
-                    ClipboardPasteCoordinator.pasteEntryAtScreenRect(
-                        service = service,
-                        context = hostContext,
-                        entry = entry,
-                        rect = hitRect,
-                        // 红框选择器只可能在 fvStyle 路径下弹出，这里必须显式传 true，
-                        // 否则协调器会走 pasteEntryToFocusedField，点红框等于没点。
-                        fvStyle = true,
-                        onFinished = { result -> completePending(result) },
-                    )
+                    onTargetPicked(hostContext, hitRect) { result -> completePending(result) }
                     return true
                 }
             }.apply {

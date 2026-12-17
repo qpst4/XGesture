@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">Edición de texto</string>
+    <string name="text_editing_no_focus">No se encontró ningún campo de texto editable. Toca primero un campo de entrada.</string>
+    <string name="text_editing_unsupported">Este editor no admite esta operación.</string>
+    <string name="text_editing_move_summary">Elige cómo se mueve el cursor al ejecutar esta acción.</string>
+    <string name="text_editing_toolbar_drag">Arrastrar barra de edición</string>
+    <string name="text_editing_shift">Ampliar selección</string>
+    <string name="text_editing_ctrl">Mover por palabra o párrafo</string>
+    <string name="text_editing_no_history">Solicita al editor deshacer o rehacer; que surta efecto depende del historial de edición del editor.</string>
+    <string name="text_editing_delete_summary">Elimina el texto seleccionado; si no hay selección, borra un carácter hacia atrás.</string>
+    <string name="action_text_undo">Deshacer</string>
+    <string name="action_text_redo">Rehacer</string>
+    <string name="action_text_copy">Copiar</string>
+    <string name="action_text_cut">Cortar</string>
+    <string name="action_text_paste">Pegar</string>
+    <string name="action_text_select_all">Seleccionar todo</string>
+    <string name="action_text_delete">Eliminar</string>
+    <string name="action_select_word_at_cursor">Seleccionar palabra en el cursor</string>
+    <string name="action_edit_toolbar">Barra de edición</string>
+    <string name="action_move_cursor">Mover cursor</string>
+    <string name="cursor_previous_character">Carácter anterior</string>
+    <string name="cursor_next_character">Carácter siguiente</string>
+    <string name="cursor_previous_word">Palabra anterior</string>
+    <string name="cursor_next_word">Palabra siguiente</string>
+    <string name="cursor_previous_line">Línea anterior</string>
+    <string name="cursor_next_line">Línea siguiente</string>
+    <string name="cursor_paragraph_start">Inicio del párrafo</string>
+    <string name="cursor_paragraph_end">Final del párrafo</string>
+    <string name="cursor_text_start">Inicio del texto</string>
+    <string name="cursor_text_end">Final del texto</string>
+</resources>

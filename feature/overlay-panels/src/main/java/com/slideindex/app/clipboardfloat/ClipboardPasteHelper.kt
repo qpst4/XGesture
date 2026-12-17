@@ -173,6 +173,52 @@ object ClipboardPasteHelper {
         clipboardAlreadyPrepared = false
     )
 
+    /**
+     * 让目标输入框直接粘贴系统剪贴板的当前内容。
+     *
+     * 不读取 `primaryClip`（Android 10+ 后台服务可能读不到），也绝不把历史条目写进剪贴板。
+     * 返回值只表示目标是否接受了 ACTION_PASTE；编辑器内部是否消费无法由无障碍接口同步确认。
+     */
+    fun pasteCurrentClipboardToFocusedField(service: AccessibilityService): PasteResult {
+        val focused = findFocusedEditableAcrossWindows(service)
+            ?: return PasteResult.Failure(PasteFailureReason.NO_EDITABLE_FOCUS)
+        return try {
+            pasteCurrentClipboardIntoTarget(focused)
+        } finally {
+            recycleNode(focused)
+        }
+    }
+
+    /** FV 红框选定目标后，让该输入框直接粘贴系统剪贴板当前内容。 */
+    fun pasteCurrentClipboardAtScreenRect(service: AccessibilityService, rect: Rect): PasteResult {
+        if (rect.width() <= 0 || rect.height() <= 0) {
+            return PasteResult.Failure(PasteFailureReason.NO_EDITABLE_FOCUS)
+        }
+        focusAtRectCenter(service, rect)
+        val target = findPasteTargetInRectAcrossWindows(service, rect)
+            ?: return PasteResult.Failure(PasteFailureReason.NO_EDITABLE_FOCUS)
+        return try {
+            pasteCurrentClipboardIntoTarget(target)
+        } finally {
+            recycleNode(target)
+        }
+    }
+
+    private fun pasteCurrentClipboardIntoTarget(node: AccessibilityNodeInfo): PasteResult {
+        val resolved = refinePasteTarget(node)
+        val owned = resolved !== node
+        return try {
+            prepareNodeForPaste(resolved)
+            if (resolved.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+                PasteResult.Success
+            } else {
+                PasteResult.Failure(PasteFailureReason.PASTE_AND_INSERT_FAILED)
+            }
+        } finally {
+            if (owned) recycleNode(resolved)
+        }
+    }
+
     private fun pasteIntoFocusedField(
         service: AccessibilityService,
         context: Context,

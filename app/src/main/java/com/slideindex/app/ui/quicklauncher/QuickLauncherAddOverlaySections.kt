@@ -653,6 +653,19 @@ private fun QuickLauncherAddActionsTab(
     onSelectNoneMode: ((com.slideindex.app.ui.ringlauncher.RingSlotNoneMode) -> Unit)? = null,
     focusKey: String? = null,
 ) {
+    var pendingCursor by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+    if (pendingCursor != null) {
+        com.slideindex.app.textediting.CursorMovementInlinePicker(
+            onCancel = { pendingCursor = null },
+            onPick = { movement ->
+                val callback = pendingCursor
+                pendingCursor = null
+                callback?.invoke(GestureAction.MoveCursor(movement))
+            },
+            modifier = modifier,
+        )
+        return
+    }
     val filtered = rememberQuickLauncherFilteredActions(searchQuery)
     // 「无」与边角轮盘一致：作为普通动作进目录，落在「导航与系统」第一格；
     // 不再单独在顶部插一条卡片行（那会占一整行、还是白卡片）。
@@ -701,6 +714,7 @@ private fun QuickLauncherAddActionsTab(
             onOpenExecuteShellCommand = onOpenExecuteShellCommand,
             onOpenOpenLink = onOpenOpenLink,
             onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
+            onRequestMoveCursor = { pendingCursor = it },
             onRequestRunMacro = onRequestRunMacro,
             singleSelect = singleSelect,
             noneSelected = noneSelected,

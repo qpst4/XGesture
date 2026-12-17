@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">Text editing</string>
+    <string name="text_editing_no_focus">No text input found. Tap an input field first.</string>
+    <string name="text_editing_unsupported">This editor does not support this operation.</string>
+    <string name="text_editing_move_summary">Choose how the cursor moves when this action runs.</string>
+    <string name="text_editing_toolbar_drag">Drag editing toolbar</string>
+    <string name="text_editing_shift">Extend selection</string>
+    <string name="text_editing_ctrl">Move by word or paragraph</string>
+    <string name="text_editing_no_history">Requests undo or redo from the editor; availability depends on its editing history.</string>
+    <string name="text_editing_delete_summary">Delete the selection, or delete backward when no text is selected.</string>
+    <string name="action_text_undo">Undo</string>
+    <string name="action_text_redo">Redo</string>
+    <string name="action_text_copy">Copy</string>
+    <string name="action_text_cut">Cut</string>
+    <string name="action_text_paste">Paste</string>
+    <string name="action_text_select_all">Select all</string>
+    <string name="action_text_delete">Delete</string>
+    <string name="action_select_word_at_cursor">Select word at cursor</string>
+    <string name="action_edit_toolbar">Editing toolbar</string>
+    <string name="action_move_cursor">Move cursor</string>
+    <string name="cursor_previous_character">Previous character</string>
+    <string name="cursor_next_character">Next character</string>
+    <string name="cursor_previous_word">Previous word</string>
+    <string name="cursor_next_word">Next word</string>
+    <string name="cursor_previous_line">Previous line</string>
+    <string name="cursor_next_line">Next line</string>
+    <string name="cursor_paragraph_start">Start of paragraph</string>
+    <string name="cursor_paragraph_end">End of paragraph</string>
+    <string name="cursor_text_start">Start of text</string>
+    <string name="cursor_text_end">End of text</string>
+</resources>

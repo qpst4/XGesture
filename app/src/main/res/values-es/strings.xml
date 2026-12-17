@@ -3025,7 +3025,7 @@
     <string name="gesture_action_clipboard_pick_desc">Lea el portapapeles del sistema y abra el panel de selección de texto</string>
     <string name="gesture_action_clipboard_pick_permission">Requiere XGesture habilitado</string>
     <string name="gesture_action_clipboard_paste">Pegar</string>
-    <string name="gesture_action_clipboard_paste_desc">Pruebe la última entradahistorial del portapapeles; toque un campo cuando se muestran varias entradas</string>
+    <string name="gesture_action_clipboard_paste_desc">Pega el contenido actual del portapapeles del sistema; toca un campo cuando se muestran varias entradas</string>
     <string name="clipboard_paste_pick_content_desc">Toque el campo de entrada para pegar en</string>
     <string name="gesture_action_clipboard_paste_permission">Requiereservicio de accesibilidad</string>
     <string name="gesture_action_toggle_dnd">Toggle No te molestes</string>

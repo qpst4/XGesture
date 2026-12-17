@@ -25,6 +25,7 @@ enum class GestureActionCategory(@StringRes val titleRes: Int) {
     Intelligence(R.string.action_category_intelligence),
     Panel(R.string.action_category_panel),
     Pointer(R.string.action_category_pointer),
+    TextEditing(R.string.text_editing_category),
     Other(R.string.action_category_other),
 }
 
@@ -126,6 +127,16 @@ object GestureActionCatalog {
     }
 
     fun categoryOf(action: GestureAction): GestureActionCategory = when (action.type) {
+        GestureActionType.TEXT_UNDO,
+        GestureActionType.TEXT_REDO,
+        GestureActionType.TEXT_COPY,
+        GestureActionType.TEXT_CUT,
+        GestureActionType.TEXT_SELECT_ALL,
+        GestureActionType.TEXT_DELETE,
+        GestureActionType.SELECT_WORD_AT_CURSOR,
+        GestureActionType.EDIT_TOOLBAR,
+        GestureActionType.MOVE_CURSOR,
+        -> GestureActionCategory.TextEditing
         // 1. 导航与系统 (Navigation & System)
         GestureActionType.NONE,
         GestureActionType.CORNER_INNER_PIN_WHEEL,
@@ -458,6 +469,16 @@ object GestureActionCatalog {
         // 「注入文本」：面板或单条绑定。原来只进了动作库树、没进这张选择器清单，
         // 所以手势 / 轮盘里根本选不到它。
         GestureAction.InjectText(),
+        GestureAction.TextUndo,
+        GestureAction.TextRedo,
+        GestureAction.TextCopy,
+        GestureAction.TextCut,
+        GestureAction.TextSelectAll,
+        GestureAction.TextDelete,
+        GestureAction.SelectWordAtCursor,
+        GestureAction.EditToolbar,
+        GestureAction.MoveCursor(),
+
         GestureAction.SimulateKeyEvent(),
         GestureAction.FreezerPanel,
         GestureAction.Refreeze,

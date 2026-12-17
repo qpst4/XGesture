@@ -69,6 +69,13 @@ import kotlinx.coroutines.cancel
 
 @dagger.hilt.android.AndroidEntryPoint
 class SlideIndexAccessibilityService : AccessibilityService() {
+    private val textEditingDelegate = lazy {
+        com.slideindex.app.textediting.TextEditingController(this) {
+            deps.settingsRepository.readSnapshot().clipboardPasteFvStyleEnabled
+        }
+    }
+    val textEditing get() = textEditingDelegate.value
+
 
     @javax.inject.Inject lateinit var deps: AppDependencies
     @javax.inject.Inject lateinit var messageReminderOrchestrator: MessageReminderOrchestrator
@@ -148,6 +155,13 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     @SuppressLint("SwitchIntDef") // Only handle the event types this service cares about
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
+        if (textEditingDelegate.isInitialized() && event.eventType in setOf(
+                AccessibilityEvent.TYPE_VIEW_FOCUSED,
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+            )) {
+            runCatching { textEditing.onInputFocusChanged() }
+        }
         edgeOverlayHost?.onAccessibilityEvent(event)
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
@@ -1482,6 +1496,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        textEditing.destroy()
         Log.w(TAG, "onUnbind: accessibility service unbound by system")
         // 心跳先停：之后如果还有窗口没拆掉，OverlayHostLease 会在租约过期时兜底摘除。
         stopOverlayHostLease()
@@ -1527,6 +1542,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        textEditing.destroy()
         mainHandler.removeCallbacks(coalescedImeWindowsChangedWork)
         mainHandler.removeCallbacks(configChangeSuppressionRunnable)
         mainHandler.removeCallbacks(configChangeFinalSettleRunnable)

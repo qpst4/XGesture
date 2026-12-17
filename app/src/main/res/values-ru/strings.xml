@@ -3099,7 +3099,7 @@
     <string name="gesture_action_clipboard_pick_desc">Прочитать системный буфер обмена и открыть панель выделения текста</string>
     <string name="gesture_action_clipboard_pick_permission">Требуется включённый XGesture</string>
     <string name="gesture_action_clipboard_paste">Вставить</string>
-    <string name="gesture_action_clipboard_paste_desc">Вставить последнюю запись из истории буфера обмена; нажмите на поле, если показано несколько</string>
+    <string name="gesture_action_clipboard_paste_desc">Вставить текущее содержимое системного буфера обмена; нажмите на поле, если показано несколько</string>
     <string name="clipboard_paste_pick_content_desc">Нажмите на поле ввода, в которое хотите вставить</string>
     <string name="gesture_action_clipboard_paste_permission">Требуется служба специальных возможностей</string>
     <string name="gesture_action_toggle_dnd">Переключить «Не беспокоить»</string>

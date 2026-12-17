@@ -293,6 +293,10 @@ internal fun GestureSession.handleClassifiedGesture(
     GesturePerformedEvents.notify(action)
 
     when (action) {
+        GestureAction.TextUndo, GestureAction.TextRedo, GestureAction.TextCopy, GestureAction.TextCut,
+        GestureAction.TextSelectAll, GestureAction.TextDelete,
+        GestureAction.SelectWordAtCursor, GestureAction.EditToolbar, is GestureAction.MoveCursor ->
+            sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)
         is GestureAction.OpenIndex -> enterIndexMode(localX, localY)
 
         is GestureAction.FloatComponent ->

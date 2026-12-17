@@ -63,6 +63,7 @@ enum class ActionCenterTab(
     fun contains(entry: BuiltInActionEntry): Boolean = when (this) {
         ENTRY_ONLY -> entry.isEntryOnly
         // 白名单里的启动器 / 面板只出现在面板 tab（Shell 命令面板虽然分类属指针）。
+        ADVANCED -> !entry.isEntryOnly && (entry.category == GestureActionCategory.Pointer || entry.category == GestureActionCategory.TextEditing) && entry.type !in LaunchPanelTypes
         PANEL -> entry.type in LaunchPanelTypes ||
             (entry.category == GestureActionCategory.Panel && !entry.isEntryOnly)
         else -> entry.type !in LaunchPanelTypes &&
@@ -197,6 +198,17 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
 
 /** 高级工具 tab 的分区。 */
 private val AdvancedGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
+    R.string.text_editing_category to listOf(
+        GestureActionType.TEXT_UNDO,
+        GestureActionType.TEXT_REDO,
+        GestureActionType.TEXT_COPY,
+        GestureActionType.TEXT_CUT,
+        GestureActionType.TEXT_SELECT_ALL,
+        GestureActionType.TEXT_DELETE,
+        GestureActionType.SELECT_WORD_AT_CURSOR,
+        GestureActionType.EDIT_TOOLBAR,
+        GestureActionType.MOVE_CURSOR,
+    ),
     R.string.action_group_adv_exec to listOf(
         GestureActionType.EXECUTE_SHELL_COMMAND, GestureActionType.INJECT_TEXT,
         GestureActionType.SIMULATE_KEY_EVENT,

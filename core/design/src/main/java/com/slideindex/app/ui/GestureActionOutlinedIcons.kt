@@ -36,6 +36,16 @@ fun pointerSwipeDirectionOutlinedIcon(
 /** 动作图标（outlined / 浮窗 raster）统一走自绘 [ThinActionIcons]。 */
 @Suppress("DEPRECATION")
 fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (type) {
+    GestureActionType.TEXT_UNDO -> TextEditingIcons.Undo
+    GestureActionType.TEXT_REDO -> TextEditingIcons.Redo
+    GestureActionType.TEXT_COPY -> TextEditingIcons.Copy
+    GestureActionType.TEXT_CUT -> TextEditingIcons.Cut
+    GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
+    GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
+    GestureActionType.SELECT_WORD_AT_CURSOR -> TextEditingIcons.Word
+    GestureActionType.EDIT_TOOLBAR -> TextEditingIcons.Toolbar
+    GestureActionType.MOVE_CURSOR -> TextEditingIcons.Cursor
+
     GestureActionType.NONE -> ThinActionIcons.Block
     GestureActionType.OPEN_INDEX -> ThinActionIcons.SortByAlpha
     GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.Apps
@@ -182,6 +192,16 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
 
 @Suppress("DEPRECATION")
 fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type) {
+    GestureActionType.TEXT_UNDO -> TextEditingIcons.Undo
+    GestureActionType.TEXT_REDO -> TextEditingIcons.Redo
+    GestureActionType.TEXT_COPY -> TextEditingIcons.Copy
+    GestureActionType.TEXT_CUT -> TextEditingIcons.Cut
+    GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
+    GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
+    GestureActionType.SELECT_WORD_AT_CURSOR -> TextEditingIcons.Word
+    GestureActionType.EDIT_TOOLBAR -> TextEditingIcons.Toolbar
+    GestureActionType.MOVE_CURSOR -> TextEditingIcons.Cursor
+
     GestureActionType.NONE -> ThinActionIcons.Block
     GestureActionType.OPEN_INDEX -> ThinActionIcons.SortByAlpha
     GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.Apps

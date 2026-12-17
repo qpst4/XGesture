@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">Редактирование текста</string>
+    <string name="text_editing_no_focus">Редактируемое текстовое поле не найдено. Сначала нажмите на поле ввода.</string>
+    <string name="text_editing_unsupported">Этот редактор не поддерживает эту операцию.</string>
+    <string name="text_editing_move_summary">Выберите, как будет перемещаться курсор при выполнении этого действия.</string>
+    <string name="text_editing_toolbar_drag">Перетаскивание панели редактирования</string>
+    <string name="text_editing_shift">Расширить выделение</string>
+    <string name="text_editing_ctrl">Перемещение по словам или абзацам</string>
+    <string name="text_editing_no_history">Отправляет редактору запрос на отмену или повтор; результат зависит от истории изменений редактора.</string>
+    <string name="text_editing_delete_summary">Удаляет выделенный текст; если выделения нет, удаляет один символ назад.</string>
+    <string name="action_text_undo">Отменить</string>
+    <string name="action_text_redo">Повторить</string>
+    <string name="action_text_copy">Копировать</string>
+    <string name="action_text_cut">Вырезать</string>
+    <string name="action_text_paste">Вставить</string>
+    <string name="action_text_select_all">Выделить всё</string>
+    <string name="action_text_delete">Удалить</string>
+    <string name="action_select_word_at_cursor">Выделить слово под курсором</string>
+    <string name="action_edit_toolbar">Панель редактирования</string>
+    <string name="action_move_cursor">Переместить курсор</string>
+    <string name="cursor_previous_character">Предыдущий символ</string>
+    <string name="cursor_next_character">Следующий символ</string>
+    <string name="cursor_previous_word">Предыдущее слово</string>
+    <string name="cursor_next_word">Следующее слово</string>
+    <string name="cursor_previous_line">Предыдущая строка</string>
+    <string name="cursor_next_line">Следующая строка</string>
+    <string name="cursor_paragraph_start">Начало абзаца</string>
+    <string name="cursor_paragraph_end">Конец абзаца</string>
+    <string name="cursor_text_start">Начало текста</string>
+    <string name="cursor_text_end">Конец текста</string>
+</resources>

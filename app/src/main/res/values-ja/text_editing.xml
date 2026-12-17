@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">テキスト編集</string>
+    <string name="text_editing_no_focus">操作可能なテキスト入力欄が見つかりません。先に入力欄をタップしてください</string>
+    <string name="text_editing_unsupported">このエディターはこの操作に対応していません</string>
+    <string name="text_editing_move_summary">このアクションを実行したときのカーソルの移動方法を選択します</string>
+    <string name="text_editing_toolbar_drag">編集ツールバーをドラッグ</string>
+    <string name="text_editing_shift">選択範囲を拡張</string>
+    <string name="text_editing_ctrl">単語または段落単位で移動</string>
+    <string name="text_editing_no_history">エディターに元に戻す／やり直しを要求します。有効になるかはエディターの編集履歴によって異なります</string>
+    <string name="text_editing_delete_summary">選択したテキストを削除します。選択範囲がない場合は一文字前を削除します</string>
+    <string name="action_text_undo">元に戻す</string>
+    <string name="action_text_redo">やり直す</string>
+    <string name="action_text_copy">コピー</string>
+    <string name="action_text_cut">切り取り</string>
+    <string name="action_text_paste">貼り付け</string>
+    <string name="action_text_select_all">すべて選択</string>
+    <string name="action_text_delete">削除</string>
+    <string name="action_select_word_at_cursor">カーソル位置の単語を選択</string>
+    <string name="action_edit_toolbar">編集ツールバー</string>
+    <string name="action_move_cursor">カーソルを移動</string>
+    <string name="cursor_previous_character">前の文字</string>
+    <string name="cursor_next_character">次の文字</string>
+    <string name="cursor_previous_word">前の単語</string>
+    <string name="cursor_next_word">次の単語</string>
+    <string name="cursor_previous_line">前の行</string>
+    <string name="cursor_next_line">次の行</string>
+    <string name="cursor_paragraph_start">段落の先頭</string>
+    <string name="cursor_paragraph_end">段落の末尾</string>
+    <string name="cursor_text_start">テキストの先頭</string>
+    <string name="cursor_text_end">テキストの末尾</string>
+</resources>

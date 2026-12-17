@@ -1864,7 +1864,7 @@
     <string name="gesture_action_clipboard_pick_desc">读取系统剪贴板并打开取词分词面板</string>
     <string name="gesture_action_clipboard_pick_permission">需要开启X手势</string>
     <string name="gesture_action_clipboard_paste">粘贴</string>
-    <string name="gesture_action_clipboard_paste_desc">将剪贴历史最新一条粘贴到输入框；多个输入框时点选目标</string>
+    <string name="gesture_action_clipboard_paste_desc">粘贴系统剪贴板当前内容到输入框；多个输入框时点选目标</string>
     <string name="clipboard_paste_pick_content_desc">点选要粘贴的输入框</string>
     <string name="gesture_action_clipboard_paste_permission">需要开启无障碍服务</string>
     <string name="gesture_action_floating_pointer">悬浮指针</string>

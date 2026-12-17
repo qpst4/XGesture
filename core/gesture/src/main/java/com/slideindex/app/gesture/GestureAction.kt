@@ -132,7 +132,7 @@ enum class GestureActionType(val id: Int) {
     APP_CAROUSEL_SWITCHER(83),
     FOREGROUND_ACTIVITY_INSPECTOR(84),
     FINGERTIP_RING(85),
-    /** Paste latest clipboard history entry into the focused input field (FV gesture action 12). */
+    /** Paste the current system clipboard content into the input field (FV gesture action 12). */
     CLIPBOARD_PASTE(86),
     /** 弹出时长选择，定时开启勿扰并在到期后恢复先前状态。 */
     TIMED_DND(87),
@@ -376,11 +376,29 @@ enum class GestureActionType(val id: Int) {
      * GMS 入口不可用时退回三星 ShareLive / 小米互传的启动入口。均为未公开入口。
      */
     QUICK_SHARE(153),
+    TEXT_UNDO(154),
+    TEXT_REDO(155),
+    TEXT_COPY(156),
+    TEXT_CUT(157),
+    TEXT_SELECT_ALL(159),
+    TEXT_DELETE(160),
+    SELECT_WORD_AT_CURSOR(161),
+    EDIT_TOOLBAR(162),
+    MOVE_CURSOR(163),
+
     ;
 
     companion object {
-        fun fromId(id: Int): GestureActionType =
-            entries.firstOrNull { it.id == id } ?: NONE
+        /**
+         * 解析已保存的类型 id。158 曾被未发布的独立「文本粘贴」占用，
+         * 现在统一回旧「粘贴」(86)，避免已保存的绑定变成无动作。
+         */
+        fun fromStoredId(id: Int): GestureActionType? =
+            if (id == LEGACY_TEXT_PASTE_ID) CLIPBOARD_PASTE else entries.firstOrNull { it.id == id }
+
+        fun fromId(id: Int): GestureActionType = fromStoredId(id) ?: NONE
+
+        private const val LEGACY_TEXT_PASTE_ID = 158
     }
 }
 
@@ -938,6 +956,51 @@ sealed class GestureAction {
         override val payload = entryId
     }
 
+    data object TextUndo : GestureAction() {
+        override val type = GestureActionType.TEXT_UNDO
+        override val payload = ""
+    }
+
+    data object TextRedo : GestureAction() {
+        override val type = GestureActionType.TEXT_REDO
+        override val payload = ""
+    }
+
+    data object TextCopy : GestureAction() {
+        override val type = GestureActionType.TEXT_COPY
+        override val payload = ""
+    }
+
+    data object TextCut : GestureAction() {
+        override val type = GestureActionType.TEXT_CUT
+        override val payload = ""
+    }
+
+    data object TextSelectAll : GestureAction() {
+        override val type = GestureActionType.TEXT_SELECT_ALL
+        override val payload = ""
+    }
+
+    data object TextDelete : GestureAction() {
+        override val type = GestureActionType.TEXT_DELETE
+        override val payload = ""
+    }
+
+    data object SelectWordAtCursor : GestureAction() {
+        override val type = GestureActionType.SELECT_WORD_AT_CURSOR
+        override val payload = ""
+    }
+
+    data object EditToolbar : GestureAction() {
+        override val type = GestureActionType.EDIT_TOOLBAR
+        override val payload = ""
+    }
+
+    data class MoveCursor(val movement: CursorMovement = CursorMovement.NEXT_CHARACTER) : GestureAction() {
+        override val type = GestureActionType.MOVE_CURSOR
+        override val payload: String get() = movement.name
+    }
+
     /** 「最小化 Dock 栏」：收起为边缘胶囊，再次全局触发可展开。 */
     data object ToggleDock : GestureAction() {
         override val type = GestureActionType.TOGGLE_DOCK
@@ -1035,7 +1098,7 @@ sealed class GestureAction {
                             return@mapNotNull XiaomiMiniWindow(XiaomiMiniWindowPosition.fromId(it))
                         }
                     }
-                    val childType = GestureActionType.entries.firstOrNull { it.id == typeId }
+                    val childType = GestureActionType.fromStoredId(typeId)
                         ?: return@mapNotNull null
                     if (childType == GestureActionType.COMPOSITE) return@mapNotNull null
                     from(childType, body)
@@ -1125,7 +1188,7 @@ sealed class GestureAction {
         override val payload = ""
     }
 
-    /** Pastes the latest clipboard history entry; multiple fields open a tap-to-pick overlay. */
+    /** Pastes the current system clipboard content; multiple fields open a tap-to-pick overlay. */
     data object ClipboardPaste : GestureAction() {
         override val type = GestureActionType.CLIPBOARD_PASTE
         override val payload = ""
@@ -1833,6 +1896,15 @@ sealed class GestureAction {
                 GestureActionType.QUICK_MENU -> QuickMenu
                 GestureActionType.SCREEN_COLOR_PICKER -> ScreenColorPicker
                 GestureActionType.INJECT_TEXT -> InjectText(payload)
+                GestureActionType.TEXT_UNDO -> TextUndo
+                GestureActionType.TEXT_REDO -> TextRedo
+                GestureActionType.TEXT_COPY -> TextCopy
+                GestureActionType.TEXT_CUT -> TextCut
+                GestureActionType.TEXT_SELECT_ALL -> TextSelectAll
+                GestureActionType.TEXT_DELETE -> TextDelete
+                GestureActionType.SELECT_WORD_AT_CURSOR -> SelectWordAtCursor
+                GestureActionType.EDIT_TOOLBAR -> EditToolbar
+                GestureActionType.MOVE_CURSOR -> MoveCursor(CursorMovement.entries.firstOrNull { it.name == payload } ?: CursorMovement.NEXT_CHARACTER)
                 GestureActionType.TOGGLE_DOCK -> ToggleDock
                 GestureActionType.DOCK_APP_DRAWER -> DockAppDrawer
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)

@@ -4860,7 +4860,7 @@
     <string name="gesture_open_link_label_field">表示名（任意）</string>
     <string name="gesture_open_link_config_hint">http(s)://、intent://、tel:、mailto:、xgesture:// などのURIを開く機能をサポートしています。</string>
     <string name="gesture_action_clipboard_paste">ペースト</string>
-    <string name="gesture_action_clipboard_paste_desc">クリップボード履歴の最新の項目を入力欄に貼り付けます。複数の入力欄がある場合は、対象を選択してください。</string>
+    <string name="gesture_action_clipboard_paste_desc">システムクリップボードの現在の内容を入力欄に貼り付けます。複数の入力欄がある場合は、対象を選択してください。</string>
     <string name="clipboard_paste_pick_content_desc">貼り付け先の入力欄をタップしてください。</string>
     <string name="gesture_action_clipboard_paste_permission">ユーザー補助サービスを有効にする必要があります。</string>
     <string name="float_ball_pick_copy_button_position">コピーボタンの位置</string>

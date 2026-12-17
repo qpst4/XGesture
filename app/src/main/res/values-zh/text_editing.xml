@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">文本编辑</string>
+    <string name="text_editing_no_focus">未找到可操作的文本输入框，请先点击输入框</string>
+    <string name="text_editing_unsupported">当前编辑器不支持此操作</string>
+    <string name="text_editing_move_summary">选择触发动作时光标的移动方式</string>
+    <string name="text_editing_toolbar_drag">拖动编辑工具栏</string>
+    <string name="text_editing_shift">扩展选择</string>
+    <string name="text_editing_ctrl">按词或段落移动</string>
+    <string name="text_editing_no_history">请求编辑器撤销或重做；是否生效取决于编辑器的历史记录</string>
+    <string name="text_editing_delete_summary">删除选中的文本；没有选区时向前删除一个字符</string>
+    <string name="action_text_undo">撤销</string>
+    <string name="action_text_redo">重做</string>
+    <string name="action_text_copy">复制</string>
+    <string name="action_text_cut">剪切</string>
+    <string name="action_text_paste">粘贴</string>
+    <string name="action_text_select_all">全选</string>
+    <string name="action_text_delete">删除</string>
+    <string name="action_select_word_at_cursor">在光标处选择单词</string>
+    <string name="action_edit_toolbar">编辑工具栏</string>
+    <string name="action_move_cursor">移动光标</string>
+    <string name="cursor_previous_character">上一个字符</string>
+    <string name="cursor_next_character">下一个字符</string>
+    <string name="cursor_previous_word">上一个词</string>
+    <string name="cursor_next_word">下一个词</string>
+    <string name="cursor_previous_line">上一行</string>
+    <string name="cursor_next_line">下一行</string>
+    <string name="cursor_paragraph_start">当前段落开头</string>
+    <string name="cursor_paragraph_end">当前段落结尾</string>
+    <string name="cursor_text_start">全文开头</string>
+    <string name="cursor_text_end">全文结尾</string>
+</resources>

@@ -160,6 +160,8 @@ fun WidgetPickerScreen(
   val requestXiaomiMiniWindow =
     com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
   var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+  var pendingCursorPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
+  val requestCursorPick = com.slideindex.app.textediting.rememberCursorMovementPicker()
   var shellPageVisible by remember { mutableStateOf(false) }
   val submitConfiguredAction: (GestureAction, String?) -> Unit = { action, label ->
     val key = QuickLauncherItemCodec.actionKey(action)
@@ -332,6 +334,17 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
 
   // 子页（小组件详情 / 我的直达 / 选应用…）直接切换：整页导航由各宿主的 NavHost / 返回键负责，
   // 这里不再用动画容器冒充页面转场（AGENTS 5.4）。
+  if (pendingCursorPick != null) {
+    com.slideindex.app.textediting.CursorMovementInlinePicker(
+      onCancel = { pendingCursorPick = null },
+      onPick = { movement ->
+        val callback = pendingCursorPick
+        pendingCursorPick = null
+        callback?.invoke(GestureAction.MoveCursor(movement))
+      },
+    )
+    return
+  }
   when (val currentSub = subScreen) {
       WidgetPickerSubScreen.BuiltinComponents -> {
         BuiltinComponentPickerDetailScreen(
@@ -826,6 +839,9 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
           onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
           onRequestWidgetPanel = requestWidgetPanel,
           onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
+          onRequestMoveCursor = { callback ->
+            if (overlayMode) pendingCursorPick = callback else requestCursorPick(callback)
+          },
           searchQuery = searchQuery,
         )
       }

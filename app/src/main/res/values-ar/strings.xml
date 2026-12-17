@@ -1718,7 +1718,7 @@
     <string name="gesture_action_clipboard_pick_desc">قراءة الحافظة النظامية وفتح لوحة تقطيع الكلمات والتقاط النص</string>
     <string name="gesture_action_clipboard_pick_permission">يتطلب تفعيل XGesture</string>
     <string name="gesture_action_clipboard_paste">لصق</string>
-    <string name="gesture_action_clipboard_paste_desc">لصق أحدث عنصر في سجل الحافظة في مربع الإدخال؛ تحديد الهدف عند وجود عدة مربعات إدخال</string>
+    <string name="gesture_action_clipboard_paste_desc">لصق المحتوى الحالي للحافظة النظامية في مربع الإدخال؛ حدّد الهدف عند وجود عدة مربعات إدخال</string>
     <string name="clipboard_paste_pick_content_desc">انقر لتحديد مربع الإدخال المراد لصقه</string>
     <string name="gesture_action_clipboard_paste_permission">يتطلب تفعيل خدمة إمكانية الوصول</string>
     <string name="gesture_action_floating_pointer">المؤشر العائم</string>

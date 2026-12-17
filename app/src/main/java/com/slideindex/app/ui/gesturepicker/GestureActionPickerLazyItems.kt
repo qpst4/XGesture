@@ -375,6 +375,7 @@ fun LazyListScope.actionPickerActionItems(
                     ) {
                     rowActions.forEach { action ->
                         val context = LocalContext.current
+                        val requestCursor = com.slideindex.app.textediting.rememberCursorMovementPicker()
                         // 「微件组件」已按内置组件展开成多格：同一 type 下还要比 componentType，
                         // 否则绑了「通知聚合」时「热点资讯」那格也会显示已选中。
                         val selected = when {
@@ -403,7 +404,9 @@ fun LazyListScope.actionPickerActionItems(
                         } else {
                             bound ?: action
                         }
-                        val cellLabel = if (selected && bound != null) {
+                        val cellLabel = if (action is GestureAction.MoveCursor && !selected) {
+                            stringResource(R.string.action_move_cursor)
+                        } else if (selected && bound != null) {
                             gestureActionLabel(bound)
                         } else {
                             gestureActionLabel(action)
@@ -437,6 +440,7 @@ fun LazyListScope.actionPickerActionItems(
                                 onClick = {
                                     requestPermissionForAdjustAction(context, action)
                                     when {
+                                        action.type == GestureActionType.MOVE_CURSOR -> requestCursor(onSelect)
                                         action.type == GestureActionType.OPEN_LINK -> onOpenOpenLink()
                                         action.type == GestureActionType.EXECUTE_SHELL_COMMAND ->
                                             onOpenExecuteShellCommand()
@@ -452,6 +456,7 @@ fun LazyListScope.actionPickerActionItems(
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
+                                label = cellLabel,
                                 highlightPulse = cellPulse,
                             )
                         }

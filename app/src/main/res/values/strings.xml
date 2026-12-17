@@ -3223,7 +3223,7 @@
     <string name="gesture_action_clipboard_pick_desc">Read the system clipboard and open the text pick panel</string>
     <string name="gesture_action_clipboard_pick_permission">Requires XGesture enabled</string>
     <string name="gesture_action_clipboard_paste">Paste</string>
-    <string name="gesture_action_clipboard_paste_desc">Paste the latest clipboard history entry; tap a field when several inputs are shown</string>
+    <string name="gesture_action_clipboard_paste_desc">Paste the current contents of the system clipboard; tap a field when several inputs are shown</string>
     <string name="clipboard_paste_pick_content_desc">Tap the input field to paste into</string>
     <string name="gesture_action_clipboard_paste_permission">Requires accessibility service</string>
     <string name="gesture_action_toggle_dnd">Do Not Disturb</string>
@@ -7012,5 +7012,4 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_show_toolbar_title">Show Quick Toolbar</string>
     <string name="dock_show_toolbar_subtitle">Show quick toggles and media controls bar above the bottom Dock</string>
 </resources>
-
 

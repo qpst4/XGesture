@@ -51,7 +51,7 @@ object GestureSlotClipboardCodec {
         val fields = raw.removePrefix(PREFIX).split(FIELD_SEPARATOR)
         if (fields.size != 3) return null
         val typeId = fields[0].toIntOrNull() ?: return null
-        val type = GestureActionType.entries.firstOrNull { it.id == typeId } ?: return null
+        val type = GestureActionType.fromStoredId(typeId) ?: return null
         val mode = GestureTriggerMode.entries.firstOrNull { it.name == fields[1] } ?: return null
         val payload = runCatching {
             String(Base64.getUrlDecoder().decode(fields[2]), Charsets.UTF_8)

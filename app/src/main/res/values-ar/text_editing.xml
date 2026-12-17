@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_editing_category">تحرير النص</string>
+    <string name="text_editing_no_focus">لم يُعثر على حقل نص قابل للتحرير. انقر أولاً على حقل الإدخال.</string>
+    <string name="text_editing_unsupported">محرر النص الحالي لا يدعم هذه العملية.</string>
+    <string name="text_editing_move_summary">اختر طريقة تحريك المؤشر عند تنفيذ هذا الإجراء.</string>
+    <string name="text_editing_toolbar_drag">اسحب شريط أدوات التحرير</string>
+    <string name="text_editing_shift">توسيع التحديد</string>
+    <string name="text_editing_ctrl">التحرك حسب الكلمة أو الفقرة</string>
+    <string name="text_editing_no_history">يطلب من المحرر التراجع أو الإعادة؛ يعتمد نجاح ذلك على سجل تحرير المحرر.</string>
+    <string name="text_editing_delete_summary">يحذف النص المحدد؛ وإذا لم يكن هناك تحديد فاحذف حرفاً واحداً إلى الخلف.</string>
+    <string name="action_text_undo">تراجع</string>
+    <string name="action_text_redo">إعادة</string>
+    <string name="action_text_copy">نسخ</string>
+    <string name="action_text_cut">قص</string>
+    <string name="action_text_paste">لصق</string>
+    <string name="action_text_select_all">تحديد الكل</string>
+    <string name="action_text_delete">حذف</string>
+    <string name="action_select_word_at_cursor">تحديد الكلمة عند المؤشر</string>
+    <string name="action_edit_toolbar">شريط أدوات التحرير</string>
+    <string name="action_move_cursor">تحريك المؤشر</string>
+    <string name="cursor_previous_character">الحرف السابق</string>
+    <string name="cursor_next_character">الحرف التالي</string>
+    <string name="cursor_previous_word">الكلمة السابقة</string>
+    <string name="cursor_next_word">الكلمة التالية</string>
+    <string name="cursor_previous_line">السطر السابق</string>
+    <string name="cursor_next_line">السطر التالي</string>
+    <string name="cursor_paragraph_start">بداية الفقرة</string>
+    <string name="cursor_paragraph_end">نهاية الفقرة</string>
+    <string name="cursor_text_start">بداية النص</string>
+    <string name="cursor_text_end">نهاية النص</string>
+</resources>
