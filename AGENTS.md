@@ -269,3 +269,20 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
    pre-commit 同样会跑。没有“临时例外名单”。
 4. **季度动作**：扫一遍 `SettingsStorageAudit` 的 `NEVER` 名单，确认理由仍然成立；
    理由过期的要么转正进备份，要么改成新的可验证理由。
+
+## 九、悬浮窗层级与生命周期（硬规则）
+
+> 起因：2026-12 Dock 快捷开关行/媒体行在隐藏时 `removeViewImmediate`、显示时重新 `addView`，导致同为 `overlayWindowType` 的窗口每次重建都压在常驻任务切换器上方（详情见 `docs/overlay-window-zorder.md`）。
+
+1. **禁止用拆窗/重建代替常规显隐**：同 `windowType` 悬浮窗的 Z-order 完全由 `addView` 先后决定；需位于内容面板下方的附属/常驻浮窗（如 Dock 主体、快捷开关行、媒体/控制小窗），常规隐藏一律切 `View.GONE` / `View.INVISIBLE` 并卸载内部 Compose 状态，**禁止**高频 `removeView` + `addView`。
+2. **联动子窗预挂载**：与主浮窗同层且按交互展开的子小窗（如 `XGestureDock:ToolbarPopup`），应在主窗首次 `addView` 时一并预挂载（初始 `View.GONE`），仅在彻底关闭/销毁时调用 `removeViewImmediate`。
+3. **显式置顶白名单**：只有明确需压在内容面板之上的交互层（如边缘触钮、悬浮球），才允许走 `chromeZOrderFront` 机制按需 `remove+add` 置顶。
+
+## 十、悬浮窗模糊（硬规则）
+
+> 起因：2026-12 剪贴板浮窗/屏幕翻译控制条关闭时软件 Canvas 绘制 `BackgroundBlurDrawable` 崩溃；快速启动器打开文件夹后外层面板失去模糊。完整规则、代码入口与回归清单见 `docs/overlay-blur-rules.md`。
+
+1. **不得把裸 `BackgroundBlurDrawable` 设为 `view.background`**：统一走 `setupBackgroundBlur` / `RegionBlurBackdrop`（内部包装 `HardwareOnlyBackgroundBlurDrawable`，软件 Canvas 回退纯色）；类型判断一律用 `isBackgroundBlurDrawable()`，禁止再查类名字符串。
+2. **一张 `LocalFrostedGlassDrawable` 一帧只能画一个矩形**：同一帧多块模糊必须每层各建一个实例，本帧不用的层必须 `clear()`。
+3. **关闭带模糊的浮窗前先摘掉模糊背景并优先 `removeViewImmediate`**（`WindowAttachment.detach(immediate = true)`）；挂载时的 `isHardwareAccelerated` 检查不能代替绘制期兜底。
+4. **模糊失败必须回落实色底**：`setupBackgroundBlur` 返回 false 时不得继续按有模糊铺半透明 tint；模糊判定统一走 `OverlayBlurGate`，并消费 `setupBackgroundBlur` 返回值。
