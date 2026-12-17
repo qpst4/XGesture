@@ -4377,6 +4377,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_input_behavior_clear">Clear text</string>
     <string name="search_panel_input_behavior_keep">Keep text</string>
     <string name="search_panel_enter_action_title">Enter key action</string>
+    <string name="search_panel_select_all_toolbar_title">Show edit capsule on select all</string>
+    <string name="search_panel_select_all_toolbar_desc">Show the copy/cut/paste capsule when the whole input text is selected</string>
     <string name="search_panel_enter_action_engine_subtitle">Uses: %1$s</string>
     <string name="search_panel_enter_action_search_engine">Search engine (default)</string>
     <string name="search_panel_enter_action_first_candidate">Launch first candidate</string>

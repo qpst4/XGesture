@@ -4010,6 +4010,8 @@
     <string name="search_panel_input_behavior_clear">مسح نص مربع الإدخال</string>
     <string name="search_panel_input_behavior_keep">الاحتفاظ بنص مربع الإدخال</string>
     <string name="search_panel_enter_action_title">إجراء مفتاح Enter</string>
+    <string name="search_panel_select_all_toolbar_title">إظهار كبسولة التحرير عند تحديد الكل</string>
+    <string name="search_panel_select_all_toolbar_desc">إظهار كبسولة النسخ/القص/اللصق عند تحديد كل النص</string>
     <string name="search_panel_enter_action_engine_subtitle">سيُستخدم: %1$s</string>
     <string name="search_panel_enter_action_search_engine">محرك البحث (افتراضي)</string>
     <string name="search_panel_enter_action_first_candidate">تشغيل أول نتيجة</string>

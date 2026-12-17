@@ -514,6 +514,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.search_engine_show_labels,
         R.string.search_panel_input_behavior_title,
         R.string.search_panel_enter_action_title,
+        R.string.search_panel_select_all_toolbar_title,
         R.string.search_panel_pinned_apps_title,
         R.string.search_panel_pinned_apps_pick_entry,
     ),

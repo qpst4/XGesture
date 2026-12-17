@@ -1246,6 +1246,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setSearchPanelEnterAction(action: SearchPanelEnterAction) =
         overlay.setSearchPanelEnterAction(action)
 
+    suspend fun setSearchPanelSelectAllToolbar(enabled: Boolean) =
+        overlay.setSearchPanelSelectAllToolbar(enabled)
+
     suspend fun setSearchPanelContactSearchEnabled(enabled: Boolean) =
         overlay.setSearchPanelContactSearchEnabled(enabled)
 

@@ -1538,7 +1538,14 @@ fun SearchPanelScreen(
                                                     }),
                                                 )
                                                 OverlaySelectionToolbarPopup(
-                                                    visible = !textFieldValue.selection.collapsed,
+                                                    visible = run {
+                                                        val sel = textFieldValue.selection
+                                                        val text = textFieldValue.text
+                                                        val coversAll = text.isNotEmpty() &&
+                                                            sel.start == 0 && sel.end == text.length
+                                                        !sel.collapsed &&
+                                                            (settings.searchPanelSelectAllToolbar || !coversAll)
+                                                    },
                                                     selection = textFieldValue.selection,
                                                     text = textFieldValue.text,
                                                     textLayoutResult = toolbarState.textLayoutResult,

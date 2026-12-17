@@ -709,6 +709,9 @@ data class SearchPanelSettings(
     val searchPanelDefaultEngineId: String? = null,
     val searchPanelInputBehavior: SearchPanelInputBehavior = SearchPanelInputBehavior.KEEP,
     val searchPanelEnterAction: SearchPanelEnterAction = SearchPanelEnterAction.SEARCH_ENGINE,
+
+    /** 全选搜索框文本时弹出编辑胶囊（复制/剪切/粘贴/全选）。 */
+    val searchPanelSelectAllToolbar: Boolean = true,
     val searchPanelContactSearchEnabled: Boolean = true,
     val searchPanelFileSearchEnabled: Boolean = true,
     val searchPanelAppSearchEnabled: Boolean = true,
