@@ -384,16 +384,10 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 val aliases = com.slideindex.app.settings.SearchLibraryPrefs.aliases(ctx)
                 val hidden = com.slideindex.app.settings.SearchLibraryPrefs.hiddenKeys(ctx)
                 val opensConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfigKeys(ctx)
-                fun scoreOf(texts: List<String>): Int? = texts.minOfOrNull { hay ->
-                    when {
-                        hay == normalized -> 0
-                        hay.startsWith(normalized) -> 1
-                        hay.contains(normalized) -> 2
-                        else -> Int.MAX_VALUE
-                    }
-                }?.takeIf { it != Int.MAX_VALUE }
+                fun scoreOf(texts: List<String>): com.slideindex.app.ui.searchlibrary.SearchLibraryMatch.Hit? =
+                    com.slideindex.app.ui.searchlibrary.SearchLibraryMatch.score(normalized, texts)
 
-                val hits = mutableListOf<Pair<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry, Int>>()
+                val hits = mutableListOf<Pair<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry, com.slideindex.app.ui.searchlibrary.SearchLibraryMatch.Hit>>()
                 // 内置动作
                 com.slideindex.app.ui.searchlibrary.SearchLibraryActions.build(ctx).forEach { item ->
                     if (com.slideindex.app.settings.SearchLibraryPrefs.isHidden(ctx, com.slideindex.app.settings.SearchLibraryPrefs.actionKey(item.type))) return@forEach
@@ -491,12 +485,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                                 com.slideindex.app.util.PinyinHelper.initialKey(alias).lowercase(),
                             )
                         } else {
-                            buildList {
-                                add(title.lowercase())
-                                add(com.slideindex.app.util.PinyinHelper.sortKey(title).lowercase())
-                                add(com.slideindex.app.util.PinyinHelper.initialKey(title).lowercase())
-                                add(ctx.getString(spec.subtitleRes).lowercase())
-                            }
+                            // 组件说明不参与搜索（太长，容易误命中）
+                            listOf(
+                                title.lowercase(),
+                                com.slideindex.app.util.PinyinHelper.sortKey(title).lowercase(),
+                                com.slideindex.app.util.PinyinHelper.initialKey(title).lowercase(),
+                            )
                         },
                     ) ?: return@forEach
                     hits += com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry(
