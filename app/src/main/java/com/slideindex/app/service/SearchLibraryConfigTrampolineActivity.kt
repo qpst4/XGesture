@@ -55,11 +55,19 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         if (runActionPayload != null) {
             val action = actionFrom(intent)
             if (action != null) {
-                ActionInvocation.invoke(
+                val result = ActionInvocation.invoke(
                     context = this,
                     action = action,
                     settings = deps.settingsRepository.readSnapshot(),
                 )
+                // 诊断用：搜索面板执行库条目时把结果显式告诉用户（debug 包）
+                if (com.slideindex.app.BuildConfig.DEBUG) {
+                    android.widget.Toast.makeText(
+                        this,
+                        "库执行: \$result",
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
             }
             return
         }

@@ -449,8 +449,23 @@ class ActionExecutor(
                 }
             }
             is GestureAction.FloatComponent -> when (action.componentType) {
-                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD ->
-                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(context, com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD) { com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true) }
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD -> {
+                    val shown = com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context,
+                        com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                    ) {
+                        com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true)
+                    }
+                    // 诊断用：窗口没建起来时给出可见提示，否则只是“点了没反应”
+                    if (!shown) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "剪贴板浮窗未能显示（悬浮窗权限/窗口时机）",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    shown
+                }
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_HOT_NEWS ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_NOTIFICATION_CENTER ->
