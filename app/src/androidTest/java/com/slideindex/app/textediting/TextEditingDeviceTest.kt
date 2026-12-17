@@ -645,7 +645,8 @@ class TextEditingDeviceTest {
             val swipePx = 60f * activity.resources.displayMetrics.density
 
             fun gestureOnBackspace(dyPx: Float, hold: Boolean) {
-                val bounds = Rect().also { requireNotNull(find(backspace)).getBoundsInScreen(it) }
+                val targetNode = requireNotNull(find(backspace)) { "Backspace button missing before gesture" }
+                val bounds = Rect().also { targetNode.getBoundsInScreen(it) }
                 val cx = bounds.exactCenterX()
                 val cy = bounds.exactCenterY()
                 val path = Path().apply {
@@ -653,6 +654,8 @@ class TextEditingDeviceTest {
                     if (dyPx != 0f) lineTo(cx, cy + dyPx)
                 }
                 val done = CountDownLatch(1)
+                var completed = false
+                var cancelled = false
                 val gesture = GestureDescription.Builder()
                     .addStroke(GestureDescription.StrokeDescription(path, 0, if (hold) 1_100L else 260L))
                     .build()
@@ -662,10 +665,12 @@ class TextEditingDeviceTest {
                             gesture,
                             object : AccessibilityService.GestureResultCallback() {
                                 override fun onCompleted(gestureDescription: GestureDescription?) {
+                                    completed = true
                                     done.countDown()
                                 }
 
                                 override fun onCancelled(gestureDescription: GestureDescription?) {
+                                    cancelled = true
                                     done.countDown()
                                 }
                             },
@@ -674,6 +679,7 @@ class TextEditingDeviceTest {
                     },
                 )
                 assertTrue("gesture did not finish", done.await(3, TimeUnit.SECONDS))
+                assertTrue("gesture cancelled: hold=$hold bounds=$bounds", !cancelled && completed)
                 SystemClock.sleep(180)
             }
 
@@ -706,7 +712,9 @@ class TextEditingDeviceTest {
             gestureOnBackspace(-swipePx, hold = false)
             waitUntil { onMain { input.text?.toString() == "" && input.selectionStart == 0 } }
             gestureOnBackspace(swipePx, hold = false)
-            waitUntil { onMain { input.text?.toString() == "hello world" && input.selectionStart == 0 } }
+            SystemClock.sleep(500)
+            val afterClearUndo = onMain { "${input.text}|${input.selectionStart}|${input.selectionEnd}" }
+            assertEquals("after clear undo: $afterClearUndo", "hello world|0|0", afterClearUndo)
             assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
         } finally {
             main {

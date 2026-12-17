@@ -138,7 +138,7 @@ class TextEditingController(
             if (text != null) {
                 if (start !in 0..text.length || end !in 0..text.length) return BackspaceStepResult.UNSUPPORTED
                 if (start == end && start == 0) return BackspaceStepResult.AT_BOUNDARY
-            } else if (start == 0 && end == 0) {
+            } else if ((start == 0 && end == 0) || (start < 0 && end < 0)) {
                 return BackspaceStepResult.AT_BOUNDARY
             }
             lastSwipeDelete = null
@@ -158,28 +158,43 @@ class TextEditingController(
     private fun clearAllText(node: AccessibilityNodeInfo): Boolean {
         if (node.isPassword) return false
         node.refresh()
-        val text = node.text?.toString() ?: return false
+        val text = node.text?.toString().orEmpty()
         if (text.isEmpty()) return true
-        return deleteLeadingRange(node, text.length)
+        lastSwipeDelete = null
+        if (replaceTextWithSelection(node, "", 0, 0)) return true
+        val connection = activeInputConnection(node) ?: return false
+        val start = node.textSelectionStart
+        val end = node.textSelectionEnd
+        if (start !in 0..text.length || end !in 0..text.length) return false
+        if (start != end) {
+            connection.setSelection(0, text.length)
+            connection.commitText("", 1, null)
+        } else {
+            connection.deleteSurroundingText(start, text.length - start)
+        }
+        return true
     }
 
     private fun clearBeforeCursorText(node: AccessibilityNodeInfo): Boolean {
         if (node.isPassword) return false
         node.refresh()
-        val text = node.text?.toString() ?: return false
+        val text = node.text?.toString().orEmpty()
+        if (text.isEmpty()) return true
         val start = node.textSelectionStart
         val end = node.textSelectionEnd
         if (start !in 0..text.length || end !in 0..text.length) return false
         val rangeEnd = if (start != end) maxOf(start, end) else start
         if (rangeEnd <= 0) return true
-        return deleteLeadingRange(node, rangeEnd)
-    }
-
-    /** 清空类动作不写入 Backspace 下滑的自有撤回记录。 */
-    private fun deleteLeadingRange(node: AccessibilityNodeInfo, rangeEnd: Int): Boolean {
-        if (!select(node, 0, rangeEnd)) return false
         lastSwipeDelete = null
-        return editorKey(node, KeyEvent.KEYCODE_DEL)
+        if (replaceTextWithSelection(node, text.substring(rangeEnd), 0, 0)) return true
+        val connection = activeInputConnection(node) ?: return false
+        if (start != end) {
+            connection.setSelection(0, rangeEnd)
+            connection.commitText("", 1, null)
+        } else {
+            connection.deleteSurroundingText(rangeEnd, 0)
+        }
+        return true
     }
 
     /**
@@ -202,14 +217,20 @@ class TextEditingController(
                 else -> text.length
             }
             if (rangeEnd <= 0) return false
-            val connection = activeInputConnection(node) ?: return false
             val deleted = text.substring(0, rangeEnd)
             val remaining = text.substring(rangeEnd)
-            if (!select(node, 0, rangeEnd)) return false
             lastSwipeDelete = null
-            val now = SystemClock.uptimeMillis()
-            connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL, 0))
-            connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL, 0))
+            if (!replaceTextWithSelection(node, remaining, 0, 0)) {
+                val connection = activeInputConnection(node) ?: return false
+                if (start != end) {
+                    connection.setSelection(0, rangeEnd)
+                    connection.commitText("", 1, null)
+                } else if (start > 0) {
+                    connection.deleteSurroundingText(start, 0)
+                } else {
+                    connection.deleteSurroundingText(0, text.length)
+                }
+            }
             if (text.length <= SWIPE_DELETE_UNDO_MAX_CHARS) {
                 lastSwipeDelete = SwipeDeleteUndo(
                     fieldIdentity = stableFieldIdentity(node),
@@ -229,6 +250,22 @@ class TextEditingController(
         }
     }
 
+    /** 部分机型/连续测试后的无障碍输入连接会静默丢弃编辑命令；直接 SET_TEXT 更可靠。 */
+    private fun replaceTextWithSelection(
+        node: AccessibilityNodeInfo,
+        text: CharSequence,
+        selectionStart: Int,
+        selectionEnd: Int,
+    ): Boolean {
+        val arguments = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) return false
+        node.refresh()
+        select(node, selectionStart, selectionEnd)
+        return true
+    }
+
     /** Backspace 下滑：只恢复最近一次由本控制器上滑删除的内容；文本或选区变了就不动。 */
     internal fun undoSwipeDelete(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
@@ -236,9 +273,13 @@ class TextEditingController(
         val node = focusedNode() ?: return false
         try {
             node.refresh()
-            val text = node.text?.toString()
-            val start = node.textSelectionStart
-            val end = node.textSelectionEnd
+            val rawText = node.text?.toString()
+            val text = rawText.orEmpty()
+            val rawStart = node.textSelectionStart
+            val rawEnd = node.textSelectionEnd
+            val missingEmptySelection = text.isEmpty() && rawStart < 0 && rawEnd < 0
+            val start = if (missingEmptySelection) 0 else rawStart
+            val end = if (missingEmptySelection) 0 else rawEnd
             val unchanged = !node.isPassword &&
                 stableFieldIdentity(node) == record.fieldIdentity &&
                 text == record.expectedText &&
@@ -247,8 +288,19 @@ class TextEditingController(
                 lastSwipeDelete = null
                 return false
             }
-            val connection = activeInputConnection(node) ?: return false
             val selectionCollapsed = record.originalSelectionStart == record.originalSelectionEnd
+            val originalText = record.deletedPrefix + record.expectedText
+            if (replaceTextWithSelection(
+                    node,
+                    originalText,
+                    record.originalSelectionStart,
+                    record.originalSelectionEnd,
+                )
+            ) {
+                lastSwipeDelete = null
+                return true
+            }
+            val connection = activeInputConnection(node) ?: return false
             val cursorPosition = if (
                 selectionCollapsed && record.originalSelectionStart == 0 &&
                 record.deletedPrefix.length != record.originalSelectionStart
