@@ -60,11 +60,22 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
                     action = action,
                     settings = deps.settingsRepository.readSnapshot(),
                 )
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    {
+                        android.widget.Toast.makeText(
+                            this,
+                            "800ms 后浮窗显示: " +
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isShowing,
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                    800,
+                )
                 // 诊断用：搜索面板执行库条目时把结果显式告诉用户（debug 包）
                 if (com.slideindex.app.BuildConfig.DEBUG) {
                     android.widget.Toast.makeText(
                         this,
-                        "库执行: \$result",
+                        "库执行: ${result.name} / 浮窗显示: ${com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isShowing}",
                         android.widget.Toast.LENGTH_SHORT,
                     ).show()
                 }
