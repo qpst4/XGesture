@@ -22,9 +22,10 @@ object SearchLibraryMatch {
         override fun compareTo(other: Hit): Int = compareValuesBy(
             this,
             other,
+            // 字段优先级（原名 > 全拼 > 首字母）在前，再看起点与跳字
+            { it.field },
             { it.start },
             { it.gaps },
-            { it.field },
         )
     }
 
