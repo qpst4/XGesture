@@ -18,6 +18,9 @@ import com.slideindex.app.gesture.CursorMovement
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.util.TaskManagerUtil
+import com.slideindex.app.widget.component.BuiltinComponentCatalog
+import com.slideindex.app.widget.component.ClipboardCard
+import com.slideindex.app.widget.component.ComponentFloatOverlayWindow
 import com.slideindex.app.privilege.PrivilegeGateway
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,8 @@ import kotlinx.coroutines.withContext
 
 enum class CursorMoveResult { MOVED, AT_BOUNDARY, UNSUPPORTED }
 
+internal enum class BackspaceStepResult { DELETED, AT_BOUNDARY, UNSUPPORTED }
+
 /** Owned by the accessibility service; actions and the toolbar share this instance. */
 class TextEditingController(
     private val service: SlideIndexAccessibilityService,
@@ -36,6 +41,15 @@ class TextEditingController(
     private val main = Handler(Looper.getMainLooper())
     private val toolbar = TextEditingToolbar(service, this)
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var lastSwipeDelete: SwipeDeleteUndo? = null
+
+    private data class SwipeDeleteUndo(
+        val fieldIdentity: String,
+        val deletedPrefix: String,
+        val expectedText: String,
+        val originalSelectionStart: Int,
+        val originalSelectionEnd: Int,
+    )
 
     fun perform(action: GestureAction): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -46,6 +60,7 @@ class TextEditingController(
             if (!it) fail(R.string.text_editing_unsupported)
         }
         if (action == GestureAction.ClipboardPaste) {
+            lastSwipeDelete = null
             ClipboardPasteCoordinator.pasteCurrentClipboard(
                 service = service,
                 context = service,
@@ -58,11 +73,24 @@ class TextEditingController(
             )
             return true
         }
+        if (action == GestureAction.ClipboardFloat) {
+            val shown = ComponentFloatOverlayWindow.show(
+                context = service,
+                componentType = BuiltinComponentCatalog.TYPE_CLIPBOARD,
+            ) {
+                ClipboardCard(resetCategoryOnEnter = true)
+            }
+            if (!shown) fail(R.string.text_editing_unsupported)
+            return shown
+        }
         val node = focusedNode() ?: return fail(R.string.text_editing_no_focus)
         return try {
             val result = when (action) {
                 GestureAction.TextCopy -> node.performAction(AccessibilityNodeInfo.ACTION_COPY)
-                GestureAction.TextCut -> node.performAction(AccessibilityNodeInfo.ACTION_CUT)
+                GestureAction.TextCut -> {
+                    lastSwipeDelete = null
+                    node.performAction(AccessibilityNodeInfo.ACTION_CUT)
+                }
                 GestureAction.TextSelectAll -> {
                     val text = node.text
                     !node.isPassword && text != null && select(node, 0, text.length)
@@ -72,15 +100,172 @@ class TextEditingController(
                     else TextBoundaries.word(node.text?.toString().orEmpty(), node.textSelectionStart)
                         ?.let { select(node, it.first, it.last + 1) } ?: false
                 }
-                GestureAction.TextDelete -> editorKey(node, KeyEvent.KEYCODE_DEL)
-                GestureAction.TextUndo -> contextAction(node, android.R.id.undo)
-                GestureAction.TextRedo -> contextAction(node, android.R.id.redo)
+                GestureAction.TextDelete -> {
+                    lastSwipeDelete = null
+                    editorKey(node, KeyEvent.KEYCODE_DEL)
+                }
+                GestureAction.TextClearAll -> clearAllText(node)
+                GestureAction.TextClearBeforeCursor -> clearBeforeCursorText(node)
+                GestureAction.TextUndo -> {
+                    lastSwipeDelete = null
+                    contextAction(node, android.R.id.undo)
+                }
+                GestureAction.TextRedo -> {
+                    lastSwipeDelete = null
+                    contextAction(node, android.R.id.redo)
+                }
                 is GestureAction.MoveCursor -> move(node, action.movement, false) != CursorMoveResult.UNSUPPORTED
                 else -> false
             }
             if (!result) fail(R.string.text_editing_unsupported) else true
         } catch (_: RuntimeException) {
             fail(R.string.text_editing_unsupported)
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+
+    /** 长按连删的一步；只操作当前焦点框，选区优先于退格。 */
+    internal fun backspaceStep(): BackspaceStepResult {
+        if (Build.VERSION.SDK_INT < 33) return BackspaceStepResult.UNSUPPORTED
+        val node = focusedNode() ?: return BackspaceStepResult.UNSUPPORTED
+        try {
+            node.refresh()
+            val text = node.text?.toString()
+            val start = node.textSelectionStart
+            val end = node.textSelectionEnd
+            if (text != null) {
+                if (start !in 0..text.length || end !in 0..text.length) return BackspaceStepResult.UNSUPPORTED
+                if (start == end && start == 0) return BackspaceStepResult.AT_BOUNDARY
+            } else if (start == 0 && end == 0) {
+                return BackspaceStepResult.AT_BOUNDARY
+            }
+            lastSwipeDelete = null
+            return if (editorKey(node, KeyEvent.KEYCODE_DEL)) {
+                BackspaceStepResult.DELETED
+            } else {
+                BackspaceStepResult.UNSUPPORTED
+            }
+        } catch (_: RuntimeException) {
+            return BackspaceStepResult.UNSUPPORTED
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+
+    private fun clearAllText(node: AccessibilityNodeInfo): Boolean {
+        if (node.isPassword) return false
+        node.refresh()
+        val text = node.text?.toString() ?: return false
+        if (text.isEmpty()) return true
+        return deleteLeadingRange(node, text.length)
+    }
+
+    private fun clearBeforeCursorText(node: AccessibilityNodeInfo): Boolean {
+        if (node.isPassword) return false
+        node.refresh()
+        val text = node.text?.toString() ?: return false
+        val start = node.textSelectionStart
+        val end = node.textSelectionEnd
+        if (start !in 0..text.length || end !in 0..text.length) return false
+        val rangeEnd = if (start != end) maxOf(start, end) else start
+        if (rangeEnd <= 0) return true
+        return deleteLeadingRange(node, rangeEnd)
+    }
+
+    /** 清空类动作不写入 Backspace 下滑的自有撤回记录。 */
+    private fun deleteLeadingRange(node: AccessibilityNodeInfo, rangeEnd: Int): Boolean {
+        if (!select(node, 0, rangeEnd)) return false
+        lastSwipeDelete = null
+        return editorKey(node, KeyEvent.KEYCODE_DEL)
+    }
+
+    /**
+     * Backspace 上滑：删掉光标前全部内容；光标前为空则清空整个文本框。
+     * 只记这一次删除的纯文本快照，下滑撤回不依赖宿主编辑器自己的撤销栈。
+     */
+    internal fun deleteBeforeCursorOrClearAll(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
+        val node = focusedNode() ?: return false
+        try {
+            node.refresh()
+            if (node.isPassword) return false
+            val text = node.text?.toString() ?: return false
+            val start = node.textSelectionStart
+            val end = node.textSelectionEnd
+            if (start !in 0..text.length || end !in 0..text.length) return false
+            val rangeEnd = when {
+                start != end -> maxOf(start, end)
+                start > 0 -> start
+                else -> text.length
+            }
+            if (rangeEnd <= 0) return false
+            val connection = activeInputConnection(node) ?: return false
+            val deleted = text.substring(0, rangeEnd)
+            val remaining = text.substring(rangeEnd)
+            if (!select(node, 0, rangeEnd)) return false
+            lastSwipeDelete = null
+            val now = SystemClock.uptimeMillis()
+            connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL, 0))
+            connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL, 0))
+            if (text.length <= SWIPE_DELETE_UNDO_MAX_CHARS) {
+                lastSwipeDelete = SwipeDeleteUndo(
+                    fieldIdentity = stableFieldIdentity(node),
+                    deletedPrefix = deleted,
+                    expectedText = remaining,
+                    originalSelectionStart = start,
+                    originalSelectionEnd = end,
+                )
+            }
+            return true
+        } catch (_: RuntimeException) {
+            lastSwipeDelete = null
+            return false
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+
+    /** Backspace 下滑：只恢复最近一次由本控制器上滑删除的内容；文本或选区变了就不动。 */
+    internal fun undoSwipeDelete(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
+        val record = lastSwipeDelete ?: return false
+        val node = focusedNode() ?: return false
+        try {
+            node.refresh()
+            val text = node.text?.toString()
+            val start = node.textSelectionStart
+            val end = node.textSelectionEnd
+            val unchanged = !node.isPassword &&
+                stableFieldIdentity(node) == record.fieldIdentity &&
+                text == record.expectedText &&
+                start == 0 && end == 0
+            if (!unchanged) {
+                lastSwipeDelete = null
+                return false
+            }
+            val connection = activeInputConnection(node) ?: return false
+            val selectionCollapsed = record.originalSelectionStart == record.originalSelectionEnd
+            val cursorPosition = if (
+                selectionCollapsed && record.originalSelectionStart == 0 &&
+                record.deletedPrefix.length != record.originalSelectionStart
+            ) {
+                0
+            } else {
+                1
+            }
+            connection.commitText(record.deletedPrefix, cursorPosition, null)
+            if (!selectionCollapsed) {
+                connection.setSelection(record.originalSelectionStart, record.originalSelectionEnd)
+            }
+            lastSwipeDelete = null
+            return true
+        } catch (_: RuntimeException) {
+            lastSwipeDelete = null
+            return false
         } finally {
             @Suppress("DEPRECATION")
             node.recycle()
@@ -273,6 +458,20 @@ class TextEditingController(
         }
     }
 
+    /** 不含 bounds：清空整段文本可能改变输入框高度，但仍是同一个编辑目标。 */
+    private fun stableFieldIdentity(node: AccessibilityNodeInfo): String =
+        "${node.packageName}|${node.windowId}|${node.viewIdResourceName}|${node.className}|${node.hintText}"
+
+    internal fun stableFocusIdentity(): String? {
+        val node = focusedNode() ?: return null
+        return try {
+            stableFieldIdentity(node)
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+
     private fun focusedNode(): AccessibilityNodeInfo? {
         // FOCUS_INPUT, not accessibility focus: touching the toolbar must not retarget editing.
         service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let { node ->
@@ -302,7 +501,10 @@ class TextEditingController(
         }
     }
 
-    fun onInputFocusChanged() = toolbar.onInputFocusChanged()
+    fun onInputFocusChanged() {
+        lastSwipeDelete = null
+        toolbar.onInputFocusChanged()
+    }
 
     private fun fail(message: Int): Boolean {
         Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
@@ -310,9 +512,15 @@ class TextEditingController(
     }
 
     fun destroy() {
+        lastSwipeDelete = null
         main.removeCallbacksAndMessages(null)
         scope.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         toolbar.destroy()
+    }
+
+    private companion object {
+        /** 上滑可能删掉很长的前缀；只在这一上限内保存内存快照，超长仍可删除但不提供恢复。 */
+        const val SWIPE_DELETE_UNDO_MAX_CHARS = 8_192
     }
 }

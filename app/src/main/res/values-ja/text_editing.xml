@@ -29,4 +29,9 @@
     <string name="cursor_paragraph_end">段落の末尾</string>
     <string name="cursor_text_start">テキストの先頭</string>
     <string name="cursor_text_end">テキストの末尾</string>
+    <string name="text_editing_backspace">バックスペース</string>
+    <string name="action_text_clear_all">テキストをすべて消去</string>
+    <string name="action_text_clear_before_cursor">カーソルより前のテキストを消去</string>
+    <string name="text_editing_clear_all_summary">フォーカス中の入力欄のテキストをすべて消去します。</string>
+    <string name="text_editing_clear_before_cursor_summary">カーソルより前のテキストを消去します。カーソルが先頭にある場合は何もしません。</string>
 </resources>

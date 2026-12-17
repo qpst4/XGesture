@@ -29,4 +29,9 @@
     <string name="cursor_paragraph_end">Конец абзаца</string>
     <string name="cursor_text_start">Начало текста</string>
     <string name="cursor_text_end">Конец текста</string>
+    <string name="text_editing_backspace">Удалить символ перед курсором</string>
+    <string name="action_text_clear_all">Очистить весь текст</string>
+    <string name="action_text_clear_before_cursor">Очистить текст до курсора</string>
+    <string name="text_editing_clear_all_summary">Удаляет весь текст в активном поле ввода.</string>
+    <string name="text_editing_clear_before_cursor_summary">Удаляет текст перед курсором. Ничего не делает, если курсор находится в начале.</string>
 </resources>

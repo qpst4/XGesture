@@ -20,8 +20,10 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Space
@@ -38,6 +40,7 @@ import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.OverlayPanelTheme
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.WindowAttachment
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -60,6 +63,7 @@ internal class TextEditingToolbar(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
     private var repeatTarget: String? = null
+    private var backspaceLongPressRunnable: Runnable? = null
     private val density get() = context.resources.displayMetrics.density
     private val night get() = (context.resources.configuration.uiMode and
         android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -108,6 +112,7 @@ internal class TextEditingToolbar(
 
     private fun hide() {
         stopArrowRepeat()
+        cancelBackspaceLongPress()
         shift = false
         ctrl = false
         target = null
@@ -120,20 +125,22 @@ internal class TextEditingToolbar(
 
     private fun buildControls(root: ToolbarSurface) {
         stopArrowRepeat()
+        cancelBackspaceLongPress()
         root.removeAllViews()
         val palette = OverlayPanelTheme.colors(night)
         val ink = MessageGlassMaterial.textColors(night)
 
-        val header = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val header = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36))
         }
-        val grip = GripView(context, ink.secondary).apply {
-            contentDescription = context.getString(R.string.text_editing_toolbar_drag)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        val headerContent = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
         }
-        header.addView(grip, LinearLayout.LayoutParams(dp(32), dp(32)))
         val title = TextView(context).apply {
             text = context.getString(R.string.text_editing_category)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -144,14 +151,42 @@ internal class TextEditingToolbar(
             gravity = Gravity.CENTER_VERTICAL
             setTextColor(ink.secondary)
         }
-        header.addView(
+        headerContent.addView(
             title,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(2) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(8) },
         )
+        val backspace = iconButton(
+            pathData = TextEditingIcons.BACKSPACE,
+            description = context.getString(R.string.text_editing_backspace),
+            color = ink.secondary,
+            filled = true,
+        ) {
+            syncTarget(root)
+            controller.perform(GestureAction.TextDelete)
+        }
+        attachBackspaceGestures(backspace, root)
+        headerContent.addView(backspace, LinearLayout.LayoutParams(dp(36), dp(36)))
+        val clipboard = iconButton(
+            pathData = TextEditingIcons.CLIPBOARD,
+            description = context.getString(R.string.clipboard_card_title),
+            color = ink.secondary,
+        ) {
+            controller.perform(GestureAction.ClipboardFloat)
+        }
+        headerContent.addView(clipboard, LinearLayout.LayoutParams(dp(36), dp(36)))
         val close = iconButton(CLOSE, context.getString(R.string.message_overlay_menu_close), ink.secondary) {
             hide()
         }
-        header.addView(close, LinearLayout.LayoutParams(dp(36), dp(36)))
+        headerContent.addView(close, LinearLayout.LayoutParams(dp(36), dp(36)))
+        header.addView(headerContent)
+        val dragHandle = HeaderDragHandleView(context, ink.secondary).apply {
+            contentDescription = context.getString(R.string.text_editing_toolbar_drag)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        header.addView(
+            dragHandle,
+            FrameLayout.LayoutParams(dp(88), dp(22), Gravity.TOP or Gravity.CENTER_HORIZONTAL),
+        )
         header.setOnTouchListener(dragListener(root))
         root.addView(header)
 
@@ -172,21 +207,42 @@ internal class TextEditingToolbar(
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46))
         }
         val actions = listOf(
-            ToolbarAction(TextEditingIcons.UNDO, R.string.action_text_undo, GestureAction.TextUndo),
-            ToolbarAction(TextEditingIcons.REDO, R.string.action_text_redo, GestureAction.TextRedo),
-            ToolbarAction(TextEditingIcons.CUT, R.string.action_text_cut, GestureAction.TextCut),
-            ToolbarAction(TextEditingIcons.COPY, R.string.action_text_copy, GestureAction.TextCopy),
-            ToolbarAction(TextEditingIcons.PASTE, R.string.gesture_action_clipboard_paste, GestureAction.ClipboardPaste),
-            ToolbarAction(TextEditingIcons.SELECT, R.string.action_text_select_all, GestureAction.TextSelectAll),
+            ToolbarAction(null, R.string.action_text_undo, GestureAction.TextUndo, MiuixIconPaths.undo),
+            ToolbarAction(null, R.string.action_text_redo, GestureAction.TextRedo, MiuixIconPaths.redo),
+            ToolbarAction(null, R.string.action_text_cut, GestureAction.TextCut, MiuixIconPaths.cut),
+            ToolbarAction(null, R.string.action_text_copy, GestureAction.TextCopy, MiuixIconPaths.copy),
+            ToolbarAction(null, R.string.gesture_action_clipboard_paste, GestureAction.ClipboardPaste, MiuixIconPaths.paste),
+            ToolbarAction(
+                TextEditingIcons.SELECT,
+                R.string.action_text_select_all,
+                GestureAction.TextSelectAll,
+                filled = true,
+            ),
         )
         actions.forEach { item ->
-            first.addView(
-                iconButton(item.path, context.getString(item.label), ink.primary) {
-                    syncTarget(root)
-                    controller.perform(item.action)
-                },
-                cellParams(),
+            val onClick: () -> Unit = {
+                syncTarget(root)
+                controller.perform(item.action)
+            }
+            val description = context.getString(item.label)
+            val button = item.icon?.let { icon ->
+                iconButton(
+                    path = icon.path,
+                    description = description,
+                    color = ink.primary,
+                    filled = true,
+                    viewportWidth = icon.viewportWidth,
+                    viewportHeight = icon.viewportHeight,
+                    action = onClick,
+                )
+            } ?: iconButton(
+                pathData = requireNotNull(item.path),
+                description = description,
+                color = ink.primary,
+                filled = item.filled,
+                action = onClick,
             )
+            first.addView(button, cellParams())
         }
         root.addView(first)
 
@@ -244,7 +300,13 @@ internal class TextEditingToolbar(
         root.addView(second)
     }
 
-    private data class ToolbarAction(val path: String, val label: Int, val action: GestureAction)
+    private data class ToolbarAction(
+        val path: String?,
+        val label: Int,
+        val action: GestureAction,
+        val icon: NativeVectorIcon? = null,
+        val filled: Boolean = false,
+    )
 
     private fun movementAt(index: Int): CursorMovement = when (index) {
         0 -> if (ctrl) CursorMovement.PREVIOUS_WORD else CursorMovement.PREVIOUS_CHARACTER
@@ -303,6 +365,110 @@ internal class TextEditingToolbar(
         repeatTarget = null
     }
 
+    private fun startBackspaceRepeat() {
+        stopArrowRepeat()
+        val identity = controller.stableFocusIdentity() ?: return
+        repeatTarget = identity
+        val step = object : Runnable {
+            override fun run() {
+                repeatRunnable = null
+                if (view?.visibility != View.VISIBLE || repeatTarget != identity ||
+                    controller.stableFocusIdentity() != identity
+                ) {
+                    stopArrowRepeat()
+                    return
+                }
+                if (controller.backspaceStep() != BackspaceStepResult.DELETED) {
+                    stopArrowRepeat()
+                    return
+                }
+                repeatRunnable = this
+                mainHandler.postDelayed(this, ARROW_REPEAT_INTERVAL_MS)
+            }
+        }
+        repeatRunnable = step
+        step.run()
+    }
+
+    /**
+     * Backspace 的触摸状态机：轻点删除、按住连删、上滑删前缀/清空、下滑恢复本次上滑删除。
+     * 长按开始后移动只取消连删，不再触发清空，避免按住删着删着突然清屏。
+     */
+    private fun attachBackspaceGestures(button: ImageView, root: ToolbarSurface) {
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        val swipeThreshold = dp(28).toFloat()
+        var downX = 0f
+        var downY = 0f
+        var longPressFired = false
+        var moved = false
+        var repeatCancelled = false
+        val longPress = Runnable {
+            if (button.isAttachedToWindow && button.isPressed) {
+                longPressFired = true
+                startBackspaceRepeat()
+            }
+        }
+        button.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    stopArrowRepeat()
+                    cancelBackspaceLongPress()
+                    downX = event.rawX
+                    downY = event.rawY
+                    longPressFired = false
+                    moved = false
+                    repeatCancelled = false
+                    button.isPressed = true
+                    backspaceLongPressRunnable = longPress
+                    mainHandler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (longPressFired) {
+                        if (!repeatCancelled && (abs(dx) > slop || abs(dy) > slop)) {
+                            repeatCancelled = true
+                            stopArrowRepeat()
+                        }
+                    } else if (!moved && (abs(dx) > slop || abs(dy) > slop)) {
+                        moved = true
+                        cancelBackspaceLongPress()
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    cancelBackspaceLongPress()
+                    button.isPressed = false
+                    if (longPressFired) {
+                        stopArrowRepeat()
+                    } else if (moved) {
+                        val dx = event.rawX - downX
+                        val dy = event.rawY - downY
+                        if (abs(dy) >= swipeThreshold && abs(dy) > abs(dx)) {
+                            if (dy < 0f) {
+                                controller.deleteBeforeCursorOrClearAll()
+                            } else {
+                                controller.undoSwipeDelete()
+                            }
+                        }
+                    } else if (button.isAttachedToWindow) {
+                        button.performClick()
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    cancelBackspaceLongPress()
+                    button.isPressed = false
+                    stopArrowRepeat()
+                }
+            }
+            true
+        }
+    }
+
+    private fun cancelBackspaceLongPress() {
+        backspaceLongPressRunnable?.let(mainHandler::removeCallbacks)
+        backspaceLongPressRunnable = null
+    }
+
     fun onInputFocusChanged() {
         view?.takeIf { it.visibility == View.VISIBLE }?.let { syncTarget(it) }
     }
@@ -341,11 +507,42 @@ internal class TextEditingToolbar(
     private fun withAlpha(color: Int, alpha: Int): Int =
         (color and 0x00FFFFFF) or ((alpha.coerceIn(0, 255)) shl 24)
 
-    private fun iconButton(pathData: String, description: String, color: Int, action: () -> Unit) = ImageView(context).apply {
+    private fun iconButton(
+        pathData: String,
+        description: String,
+        color: Int,
+        filled: Boolean = false,
+        action: () -> Unit,
+    ) = iconButton(
+        path = PathParser.createPathFromPathData(pathData),
+        description = description,
+        color = color,
+        filled = filled,
+        action = action,
+    )
+
+    private fun iconButton(
+        path: Path,
+        description: String,
+        color: Int,
+        filled: Boolean = false,
+        viewportWidth: Float = 24f,
+        viewportHeight: Float = 24f,
+        action: () -> Unit,
+    ) = ImageView(context).apply {
         contentDescription = description
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setImageDrawable(PathIconDrawable(PathParser.createPathFromPathData(pathData), color, dp(24)))
+        setImageDrawable(
+            PathIconDrawable(
+                path = path,
+                color = color,
+                sizePx = dp(24),
+                filled = filled,
+                viewportWidth = viewportWidth,
+                viewportHeight = viewportHeight,
+            ),
+        )
         background = roundedRipple(Color.TRANSPARENT, null)
         isClickable = true
         isFocusable = false
@@ -462,22 +659,19 @@ internal class TextEditingToolbar(
         }
     }
 
-    /** 顶部拖动手柄：六个小圆点，替代原来的大号文字 "⋮⋮"。 */
-    private class GripView(context: Context, color: Int) : View(context) {
+    /** 与微件悬浮窗外壳相同的顶部居中三点手柄；拖动由标题行统一的触摸监听处理。 */
+    private class HeaderDragHandleView(context: Context, color: Int) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val d = resources.displayMetrics.density
-            val radius = 1.7f * d
-            val gapX = 6f * d
-            val gapY = 5f * d
+            val radius = 1.75f * d
+            val step = 7.5f * d
             val cx = width / 2f
-            val cy = height / 2f
+            val cy = 2f * d + radius
             for (row in -1..1) {
-                val y = cy + row * gapY
-                canvas.drawCircle(cx - gapX / 2f, y, radius, paint)
-                canvas.drawCircle(cx + gapX / 2f, y, radius, paint)
+                canvas.drawCircle(cx + row * step, cy, radius, paint)
             }
         }
     }
@@ -486,21 +680,30 @@ internal class TextEditingToolbar(
         private val path: Path,
         private val color: Int,
         private val sizePx: Int,
+        private val filled: Boolean,
+        private val viewportWidth: Float,
+        private val viewportHeight: Float,
     ) : Drawable() {
         private var alphaValue = 255
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1.65f
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+            if (filled) {
+                style = Paint.Style.FILL
+            } else {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.65f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
         }
 
         override fun draw(canvas: Canvas) {
             val b = bounds
             if (b.isEmpty) return
-            val scale = minOf(b.width(), b.height()) / 24f
+            val width = viewportWidth.coerceAtLeast(1f)
+            val height = viewportHeight.coerceAtLeast(1f)
+            val scale = minOf(b.width() / width, b.height() / height)
             val save = canvas.save()
-            canvas.translate(b.left + (b.width() - 24f * scale) / 2f, b.top + (b.height() - 24f * scale) / 2f)
+            canvas.translate(b.left + (b.width() - width * scale) / 2f, b.top + (b.height() - height * scale) / 2f)
             canvas.scale(scale, scale)
             paint.color = withAlphaValue(color, alphaValue)
             canvas.drawPath(path, paint)

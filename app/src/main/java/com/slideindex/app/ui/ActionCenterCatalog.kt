@@ -160,7 +160,6 @@ private val ControlsGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_ctrl_input to listOf(
         // 顺序由用户指定：输入法 → 悬浮球 → 晃动 → 全局触控。
         GestureActionType.SWITCH_INPUT_METHOD, GestureActionType.CYCLE_INPUT_METHOD,
-        GestureActionType.CLIPBOARD_PASTE,
         GestureActionType.TOGGLE_FLOAT_BALL, GestureActionType.MOVE_FLOAT_BALL,
         GestureActionType.TOGGLE_DOCK, GestureActionType.DOCK_APP_DRAWER,
         GestureActionType.TOGGLE_SHAKE_GESTURE, GestureActionType.TOGGLE_MULTI_TOUCH,
@@ -203,8 +202,11 @@ private val AdvancedGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         GestureActionType.TEXT_REDO,
         GestureActionType.TEXT_COPY,
         GestureActionType.TEXT_CUT,
+        GestureActionType.CLIPBOARD_PASTE,
         GestureActionType.TEXT_SELECT_ALL,
         GestureActionType.TEXT_DELETE,
+        GestureActionType.TEXT_CLEAR_ALL,
+        GestureActionType.TEXT_CLEAR_BEFORE_CURSOR,
         GestureActionType.SELECT_WORD_AT_CURSOR,
         GestureActionType.EDIT_TOOLBAR,
         GestureActionType.MOVE_CURSOR,

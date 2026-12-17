@@ -29,4 +29,9 @@
     <string name="cursor_paragraph_end">当前段落结尾</string>
     <string name="cursor_text_start">全文开头</string>
     <string name="cursor_text_end">全文结尾</string>
+    <string name="text_editing_backspace">退格</string>
+    <string name="action_text_clear_all">清空内容</string>
+    <string name="action_text_clear_before_cursor">清空光标前方内容</string>
+    <string name="text_editing_clear_all_summary">清空当前输入框的全部内容</string>
+    <string name="text_editing_clear_before_cursor_summary">清空光标前方的全部内容；光标在开头时不执行任何操作</string>
 </resources>

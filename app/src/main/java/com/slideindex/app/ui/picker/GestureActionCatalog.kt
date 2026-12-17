@@ -131,8 +131,11 @@ object GestureActionCatalog {
         GestureActionType.TEXT_REDO,
         GestureActionType.TEXT_COPY,
         GestureActionType.TEXT_CUT,
+        GestureActionType.CLIPBOARD_PASTE,
         GestureActionType.TEXT_SELECT_ALL,
         GestureActionType.TEXT_DELETE,
+        GestureActionType.TEXT_CLEAR_ALL,
+        GestureActionType.TEXT_CLEAR_BEFORE_CURSOR,
         GestureActionType.SELECT_WORD_AT_CURSOR,
         GestureActionType.EDIT_TOOLBAR,
         GestureActionType.MOVE_CURSOR,
@@ -209,7 +212,6 @@ object GestureActionCatalog {
         GestureActionType.MOVE_FLOAT_BALL,
         GestureActionType.SWITCH_INPUT_METHOD,
         GestureActionType.CYCLE_INPUT_METHOD,
-        GestureActionType.CLIPBOARD_PASTE,
         -> GestureActionCategory.Controls
 
         // 3. 截屏与识别 (Capture, OCR & Assistant)
@@ -418,7 +420,6 @@ object GestureActionCatalog {
         GestureAction.MoveFloatBall,
         GestureAction.SwitchInputMethod,
         GestureAction.CycleInputMethod,
-        GestureAction.ClipboardPaste,
 
         // 3. 截屏与识别 (Capture, OCR & Assistant)
         GestureAction.Screenshot,
@@ -473,8 +474,11 @@ object GestureActionCatalog {
         GestureAction.TextRedo,
         GestureAction.TextCopy,
         GestureAction.TextCut,
+        GestureAction.ClipboardPaste,
         GestureAction.TextSelectAll,
         GestureAction.TextDelete,
+        GestureAction.TextClearAll,
+        GestureAction.TextClearBeforeCursor,
         GestureAction.SelectWordAtCursor,
         GestureAction.EditToolbar,
         GestureAction.MoveCursor(),

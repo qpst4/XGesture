@@ -5,7 +5,11 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.overlay.PanelSide
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Cut
 import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.icon.symbol.Redo
+import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
@@ -15,6 +19,22 @@ private val MiuixPasteIcon: ImageVector by lazy {
         weight = SymbolWeights.Normal,
         defaultSize = 24.dp,
     )
+}
+
+private val MiuixCopyIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Copy.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
+}
+
+private val MiuixCutIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Cut.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
+}
+
+private val MiuixUndoIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Undo.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
+}
+
+private val MiuixRedoIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Redo.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
 }
 
 fun panelSideSwipeOutlinedIcon(side: PanelSide): ImageVector = when (side) {
@@ -36,12 +56,14 @@ fun pointerSwipeDirectionOutlinedIcon(
 /** 动作图标（outlined / 浮窗 raster）统一走自绘 [ThinActionIcons]。 */
 @Suppress("DEPRECATION")
 fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (type) {
-    GestureActionType.TEXT_UNDO -> TextEditingIcons.Undo
-    GestureActionType.TEXT_REDO -> TextEditingIcons.Redo
-    GestureActionType.TEXT_COPY -> TextEditingIcons.Copy
-    GestureActionType.TEXT_CUT -> TextEditingIcons.Cut
+    GestureActionType.TEXT_UNDO -> MiuixUndoIcon
+    GestureActionType.TEXT_REDO -> MiuixRedoIcon
+    GestureActionType.TEXT_COPY -> MiuixCopyIcon
+    GestureActionType.TEXT_CUT -> MiuixCutIcon
     GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
     GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
+    GestureActionType.TEXT_CLEAR_ALL -> TextEditingIcons.ClearAll
+    GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> TextEditingIcons.ClearBeforeCursor
     GestureActionType.SELECT_WORD_AT_CURSOR -> TextEditingIcons.Word
     GestureActionType.EDIT_TOOLBAR -> TextEditingIcons.Toolbar
     GestureActionType.MOVE_CURSOR -> TextEditingIcons.Cursor
@@ -63,8 +85,8 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.SHAKE_MENU -> ThinActionIcons.MenuOpen
     GestureActionType.WIDGET_POPUP_OVERLAY -> ThinActionIcons.Widgets
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
-    GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
-    GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
+    GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
+    GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
     GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
@@ -192,12 +214,14 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
 
 @Suppress("DEPRECATION")
 fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type) {
-    GestureActionType.TEXT_UNDO -> TextEditingIcons.Undo
-    GestureActionType.TEXT_REDO -> TextEditingIcons.Redo
-    GestureActionType.TEXT_COPY -> TextEditingIcons.Copy
-    GestureActionType.TEXT_CUT -> TextEditingIcons.Cut
+    GestureActionType.TEXT_UNDO -> MiuixUndoIcon
+    GestureActionType.TEXT_REDO -> MiuixRedoIcon
+    GestureActionType.TEXT_COPY -> MiuixCopyIcon
+    GestureActionType.TEXT_CUT -> MiuixCutIcon
     GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
     GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
+    GestureActionType.TEXT_CLEAR_ALL -> TextEditingIcons.ClearAll
+    GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> TextEditingIcons.ClearBeforeCursor
     GestureActionType.SELECT_WORD_AT_CURSOR -> TextEditingIcons.Word
     GestureActionType.EDIT_TOOLBAR -> TextEditingIcons.Toolbar
     GestureActionType.MOVE_CURSOR -> TextEditingIcons.Cursor
@@ -219,8 +243,8 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.SHAKE_MENU -> ThinActionIcons.MenuOpen
     GestureActionType.WIDGET_POPUP_OVERLAY -> ThinActionIcons.Widgets
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
-    GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
-    GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
+    GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
+    GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
     GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation

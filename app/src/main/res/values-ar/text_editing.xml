@@ -29,4 +29,9 @@
     <string name="cursor_paragraph_end">نهاية الفقرة</string>
     <string name="cursor_text_start">بداية النص</string>
     <string name="cursor_text_end">نهاية النص</string>
+    <string name="text_editing_backspace">حذف الحرف السابق</string>
+    <string name="action_text_clear_all">مسح كل النص</string>
+    <string name="action_text_clear_before_cursor">مسح النص قبل المؤشر</string>
+    <string name="text_editing_clear_all_summary">حذف كل النص في حقل الإدخال النشط.</string>
+    <string name="text_editing_clear_before_cursor_summary">حذف النص قبل المؤشر. لا يفعل شيئًا إذا كان المؤشر في البداية.</string>
 </resources>

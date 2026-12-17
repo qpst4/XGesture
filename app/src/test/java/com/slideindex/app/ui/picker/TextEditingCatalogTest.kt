@@ -17,13 +17,16 @@ class TextEditingCatalogTest {
         GestureActionType.TEXT_CUT,
         GestureActionType.TEXT_SELECT_ALL,
         GestureActionType.TEXT_DELETE,
+        GestureActionType.TEXT_CLEAR_ALL,
+        GestureActionType.TEXT_CLEAR_BEFORE_CURSOR,
         GestureActionType.SELECT_WORD_AT_CURSOR,
         GestureActionType.EDIT_TOOLBAR,
         GestureActionType.MOVE_CURSOR,
+        GestureActionType.CLIPBOARD_PASTE,
     )
 
     @Test fun allTextEditingActionsAreClassifiedAndExposedInTheLibrary() {
-        assertEquals(9, textEditingTypes.size)
+        assertEquals(12, textEditingTypes.size)
         for (type in textEditingTypes) {
             assertEquals(GestureActionCategory.TextEditing, GestureActionCatalog.categoryOf(GestureAction.from(type, "")))
             assertTrue(GestureActionCatalog.actionDisplayOrder().contains(type))

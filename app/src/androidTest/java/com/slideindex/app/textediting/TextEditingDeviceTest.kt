@@ -558,4 +558,205 @@ class TextEditingDeviceTest {
             }
         }
     }
+
+    @Test fun toolbarHeaderBackspaceAndClipboardButtonsWork() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello")
+                    textSize = 24f
+                    setSelection(length())
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            assertTrue(onMain { service.textEditing.perform(GestureAction.EditToolbar) })
+            settle()
+            val backspace = instrumentation.targetContext.getString(com.slideindex.app.R.string.text_editing_backspace)
+            val clipboard = instrumentation.targetContext.getString(com.slideindex.app.R.string.clipboard_card_title)
+            assertNotNull(find(backspace))
+            assertNotNull(find(clipboard))
+
+            click(backspace)
+            waitUntil { onMain { input.text?.toString() == "hell" } }
+            assertTrue(onMain { input.hasFocus() })
+
+            click(clipboard)
+            settle()
+            assertTrue(
+                onMain {
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isComponentShowing(
+                        com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
+                    )
+                },
+            )
+            assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
+        } finally {
+            main {
+                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
+
+    @Test fun backspaceLongPressAndVerticalSwipesUseOwnDeleteMemory() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("abcdefghij")
+                    textSize = 24f
+                    setSelection(10)
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            assertTrue(onMain { service.textEditing.perform(GestureAction.EditToolbar) })
+            settle()
+            val backspace = instrumentation.targetContext.getString(com.slideindex.app.R.string.text_editing_backspace)
+            val swipePx = 60f * activity.resources.displayMetrics.density
+
+            fun gestureOnBackspace(dyPx: Float, hold: Boolean) {
+                val bounds = Rect().also { requireNotNull(find(backspace)).getBoundsInScreen(it) }
+                val cx = bounds.exactCenterX()
+                val cy = bounds.exactCenterY()
+                val path = Path().apply {
+                    moveTo(cx, cy)
+                    if (dyPx != 0f) lineTo(cx, cy + dyPx)
+                }
+                val done = CountDownLatch(1)
+                val gesture = GestureDescription.Builder()
+                    .addStroke(GestureDescription.StrokeDescription(path, 0, if (hold) 1_100L else 260L))
+                    .build()
+                assertTrue(
+                    onMain {
+                        service.dispatchGesture(
+                            gesture,
+                            object : AccessibilityService.GestureResultCallback() {
+                                override fun onCompleted(gestureDescription: GestureDescription?) {
+                                    done.countDown()
+                                }
+
+                                override fun onCancelled(gestureDescription: GestureDescription?) {
+                                    done.countDown()
+                                }
+                            },
+                            null,
+                        )
+                    },
+                )
+                assertTrue("gesture did not finish", done.await(3, TimeUnit.SECONDS))
+                SystemClock.sleep(180)
+            }
+
+            gestureOnBackspace(0f, hold = true)
+            waitUntil { onMain { (input.text?.length ?: 0) < 10 } }
+            assertTrue(onMain { input.hasFocus() })
+
+            main {
+                input.setText("hello world")
+                input.setSelection(5)
+            }
+            settle()
+            gestureOnBackspace(-swipePx, hold = false)
+            waitUntil { onMain { input.text?.toString() == " world" && input.selectionStart == 0 } }
+            gestureOnBackspace(swipePx, hold = false)
+            waitUntil { onMain { input.text?.toString() == "hello world" && input.selectionStart == 5 } }
+            gestureOnBackspace(swipePx, hold = false)
+            SystemClock.sleep(250)
+            assertEquals("hello world", onMain { input.text?.toString() })
+
+            main {
+                input.setText("hello world")
+                input.setSelection(0)
+            }
+            settle()
+            gestureOnBackspace(-swipePx, hold = false)
+            waitUntil { onMain { input.text?.toString() == "" && input.selectionStart == 0 } }
+            gestureOnBackspace(swipePx, hold = false)
+            waitUntil { onMain { input.text?.toString() == "hello world" && input.selectionStart == 0 } }
+            assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
+
+    @Test fun textClearActionsClearOnlyTheRequestedRange() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello world")
+                    textSize = 24f
+                    setSelection(0)
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextClearBeforeCursor) })
+            settle()
+            assertEquals("hello world", onMain { input.text?.toString() })
+            assertEquals(0, selection(input))
+
+            main { input.setSelection(5) }
+            settle()
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextClearBeforeCursor) })
+            waitUntil { onMain { input.text?.toString() == " world" && input.selectionStart == 0 } }
+
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextClearAll) })
+            waitUntil { onMain { input.text?.toString() == "" && input.selectionStart == 0 } }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextClearAll) })
+            assertEquals("", onMain { input.text?.toString() })
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
 }

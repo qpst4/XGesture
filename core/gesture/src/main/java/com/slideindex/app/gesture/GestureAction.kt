@@ -385,6 +385,8 @@ enum class GestureActionType(val id: Int) {
     SELECT_WORD_AT_CURSOR(161),
     EDIT_TOOLBAR(162),
     MOVE_CURSOR(163),
+    TEXT_CLEAR_ALL(164),
+    TEXT_CLEAR_BEFORE_CURSOR(165),
 
     ;
 
@@ -983,6 +985,16 @@ sealed class GestureAction {
 
     data object TextDelete : GestureAction() {
         override val type = GestureActionType.TEXT_DELETE
+        override val payload = ""
+    }
+
+    data object TextClearAll : GestureAction() {
+        override val type = GestureActionType.TEXT_CLEAR_ALL
+        override val payload = ""
+    }
+
+    data object TextClearBeforeCursor : GestureAction() {
+        override val type = GestureActionType.TEXT_CLEAR_BEFORE_CURSOR
         override val payload = ""
     }
 
@@ -1902,6 +1914,8 @@ sealed class GestureAction {
                 GestureActionType.TEXT_CUT -> TextCut
                 GestureActionType.TEXT_SELECT_ALL -> TextSelectAll
                 GestureActionType.TEXT_DELETE -> TextDelete
+                GestureActionType.TEXT_CLEAR_ALL -> TextClearAll
+                GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> TextClearBeforeCursor
                 GestureActionType.SELECT_WORD_AT_CURSOR -> SelectWordAtCursor
                 GestureActionType.EDIT_TOOLBAR -> EditToolbar
                 GestureActionType.MOVE_CURSOR -> MoveCursor(CursorMovement.entries.firstOrNull { it.name == payload } ?: CursorMovement.NEXT_CHARACTER)

@@ -29,4 +29,9 @@
     <string name="cursor_paragraph_end">Final del párrafo</string>
     <string name="cursor_text_start">Inicio del texto</string>
     <string name="cursor_text_end">Final del texto</string>
+    <string name="text_editing_backspace">Retroceso</string>
+    <string name="action_text_clear_all">Borrar todo el texto</string>
+    <string name="action_text_clear_before_cursor">Borrar texto anterior al cursor</string>
+    <string name="text_editing_clear_all_summary">Elimina todo el texto del campo de entrada activo.</string>
+    <string name="text_editing_clear_before_cursor_summary">Elimina el texto anterior al cursor. No hace nada si el cursor está al inicio.</string>
 </resources>
