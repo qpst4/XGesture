@@ -774,4 +774,43 @@ class TextEditingDeviceTest {
             }
         }
     }
+
+    @Test fun backspaceSwipeDeleteCreatesHostUndoEntry() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello world")
+                    textSize = 24f
+                    setSelection(5)
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+
+            assertTrue(onMain { service.textEditing.deleteBeforeCursorOrClearAll() })
+            waitUntil { onMain { input.text?.toString() == " world" && input.selectionStart == 0 } }
+
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextUndo) })
+            waitUntil { onMain { input.text?.toString() == "hello world" } }
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
 }

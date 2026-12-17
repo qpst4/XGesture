@@ -42,6 +42,7 @@ class TextEditingController(
     private val toolbar = TextEditingToolbar(service, this)
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var lastSwipeDelete: SwipeDeleteUndo? = null
+    private var deleteRequestGeneration = 0L
 
     private data class SwipeDeleteUndo(
         val fieldIdentity: String,
@@ -107,11 +108,11 @@ class TextEditingController(
                 GestureAction.TextClearAll -> clearAllText(node)
                 GestureAction.TextClearBeforeCursor -> clearBeforeCursorText(node)
                 GestureAction.TextUndo -> {
-                    lastSwipeDelete = null
+                    deleteRequestGeneration++
                     contextAction(node, android.R.id.undo)
                 }
                 GestureAction.TextRedo -> {
-                    lastSwipeDelete = null
+                    deleteRequestGeneration++
                     contextAction(node, android.R.id.redo)
                 }
                 is GestureAction.MoveCursor -> move(node, action.movement, false) != CursorMoveResult.UNSUPPORTED
@@ -161,19 +162,10 @@ class TextEditingController(
         node.refresh()
         val text = accessibleInputText(node).orEmpty()
         if (text.isEmpty()) return true
-        lastSwipeDelete = null
-        if (replaceTextWithSelection(node, "", 0, 0)) return true
-        val connection = activeInputConnection(node) ?: return false
         val start = node.textSelectionStart
         val end = node.textSelectionEnd
         if (start !in 0..text.length || end !in 0..text.length) return false
-        if (start != end) {
-            connection.setSelection(0, text.length)
-            connection.commitText("", 1, null)
-        } else {
-            connection.deleteSurroundingText(start, text.length - start)
-        }
-        return true
+        return startHostUndoableDelete(node, text, text.length, start, end, rememberUndo = false)
     }
 
     private fun clearBeforeCursorText(node: AccessibilityNodeInfo): Boolean {
@@ -186,16 +178,7 @@ class TextEditingController(
         if (start !in 0..text.length || end !in 0..text.length) return false
         val rangeEnd = if (start != end) maxOf(start, end) else start
         if (rangeEnd <= 0) return true
-        lastSwipeDelete = null
-        if (replaceTextWithSelection(node, text.substring(rangeEnd), 0, 0)) return true
-        val connection = activeInputConnection(node) ?: return false
-        if (start != end) {
-            connection.setSelection(0, rangeEnd)
-            connection.commitText("", 1, null)
-        } else {
-            connection.deleteSurroundingText(rangeEnd, 0)
-        }
-        return true
+        return startHostUndoableDelete(node, text, rangeEnd, start, end, rememberUndo = false)
     }
 
     /**
@@ -218,30 +201,7 @@ class TextEditingController(
                 else -> text.length
             }
             if (rangeEnd <= 0) return false
-            val deleted = text.substring(0, rangeEnd)
-            val remaining = text.substring(rangeEnd)
-            lastSwipeDelete = null
-            if (!replaceTextWithSelection(node, remaining, 0, 0)) {
-                val connection = activeInputConnection(node) ?: return false
-                if (start != end) {
-                    connection.setSelection(0, rangeEnd)
-                    connection.commitText("", 1, null)
-                } else if (start > 0) {
-                    connection.deleteSurroundingText(start, 0)
-                } else {
-                    connection.deleteSurroundingText(0, text.length)
-                }
-            }
-            if (text.length <= SWIPE_DELETE_UNDO_MAX_CHARS) {
-                lastSwipeDelete = SwipeDeleteUndo(
-                    fieldIdentity = stableFieldIdentity(node),
-                    deletedPrefix = deleted,
-                    expectedText = remaining,
-                    originalSelectionStart = start,
-                    originalSelectionEnd = end,
-                )
-            }
-            return true
+            return startHostUndoableDelete(node, text, rangeEnd, start, end, rememberUndo = true)
         } catch (_: RuntimeException) {
             lastSwipeDelete = null
             return false
@@ -274,6 +234,185 @@ class TextEditingController(
     private fun accessibleInputText(node: AccessibilityNodeInfo): String? {
         if (node.isShowingHintText) return ""
         return node.text?.toString()
+    }
+
+    /**
+     * 优先沿编辑器的原生路径设选区再发删除键，让宿主能把这次删除记入自己的撤销栈。
+     * 无障碍命令是异步的，所以延迟刷新确认；宿主不执行时才回退到 ACTION_SET_TEXT 整段替换。
+     */
+    private fun startHostUndoableDelete(
+        node: AccessibilityNodeInfo,
+        originalText: String,
+        rangeEnd: Int,
+        originalSelectionStart: Int,
+        originalSelectionEnd: Int,
+        rememberUndo: Boolean,
+    ): Boolean {
+        val token = ++deleteRequestGeneration
+        lastSwipeDelete = null
+        val expectedText = originalText.substring(rangeEnd)
+        val originalIdentity = stableFieldIdentity(node)
+        val connection = activeInputConnection(node)
+        if (connection != null) {
+            try {
+                connection.setSelection(0, rangeEnd)
+                val now = SystemClock.uptimeMillis()
+                connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL, 0))
+                connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL, 0))
+                main.postDelayed({
+                    verifyHostUndoableDelete(
+                        token = token,
+                        originalIdentity = originalIdentity,
+                        originalText = originalText,
+                        expectedText = expectedText,
+                        rangeEnd = rangeEnd,
+                        originalSelectionStart = originalSelectionStart,
+                        originalSelectionEnd = originalSelectionEnd,
+                        rememberUndo = rememberUndo,
+                        attempt = 0,
+                    )
+                }, HOST_DELETE_VERIFY_INTERVAL_MS)
+                return true
+            } catch (_: RuntimeException) {
+                // 某些宿主的输入连接会丢命令，继续走 ACTION_SET_TEXT 回退。
+            }
+        }
+        return applyDeleteFallback(
+            node,
+            originalText,
+            expectedText,
+            rangeEnd,
+            originalSelectionStart,
+            originalSelectionEnd,
+            rememberUndo,
+        )
+    }
+
+    private fun verifyHostUndoableDelete(
+        token: Long,
+        originalIdentity: String,
+        originalText: String,
+        expectedText: String,
+        rangeEnd: Int,
+        originalSelectionStart: Int,
+        originalSelectionEnd: Int,
+        rememberUndo: Boolean,
+        attempt: Int,
+    ) {
+        if (token != deleteRequestGeneration) return
+        val node = focusedNode()
+        if (node == null) {
+            if (attempt + 1 < HOST_DELETE_VERIFY_ATTEMPTS) {
+                main.postDelayed({
+                    verifyHostUndoableDelete(
+                        token,
+                        originalIdentity,
+                        originalText,
+                        expectedText,
+                        rangeEnd,
+                        originalSelectionStart,
+                        originalSelectionEnd,
+                        rememberUndo,
+                        attempt + 1,
+                    )
+                }, HOST_DELETE_VERIFY_INTERVAL_MS)
+            }
+            return
+        }
+        try {
+            node.refresh()
+            val currentText = accessibleInputText(node).orEmpty()
+            if (currentText == expectedText) {
+                val start = node.textSelectionStart
+                val end = node.textSelectionEnd
+                val emptyPlaceholderSelection = currentText.isEmpty() && start < 0 && end < 0
+                if ((start != 0 || end != 0) && !emptyPlaceholderSelection) {
+                    select(node, 0, 0)
+                }
+                rememberDeletedPrefix(
+                    node,
+                    originalText,
+                    expectedText,
+                    rangeEnd,
+                    originalSelectionStart,
+                    originalSelectionEnd,
+                    rememberUndo,
+                )
+                return
+            }
+            if (currentText != originalText || stableFieldIdentity(node) != originalIdentity) return
+            if (attempt + 1 < HOST_DELETE_VERIFY_ATTEMPTS) {
+                main.postDelayed({
+                    verifyHostUndoableDelete(
+                        token,
+                        originalIdentity,
+                        originalText,
+                        expectedText,
+                        rangeEnd,
+                        originalSelectionStart,
+                        originalSelectionEnd,
+                        rememberUndo,
+                        attempt + 1,
+                    )
+                }, HOST_DELETE_VERIFY_INTERVAL_MS)
+            } else {
+                applyDeleteFallback(
+                    node,
+                    originalText,
+                    expectedText,
+                    rangeEnd,
+                    originalSelectionStart,
+                    originalSelectionEnd,
+                    rememberUndo,
+                )
+            }
+        } catch (_: RuntimeException) {
+            // 单次确认失败还会继续重试；到上限时走 ACTION_SET_TEXT 回退。
+        } finally {
+            @Suppress("DEPRECATION")
+            node.recycle()
+        }
+    }
+
+    private fun applyDeleteFallback(
+        node: AccessibilityNodeInfo,
+        originalText: String,
+        expectedText: String,
+        rangeEnd: Int,
+        originalSelectionStart: Int,
+        originalSelectionEnd: Int,
+        rememberUndo: Boolean,
+    ): Boolean {
+        if (!replaceTextWithSelection(node, expectedText, 0, 0)) return false
+        rememberDeletedPrefix(
+            node,
+            originalText,
+            expectedText,
+            rangeEnd,
+            originalSelectionStart,
+            originalSelectionEnd,
+            rememberUndo,
+        )
+        return true
+    }
+
+    private fun rememberDeletedPrefix(
+        node: AccessibilityNodeInfo,
+        originalText: String,
+        expectedText: String,
+        rangeEnd: Int,
+        originalSelectionStart: Int,
+        originalSelectionEnd: Int,
+        rememberUndo: Boolean,
+    ) {
+        if (!rememberUndo || originalText.length > SWIPE_DELETE_UNDO_MAX_CHARS) return
+        lastSwipeDelete = SwipeDeleteUndo(
+            fieldIdentity = stableFieldIdentity(node),
+            deletedPrefix = originalText.substring(0, rangeEnd),
+            expectedText = expectedText,
+            originalSelectionStart = originalSelectionStart,
+            originalSelectionEnd = originalSelectionEnd,
+        )
     }
 
     /** Backspace 下滑：只恢复最近一次由本控制器上滑删除的内容；文本或选区变了就不动。 */
@@ -574,6 +713,7 @@ class TextEditingController(
 
     fun destroy() {
         lastSwipeDelete = null
+        deleteRequestGeneration++
         main.removeCallbacksAndMessages(null)
         scope.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -583,5 +723,7 @@ class TextEditingController(
     private companion object {
         /** 上滑可能删掉很长的前缀；只在这一上限内保存内存快照，超长仍可删除但不提供恢复。 */
         const val SWIPE_DELETE_UNDO_MAX_CHARS = 8_192
+        const val HOST_DELETE_VERIFY_INTERVAL_MS = 40L
+        const val HOST_DELETE_VERIFY_ATTEMPTS = 8
     }
 }
