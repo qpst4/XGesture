@@ -126,6 +126,11 @@ internal class QuickLauncherRenderer(
     fun draw(canvas: Canvas, drawToolbar: Boolean = true) {
         val panelRect = ctrl.quickLauncherPanelRect()
         if (panelRect.isEmpty) return
+        // 文件夹那一层不再参与本帧合成时必须主动清掉，否则上一帧的模糊区域会残留。
+        if (!ctrl.folderOpen && folderBlurActive) {
+            folderFrostedGlassDrawable.clear()
+            folderBlurActive = false
+        }
         syncThemeColors(OverlayPanelTheme.isDarkTheme(host.context))
         ctrl.quickLauncherPagination()
         host.panelGridSession().cellBounds.clear()
@@ -191,6 +196,7 @@ internal class QuickLauncherRenderer(
 
         if (ctrl.folderOpen) {
             drawQuickLauncherFolderOverlay(canvas, panelRect)
+            folderBlurActive = true
         }
 
         val mergeDwellActive = isEditDragging &&
@@ -423,6 +429,16 @@ internal class QuickLauncherRenderer(
     }
 
     private val frostedGlassDrawable = LocalFrostedGlassDrawable { host.overlayView() }
+
+    /**
+     * 文件夹背景单独一张模糊 drawable。
+     *
+     * 面板和文件夹是同一帧里的两块不同矩形；一张 BackgroundBlurDrawable 只有一个 RenderNode /
+     * 一个矩形，复用会给面板画完后再被文件夹的 bounds 覆盖，导致文件夹有模糊、外层面板只剩
+     * 半透明底色。每层一张才能同时保留两处模糊。
+     */
+    private val folderFrostedGlassDrawable = LocalFrostedGlassDrawable { host.overlayView() }
+    private var folderBlurActive = false
 
     private fun drawQuickLauncherPanelChrome(canvas: Canvas, grid: RectF) {
         val spec = OverlayMaterialSpec.fromContext(host.context)
@@ -966,7 +982,7 @@ internal class QuickLauncherRenderer(
         val folderCorner = host.dp(20f)
         val spec = OverlayMaterialSpec.fromContext(host.context)
         val isDark = OverlayPanelTheme.isDarkTheme(host.context)
-        val blurDrawn = frostedGlassDrawable.draw(
+        val blurDrawn = folderFrostedGlassDrawable.draw(
             canvas = canvas,
             bounds = ctrl.folderRect,
             spec = spec,

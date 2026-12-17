@@ -71,6 +71,7 @@ import com.slideindex.app.overlay.WindowAttachment
 import com.slideindex.app.overlay.compositor.OverlaySceneController
 import com.slideindex.app.overlay.dragdrop.DragFlowSession
 import com.slideindex.app.overlay.dragdrop.DragFlowSource
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.translate.AiTranslatePrompts
 import com.slideindex.app.translate.AiTranslationLanguage
@@ -481,9 +482,16 @@ class ScreenTranslationOverlayManager {
     }
 
     private fun detachControlBar() {
+        // 关闭前先摘掉模糊背景，再用 removeViewImmediate：普通 removeView 会先销毁
+        // 硬件渲染器、窗口稍后才真正摘除，中间同帧的软件重绘会把 BackgroundBlurDrawable
+        // 画到软件 Canvas 上直接崩溃。
+        val view = controlBarView
+        if (isBackgroundBlurDrawable(view?.background)) {
+            view?.background = null
+        }
         controlBarOwner?.destroy()
         controlBarOwner = null
-        runCatching { barAttachment.detach() }
+        runCatching { barAttachment.detach(immediate = true) }
         controlBarView = null
         controlBarParams = null
     }
