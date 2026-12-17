@@ -2006,6 +2006,38 @@ object ThinActionIcons {
         }
     }
 
+    /**
+     * 触控板：圆角矩形 + 下方按键分界线 + 中央竖线（Lucide `touchpad`，24 网格、1.5 描边、圆头圆角）。
+     */
+    val Touchpad: ImageVector by lazy {
+        createThinIcon("ThinTouchpad") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // 外框：x=2 y=4 w=20 h=16 rx=2
+                moveTo(4f, 4f)
+                lineTo(20f, 4f)
+                curveTo(21.105f, 4f, 22f, 4.895f, 22f, 6f)
+                lineTo(22f, 18f)
+                curveTo(22f, 19.105f, 21.105f, 20f, 20f, 20f)
+                lineTo(4f, 20f)
+                curveTo(2.895f, 20f, 2f, 19.105f, 2f, 18f)
+                lineTo(2f, 6f)
+                curveTo(2f, 4.895f, 2.895f, 4f, 4f, 4f)
+                close()
+                // 按键分界：M2 14h20
+                moveTo(2f, 14f)
+                lineTo(22f, 14f)
+                // 中央竖线：M12 20v-6
+                moveTo(12f, 20f)
+                lineTo(12f, 14f)
+            }
+        }
+    }
+
     val RemoteControl2: ImageVector by lazy {
         createThinIcon("ThinRemoteControl2") {
             addPath(

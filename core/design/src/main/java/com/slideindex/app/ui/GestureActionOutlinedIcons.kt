@@ -176,7 +176,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.SMART_SCREENSHOT -> ThinActionIcons.Screenshot
     GestureActionType.SCREEN_DRAW -> ThinActionIcons.PenTablet
     GestureActionType.GALLERY_IMAGE_EDIT -> MaterialSymbolThinIcons.PhotoLibrary
-    GestureActionType.SCREEN_CONTROL -> MaterialSymbolThinIcons.RemoteGen
+    GestureActionType.SCREEN_CONTROL -> ThinActionIcons.Touchpad
     GestureActionType.WECHAT_SCAN -> PayQrActionIcons.WechatScan
     GestureActionType.WECHAT_PAY_CODE -> PayQrActionIcons.WechatPayCode
     GestureActionType.ALIPAY_PAY_CODE -> PayQrActionIcons.AlipayPayCode
@@ -332,7 +332,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.SMART_SCREENSHOT -> ThinActionIcons.Screenshot
     GestureActionType.SCREEN_DRAW -> ThinActionIcons.PenTablet
     GestureActionType.GALLERY_IMAGE_EDIT -> MaterialSymbolThinIcons.PhotoLibrary
-    GestureActionType.SCREEN_CONTROL -> MaterialSymbolThinIcons.RemoteGen
+    GestureActionType.SCREEN_CONTROL -> ThinActionIcons.Touchpad
     GestureActionType.WECHAT_SCAN -> PayQrActionIcons.WechatScan
     GestureActionType.WECHAT_PAY_CODE -> PayQrActionIcons.WechatPayCode
     GestureActionType.ALIPAY_PAY_CODE -> PayQrActionIcons.AlipayPayCode
