@@ -505,10 +505,6 @@ class OverlayManager(
         rightController?.windowManager?.syncCaptureWindowLayout()
         bottomController?.windowManager?.syncCaptureWindowLayout()
         topController?.windowManager?.syncCaptureWindowLayout()
-        leftController?.onKeyboardImeChanged()
-        rightController?.onKeyboardImeChanged()
-        bottomController?.onKeyboardImeChanged()
-        topController?.onKeyboardImeChanged()
     }
 
     fun relayoutTriggersForDisplayRotation() {

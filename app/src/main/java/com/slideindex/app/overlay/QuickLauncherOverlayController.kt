@@ -616,8 +616,7 @@ internal class QuickLauncherOverlayController(
                 "钉住落位锁定 anchorLocalY=$pinnedIdleAnchorLocalY panel=$frozenRect", // i18n-ignore
             )
         }
-        val rawPinnedRect = pinnedIdlePanelRect ?: return null
-        val panelRect = quickLauncherRectAboveIme(RectF(rawPinnedRect))
+        val panelRect = pinnedIdlePanelRect ?: return null
         if (panelRect.isEmpty) return null
         val content = quickLauncherPanelController.combinedContentRect(panelRect)
         if (content.isEmpty) return null
@@ -1506,18 +1505,9 @@ internal class QuickLauncherOverlayController(
 
     internal fun quickLauncherPanelRect(): RectF {
         // 钉住空闲：整块矩形已冻结（见 pinnedIdlePanelRect），不再让落位算法重算。
-        val rect = pinnedIdlePanelRect?.let { RectF(it) } ?: computeQuickLauncherPanelRect()
-        return quickLauncherRectAboveIme(rect)
+        pinnedIdlePanelRect?.let { return RectF(it) }
+        return computeQuickLauncherPanelRect()
     }
-
-    /** 只在键盘真的顶到面板时按真实 IME 顶缘上移；钉住冻结值仍是原始落位，键盘收起自动回落。 */
-    private fun quickLauncherRectAboveIme(rect: RectF): RectF =
-        QuickLauncherImeAvoider.shiftAboveIme(
-            panel = rect,
-            imeTopPx = KeyboardTriggerImeState.imeTopOrNull(),
-            gapPx = host.dp(8f),
-            topLimitPx = host.dp(8f),
-        )
 
     /** 真正跑一次落位算法（不含钉住冻结）。 */
     private fun computeQuickLauncherPanelRect(): RectF {
