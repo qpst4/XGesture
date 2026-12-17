@@ -132,10 +132,11 @@ class TextEditingController(
         val node = focusedNode() ?: return BackspaceStepResult.UNSUPPORTED
         try {
             node.refresh()
-            val text = node.text?.toString()
+            val text = accessibleInputText(node)
             val start = node.textSelectionStart
             val end = node.textSelectionEnd
             if (text != null) {
+                if (text.isEmpty() && start < 0 && end < 0) return BackspaceStepResult.AT_BOUNDARY
                 if (start !in 0..text.length || end !in 0..text.length) return BackspaceStepResult.UNSUPPORTED
                 if (start == end && start == 0) return BackspaceStepResult.AT_BOUNDARY
             } else if ((start == 0 && end == 0) || (start < 0 && end < 0)) {
@@ -158,7 +159,7 @@ class TextEditingController(
     private fun clearAllText(node: AccessibilityNodeInfo): Boolean {
         if (node.isPassword) return false
         node.refresh()
-        val text = node.text?.toString().orEmpty()
+        val text = accessibleInputText(node).orEmpty()
         if (text.isEmpty()) return true
         lastSwipeDelete = null
         if (replaceTextWithSelection(node, "", 0, 0)) return true
@@ -178,7 +179,7 @@ class TextEditingController(
     private fun clearBeforeCursorText(node: AccessibilityNodeInfo): Boolean {
         if (node.isPassword) return false
         node.refresh()
-        val text = node.text?.toString().orEmpty()
+        val text = accessibleInputText(node).orEmpty()
         if (text.isEmpty()) return true
         val start = node.textSelectionStart
         val end = node.textSelectionEnd
@@ -207,7 +208,7 @@ class TextEditingController(
         try {
             node.refresh()
             if (node.isPassword) return false
-            val text = node.text?.toString() ?: return false
+            val text = accessibleInputText(node) ?: return false
             val start = node.textSelectionStart
             val end = node.textSelectionEnd
             if (start !in 0..text.length || end !in 0..text.length) return false
@@ -266,6 +267,15 @@ class TextEditingController(
         return true
     }
 
+    /**
+     * 部分输入框（如番茄评论的 PasteEditText）清空后仍把占位空白作为 text 暴露，
+     * 同时以 isShowingHintText=true 标明这不是已输入内容；不能把它当成恢复后的文字。
+     */
+    private fun accessibleInputText(node: AccessibilityNodeInfo): String? {
+        if (node.isShowingHintText) return ""
+        return node.text?.toString()
+    }
+
     /** Backspace 下滑：只恢复最近一次由本控制器上滑删除的内容；文本或选区变了就不动。 */
     internal fun undoSwipeDelete(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
@@ -274,7 +284,7 @@ class TextEditingController(
         try {
             node.refresh()
             val rawText = node.text?.toString()
-            val text = rawText.orEmpty()
+            val text = if (node.isShowingHintText) "" else rawText.orEmpty()
             val rawStart = node.textSelectionStart
             val rawEnd = node.textSelectionEnd
             val missingEmptySelection = text.isEmpty() && rawStart < 0 && rawEnd < 0

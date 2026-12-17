@@ -629,6 +629,7 @@ class TextEditingDeviceTest {
                 input = EditText(activity).apply {
                     inputType = InputType.TYPE_CLASS_TEXT
                     setSingleLine(true)
+                    hint = " "
                     setText("abcdefghij")
                     textSize = 24f
                     setSelection(10)
