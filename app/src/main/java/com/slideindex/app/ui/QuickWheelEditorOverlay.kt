@@ -329,6 +329,20 @@ fun QuickWheelEditorOverlay(
     fun computeLiveInsertIndex(level: WheelLevel, from: Int, fingerX: Float, fingerY: Float): Int {
         val count = realCountOf(level)
         if (count <= 1) return from
+        // 手指还在被按住容器自身范围内 → 原位不动。
+        // ⚠️ 长按成立后手指的微小抖动也会走到这里，没有这条会把「最后一项」算成倒数第二之前。
+        val ownCenter = centerOfSlot(level, from)
+        val ownSize = when (level) {
+            WheelLevel.PRIMARY ->
+                layoutState.value.primarySlots.firstOrNull { it.index == from }?.sizePx
+            WheelLevel.SECONDARY ->
+                layoutState.value.secondarySlots.firstOrNull { it.index == from }?.sizePx
+        }
+        if (ownCenter != null && ownSize != null && ownSize > 0f &&
+            hypot(fingerX - ownCenter.x, fingerY - ownCenter.y) <= ownSize * 0.5f
+        ) {
+            return from
+        }
         val others = (0 until count)
             .filter { it != from }
             .mapNotNull { index -> centerOfSlot(level, index)?.let { index to it } }
@@ -337,12 +351,23 @@ fun QuickWheelEditorOverlay(
             hypot(center.x - fingerX, center.y - fingerY)
         } ?: return from
         val k = others.indexOfFirst { it.first == nearestIndex }.coerceAtLeast(0)
-        // 以"最近的容器 → 它的下一个容器"方向为前进方向，判断落点在它之前还是之后。
-        val reference = others.getOrNull(k + 1)?.second ?: others.getOrNull(k - 1)?.second
-        val forward = if (reference != null) {
-            Offset(reference.x - nearestCenter.x, reference.y - nearestCenter.y)
-        } else {
-            Offset.Zero
+        // 前进方向 = 槽位顺序的推进方向：
+        // - 有下一个邻居：下一个 − 最近；
+        // - 最近已是最后一个（没有下一个）：最近 − 上一个，继续沿同一方向延长。
+        // ⚠️ 不能写成「上一个 − 最近」——方向反了会把末位判成"在倒数第二之前"，
+        // 抬手时等于把最后添加的容器和倒数第二个互换。
+        val nextCenter = others.getOrNull(k + 1)?.second
+        val prevCenter = others.getOrNull(k - 1)?.second
+        val forward = when {
+            nextCenter != null -> Offset(
+                nextCenter.x - nearestCenter.x,
+                nextCenter.y - nearestCenter.y,
+            )
+            prevCenter != null -> Offset(
+                nearestCenter.x - prevCenter.x,
+                nearestCenter.y - prevCenter.y,
+            )
+            else -> Offset.Zero
         }
         val toNearest = Offset(fingerX - nearestCenter.x, fingerY - nearestCenter.y)
         val after = if (forward.x * forward.x + forward.y * forward.y > 0f) {
@@ -495,6 +520,7 @@ fun QuickWheelEditorOverlay(
                             }
                             // 长按阈值 = 轮盘自身的「长按时间」，与浮层真实呼出时同一套判定。
                             .pointerInput(placed.index, wheel.longPressMs) {
+                                val dragEngagePx = viewConfiguration.touchSlop
                                 detectDragOrLongPress(
                                     longPressMs = wheel.longPressMs,
                                     onDragStart = { longPressed ->
@@ -527,22 +553,33 @@ fun QuickWheelEditorOverlay(
                                             // 位移超过阈值 = 真的在拖动（排序 / 拖到删除键）：
                                             // 已展开的二级立刻收起——整个过程与二级无关。
                                             val travel = dragFinger - dragStartCenter
-                                            if (travel.getDistance() > dragExitSecondaryPx &&
+                                            val travelDistance = travel.getDistance()
+                                            if (travelDistance > dragExitSecondaryPx &&
                                                 editingSecondaryState.value
                                             ) {
                                                 expandedPrimary = -1
                                             }
-                                            val drop = computeDropTarget(WheelLevel.PRIMARY, placed.index)
-                                            dropTarget = drop
-                                            liveTarget = if (drop == DROP_TRASH) {
-                                                placed.index
+                                            // 长按成立后还没真正拉出 touchSlop（只是手指抖动 / 零位移）：
+                                            // 不重排、不判落点，抬手时 liveTarget 仍是原位 → 不会误提交换位。
+                                            if (travelDistance <= dragEngagePx) {
+                                                dropTarget = DROP_NONE
+                                                liveTarget = placed.index
                                             } else {
-                                                computeLiveInsertIndex(
+                                                val drop = computeDropTarget(
                                                     WheelLevel.PRIMARY,
                                                     placed.index,
-                                                    dragFinger.x,
-                                                    dragFinger.y,
                                                 )
+                                                dropTarget = drop
+                                                liveTarget = if (drop == DROP_TRASH) {
+                                                    placed.index
+                                                } else {
+                                                    computeLiveInsertIndex(
+                                                        WheelLevel.PRIMARY,
+                                                        placed.index,
+                                                        dragFinger.x,
+                                                        dragFinger.y,
+                                                    )
+                                                }
                                             }
                                         }
                                     },
@@ -600,6 +637,7 @@ fun QuickWheelEditorOverlay(
                             }
                             // 二级容器同样按轮盘的「长按时间」判定长按（二级没有更深一层，长按只是排序入口）。
                             .pointerInput(placed.index, expandedPrimary, wheel.longPressMs) {
+                                val dragEngagePx = viewConfiguration.touchSlop
                                 detectDragOrLongPress(
                                     longPressMs = wheel.longPressMs,
                                     onDragStart = { _ ->
@@ -623,17 +661,27 @@ fun QuickWheelEditorOverlay(
                                             draggingIndex == placed.index
                                         ) {
                                             dragFinger += delta
-                                            val drop = computeDropTarget(WheelLevel.SECONDARY, placed.index)
-                                            dropTarget = drop
-                                            liveTarget = if (drop == DROP_TRASH) {
-                                                placed.index
+                                            val travelDistance =
+                                                (dragFinger - dragStartCenter).getDistance()
+                                            if (travelDistance <= dragEngagePx) {
+                                                dropTarget = DROP_NONE
+                                                liveTarget = placed.index
                                             } else {
-                                                computeLiveInsertIndex(
+                                                val drop = computeDropTarget(
                                                     WheelLevel.SECONDARY,
                                                     placed.index,
-                                                    dragFinger.x,
-                                                    dragFinger.y,
                                                 )
+                                                dropTarget = drop
+                                                liveTarget = if (drop == DROP_TRASH) {
+                                                    placed.index
+                                                } else {
+                                                    computeLiveInsertIndex(
+                                                        WheelLevel.SECONDARY,
+                                                        placed.index,
+                                                        dragFinger.x,
+                                                        dragFinger.y,
+                                                    )
+                                                }
                                             }
                                         }
                                     },

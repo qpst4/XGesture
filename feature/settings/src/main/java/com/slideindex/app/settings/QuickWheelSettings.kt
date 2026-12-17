@@ -1083,9 +1083,9 @@ fun QuickWheel.updateSlot(path: String, transform: (QuickWheelSlot) -> QuickWhee
     }
 }
 
-/** 追加一个一级空白占位。 */
+/** 追加一个一级空白占位（与 [withGapInserted] 同义，同样必须带 [QuickWheelSlot.placeholder] 标记）。 */
 fun QuickWheel.withPrimaryPlaceholderAppended(): QuickWheel =
-    if (slots.size >= QuickWheel.MAX_SLOTS) this else copy(slots = slots + QuickWheelSlot())
+    if (slots.size >= QuickWheel.MAX_SLOTS) this else copy(slots = slots + QuickWheelSlot(placeholder = true))
 
 /**
  * 追加一个「空白占位」——紧跟在最后一个容器之后。
@@ -1125,7 +1125,8 @@ fun QuickWheel.withSecondaryPlaceholderAppended(primaryIndex: Int): QuickWheel {
             if (index != primaryIndex || slot.subSlots.size >= QuickWheel.MAX_SUB_SLOTS) {
                 slot
             } else {
-                slot.copy(subSlots = slot.subSlots + QuickWheelSlot())
+                // 必须带 placeholder 标记：否则真实呼出时会被当成普通空容器画出一块空底板（不透明）。
+                slot.copy(subSlots = slot.subSlots + QuickWheelSlot(placeholder = true))
             }
         },
     )
