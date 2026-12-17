@@ -155,6 +155,7 @@ object GestureActionCatalog {
         GestureActionType.SCROLL_TO_TOP,
         GestureActionType.SCROLL_TO_BOTTOM,
         GestureActionType.PAGE_SCROLL,
+        GestureActionType.QUICK_SHARE,
         -> GestureActionCategory.Navigation
 
         // 2. 开关与调节 (Controls & Media)
@@ -197,12 +198,14 @@ object GestureActionCatalog {
         GestureActionType.MOVE_FLOAT_BALL,
         GestureActionType.SWITCH_INPUT_METHOD,
         GestureActionType.CYCLE_INPUT_METHOD,
+        GestureActionType.CLIPBOARD_PASTE,
         -> GestureActionCategory.Controls
 
         // 3. 截屏与识别 (Capture, OCR & Assistant)
         GestureActionType.SCREENSHOT,
         GestureActionType.REGIONAL_SCREENSHOT_PICK,
         GestureActionType.FULLSCREEN_SCREENSHOT_PICK,
+        GestureActionType.CLIPBOARD_PICK,
         GestureActionType.SMART_SCREENSHOT,
         GestureActionType.LONG_SCREENSHOT,
         GestureActionType.SCREEN_DRAW,
@@ -215,6 +218,12 @@ object GestureActionCatalog {
         GestureActionType.UNIVERSAL_COPY,
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
         GestureActionType.MAGNIFIER,
+        // 「扫码与付款码」一族（系统 / 微信 / 支付宝）：在「截屏与识别」tab 内单独成组。
+        GestureActionType.QR_SCAN,
+        GestureActionType.WECHAT_SCAN,
+        GestureActionType.ALIPAY_SCAN,
+        GestureActionType.WECHAT_PAY_CODE,
+        GestureActionType.ALIPAY_PAY_CODE,
         GestureActionType.VOICE_SEARCH,
         GestureActionType.VOICE_ASSISTANT,
         GestureActionType.LAUNCH_ASSISTANT,
@@ -237,16 +246,10 @@ object GestureActionCatalog {
         GestureActionType.OPEN_STASH_PANEL,
         GestureActionType.OPEN_CLIPBOARD_PANEL,
         GestureActionType.OPEN_CLIPBOARD_FLOAT,
-        GestureActionType.CLIPBOARD_PICK,
-        GestureActionType.CLIPBOARD_PASTE,
         GestureActionType.FILE_BROWSER,
         GestureActionType.SEARCH_PANEL,
         GestureActionType.VOLUME_PANEL,
         GestureActionType.SHAKE_MENU,
-        GestureActionType.WECHAT_SCAN,
-        GestureActionType.WECHAT_PAY_CODE,
-        GestureActionType.ALIPAY_SCAN,
-        GestureActionType.ALIPAY_PAY_CODE,
         GestureActionType.OPEN_LINK,
         -> GestureActionCategory.Panel
 
@@ -356,6 +359,7 @@ object GestureActionCatalog {
         GestureAction.KeepScreenOn,
         GestureAction.ScreenOffKeepAwake,
         GestureAction.TouchBlock,
+        GestureAction.QuickShare,
         GestureAction.ScrollToTop,
         GestureAction.ScrollToBottom,
         GestureAction.PageScroll,
@@ -403,11 +407,13 @@ object GestureActionCatalog {
         GestureAction.MoveFloatBall,
         GestureAction.SwitchInputMethod,
         GestureAction.CycleInputMethod,
+        GestureAction.ClipboardPaste,
 
         // 3. 截屏与识别 (Capture, OCR & Assistant)
         GestureAction.Screenshot,
         GestureAction.RegionalScreenshotPick,
         GestureAction.FullscreenScreenshotPick,
+        GestureAction.ClipboardPick,
         GestureAction.SmartScreenshot,
         GestureAction.ScreenDraw,
         GestureAction.PinToScreen,
@@ -423,6 +429,12 @@ object GestureActionCatalog {
         GestureAction.VoiceSearch,
         GestureAction.VoiceAssistant,
         GestureAction.LaunchAssistant,
+        // 「扫码与付款码」一族（系统 / 微信 / 支付宝）相邻，放在「截屏与识别」末尾。
+        GestureAction.QrScan,
+        GestureAction.WechatScan,
+        GestureAction.AlipayScan,
+        GestureAction.WechatPayCode,
+        GestureAction.AlipayPayCode,
 
         // 4. 面板与启动器 (Panels & Launchers)
         GestureAction.QuickMenu,
@@ -430,17 +442,11 @@ object GestureActionCatalog {
         GestureAction.WidgetPopupOverlay(),
         GestureAction.FloatComponent(),
         GestureAction.StashPanel,
-        GestureAction.ClipboardPick,
-        GestureAction.ClipboardPaste,
         GestureAction.FileBrowser,
         GestureAction.SearchPanel,
         GestureAction.VolumePanel,
         GestureAction.OpenShakeMenu(),
         GestureAction.AppCarouselSwitcher,
-        GestureAction.WechatScan,
-        GestureAction.WechatPayCode,
-        GestureAction.AlipayScan,
-        GestureAction.AlipayPayCode,
         GestureAction.OpenLink(url = ""),
 
         // 5. 指针与高级工具 (Pointer & Advanced)

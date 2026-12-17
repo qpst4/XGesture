@@ -102,6 +102,9 @@ private enum class ExpandPanelPickerSubScreen {
     WHEEL,
     LAUNCHER,
     WIDGET_PANEL,
+    COMPOSITE,
+    INJECT_TEXT,
+    XIAOMI_MINI_WINDOW,
 }
 
 @Composable
@@ -265,6 +268,41 @@ fun ExpandPanelSlotPicker(
             )
             return
         }
+        ExpandPanelPickerSubScreen.COMPOSITE -> {
+            com.slideindex.app.ui.composite.CompositeActionPickOverlay(
+                listHeight = listHeight,
+                onBack = { subScreen = ExpandPanelPickerSubScreen.LIST },
+                onConfirm = { preset ->
+                    subScreen = ExpandPanelPickerSubScreen.LIST
+                    onSelect(GestureAction.CompositeRef(preset.id))
+                },
+            )
+            return
+        }
+        ExpandPanelPickerSubScreen.INJECT_TEXT -> {
+            com.slideindex.app.inject.InjectTextPickOverlay(
+                listHeight = listHeight,
+                onBack = { subScreen = ExpandPanelPickerSubScreen.LIST },
+                onConfirm = { picked ->
+                    subScreen = ExpandPanelPickerSubScreen.LIST
+                    onSelect(picked)
+                },
+            )
+            return
+        }
+        ExpandPanelPickerSubScreen.XIAOMI_MINI_WINDOW -> {
+            com.slideindex.app.ui.gesturepicker.XiaomiMiniWindowPickOverlay(
+                listHeight = listHeight,
+                initialPosition = (currentAction as? GestureAction.XiaomiMiniWindow)?.position
+                    ?: com.slideindex.app.gesture.XiaomiMiniWindowPosition.RIGHT_TOP,
+                onBack = { subScreen = ExpandPanelPickerSubScreen.LIST },
+                onConfirm = { position ->
+                    subScreen = ExpandPanelPickerSubScreen.LIST
+                    onSelect(GestureAction.XiaomiMiniWindow(position))
+                },
+            )
+            return
+        }
         ExpandPanelPickerSubScreen.LIST -> Unit
     }
 
@@ -341,6 +379,12 @@ fun ExpandPanelSlotPicker(
                                         openActionConfig(GestureAction.QuickWheel())
                                     picked.type == GestureActionType.QUICK_LAUNCHER ->
                                         openActionConfig(GestureAction.QuickLauncher())
+                                    picked.type == GestureActionType.COMPOSITE ->
+                                        subScreen = ExpandPanelPickerSubScreen.COMPOSITE
+                                    picked.type == GestureActionType.INJECT_TEXT ->
+                                        subScreen = ExpandPanelPickerSubScreen.INJECT_TEXT
+                                    picked.type == GestureActionType.XIAOMI_MINI_WINDOW ->
+                                        subScreen = ExpandPanelPickerSubScreen.XIAOMI_MINI_WINDOW
                                     else -> onSelect(picked)
                                 }
                             },

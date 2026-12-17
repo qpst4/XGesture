@@ -156,6 +156,9 @@ fun WidgetPickerScreen(
   var subScreen by remember { mutableStateOf<WidgetPickerSubScreen>(WidgetPickerSubScreen.Main) }
   val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
   val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
+  val requestInjectText = com.slideindex.app.inject.rememberInjectTextPickRequester()
+  val requestXiaomiMiniWindow =
+    com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
   var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
   var shellPageVisible by remember { mutableStateOf(false) }
   val submitConfiguredAction: (GestureAction, String?) -> Unit = { action, label ->
@@ -818,6 +821,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
           onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
           onRequestOpenLink = requestOpenLink,
           onRequestComposite = requestComposite,
+          onRequestInjectText = requestInjectText,
+          onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
           onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
           onRequestWidgetPanel = requestWidgetPanel,
           onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },

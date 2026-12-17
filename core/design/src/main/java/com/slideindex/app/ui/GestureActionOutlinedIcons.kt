@@ -1,8 +1,21 @@
 package com.slideindex.app.ui
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.overlay.PanelSide
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
+
+/** 粘贴动作：miuix 变量符号 Paste（wght=300 档），与其它 1.5 线宽动作图标统一。 */
+private val MiuixPasteIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Paste.toImageVector(
+        weight = SymbolWeights.Normal,
+        defaultSize = 24.dp,
+    )
+}
 
 fun panelSideSwipeOutlinedIcon(side: PanelSide): ImageVector = when (side) {
     PanelSide.LEFT -> ThinActionIcons.Back
@@ -43,7 +56,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
     GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
-    GestureActionType.CLIPBOARD_PASTE -> ThinActionIcons.ContentPaste
+    GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
     GestureActionType.BACK -> ThinActionIcons.Back
@@ -158,6 +171,8 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.WECHAT_PAY_CODE -> PayQrActionIcons.WechatPayCode
     GestureActionType.ALIPAY_PAY_CODE -> PayQrActionIcons.AlipayPayCode
     GestureActionType.ALIPAY_SCAN -> PayQrActionIcons.AlipayScan
+    GestureActionType.QR_SCAN -> MaterialSymbolThinIcons.QrCodeScanner
+    GestureActionType.QUICK_SHARE -> MaterialSymbolThinIcons.Share
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
@@ -187,7 +202,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
     GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
-    GestureActionType.CLIPBOARD_PASTE -> ThinActionIcons.ContentPaste
+    GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
     GestureActionType.BACK -> ThinActionIcons.Back
@@ -302,6 +317,8 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.WECHAT_PAY_CODE -> PayQrActionIcons.WechatPayCode
     GestureActionType.ALIPAY_PAY_CODE -> PayQrActionIcons.AlipayPayCode
     GestureActionType.ALIPAY_SCAN -> PayQrActionIcons.AlipayScan
+    GestureActionType.QR_SCAN -> MaterialSymbolThinIcons.QrCodeScanner
+    GestureActionType.QUICK_SHARE -> MaterialSymbolThinIcons.Share
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize

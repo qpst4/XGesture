@@ -698,7 +698,7 @@ private fun runActionTest(
  * - 剪贴板：浮动剪贴板设置页；
  * - 其它微件组件没有独立配置页，返回 null，让详情页显示「不可配置」提示。
  */
-private fun actionDetailSettingsRoute(
+internal fun actionDetailSettingsRoute(
     componentType: String?,
     type: GestureActionType,
 ): AppNavKey? = when {
@@ -716,7 +716,7 @@ private fun actionDetailSettingsRoute(
 }
 
 /** 动作详情页“相关设置”的跳转；没有独立设置页的动作返回 null。 */
-private fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (type) {
+internal fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (type) {
     GestureActionType.OPEN_INDEX -> AppNavKey.HomeLayout
     GestureActionType.FLOATING_POINTER -> AppNavKey.FloatingPointer
     GestureActionType.FREE_WINDOW_CURRENT_APP -> AppNavKey.HomeFreeWindow

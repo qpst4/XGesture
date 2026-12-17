@@ -46,4 +46,56 @@ class GestureActionCatalogCategoryTest {
             GestureActionCatalog.categoryOf(GestureAction.Composite()),
         )
     }
+
+    /**
+     * 扫码 + 付款码五个动作统一归「截屏与识别」；
+     * 快速分享是系统入口归「导航与系统」。
+     */
+    @Test
+    fun scanShareAndPayCodeFiles_useExpectedCards() {
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.QrScan),
+        )
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.WechatScan),
+        )
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.AlipayScan),
+        )
+        assertEquals(
+            GestureActionCategory.Navigation,
+            GestureActionCatalog.categoryOf(GestureAction.QuickShare),
+        )
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.WechatPayCode),
+        )
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.AlipayPayCode),
+        )
+    }
+
+    /**
+     * 剪贴板取词归「截屏与识别」（取词面板家族）；粘贴是输入动作归「开关与调节」；
+     * 打开链接仍是启动外部内容，留在「面板与启动」。
+     */
+    @Test
+    fun clipboardAndOpenLink_useExpectedCards() {
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.ClipboardPick),
+        )
+        assertEquals(
+            GestureActionCategory.Controls,
+            GestureActionCatalog.categoryOf(GestureAction.ClipboardPaste),
+        )
+        assertEquals(
+            GestureActionCategory.Panel,
+            GestureActionCatalog.categoryOf(GestureAction.OpenLink(url = "")),
+        )
+    }
 }

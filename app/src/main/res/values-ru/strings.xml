@@ -26,6 +26,7 @@
     <string name="action_group_ctrl_input">Ввод и плавающий шар</string>
     <string name="action_group_cap_capture">Снимки и запись</string>
     <string name="action_group_cap_ocr">Распознавание и перевод</string>
+    <string name="action_group_cap_scan">Сканирование и коды оплаты</string>
     <string name="action_group_cap_assistant">Ассистент и голос</string>
     <string name="action_group_adv_exec">Выполнение и композиция</string>
     <string name="action_group_adv_system">Указатель и инструменты</string>
@@ -2123,6 +2124,12 @@
     <string name="gesture_action_alipay_pay_code_desc">Открыть код оплаты Alipay (оплата на месте) напрямую</string>
     <string name="gesture_action_alipay_scan">Сканер Alipay</string>
     <string name="gesture_action_alipay_scan_desc">Открыть экран сканирования Alipay напрямую</string>
+    <string name="gesture_action_qr_scan">Системный сканер QR</string>
+    <string name="gesture_action_qr_scan_desc">Открыть системный или фирменный сканер QR-кодов</string>
+    <string name="gesture_action_qr_scan_unavailable">На этом устройстве нет доступного сканера QR</string>
+    <string name="gesture_action_quick_share">Быстрая отправка</string>
+    <string name="gesture_action_quick_share_desc">Открыть быструю отправку для приёма файлов (содержимое не отправляется)</string>
+    <string name="gesture_action_quick_share_unavailable">Не найдено приложение быстрой отправки или обмена поблизости</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s не установлен</string>

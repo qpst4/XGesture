@@ -362,6 +362,20 @@ enum class GestureActionType(val id: Int) {
 
     /** 「应用抽屉」：弹出悬浮应用网格抽屉，支持搜索与小窗/全屏启动。 */
     DOCK_APP_DRAWER(151),
+
+    /**
+     * 「系统扫码」：按厂商优先顺序拉起设备上已有的扫码器（ColorOS / 三星 / MIUI / 华为
+     * → Google Play 服务 ML Kit 扫码界面 → ZXing）。本应用不内置扫码实现、不需要相机权限；
+     * 这些都是厂商/谷歌的未公开入口，缺失时由执行器提示「未找到可用的扫码器」。
+     */
+    QR_SCAN(152),
+
+    /**
+     * 「快速分享」：打开 Google Play 服务 Quick Share / 附近分享的接收窗口
+     * （`com.google.android.gms.nearby.sharing.UNIFIED`，**不携带任何内容**）；
+     * GMS 入口不可用时退回三星 ShareLive / 小米互传的启动入口。均为未公开入口。
+     */
+    QUICK_SHARE(153),
     ;
 
     companion object {
@@ -1646,6 +1660,18 @@ sealed class GestureAction {
         override val payload = ""
     }
 
+    /** 系统扫码：按厂商优先顺序拉起设备上已有的扫码器。 */
+    data object QrScan : GestureAction() {
+        override val type = GestureActionType.QR_SCAN
+        override val payload = ""
+    }
+
+    /** 快速分享：打开 Quick Share / 附近分享的接收窗口，不携带内容。 */
+    data object QuickShare : GestureAction() {
+        override val type = GestureActionType.QUICK_SHARE
+        override val payload = ""
+    }
+
     /** 相册图片编辑：系统选一张图 → 内置图片编辑器。 */
     data object GalleryImageEdit : GestureAction() {
         override val type = GestureActionType.GALLERY_IMAGE_EDIT
@@ -1877,6 +1903,8 @@ sealed class GestureAction {
                 GestureActionType.WECHAT_PAY_CODE -> WechatPayCode
                 GestureActionType.ALIPAY_PAY_CODE -> AlipayPayCode
                 GestureActionType.ALIPAY_SCAN -> AlipayScan
+                GestureActionType.QR_SCAN -> QrScan
+                GestureActionType.QUICK_SHARE -> QuickShare
                 GestureActionType.GALLERY_IMAGE_EDIT -> GalleryImageEdit
                 GestureActionType.PIN_TO_SCREEN -> PinToScreen
                 GestureActionType.MOVE_FLOAT_BALL -> MoveFloatBall

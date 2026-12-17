@@ -25,6 +25,7 @@
     <string name="action_group_ctrl_input">入力とフロートボール</string>
     <string name="action_group_cap_capture">キャプチャと録画</string>
     <string name="action_group_cap_ocr">認識と翻訳</string>
+    <string name="action_group_cap_scan">スキャンと支払いコード</string>
     <string name="action_group_cap_assistant">アシスタントと音声</string>
     <string name="action_group_adv_exec">実行とオーケストレーション</string>
     <string name="action_group_adv_system">ポインタとツール</string>
@@ -1263,6 +1264,12 @@
     <string name="gesture_action_alipay_pay_code_desc">Alipay の支払いコード（オンサイト決済）を直接開きます</string>
     <string name="gesture_action_alipay_scan">Alipay スキャン</string>
     <string name="gesture_action_alipay_scan_desc">Alipay のスキャン画面を直接開きます</string>
+    <string name="gesture_action_qr_scan">システム QR スキャナー</string>
+    <string name="gesture_action_qr_scan_desc">システムまたはメーカーの QR コードスキャナーを開く</string>
+    <string name="gesture_action_qr_scan_unavailable">このデバイスで利用できる QR スキャナーがありません</string>
+    <string name="gesture_action_quick_share">クイック共有</string>
+    <string name="gesture_action_quick_share_desc">ファイルを受信できる状態でクイック共有を開く（内容は送信されません）</string>
+    <string name="gesture_action_quick_share_unavailable">クイック共有または近距離共有アプリが見つかりません</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s がインストールされていません</string>

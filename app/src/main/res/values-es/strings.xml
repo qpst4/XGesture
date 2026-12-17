@@ -15,6 +15,7 @@
     <string name="action_group_ctrl_input">Entrada y bola flotante</string>
     <string name="action_group_cap_capture">Captura y grabación</string>
     <string name="action_group_cap_ocr">Reconocimiento y traducción</string>
+    <string name="action_group_cap_scan">Escaneo y códigos de pago</string>
     <string name="action_group_cap_assistant">Asistente y voz</string>
     <string name="action_group_adv_exec">Ejecución y composición</string>
     <string name="action_group_adv_system">Puntero y herramientas</string>
@@ -2073,6 +2074,12 @@
     <string name="gesture_action_alipay_pay_code_desc">Abrir el código de pago de Alipay (pago in situ) directamente</string>
     <string name="gesture_action_alipay_scan">Escanear con Alipay</string>
     <string name="gesture_action_alipay_scan_desc">Abrir la pantalla de exploración de Alipay directamente</string>
+    <string name="gesture_action_qr_scan">Escáner QR del sistema</string>
+    <string name="gesture_action_qr_scan_desc">Abrir el escáner de códigos QR del sistema o del fabricante</string>
+    <string name="gesture_action_qr_scan_unavailable">No hay ningún escáner QR disponible en este dispositivo</string>
+    <string name="gesture_action_quick_share">Quick Share</string>
+    <string name="gesture_action_quick_share_desc">Abrir Quick Share listo para recibir archivos (no se envía contenido)</string>
+    <string name="gesture_action_quick_share_unavailable">No se encontró Quick Share ni ninguna app de uso compartido cercano</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s no está instalado</string>

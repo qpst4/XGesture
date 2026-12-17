@@ -25,6 +25,7 @@
     <string name="action_group_ctrl_input">الإدخال والكرة العائمة</string>
     <string name="action_group_cap_capture">الالتقاط والتسجيل</string>
     <string name="action_group_cap_ocr">التعرف والترجمة</string>
+    <string name="action_group_cap_scan">المسح ورموز الدفع</string>
     <string name="action_group_cap_assistant">المساعد والصوت</string>
     <string name="action_group_adv_exec">التنفيذ والتأليف</string>
     <string name="action_group_adv_system">المؤشر والأدوات</string>
@@ -1248,6 +1249,12 @@
     <string name="gesture_action_alipay_pay_code_desc">فتح رمز الدفع في Alipay (الدفع المباشر) مباشرة</string>
     <string name="gesture_action_alipay_scan">مسح Alipay</string>
     <string name="gesture_action_alipay_scan_desc">فتح شاشة المسح في Alipay مباشرة</string>
+    <string name="gesture_action_qr_scan">ماسح QR للنظام</string>
+    <string name="gesture_action_qr_scan_desc">فتح ماسح رموز QR الخاص بالنظام أو الشركة المصنّعة</string>
+    <string name="gesture_action_qr_scan_unavailable">لا يوجد ماسح ضوئي متاح على هذا الجهاز</string>
+    <string name="gesture_action_quick_share">مشاركة سريعة</string>
+    <string name="gesture_action_quick_share_desc">فتح المشاركة السريعة جاهزًا لاستلام الملفات (لا يُرسل أي محتوى)</string>
+    <string name="gesture_action_quick_share_unavailable">لم يتم العثور على تطبيق للمشاركة السريعة أو المشاركة القريبة</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s غير مثبّت</string>

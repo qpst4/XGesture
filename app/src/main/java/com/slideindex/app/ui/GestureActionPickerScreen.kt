@@ -92,6 +92,7 @@ import com.slideindex.app.ui.gesturepicker.actionPickerShortcutItems
 import com.slideindex.app.ui.gesturepicker.GestureLaunchWindowModeDialog
 import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.ShakeMenuPickDialog
+import com.slideindex.app.ui.gesturepicker.XiaomiMiniWindowConfigDialog
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredActions
 import com.slideindex.app.ui.gesturepicker.rememberActionPickerFilteredApps
 import com.slideindex.app.ui.picker.GestureActionCatalog
@@ -692,67 +693,4 @@ fun GestureActionPickerScreen(
         )
 
     }
-}
-
-
-
-@Composable
-private fun XiaomiMiniWindowConfigDialog(
-    show: Boolean,
-    initialPosition: com.slideindex.app.gesture.XiaomiMiniWindowPosition,
-    onDismissRequest: () -> Unit,
-    onConfirm: (com.slideindex.app.gesture.XiaomiMiniWindowPosition) -> Unit,
-) {
-    if (!show) return
-    var position by remember(initialPosition) { mutableStateOf(initialPosition) }
-    val options = com.slideindex.app.gesture.XiaomiMiniWindowPosition.entries
-    MiuixAdaptiveDialog(
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.gesture_action_xiaomi_mini_window),
-        content = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                options.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { position = option }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = position == option,
-                            onClick = { position = option },
-                        )
-                        Text(
-                            text = stringResource(
-                                when (option) {
-                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.RIGHT_TOP ->
-                                        R.string.xiaomi_mini_window_right_top
-                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.LEFT_TOP ->
-                                        R.string.xiaomi_mini_window_left_top
-                                    com.slideindex.app.gesture.XiaomiMiniWindowPosition.AUTO ->
-                                        R.string.xiaomi_mini_window_auto
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                MiuixDialogActionsRow(
-                    actions = listOf(
-                        MiuixDialogAction(
-                            text = stringResource(android.R.string.cancel),
-                            onClick = onDismissRequest,
-                        ),
-                        MiuixDialogAction(
-                            text = stringResource(R.string.composite_library_save),
-                            onClick = { onConfirm(position) },
-                            primary = true,
-                        ),
-                    ),
-                )
-            }
-        },
-    )
 }

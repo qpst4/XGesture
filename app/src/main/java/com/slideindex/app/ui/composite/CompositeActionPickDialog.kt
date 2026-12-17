@@ -1,6 +1,7 @@
 package com.slideindex.app.ui.composite
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixGlassSurfaceScope
@@ -32,6 +34,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
  * 「选择组合」弹窗（所有“添加动作”入口共用）。
@@ -116,6 +119,85 @@ fun CompositeActionPickDialog(
         title = title,
         content = body,
     )
+}
+
+/**
+ * 悬浮面板（window type 2038）里的「选择组合」覆盖层：整块换内容，不弹平台 Dialog。
+ * 点一行即确认；左上「取消」回动作列表。
+ */
+@Composable
+fun CompositeActionPickOverlay(
+    listHeight: Dp,
+    onBack: () -> Unit,
+    onConfirm: (CompositeActionPreset) -> Unit,
+) {
+    val context = LocalContext.current
+    val presets = remember { CompositeActionPresetStore.load(context) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(listHeight),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.gesture_action_composite),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onBack,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (presets.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.composite_pick_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                )
+            } else {
+                presets.forEach { preset ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onConfirm(preset) }
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = preset.name.ifBlank {
+                                stringResource(R.string.composite_library_untitled)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.composite_library_action_count,
+                                preset.actions.size,
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 /**
  * 宿主一行接入：al requestComposite = rememberCompositePickRequester()，

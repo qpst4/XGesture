@@ -15,6 +15,7 @@
     <string name="action_group_ctrl_input">输入与悬浮球</string>
     <string name="action_group_cap_capture">截屏与录制</string>
     <string name="action_group_cap_ocr">识别与翻译</string>
+    <string name="action_group_cap_scan">扫码与付款码</string>
     <string name="action_group_cap_assistant">助手与语音</string>
     <string name="action_group_adv_exec">执行与编排</string>
     <string name="action_group_adv_system">指针与工具</string>
@@ -1394,6 +1395,12 @@
     <string name="gesture_action_alipay_pay_code_desc">直接唤起支付宝付款码（当面付）</string>
     <string name="gesture_action_alipay_scan">支付宝扫一扫</string>
     <string name="gesture_action_alipay_scan_desc">直接唤起支付宝扫码界面</string>
+    <string name="gesture_action_qr_scan">系统扫码</string>
+    <string name="gesture_action_qr_scan_desc">调用系统或厂商扫码器扫描二维码</string>
+    <string name="gesture_action_qr_scan_unavailable">未找到可用的扫码器</string>
+    <string name="gesture_action_quick_share">快速分享</string>
+    <string name="gesture_action_quick_share_desc">打开快速分享，准备接收文件（不附带内容）</string>
+    <string name="gesture_action_quick_share_unavailable">未找到可用的快速分享</string>
     <string name="pay_qr_app_wechat">微信</string>
     <string name="pay_qr_app_alipay">支付宝</string>
     <string name="pay_qr_app_missing">%1$s 未安装</string>

@@ -95,6 +95,9 @@ fun QuickLauncherAddPickerScreen(
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
     val requestWidgetPanel =
         com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
+    val requestInjectText = com.slideindex.app.inject.rememberInjectTextPickRequester()
+    val requestXiaomiMiniWindow =
+        com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
     val openActionConfig = rememberActionConfigController { action ->
         onToggleItem(
             QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
@@ -278,6 +281,8 @@ fun QuickLauncherAddPickerScreen(
                     onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
+                    onRequestInjectText = requestInjectText,
+                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
                     onRequestOpenLink = requestOpenLink,
                     onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
@@ -366,6 +371,9 @@ fun QuickLauncherCreateFolderScreen(
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
     val requestWidgetPanel =
         com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
+    val requestInjectText = com.slideindex.app.inject.rememberInjectTextPickRequester()
+    val requestXiaomiMiniWindow =
+        com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
     val openActionConfig = rememberActionConfigController { action ->
         onToggleItem(
             QuickLauncherItem.action(action, gestureActionLabelText(context, action)),
@@ -567,6 +575,8 @@ fun QuickLauncherCreateFolderScreen(
                     onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
+                    onRequestInjectText = requestInjectText,
+                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
                     onRequestOpenLink = requestOpenLink,
                     onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
@@ -619,4 +629,3 @@ fun QuickLauncherCreateFolderScreen(
         },
     )
 }
-

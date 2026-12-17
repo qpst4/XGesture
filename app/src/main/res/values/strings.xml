@@ -16,6 +16,7 @@
     <string name="action_group_ctrl_input">Input &amp; float ball</string>
     <string name="action_group_cap_capture">Capture &amp; recording</string>
     <string name="action_group_cap_ocr">Recognition &amp; translation</string>
+    <string name="action_group_cap_scan">Scan &amp; pay codes</string>
     <string name="action_group_cap_assistant">Assistant &amp; voice</string>
     <string name="action_group_adv_exec">Execution &amp; composition</string>
     <string name="action_group_adv_system">Pointer &amp; tools</string>
@@ -2206,6 +2207,12 @@
     <string name="gesture_action_alipay_pay_code_desc">Open Alipay\'s payment code (onsite pay) directly</string>
     <string name="gesture_action_alipay_scan">Alipay Scan</string>
     <string name="gesture_action_alipay_scan_desc">Open Alipay\'s scan screen directly</string>
+    <string name="gesture_action_qr_scan">System QR scanner</string>
+    <string name="gesture_action_qr_scan_desc">Open the system or vendor QR code scanner</string>
+    <string name="gesture_action_qr_scan_unavailable">No QR scanner available on this device</string>
+    <string name="gesture_action_quick_share">Quick Share</string>
+    <string name="gesture_action_quick_share_desc">Open Quick Share ready to receive files (no content is sent)</string>
+    <string name="gesture_action_quick_share_unavailable">No Quick Share or nearby sharing app found</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s is not installed</string>

@@ -216,6 +216,25 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "alipay scan",
         "scan",
     )
+    GestureActionType.QR_SCAN -> listOf(
+        context.getString(R.string.gesture_action_qr_scan),
+        "qr",
+        "qr code",
+        "scan",
+        "scanner",
+        "扫一扫", // i18n-ignore
+        "扫码", // i18n-ignore
+        "二维码", // i18n-ignore
+    )
+    GestureActionType.QUICK_SHARE -> listOf(
+        context.getString(R.string.gesture_action_quick_share),
+        "share",
+        "quick share",
+        "nearby",
+        "nearby share",
+        "快速分享", // i18n-ignore
+        "附近分享", // i18n-ignore
+    )
     // 刻意不收「悬浮便签」(gesture_search_pin_4)：名称是「钉到屏幕」，收进来会让搜「悬浮」
     // 出现一个名称里没有该词、结果格又解释不了命中的条目；「屏幕便签 / 置顶」已覆盖同义需求。
     GestureActionType.PIN_TO_SCREEN -> listOf(
@@ -368,6 +387,8 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.WECHAT_PAY_CODE -> context.getString(R.string.gesture_action_wechat_pay_code_desc)
         GestureActionType.ALIPAY_PAY_CODE -> context.getString(R.string.gesture_action_alipay_pay_code_desc)
         GestureActionType.ALIPAY_SCAN -> context.getString(R.string.gesture_action_alipay_scan_desc)
+        GestureActionType.QR_SCAN -> context.getString(R.string.gesture_action_qr_scan_desc)
+        GestureActionType.QUICK_SHARE -> context.getString(R.string.gesture_action_quick_share_desc)
         GestureActionType.PIN_TO_SCREEN -> context.getString(R.string.gesture_action_pin_to_screen_desc)
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> context.getString(R.string.gesture_action_foreground_activity_inspector_desc)
         GestureActionType.ADJUST_VOLUME -> context.getString(R.string.gesture_action_adjust_volume_desc)
@@ -667,6 +688,8 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.WECHAT_PAY_CODE -> context.getString(R.string.gesture_action_wechat_pay_code)
         GestureActionType.ALIPAY_PAY_CODE -> context.getString(R.string.gesture_action_alipay_pay_code)
         GestureActionType.ALIPAY_SCAN -> context.getString(R.string.gesture_action_alipay_scan)
+        GestureActionType.QR_SCAN -> context.getString(R.string.gesture_action_qr_scan)
+        GestureActionType.QUICK_SHARE -> context.getString(R.string.gesture_action_quick_share)
         GestureActionType.PIN_TO_SCREEN -> context.getString(R.string.gesture_action_pin_to_screen)
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> context.getString(R.string.gesture_action_foreground_activity_inspector)
         GestureActionType.SIMULATE_KEY_EVENT -> context.getString(R.string.gesture_action_simulate_key_event)
@@ -921,6 +944,8 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.WECHAT_PAY_CODE -> stringResource(R.string.gesture_action_wechat_pay_code)
         GestureActionType.ALIPAY_PAY_CODE -> stringResource(R.string.gesture_action_alipay_pay_code)
         GestureActionType.ALIPAY_SCAN -> stringResource(R.string.gesture_action_alipay_scan)
+        GestureActionType.QR_SCAN -> stringResource(R.string.gesture_action_qr_scan)
+        GestureActionType.QUICK_SHARE -> stringResource(R.string.gesture_action_quick_share)
         GestureActionType.PIN_TO_SCREEN -> stringResource(R.string.gesture_action_pin_to_screen)
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> stringResource(R.string.gesture_action_foreground_activity_inspector)
         GestureActionType.SIMULATE_KEY_EVENT -> stringResource(R.string.gesture_action_simulate_key_event)
@@ -1049,6 +1074,8 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.WECHAT_PAY_CODE -> stringResource(R.string.gesture_action_wechat_pay_code_desc)
     GestureActionType.ALIPAY_PAY_CODE -> stringResource(R.string.gesture_action_alipay_pay_code_desc)
     GestureActionType.ALIPAY_SCAN -> stringResource(R.string.gesture_action_alipay_scan_desc)
+    GestureActionType.QR_SCAN -> stringResource(R.string.gesture_action_qr_scan_desc)
+    GestureActionType.QUICK_SHARE -> stringResource(R.string.gesture_action_quick_share_desc)
     GestureActionType.PIN_TO_SCREEN -> stringResource(R.string.gesture_action_pin_to_screen_desc)
     GestureActionType.APP_CAROUSEL_SWITCHER -> stringResource(R.string.gesture_action_app_carousel_switcher_desc)
     GestureActionType.FINGERTIP_RING -> stringResource(R.string.gesture_action_fingertip_ring_desc)

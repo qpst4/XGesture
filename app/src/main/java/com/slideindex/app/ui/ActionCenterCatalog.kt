@@ -6,6 +6,9 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.ui.picker.GestureActionCatalog
 import com.slideindex.app.ui.picker.GestureActionCategory
+import com.slideindex.app.ui.picker.needsConfigOnBind
+import com.slideindex.app.ui.picker.hasInlineDetailSettings
+import com.slideindex.app.ui.navigation.actionDetailSettingsRoute
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
 
 /** 动作只在某个入口里才有意义的标记；详情页据此禁用测试并给提示。 */
@@ -120,6 +123,7 @@ private val NavigationGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         GestureActionType.READ_LATEST_MESSAGE, GestureActionType.READ_LATEST_MESSAGE_SMALL_WINDOW,
         GestureActionType.CLEAR_NOTIFICATIONS, GestureActionType.KEEP_SCREEN_ON,
         GestureActionType.SCREEN_OFF_KEEP_AWAKE, GestureActionType.TOUCH_BLOCK,
+        GestureActionType.QUICK_SHARE,
     ),
     R.string.action_group_nav_scroll to listOf(
         GestureActionType.SCROLL_TO_TOP, GestureActionType.SCROLL_TO_BOTTOM,
@@ -155,6 +159,7 @@ private val ControlsGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_ctrl_input to listOf(
         // 顺序由用户指定：输入法 → 悬浮球 → 晃动 → 全局触控。
         GestureActionType.SWITCH_INPUT_METHOD, GestureActionType.CYCLE_INPUT_METHOD,
+        GestureActionType.CLIPBOARD_PASTE,
         GestureActionType.TOGGLE_FLOAT_BALL, GestureActionType.MOVE_FLOAT_BALL,
         GestureActionType.TOGGLE_DOCK, GestureActionType.DOCK_APP_DRAWER,
         GestureActionType.TOGGLE_SHAKE_GESTURE, GestureActionType.TOGGLE_MULTI_TOUCH,
@@ -171,6 +176,8 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_cap_ocr to listOf(
         // 区域 / 全屏截图取词本质是识别，跟截图放在一起会让人以为只是截图。
         GestureActionType.REGIONAL_SCREENSHOT_PICK, GestureActionType.FULLSCREEN_SCREENSHOT_PICK,
+        // 剪贴板取词与两个截图取词共用一套取词面板。
+        GestureActionType.CLIPBOARD_PICK,
         GestureActionType.SCREEN_SEARCH, GestureActionType.SCREEN_TRANSLATE,
         // 「屏幕取色」：从快捷菜单里提出来，跟取词/翻译放在同一张「识别与翻译」卡。
         GestureActionType.SCREEN_COLOR_PICKER,
@@ -180,6 +187,11 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_cap_assistant to listOf(
         GestureActionType.VOICE_SEARCH, GestureActionType.VOICE_ASSISTANT,
         GestureActionType.LAUNCH_ASSISTANT,
+    ),
+    R.string.action_group_cap_scan to listOf(
+        // 扫码与付款码：系统 / 微信 / 支付宝；扫码在前、付款码在后。放最下面，不打扰既有分组。
+        GestureActionType.QR_SCAN, GestureActionType.WECHAT_SCAN, GestureActionType.ALIPAY_SCAN,
+        GestureActionType.WECHAT_PAY_CODE, GestureActionType.ALIPAY_PAY_CODE,
     ),
 )
 
@@ -227,18 +239,6 @@ object ActionCenterCatalog {
         GestureActionType.CORNER_INNER_PIN_WHEEL to ActionSpecialMark.CORNER,
         GestureActionType.CLICK_PASSTHROUGH to ActionSpecialMark.SINGLE_TAP,
         GestureActionType.SHAKE_MENU to ActionSpecialMark.SHAKE,
-    )
-
-    /** 详情页需要先填参数、且能填参数的动作。 */
-    private val paramTypes: Set<GestureActionType> = setOf(
-        GestureActionType.OPEN_LINK,
-        GestureActionType.EXECUTE_SHELL_COMMAND,
-        GestureActionType.SIMULATE_KEY_EVENT,
-        GestureActionType.RUN_MACRO,
-        GestureActionType.QUICK_LAUNCHER,
-        GestureActionType.QUICK_WHEEL,
-        GestureActionType.WIDGET_POPUP_OVERLAY,
-        GestureActionType.FLOAT_COMPONENT,
     )
 
     /** 只能由特定入口执行、通用执行器会直接返回 false 的动作。 */
@@ -435,7 +435,11 @@ object ActionCenterCatalog {
             sample = sample,
             category = category,
             special = special,
-            needsParams = type in paramTypes,
+            // 内置动作页的蓝点 = 有配置项：选择时的二次配置、独立设置页、详情页内联设置卡，
+            // 三种入口任一存在都算（与选择器格子的「选择时还有第二步」语义不同）。
+            needsParams = type.needsConfigOnBind ||
+                type.hasInlineDetailSettings ||
+                actionDetailSettingsRoute(componentType, type) != null,
             testKind = if (disabledReason != null) ActionTestKind.DISABLED else testKind,
             testDisabledReasonRes = disabledReason,
             componentType = componentType,

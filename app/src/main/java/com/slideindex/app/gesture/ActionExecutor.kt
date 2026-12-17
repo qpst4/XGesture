@@ -818,6 +818,10 @@ class ActionExecutor(
                     context,
                     com.slideindex.app.payqr.PayQrActionLauncher.PayQrAction.ALIPAY_SCAN,
                 )
+            GestureAction.QrScan ->
+                com.slideindex.app.quickaction.QrScanActionLauncher.open(context)
+            GestureAction.QuickShare ->
+                com.slideindex.app.quickaction.QuickShareActionLauncher.open(context)
             GestureAction.PinToScreen -> {
                 com.slideindex.app.overlay.PinToScreenDialog.show(context)
                 true

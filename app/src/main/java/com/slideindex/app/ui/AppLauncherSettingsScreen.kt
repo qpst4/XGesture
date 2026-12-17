@@ -3,6 +3,8 @@ package com.slideindex.app.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.runtime.Composable
@@ -17,8 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
+import com.slideindex.app.ui.miuix.SettingsPageHintCard
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSegmentedRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -44,20 +46,27 @@ fun AppLauncherSettingsScreen(
     onOpenFavoriteApps: () -> Unit,
 ) {
     val title = stringResource(R.string.app_launcher_title)
+    val subtitle = stringResource(R.string.app_launcher_subtitle)
+    // body 自己就是唯一滚动区：顶栏折叠需要跟同一条列表状态（见 MiuixSettingsScreenScaffold.body）。
+    val listState = rememberLazyListState()
 
     SettingsScreenScaffold(
         title = title,
-        subtitle = stringResource(R.string.app_launcher_subtitle),
         onBack = onBack,
-        scrollContent = false,
-    ) {
-        LazySettingsItem(key = "app-launcher-settings-body", fillParentMaxSize = true) {
+        listState = listState,
+        body = { innerPadding ->
             AppLauncherSettingsBody(
                 onOpenFavoriteApps = onOpenFavoriteApps,
                 modifier = Modifier.fillMaxSize(),
+                listState = listState,
+                subtitle = subtitle,
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 8.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                ),
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -65,6 +74,9 @@ fun AppLauncherSettingsBody(
     onOpenFavoriteApps: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(top = 8.dp, bottom = 24.dp),
+    listState: LazyListState = rememberLazyListState(),
+    /** 页面级说明（配置页的 subtitle）；作为列表首项滚动，不传则不显示。 */
+    subtitle: String? = null,
     onSettingChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -87,8 +99,14 @@ fun AppLauncherSettingsBody(
 
     LazyColumn(
         modifier = modifier,
+        state = listState,
         contentPadding = contentPadding,
     ) {
+        if (subtitle != null) {
+            item(key = "app-launcher-page-hint") {
+                SettingsPageHintCard(subtitle)
+            }
+        }
         settingsLazySmallTitle(
             key = "app-launcher-display-section",
             title = sectionDisplayTitle,

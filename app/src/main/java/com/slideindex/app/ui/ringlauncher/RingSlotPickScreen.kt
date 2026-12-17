@@ -117,6 +117,9 @@ fun RingSlotPickScreen(
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
     val requestWidgetPanel =
         com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
+    val requestInjectText = com.slideindex.app.inject.rememberInjectTextPickRequester()
+    val requestXiaomiMiniWindow =
+        com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
     var pendingPanelPick by remember { mutableStateOf<QuickLauncherItem?>(null) }
     var pendingCreateHost by remember {
         mutableStateOf<AppShortcutLoader.CreateShortcutHost?>(null)
@@ -377,6 +380,8 @@ fun RingSlotPickScreen(
                             },
                             onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                             onRequestComposite = requestComposite,
+                            onRequestInjectText = requestInjectText,
+                            onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
                             onRequestOpenLink = requestOpenLink,
                             onRequestWidgetPanel = requestWidgetPanel,
                             singleSelect = true,

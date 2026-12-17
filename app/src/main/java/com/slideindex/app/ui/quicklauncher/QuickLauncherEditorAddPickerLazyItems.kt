@@ -133,6 +133,10 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
     onRequestRunMacro: ((GestureAction) -> Unit) -> Unit = {},
     /** 「组合动作」：挑一条已保存的组合，再落 CompositeRef。 */
     onRequestComposite: ((GestureAction) -> Unit) -> Unit = {},
+    /** 「注入文本」：挑整块面板或某一条，再落 InjectText(entryId)（null = 旧行为，落整块面板默认模板）。 */
+    onRequestInjectText: (((GestureAction) -> Unit) -> Unit)? = null,
+    /** 「小米私有迷你小窗」：挑挂起位置，再落 XiaomiMiniWindow(position)（null = 旧行为，默认右上）。 */
+    onRequestXiaomiMiniWindow: (((GestureAction) -> Unit) -> Unit)? = null,
     /** 「小组件面板」：挑打开哪一页（null = 旧行为，直接加默认页）。 */
     onRequestWidgetPanel: (((GestureAction) -> Unit) -> Unit)? = null,
     singleSelect: Boolean = false,
@@ -420,6 +424,40 @@ fun LazyListScope.quickLauncherAddPickerActionItems(
                                                 ),
                                                 false,
                                             )
+                                        }
+                                        GestureActionType.INJECT_TEXT -> {
+                                            val request = onRequestInjectText
+                                            if (request != null) {
+                                                request { picked ->
+                                                    if (!added) requestPermissionForAdjustAction(context, picked)
+                                                    onToggleItem(
+                                                        QuickLauncherItem.action(
+                                                            picked,
+                                                            gestureActionLabelText(context, picked),
+                                                        ),
+                                                        false,
+                                                    )
+                                                }
+                                            } else {
+                                                addDefaultAction()
+                                            }
+                                        }
+                                        GestureActionType.XIAOMI_MINI_WINDOW -> {
+                                            val request = onRequestXiaomiMiniWindow
+                                            if (request != null) {
+                                                request { picked ->
+                                                    if (!added) requestPermissionForAdjustAction(context, picked)
+                                                    onToggleItem(
+                                                        QuickLauncherItem.action(
+                                                            picked,
+                                                            gestureActionLabelText(context, picked),
+                                                        ),
+                                                        false,
+                                                    )
+                                                }
+                                            } else {
+                                                addDefaultAction()
+                                            }
                                         }
                                         else -> addDefaultAction()
                                     }

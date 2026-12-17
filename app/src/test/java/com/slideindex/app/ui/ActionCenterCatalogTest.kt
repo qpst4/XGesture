@@ -103,6 +103,26 @@ class ActionCenterCatalogTest {
         assertTrue(entries.first { it.type == GestureActionType.OPEN_LINK }.needsParams)
         assertTrue(entries.first { it.type == GestureActionType.QUICK_LAUNCHER }.needsParams)
         assertTrue(!entries.first { it.type == GestureActionType.BACK }.needsParams)
+        // 蓝点与详情页提示共用 needsConfigOnBind：会弹二级选择器/配置页的都算。
+        assertTrue(entries.first { it.type == GestureActionType.COMPOSITE }.needsParams)
+        assertTrue(entries.first { it.type == GestureActionType.INJECT_TEXT }.needsParams)
+        assertTrue(entries.first { it.type == GestureActionType.XIAOMI_MINI_WINDOW }.needsParams)
+        assertTrue(entries.first { it.type == GestureActionType.SHAKE_MENU }.needsParams)
+        // 蓝点也覆盖「有设置页/内联设置项」的动作（内置动作页口径）。
+        assertTrue(entries.first { it.type == GestureActionType.OPEN_INDEX }.needsParams)
+        assertTrue(entries.first { it.type == GestureActionType.LOCK_SCREEN }.needsParams)
+        assertTrue(entries.first { it.type == GestureActionType.SCREENSHOT }.needsParams)
+        // 微件组件：有独立设置页的组件（T9 启动器）有点，无设置页的组件（图搜）没有。
+        val appLauncher = entries.first {
+            it.type == GestureActionType.FLOAT_COMPONENT &&
+                it.componentType == com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_APP_LAUNCHER
+        }
+        val imageSearch = entries.first {
+            it.type == GestureActionType.FLOAT_COMPONENT &&
+                it.componentType == com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_IMAGE_SEARCH
+        }
+        assertTrue(appLauncher.needsParams)
+        assertTrue(!imageSearch.needsParams)
     }
 
 

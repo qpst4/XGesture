@@ -79,6 +79,9 @@ fun HoneycombLauncherAddPickerScreen(
     val requestOpenLink = com.slideindex.app.ui.composite.rememberOpenLinkRequester()
     val requestWidgetPanel =
         com.slideindex.app.ui.gesturepicker.rememberWidgetPanelPickRequester(settings.widgetPanelPages)
+    val requestInjectText = com.slideindex.app.inject.rememberInjectTextPickRequester()
+    val requestXiaomiMiniWindow =
+        com.slideindex.app.ui.gesturepicker.rememberXiaomiMiniWindowPickRequester()
     // 「声音模式 · 切换」的图标要跟着手机实际铃声状态走。
     val liveRingerMode = rememberSystemRingerMode()
     val appRepository = rememberAppRepository()
@@ -248,6 +251,8 @@ fun HoneycombLauncherAddPickerScreen(
                     onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
                     onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
                     onRequestComposite = requestComposite,
+                    onRequestInjectText = requestInjectText,
+                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
                     onRequestWidgetPanel = requestWidgetPanel,
                     liveRingerMode = liveRingerMode,
                 )

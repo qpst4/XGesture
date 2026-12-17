@@ -642,6 +642,8 @@ internal fun GestureSession.handleClassifiedGesture(
         GestureAction.WechatPayCode,
         GestureAction.AlipayPayCode,
         GestureAction.AlipayScan,
+        GestureAction.QrScan,
+        GestureAction.QuickShare,
         GestureAction.PinToScreen,
         GestureAction.ForegroundActivityInspector,
         GestureAction.SmartScreenshot,
