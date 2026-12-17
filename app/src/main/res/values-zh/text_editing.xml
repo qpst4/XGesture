@@ -34,4 +34,8 @@
     <string name="action_text_clear_before_cursor">清空光标前方内容</string>
     <string name="text_editing_clear_all_summary">清空当前输入框的全部内容</string>
     <string name="text_editing_clear_before_cursor_summary">清空光标前方的全部内容；光标在开头时不执行任何操作</string>
+    <string name="action_select_before_cursor">选中光标前内容</string>
+    <string name="action_select_after_cursor">选中光标后内容</string>
+    <string name="text_editing_select_before_summary">从文本开头一直选中到光标位置</string>
+    <string name="text_editing_select_after_summary">从光标位置一直选中到文本结尾</string>
 </resources>

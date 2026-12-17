@@ -61,6 +61,8 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.TEXT_COPY -> MiuixCopyIcon
     GestureActionType.TEXT_CUT -> MiuixCutIcon
     GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
+    GestureActionType.SELECT_BEFORE_CURSOR -> TextEditingIcons.SelectBefore
+    GestureActionType.SELECT_AFTER_CURSOR -> TextEditingIcons.SelectAfter
     GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
     GestureActionType.TEXT_CLEAR_ALL -> TextEditingIcons.ClearAll
     GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> TextEditingIcons.ClearBeforeCursor
@@ -219,6 +221,8 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.TEXT_COPY -> MiuixCopyIcon
     GestureActionType.TEXT_CUT -> MiuixCutIcon
     GestureActionType.TEXT_SELECT_ALL -> TextEditingIcons.SelectAll
+    GestureActionType.SELECT_BEFORE_CURSOR -> TextEditingIcons.SelectBefore
+    GestureActionType.SELECT_AFTER_CURSOR -> TextEditingIcons.SelectAfter
     GestureActionType.TEXT_DELETE -> TextEditingIcons.Delete
     GestureActionType.TEXT_CLEAR_ALL -> TextEditingIcons.ClearAll
     GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> TextEditingIcons.ClearBeforeCursor

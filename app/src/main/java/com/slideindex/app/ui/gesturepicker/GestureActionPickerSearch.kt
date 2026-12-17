@@ -371,6 +371,8 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
     GestureActionType.MOVE_CURSOR -> listOf("光标", "段首", "段尾", "全文", "移动", "cursor", "paragraph", "word") // i18n-ignore
     GestureActionType.TEXT_CLEAR_ALL -> listOf("清空", "清空内容", "清空全部", "clear all", "clear text", "erase all") // i18n-ignore
     GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> listOf("清空光标前", "清空前方", "clear before cursor", "delete prefix", "clear prefix") // i18n-ignore
+    GestureActionType.SELECT_BEFORE_CURSOR -> listOf("选中光标前", "选中前方", "select before cursor", "select prefix") // i18n-ignore
+    GestureActionType.SELECT_AFTER_CURSOR -> listOf("选中光标后", "选中后方", "select after cursor", "select suffix") // i18n-ignore
     else -> emptyList()
 }
 
@@ -380,6 +382,8 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.TEXT_DELETE -> context.getString(R.string.text_editing_delete_summary)
         GestureActionType.TEXT_CLEAR_ALL -> context.getString(R.string.text_editing_clear_all_summary)
         GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> context.getString(R.string.text_editing_clear_before_cursor_summary)
+        GestureActionType.SELECT_BEFORE_CURSOR -> context.getString(R.string.text_editing_select_before_summary)
+        GestureActionType.SELECT_AFTER_CURSOR -> context.getString(R.string.text_editing_select_after_summary)
         GestureActionType.MOVE_CURSOR -> context.getString(R.string.text_editing_move_summary)
         GestureActionType.APP_CAROUSEL_SWITCHER -> context.getString(R.string.gesture_action_app_carousel_switcher_desc)
     GestureActionType.QUICK_MENU -> context.getString(R.string.gesture_action_quick_menu_desc)
@@ -655,6 +659,8 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.TEXT_DELETE -> context.getString(R.string.action_text_delete)
         GestureActionType.TEXT_CLEAR_ALL -> context.getString(R.string.action_text_clear_all)
         GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> context.getString(R.string.action_text_clear_before_cursor)
+        GestureActionType.SELECT_BEFORE_CURSOR -> context.getString(R.string.action_select_before_cursor)
+        GestureActionType.SELECT_AFTER_CURSOR -> context.getString(R.string.action_select_after_cursor)
         GestureActionType.SELECT_WORD_AT_CURSOR -> context.getString(R.string.action_select_word_at_cursor)
         GestureActionType.EDIT_TOOLBAR -> context.getString(R.string.action_edit_toolbar)
         GestureActionType.MOVE_CURSOR -> context.getString(R.string.action_move_cursor)
@@ -923,6 +929,8 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.TEXT_DELETE -> stringResource(R.string.action_text_delete)
         GestureActionType.TEXT_CLEAR_ALL -> stringResource(R.string.action_text_clear_all)
         GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> stringResource(R.string.action_text_clear_before_cursor)
+        GestureActionType.SELECT_BEFORE_CURSOR -> stringResource(R.string.action_select_before_cursor)
+        GestureActionType.SELECT_AFTER_CURSOR -> stringResource(R.string.action_select_after_cursor)
         GestureActionType.SELECT_WORD_AT_CURSOR -> stringResource(R.string.action_select_word_at_cursor)
         GestureActionType.EDIT_TOOLBAR -> stringResource(R.string.action_edit_toolbar)
         GestureActionType.MOVE_CURSOR -> stringResource(R.string.action_move_cursor)
@@ -1330,6 +1338,8 @@ fun gestureActionPermissionHintText(
         GestureActionType.TEXT_DELETE,
         GestureActionType.TEXT_CLEAR_ALL,
         GestureActionType.TEXT_CLEAR_BEFORE_CURSOR,
+        GestureActionType.SELECT_BEFORE_CURSOR,
+        GestureActionType.SELECT_AFTER_CURSOR,
         GestureActionType.SELECT_WORD_AT_CURSOR,
         GestureActionType.EDIT_TOOLBAR,
         GestureActionType.MOVE_CURSOR,
@@ -1426,6 +1436,8 @@ fun requestPermissionForAdjustAction(context: Context, action: GestureAction) {
     when (action) {
         GestureAction.TextUndo, GestureAction.TextRedo, GestureAction.TextCopy, GestureAction.TextCut,
         GestureAction.TextSelectAll, GestureAction.TextDelete,
+        GestureAction.TextClearAll, GestureAction.TextClearBeforeCursor,
+        GestureAction.SelectBeforeCursor, GestureAction.SelectAfterCursor,
         GestureAction.SelectWordAtCursor, GestureAction.EditToolbar, is GestureAction.MoveCursor -> {
             if (!PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) {
                 context.startActivity(PermissionHelper.accessibilitySettingsIntent())

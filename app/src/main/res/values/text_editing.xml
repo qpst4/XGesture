@@ -34,4 +34,8 @@
     <string name="action_text_clear_before_cursor">Clear text before cursor</string>
     <string name="text_editing_clear_all_summary">Delete all text in the focused input field.</string>
     <string name="text_editing_clear_before_cursor_summary">Delete text before the cursor. Does nothing when the cursor is at the start.</string>
+    <string name="action_select_before_cursor">Select before cursor</string>
+    <string name="action_select_after_cursor">Select after cursor</string>
+    <string name="text_editing_select_before_summary">Select from the start of the text up to the cursor.</string>
+    <string name="text_editing_select_after_summary">Select from the cursor to the end of the text.</string>
 </resources>

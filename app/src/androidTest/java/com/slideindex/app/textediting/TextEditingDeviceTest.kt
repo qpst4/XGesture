@@ -813,4 +813,82 @@ class TextEditingDeviceTest {
             }
         }
     }
+
+    @Test fun selectBeforeAndAfterCursorExpandFromExistingSelection() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello world")
+                    textSize = 24f
+                    setSelection(5)
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+                input.setSelection(5)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+
+            fun accessibleSelection(): String? = onMain {
+                val node = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                val value = node?.let { "${it.textSelectionStart},${it.textSelectionEnd}" }
+                @Suppress("DEPRECATION")
+                node?.recycle()
+                value
+            }
+            waitUntil { accessibleSelection() == "5,5" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectBeforeCursor) })
+            waitUntil { onMain { input.selectionStart == 0 && input.selectionEnd == 5 } }
+            assertEquals("hello world", onMain { input.text?.toString() })
+
+            main { input.setSelection(5) }
+            settle()
+            waitUntil { accessibleSelection() == "5,5" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectAfterCursor) })
+            SystemClock.sleep(500)
+            val afterSelectAfter = onMain { "${input.selectionStart},${input.selectionEnd}" }
+            assertEquals("after SelectAfter at cursor 5: $afterSelectAfter", "5,11", afterSelectAfter)
+
+            main { input.setSelection(2, 4) }
+            settle()
+            waitUntil { accessibleSelection() == "2,4" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectBeforeCursor) })
+            waitUntil { onMain { input.selectionStart == 0 && input.selectionEnd == 4 } }
+
+            main { input.setSelection(2, 4) }
+            settle()
+            waitUntil { accessibleSelection() == "2,4" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectAfterCursor) })
+            waitUntil { onMain { input.selectionStart == 2 && input.selectionEnd == 11 } }
+
+            main { input.setSelection(0) }
+            settle()
+            waitUntil { accessibleSelection() == "0,0" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectBeforeCursor) })
+            waitUntil { onMain { input.selectionStart == 0 && input.selectionEnd == 0 } }
+
+            main { input.setSelection(11) }
+            settle()
+            waitUntil { accessibleSelection() == "11,11" }
+            assertTrue(onMain { service.textEditing.perform(GestureAction.SelectAfterCursor) })
+            waitUntil { onMain { input.selectionStart == 11 && input.selectionEnd == 11 } }
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
 }

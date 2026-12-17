@@ -34,4 +34,8 @@
     <string name="action_text_clear_before_cursor">Очистить текст до курсора</string>
     <string name="text_editing_clear_all_summary">Удаляет весь текст в активном поле ввода.</string>
     <string name="text_editing_clear_before_cursor_summary">Удаляет текст перед курсором. Ничего не делает, если курсор находится в начале.</string>
+    <string name="action_select_before_cursor">Выделить текст до курсора</string>
+    <string name="action_select_after_cursor">Выделить текст после курсора</string>
+    <string name="text_editing_select_before_summary">Выделяет текст от начала до курсора.</string>
+    <string name="text_editing_select_after_summary">Выделяет текст от курсора до конца.</string>
 </resources>

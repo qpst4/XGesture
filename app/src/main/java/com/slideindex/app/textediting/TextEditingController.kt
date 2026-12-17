@@ -107,6 +107,8 @@ class TextEditingController(
                 }
                 GestureAction.TextClearAll -> clearAllText(node)
                 GestureAction.TextClearBeforeCursor -> clearBeforeCursorText(node)
+                GestureAction.SelectBeforeCursor -> selectBeforeCursorText(node)
+                GestureAction.SelectAfterCursor -> selectAfterCursorText(node)
                 GestureAction.TextUndo -> {
                     deleteRequestGeneration++
                     contextAction(node, android.R.id.undo)
@@ -179,6 +181,34 @@ class TextEditingController(
         val rangeEnd = if (start != end) maxOf(start, end) else start
         if (rangeEnd <= 0) return true
         return startHostUndoableDelete(node, text, rangeEnd, start, end, rememberUndo = false)
+    }
+
+    private fun selectBeforeCursorText(node: AccessibilityNodeInfo): Boolean {
+        if (node.isPassword) return false
+        node.refresh()
+        val text = accessibleInputText(node).orEmpty()
+        if (text.isEmpty()) return true
+        val start = node.textSelectionStart
+        val end = node.textSelectionEnd
+        if (start !in 0..text.length || end !in 0..text.length) return false
+        val targetEnd = maxOf(start, end)
+        if (targetEnd <= 0) return true
+        deleteRequestGeneration++
+        return select(node, 0, targetEnd)
+    }
+
+    private fun selectAfterCursorText(node: AccessibilityNodeInfo): Boolean {
+        if (node.isPassword) return false
+        node.refresh()
+        val text = accessibleInputText(node).orEmpty()
+        if (text.isEmpty()) return true
+        val start = node.textSelectionStart
+        val end = node.textSelectionEnd
+        if (start !in 0..text.length || end !in 0..text.length) return false
+        val targetStart = minOf(start, end)
+        if (targetStart >= text.length) return true
+        deleteRequestGeneration++
+        return select(node, targetStart, text.length)
     }
 
     /**

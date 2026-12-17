@@ -34,4 +34,8 @@
     <string name="action_text_clear_before_cursor">مسح النص قبل المؤشر</string>
     <string name="text_editing_clear_all_summary">حذف كل النص في حقل الإدخال النشط.</string>
     <string name="text_editing_clear_before_cursor_summary">حذف النص قبل المؤشر. لا يفعل شيئًا إذا كان المؤشر في البداية.</string>
+    <string name="action_select_before_cursor">تحديد النص قبل المؤشر</string>
+    <string name="action_select_after_cursor">تحديد النص بعد المؤشر</string>
+    <string name="text_editing_select_before_summary">تحديد النص من بداية النص حتى المؤشر.</string>
+    <string name="text_editing_select_after_summary">تحديد النص من المؤشر حتى نهاية النص.</string>
 </resources>

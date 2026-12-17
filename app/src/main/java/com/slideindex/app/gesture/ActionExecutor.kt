@@ -221,6 +221,8 @@ class ActionExecutor(
             GestureAction.TextDelete,
             GestureAction.TextClearAll,
             GestureAction.TextClearBeforeCursor,
+            GestureAction.SelectBeforeCursor,
+            GestureAction.SelectAfterCursor,
             GestureAction.SelectWordAtCursor,
             GestureAction.EditToolbar,
             is GestureAction.MoveCursor,

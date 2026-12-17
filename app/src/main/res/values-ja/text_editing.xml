@@ -34,4 +34,8 @@
     <string name="action_text_clear_before_cursor">カーソルより前のテキストを消去</string>
     <string name="text_editing_clear_all_summary">フォーカス中の入力欄のテキストをすべて消去します。</string>
     <string name="text_editing_clear_before_cursor_summary">カーソルより前のテキストを消去します。カーソルが先頭にある場合は何もしません。</string>
+    <string name="action_select_before_cursor">カーソルより前を選択</string>
+    <string name="action_select_after_cursor">カーソルより後を選択</string>
+    <string name="text_editing_select_before_summary">テキストの先頭からカーソル位置まで選択します。</string>
+    <string name="text_editing_select_after_summary">カーソル位置からテキストの末尾まで選択します。</string>
 </resources>
