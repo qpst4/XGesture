@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.slideindex.app.overlay.HardwareOnlyBackgroundBlurDrawable
 import com.slideindex.app.overlay.OverlayBlurGate
 import java.lang.reflect.Method
 import kotlin.math.roundToInt
@@ -174,13 +175,14 @@ private class RegionBlurViewState {
             onResult(false)
             return
         }
-        if (!RegionBlurReflection.applyProps(created, radiusPx, cornerPx, color, alpha)) {
+        val wrapped = HardwareOnlyBackgroundBlurDrawable(created, color, cornerPx)
+        if (!RegionBlurReflection.applyProps(wrapped, radiusPx, cornerPx, color, alpha)) {
             onResult(false)
             return
         }
-        drawable = created
+        drawable = wrapped
         drawableRoot = root
-        view.background = created
+        view.background = wrapped
         Log.i(
             REGION_BLUR_TAG,
             "region blur attached: radius=${radiusPx}px corner=${cornerPx}px alpha=$alpha",
@@ -302,18 +304,24 @@ private object RegionBlurReflection {
         color: Int,
         alpha: Float,
     ): Boolean = runCatching {
-        val setBlurRadius = setBlurRadiusMethod ?: drawable.javaClass
-            .getMethod("setBlurRadius", java.lang.Integer.TYPE)
-            .also { setBlurRadiusMethod = it }
-        val setCornerRadius = setCornerRadiusMethod ?: drawable.javaClass
-            .getMethod("setCornerRadius", java.lang.Float.TYPE)
-            .also { setCornerRadiusMethod = it }
-        val setColor = setColorMethod ?: drawable.javaClass
-            .getMethod("setColor", java.lang.Integer.TYPE)
-            .also { setColorMethod = it }
-        setBlurRadius.invoke(drawable, radiusPx)
-        setCornerRadius.invoke(drawable, cornerPx)
-        setColor.invoke(drawable, color)
+        if (drawable is HardwareOnlyBackgroundBlurDrawable) {
+            drawable.setBlurRadius(radiusPx)
+            drawable.setCornerRadius(cornerPx)
+            drawable.setColor(color)
+        } else {
+            val setBlurRadius = setBlurRadiusMethod ?: drawable.javaClass
+                .getMethod("setBlurRadius", java.lang.Integer.TYPE)
+                .also { setBlurRadiusMethod = it }
+            val setCornerRadius = setCornerRadiusMethod ?: drawable.javaClass
+                .getMethod("setCornerRadius", java.lang.Float.TYPE)
+                .also { setCornerRadiusMethod = it }
+            val setColor = setColorMethod ?: drawable.javaClass
+                .getMethod("setColor", java.lang.Integer.TYPE)
+                .also { setColorMethod = it }
+            setBlurRadius.invoke(drawable, radiusPx)
+            setCornerRadius.invoke(drawable, cornerPx)
+            setColor.invoke(drawable, color)
+        }
         drawable.alpha = (alpha.coerceIn(0f, 1f) * 255f).roundToInt().coerceIn(0, 255)
         true
     }.onFailure {

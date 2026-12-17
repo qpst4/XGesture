@@ -30,6 +30,7 @@ import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayGlassForegroundDrawable
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.OverlayPanelTheme
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.overlay.setupBackgroundBlur
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -237,7 +238,7 @@ internal class ScreenControlPanelView(
             )
             post {
                 val bg = background
-                if (bg == null || !bg.javaClass.name.contains("BackgroundBlurDrawable")) {
+                if (!isBackgroundBlurDrawable(bg)) {
                     background = ballBackground()
                 }
             }
@@ -266,7 +267,7 @@ internal class ScreenControlPanelView(
         post {
             if (dismissing) return@post
             val bg = background
-            if (bg == null || !bg.javaClass.name.contains("BackgroundBlurDrawable")) {
+            if (!isBackgroundBlurDrawable(bg)) {
                 background = panelBackground()
             }
         }

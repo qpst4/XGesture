@@ -12,6 +12,8 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.DrawableWrapper
+import android.graphics.drawable.LayerDrawable
 import android.util.Log
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -99,7 +101,7 @@ fun LocalFrostedGlassBackdrop(
                         // setup 内部可能 post 一次重试；检查排在重试之后，仍无 blur 背景才判失败。
                         val scheduleFailCheck = {
                             post {
-                                if (background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                                if (!isBackgroundBlurDrawable(background)) {
                                     blurFailed = true
                                 }
                             }
@@ -121,7 +123,7 @@ fun LocalFrostedGlassBackdrop(
                                 v.post {
                                     if (!setupBackgroundBlur(v, finalCornerRadius, finalBlurRadius, finalTint)) {
                                         v.post {
-                                            if (v.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                                            if (!isBackgroundBlurDrawable(v.background)) {
                                                 blurFailed = true
                                             }
                                         }
@@ -136,7 +138,7 @@ fun LocalFrostedGlassBackdrop(
                 update = { view ->
                     if (!setupBackgroundBlur(view, finalCornerRadius, finalBlurRadius, finalTint)) {
                         view.post {
-                            if (view.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                            if (!isBackgroundBlurDrawable(view.background)) {
                                 blurFailed = true
                             }
                         }
@@ -263,6 +265,102 @@ fun canBlurInOverlay(): Boolean {
 private val blurViewRoots = java.util.WeakHashMap<View, Any>()
 
 /**
+ * 系统 `BackgroundBlurDrawable` 的绘制期守护包装。
+ *
+ * `BackgroundBlurDrawable` 只能画在硬件 Canvas 上（内部走 `Canvas.drawRenderNode`）。窗口一旦
+ * 落入 `ViewRootImpl.drawSoftware()`（例如 `removeView()` 提前销毁硬件渲染器、窗口被系统停止
+ * 或重挂），直接画会抛 `IllegalArgumentException` 把主线程带崩。这里在 `draw()` 入口检查
+ * Canvas：
+ * - 硬件 Canvas：原样转发给系统 drawable，模糊行为不变；
+ * - 软件 Canvas：不调用系统 `draw`，改画同圆角纯色兜底（颜色取 `setColor` 的 tint，透明度再乘
+ *   `setAlpha` 记录的值），保证任何软件绘制帧都不会崩。
+ *
+ * 对外的 [setBlurRadius] / [setCornerRadius] / [setColor] 供项目内强类型调用；不要对这些方法做
+ * 字符串反射，否则 release 混淆后反射名会失效。
+ */
+class HardwareOnlyBackgroundBlurDrawable(
+    private val innerDrawable: Drawable,
+    @ColorInt fallbackColor: Int = 0,
+    cornerRadiusPx: Float = 0f,
+) : DrawableWrapper(innerDrawable) {
+    private val fallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fallbackBounds = RectF()
+    @ColorInt private var fallbackColor: Int = fallbackColor
+    private var fallbackCornerRadius: Float = cornerRadiusPx.coerceAtLeast(0f)
+    private var alphaValue: Int = 255
+
+    /** 内部真正的系统 `BackgroundBlurDrawable`（窗口重挂复用校验用）。 */
+    val blurDrawable: Drawable get() = innerDrawable
+
+    override fun setAlpha(alpha: Int) {
+        super.setAlpha(alpha)
+        alphaValue = alpha.coerceIn(0, 255)
+        invalidateSelf()
+    }
+
+    override fun getAlpha(): Int = alphaValue
+
+    fun setBlurRadius(radiusPx: Int) {
+        innerDrawable.javaClass
+            .getMethod("setBlurRadius", java.lang.Integer.TYPE)
+            .invoke(innerDrawable, radiusPx)
+    }
+
+    fun setCornerRadius(radiusPx: Float) {
+        fallbackCornerRadius = radiusPx.coerceAtLeast(0f)
+        innerDrawable.javaClass
+            .getMethod("setCornerRadius", java.lang.Float.TYPE)
+            .invoke(innerDrawable, radiusPx)
+        invalidateSelf()
+    }
+
+    fun setColor(@ColorInt color: Int) {
+        fallbackColor = color
+        innerDrawable.javaClass
+            .getMethod("setColor", java.lang.Integer.TYPE)
+            .invoke(innerDrawable, color)
+        invalidateSelf()
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (canvas.isHardwareAccelerated) {
+            super.draw(canvas)
+            return
+        }
+        val colorAlpha = (fallbackColor ushr 24) and 0xFF
+        val alpha = colorAlpha * alphaValue / 255
+        if (alpha <= 0) return
+        val b = bounds
+        if (b.isEmpty) return
+        fallbackPaint.color = (fallbackColor and 0x00FFFFFF) or (alpha shl 24)
+        fallbackBounds.set(b)
+        if (fallbackCornerRadius > 0f) {
+            canvas.drawRoundRect(fallbackBounds, fallbackCornerRadius, fallbackCornerRadius, fallbackPaint)
+        } else {
+            canvas.drawRect(fallbackBounds, fallbackPaint)
+        }
+    }
+}
+
+/**
+ * `view.background`（或组合背景）里是否含系统模糊层。
+ *
+ * 同时识别 [HardwareOnlyBackgroundBlurDrawable] 与未包装的裸 `BackgroundBlurDrawable`，并递归
+ * 处理 `LayerDrawable`（如页面滚动控制条的背景层）。
+ */
+fun isBackgroundBlurDrawable(drawable: Drawable?): Boolean {
+    if (drawable == null) return false
+    if (drawable is HardwareOnlyBackgroundBlurDrawable) return true
+    if (drawable.javaClass.name.contains("BackgroundBlurDrawable")) return true
+    if (drawable is LayerDrawable) {
+        for (index in 0 until drawable.numberOfLayers) {
+            if (isBackgroundBlurDrawable(drawable.getDrawable(index))) return true
+        }
+    }
+    return false
+}
+
+/**
  * 给 [view] 挂系统 BackgroundBlurDrawable。
  *
  * 返回**当前是否已有可用的 blur 背景**：false 时调用方必须回落实色底
@@ -286,7 +384,7 @@ fun setupBackgroundBlur(
             "setupBackgroundBlur skipped: window is software-rendered (${view.javaClass.simpleName})"
         )
         // 已经挂上的 blur 背景必须摘掉：窗口转软件渲染后它仍会走 drawRenderNode 崩掉。
-        if (view.background?.javaClass?.name?.contains("BackgroundBlurDrawable") == true) {
+        if (isBackgroundBlurDrawable(view.background)) {
             view.background = null
             blurViewRoots.remove(view)
         }
@@ -294,17 +392,12 @@ fun setupBackgroundBlur(
     }
     return runCatching {
         val currentViewRootImpl = LocalFrostedGlassDrawable.viewRootImplOf(view)
-        val existing = view.background?.takeIf {
-            it.javaClass.name.contains("BackgroundBlurDrawable")
-        }
+        val existing = view.background as? HardwareOnlyBackgroundBlurDrawable
         // 复用前必须校验 ViewRootImpl：窗口被系统摘掉再重挂后，旧 BackgroundBlurDrawable 已经
         // 绑在死掉的 ViewRootImpl 上，只按类名复用会让这扇窗整个生命周期都没有模糊。
-        val reusable = existing != null &&
-            currentViewRootImpl != null &&
+        val reusable = currentViewRootImpl != null &&
             blurViewRoots[view] === currentViewRootImpl
-        val blurDrawable: Drawable = if (reusable && existing != null) {
-            existing
-        } else run {
+        val blurDrawable: HardwareOnlyBackgroundBlurDrawable = existing?.takeIf { reusable } ?: run {
             val created = LocalFrostedGlassDrawable.createBlurDrawable(view)
             if (created == null) {
                 // 窗口刚 add、`ViewRootImpl` 还没就绪时只能拿到 null。update 只在重组时跑，
@@ -319,21 +412,19 @@ fun setupBackgroundBlur(
                 }
                 return false
             }
+            val wrapped = HardwareOnlyBackgroundBlurDrawable(created, tintColor, cornerRadiusPx)
             if (existing != null) view.background = null
-            view.background = created
+            view.background = wrapped
             if (currentViewRootImpl != null) {
                 blurViewRoots[view] = currentViewRootImpl
             } else {
                 blurViewRoots.remove(view)
             }
-            created
+            wrapped
         }
-        val setBlurRadius = blurDrawable.javaClass.getMethod("setBlurRadius", java.lang.Integer.TYPE)
-        val setCornerRadius = blurDrawable.javaClass.getMethod("setCornerRadius", java.lang.Float.TYPE)
-        val setColor = blurDrawable.javaClass.getMethod("setColor", java.lang.Integer.TYPE)
-        setBlurRadius.invoke(blurDrawable, blurRadiusPx)
-        setCornerRadius.invoke(blurDrawable, cornerRadiusPx)
-        setColor.invoke(blurDrawable, tintColor)
+        blurDrawable.setBlurRadius(blurRadiusPx)
+        blurDrawable.setCornerRadius(cornerRadiusPx)
+        blurDrawable.setColor(tintColor)
         true
     }.getOrElse {
         Log.w("LocalFrostedGlass", "setupBackgroundBlur failed", it)
@@ -411,6 +502,7 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
         enabled: Boolean = true
     ): Boolean {
         if (!enabled) return false
+        if (!canvas.isHardwareAccelerated) return false
         if (bounds.isEmpty || alpha <= 0.001f) return false
         val drawable = ensureDrawable() ?: return false
         return runCatching {

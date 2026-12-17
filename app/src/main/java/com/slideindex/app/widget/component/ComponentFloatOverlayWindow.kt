@@ -91,6 +91,7 @@ import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.canBlurInOverlay
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.settings.ClipboardFloatWindowMetrics
@@ -398,7 +399,12 @@ object ComponentFloatOverlayWindow {
 
             // 内容 alpha 低于该值就关掉窗口模糊：只留内容（含外壳 chrome），
             // 否则调到 20% 时背后的模糊层还是满的，看起来“透明度没生效”。
-            val blurVisible = blurActive && renderAlpha >= ComponentFloatBlurMinContentAlpha
+            val blurWanted = blurActive && renderAlpha >= ComponentFloatBlurMinContentAlpha
+            // setupBackgroundBlur 失败（反射被拒 / 软件渲染 / 重挂后重建失败）时不能继续让
+            // 内容按“有模糊”画透明底，否则会塌成半透明 tint。失败后本次组合周期内不再自动重试，
+            // 等 blurWanted 条件变化（开关 / 透明度跨越阈值 / 材质变化）再重铺。
+            var blurBackgroundReady by remember { mutableStateOf(true) }
+            val blurVisible = blurWanted && blurBackgroundReady
 
             // 窗口背景（BackgroundBlurDrawable / 纯色层）的 alpha 跟滑条同步：
             // 纯色层要乘上 tintColor 自带的 alpha，避免 setAlpha 覆盖掉物料不透明度。
@@ -413,38 +419,62 @@ object ComponentFloatOverlayWindow {
                 }
             }
 
+            fun solidWindowBackground(): GradientDrawable = GradientDrawable().apply {
+                setColor(spec.solidFallbackColor(isDark))
+                cornerRadius = cornerRadiusPx
+            }
+
             // 材质一变就重铺窗口背景：setupBackgroundBlur 内部会按 ViewRootImpl 复用/重建自己的
             // BackgroundBlurDrawable，所以纯色底（或其它旧背景）先摘掉再由它接管，避免旧底色
             // 与模糊叠层；模糊条件不成立时改铺纯色底，保证 opacityPercent 仍然可见。
-            LaunchedEffect(collapsed, blurVisible, cornerRadiusPx, blurRadiusPx, tintColor) {
+            LaunchedEffect(collapsed, blurWanted, cornerRadiusPx, blurRadiusPx, tintColor) {
                 when {
                     collapsed -> {
+                        blurBackgroundReady = true
                         // 收起成球时彻底撤掉大窗背景/磨砂，避免在图标外再套一层大圆角方块。
                         view.background = null
                     }
-                    blurVisible -> {
+                    blurWanted -> {
                         val previousBackground = view.background
                         if (previousBackground != null &&
-                            !previousBackground.javaClass.name.contains("BackgroundBlurDrawable")
+                            !isBackgroundBlurDrawable(previousBackground)
                         ) {
                             view.background = null
                         }
-                        setupBackgroundBlur(
+                        val ready = setupBackgroundBlur(
                             view = view,
                             cornerRadiusPx = cornerRadiusPx,
                             blurRadiusPx = blurRadiusPx,
                             tintColor = tintColor,
                         )
+                        if (ready) {
+                            blurBackgroundReady = true
+                        } else {
+                            // setupBackgroundBlur 内部可能 post 一次重试；检查排在重试之后。
+                            view.post {
+                                if (!view.isAttachedToWindow) return@post
+                                if (isBackgroundBlurDrawable(view.background)) {
+                                    blurBackgroundReady = true
+                                } else {
+                                    blurBackgroundReady = false
+                                    view.background = solidWindowBackground()
+                                    applyWindowBackgroundAlpha()
+                                }
+                            }
+                        }
                     }
 
                     // alpha < 0.5：关闭窗口模糊，只留内容，避免“20% 还糊着”。
-                    blurActive -> view.background = null
+                    blurActive -> {
+                        blurBackgroundReady = true
+                        view.background = null
+                    }
 
                     // 模糊不可用：卡片走不透明实色后，窗口底也必须是不透明 + 同圆角，
                     // 否则卡片 20dp 圆角外会露出四个方角（越不透明越明显）。
-                    else -> view.background = GradientDrawable().apply {
-                        setColor(spec.solidFallbackColor(isDark))
-                        cornerRadius = cornerRadiusPx
+                    else -> {
+                        blurBackgroundReady = true
+                        view.background = solidWindowBackground()
                     }
                 }
                 applyWindowBackgroundAlpha()
@@ -724,9 +754,15 @@ object ComponentFloatOverlayWindow {
         pinnedState = true
         collapsedState.value = false
         dimmedState.value = false
-        composeView?.animate()?.cancel()
+        val contentView = composeView
+        contentView?.animate()?.cancel()
+        // 关闭前先摘掉模糊背景：removeView 会先销毁硬件渲染器再异步 detach，
+        // 中间同帧的重绘若还挂着 BackgroundBlurDrawable 会走软件绘制崩溃。
+        if (isBackgroundBlurDrawable(contentView?.background)) {
+            contentView?.background = null
+        }
         composeView = null
-        runCatching { windowManager?.removeView(frame) }
+        runCatching { windowManager?.removeViewImmediate(frame) }
         owner?.destroy()
         owner = null
         windowManager = null

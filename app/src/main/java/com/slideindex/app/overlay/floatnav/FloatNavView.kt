@@ -24,6 +24,7 @@ import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.overlay.OverlayGlassForegroundDrawable
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.OverlayPanelTheme
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.AppThemeMode
@@ -141,7 +142,7 @@ internal class FloatNavView(
             // `setupBackgroundBlur` 在窗口刚挂上 / 软件渲染 / 系统不支持时会拿不到 drawable，
             // 与 ScreenControlPanelView 同一口径：退化为实色，不能留一块半透明 tint。
             post {
-                if (background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                if (!isBackgroundBlurDrawable(background)) {
                     background = solidBackground(spec, isDark, corner)
                     foreground = null
                 }

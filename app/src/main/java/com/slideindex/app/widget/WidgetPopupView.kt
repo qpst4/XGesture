@@ -27,6 +27,7 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.overlay.OverlayGlassForegroundDrawable
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.OverlayPanelTheme
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.overlay.setupBackgroundBlur
 import kotlin.math.roundToInt
 
@@ -419,7 +420,7 @@ class WidgetPopupCardLayout(
             )
             post {
                 val bg = background
-                if (bg == null || !bg.javaClass.name.contains("BackgroundBlurDrawable")) {
+                if (!isBackgroundBlurDrawable(bg)) {
                     background = GradientDrawable().apply {
                         setColor(spec.solidFallbackColor(isDark))
                         cornerRadius = finalCornerRadius

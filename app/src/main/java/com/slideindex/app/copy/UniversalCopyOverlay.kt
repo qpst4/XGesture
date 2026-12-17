@@ -63,6 +63,7 @@ import com.slideindex.app.overlay.setupBackgroundBlur
 import com.slideindex.app.overlay.OverlayGlassForegroundDrawable
 import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.OverlayPanelTheme
+import com.slideindex.app.overlay.isBackgroundBlurDrawable
 import com.slideindex.app.service.RegionalScreenshotOcr
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import java.lang.ref.WeakReference
@@ -471,7 +472,7 @@ object UniversalCopyOverlay {
                     setupBackgroundBlur(this@apply, cornerRadiusPx, spec.blurRadiusPx(density), spec.tintColor(isDark))
                     // 拿不到 blur（系统关模糊 / 软件渲染）时必须退回实色底，
                     // 否则只剩一块半透明 tint，深色模式下会跟着背后的应用一起发黑。
-                    if (background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
+                    if (!isBackgroundBlurDrawable(background)) {
                         background = solidPanelBackground(spec, isDark, cornerRadiusPx, strokeWidthPx)
                     }
                     foreground = OverlayGlassForegroundDrawable(

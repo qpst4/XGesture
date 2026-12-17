@@ -26,6 +26,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.slideindex.app.R
+import com.slideindex.app.overlay.HardwareOnlyBackgroundBlurDrawable
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
 import com.slideindex.app.overlay.OverlayGlassForegroundDrawable
 import com.slideindex.app.overlay.OverlayMaterialSpec
@@ -355,7 +356,7 @@ internal class PageScrollControlBar(
         repeatTask = null
     }
 
-    private var currentBlurDrawable: android.graphics.drawable.Drawable? = null
+    private var currentBlurDrawable: HardwareOnlyBackgroundBlurDrawable? = null
 
     private fun scheduleDim() {
         dimTask?.let { handler.removeCallbacks(it) }
@@ -367,7 +368,7 @@ internal class PageScrollControlBar(
             // 闲置时取消模糊（将 blurRadius 设为 0），仅保留轻透半透明
             currentBlurDrawable?.let { bd ->
                 runCatching {
-                    bd.javaClass.getMethod("setBlurRadius", Int::class.javaPrimitiveType).invoke(bd, 0)
+                    bd.setBlurRadius(0)
                 }
             }
             container?.animate()?.alpha(alpha)?.setDuration(DIM_ANIM_MS)?.start()
@@ -382,7 +383,7 @@ internal class PageScrollControlBar(
         // 唤醒时恢复 16dp 局部毛玻璃
         currentBlurDrawable?.let { bd ->
             runCatching {
-                bd.javaClass.getMethod("setBlurRadius", Int::class.javaPrimitiveType).invoke(bd, dp(16))
+                bd.setBlurRadius(dp(16))
             }
         }
         // 直接恢复满不透明：220ms 的淡入会让刚点亮的高亮"迟到"，看起来像点了没反应。
@@ -450,13 +451,16 @@ internal class PageScrollControlBar(
             if (!bar.isAttachedToWindow) return@post
             val corner = dp(BAR_RADIUS_DP).toFloat()
             val blurRadiusPx = dp(16)
-            val blurDrawable = LocalFrostedGlassDrawable.createBlurDrawable(bar) ?: return@post
+            val rawBlurDrawable = LocalFrostedGlassDrawable.createBlurDrawable(bar) ?: return@post
+            val blurDrawable = HardwareOnlyBackgroundBlurDrawable(
+                rawBlurDrawable,
+                Color.TRANSPARENT,
+                corner,
+            )
             currentBlurDrawable = blurDrawable
             runCatching {
-                blurDrawable.javaClass.getMethod("setCornerRadius", Float::class.javaPrimitiveType)
-                    .invoke(blurDrawable, corner)
-                blurDrawable.javaClass.getMethod("setBlurRadius", Int::class.javaPrimitiveType)
-                    .invoke(blurDrawable, blurRadiusPx)
+                blurDrawable.setCornerRadius(corner)
+                blurDrawable.setBlurRadius(blurRadiusPx)
             }
             val baseBackground = buildBarBackground()
             bar.background = android.graphics.drawable.LayerDrawable(
