@@ -7,7 +7,8 @@ import com.slideindex.app.util.PinyinHelper
  *
  * 与搜索面板「库」共用同一套名称规则：
  * 1. 子序列命中（允许跳字），查询必须整体被命中；
- * 2. 起点越小越好；3. 跳字数越少越好；4. 字段优先级：原名 > 全拼 > 首字母 > 别名 > 包名。
+ * 2. 起点越小越好；3. 跳字数越少越好；4. 字段优先级：原名 > 全拼 > 首字母 > 别名。
+ * 包名不参与搜索（应用多、包名噪声大）。
  * 单字符查询只做前缀匹配，避免「B」去命中拼音中间音节。
  */
 object AppSearchMatcher {
@@ -57,27 +58,16 @@ object AppSearchMatcher {
                 add(PinyinHelper.sortKey(aliasClean))
                 add(PinyinHelper.initialKey(aliasClean))
             }
-            add(app.packageName.lowercase())
         }
-        val lastField = targets.lastIndex
         return targets.mapIndexedNotNull { index, target ->
-            // 包名允许单字符包含（保持“按包名也能搜到”的既有行为），其余字段只认前缀
-            scoreOne(normalizedQuery, target, index, allowSingleCharContains = index == lastField)
+            scoreOne(normalizedQuery, target, index)
         }.minOrNull()
     }
 
-    private fun scoreOne(
-        query: String,
-        target: String,
-        field: Int,
-        allowSingleCharContains: Boolean = false,
-    ): Hit? {
+    private fun scoreOne(query: String, target: String, field: Int): Hit? {
         if (target.isEmpty()) return null
         if (query.length == 1) {
-            if (target.startsWith(query)) return Hit(0, 0, field)
-            if (!allowSingleCharContains) return null
-            val index = target.indexOf(query)
-            return if (index >= 0) Hit(index, 0, field) else null
+            return if (target.startsWith(query)) Hit(0, 0, field) else null
         }
         if (target == query) return Hit(0, 0, field)
         val start = target.indexOf(query)
