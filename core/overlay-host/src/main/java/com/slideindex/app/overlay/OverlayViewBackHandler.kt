@@ -41,6 +41,11 @@ class OverlayViewBackHandler(
     private val view: View,
     private val onBack: () -> Unit,
 ) {
+    /**
+     * 默认键盘优先：浮窗出现且 IME 弹出时，Back 先收键盘。
+     * 快速启动器这类位于键盘之上的最上层浮层可设为 false，保持原先“先退浮层”的语义。
+     */
+    var consumeImeBackFirst: Boolean = true
     private var backInvokedCallback: OnBackInvokedCallback? = null
     private var unhandledKeyListener: ViewCompat.OnUnhandledKeyEventListenerCompat? = null
     private var attachListener: View.OnAttachStateChangeListener? = null
@@ -258,8 +263,10 @@ class OverlayViewBackHandler(
                 "dispatchBack: src=$source focus=${view.hasWindowFocus()}" +
                     " visible=${view.visibility} attached=${view.isAttachedToWindow}",
             )
-            // 键盘弹着 → 这一次返回归键盘（见类注释）。收完就消费掉，不给浮窗自己的 onBack。
-            if (hideImeAndConsumeBack()) {
+            // 默认键盘优先：键盘弹着时这一次返回归键盘（见类注释），收完就消费掉。
+            // 少数“浮层盖在键盘之上且自身才是当前最上层”的入口可关掉该优先级，
+            // 保持它们原先“一次 Back 先退浮层”的行为。
+            if (consumeImeBackFirst && hideImeAndConsumeBack()) {
                 // §0.16.24 诊断：第 0 档「键盘优先」命中。这条路**不会**再调 [onBack]，
                 // 所以面板链上第 1..8 档一次都不会打日志 —— 这是本次返回**唯一的一行**
                 // `back decision`（统一格式见 [OverlaySidePanelHost] 里的常量注释）。

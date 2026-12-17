@@ -56,6 +56,17 @@ class SideOverlayController(
     internal val overlayPresentation: EdgeGestureOverlayView?
         get() = windowManager.presentationView
 
+    internal fun requestEdgePanelBackIfShowing(): Boolean =
+        windowManager.presentationView?.handleOverlayBackPress() == true
+
+    /** 键盘出现/变高/收起时，已在显示的快速启动器要立即重算上移和钉住触摸层。 */
+    internal fun onKeyboardImeChanged() {
+        val view = windowManager.presentationView ?: return
+        if (view.panelMode() != OverlayPanelMode.QUICK_LAUNCHER) return
+        view.invalidate()
+        windowManager.syncPresentationTouchState()
+    }
+
     /**
      * 面板专用宿主：该侧**没有触钮**时，为了承载面板而按需挂的一扇全屏画布。
      *

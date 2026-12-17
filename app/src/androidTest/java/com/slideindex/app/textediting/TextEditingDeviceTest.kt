@@ -1,12 +1,17 @@
 package com.slideindex.app.textediting
 
 import android.app.UiAutomation
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Path
 import android.graphics.Rect
 import android.os.SystemClock
+import android.text.InputType
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.activity.compose.setContent
@@ -31,6 +36,9 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /** Uses only a temporary input view; never changes the user's saved bindings. */
 @RunWith(AndroidJUnit4::class)
@@ -45,6 +53,28 @@ class TextEditingDeviceTest {
     }
     private fun settle() { instrumentation.waitForIdleSync(); SystemClock.sleep(500) }
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+    private fun <T> onMain(block: () -> T): T {
+        var result: T? = null
+        instrumentation.runOnMainSync { result = block() }
+        @Suppress("UNCHECKED_CAST")
+        return result as T
+    }
+    private fun waitUntil(timeoutMs: Long = 4_000, condition: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (!condition()) {
+            if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("Timed out after ${timeoutMs}ms")
+            SystemClock.sleep(35)
+        }
+    }
+    private fun selection(field: EditText): Int = onMain { field.selectionStart }
+    private fun waitForEditorConnection(activity: MainActivity, service: SlideIndexAccessibilityService) {
+        waitUntil(timeoutMs = 10_000) {
+            onMain {
+                service.inputMethod?.currentInputConnection != null &&
+                    service.inputMethod?.currentInputEditorInfo?.packageName == activity.packageName
+            }
+        }
+    }
     private fun launch(): MainActivity = instrumentation.startActivitySync(
         Intent(instrumentation.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     ) as MainActivity
@@ -227,5 +257,305 @@ class TextEditingDeviceTest {
                 assertNull(find("选择触发动作时光标的移动方式"))
             }
         } finally { main { activity.finish() } }
+    }
+
+    @Test fun arrowsUseHostLinesAndSingleLineTextEdges() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var multi: EditText
+        lateinit var single: EditText
+        try {
+            main {
+                multi = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    setText("1111111111\n2222222222\n3333333333")
+                    textSize = 24f
+                }
+                single = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello world")
+                    textSize = 24f
+                }
+                activity.setContentView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(multi, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 420))
+                    addView(single, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 140))
+                })
+                multi.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(multi, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            main { multi.setSelection(15) }
+            settle()
+            val lineX = onMain { requireNotNull(multi.layout).getPrimaryHorizontal(15) }
+
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.PREVIOUS_LINE, false) })
+            waitUntil { onMain { requireNotNull(multi.layout).getLineForOffset(multi.selectionStart) == 0 } }
+            assertTrue(abs(onMain { requireNotNull(multi.layout).getPrimaryHorizontal(multi.selectionStart) } - lineX) <= 6f)
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.NEXT_LINE, false) })
+            waitUntil { onMain { requireNotNull(multi.layout).getLineForOffset(multi.selectionStart) == 1 } }
+            assertTrue(abs(onMain { requireNotNull(multi.layout).getPrimaryHorizontal(multi.selectionStart) } - lineX) <= 6f)
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.NEXT_LINE, false) })
+            waitUntil { onMain { requireNotNull(multi.layout).getLineForOffset(multi.selectionStart) == 2 } }
+            val actualLast = onMain {
+                multi.selectionStart to requireNotNull(multi.layout).getPrimaryHorizontal(multi.selectionStart)
+            }
+            assertTrue(
+                "line2 move column changed: startX=$lineX actualSelection=${actualLast.first} actualX=${actualLast.second}",
+                abs(actualLast.second - lineX) <= 6f,
+            )
+
+            main {
+                single.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(single, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            main { single.setSelection(5) }
+            settle()
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.PREVIOUS_LINE, false) })
+            waitUntil { selection(single) == 0 }
+            val boundaryBefore = onMain {
+                val node = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                val state = "singleFocus=${single.hasFocus()} selection=${single.selectionStart}-${single.selectionEnd} " +
+                    "node=${node?.text} sel=${node?.textSelectionStart}-${node?.textSelectionEnd} " +
+                    "nodeFocused=${node?.isFocused} type=${single.inputType} " +
+                    "conn=${service.inputMethod?.currentInputConnection != null}"
+                @Suppress("DEPRECATION")
+                node?.recycle()
+                state
+            }
+            assertEquals(
+                "state before boundary arrow: $boundaryBefore",
+                CursorMoveResult.AT_BOUNDARY,
+                onMain { service.textEditing.arrow(CursorMovement.PREVIOUS_LINE, false) },
+            )
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.NEXT_LINE, false) })
+            waitUntil { selection(single) == 11 }
+            assertEquals(CursorMoveResult.AT_BOUNDARY, onMain { service.textEditing.arrow(CursorMovement.NEXT_LINE, false) })
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
+
+    @Test fun arrowsKeepColumnAcrossSoftWrappedVisualLines() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var soft: EditText
+        try {
+            main {
+                soft = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    setText("a".repeat(240))
+                    textSize = 24f
+                    setPadding(12, 12, 12, 12)
+                }
+                activity.setContentView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(soft, LinearLayout.LayoutParams(360, 700))
+                })
+                soft.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(soft, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            val start = onMain {
+                val layout = requireNotNull(soft.layout)
+                check(layout.lineCount >= 3) { "expected wrapped lines, got ${layout.lineCount}" }
+                check(layout.getLineEnd(1) - layout.getLineStart(1) >= 4)
+                layout.getLineStart(1) + 3
+            }
+            main { soft.setSelection(start) }
+            settle()
+            val beforeX = onMain { requireNotNull(soft.layout).getPrimaryHorizontal(soft.selectionStart) }
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.PREVIOUS_LINE, false) })
+            waitUntil { onMain { requireNotNull(soft.layout).getLineForOffset(soft.selectionStart) == 0 } }
+            val afterSelection = selection(soft)
+            val afterX = onMain { requireNotNull(soft.layout).getPrimaryHorizontal(soft.selectionStart) }
+            assertTrue("horizontal position changed: before=$beforeX after=$afterX selection=$start->$afterSelection", abs(afterX - beforeX) <= 3f)
+            assertTrue("should keep a real column, not jump to line start", afterSelection > 0)
+            assertEquals(CursorMoveResult.MOVED, onMain { service.textEditing.arrow(CursorMovement.NEXT_LINE, false) })
+            waitUntil { onMain { requireNotNull(soft.layout).getLineForOffset(soft.selectionStart) == 1 } }
+            assertTrue(abs(selection(soft) - start) <= 1)
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
+
+    @Test fun quickLauncherKeepsImeSessionSoUndoStillWorksAfterDismiss() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("hello")
+                    textSize = 24f
+                    setSelection(length())
+                }
+                activity.setContentView(input)
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            val connectionBefore = onMain {
+                service.inputMethod?.currentInputConnection?.commitText("!", 1, null)
+                service.inputMethod?.currentInputConnection != null
+            }
+            assertTrue(connectionBefore)
+            waitUntil { onMain { input.text?.toString() == "hello!" } }
+            assertEquals("hello!", onMain { input.text?.toString() })
+
+            assertTrue(
+                "quick launcher did not open; edge overlay host unavailable",
+                onMain { service.dispatchExternalGestureAction(GestureAction.QuickLauncher(), 1_300f) },
+            )
+            SystemClock.sleep(1_000)
+            screenshot("quick-launcher-ime")
+            assertTrue(
+                "quick launcher stole the IME input connection",
+                onMain {
+                    service.inputMethod?.currentInputConnection != null &&
+                        service.inputMethod?.currentInputEditorInfo?.packageName == activity.packageName
+                },
+            )
+            // 系统 Back：快速启动器非获焦，走 OverlayViewBackHandler（不能把事件漏给下层 App）。
+            assertTrue(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+            waitUntil { onMain { !service.requestEdgePanelBackIfShowing() } }
+            settle()
+            assertTrue(
+                "IME input connection was lost after closing quick launcher",
+                onMain { service.inputMethod?.currentInputConnection != null },
+            )
+            assertTrue(onMain { service.textEditing.perform(GestureAction.TextUndo) })
+            waitUntil { onMain { input.text?.toString() == "hello" } }
+            assertEquals("hello", onMain { input.text?.toString() })
+            assertTrue(onMain { input.hasFocus() })
+
+            // 配置的「返回」手势由无障碍注入器进入同一返回链，也应在一次调用内收起浮层。
+            assertTrue(onMain { service.dispatchExternalGestureAction(GestureAction.QuickLauncher(), 1_300f) })
+            SystemClock.sleep(1_000)
+            assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
+            assertTrue(onMain { service.requestEdgePanelBackIfShowing() })
+            waitUntil { onMain { !service.requestEdgePanelBackIfShowing() } }
+            settle()
+            assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
+    }
+
+    @Test fun longPressArrowRepeatsAndStopsAtTextBoundary() {
+        automation
+        val activity = launch()
+        repeat(40) {
+            if (SlideIndexAccessibilityService.accessibilityInstance() == null) SystemClock.sleep(250)
+        }
+        val service = requireNotNull(SlideIndexAccessibilityService.accessibilityInstance()) {
+            "Enable the app's accessibility service first"
+        }
+        lateinit var input: EditText
+        try {
+            main {
+                input = EditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    setSingleLine(true)
+                    setText("abcdefghij")
+                    textSize = 24f
+                    setSelection(0)
+                }
+                activity.setContentView(LinearLayout(activity).apply {
+                    setPadding(24, 300, 24, 24)
+                    addView(input)
+                })
+                input.requestFocus()
+                activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            }
+            settle()
+            waitForEditorConnection(activity, service)
+            assertTrue(onMain { service.textEditing.perform(GestureAction.EditToolbar) })
+            settle()
+            assertNotNull(find("文本编辑"))
+
+            fun hold(text: String) {
+                val bounds = Rect().also { requireNotNull(find(text)).getBoundsInScreen(it) }
+                val path = Path().apply { moveTo(bounds.exactCenterX(), bounds.exactCenterY()) }
+                val done = CountDownLatch(1)
+                val gesture = GestureDescription.Builder()
+                    .addStroke(GestureDescription.StrokeDescription(path, 0, 1_100))
+                    .build()
+                assertTrue(
+                    onMain {
+                        service.dispatchGesture(
+                            gesture,
+                            object : AccessibilityService.GestureResultCallback() {
+                                override fun onCompleted(gestureDescription: GestureDescription?) {
+                                    done.countDown()
+                                }
+
+                                override fun onCancelled(gestureDescription: GestureDescription?) {
+                                    done.countDown()
+                                }
+                            },
+                            null,
+                        )
+                    },
+                )
+                assertTrue("gesture did not finish", done.await(3, TimeUnit.SECONDS))
+                SystemClock.sleep(150)
+            }
+
+            hold("下一个字符")
+            val repeated = selection(input)
+            assertTrue("expected repeated arrow moves, selection=$repeated", repeated >= 4)
+            assertTrue(onMain { input.hasFocus() })
+            assertTrue(onMain { service.inputMethod?.currentInputConnection != null })
+
+            main { input.setSelection(input.length() - 2) }
+            settle()
+            hold("下一个字符")
+            assertEquals(input.length(), selection(input))
+            SystemClock.sleep(300)
+            assertEquals("repeat must stop silently at the boundary", input.length(), selection(input))
+            assertTrue(onMain { input.hasFocus() })
+
+        } finally {
+            main {
+                service.textEditing.destroy()
+                activity.finish()
+            }
+        }
     }
 }

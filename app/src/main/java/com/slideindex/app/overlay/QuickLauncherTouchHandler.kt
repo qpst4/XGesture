@@ -244,16 +244,10 @@ internal class QuickLauncherTouchHandler(
                 if (host.gestureSession().releaseImmediateGestureLock()) {
                     ctrl.quickLauncherOpeningGestureActive = false
                     host.onInitiatingEdgeGestureReleased()
-                    // 钉住态**不抢焦点**：抢焦点会把输入法从下面的 App（如 Obsidian）抢到浮层上，
-                    // 用户就再也打不出字了 —— 代价是返回键不再负责关面板（改用手势 / 工具栏「×」）。
-                    // 添加页**真的在前面**时也不抢：浮层在 Activity 之上，抢焦点会让搜索框弹不出键盘。
-                    // 只认 isAddPageInFront()：用户按 Home 把添加页丢到后台之后，面板要能正常拿焦点
-                    // （否则返回键落不到浮层，关不掉也退不出编辑态）。
-                    if (!host.gestureSession().quickLauncherPinned() &&
-                        !QuickLauncherAddTrampoline.isAddPageInFront()
-                    ) {
-                        host.setPanelPresentationFocus(true)
-                    }
+                    // 默认返回路线下不再为了收 Back 去抢窗口焦点，否则底层输入框的 IME
+                    // 会话会被系统结束，撤销/重做也随之失效。只有确实走旧版注入键、
+                    // 且当前不是钉住/连续选择时，才会用 ALT_FOCUSABLE_IM 可聚焦兜底。
+                    ctrl.syncLegacyBackFocusIfNeeded()
                     host.invalidate()
                     return true
                 }
@@ -276,13 +270,8 @@ internal class QuickLauncherTouchHandler(
                         host.gestureSession().finishLeaveOpenFingerTracking()
                         host.notifyPresentationTouchRequirementChanged()
                         host.onInitiatingEdgeGestureReleased()
-                        // 这一步可能刚把「添加条目」Activity 拉起来：不要再把焦点抢回浮层，
-                        // 否则 Activity 里的搜索框拿不到 IME（浮层窗口在 Activity 之上）。
-                        if (!host.gestureSession().quickLauncherPinned() &&
-                            !QuickLauncherAddTrampoline.isAddPageInFront()
-                        ) {
-                            host.setPanelPresentationFocus(true)
-                        }
+                        // 这里同样不抢窗口焦点，避免把刚拉起的添加页搜索框的 IME 抢走。
+                        ctrl.syncLegacyBackFocusIfNeeded()
                         ctrl.quickLauncherPageSwipeLocked = false
                         ctrl.quickLauncherPageChangedThisGesture = false
                         host.invalidate()

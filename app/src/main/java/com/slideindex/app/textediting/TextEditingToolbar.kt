@@ -14,6 +14,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -55,6 +57,9 @@ internal class TextEditingToolbar(
     private var shift = false
     private var ctrl = false
     private var target: String? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var repeatRunnable: Runnable? = null
+    private var repeatTarget: String? = null
     private val density get() = context.resources.displayMetrics.density
     private val night get() = (context.resources.configuration.uiMode and
         android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -69,6 +74,7 @@ internal class TextEditingToolbar(
         }
         if (old != null) {
             bindMaterial(old)
+            target = controller.focusIdentity()
             old.visibility = View.VISIBLE
             buildControls(old)
             old.invalidate()
@@ -86,6 +92,7 @@ internal class TextEditingToolbar(
         }
         params = layout
         bindMaterial(root)
+        target = controller.focusIdentity()
         buildControls(root)
         if (!attachment.attach(WindowAttachment.fromWindowManager(manager), root, layout)) {
             params = null
@@ -100,6 +107,7 @@ internal class TextEditingToolbar(
     }
 
     private fun hide() {
+        stopArrowRepeat()
         shift = false
         ctrl = false
         target = null
@@ -111,6 +119,7 @@ internal class TextEditingToolbar(
     }
 
     private fun buildControls(root: ToolbarSurface) {
+        stopArrowRepeat()
         root.removeAllViews()
         val palette = OverlayPanelTheme.colors(night)
         val ink = MessageGlassMaterial.textColors(night)
@@ -203,13 +212,22 @@ internal class TextEditingToolbar(
         val arrows = listOf(ARROW_LEFT, ARROW_UP, ARROW_DOWN, ARROW_RIGHT)
         arrows.forEachIndexed { index, path ->
             val currentMovement = movementAt(index)
-            second.addView(
-                iconButton(path, context.getString(cursorMovementLabelRes(currentMovement)), ink.primary) {
-                    syncTarget(root)
-                    controller.arrow(movementAt(index), shift)
-                },
-                cellParams(),
-            )
+            val arrow = iconButton(path, context.getString(cursorMovementLabelRes(currentMovement)), ink.primary) {
+                syncTarget(root)
+                controller.arrow(movementAt(index), shift)
+            }
+            arrow.setOnLongClickListener {
+                startArrowRepeat(movementAt(index), shift)
+                true
+            }
+            arrow.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> stopArrowRepeat()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopArrowRepeat()
+                }
+                false
+            }
+            second.addView(arrow, cellParams())
         }
         second.addView(
             modifierButton(
@@ -246,6 +264,43 @@ internal class TextEditingToolbar(
             ctrl = false
             buildControls(root)
         }
+    }
+
+    /**
+     * 长按方向键：调用方已过了系统长按阈值，这里立刻走第一步，之后按固定间隔重复。
+     * 到边界、编辑器不接、目标变化、抬手/取消、重绘或隐藏都会停；绝不靠继续发键碰边界。
+     */
+    private fun startArrowRepeat(movement: CursorMovement, extend: Boolean) {
+        stopArrowRepeat()
+        // 这一次长按跟的是按下时的真实目标；不用展示控件时缓存的 target 当闸门：
+        // 输入框可能刚因键盘/文字/横竖屏改变了 bounds，而焦点其实没变。
+        val identity = controller.focusIdentity() ?: return
+        repeatTarget = identity
+        val step = object : Runnable {
+            override fun run() {
+                repeatRunnable = null
+                if (view?.visibility != View.VISIBLE || repeatTarget != identity ||
+                    controller.focusIdentity() != identity
+                ) {
+                    stopArrowRepeat()
+                    return
+                }
+                if (controller.arrow(movement, extend) != CursorMoveResult.MOVED) {
+                    stopArrowRepeat()
+                    return
+                }
+                repeatRunnable = this
+                mainHandler.postDelayed(this, ARROW_REPEAT_INTERVAL_MS)
+            }
+        }
+        repeatRunnable = step
+        step.run()
+    }
+
+    private fun stopArrowRepeat() {
+        repeatRunnable?.let(mainHandler::removeCallbacks)
+        repeatRunnable = null
+        repeatTarget = null
     }
 
     fun onInputFocusChanged() {
@@ -485,6 +540,7 @@ internal class TextEditingToolbar(
     }
 
     private companion object {
+        const val ARROW_REPEAT_INTERVAL_MS = 55L
         const val CLOSE = "M6,6 L18,18 M18,6 L6,18"
         const val ARROW_LEFT = "M19,12 L5,12 M11,6 L5,12 L11,18"
         const val ARROW_UP = "M12,19 L12,5 M6,11 L12,5 L18,11"

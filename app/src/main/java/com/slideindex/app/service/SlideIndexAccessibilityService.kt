@@ -1491,6 +1491,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     ): Boolean =
         edgeOverlayHost?.dispatchExternalGestureAction(action, anchorRawY, panelSide) == true
 
+    fun requestEdgePanelBackIfShowing(): Boolean =
+        edgeOverlayHost?.requestEdgePanelBackIfShowing() == true
+
     fun toggleDock() {
         edgeOverlayHost?.toggleDock()
     }

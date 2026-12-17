@@ -505,6 +505,10 @@ class OverlayManager(
         rightController?.windowManager?.syncCaptureWindowLayout()
         bottomController?.windowManager?.syncCaptureWindowLayout()
         topController?.windowManager?.syncCaptureWindowLayout()
+        leftController?.onKeyboardImeChanged()
+        rightController?.onKeyboardImeChanged()
+        bottomController?.onKeyboardImeChanged()
+        topController?.onKeyboardImeChanged()
     }
 
     fun relayoutTriggersForDisplayRotation() {
@@ -709,6 +713,11 @@ class OverlayManager(
         val view = controller.overlayPresentation ?: return false
         return view.dispatchExternalAction(action, anchorRawY)
     }
+
+    /** 当前任一显示的边缘浮层面板消费一次返回（快速启动器 / 任务切换器 / 命令面板）。 */
+    fun requestEdgePanelBackIfShowing(): Boolean =
+        listOfNotNull(leftController, rightController, bottomController, topController)
+            .any { it.requestEdgePanelBackIfShowing() }
 
     private fun resolvePanelHostController(panelSide: PanelSide?): SideOverlayController? {
         if (panelSide == null) {

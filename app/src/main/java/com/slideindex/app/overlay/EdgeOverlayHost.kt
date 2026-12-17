@@ -821,6 +821,10 @@ class EdgeOverlayHost(
     ): Boolean =
         overlayManager?.dispatchExternalGestureAction(action, anchorRawY, panelSide) == true
 
+    /** 手势里的「返回」在落到系统中之前，先问当前显示的边缘面板有没有自己的返回层级。 */
+    fun requestEdgePanelBackIfShowing(): Boolean =
+        overlayManager?.requestEdgePanelBackIfShowing() == true
+
     private fun updatePerformanceMonitor(enabled: Boolean) {
         OverlayPerformanceMonitorBinding.syncUserPreference(enabled, context)
     }

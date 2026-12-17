@@ -35,6 +35,7 @@ import com.slideindex.app.service.CreateShortcutTrampoline
 import com.slideindex.app.service.QuickLauncherAddTrampoline
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.util.PredictiveBackHelper
 import com.slideindex.app.settings.effectiveLongPressDurationMs
 import com.slideindex.app.settings.resolvedLaunchPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -132,6 +133,7 @@ internal class QuickLauncherOverlayController(
     private val renderer = QuickLauncherRenderer(this)
     private val touchHandler = QuickLauncherTouchHandler(this)
     internal val folderHandler = QuickLauncherFolderHandler(this)
+    private var overlayBackHandler: OverlayViewBackHandler? = null
 
     internal val quickLauncherOverlayDialogHost = OverlayComposeDialogHost(
         context = host.context,
@@ -614,7 +616,8 @@ internal class QuickLauncherOverlayController(
                 "钉住落位锁定 anchorLocalY=$pinnedIdleAnchorLocalY panel=$frozenRect", // i18n-ignore
             )
         }
-        val panelRect = pinnedIdlePanelRect ?: return null
+        val rawPinnedRect = pinnedIdlePanelRect ?: return null
+        val panelRect = quickLauncherRectAboveIme(RectF(rawPinnedRect))
         if (panelRect.isEmpty) return null
         val content = quickLauncherPanelController.combinedContentRect(panelRect)
         if (content.isEmpty) return null
@@ -1029,6 +1032,8 @@ internal class QuickLauncherOverlayController(
     }
 
     fun onSessionStart() {
+        host.setPanelPresentationFocus(false)
+        attachOverlayBackHandler()
         // 添加流程重开面板：恢复进页前那一页（只消费一次；普通手势仍从第 1 页开始）。
         quickLauncherPageIndex = if (restorePageOnNextSession) {
             restorePageOnNextSession = false
@@ -1083,6 +1088,8 @@ internal class QuickLauncherOverlayController(
     }
 
     fun onSessionEnd() {
+        overlayBackHandler?.detach()
+        overlayBackHandler = null
         // 面板真的收起了：锁屏监听撤掉。归属包名 / 恢复信息只在「不是因切走而隐藏」时才清 ——
         // 因切走隐藏的那一次必须留着它，归属应用回来才能原样恢复。
         pinnedScreenOffReceiver.unregister()
@@ -1140,9 +1147,9 @@ internal class QuickLauncherOverlayController(
         ) {
             quickLauncherOpeningGestureActive = false
         }
-        // leave-open 面板需要可聚焦，否则 Back 会落到下层 Activity（尤其 XGesture 自身）。
-        // ⚠️ 钉住态例外：钉住的目的是「一边用面板一边在下面的 App 里打字 / 点按」，
-        // 一旦抢焦点，输入法就跟到浮层上，下面的 App 再也收不到字。
+        syncLegacyBackFocusIfNeeded()
+        // OnBackInvoked 路线下面板全程保持非获焦（同取词面板非编辑态）：底层 EditText 的
+        // IME 和输入会话不会被切走；返回由 OverlayViewBackHandler / 手势 Back 处理。
         capturePinnedOwnerIfNeeded()
         syncPinnedScreenOffReceiver()
         // 钉住 +「仅本应用」：从这里开始盯前台包名（事件链不可靠，见 scheduleForegroundPolling）。
@@ -1151,12 +1158,6 @@ internal class QuickLauncherOverlayController(
                 com.slideindex.app.service.OverlayService.foregroundPackage.orEmpty()
         }
         scheduleForegroundPolling()
-        if (!host.gestureSession().quickLauncherPinned() &&
-            !host.gestureSession().quickLauncherContinuousPickActive() &&
-            !host.gestureSession().isMoveTimeActionLocked()
-        ) {
-            host.setPanelPresentationFocus(true)
-        }
     }
 
     fun handleBackPress(): Boolean {
@@ -1284,11 +1285,42 @@ internal class QuickLauncherOverlayController(
             host.setPanelPresentationFocus(false)
         } else {
             pinnedIdleAnchorLocalY = null
-            host.setPanelPresentationFocus(true)
+            syncLegacyBackFocusIfNeeded()
         }
         host.hapticTick()
         host.notifyPresentationTouchRequirementChanged()
         host.invalidate()
+    }
+
+    /**
+     * 快速启动器不承担文字输入，不能靠抢窗口焦点来收系统 Back：那会把底层 EditText 的
+     * IME 输入会话一起带走（与取词面板非编辑态同一个问题）。这里沿用取词面板的
+     * [OverlayViewBackHandler] 返回链路；OnBackInvoked 模式下窗口保持 NOT_FOCUSABLE，
+     * 键盘和撤销/重做通道都在。旧按键派发模式见 [syncLegacyBackFocusIfNeeded]。
+     * 手势里的 Back 还会经 SlideIndexAccessibilityGestureInjector 走同一条 handleBackPress。
+     */
+    private fun attachOverlayBackHandler() {
+        val view = host.overlayView() ?: return
+        overlayBackHandler?.detach()
+        overlayBackHandler = OverlayViewBackHandler(view) { handleBackPress() }.also {
+            it.consumeImeBackFirst = false
+            it.attach(requestViewFocus = false)
+        }
+    }
+
+    /**
+     * 系统走 OnBackInvoked 时整个会话保持非获焦；只有旧版注入 KEYCODE_BACK 才临时可聚焦，
+     * 并靠 SideOverlayWindowManager 的 ALT_FOCUSABLE_IM 保证不抢输入法。
+     * 钉住态、连续选择与新增条目 Activity 在前面时不能获焦（它们需要底层继续接收输入）。
+     */
+    internal fun syncLegacyBackFocusIfNeeded() {
+        val legacyKeyRoute = PredictiveBackHelper.resolveAppBackDispatch(host.context) !=
+            PredictiveBackHelper.AppBackDispatch.ON_BACK_INVOKED
+        val canFocus = !host.gestureSession().quickLauncherPinned() &&
+            !host.gestureSession().quickLauncherContinuousPickActive() &&
+            !host.gestureSession().isMoveTimeActionLocked() &&
+            !QuickLauncherAddTrampoline.isAddPageInFront()
+        if (legacyKeyRoute && canFocus) host.setPanelPresentationFocus(true)
     }
 
     internal fun quickLauncherColumnsPerPage(): Int =
@@ -1474,9 +1506,18 @@ internal class QuickLauncherOverlayController(
 
     internal fun quickLauncherPanelRect(): RectF {
         // 钉住空闲：整块矩形已冻结（见 pinnedIdlePanelRect），不再让落位算法重算。
-        pinnedIdlePanelRect?.let { return RectF(it) }
-        return computeQuickLauncherPanelRect()
+        val rect = pinnedIdlePanelRect?.let { RectF(it) } ?: computeQuickLauncherPanelRect()
+        return quickLauncherRectAboveIme(rect)
     }
+
+    /** 只在键盘真的顶到面板时按真实 IME 顶缘上移；钉住冻结值仍是原始落位，键盘收起自动回落。 */
+    private fun quickLauncherRectAboveIme(rect: RectF): RectF =
+        QuickLauncherImeAvoider.shiftAboveIme(
+            panel = rect,
+            imeTopPx = KeyboardTriggerImeState.imeTopOrNull(),
+            gapPx = host.dp(8f),
+            topLimitPx = host.dp(8f),
+        )
 
     /** 真正跑一次落位算法（不含钉住冻结）。 */
     private fun computeQuickLauncherPanelRect(): RectF {

@@ -295,13 +295,16 @@ class EdgeGestureOverlayView(
             if (keyCode != KeyEvent.KEYCODE_BACK || event.action != KeyEvent.ACTION_UP) {
                 return@setOnKeyListener false
             }
-            when {
-                shellCoordinator.handleBackPress() -> true
-                quickLauncherController.handleBackPress() -> true
-                taskSwitcherController.handleBackPress() -> true
-                else -> false
-            }
+            handleOverlayBackPress()
         }
+    }
+
+    /** 统一消费边缘浮层的返回（系统 Back / 非焦点返回路由共用），不提前判断当前是哪一种面板。 */
+    fun handleOverlayBackPress(): Boolean = when {
+        shellCoordinator.handleBackPress() -> true
+        quickLauncherController.handleBackPress() -> true
+        taskSwitcherController.handleBackPress() -> true
+        else -> false
     }
 
     fun gestureAnimationCoordinator(): GestureAnimationCoordinator = gestureAnimationCoordinator

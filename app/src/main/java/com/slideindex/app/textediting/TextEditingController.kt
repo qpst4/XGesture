@@ -1,10 +1,12 @@
 package com.slideindex.app.textediting
 
+import android.accessibilityservice.InputMethod
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -23,6 +25,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class CursorMoveResult { MOVED, AT_BOUNDARY, UNSUPPORTED }
 
 /** Owned by the accessibility service; actions and the toolbar share this instance. */
 class TextEditingController(
@@ -71,7 +75,7 @@ class TextEditingController(
                 GestureAction.TextDelete -> editorKey(node, KeyEvent.KEYCODE_DEL)
                 GestureAction.TextUndo -> contextAction(node, android.R.id.undo)
                 GestureAction.TextRedo -> contextAction(node, android.R.id.redo)
-                is GestureAction.MoveCursor -> move(node, action.movement, false)
+                is GestureAction.MoveCursor -> move(node, action.movement, false) != CursorMoveResult.UNSUPPORTED
                 else -> false
             }
             if (!result) fail(R.string.text_editing_unsupported) else true
@@ -83,40 +87,140 @@ class TextEditingController(
         }
     }
 
-    fun arrow(movement: CursorMovement, extend: Boolean) {
-        val node = focusedNode() ?: run { fail(R.string.text_editing_no_focus); return }
+    fun arrow(movement: CursorMovement, extend: Boolean): CursorMoveResult {
+        val node = focusedNode() ?: run {
+            fail(R.string.text_editing_no_focus)
+            return CursorMoveResult.UNSUPPORTED
+        }
         try {
-            if (!move(node, movement, extend)) fail(R.string.text_editing_unsupported)
+            // 连续按键/长按连发时上一帧的节点选区可能还是旧值；动之前主动拉一次最新状态。
+            node.refresh()
+            val result = move(node, movement, extend)
+            if (result == CursorMoveResult.UNSUPPORTED) fail(R.string.text_editing_unsupported)
+            return result
         } catch (_: RuntimeException) {
             fail(R.string.text_editing_unsupported)
+            return CursorMoveResult.UNSUPPORTED
         } finally {
             @Suppress("DEPRECATION")
             node.recycle()
         }
     }
 
-    private fun move(node: AccessibilityNodeInfo, movement: CursorMovement, extend: Boolean): Boolean {
-        if (node.isPassword) return false
-        val text = node.text?.toString() ?: return false
+    private fun move(
+        node: AccessibilityNodeInfo,
+        movement: CursorMovement,
+        extend: Boolean,
+    ): CursorMoveResult {
+        if (node.isPassword) return CursorMoveResult.UNSUPPORTED
+        val text = node.text?.toString() ?: return CursorMoveResult.UNSUPPORTED
         val start = node.textSelectionStart
         val end = node.textSelectionEnd
-        if (start !in 0..text.length || end !in 0..text.length) return false
+        if (start !in 0..text.length || end !in 0..text.length) return CursorMoveResult.UNSUPPORTED
+        if (movement == CursorMovement.PREVIOUS_LINE || movement == CursorMovement.NEXT_LINE) {
+            return moveByLine(node, text, start, end, extend, movement == CursorMovement.PREVIOUS_LINE)
+        }
         val endpoint = TextBoundaries.endpoint(text, end, movement)
-        if (endpoint != null) return select(node, if (extend) start else endpoint, endpoint)
+        if (endpoint != null) {
+            if (endpoint == end && (extend || start == end)) return CursorMoveResult.AT_BOUNDARY
+            val targetStart = if (extend) start else endpoint
+            return if (select(node, targetStart, endpoint)) {
+                CursorMoveResult.MOVED
+            } else {
+                CursorMoveResult.UNSUPPORTED
+            }
+        }
         val granularity = when (movement) {
             CursorMovement.PREVIOUS_CHARACTER, CursorMovement.NEXT_CHARACTER -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_CHARACTER
             CursorMovement.PREVIOUS_WORD, CursorMovement.NEXT_WORD -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_WORD
-            CursorMovement.PREVIOUS_LINE, CursorMovement.NEXT_LINE -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE
-            else -> return false
+            else -> return CursorMoveResult.UNSUPPORTED
         }
         val previous = movement in listOf(CursorMovement.PREVIOUS_CHARACTER, CursorMovement.PREVIOUS_WORD, CursorMovement.PREVIOUS_LINE)
-        return node.performAction(
+        val moved = node.performAction(
             if (previous) AccessibilityNodeInfo.ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY else AccessibilityNodeInfo.ACTION_NEXT_AT_MOVEMENT_GRANULARITY,
             Bundle().apply {
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT, granularity)
                 putBoolean(AccessibilityNodeInfo.ACTION_ARGUMENT_EXTEND_SELECTION_BOOLEAN, extend)
             },
         )
+        return if (moved) CursorMoveResult.MOVED else CursorMoveResult.AT_BOUNDARY
+    }
+
+    /**
+     * 上下移动：
+     * - 单行不把方向键交给宿主（可能触发焦点导航），由文本边界直接去全文首尾；
+     * - 多行优先经输入连接发送宿主自己的 DPAD_UP/DOWN，让 EditText 按实际 Layout 的视觉行与
+     *   水平位置移动。AccessibilityNodeInfo 的“行粒度”是无障碍段遍历，只到段首/段尾，会丢列。
+     * - 没有输入连接时只能按显式换行分段 + 码点列兜底（自动折行无法精确保持，需要宿主 Layout）。
+     */
+    private fun moveByLine(
+        node: AccessibilityNodeInfo,
+        text: String,
+        start: Int,
+        end: Int,
+        extend: Boolean,
+        backwards: Boolean,
+    ): CursorMoveResult {
+        if (!extend && start != end) {
+            val target = if (backwards) minOf(start, end) else maxOf(start, end)
+            return if (select(node, target, target)) CursorMoveResult.MOVED else CursorMoveResult.UNSUPPORTED
+        }
+        val connection = if (isMultiLine(node, text)) activeInputConnection(node) else null
+        if (connection != null) {
+            if (start == end && ((backwards && start == 0) || (!backwards && start == text.length))) {
+                return CursorMoveResult.AT_BOUNDARY
+            }
+            sendVerticalKey(connection, backwards, extend)
+            return CursorMoveResult.MOVED
+        }
+        val target = TextBoundaries.explicitLineTarget(text, end, if (backwards) -1 else 1)
+        if (target == end) return CursorMoveResult.AT_BOUNDARY
+        return if (select(node, if (extend) start else target, target)) {
+            CursorMoveResult.MOVED
+        } else {
+            CursorMoveResult.UNSUPPORTED
+        }
+    }
+
+    private fun isMultiLine(node: AccessibilityNodeInfo, text: String): Boolean {
+        fun declared(inputType: Int): Boolean =
+            (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
+                (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        if (declared(node.inputType)) return true
+        val editorInfo = service.inputMethod?.currentInputEditorInfo
+        if (editorInfo != null && editorInfo.packageName == node.packageName?.toString() &&
+            declared(editorInfo.inputType)
+        ) return true
+        return text.any { it == '\n' || it == '\r' || it == '\u2028' || it == '\u2029' }
+    }
+
+    private fun activeInputConnection(node: AccessibilityNodeInfo): InputMethod.AccessibilityInputConnection? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        val ime = service.inputMethod ?: return null
+        if (ime.currentInputEditorInfo?.packageName != node.packageName?.toString()) return null
+        return ime.currentInputConnection
+    }
+
+    private fun sendVerticalKey(
+        connection: InputMethod.AccessibilityInputConnection,
+        backwards: Boolean,
+        extend: Boolean,
+    ) {
+        val now = SystemClock.uptimeMillis()
+        val key = if (backwards) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
+        val meta = if (extend) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+        if (extend) {
+            connection.sendKeyEvent(
+                KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta),
+            )
+        }
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0, meta))
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, key, 0, meta))
+        if (extend) {
+            connection.sendKeyEvent(
+                KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0),
+            )
+        }
     }
 
     private fun select(node: AccessibilityNodeInfo, start: Int, end: Int): Boolean =
@@ -130,9 +234,7 @@ class TextEditingController(
             if (id == android.R.id.undo) "input keycombination 113 54" else "input keycombination 113 59 54",
             node.packageName?.toString(),
         )
-        val ime = service.inputMethod ?: return false
-        if (ime.currentInputEditorInfo?.packageName != node.packageName?.toString()) return false
-        val connection = ime.currentInputConnection ?: return false
+        val connection = activeInputConnection(node) ?: return false
         connection.performContextMenuAction(id)
         // The accessibility input API is asynchronous and does not report editor acceptance.
         return true
@@ -140,9 +242,7 @@ class TextEditingController(
 
     private fun editorKey(node: AccessibilityNodeInfo, code: Int): Boolean {
         if (Build.VERSION.SDK_INT < 33) return privilegedKey("input keyevent $code", node.packageName?.toString())
-        val ime = service.inputMethod ?: return false
-        if (ime.currentInputEditorInfo?.packageName != node.packageName?.toString()) return false
-        val connection = ime.currentInputConnection ?: return false
+        val connection = activeInputConnection(node) ?: return false
         val now = SystemClock.uptimeMillis()
         connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0))
         connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0))

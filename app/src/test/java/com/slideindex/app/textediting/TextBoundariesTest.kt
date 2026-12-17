@@ -38,4 +38,22 @@ class TextBoundariesTest {
             assertNull(TextBoundaries.word("😀", 0))
         } finally { Locale.setDefault(before) }
     }
+    @Test fun explicitLinesKeepCodePointColumnAndFallBackToTextEdges() {
+        val text = "a😀b\n12😀45\nxy"
+        assertEquals(0, TextBoundaries.explicitLineTarget("single line", 5, -1))
+        assertEquals(11, TextBoundaries.explicitLineTarget("single line", 5, 1))
+        assertEquals(7, TextBoundaries.explicitLineTarget(text, 3, 1))
+        assertEquals(3, TextBoundaries.explicitLineTarget(text, 7, -1))
+        assertEquals(5, TextBoundaries.explicitLineTarget("ab\r\ncd", 1, 1))
+        assertEquals(1, TextBoundaries.explicitLineTarget("ab\r\ncd", 5, -1))
+        assertEquals(text.length, TextBoundaries.explicitLineTarget(text, text.length, 1))
+        assertEquals(0, TextBoundaries.explicitLineTarget(text, 0, -1))
+    }
+
+    @Test fun shorterTargetLineClampsColumnAndNextStepContinuesFromNewLine() {
+        val text = "abcdef\nxy\n123456"
+        val atEndOfShortLine = TextBoundaries.explicitLineTarget(text, 3, 1)
+        assertEquals(9, atEndOfShortLine)
+        assertEquals(12, TextBoundaries.explicitLineTarget(text, atEndOfShortLine, 1))
+    }
 }

@@ -500,9 +500,14 @@ internal class SideOverlayWindowManager(
         val root = presentationRoot() ?: return
         val params = presentationParams ?: return
         if (focusable) {
-            params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            // 旧派发模式（无 OnBackInvoked）要靠可聚焦窗口接入 KEYCODE_BACK；ALT 标记让
+            // 这一层只收返回等按键，不当输入法目标，不打断底层 EditText 的输入会话。
+            params.flags = (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()) or
+                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
         } else {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            // 与 NOT_FOCUSABLE 组合时 ALT 语义反转（变成要求接输入法），失焦时必须一起清掉。
+            params.flags = (params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) and
+                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
             view.clearFocus()
         }
         runCatching { windowManager.updateViewLayout(root, params) }
