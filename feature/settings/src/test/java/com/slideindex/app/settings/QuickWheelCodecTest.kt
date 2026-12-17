@@ -570,6 +570,70 @@ class QuickWheelCodecTest {
     }
 
     @Test
+    fun withPrimaryPlaceholderAppended_marksPlaceholderAndSurvivesRoundTrip() {
+        val wheel = QuickWheel(id = "w", slots = QuickWheel.defaultSlots())
+            .withPrimaryPlaceholderAppended()
+        val appended = wheel.slots.last()
+        assertTrue(appended.placeholder)
+        assertTrue(appended.isEmpty)
+        // 第 3 列必须写 2（用户主动留出的空位），而不是 1（历史遗留空容器）。
+        val raw = QuickWheelCodec.encodeSlot("w", QuickWheelCodec.primaryPath(wheel.slots.lastIndex), appended)
+        assertEquals("2", raw.substringBefore('\u001E').split('\u001D')[2])
+
+        val decoded = roundTrip(listOf(wheel)).single()
+        assertTrue(decoded.slots.last().placeholder)
+    }
+
+    @Test
+    fun withSecondaryPlaceholderAppended_marksPlaceholderOnlyOnTargetParent() {
+        val base = QuickWheel(
+            id = "w",
+            slots = listOf(
+                QuickWheelSlot(name = "父", tapAction = GestureAction.Back),
+                QuickWheelSlot(name = "兄弟", tapAction = GestureAction.Home),
+            ),
+        )
+        val wheel = base.withSecondaryPlaceholderAppended(primaryIndex = 0)
+        val appended = wheel.slots[0].subSlots.last()
+        assertTrue(appended.placeholder)
+        assertTrue(appended.isEmpty)
+        assertTrue(wheel.slots[1].subSlots.isEmpty())
+        // 越界父容器不改任何东西。
+        assertEquals(wheel, wheel.withSecondaryPlaceholderAppended(primaryIndex = -1))
+        assertEquals(wheel, wheel.withSecondaryPlaceholderAppended(primaryIndex = 9))
+
+        val raw = QuickWheelCodec.encodeSlot(
+            "w",
+            QuickWheelCodec.secondaryPath(0, 0),
+            wheel.slots[0].subSlots[0],
+        )
+        assertEquals("2", raw.substringBefore('\u001E').split('\u001D')[2])
+
+        val decoded = roundTrip(listOf(wheel)).single()
+        assertTrue(decoded.slots[0].subSlots.last().placeholder)
+    }
+
+    @Test
+    fun placeholderAppend_respectsSlotCapacityLimits() {
+        val fullPrimary = QuickWheel(
+            id = "w",
+            slots = List(QuickWheel.MAX_SLOTS) { QuickWheelSlot(tapAction = GestureAction.Back) },
+        )
+        assertEquals(QuickWheel.MAX_SLOTS, fullPrimary.withGapInserted().slots.size)
+        assertEquals(QuickWheel.MAX_SLOTS, fullPrimary.withPrimaryPlaceholderAppended().slots.size)
+
+        val fullSub = QuickWheelSlot(
+            tapAction = GestureAction.Back,
+            subSlots = List(QuickWheel.MAX_SUB_SLOTS) { QuickWheelSlot(tapAction = GestureAction.Back) },
+        )
+        val wheel = QuickWheel(id = "w", slots = listOf(fullSub))
+        assertEquals(
+            QuickWheel.MAX_SUB_SLOTS,
+            wheel.withSecondaryPlaceholderAppended(0).slots[0].subSlots.size,
+        )
+    }
+
+    @Test
     fun withPrimaryRemovedAt_dropsOnlyTargetSlot() {
         val wheel = QuickWheel(id = "w", slots = QuickWheel.defaultSlots())
         val removed = wheel.withPrimaryRemovedAt(0)
