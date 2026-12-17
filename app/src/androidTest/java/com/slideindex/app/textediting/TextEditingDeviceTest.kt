@@ -687,9 +687,13 @@ class TextEditingDeviceTest {
             }
             settle()
             gestureOnBackspace(-swipePx, hold = false)
-            waitUntil { onMain { input.text?.toString() == " world" && input.selectionStart == 0 } }
+            SystemClock.sleep(500)
+            val afterUpSwipe = onMain { "${input.text}|${input.selectionStart}|${input.selectionEnd}" }
+            assertEquals("after up swipe: $afterUpSwipe", " world|0|0", afterUpSwipe)
             gestureOnBackspace(swipePx, hold = false)
-            waitUntil { onMain { input.text?.toString() == "hello world" && input.selectionStart == 5 } }
+            SystemClock.sleep(500)
+            val afterDownSwipe = onMain { "${input.text}|${input.selectionStart}|${input.selectionEnd}" }
+            assertEquals("after down swipe: $afterDownSwipe", "hello world|5|5", afterDownSwipe)
             gestureOnBackspace(swipePx, hold = false)
             SystemClock.sleep(250)
             assertEquals("hello world", onMain { input.text?.toString() })
@@ -734,9 +738,11 @@ class TextEditingDeviceTest {
                 activity.setContentView(input)
                 input.requestFocus()
                 activity.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+                input.setSelection(0)
             }
             settle()
             waitForEditorConnection(activity, service)
+            assertEquals(0, selection(input))
 
             assertTrue(onMain { service.textEditing.perform(GestureAction.TextClearBeforeCursor) })
             settle()

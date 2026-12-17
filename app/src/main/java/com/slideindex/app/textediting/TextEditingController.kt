@@ -502,7 +502,6 @@ class TextEditingController(
     }
 
     fun onInputFocusChanged() {
-        lastSwipeDelete = null
         toolbar.onInputFocusChanged()
     }
 
