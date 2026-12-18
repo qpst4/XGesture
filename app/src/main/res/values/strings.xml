@@ -4382,7 +4382,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_input_behavior_keep">Keep text</string>
     <string name="search_panel_enter_action_title">Enter key action</string>
     <string name="search_panel_select_all_toolbar_title">Show edit capsule on auto select all</string>
-    <string name="search_panel_select_all_toolbar_desc">Show the edit capsule when opening the panel selects all input text automatically; manual selection is unaffected</string>
+    <string name="search_panel_select_all_toolbar_desc">Show the edit capsule when the text is auto-selected on opening; manual selection is unaffected</string>
     <string name="search_panel_enter_action_engine_subtitle">Uses: %1$s</string>
     <string name="search_panel_enter_action_search_engine">Search engine (default)</string>
     <string name="search_panel_enter_action_first_candidate">Launch first candidate</string>

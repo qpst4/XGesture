@@ -40,6 +40,7 @@ import com.slideindex.app.settings.SearchPanelInputBehavior
 import com.slideindex.app.settings.SearchPanelListOrder
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
+import com.slideindex.app.ui.settings.components.SettingExpandableDropdownRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -277,13 +278,22 @@ fun SearchPanelPresentationLayoutSettingsScreen(
             items = buildList {
                 add(
                     settingsCardScopeItem("input-behavior") {
-                        SettingDropdownRow(
+                        SettingExpandableDropdownRow(
                             title = stringResource(R.string.search_panel_input_behavior_title),
                             items = inputBehaviorEntries.map { searchPanelInputBehaviorLabel(it) },
                             selectedIndex = inputBehaviorEntries.indexOf(settings.searchPanelInputBehavior)
                                 .coerceAtLeast(0),
+                            expanded = settings.searchPanelInputBehavior == SearchPanelInputBehavior.SELECT_ALL,
                             onSelectedIndexChange = { onSetSearchPanelInputBehavior(inputBehaviorEntries[it]) },
-                        )
+                        ) {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.search_panel_select_all_toolbar_title),
+                                subtitle = stringResource(R.string.search_panel_select_all_toolbar_desc),
+                                checked = settings.searchPanelSelectAllToolbar,
+                                enabled = true,
+                                onCheckedChange = onSetSearchPanelSelectAllToolbar,
+                            )
+                        }
                     },
                 )
                 add(
@@ -297,17 +307,6 @@ fun SearchPanelPresentationLayoutSettingsScreen(
                             selectedIndex = enterActionEntries.indexOf(settings.searchPanelEnterAction)
                                 .coerceAtLeast(0),
                             onSelectedIndexChange = { onSetSearchPanelEnterAction(enterActionEntries[it]) },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("select-all-toolbar") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.search_panel_select_all_toolbar_title),
-                            subtitle = stringResource(R.string.search_panel_select_all_toolbar_desc),
-                            checked = settings.searchPanelSelectAllToolbar,
-                            enabled = true,
-                            onCheckedChange = onSetSearchPanelSelectAllToolbar,
                         )
                     },
                 )
