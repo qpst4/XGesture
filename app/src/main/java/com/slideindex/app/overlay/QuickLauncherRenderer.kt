@@ -1002,7 +1002,6 @@ internal class QuickLauncherRenderer(
 
         val title = folder.label.ifBlank { localizedContext().getString(R.string.quick_launcher_item_folder) }
         folderTitlePaint.textSize = host.sp(14f)
-        folderTitlePaint.color = Color.WHITE
         val titleX = folderLeft + host.dp(14f)
         val titleY = folderTop + host.dp(28f)
         canvas.drawText(title, titleX, titleY, folderTitlePaint)

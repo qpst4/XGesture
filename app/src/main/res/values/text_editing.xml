@@ -5,6 +5,8 @@
     <string name="text_editing_unsupported">This editor does not support this operation.</string>
     <string name="text_editing_move_summary">Choose how the cursor moves when this action runs.</string>
     <string name="text_editing_toolbar_drag">Drag editing toolbar</string>
+    <string name="text_editing_toolbar_minimize">Minimize editing toolbar</string>
+    <string name="text_editing_toolbar_expand">Expand editing toolbar</string>
     <string name="text_editing_shift">Extend selection</string>
     <string name="text_editing_ctrl">Move by word or paragraph</string>
     <string name="text_editing_no_history">Requests undo or redo from the editor; availability depends on its editing history.</string>

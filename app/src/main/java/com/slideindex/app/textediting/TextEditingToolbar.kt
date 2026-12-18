@@ -60,6 +60,13 @@ internal class TextEditingToolbar(
     private var shift = false
     private var ctrl = false
     private var target: String? = null
+    private var collapsed = false
+    private var miniX: Int? = null
+    private var miniY: Int? = null
+    private var expandedX: Int? = null
+    private var expandedY: Int? = null
+    private var dragMoved = false
+    private val touchSlop: Int by lazy { ViewConfiguration.get(context).scaledTouchSlop }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
     private var repeatTarget: String? = null
@@ -70,10 +77,17 @@ internal class TextEditingToolbar(
 
     private fun dp(value: Int): Int = (value * density).roundToInt()
 
+    private fun expandedWindowWidth(): Int =
+        minOf(dp(360), context.resources.displayMetrics.widthPixels - dp(16))
+
     fun toggle(): Boolean {
         val old = view
         if (old != null && old.visibility == View.VISIBLE) {
-            hide()
+            if (collapsed) {
+                expandFromMini()
+            } else {
+                hide()
+            }
             return true
         }
         if (old != null) {
@@ -85,15 +99,16 @@ internal class TextEditingToolbar(
             return true
         }
         val root = ToolbarSurface(context)
-        val width = minOf(dp(360), context.resources.displayMetrics.widthPixels - dp(16))
+        val width = expandedWindowWidth()
         val layout = OverlayWindowTypes.createCaptureParams(context, "TextEditingToolbar").apply {
             this.width = width
             height = WindowManager.LayoutParams.WRAP_CONTENT
             gravity = Gravity.TOP or Gravity.LEFT
             x = (context.resources.displayMetrics.widthPixels - width) / 2
             y = context.resources.displayMetrics.heightPixels / 3
-            flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
         }
+        expandedX = layout.x
+        expandedY = layout.y
         params = layout
         bindMaterial(root)
         target = controller.focusIdentity()
@@ -113,6 +128,8 @@ internal class TextEditingToolbar(
     private fun hide() {
         stopArrowRepeat()
         cancelBackspaceLongPress()
+        collapsed = false
+        dragMoved = false
         shift = false
         ctrl = false
         target = null
@@ -127,6 +144,10 @@ internal class TextEditingToolbar(
         stopArrowRepeat()
         cancelBackspaceLongPress()
         root.removeAllViews()
+        if (collapsed) {
+            buildMiniControls(root)
+            return
+        }
         val palette = OverlayPanelTheme.colors(night)
         val ink = MessageGlassMaterial.textColors(night)
 
@@ -174,6 +195,14 @@ internal class TextEditingToolbar(
             controller.perform(GestureAction.ClipboardFloat)
         }
         headerContent.addView(clipboard, LinearLayout.LayoutParams(dp(36), dp(36)))
+        val minimize = iconButton(
+            MINIMIZE,
+            context.getString(R.string.text_editing_toolbar_minimize),
+            ink.secondary,
+        ) {
+            collapseToMini()
+        }
+        headerContent.addView(minimize, LinearLayout.LayoutParams(dp(36), dp(36)))
         val close = iconButton(CLOSE, context.getString(R.string.message_overlay_menu_close), ink.secondary) {
             hide()
         }
@@ -298,6 +327,76 @@ internal class TextEditingToolbar(
             cellParams(),
         )
         root.addView(second)
+    }
+
+    private fun collapseToMini() {
+        if (collapsed) return
+        val root = view ?: return
+        val layout = params ?: return
+        stopArrowRepeat()
+        cancelBackspaceLongPress()
+        shift = false
+        ctrl = false
+        val oldWidth = layout.width
+        val miniWidth = dp(56)
+        expandedX = layout.x
+        expandedY = layout.y
+        val fallbackX = layout.x + oldWidth - miniWidth
+        val fallbackY = layout.y
+        collapsed = true
+        layout.width = miniWidth
+        buildControls(root)
+        val miniHeight = measureToolbarHeight(root, miniWidth)
+        clampWindowPosition(
+            layout = layout,
+            x = miniX ?: fallbackX,
+            y = miniY ?: fallbackY,
+            height = miniHeight,
+        )
+        miniX = layout.x
+        miniY = layout.y
+        if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+        root.invalidate()
+    }
+
+    private fun expandFromMini() {
+        if (!collapsed) return
+        val root = view ?: return
+        val layout = params ?: return
+        val oldWidth = layout.width
+        val width = expandedWindowWidth()
+        miniX = layout.x
+        miniY = layout.y
+        val fallbackX = layout.x - (width - oldWidth)
+        val fallbackY = layout.y
+        collapsed = false
+        target = controller.focusIdentity()
+        layout.width = width
+        buildControls(root)
+        val expandedHeight = measureToolbarHeight(root, width)
+        clampWindowPosition(
+            layout = layout,
+            x = expandedX ?: fallbackX,
+            y = expandedY ?: fallbackY,
+            height = expandedHeight,
+        )
+        expandedX = layout.x
+        expandedY = layout.y
+        if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+        root.invalidate()
+    }
+
+    private fun buildMiniControls(root: ToolbarSurface) {
+        val ink = MessageGlassMaterial.textColors(night)
+        val expand = iconButton(
+            pathData = TextEditingIcons.TOOLBAR,
+            description = context.getString(R.string.text_editing_toolbar_expand),
+            color = ink.primary,
+        ) {
+            expandFromMini()
+        }
+        expand.setOnTouchListener(dragListener(root))
+        root.addView(expand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
     }
 
     private data class ToolbarAction(
@@ -473,6 +572,51 @@ internal class TextEditingToolbar(
         view?.takeIf { it.visibility == View.VISIBLE }?.let { syncTarget(it) }
     }
 
+    private fun minVisibleWidth(width: Int): Int {
+        if (width <= 0) return 1
+        val desired = if (collapsed) {
+            maxOf(width / 3, dp(32))
+        } else {
+            // Keep the centred 88dp drag handle inside the visible part when the
+            // toolbar is pushed off either edge.
+            maxOf(width / 3, width / 2 + dp(44))
+        }
+        return desired.coerceIn(1, width)
+    }
+
+    private fun minVisibleHeight(height: Int): Int =
+        maxOf(height / 3, dp(32)).coerceIn(1, height.coerceAtLeast(1))
+
+    private fun measureToolbarHeight(root: View, width: Int): Int {
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        return root.measuredHeight.takeIf { it > 0 } ?: root.height.takeIf { it > 0 }
+            ?: dp(if (collapsed) 52 else 147)
+    }
+
+    private fun clampWindowPosition(
+        layout: WindowManager.LayoutParams,
+        x: Int,
+        y: Int,
+        height: Int,
+    ) {
+        val metrics = context.resources.displayMetrics
+        layout.x = TextEditingToolbarGeometry.clampX(
+            desired = x,
+            width = layout.width,
+            screenWidth = metrics.widthPixels,
+            minVisibleWidth = minVisibleWidth(layout.width),
+        )
+        layout.y = TextEditingToolbarGeometry.clampY(
+            desired = y,
+            height = height,
+            screenHeight = metrics.heightPixels,
+            minVisibleHeight = minVisibleHeight(height),
+        )
+    }
+
     private fun dragListener(root: View) = View.OnTouchListener { v, event ->
         val layout = params ?: return@OnTouchListener false
         when (event.actionMasked) {
@@ -481,16 +625,43 @@ internal class TextEditingToolbar(
                 downY = event.rawY
                 originalX = layout.x
                 originalY = layout.y
+                dragMoved = false
+                if (v.isClickable) v.isPressed = true
             }
             MotionEvent.ACTION_MOVE -> {
-                val metrics = context.resources.displayMetrics
-                layout.x = (originalX + event.rawX - downX).toInt()
-                    .coerceIn(0, (metrics.widthPixels - layout.width).coerceAtLeast(0))
-                layout.y = (originalY + event.rawY - downY).toInt()
-                    .coerceIn(0, (metrics.heightPixels - root.height).coerceAtLeast(0))
-                if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+                val dx = event.rawX - downX
+                val dy = event.rawY - downY
+                if (!dragMoved && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                    dragMoved = true
+                }
+                if (dragMoved) {
+                    val height = root.height.takeIf { it > 0 }
+                        ?: dp(if (collapsed) 52 else 147)
+                    clampWindowPosition(
+                        layout = layout,
+                        x = (originalX + dx).roundToInt(),
+                        y = (originalY + dy).roundToInt(),
+                        height = height,
+                    )
+                    if (collapsed) {
+                        miniX = layout.x
+                        miniY = layout.y
+                    } else {
+                        expandedX = layout.x
+                        expandedY = layout.y
+                    }
+                    if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+                }
             }
-            MotionEvent.ACTION_UP -> v.performClick()
+            MotionEvent.ACTION_UP -> {
+                if (v.isClickable) v.isPressed = false
+                if (!dragMoved) v.performClick()
+                dragMoved = false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (v.isClickable) v.isPressed = false
+                dragMoved = false
+            }
         }
         true
     }
@@ -749,5 +920,6 @@ internal class TextEditingToolbar(
         const val ARROW_UP = "M12,19 L12,5 M6,11 L12,5 L18,11"
         const val ARROW_DOWN = "M12,5 L12,19 M6,13 L12,19 L18,13"
         const val ARROW_RIGHT = "M5,12 L19,12 M13,6 L19,12 L13,18"
+        const val MINIMIZE = "M5,12 L19,12"
     }
 }
