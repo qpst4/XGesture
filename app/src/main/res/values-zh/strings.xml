@@ -776,6 +776,8 @@
     <string name="haptic_slot_app_desc">在应用面板里划过图标时的提示</string>
     <string name="haptic_action_confirm_title">通用确认振动</string>
     <string name="haptic_action_confirm_desc">保存、复制、删除、菜单点按这类操作的提示</string>
+    <string name="haptic_dock_title">Dock 栏震动</string>
+    <string name="haptic_dock_desc">Dock 栏点击、拖动与长按的触感反馈</string>
     <string name="haptic_settings_title">震动</string>
     <string name="haptic_settings_desc">手势、选择与确认的触感反馈</string>
     <string name="haptic_group_gesture">手势进行中</string>

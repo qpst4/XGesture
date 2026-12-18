@@ -679,7 +679,10 @@ class ActionExecutor(
                 true
             }
             GestureAction.DockAppDrawer -> {
-                com.slideindex.app.overlay.dock.DockAppDrawerOverlay.toggle(context) { pkg, freeWindow ->
+                com.slideindex.app.overlay.dock.DockAppDrawerOverlay.toggle(
+                    context = context,
+                    hapticEnabled = settings.hapticEnabled,
+                ) { pkg, freeWindow ->
                     launchAppInUser(
                         packageName = pkg,
                         userId = 0,

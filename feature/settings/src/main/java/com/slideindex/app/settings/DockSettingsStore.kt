@@ -33,6 +33,7 @@ object DockSettingsStore {
     private const val KEY_APP_LONG_PRESS_MENU = "dock_app_long_press_menu"
     private const val KEY_SHOW_STATUS_BAR = "dock_show_status_bar"
     private const val KEY_SHOW_TOOLBAR = "dock_show_toolbar"
+    private const val KEY_DOCK_HAPTIC_ENABLED = "dock_haptic_enabled"
 
     private val lock = Any()
     @Volatile
@@ -133,6 +134,7 @@ object DockSettingsStore {
             appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, true),
             showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, true),
             showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, true),
+            dockHapticEnabled = sp.getBoolean(KEY_DOCK_HAPTIC_ENABLED, true),
         ).normalized()
     }
 
@@ -158,6 +160,7 @@ object DockSettingsStore {
             .putBoolean(KEY_APP_LONG_PRESS_MENU, config.appLongPressMenuEnabled)
             .putBoolean(KEY_SHOW_STATUS_BAR, config.showStatusBar)
             .putBoolean(KEY_SHOW_TOOLBAR, config.showToolbar)
+            .putBoolean(KEY_DOCK_HAPTIC_ENABLED, config.dockHapticEnabled)
             .apply()
     }
 

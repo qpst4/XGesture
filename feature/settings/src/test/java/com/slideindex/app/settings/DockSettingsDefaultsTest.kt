@@ -23,6 +23,7 @@ class DockSettingsDefaultsTest {
         assertTrue(config.showStatusBar)
         assertTrue(config.showToolbar)
         assertTrue(config.appLongPressMenuEnabled)
+        assertTrue(config.dockHapticEnabled)
         assertFalse(config.collapseOnOutsideTouch)
     }
 

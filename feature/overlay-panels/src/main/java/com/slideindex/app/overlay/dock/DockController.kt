@@ -126,6 +126,10 @@ class DockController(
         excludedRecentPackagesFlow.value = packages
     }
 
+    fun setGlobalHapticEnabled(enabled: Boolean) {
+        manager.setGlobalHapticEnabled(enabled)
+    }
+
     fun stop() {
         started = false
         collectJob?.cancel()

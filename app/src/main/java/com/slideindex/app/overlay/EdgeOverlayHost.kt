@@ -316,6 +316,7 @@ class EdgeOverlayHost(
             .withOverlayLayoutPreview()
         floatBallController?.apply(effectiveSettings)
         dockController?.updateExcludedRecentPackages(settings.previousAppExcludedPackages)
+        dockController?.setGlobalHapticEnabled(effectiveSettings.hapticEnabled)
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onSettingsChanged(effectiveSettings)
         updatePerformanceMonitor(effectiveSettings.debugPerformanceMonitorEnabled)
         overlayManager?.applySettings(effectiveSettings)
