@@ -8,6 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 object SearchPanelSessionState {
     var lastTextQuery: String = ""
 
+    /** 每次成功呼出面板自增；面板据此重新应用「打开时输入框行为」。 */
+    private val openCountState = mutableStateOf(0)
+    val openCount: androidx.compose.runtime.State<Int> get() = openCountState
+
+    fun markPanelOpened() {
+        openCountState.value = openCountState.value + 1
+    }
+
     /** 本次打开时的触发侧；只在“跟随触发侧”开关打开时被面板消费。 */
     private val triggerSideState = mutableStateOf<com.slideindex.app.overlay.PanelSide?>(null)
     val triggerSide: com.slideindex.app.overlay.PanelSide? get() = triggerSideState.value

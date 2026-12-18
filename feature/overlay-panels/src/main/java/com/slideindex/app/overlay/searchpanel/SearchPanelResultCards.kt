@@ -1,5 +1,6 @@
 package com.slideindex.app.overlay.searchpanel
 
+import androidx.compose.foundation.layout.Spacer
 import android.net.Uri
 import androidx.core.net.toUri
 import android.util.Size
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -113,6 +116,12 @@ import java.util.Calendar
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.withContext
 
 private const val INITIAL_VISIBLE_COUNT = 1
@@ -614,6 +623,248 @@ internal fun SearchPanelAppIcon(
                     ),
                     modifier = Modifier.size(12.dp),
                     tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 「库（动作与组件）」分区：内置动作。
+ *
+ * 行显示**原名**，别名作为副标题（别名只参与匹配，不替换显示名）。
+ */
+@Composable
+fun SearchPanelLibraryResultCards(
+    entries: List<SearchPanelLibraryEntry>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onTap: (SearchPanelLibraryEntry, longPressTriggered: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    longPressEnabled: Boolean = false,
+    style: SearchPanelAppDisplayStyle = SearchPanelAppDisplayStyle.LIST,
+) {
+    if (entries.isEmpty()) return
+    val isIconStyle = style == SearchPanelAppDisplayStyle.ICONS
+    val displayEntries = if (expanded) entries else entries.take(INITIAL_VISIBLE_COUNT)
+    val opensConfigLabel = stringResource(R.string.search_panel_library_opens_config)
+
+    SearchPanelGroupedResultCard(
+        modifier = modifier,
+        sectionTitle = stringResource(R.string.search_panel_card_library),
+        itemCount = entries.size,
+        expanded = if (isIconStyle) true else expanded,
+        // 图标样式一行横向滚完整列表，不需要也不该显示展开/收起箭头。
+        onToggleExpand = if (!isIconStyle && entries.size > INITIAL_VISIBLE_COUNT) {
+            { onExpandedChange(!expanded) }
+        } else {
+            null
+        },
+        collapseThreshold = if (isIconStyle) entries.size else INITIAL_VISIBLE_COUNT,
+        scrollWhenExpanded = !isIconStyle && expanded && entries.size > INITIAL_VISIBLE_COUNT,
+        maxHeight = ExpandedCardMaxHeight,
+    ) {
+        if (isIconStyle) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                entries.forEach { entry ->
+                    SearchPanelLibraryIconItem(
+                        entry = entry,
+                        longPressEnabled = longPressEnabled,
+                        onClick = { onTap(entry, false) },
+                        onLongPressRelease = { onTap(entry, true) },
+                    )
+                }
+            }
+        } else {
+        displayEntries.forEachIndexed { index, entry ->
+            val subtitle = buildString {
+                if (entry.subtitle.isNotBlank()) append(entry.subtitle)
+                if (entry.opensConfig) {
+                    if (isNotEmpty()) append(" · ")
+                    append(opensConfigLabel)
+                }
+            }
+            SearchPanelLibraryRow(
+                icon = entry.libraryIcon(),
+                title = entry.title,
+                subtitle = subtitle.ifBlank { null },
+                longPressEnabled = longPressEnabled,
+                onClick = { onTap(entry, false) },
+                onLongPressRelease = { onTap(entry, true) },
+            )
+            if (index < displayEntries.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                )
+            }
+        }
+        }
+    }
+}
+
+/** 图标样式下的一格：图形 + 单行名称。 */
+@Composable
+private fun SearchPanelLibraryIconItem(
+    entry: SearchPanelLibraryEntry,
+    longPressEnabled: Boolean,
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+) {
+    val icon = entry.libraryIcon()
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .libraryPressGesture(
+                enabled = longPressEnabled,
+                onClick = onClick,
+                onLongPressRelease = onLongPressRelease,
+            )
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(44.dp)
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    RoundedCornerShape(12.dp),
+                )
+                .padding(10.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = entry.title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun SearchPanelLibraryEntry.libraryIcon(): ImageVector {
+    if (key.startsWith("component:")) {
+        return when (key.removePrefix("component:")) {
+            "app_launcher" -> com.slideindex.app.ui.ThinActionIcons.AppsNineDots
+            "hot_news" -> com.slideindex.app.ui.ThinActionIcons.HotNews
+            "notification_center" -> com.slideindex.app.ui.ThinActionIcons.Notifications
+            "clipboard" -> com.slideindex.app.ui.ThinActionIcons.ContentPaste
+            "running_status" -> com.slideindex.app.ui.ThinActionIcons.RunningStatus
+            "image_search" -> com.slideindex.app.ui.ThinActionIcons.ImageSearch
+            "ai_translation" -> com.slideindex.app.ui.ThinActionIcons.Translate
+            else -> Icons.Default.PlayArrow
+        }
+    }
+    if (!key.startsWith("action:")) return Icons.Default.PlayArrow
+    val type = runCatching {
+        com.slideindex.app.gesture.GestureActionType.valueOf(key.removePrefix("action:"))
+    }.getOrNull() ?: return Icons.Default.PlayArrow
+    return com.slideindex.app.ui.gestureActionTypeOutlinedIcon(type)
+}
+
+/**
+ * 动作行：**不用 `combinedClickable`**。
+ *
+ * 卡片自带的 `combinedClickable` 会吃掉抬手事件，导致"长按松手执行"拿不到 release；
+ * 这里自绘同款布局，按压全部由本行接管：按住 ≥ 系统长按时长 → 松手走长按，否则松手算单击。
+ */
+/**
+ * 网格样式下每一格的按压处理：按住 ≥ 系统长按时长 → 松手走长按，否则松手算单击。
+ */
+@Composable
+private fun Modifier.libraryPressGesture(
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+    enabled: Boolean = true,
+): Modifier {
+    val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    if (!enabled) return pointerInput(Unit) { detectTapGestures { onClick() } }
+    return pointerInput(longPressTimeout) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            val up = waitForUpOrCancellation()
+            up?.consume()
+            if (up != null) {
+                val heldMs = up.uptimeMillis - down.uptimeMillis
+                if (heldMs >= longPressTimeout) onLongPressRelease() else onClick()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchPanelLibraryRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    longPressEnabled: Boolean,
+    onClick: () -> Unit,
+    onLongPressRelease: () -> Unit,
+) {
+    val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    val gestureModifier = if (longPressEnabled) {
+        Modifier.pointerInput(longPressTimeout) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                val up = waitForUpOrCancellation()
+                up?.consume()
+                if (up != null) {
+                    val heldMs = up.uptimeMillis - down.uptimeMillis
+                    if (heldMs >= longPressTimeout) onLongPressRelease() else onClick()
+                }
+            }
+        }
+    } else {
+        Modifier.pointerInput(Unit) { detectTapGestures { onClick() } }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(gestureModifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(LeadingSlotSize)
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    RoundedCornerShape(8.dp),
+                )
+                .padding(8.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

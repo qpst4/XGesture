@@ -730,6 +730,8 @@
     <string name="search_panel_card_files">Files</string>
     <string name="search_panel_card_settings">System settings</string>
     <string name="search_panel_card_shortcuts">App shortcuts</string>
+    <string name="search_panel_card_library">Actions &amp; components</string>
+    <string name="search_panel_library_opens_config">Opens settings</string>
     <string name="search_panel_card_clipboard">Clipboard</string>
     <string name="search_panel_clipboard_image_entry">Image</string>
     <string name="search_panel_contact_action_call">Call</string>
@@ -743,6 +745,7 @@
     <string name="search_panel_section_all">All</string>
     <string name="search_panel_section_apps">Apps</string>
     <string name="search_panel_section_clipboard">Clipboard</string>
+    <string name="search_panel_section_library">Actions &amp; components</string>
     <string name="search_panel_section_contacts">Contacts</string>
     <string name="search_panel_section_files">Files</string>
     <string name="search_panel_section_menu">Switch search type</string>

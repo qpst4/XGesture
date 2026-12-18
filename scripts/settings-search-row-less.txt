@@ -53,3 +53,4 @@ ShareImageOcrHistory           # 长图识别历史列表
 ToastHistory                    # Toast 内容为运行期动态文本，无设置行
 AppLauncherFavoriteApps         # 常用应用勾选与拖拽排序列表
 DockPinnedActions               # Dock 固定功能列表是用户数据，支持添加、替换与拖拽排序
+SearchPanelLibrarySettings    # 动作/组合/宏的别名与隐藏是用户数据，行标题为动态值

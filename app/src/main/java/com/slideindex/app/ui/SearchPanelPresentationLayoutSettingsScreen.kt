@@ -56,6 +56,7 @@ fun SearchPanelPresentationLayoutSettingsScreen(
     onSetSearchPanelFollowTriggerSide: (Boolean) -> Unit = {},
     onSetSearchPanelListOrder: (SearchPanelListOrder) -> Unit,
     onSetSearchPanelAppDisplayStyle: (SearchPanelAppDisplayStyle) -> Unit,
+    onSetSearchPanelLibraryDisplayStyle: (SearchPanelAppDisplayStyle) -> Unit = {},
     onSetSearchPanelIconShape: (PanelIconShape) -> Unit = {},
     onSetSearchEngineGridColumns: (Int) -> Unit,
     onSetSearchEngineGridRows: (Int) -> Unit,
@@ -147,6 +148,16 @@ fun SearchPanelPresentationLayoutSettingsScreen(
                             items = appDisplayStyles.map { searchPanelAppDisplayStyleLabel(it) },
                             selectedIndex = appDisplayStyles.indexOf(settings.searchPanelAppDisplayStyle).coerceAtLeast(0),
                             onSelectedIndexChange = { onSetSearchPanelAppDisplayStyle(appDisplayStyles[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-display-style") {
+                        SettingDropdownRow(
+                            title = stringResource(R.string.search_panel_library_display_style_title),
+                            items = appDisplayStyles.map { searchPanelAppDisplayStyleLabel(it) },
+                            selectedIndex = appDisplayStyles.indexOf(settings.searchPanelLibraryDisplayStyle).coerceAtLeast(0),
+                            onSelectedIndexChange = { onSetSearchPanelLibraryDisplayStyle(appDisplayStyles[it]) },
                         )
                     },
                 )

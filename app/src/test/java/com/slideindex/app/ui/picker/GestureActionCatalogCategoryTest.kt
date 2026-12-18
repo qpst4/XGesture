@@ -80,7 +80,7 @@ class GestureActionCatalogCategoryTest {
     }
 
     /**
-     * 剪贴板取词归「截屏与识别」（取词面板家族）；粘贴是输入动作归「开关与调节」；
+     * 剪贴板取词归「截屏与识别」（取词面板家族）；粘贴是输入动作，跟文本编辑一族归「文本编辑」；
      * 打开链接仍是启动外部内容，留在「面板与启动」。
      */
     @Test
@@ -90,7 +90,7 @@ class GestureActionCatalogCategoryTest {
             GestureActionCatalog.categoryOf(GestureAction.ClipboardPick),
         )
         assertEquals(
-            GestureActionCategory.Controls,
+            GestureActionCategory.TextEditing,
             GestureActionCatalog.categoryOf(GestureAction.ClipboardPaste),
         )
         assertEquals(

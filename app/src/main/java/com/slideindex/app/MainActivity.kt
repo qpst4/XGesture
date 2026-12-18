@@ -475,6 +475,9 @@ open class MainActivity : ComponentActivity() {
         const val NAV_ROUTE_EXTENSION_FREEZER_APPS = "extension_freezer_apps"
         /** 动作详情深链的前缀；完整值是 `action_detail:<GestureActionType.name>`。 */
         const val NAV_ROUTE_ACTION_DETAIL_PREFIX = "action_detail:"
+
+        /** 库/微件组件详情页：`component_detail:<BuiltinComponentCatalog 类型>`。 */
+        const val NAV_ROUTE_COMPONENT_DETAIL_PREFIX = "component_detail:"
         const val FREEZER_TAB_FROZEN = "frozen"
 
         /** Gaps after resume; first tick is relative to scheduling (see [schedulePermissionRefreshRetries]). */

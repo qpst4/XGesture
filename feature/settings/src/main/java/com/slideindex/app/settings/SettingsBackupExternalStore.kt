@@ -119,6 +119,9 @@ enum class SettingsBackupExternalStore(
     /** 搜索面板应用别名 / 隐藏；`search_app_prefs`。 */
     SEARCH_APP_PREFS("search_app_prefs", SettingsModule.SEARCH, "search_app_prefs"),
 
+    /** 搜索面板「动作与组件」的别名 / 隐藏 / 打开配置；`search_library_prefs`。 */
+    SEARCH_LIBRARY_PREFS("search_library_prefs", SettingsModule.SEARCH, "search_library_prefs"),
+
     /** 放大镜倍率；`magnifier`。 */
     MAGNIFIER("magnifier", SettingsModule.GENERAL, "magnifier"),
 

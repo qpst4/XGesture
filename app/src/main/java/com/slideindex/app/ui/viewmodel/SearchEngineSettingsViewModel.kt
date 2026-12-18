@@ -762,6 +762,10 @@ class SearchEngineSettingsViewModel @Inject constructor(
         settingsRepository.setSearchPanelShortcutSearchEnabled(enabled)
     }
 
+    fun setSearchPanelLibrarySearchEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setSearchPanelLibrarySearchEnabled(enabled)
+    }
+
     fun setSearchPanelClipboardSearchEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setSearchPanelClipboardSearchEnabled(enabled)
     }
@@ -808,6 +812,12 @@ class SearchEngineSettingsViewModel @Inject constructor(
         launchSettingsWrite {
             settingsRepository.setSearchPanelAppDisplayStyle(style)
         }
+
+    fun setSearchPanelLibraryDisplayStyle(
+        style: com.slideindex.app.settings.SearchPanelAppDisplayStyle,
+    ) = launchSettingsWrite {
+        settingsRepository.setSearchPanelLibraryDisplayStyle(style)
+    }
 
     fun setSearchPanelIconShape(shape: com.slideindex.app.overlay.layout.PanelIconShape) =
         launchSettingsWrite {

@@ -70,7 +70,7 @@ class AppRepositoryTest {
     }
 
     @Test
-    fun searchApps_matchesLabelPackageAndPinyinKey() {
+    fun searchApps_matchesLabelAndPinyinKey() {
         val apps = listOf(
             app("com.tencent.mm", "微信", 'W'),
             app("com.android.chrome", "Chrome", 'C'),
@@ -78,8 +78,9 @@ class AppRepositoryTest {
         val byLabel = repository.searchApps(apps, "chrome")
         assertEquals(listOf(apps[1]), byLabel)
 
+        // 包名不再参与搜索
         val byPackage = repository.searchApps(apps, "tencent")
-        assertEquals(listOf(apps[0]), byPackage)
+        assertEquals(emptyList<AppInfo>(), byPackage)
     }
 
     @Test

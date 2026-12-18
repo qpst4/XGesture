@@ -33,6 +33,8 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelAppSearchEnabled = viewModel::setSearchPanelAppSearchEnabled,
             onSetSearchPanelSettingsSearchEnabled = viewModel::setSearchPanelSettingsSearchEnabled,
             onSetSearchPanelShortcutSearchEnabled = viewModel::setSearchPanelShortcutSearchEnabled,
+            onSetSearchPanelLibrarySearchEnabled = viewModel::setSearchPanelLibrarySearchEnabled,
+            onOpenLibrarySettings = { ctx.navigate(AppNavKey.SearchPanelLibrarySettings) },
             onSetSearchPanelClipboardSearchEnabled = viewModel::setSearchPanelClipboardSearchEnabled,
             onSetSearchPanelSectionAliases = viewModel::setSearchPanelSectionAliases,
             onOpenAppSearchSettings = { ctx.navigate(AppNavKey.SearchPanelAppSearch) },
@@ -68,6 +70,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelFollowTriggerSide = viewModel::setSearchPanelFollowTriggerSide,
             onSetSearchPanelListOrder = viewModel::setSearchPanelListOrder,
             onSetSearchPanelAppDisplayStyle = viewModel::setSearchPanelAppDisplayStyle,
+            onSetSearchPanelLibraryDisplayStyle = viewModel::setSearchPanelLibraryDisplayStyle,
             onSetSearchPanelIconShape = viewModel::setSearchPanelIconShape,
             onSetSearchEngineGridColumns = viewModel::setGridColumns,
             onSetSearchEngineGridRows = viewModel::setGridRows,
@@ -97,6 +100,12 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelAppSearch> {
         SearchPanelAppSearchSettingsScreen(
+            onBack = { ctx.navigateBackTo(AppNavKey.SearchPanel) },
+        )
+    }
+
+    hiltEntry<AppNavKey.SearchPanelLibrarySettings> {
+        com.slideindex.app.ui.SearchPanelLibrarySettingsScreen(
             onBack = { ctx.navigateBackTo(AppNavKey.SearchPanel) },
         )
     }

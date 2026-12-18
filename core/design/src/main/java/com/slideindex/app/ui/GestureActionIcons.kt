@@ -45,7 +45,7 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
             "app_launcher" -> ThinActionIcons.Dialpad
             "hot_news" -> ThinActionIcons.HotNews
             "notification_center" -> MaterialSymbolThinIcons.Notifications
-            "clipboard" -> ThinActionIcons.ContentPaste
+            "clipboard" -> TextEditingIcons.Clipboard
             "running_status" -> ThinActionIcons.RunningStatus
             "image_search" -> ThinActionIcons.ImageSearch
             "ai_translation" -> ThinActionIcons.Translate

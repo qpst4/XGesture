@@ -157,6 +157,8 @@ internal object SettingsSearchIndex {
         page(R.string.search_panel_settings_section_layout, MainBottomNavDestination.Home, AppNavKey.SearchPanelPresentationLayout, parent = AppNavKey.SearchPanel)
         page(R.string.search_panel_pinned_apps_pick_title, MainBottomNavDestination.Home, AppNavKey.SearchPanelPinnedApps, parent = AppNavKey.SearchPanelPresentationLayout)
         page(R.string.search_panel_section_shortcuts, MainBottomNavDestination.Home, AppNavKey.SearchPanelShortcutSearch, parent = AppNavKey.SearchPanel)
+        page(R.string.search_panel_library_search_title, MainBottomNavDestination.Home, AppNavKey.SearchPanelLibrarySettings, parent = AppNavKey.SearchPanel)
+
         page(R.string.search_panel_settings_search_title, MainBottomNavDestination.Home, AppNavKey.SearchPanelSystemSettingsSearch, parent = AppNavKey.SearchPanel)
         page(R.string.share_image_ocr_history_title, MainBottomNavDestination.Home, AppNavKey.ShareImageOcrHistory, parent = AppNavKey.FloatBallPick)
         page(R.string.float_ball_translate_mlkit_models, MainBottomNavDestination.Home, AppNavKey.TranslateModels, parent = AppNavKey.FloatBallTranslation)

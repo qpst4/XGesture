@@ -1049,12 +1049,15 @@
     <string name="search_app_settings_alias_summary">Alias: %1$s</string>
     <string name="search_app_settings_hidden_summary">Hidden from search</string>
     <string name="search_app_settings_hide">Hide</string>
+    <string name="search_app_settings_opens_config">Open settings</string>
+    <string name="search_app_settings_opens_config_tag">Opens settings</string>
     <string name="search_app_settings_show">Restore</string>
     <string name="search_app_settings_empty">No matching apps</string>
     <string name="search_app_settings_search_label">Search apps</string>
     <string name="search_app_settings_only_hidden">Only hidden</string>
     <string name="search_app_settings_filter_all">All</string>
     <string name="search_app_settings_filter_hidden">Hidden %1$d</string>
+    <string name="search_app_settings_filter_config">Config &amp; edit %1$d</string>
     <string name="search_app_settings_hidden_tag">Hidden</string>
     <string name="search_app_settings_restore_all">Restore all hidden (%1$d)</string>
     <string name="search_panel_settings_search_desc">Search system settings and open them (system index first; falls back to Settings manifest)</string>
@@ -4363,6 +4366,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_list_order_top_down">Top to bottom</string>
     <string name="search_panel_list_order_bottom_up">Bottom to top</string>
     <string name="search_panel_app_display_style_title">App display style</string>
+    <string name="search_panel_library_display_style_title">Action display style</string>
     <string name="search_panel_app_icon_shape_title">App icon shape</string>
     <string name="search_panel_app_display_style_icons">Icons</string>
     <string name="search_panel_app_display_style_list">List</string>
@@ -4440,6 +4444,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_section_shortcuts">App shortcuts</string>
     <string name="search_panel_section_clipboard">Clipboard</string>
     <string name="search_panel_shortcut_search_desc">Search shortcuts published by installed apps</string>
+    <string name="search_panel_library_search_title">Actions &amp; components</string>
+    <string name="search_panel_library_search_desc">Search built-in actions, composite actions and gesture macros</string>
     <string name="search_panel_clipboard_search_desc">Search text, links and images recorded in clipboard history</string>
     <string name="search_panel_shortcut_index_title">Shortcut index</string>
     <string name="search_panel_shortcut_index_refresh">Rescan shortcuts</string>

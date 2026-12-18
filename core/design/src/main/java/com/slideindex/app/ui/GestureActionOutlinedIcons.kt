@@ -89,7 +89,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
-    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
@@ -132,18 +132,18 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.LOCK_SCREEN -> ThinActionIcons.Lock
     GestureActionType.LOCK_SCREEN_AND_SILENCE_RING -> ThinActionIcons.LockSilenceRing
     GestureActionType.LOCK_SCREEN_AND_MUTE_ALL -> ThinActionIcons.LockMuteAll
-    GestureActionType.SCREENSHOT -> ThinActionIcons.Screenshot
-    GestureActionType.FULLSCREEN_SCREENSHOT_PICK -> ThinActionIcons.TextFields
+    GestureActionType.SCREENSHOT -> ActionGlyphIcons.Screenshot
+    GestureActionType.FULLSCREEN_SCREENSHOT_PICK -> ActionGlyphIcons.ScanType
     GestureActionType.REGIONAL_SCREENSHOT_PICK -> ThinActionIcons.ScreenshotRegion
     GestureActionType.SEARCH_PANEL -> ThinActionIcons.Search
     GestureActionType.FILE_BROWSER -> MaterialSymbolThinIcons.Folder
     GestureActionType.VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
     GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.ScreenTranslate
-    GestureActionType.SCREEN_SEARCH -> ThinActionIcons.Search
+    GestureActionType.SCREEN_SEARCH -> ActionGlyphIcons.SquareDashedSearch
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,
     GestureActionType.REMIND_10M, GestureActionType.REMIND_15M -> ThinActionIcons.Alarm
-    GestureActionType.UNIVERSAL_COPY -> ThinActionIcons.ContentPaste
+    GestureActionType.UNIVERSAL_COPY -> TextEditingIcons.ScanText
     GestureActionType.FREEZER_PANEL -> ThinActionIcons.Fridge
     GestureActionType.REFREEZE -> MaterialSymbolThinIcons.AcUnit
     GestureActionType.POWER_MENU -> ThinActionIcons.Power
@@ -176,10 +176,10 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.CYCLE_INPUT_METHOD -> ThinActionIcons.CycleKeyboard
     GestureActionType.MICROPHONE_MENU -> ThinActionIcons.Mic
     GestureActionType.OPEN_INTERNET_PANEL -> FilledActionIcons.InternetPanel
-    GestureActionType.OPEN_VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
-    GestureActionType.OPEN_VOLUME_SLIDER -> MaterialSymbolThinIcons.Tune
+    GestureActionType.OPEN_VOLUME_PANEL -> ActionGlyphIcons.VolumeBars
+    GestureActionType.OPEN_VOLUME_SLIDER -> ActionGlyphIcons.Volume
     GestureActionType.OPEN_LINK -> MaterialSymbolThinIcons.Link
-    GestureActionType.CURRENT_APP_INFO -> ThinActionIcons.Assistant
+    GestureActionType.CURRENT_APP_INFO -> ActionGlyphIcons.Info
     GestureActionType.SCREEN_OFF_KEEP_AWAKE -> ThinActionIcons.ScreenOffKeepAwake
     GestureActionType.TOUCH_BLOCK -> ThinActionIcons.TouchBlockOff
     GestureActionType.PIN_TO_SCREEN -> ThinActionIcons.Pin
@@ -196,8 +196,8 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.CORNER_INNER_CANCEL -> ThinActionIcons.Close
     GestureActionType.CORNER_INNER_PIN_WHEEL -> ThinActionIcons.Block
     GestureActionType.SNOOZE_OVERLAYS -> ThinActionIcons.VisibilityOff
-    GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> ThinActionIcons.Search
-    GestureActionType.SMART_SCREENSHOT -> ThinActionIcons.Screenshot
+    GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> ActionGlyphIcons.SearchInfo
+    GestureActionType.SMART_SCREENSHOT -> ActionGlyphIcons.SmartScreenshot
     GestureActionType.SCREEN_DRAW -> ThinActionIcons.PenTablet
     GestureActionType.GALLERY_IMAGE_EDIT -> MaterialSymbolThinIcons.PhotoLibrary
     GestureActionType.SCREEN_CONTROL -> ThinActionIcons.Touchpad
@@ -210,7 +210,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
-    GestureActionType.INJECT_TEXT -> MaterialSymbolThinIcons.Handyman
+    GestureActionType.INJECT_TEXT -> ActionGlyphIcons.TextPlus
     GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
 }
 
@@ -249,7 +249,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
-    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
@@ -292,18 +292,18 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.LOCK_SCREEN -> ThinActionIcons.Lock
     GestureActionType.LOCK_SCREEN_AND_SILENCE_RING -> ThinActionIcons.LockSilenceRing
     GestureActionType.LOCK_SCREEN_AND_MUTE_ALL -> ThinActionIcons.LockMuteAll
-    GestureActionType.SCREENSHOT -> ThinActionIcons.Screenshot
-    GestureActionType.FULLSCREEN_SCREENSHOT_PICK -> ThinActionIcons.TextFields
+    GestureActionType.SCREENSHOT -> ActionGlyphIcons.Screenshot
+    GestureActionType.FULLSCREEN_SCREENSHOT_PICK -> ActionGlyphIcons.ScanType
     GestureActionType.REGIONAL_SCREENSHOT_PICK -> ThinActionIcons.ScreenshotRegion
     GestureActionType.SEARCH_PANEL -> ThinActionIcons.Search
     GestureActionType.FILE_BROWSER -> MaterialSymbolThinIcons.Folder
     GestureActionType.VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
     GestureActionType.SCREEN_TRANSLATE -> ThinActionIcons.ScreenTranslate
-    GestureActionType.SCREEN_SEARCH -> ThinActionIcons.Search
+    GestureActionType.SCREEN_SEARCH -> ActionGlyphIcons.SquareDashedSearch
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,
     GestureActionType.REMIND_10M, GestureActionType.REMIND_15M -> ThinActionIcons.Alarm
-    GestureActionType.UNIVERSAL_COPY -> ThinActionIcons.ContentPaste
+    GestureActionType.UNIVERSAL_COPY -> TextEditingIcons.ScanText
     GestureActionType.FREEZER_PANEL -> ThinActionIcons.Fridge
     GestureActionType.REFREEZE -> MaterialSymbolThinIcons.AcUnit
     GestureActionType.POWER_MENU -> ThinActionIcons.Power
@@ -336,10 +336,10 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.CYCLE_INPUT_METHOD -> ThinActionIcons.CycleKeyboard
     GestureActionType.MICROPHONE_MENU -> ThinActionIcons.Mic
     GestureActionType.OPEN_INTERNET_PANEL -> FilledActionIcons.InternetPanel
-    GestureActionType.OPEN_VOLUME_PANEL -> MaterialSymbolThinIcons.Tune
-    GestureActionType.OPEN_VOLUME_SLIDER -> MaterialSymbolThinIcons.Tune
+    GestureActionType.OPEN_VOLUME_PANEL -> ActionGlyphIcons.VolumeBars
+    GestureActionType.OPEN_VOLUME_SLIDER -> ActionGlyphIcons.Volume
     GestureActionType.OPEN_LINK -> MaterialSymbolThinIcons.Link
-    GestureActionType.CURRENT_APP_INFO -> ThinActionIcons.Assistant
+    GestureActionType.CURRENT_APP_INFO -> ActionGlyphIcons.Info
     GestureActionType.SCREEN_OFF_KEEP_AWAKE -> ThinActionIcons.ScreenOffKeepAwake
     GestureActionType.TOUCH_BLOCK -> ThinActionIcons.TouchBlockOff
     GestureActionType.PIN_TO_SCREEN -> ThinActionIcons.Pin
@@ -356,8 +356,8 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.CORNER_INNER_CANCEL -> ThinActionIcons.Close
     GestureActionType.CORNER_INNER_PIN_WHEEL -> ThinActionIcons.Block
     GestureActionType.SNOOZE_OVERLAYS -> ThinActionIcons.VisibilityOff
-    GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> ThinActionIcons.Search
-    GestureActionType.SMART_SCREENSHOT -> ThinActionIcons.Screenshot
+    GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> ActionGlyphIcons.SearchInfo
+    GestureActionType.SMART_SCREENSHOT -> ActionGlyphIcons.SmartScreenshot
     GestureActionType.SCREEN_DRAW -> ThinActionIcons.PenTablet
     GestureActionType.GALLERY_IMAGE_EDIT -> MaterialSymbolThinIcons.PhotoLibrary
     GestureActionType.SCREEN_CONTROL -> ThinActionIcons.Touchpad
@@ -370,6 +370,6 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
-    GestureActionType.INJECT_TEXT -> MaterialSymbolThinIcons.Handyman
+    GestureActionType.INJECT_TEXT -> ActionGlyphIcons.TextPlus
     GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
 }
