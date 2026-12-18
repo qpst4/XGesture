@@ -329,6 +329,7 @@ data class OverlaySettings(
     val searchPanelInputBehavior: SearchPanelInputBehavior get() = searchPanel.searchPanelInputBehavior
     val searchPanelEnterAction: SearchPanelEnterAction get() = searchPanel.searchPanelEnterAction
     val searchPanelSelectAllToolbar: Boolean get() = searchPanel.searchPanelSelectAllToolbar
+    val searchPanelShowEngines: Boolean get() = searchPanel.searchPanelShowEngines
     val searchPanelContactSearchEnabled: Boolean get() = searchPanel.searchPanelContactSearchEnabled
     val searchPanelFileSearchEnabled: Boolean get() = searchPanel.searchPanelFileSearchEnabled
     val searchPanelAppSearchEnabled: Boolean get() = searchPanel.searchPanelAppSearchEnabled

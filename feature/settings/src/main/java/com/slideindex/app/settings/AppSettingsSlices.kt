@@ -712,6 +712,9 @@ data class SearchPanelSettings(
 
     /** 全选搜索框文本时弹出编辑胶囊（复制/剪切/粘贴/全选）。 */
     val searchPanelSelectAllToolbar: Boolean = true,
+
+    /** 搜索面板是否显示底部搜索引擎区。 */
+    val searchPanelShowEngines: Boolean = true,
     val searchPanelContactSearchEnabled: Boolean = true,
     val searchPanelFileSearchEnabled: Boolean = true,
     val searchPanelAppSearchEnabled: Boolean = true,

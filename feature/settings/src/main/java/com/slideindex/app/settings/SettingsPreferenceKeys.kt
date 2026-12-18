@@ -1086,6 +1086,9 @@ internal object SettingsPreferenceKeys {
 
     /** 全选输入框文本时是否弹出编辑胶囊。 */
     val SEARCH_PANEL_SELECT_ALL_TOOLBAR = booleanPreferencesKey("search_panel_select_all_toolbar")
+
+    /** 搜索面板是否显示底部搜索引擎区。 */
+    val SEARCH_PANEL_SHOW_ENGINES = booleanPreferencesKey("search_panel_show_engines")
     val SEARCH_PANEL_CONTACT_SEARCH_ENABLED = booleanPreferencesKey("search_panel_contact_search_enabled")
     val SEARCH_PANEL_FILE_SEARCH_ENABLED = booleanPreferencesKey("search_panel_file_search_enabled")
     val SEARCH_PANEL_APP_SEARCH_ENABLED = booleanPreferencesKey("search_panel_app_search_enabled")

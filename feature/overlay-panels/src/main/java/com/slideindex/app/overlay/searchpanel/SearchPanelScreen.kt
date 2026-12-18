@@ -55,6 +55,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Person
@@ -1604,6 +1605,37 @@ fun SearchPanelScreen(
                                                                         },
                                                                     )
                                                                 }
+                                                                HorizontalDivider()
+                                                                DropdownMenuItem(
+                                                                    text = {
+                                                                        Text(stringResource(R.string.search_panel_show_engines))
+                                                                    },
+                                                                    onClick = {
+                                                                        val showEngines = !settings.searchPanelShowEngines
+                                                                        showSectionMenu = false
+                                                                        coroutineScope.launch {
+                                                                            searchPanelDeps
+                                                                                .setSearchPanelShowEngines
+                                                                                ?.invoke(context, showEngines)
+                                                                        }
+                                                                    },
+                                                                    leadingIcon = {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.Search,
+                                                                            contentDescription = null,
+                                                                        )
+                                                                    },
+                                                                    trailingIcon = if (settings.searchPanelShowEngines) {
+                                                                        {
+                                                                            Icon(
+                                                                                imageVector = Icons.Default.Check,
+                                                                                contentDescription = null,
+                                                                            )
+                                                                        }
+                                                                    } else {
+                                                                        null
+                                                                    },
+                                                                )
                                                             }
                                                         }
                                                     },
@@ -2120,7 +2152,7 @@ fun SearchPanelScreen(
                                             onAppQuickAction = ::handleAppQuickAction,
                                         )
                                     }
-                                } else {
+                                } else if (settings.searchPanelShowEngines) {
                                     engineGridBlockContent()
                                 }
                             }

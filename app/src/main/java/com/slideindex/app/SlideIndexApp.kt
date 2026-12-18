@@ -593,6 +593,9 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
             }
         }
+        searchPanelDepsImpl.setSearchPanelShowEngines = { _, enabled ->
+            deps.settingsRepository.setSearchPanelShowEngines(enabled)
+        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync = { x, y, onFinished ->
             com.slideindex.app.util.InputTapUtil.dispatchTapAsync(x, y, onFinished = onFinished)
         }

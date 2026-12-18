@@ -7038,4 +7038,5 @@ RAM</string>
     <string name="dock_toolbar_media">Медиа</string>
     <string name="dock_media_empty">Нет активного медиа</string>
     <string name="dock_media_playing_fallback">Воспроизведение медиа</string>
+    <string name="search_panel_show_engines">Поисковые системы</string>
 </resources>

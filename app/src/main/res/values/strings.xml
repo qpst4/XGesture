@@ -7021,4 +7021,5 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_show_status_bar_subtitle">Display time, weekday, date, and battery below the bottom Dock</string>
     <string name="dock_show_toolbar_title">Show Quick Toolbar</string>
     <string name="dock_show_toolbar_subtitle">Show quick toggles and media controls bar above the bottom Dock</string>
+    <string name="search_panel_show_engines">Search engines</string>
 </resources>

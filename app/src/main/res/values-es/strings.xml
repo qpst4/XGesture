@@ -7017,4 +7017,5 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="dock_toolbar_media">Multimedia</string>
     <string name="dock_media_empty">Sin multimedia activa</string>
     <string name="dock_media_playing_fallback">Reproduciendo multimedia</string>
+    <string name="search_panel_show_engines">Motores de búsqueda</string>
 </resources>
