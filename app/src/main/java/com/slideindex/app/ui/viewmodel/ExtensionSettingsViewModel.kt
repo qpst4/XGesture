@@ -1104,6 +1104,58 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setDragDropFlowRingCount(count)
     }
 
+    fun setDragDropFlowItemAnimation(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowItemAnimation(enabled)
+    }
+
+    fun setDragDropFlowTransitionZone(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowTransitionZone(enabled)
+    }
+
+    fun setDragDropFlowTransitionMs(ms: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowTransitionMs(ms)
+    }
+
+    fun setDragDropFlowAutoTrack(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowAutoTrack(enabled)
+    }
+
+    fun setDragDropFlowExpandByDefault(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowExpandByDefault(enabled)
+    }
+
+    fun setDragDropFlowMaxColumns(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowMaxColumns(count)
+    }
+
+    fun setDragDropFlowGridColumns(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowGridColumns(count)
+    }
+
+    fun setDragDropFlowHandleLengthDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowHandleLengthDp(value)
+    }
+
+    fun setDragDropFlowHandleOffsetDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowHandleOffsetDp(value)
+    }
+
+    fun setDragDropFlowActionTint(argb: Long) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowActionTint(argb)
+    }
+
+    fun setDragDropFlowRing1Capacity(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRing1Capacity(count)
+    }
+
+    fun setDragDropFlowRing2Capacity(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRing2Capacity(count)
+    }
+
+    fun setDragDropFlowRing3Capacity(count: Int) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRing3Capacity(count)
+    }
+
     fun setDragDropFlowShowLabels(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setDragDropFlowShowLabels(enabled)
     }
@@ -1118,8 +1170,8 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setDragDropFlowRingOffsetYDp(value)
     }
 
-    fun setDragDropFlowRingSpacingDp(value: Float) = launchSettingsWrite {
-        settingsRepository.setDragDropFlowRingSpacingDp(value)
+    fun setDragDropFlowRingRadiusDp(value: Float) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowRingRadiusDp(value)
     }
 
     fun setDragDropFlowRingIconSizeDp(value: Float) = launchSettingsWrite {

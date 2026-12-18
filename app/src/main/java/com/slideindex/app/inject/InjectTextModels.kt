@@ -43,13 +43,20 @@ data class InjectTextGroup(
 /** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
 data class InjectTextPanelSettings(
     val widthPercent: Float = 0.94f,
+    /** 手动选择的底色；[followSystemTheme] 为 true 时不生效。 */
     val tintArgb: Long = 0xFF202124,
+    /** 自动适配系统亮/暗主题：亮色用浅底、暗色用深底。默认开启。 */
+    val followSystemTheme: Boolean = true,
     val opacity: Float = 1f,
     /** 毛玻璃模糊（dp）。0 = 关；只作用于面板背后的屏幕内容（系统跨窗口模糊）。 */
     val blurRadiusDp: Float = 0f,
     val gridColumns: Int = 3,
-    /** 面板距屏幕底部的距离（占屏幕高度的比例，0–0.9）。百分比跟着屏幕走，换设备不用重调。 */
-    val bottomMarginPercent: Float = 0f,
+    /** 悬浮面板里分组标签显示几行（1–3）；超出可横向滑动。 */
+    val groupRows: Int = 2,
+    /** 面板距屏幕**顶部**的距离（占屏幕高度的比例，0–0.9）。百分比跟着屏幕走，换设备不用重调。 */
+    val topMarginPercent: Float = 0f,
+    /** 悬浮面板的最大高度（占屏幕高度的比例，0.2–0.95）：条目多时面板不顶满整屏，条目区内部滚动。 */
+    val maxHeightPercent: Float = 0.6f,
     /** 单个条目格子的高度（dp）。 */
     val entryHeightDp: Float = 84f,
     /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
@@ -72,8 +79,14 @@ object InjectTextPanelLimits {
     const val MIN_GRID_COLUMNS = 2
     const val MAX_GRID_COLUMNS = 6
 
-    const val MIN_BOTTOM_MARGIN_PERCENT = 0f
-    const val MAX_BOTTOM_MARGIN_PERCENT = 0.9f
+    const val MIN_GROUP_ROWS = 1
+    const val MAX_GROUP_ROWS = 3
+
+    const val MIN_TOP_MARGIN_PERCENT = 0f
+    const val MAX_TOP_MARGIN_PERCENT = 0.9f
+
+    const val MIN_PANEL_HEIGHT_PERCENT = 0.2f
+    const val MAX_PANEL_HEIGHT_PERCENT = 0.95f
 
     const val MIN_ENTRY_HEIGHT_DP = 36f
     const val MAX_ENTRY_HEIGHT_DP = 140f
@@ -83,6 +96,10 @@ object InjectTextPanelLimits {
 
     const val MIN_INJECT_TIMEOUT_SECONDS = 1
     const val MAX_INJECT_TIMEOUT_SECONDS = 15
+
+    /** 跟随系统主题时的默认底色（亮色 / 暗色）。 */
+    const val AUTO_LIGHT_TINT_ARGB: Long = 0xFFF4F4F7
+    const val AUTO_DARK_TINT_ARGB: Long = 0xFF1C1C1E
 
     /**
      * 常用底色：中性深灰 → 纯黑 → 冷/暖/紫/绿调 → 品牌色系 → 浅色。
@@ -109,3 +126,15 @@ object InjectTextLimits {
     const val MAX_NAME_LENGTH = 24
     const val MAX_GROUP_NAME_LENGTH = 12
 }
+
+/** 面板实际生效的底色：跟随系统时按亮/暗主题取浅底/深底，否则用用户手选的色。 */
+fun InjectTextPanelSettings.effectiveTintArgb(isDark: Boolean): Long =
+    if (followSystemTheme) {
+        if (isDark) {
+            InjectTextPanelLimits.AUTO_DARK_TINT_ARGB
+        } else {
+            InjectTextPanelLimits.AUTO_LIGHT_TINT_ARGB
+        }
+    } else {
+        tintArgb
+    }

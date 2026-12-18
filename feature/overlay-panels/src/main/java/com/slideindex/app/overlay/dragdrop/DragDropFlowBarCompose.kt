@@ -3,12 +3,15 @@ package com.slideindex.app.overlay.dragdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -21,7 +24,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -66,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -109,6 +121,8 @@ data class DragDropFlowItem(
     val iconPainter: Painter? = null,
     val iconDrawableRes: Int? = null,
     val iconTintColor: Color? = null,
+    /** 内置操作（分词/复制/钉住…）：网格里单独成行，和引擎分开。 */
+    val isAction: Boolean = false,
 )
 
 /**
@@ -157,18 +171,40 @@ fun DragDropFlowBarLayout(
     items: List<DragDropFlowItem>,
     dragPosition: Offset?,
     dragAnchor: Offset? = null,
+    /** 底栏拉杆抬升时通知宿主把窗口加高（否则网格会被固定高度的窗口裁掉）。 */
+    onBottomBarExpanded: (Boolean) -> Unit = {},
+    /** 拉杆轴向尺寸（长度，dp）与轴向偏移（dp，正数向右）。 */
+    handleLengthDp: Float = 64f,
+    handleOffsetDp: Float = 0f,
+    /** 抬升后网格每行的个数（2–8）。 */
+    gridColumns: Int = 5,
+    /** 底栏是否默认展开成网格。 */
+    expandByDefault: Boolean = false,
+    /** 侧栏展开后按「每列个数」算出的需要高度（dp）；0 = 用收起态高度。 */
+    onExpandedHeightDp: (Float) -> Unit = {},
+    /** 侧栏展开后按「列数上限 / 实际列数」算出的宽度（dp）。 */
+    onExpandedWidthDp: (Float) -> Unit = {},
+    /** 列数上限（2–8）：实际列数更少时不保留空列。 */
+    maxColumns: Int = 4,
+    /** 面板内引擎格子入场动画（false = 直接显示）。 */
+    itemAnimation: Boolean = true,
     hapticEnabled: Boolean,
     hubExpanded: Boolean,
     canRestore: Boolean,
     ringPlateStyle: com.slideindex.app.settings.RingPlateStyle =
         com.slideindex.app.settings.RingPlateStyle.SEPARATE,
     ringCount: Int = 1,
+    /** 各圈容量（第一圈=最里圈）：该圈按设定个数均匀分布。 */
+    ring1Capacity: Int = 6,
+    ring2Capacity: Int = 8,
+    ring3Capacity: Int = 10,
     showLabels: Boolean = true,
     ringAnchorMode: com.slideindex.app.settings.RingAnchorMode =
         com.slideindex.app.settings.RingAnchorMode.CENTER,
     ringOffsetYDp: Float = 0f,
     /** 圈距：相邻图标沿圆周的间距（dp）。 */
-    ringSpacingDp: Float = 72f,
+    /** 罗盘半径（dp）：直接决定罗盘大小。 */
+    ringRadiusDp: Float = 132f,
     /** 图标大小（dp，图标方块边长）；底板与命中环带都按它等比缩放。 */
     ringIconSizeDp: Float = 44f,
     onHoverChanged: (String?) -> Unit,
@@ -291,7 +327,9 @@ fun DragDropFlowBarLayout(
             onHubHoverChanged(currentHub?.contains(pos) == true)
             return@LaunchedEffect
         }
-        val slop = with(density) { 16.dp.toPx() }
+        // 之前 16dp：手指在面板左右两端滑动就会越界 → 误判"离开面板"→ 动作菜单收起，
+        // 看起来就是"面板自己收起来了"。放宽到 96dp，只对明显移开生效。
+        val slop = with(density) { 96.dp.toPx() }
         val stillInside = if (position == DragDropFlowPosition.RING) {
             val ring = ringGeometry
             if (ring == null) {
@@ -340,20 +378,53 @@ fun DragDropFlowBarLayout(
     }
 
     val panelVisible = visible && (position != DragDropFlowPosition.RING || dragAnchor != null)
+    // 显示/收起改成"从所在边滑出、往所在边滑回"：底边从下方升起、左右从各自边缘滑入，
+    // 退出方向相反；淡入淡出只作为辅助，避免纯位移显得生硬。
+    val slideEnter = when (position) {
+        DragDropFlowPosition.BOTTOM -> slideInVertically(
+            animationSpec = tween(260, easing = FastOutSlowInEasing),
+        ) { it } + fadeIn(tween(220))
+        DragDropFlowPosition.LEFT -> slideInHorizontally(
+            animationSpec = tween(260, easing = FastOutSlowInEasing),
+        ) { -it } + fadeIn(tween(220))
+        DragDropFlowPosition.RIGHT -> slideInHorizontally(
+            animationSpec = tween(260, easing = FastOutSlowInEasing),
+        ) { it } + fadeIn(tween(220))
+        else -> fadeIn(tween(220))
+    }
+    val slideExit = when (position) {
+        DragDropFlowPosition.BOTTOM -> slideOutVertically(
+            animationSpec = tween(240, easing = FastOutSlowInEasing),
+        ) { it } + fadeOut(tween(200))
+        DragDropFlowPosition.LEFT -> slideOutHorizontally(
+            animationSpec = tween(240, easing = FastOutSlowInEasing),
+        ) { -it } + fadeOut(tween(200))
+        DragDropFlowPosition.RIGHT -> slideOutHorizontally(
+            animationSpec = tween(240, easing = FastOutSlowInEasing),
+        ) { it } + fadeOut(tween(200))
+        else -> fadeOut(tween(200))
+    }
     AnimatedVisibility(
         visible = panelVisible,
-        enter = fadeIn(tween(160)),
-        exit = fadeOut(tween(140)),
+        enter = slideEnter,
+        exit = slideExit,
         modifier = Modifier.fillMaxSize(),
     ) {
         CompositionLocalProvider(
             LocalDragFlowShowLabels provides showLabels,
+            LocalDragFlowItemAnimation provides itemAnimation,
             LocalDragFlowNativeBlurVisible provides panelVisible,
         ) {
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
-            when (position) {
+            // 切换边时做交叉淡入淡出：窗口位置是瞬移的，但内容不再硬切。
+            androidx.compose.animation.Crossfade(
+                targetState = position,
+                animationSpec = tween(180),
+                label = "dragFlowPosition",
+            ) { pos ->
+            when (pos) {
                 DragDropFlowPosition.BOTTOM -> {
                     BottomFlowContent(
                         items = items,
@@ -366,11 +437,24 @@ fun DragDropFlowBarLayout(
                         onBarPositioned = { barBounds = it },
                         onCancelPositioned = { cancelBounds = it },
                         onRestorePositioned = { restoreBounds = it },
+                        onBottomBarExpanded = onBottomBarExpanded,
+                        handleLengthDp = handleLengthDp,
+                        handleOffsetDp = handleOffsetDp,
+                        gridColumns = gridColumns,
+                        expandByDefault = expandByDefault,
                     )
                 }
                 DragDropFlowPosition.LEFT -> {
                     SideFlowContent(
                         isLeft = true,
+                        gridColumns = gridColumns,
+                        expandByDefault = expandByDefault,
+                        handleLengthDp = handleLengthDp,
+                        handleOffsetDp = handleOffsetDp,
+                        onBottomBarExpanded = onBottomBarExpanded,
+                        onExpandedHeightDp = onExpandedHeightDp,
+                        onExpandedWidthDp = onExpandedWidthDp,
+                        maxColumns = maxColumns,
                         items = items,
                         canRestore = canRestore,
                         hoveredId = hoveredId,
@@ -386,6 +470,14 @@ fun DragDropFlowBarLayout(
                 DragDropFlowPosition.RIGHT -> {
                     SideFlowContent(
                         isLeft = false,
+                        gridColumns = gridColumns,
+                        expandByDefault = expandByDefault,
+                        handleLengthDp = handleLengthDp,
+                        handleOffsetDp = handleOffsetDp,
+                        onBottomBarExpanded = onBottomBarExpanded,
+                        onExpandedHeightDp = onExpandedHeightDp,
+                        onExpandedWidthDp = onExpandedWidthDp,
+                        maxColumns = maxColumns,
                         items = items,
                         canRestore = canRestore,
                         hoveredId = hoveredId,
@@ -410,9 +502,12 @@ fun DragDropFlowBarLayout(
                         onRestorePositioned = { restoreBounds = it },
                         plateStyle = ringPlateStyle,
                         ringCount = ringCount,
+                        ring1Capacity = ring1Capacity,
+                        ring2Capacity = ring2Capacity,
+                        ring3Capacity = ring3Capacity,
                         anchorMode = ringAnchorMode,
                         offsetYDp = ringOffsetYDp,
-                        spacingDp = ringSpacingDp,
+                        radiusDp = ringRadiusDp,
                         iconSizeDp = ringIconSizeDp,
                         dragPosition = if (ringAnchorMode == com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH && dragAnchor == null) {
                             dragPosition
@@ -422,6 +517,9 @@ fun DragDropFlowBarLayout(
                         dragAnchor = dragAnchor,
                     )
                 }
+                // AUTO 在展示前已被解析成具体边，这里正常不会命中；留空避免编译期不穷尽。
+                DragDropFlowPosition.AUTO -> Unit
+            }
             }
         }
     }
@@ -443,6 +541,11 @@ private fun BottomFlowContent(
     onBarPositioned: (Rect) -> Unit,
     onCancelPositioned: (Rect) -> Unit,
     onRestorePositioned: (Rect) -> Unit,
+    onBottomBarExpanded: (Boolean) -> Unit = {},
+    handleLengthDp: Float = 64f,
+    handleOffsetDp: Float = 0f,
+    gridColumns: Int = 5,
+    expandByDefault: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -459,6 +562,30 @@ private fun BottomFlowContent(
 
     // 入场时从枢纽那一端滑进来：底栏横向、侧栏纵向。
     val slideInPx = with(density) { 16.dp.toPx() }
+
+    // 拉杆 / 网格展开态：拖拽经过拉杆就抬升成多行；手指离开（松开）后自动收回。
+    var handleRect by remember { mutableStateOf<Rect?>(null) }
+    // 默认展开：一出现就是网格；否则等拖到拉杆上再抬升。
+    var gridExpanded by remember { mutableStateOf(expandByDefault) }
+    val handleHovered = dragPosition != null &&
+        handleRect?.contains(dragPosition) == true
+    LaunchedEffect(handleHovered, dragPosition) {
+        if (handleHovered) gridExpanded = true
+        // ⚠️ 不再因为"手指离开窗口"就自动收起：
+        // 窗口固定成展开尺寸后，手指划到屏幕其它区域时 dragPosition 会变 null，
+        // 之前会立刻收回单行，表现为"在面板里滑动却自动收起"。展开后保持到本次拖拽结束。
+    }
+    // 展开要**立即**变高（否则网格被裁）；收起则先等内容淡出，再缩窗口，避免跳闪。
+    LaunchedEffect(gridExpanded) {
+        if (gridExpanded) {
+            onBottomBarExpanded(true)
+        } else {
+            kotlinx.coroutines.delay(120)
+            onBottomBarExpanded(false)
+        }
+    }
+    // ⚠️ 不要在 onDispose 里再调 onBottomBarExpanded(false)：
+    // 面板销毁时窗口本来就会收起，这里再触发一次尺寸动画会让"收起结束后又抖一下"。
 
     // 边缘自适应自动滚动：当手指拖动至底栏左端或右端时，持续平滑滚动
     LaunchedEffect(dragPosition, barBounds) {
@@ -490,7 +617,8 @@ private fun BottomFlowContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 14.dp),
+            // 底部共留 28dp：10dp 这里 + 18dp 容器自带的投影留白。
+            .padding(bottom = 10.dp),
         verticalArrangement = Arrangement.Bottom,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -516,65 +644,273 @@ private fun BottomFlowContent(
             )
         }
 
-        // 2. 底部横向滑动引擎栏
+        // 2. 拉杆：拖到它上面，底栏自动抬升成多行网格（方便挑引擎落点）。
+        // 默认展开时网格一出现就是展开态，拉杆没有意义 → 隐藏。
+        if (!expandByDefault) {
+        ExpandHandle(
+            hovered = handleHovered,
+            lengthDp = handleLengthDp,
+            modifier = Modifier
+                .padding(bottom = 6.dp)
+                .offset(x = handleOffsetDp.dp)
+                .onGloballyPositioned { handleRect = it.boundsInWindow() },
+        )
+        }
+
+        // 3. 引擎栏：默认单行横滑；拖到拉杆上后变成多行网格。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp)
+                // 左右共留 28dp：10dp 这里 + 18dp 容器自带的投影留白。
+                // （底栏接近全屏宽，手指滑到两端容易落进系统返回手势区。）
+                .padding(horizontal = 10.dp)
                 .onGloballyPositioned { onBarPositioned(it.boundsInWindow()) },
             contentAlignment = Alignment.Center,
         ) {
-            GlassCapsuleContainer(cornerRadius = 24.dp) {
-                LazyRow(
-                    state = listState,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    items(items, key = { it.id }) { item ->
-                        val index = items.indexOfFirst { it.id == item.id }
-                        val appear = remember(item.id) { Animatable(0f) }
-                        LaunchedEffect(items, item.id) {
-                            appear.snapTo(0f)
-                            delay(index.coerceAtLeast(0).coerceAtMost(8) * STAGGER_MS)
-                            appear.animateTo(
-                                1f,
-                                spring(
-                                    dampingRatio = 0.72f,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                            )
+            // 内容尺寸平滑变化（窗口已固定为展开尺寸，只有内容在动）。
+            Box(
+                modifier = Modifier.animateContentSize(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                ),
+            ) {
+            GlassCapsuleContainer(cornerRadius = 24.dp, softShadow = true) {
+                // 单行 ↔ 网格做交叉淡入淡出：之前是硬切，配合窗口尺寸变化就会"跳闪"。
+                androidx.compose.animation.Crossfade(
+                    targetState = gridExpanded,
+                    animationSpec = tween(260),
+                    label = "grid-fade",
+                ) { expanded ->
+                if (expanded) {
+                    // 每行个数由「网格列数」控制（2–8）。
+                    val columns = gridColumns.coerceIn(2, 15)
+                    // 内置操作与引擎分行：操作自己占一行（多了就多行），
+                    // 引擎从新行开始、整行填满才换行。
+                    val actionItems = items.filter { it.isAction }
+                    val engineItems = items.filterNot { it.isAction }
+                    // 抬升后的高度：窗口高度固定为屏幕 34%，这里要扣掉底部留白（28dp）、
+                    // 药丸行和拉杆占用的高度，否则网格顶端会被窗口裁掉。
+                    val thirdOfScreenDp =
+                        (LocalConfiguration.current.screenHeightDp * 0.34f).dp - 128.dp
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = thirdOfScreenDp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        (actionItems.chunked(columns) + engineItems.chunked(columns))
+                            .forEach { rowItems ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                rowItems.forEach { item ->
+                                    BottomFlowCell(
+                                        item = item,
+                                        index = items.indexOfFirst { it.id == item.id },
+                                        hoveredId = hoveredId,
+                                        slideInPx = slideInPx,
+                                        itemBounds = itemBounds,
+                                        iconBounds = iconBounds,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                // 最后一行不满时补空位，保持列宽与上面一行一致。
+                                repeat(columns - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
-                        Box(
-                            modifier = Modifier
-                                // 淡出交给列表自己做（旧格子会立刻消失），淡入由下面这层弹簧负责。
-                                .animateItem(fadeInSpec = null, fadeOutSpec = tween(90))
-                                .graphicsLayer {
-                                    val p = appear.value
-                                    alpha = p
-                                    val s = 0.55f + 0.45f * p
-                                    scaleX = s
-                                    scaleY = s
-                                    translationX = -(1f - p) * slideInPx
-                                },
-                        ) {
-                            FlowItemCard(
+                    }
+                } else {
+                    LazyRow(
+                        state = listState,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        items(items, key = { it.id }) { item ->
+                            BottomFlowCell(
                                 item = item,
-                                isHovered = hoveredId == item.id,
-                                isVertical = false,
-                                onPositioned = { rect -> itemBounds[item.id] = rect },
-                                onIconPositioned = { rect -> iconBounds[item.id] = rect },
-                                onDisposed = {
-                                    itemBounds.remove(item.id)
-                                    iconBounds.remove(item.id)
-                                },
+                                index = items.indexOfFirst { it.id == item.id },
+                                hoveredId = hoveredId,
+                                slideInPx = slideInPx,
+                                itemBounds = itemBounds,
+                                iconBounds = iconBounds,
+                                modifier = Modifier,
                             )
                         }
                     }
                 }
+                }
+            }
             }
         }
+    }
+}
+
+/**
+ * 底部流转栏里的单个格子（单行横滑 / 多行网格共用同一套入场动画与命中登记）。
+ */
+@Composable
+private fun BottomFlowCell(
+    item: DragDropFlowItem,
+    index: Int,
+    hoveredId: String?,
+    slideInPx: Float,
+    itemBounds: MutableMap<String, Rect>,
+    iconBounds: MutableMap<String, Rect>,
+    modifier: Modifier = Modifier,
+    /** 图标方块边长（dp）：侧栏按可用高度动态缩小，保证 N 个都放得下。 */
+    iconSizeDp: androidx.compose.ui.unit.Dp = 44.dp,
+    /** 回调实测格高（px）：侧栏用它算"每列个数"需要的高度。 */
+    onCellMeasured: (Float) -> Unit = {},
+) {
+    val animateItems = LocalDragFlowItemAnimation.current
+    val appear = remember(item.id) { Animatable(if (animateItems) 0f else 1f) }
+    LaunchedEffect(item.id, animateItems) {
+        if (!animateItems) {
+            // 关闭动画：直接到位，不做错峰延迟与弹入。
+            appear.snapTo(1f)
+            return@LaunchedEffect
+        }
+        appear.snapTo(0f)
+        delay(index.coerceAtLeast(0).coerceAtMost(8) * STAGGER_MS)
+        appear.animateTo(
+            1f,
+            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        )
+    }
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                val p = appear.value
+                alpha = p
+                val sc = 0.55f + 0.45f * p
+                scaleX = sc
+                scaleY = sc
+                translationX = -(1f - p) * slideInPx
+            },
+    ) {
+        FlowItemCard(
+            item = item,
+            isHovered = hoveredId == item.id,
+            isVertical = false,
+            iconSizeDp = iconSizeDp,
+            onPositioned = { rect ->
+                itemBounds[item.id] = rect
+                // 实测格高：侧栏用它把「每列个数」换算成精确高度。
+                onCellMeasured(rect.height)
+            },
+            onIconPositioned = { rect -> iconBounds[item.id] = rect },
+            onDisposed = {
+                itemBounds.remove(item.id)
+                iconBounds.remove(item.id)
+            },
+        )
+    }
+}
+
+/** 底栏上方的拉杆：拖拽经过时把面板抬升成多行网格。 */
+@Composable
+private fun ExpandHandle(
+    hovered: Boolean,
+    lengthDp: Float,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .width(lengthDp.dp)
+            .height(18.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (hovered) {
+                    scheme.primary.copy(alpha = 0.85f)
+                } else {
+                    scheme.surface.copy(alpha = 0.72f)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(28.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    if (hovered) {
+                        scheme.onPrimary.copy(alpha = 0.9f)
+                    } else {
+                        scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    },
+                ),
+        )
+    }
+}
+
+/** 侧栏拉杆槽：默认展开时整段不渲染；否则渲染竖向拉杆并上报命中矩形。 */
+@Composable
+private fun SideHandleSlot(
+    expandByDefault: Boolean,
+    hovered: Boolean,
+    lengthDp: Float,
+    offsetDp: Float,
+    onPositioned: (Rect) -> Unit,
+) {
+    if (expandByDefault) {
+        // 默认展开没有拉杆，但**保留与拉杆同宽的占位（18dp + 行内 4dp 间距 = 22dp）**：
+        // 否则 Dock 会贴到窗口内边缘，16dp 投影被窗口裁掉 → 内侧出现锐利边缘、没有阴影。
+        Spacer(modifier = Modifier.width(18.dp))
+        return
+    }
+    VerticalExpandHandle(
+        hovered = hovered,
+        lengthDp = lengthDp,
+        modifier = Modifier
+            .offset(y = offsetDp.dp)
+            .onGloballyPositioned { onPositioned(it.boundsInWindow()) },
+    )
+}
+
+/** 侧栏的拉杆：竖向小条（轴向=纵向），拖到上面就把侧栏向内展开成网格。 */
+@Composable
+private fun VerticalExpandHandle(
+    hovered: Boolean,
+    lengthDp: Float,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .width(18.dp)
+            .height(lengthDp.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (hovered) {
+                    scheme.primary.copy(alpha = 0.85f)
+                } else {
+                    scheme.surface.copy(alpha = 0.72f)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(28.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    if (hovered) {
+                        scheme.onPrimary.copy(alpha = 0.9f)
+                    } else {
+                        scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    },
+                ),
+        )
     }
 }
 
@@ -584,6 +920,11 @@ private fun BottomFlowContent(
 @Composable
 private fun SideFlowContent(
     isLeft: Boolean,
+    gridColumns: Int = 5,
+    expandByDefault: Boolean = false,
+    handleLengthDp: Float = 64f,
+    handleOffsetDp: Float = 0f,
+    onBottomBarExpanded: (Boolean) -> Unit = {},
     items: List<DragDropFlowItem>,
     canRestore: Boolean,
     hoveredId: String?,
@@ -594,6 +935,12 @@ private fun SideFlowContent(
     onBarPositioned: (Rect) -> Unit,
     onCancelPositioned: (Rect) -> Unit,
     onRestorePositioned: (Rect) -> Unit,
+    /** 展开后按「每列个数」算出的需要高度（dp）；0 = 用收起态高度。 */
+    onExpandedHeightDp: (Float) -> Unit = {},
+    /** 展开后由「列数上限 / 实际列数」算出的宽度（dp）。 */
+    onExpandedWidthDp: (Float) -> Unit = {},
+    /** 列数上限（2–8）：实际列数更少时不保留空列。 */
+    maxColumns: Int = 4,
 ) {
     val listState = rememberLazyListState()
 
@@ -609,6 +956,98 @@ private fun SideFlowContent(
 
     // 入场时从枢纽那一端滑进来：底栏横向、侧栏纵向。
     val slideInPx = with(density) { 16.dp.toPx() }
+
+    // 与底栏同一套：默认展开 / 拖到拉杆展开，展开时向内变宽成网格。
+    var handleRect by remember { mutableStateOf<Rect?>(null) }
+    var gridExpanded by remember { mutableStateOf(expandByDefault) }
+    val gridScroll = rememberScrollState()
+    // 实测格高：有无文字标签时格子高度不同，写死 pitch 会让"个数"对不上。
+    var cellHeightPx by remember { mutableStateOf(0f) }
+    val showLabels = LocalDragFlowShowLabels.current
+    // 标签行高用 TextMeasurer 精确量（系统字体放大时才不会少算一格的高度）：
+    // 格高 = 竖向内边距 10 + 图标 44 + (有标签: 间距 3 + 标签行高)。
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val labelHeightDp = remember(showLabels, density.density) {
+        if (!showLabels) {
+            0f
+        } else {
+            val result = textMeasurer.measure(
+                // 用中英文混排样本量：中文行高比 Latin 高，拿 "Ag" 会低估 1–2dp，
+                // 结果就是标签下半截被裁。
+                text = androidx.compose.ui.text.AnnotatedString("字国Ag"),
+                style = androidx.compose.ui.text.TextStyle(fontSize = 11.sp),
+                maxLines = 1,
+            )
+            result.size.height / density.density
+        }
+    }
+    // 勾「显示文字标签」后图标/文字**不再缩小**：格高/图标固定满尺寸。
+    // 每列放不下 N 个时，内容在 Dock 内竖向滚动，而不是把格子压小。
+    val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val perColumnCount = gridColumns.coerceIn(2, 15)
+    val labelPartDp = if (showLabels) 3f + labelHeightDp + 2f else 0f
+    // 固定满尺寸：图标 44dp。
+    val sideIconSizeDp = 44.dp
+    val cellHeightDp = 10f + 44f + labelPartDp
+    // 内容自然高度；Dock 高度 = min(内容高, 屏幕预算)，超出部分竖向滚动。
+    val contentHeightDp = perColumnCount * cellHeightDp + (perColumnCount - 1) * 8f + 16f
+    val budgetDp = (screenHeightDp * 0.96f - 76f).coerceAtLeast(cellHeightDp + 16f)
+    val dockHeightDp = contentHeightDp.coerceAtMost(budgetDp)
+
+    // 展开后列数多了放不下：拖拽到面板左右边缘时自动横向滚动。
+    LaunchedEffect(dragPosition, barBounds, gridExpanded) {
+        if (!gridExpanded) return@LaunchedEffect
+        val pos = dragPosition ?: return@LaunchedEffect
+        val bar = barBounds ?: return@LaunchedEffect
+        if (!bar.contains(pos)) return@LaunchedEffect
+        val leftZone = bar.left + edgeZonePx
+        val rightZone = bar.right - edgeZonePx
+        when {
+            pos.x < leftZone -> {
+                while (isActive) {
+                    val factor = ((leftZone - pos.x) / edgeZonePx).coerceIn(0.2f, 1.5f)
+                    gridScroll.scrollBy(-18f * factor)
+                    delay(16)
+                }
+            }
+            pos.x > rightZone -> {
+                while (isActive) {
+                    val factor = ((pos.x - rightZone) / edgeZonePx).coerceIn(0.2f, 1.5f)
+                    gridScroll.scrollBy(18f * factor)
+                    delay(16)
+                }
+            }
+        }
+    }
+    val handleHovered = dragPosition != null && handleRect?.contains(dragPosition) == true
+    LaunchedEffect(handleHovered, dragPosition) {
+        if (handleHovered) gridExpanded = true
+        // 同上：离开窗口不再自动收起（否则侧栏在面板里滑动也会突然收成单列）。
+    }
+    LaunchedEffect(gridExpanded) {
+        if (gridExpanded) {
+            onBottomBarExpanded(true)
+        } else {
+            // 收起：等内容淡出后再缩窄窗口，避免瞬间裁切造成跳闪。
+            kotlinx.coroutines.delay(120)
+            onBottomBarExpanded(false)
+        }
+    }
+    // 高度 = 每列个数 × (实测格高 + 间距) + 内边距。
+    // 实测是关键：显示文字标签时格子更高，写死一个 pitch 会导致"数字对不上/底部被裁"。
+    // 窗口高度 = Dock 高度 + 76dp（下方药丸区与留白）。
+    LaunchedEffect(dockHeightDp) { onExpandedHeightDp(dockHeightDp + 76f) }
+
+    // 宽度由「列数上限」控制，但**不保留空列**：实际列数 = ceil(项目数 / 每列个数)。
+    val totalItems = items.size.coerceAtLeast(1)
+    val neededColumns = ((totalItems + perColumnCount - 1) / perColumnCount).coerceAtLeast(1)
+    val shownColumns = neededColumns.coerceAtMost(maxColumns.coerceIn(2, 8))
+    val columnWidthDp = 56f
+    val dockWidthDp = shownColumns * columnWidthDp + (shownColumns - 1) * 8f + 16f +
+        if (expandByDefault) 0f else 22f
+    LaunchedEffect(dockWidthDp) { onExpandedWidthDp(dockWidthDp) }
+    // ⚠️ 不要在 onDispose 里再调 onBottomBarExpanded(false)：
+    // 面板销毁时窗口本来就会收起，这里再触发一次尺寸动画会让"收起结束后又抖一下"。
 
     // 边缘自适应自动滚动：当手指拖动至侧栏上端或下端时，持续平滑滚动
     LaunchedEffect(dragPosition, barBounds) {
@@ -637,28 +1076,117 @@ private fun SideFlowContent(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = if (isLeft) Alignment.CenterStart else Alignment.CenterEnd,
+    // 左右两栏互为镜像：左栏用 RTL 布局方向，Row/排列方向会整体翻转，
+    // 不必给每个子组件单独写一套 if (isLeft)。
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides if (isLeft) {
+            androidx.compose.ui.unit.LayoutDirection.Rtl
+        } else {
+            androidx.compose.ui.unit.LayoutDirection.Ltr
+        },
     ) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        // ⚠️ 恒定使用 CenterEnd：左栏处于 RTL，CenterEnd 解析成**物理左**；
+        // 右栏 LTR 解析成**物理右**。用 CenterStart 的话左栏会跑到右边，
+        // 收起时看起来就是"左边缘向右侧收缩"，与预期相反。
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        // 显式取出约束宽度（深lambda里隐式接收者不可用）。
+        val sideAvailableWidthDp = maxWidth
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(
-                    start = if (isLeft) 10.dp else 0.dp,
-                    end = if (!isLeft) 10.dp else 0.dp,
+                // ⚠️ 必须用 absolutePadding（物理左右）：
+                //   `padding(start=)` 是"方向感知"的，左栏处于 RTL 时 start 会映射到**右侧**，
+                //   结果左边距变成 0、右边距 10dp，两栏与屏幕边缘的距离差 10dp。
+                .absolutePadding(
+                    left = if (isLeft) 10.dp else 0.dp,
+                    right = if (isLeft) 0.dp else 10.dp,
                 ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            // 贴外边缘对齐：收起时外侧不动、内侧向左/右收，才是正确的收缩方向。
+            horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.Center,
         ) {
-            // 1. 侧边栏主体 Dock
+            // 0/1. Dock 与拉杆同排：拉杆贴在内侧边缘的外面
+            //      （左侧纵向 → 栏的右侧；右侧纵向 → 栏的左侧），纵向位置可偏移。
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // 拉杆写在 Row 的逻辑起始处：RTL（左栏）会自动镜像到最右，
+                // LTR（右栏）则在最左 —— 两种情况都贴在内侧边缘。
+                SideHandleSlot(
+                    expandByDefault = expandByDefault,
+                    hovered = handleHovered,
+                    lengthDp = handleLengthDp,
+                    offsetDp = handleOffsetDp,
+                    onPositioned = { handleRect = it },
+                )
+            // 侧边栏主体 Dock（展开时向内变宽成网格）
             Box(
                 modifier = Modifier
-                    .width(78.dp)
-                    .fillMaxHeight(0.58f)
+                    .then(
+                        if (gridExpanded) Modifier.fillMaxWidth() else Modifier.width(78.dp),
+                    )
+                    // 高度 = N × 精确格高 + (N-1) × 8dp 间距 + 16dp 内边距。
+                    .heightIn(max = dockHeightDp.dp)
                     .onGloballyPositioned { onBarPositioned(it.boundsInWindow()) },
             ) {
                 GlassCapsuleContainer(cornerRadius = 24.dp) {
+                    // 单列 ↔ 网格交叉淡入淡出，避免拉杆拉出时硬切跳闪。
+                    androidx.compose.animation.Crossfade(
+                        targetState = gridExpanded,
+                        animationSpec = tween(260),
+                        label = "side-grid-fade",
+                    ) { expanded ->
+                    if (expanded) {
+                        // 纵向展开：按「每列个数」从上往下填满一列，再往内侧开下一列。
+                        val perColumn = gridColumns.coerceIn(2, 15)
+                        val actionItems = items.filter { it.isAction }
+                        val engineItems = items.filterNot { it.isAction }
+                        // 用真实可用高度均分：每格 = (maxHeight − 上下内边距 − 间距) / 每列个数。
+                        // 之前靠外部预算（屏高百分比）推算，差几 dp 就少一格，这里直接量。
+                        // 竖向滚动 + 横向滚动嵌套：内容超过 Dock 高度时往上滚看，
+                        // 格子保持满尺寸（图标 44dp、文字不缩）。
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .heightIn(max = dockHeightDp.dp),
+                        ) {
+                        Row(
+                            modifier = Modifier
+                                .horizontalScroll(gridScroll)
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            (actionItems.chunked(perColumn) + engineItems.chunked(perColumn))
+                                .forEach { columnItems ->
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        // 列宽固定 56dp：图标可缩，但列宽与文字排版保持不变。
+                                        modifier = Modifier.width(56.dp),
+                                    ) {
+                                        columnItems.forEach { item ->
+                                            BottomFlowCell(
+                                                item = item,
+                                                index = items.indexOfFirst { it.id == item.id },
+                                                hoveredId = hoveredId,
+                                                slideInPx = slideInPx,
+                                                itemBounds = itemBounds,
+                                                iconBounds = iconBounds,
+                                                modifier = Modifier.height(cellHeightDp.dp),
+                                                iconSizeDp = sideIconSizeDp,
+                                            )
+                                        }
+                                    }
+                                }
+                        }
+                        }
+                    } else {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
@@ -668,8 +1196,15 @@ private fun SideFlowContent(
                     ) {
                         items(items, key = { it.id }) { item ->
                             val index = items.indexOfFirst { it.id == item.id }
-                            val appear = remember(item.id) { Animatable(0f) }
-                            LaunchedEffect(items, item.id) {
+                            val animateItems = LocalDragFlowItemAnimation.current
+                            val appear = remember(item.id) {
+                                Animatable(if (animateItems) 0f else 1f)
+                            }
+                            LaunchedEffect(items, item.id, animateItems) {
+                                if (!animateItems) {
+                                    appear.snapTo(1f)
+                                    return@LaunchedEffect
+                                }
                                 appear.snapTo(0f)
                                 delay(index.coerceAtLeast(0).coerceAtMost(8) * STAGGER_MS)
                                 appear.animateTo(
@@ -682,8 +1217,7 @@ private fun SideFlowContent(
                             }
                             Box(
                                 modifier = Modifier
-                                    .animateItem(fadeInSpec = null, fadeOutSpec = tween(90))
-                                    .graphicsLayer {
+                                                            .graphicsLayer {
                                         val p = appear.value
                                         alpha = p
                                         val s = 0.55f + 0.45f * p
@@ -706,14 +1240,28 @@ private fun SideFlowContent(
                             }
                         }
                     }
+                    }
+                    }
                 }
             }
 
-            // 2. 下方【恢复】与【取消】药丸胶囊（同轴严格居中对齐）
+            }
+
+            // 2. 下方【恢复】与【取消】药丸胶囊：中心线要和**面板（Dock）**的纵轴中线重合。
+            //    收起时 Dock 只有 78dp、展开时是"可用宽 − 拉杆槽"，所以药丸容器直接用
+            //    同一宽度并贴外缘对齐 —— 居中即等于对齐 Dock 中线（之前铺满整窗，
+            //    窗口又固定成展开宽度，收起时就偏到窗口中心去了）。
+            val dockWidthDp = if (gridExpanded) {
+                (sideAvailableWidthDp - 10.dp - 22.dp).coerceAtLeast(0.dp)
+            } else {
+                78.dp
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier
+                    .width(dockWidthDp)
+                    .padding(top = 16.dp),
             ) {
                 if (canRestore) {
                     PillActionCapsule(
@@ -729,6 +1277,7 @@ private fun SideFlowContent(
                 )
             }
         }
+    }
     }
 }
 
@@ -762,9 +1311,12 @@ private fun RingFlowContent(
     onRestorePositioned: (Rect) -> Unit,
     plateStyle: com.slideindex.app.settings.RingPlateStyle,
     ringCount: Int,
+    ring1Capacity: Int,
+    ring2Capacity: Int,
+    ring3Capacity: Int,
     anchorMode: com.slideindex.app.settings.RingAnchorMode,
     offsetYDp: Float,
-    spacingDp: Float,
+    radiusDp: Float,
     iconSizeDp: Float,
     dragPosition: Offset?,
     dragAnchor: Offset?,
@@ -782,19 +1334,15 @@ private fun RingFlowContent(
         // 图标中心所在圆：按固定设计尺寸画，窗口装不下时才回缩。
         // 这样折叠屏内外屏、平板上的罗盘外径一致，不再随屏幕短边整体放大。
         val fitRadius = ((minOf(maxWidth, maxHeight) - 96.dp) / 2).coerceAtLeast(0.dp)
-        val radiusPx = with(density) { minOf(RingFlowDesignRadius, fitRadius).toPx() }
+        // 半径来自「罗盘半径」设置（图标大小不参与），再夹到窗口可用范围。
+        val maxRadiusPx0 = with(density) { fitRadius.toPx() }
+        val radiusPx = with(density) { radiusDp.dp.toPx() }
+            .coerceAtLeast(with(density) { 80.dp.toPx() })
+            .coerceAtMost(kotlin.math.max(maxRadiusPx0, with(density) { 80.dp.toPx() }))
         // 只有上一圈真的满了才创建下一圈；容量按该圈周长 / 单格占位估算。
         val maxRings = ringCount.coerceIn(1, 3)
-        // 圈距：相邻图标沿圆周的间距，直接决定"一圈塞得下几个"（容量 = 周长 / 圈距）。
-        val spacingPx = with(density) { spacingDp.dp.toPx() }
-        // 图标大小相对默认 44dp 的缩放：底板、命中环带都跟着等比走，避免"图标变大但底板没变"。
+        // 图标大小只影响底板/命中环带（等比缩放），**不影响罗盘半径**。
         val iconScale = (iconSizeDp / 44f).coerceIn(0.6f, 1.6f)
-        // 单格实际占位：圈距归用户调，但**不能小于一格底板宽**，否则相邻两个图标会叠在一起。
-        // 于是"圈距"读作"图标之间的最小间距"：调小到贴边为止，调大则图标更稀疏、更快溢出到下一圈。
-        val slotPitchPx = kotlin.math.max(
-            spacingPx,
-            with(density) { (66.dp * iconScale).toPx() + 4.dp.toPx() },
-        )
         // 圈数上限是 3：圈距调到很大时，三圈也装不下全部目标，最后一圈会硬塞成一坨。
         // 这里按"三圈总弧长刚好分摊完"回压间距 —— 用户看到的仍然是更稀疏，但不会退化成重叠。
         val ringRatiosSum = if (maxRings <= 1) {
@@ -802,21 +1350,14 @@ private fun RingFlowContent(
         } else {
             (0 until maxRings).sumOf { 0.5 + 0.5 * it / (maxRings - 1) }.toFloat()
         }
-        val totalArcPx = 2f * Math.PI.toFloat() * radiusPx * ringRatiosSum
-        val fitPitchPx = if (items.isEmpty()) Float.MAX_VALUE else totalArcPx / items.size
-        val effectivePitchPx = kotlin.math.max(1f, kotlin.math.min(slotPitchPx, fitPitchPx))
+        // 每圈最多几个由设置决定（第一圈=最里圈）；引擎从内向外依次填。
+        val ringCaps = intArrayOf(ring1Capacity, ring2Capacity, ring3Capacity)
+            .map { it.coerceIn(1, 24) }
         val computedCounts = mutableListOf<Int>()
         var remainingItems = items.size
         for (ring in 0 until maxRings) {
-            // 内圈压到 0.5r：两圈时圈间距 = 66dp，正好容得下两块底板（多圈且圆心留空，
-            // 见下方"圆心"注释）。0.64 时内圈底板会和外圈底板在径向重叠。
-            val ratio = if (maxRings <= 1) 1f else 0.5f + 0.5f * ring / (maxRings - 1)
-            val capacity = kotlin.math.max(
-                1,
-                (2f * Math.PI.toFloat() * radiusPx * ratio / effectivePitchPx).toInt(),
-            )
-            // 最后一圈必须吃下所有剩余项：ringCount=1 时就是“全部硬挤一圈”，
-            // 不允许 take=min 后把剩余项丢掉，否则它们会落到同一角度重叠。
+            val capacity = ringCaps.getOrElse(ring) { ringCaps.last() }
+            // 最后一圈必须吃下所有剩余项（超出就按剩余数均匀铺开），不允许把剩余项丢掉。
             val take = if (ring == maxRings - 1) {
                 remainingItems
             } else {
@@ -1170,6 +1711,9 @@ private fun PillActionCapsule(
  * 用户对着名字松手就会"看起来没反应"。震动另用 [onIconPositioned] 收窄到图标。
  */
 private val LocalDragFlowShowLabels = staticCompositionLocalOf { true }
+
+/** 面板内引擎格子的入场动画开关（false = 直接显示，不做弹入/错峰）。 */
+private val LocalDragFlowItemAnimation = staticCompositionLocalOf { true }
 private val LocalDragFlowNativeBlurVisible = compositionLocalOf { true }
 
 @Composable
@@ -1289,6 +1833,8 @@ private fun FlowItemCard(
 private fun GlassCapsuleContainer(
     cornerRadius: Dp = 24.dp,
     allowNativeBlur: Boolean = LocalDragFlowNativeBlurVisible.current,
+    /** 自绘向四周发散的柔光投影（窗口内的硬件投影容易被边界/图层裁掉）。 */
+    softShadow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -1314,9 +1860,42 @@ private fun GlassCapsuleContainer(
         )
     }
 
+    // 自绘投影的留白：投影画在这 18dp 内，节点边界包含了投影区域，不会再被父级/窗口裁切。
+    val shadowPadDp = 18.dp
+    val shadowModifier = if (softShadow && allowNativeBlur) {
+        Modifier
+            .drawBehind {
+                val pad = shadowPadDp.toPx()
+                val radius = cornerRadius.toPx()
+                val bodyW = size.width - pad * 2f
+                val bodyH = size.height - pad * 2f
+                if (bodyW > 0f && bodyH > 0f) {
+                    // 多层由外向内叠加：越靠本体层数越多、越深，形成向外渐淡的柔光。
+                    val baseAlpha = if (isDark) 0.42f else 0.26f
+                    val steps = 8
+                    val layerAlpha = 1f - Math.pow((1f - baseAlpha).toDouble(), (1.0 / steps)).toFloat()
+                    for (i in steps downTo 1) {
+                        val grow = pad * i / steps
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = layerAlpha),
+                            topLeft = Offset(pad - grow, pad - grow),
+                            size = androidx.compose.ui.geometry.Size(
+                                bodyW + grow * 2f,
+                                bodyH + grow * 2f,
+                            ),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius + grow),
+                        )
+                    }
+                }
+            }
+            .padding(shadowPadDp)
+    } else {
+        Modifier.then(
+            if (allowNativeBlur) Modifier.shadow(16.dp, shape = shape, clip = false) else Modifier,
+        )
+    }
     Box(
-        modifier = Modifier
-            .then(if (allowNativeBlur) Modifier.shadow(16.dp, shape = shape) else Modifier)
+        modifier = shadowModifier
             .clip(shape)
             .then(if (!allowNativeBlur) Modifier.background(containerColor) else Modifier)
             .border(BorderStroke(1.dp, softGlassBorder), shape),

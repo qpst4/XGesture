@@ -2825,6 +2825,7 @@
     <string name="gesture_action_inject_text">Вставить текст</string>
     <string name="gesture_action_inject_text_desc">Заполняет активное поле сохранённым текстом или выводом команды</string>
     <string name="inject_text_title">Вставить текст</string>
+    <string name="inject_text_panel_hint">Нажмите запись для вставки · удерживайте для правки</string>
     <string name="inject_text_close">Закрыть</string>
     <string name="inject_text_group_add">Новая группа</string>
     <string name="inject_text_default_group_name">Группа по умолчанию</string>
@@ -2835,6 +2836,7 @@
     <string name="inject_text_entry_new">Новый элемент</string>
     <string name="inject_text_entry_edit">Изменить элемент</string>
     <string name="inject_text_name">Название</string>
+    <string name="inject_text_name_preview">Предпросмотр</string>
     <string name="inject_text_type_text">Обычный текст</string>
     <string name="inject_text_type_shell">Команда shell</string>
     <string name="inject_text_content_text">Текст для вставки</string>
@@ -2859,6 +2861,9 @@
     <string name="inject_text_type_text_badge">T</string>
     <string name="inject_text_type_shell_badge">S</string>
     <string name="inject_text_panel_bottom_margin">Отступ снизу</string>
+    <string name="inject_text_panel_height_value">%1$d dp</string>
+    <string name="inject_text_panel_height">Высота панели</string>
+    <string name="inject_text_panel_top_margin">Отступ сверху</string>
     <string name="inject_text_preview_sample_text">Пример текста</string>
     <string name="inject_text_preview_sample_shell">echo пример</string>
     <string name="inject_text_page_subtitle">Вид панели, группы и элементы</string>
@@ -2878,9 +2883,14 @@
     <string name="inject_text_settings_title">Настройки панели</string>
     <string name="inject_text_panel_width">Ширина панели</string>
     <string name="inject_text_panel_tint">Оттенок</string>
+    <string name="inject_text_panel_tint_auto">Авто (как в системе)</string>
+    <string name="inject_text_panel_tint_auto_desc">Светлая панель в светлой теме, тёмная — в тёмной</string>
+    <string name="inject_text_panel_tint_custom_desc">Свой цвет</string>
     <string name="inject_text_panel_opacity">Прозрачность</string>
     <string name="inject_text_panel_blur">Размытие фона</string>
     <string name="inject_text_panel_columns">Плотность сетки</string>
+    <string name="inject_text_panel_group_rows">Строк групп</string>
+    <string name="inject_text_group_rows_value">%1$d</string>
     <string name="inject_text_percent_value">%1$d%%</string>
     <string name="inject_text_blur_value">%1$d dp</string>
     <string name="inject_text_columns_value">%1$d столбца</string>
@@ -5837,6 +5847,7 @@
     <string name="link_capsule_display_both">Значок + название</string>
     <string name="link_capsule_duration">Время показа</string>
     <string name="link_capsule_max_items">Макс. капсул</string>
+    <string name="link_capsule_view_all">Показать все</string>
     <string name="link_capsule_dismiss_outside">Закрывать по тапу снаружи</string>
     <string name="link_capsule_dismiss_outside_summary">Тап вне капсул скрывает их</string>
     <string name="link_capsule_unmatched">Показывать без совпадения</string>

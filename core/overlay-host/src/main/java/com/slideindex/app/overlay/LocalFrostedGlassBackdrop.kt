@@ -49,7 +49,9 @@ fun LocalFrostedGlassBackdrop(
     @ColorInt tintColor: Int? = null,
     enabled: Boolean? = null,
     @ColorInt solidFallbackColor: Int? = null,
-    drawBorder: Boolean = true
+    drawBorder: Boolean = true,
+    /** 整体不透明度（0–1）：模糊、降级实色、高光、边框一起淡入淡出。 */
+    alpha: Float = 1f
 ) {
     val density = LocalDensity.current.density
     val finalCornerRadius = cornerRadiusPx ?: spec.cornerRadiusPx(density)
@@ -80,10 +82,20 @@ fun LocalFrostedGlassBackdrop(
             .then(borderModifier)
     ) {
         if (!canBlurInOverlay() || blurFailed) {
+            val scaledFallback = if (alpha >= 1f) {
+                finalFallback
+            } else {
+                android.graphics.Color.argb(
+                    (android.graphics.Color.alpha(finalFallback) * alpha.coerceIn(0f, 1f)).toInt(),
+                    android.graphics.Color.red(finalFallback),
+                    android.graphics.Color.green(finalFallback),
+                    android.graphics.Color.blue(finalFallback),
+                )
+            }
             SolidPanelBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadiusPx = finalCornerRadius,
-                solidColor = finalFallback
+                solidColor = scaledFallback
             )
         } else {
             AndroidView(
@@ -107,7 +119,7 @@ fun LocalFrostedGlassBackdrop(
                         viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                             override fun onPreDraw(): Boolean {
                                 viewTreeObserver.removeOnPreDrawListener(this)
-                                if (!setupBackgroundBlur(this@apply, finalCornerRadius, finalBlurRadius, finalTint)) {
+                                if (!setupBackgroundBlur(this@apply, finalCornerRadius, finalBlurRadius, finalTint, retriesLeft = 1, alpha = alpha)) {
                                     scheduleFailCheck()
                                 }
                                 postInvalidateOnAnimation()
@@ -119,7 +131,7 @@ fun LocalFrostedGlassBackdrop(
                         addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                             override fun onViewAttachedToWindow(v: View) {
                                 v.post {
-                                    if (!setupBackgroundBlur(v, finalCornerRadius, finalBlurRadius, finalTint)) {
+                                    if (!setupBackgroundBlur(v, finalCornerRadius, finalBlurRadius, finalTint, retriesLeft = 1, alpha = alpha)) {
                                         v.post {
                                             if (v.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
                                                 blurFailed = true
@@ -134,7 +146,7 @@ fun LocalFrostedGlassBackdrop(
                     }
                 },
                 update = { view ->
-                    if (!setupBackgroundBlur(view, finalCornerRadius, finalBlurRadius, finalTint)) {
+                    if (!setupBackgroundBlur(view, finalCornerRadius, finalBlurRadius, finalTint, retriesLeft = 1, alpha = alpha)) {
                         view.post {
                             if (view.background?.javaClass?.name?.contains("BackgroundBlurDrawable") != true) {
                                 blurFailed = true
@@ -145,8 +157,8 @@ fun LocalFrostedGlassBackdrop(
             )
         }
 
-        val radialAlpha = spec.radialGlossAlpha(isDark)
-        val verticalAlpha = spec.verticalGlossAlpha(isDark)
+        val radialAlpha = spec.radialGlossAlpha(isDark) * alpha.coerceIn(0f, 1f)
+        val verticalAlpha = spec.verticalGlossAlpha(isDark) * alpha.coerceIn(0f, 1f)
         if (radialAlpha > 0.001f || verticalAlpha > 0.001f) {
             Box(
                 modifier = Modifier
@@ -192,7 +204,8 @@ fun LocalFrostedGlassBackdrop(
     @ColorInt tintColor: Int? = null,
     enabled: Boolean? = null,
     @ColorInt solidFallbackColor: Int? = null,
-    drawBorder: Boolean = true
+    drawBorder: Boolean = true,
+    alpha: Float = 1f
 ) {
     LocalFrostedGlassBackdrop(
         modifier = modifier,
@@ -202,7 +215,8 @@ fun LocalFrostedGlassBackdrop(
         tintColor = tintColor,
         enabled = enabled,
         solidFallbackColor = solidFallbackColor,
-        drawBorder = drawBorder
+        drawBorder = drawBorder,
+        alpha = alpha
     )
 }
 
@@ -276,6 +290,8 @@ fun setupBackgroundBlur(
     @ColorInt tintColor: Int,
     /** 拿不到 drawable 时最多补 post 重试几次（见下）。 */
     retriesLeft: Int = 1,
+    /** 整体不透明度（0–1）：0 时系统会移除该模糊区域，避免提前/滞后出现模糊。 */
+    alpha: Float = 1f,
 ): Boolean {
     // 软件渲染的窗口不能挂 BackgroundBlurDrawable：绘制期 Canvas.drawRenderNode 会抛
     // IllegalArgumentException（崩溃在 View.draw() 里，外层的 runCatching 兜不住）。
@@ -313,7 +329,7 @@ fun setupBackgroundBlur(
                 if (retriesLeft > 0) {
                     view.post {
                         if (view.isAttachedToWindow) {
-                            setupBackgroundBlur(view, cornerRadiusPx, blurRadiusPx, tintColor, retriesLeft - 1)
+                            setupBackgroundBlur(view, cornerRadiusPx, blurRadiusPx, tintColor, retriesLeft - 1, alpha)
                         }
                     }
                 }
@@ -334,6 +350,7 @@ fun setupBackgroundBlur(
         setBlurRadius.invoke(blurDrawable, blurRadiusPx)
         setCornerRadius.invoke(blurDrawable, cornerRadiusPx)
         setColor.invoke(blurDrawable, tintColor)
+        blurDrawable.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
         true
     }.getOrElse {
         Log.w("LocalFrostedGlass", "setupBackgroundBlur failed", it)

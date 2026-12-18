@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -366,8 +367,13 @@ fun QuickWheelSlotIcon(
                 color = slot.textColorArgb?.let { Color(it) } ?: tint,
                 fontSize = (builtinDp.value * 0.62f).sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                // 文字图标自动换行：容器内宽度不够时折成 2~3 行，居中显示，不再单行省略。
+                textAlign = TextAlign.Center,
+                lineHeight = (builtinDp.value * 0.70f).sp,
+                maxLines = 3,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = builtinDp * 1.5f),
             )
 
             // 内置矢量图标：基准 × 内置图标大小系数。

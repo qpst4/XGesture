@@ -154,47 +154,100 @@ object LinkCapsuleNotifier {
             .onFailure { Log.w(TAG, "load rules failed", it) }
             .getOrDefault(emptyList())
             .filter { it.isEnabled }
-        if (rules.isEmpty()) return
-        val matched = rules
-            .filter { rule -> runCatching { LinkDispatcher.matchRule(text, rule) }.getOrDefault(false) }
-            .take(settings.maxItems.coerceAtLeast(1))
-        if (matched.isEmpty()) {
-            // 「无匹配时不隐藏」：剪贴板里确实有可打开的链接时，弹一条手动胶囊（作者版的语义）。
-            if (!settings.hideWhenUnmatched) {
-                val url = com.slideindex.app.overlay.pickresult.PickResultUrl
-                    .extractOpenableUrls(text).firstOrNull()
-                if (url != null) {
-                    withContext(Dispatchers.Main) {
-                        LinkCapsuleOverlay.show(
-                            context,
-                            listOf(
-                                LinkRuleCapsuleOffer(
-                                    ruleId = "",
-                                    name = context.getString(R.string.link_extract_open_link),
-                                    icon = null,
-                                    text = url.toString(),
-                                    sourcePackage = "",
-                                ),
-                            ),
-                        )
-                    }
+        // 长按文本与剪贴板走同一套：提取全部链接，一条链接 × 每条命中规则 = 一个胶囊，
+        // 并兼容非链接文本的规则匹配；两者此前行为不一致（剪贴板只按整段文本匹配、且只截
+        // 前几条），用户看到的就是「长按都能找出来，复制到剪贴板只剩两个」。
+        val urls = withContext(Dispatchers.Default) {
+            runCatching { com.slideindex.app.overlay.pickresult.PickResultUrl.extractOpenableUrls(text) }
+                .getOrDefault(emptyList())
+        }.map(String::trim).filter(String::isNotEmpty).distinct()
+        showTextCapsules(context, text, urls, rules, settings)
+    }
+
+    /**
+     * 一段文本 → 胶囊（长按与剪贴板共用）：
+     * - 链接位：每条链接 × 每条命中它的规则 = 一个胶囊；没有规则命中的链接（未开
+     *   「无匹配时隐藏」）弹「打开链接」手动胶囊；
+     * - 非链接文本：规则直接对整段文本匹配（任意匹配的文本也支持），每条命中一个胶囊；
+     *   已经在链接上命中过的规则不重复弹，避免一个规则出现两条。
+     * - 胶囊总数超过「最多同时显示」（[LinkCapsuleSettings.maxItems]）时，留前 N−1 条，
+     *   末尾补一条「查看所有」，点它打开原有的底部链接选择面板（列出全部链接）。
+     */
+    private suspend fun showTextCapsules(
+        context: Context,
+        text: String,
+        urls: List<String>,
+        rules: List<LinkDispatchRule>,
+        settings: LinkCapsuleSettings,
+    ) {
+        val matchedRuleIdsOnUrls = mutableSetOf<String>()
+        val candidates = mutableListOf<Pair<LinkDispatchRule?, String>>()
+        urls.forEach { url ->
+            val hits = rules.filter { rule ->
+                runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false)
+            }
+            if (hits.isEmpty()) {
+                // 「无匹配时隐藏」：与剪贴板胶囊同语义，未匹配的链接不弹手动胶囊。
+                if (!settings.hideWhenUnmatched) candidates.add(null to url)
+            } else {
+                hits.forEach { rule ->
+                    matchedRuleIdsOnUrls.add(rule.id)
+                    candidates.add(rule to url)
                 }
             }
-            return
         }
-        val offers = matched.map { rule ->
-            LinkRuleCapsuleOffer(
-                ruleId = rule.id,
-                name = rule.name.ifBlank { rule.pattern }.take(MAX_NAME_LENGTH),
-                icon = loadRuleIcon(context, rule),
-                text = text,
-                sourcePackage = "",
+        // 任意匹配的文本：没在链接上命中过的规则，对整段文本再匹配一次。
+        rules.filter { it.id !in matchedRuleIdsOnUrls }.forEach { rule ->
+            val hit = runCatching { LinkDispatcher.matchRule(text, rule) }.getOrDefault(false)
+            if (hit) candidates.add(rule to text)
+        }
+        // 去重（同规则 + 同文本只弹一条）
+        val distinctCandidates = candidates.distinctBy { (rule, target) -> (rule?.id ?: "") to target }
+        if (distinctCandidates.isEmpty()) return
+
+        val maxItems = settings.maxItems.coerceAtLeast(1)
+        val showAll = urls.isNotEmpty() && distinctCandidates.size > maxItems
+        val visible = if (showAll) {
+            distinctCandidates.take((maxItems - 1).coerceAtLeast(0))
+        } else {
+            distinctCandidates.take(maxItems)
+        }
+        val openLabel = context.getString(R.string.link_extract_open_link)
+        val offers = visible.map { (rule, target) ->
+            if (rule == null) {
+                LinkRuleCapsuleOffer(
+                    ruleId = "",
+                    name = openLabel,
+                    icon = null,
+                    text = target,
+                    sourcePackage = "",
+                )
+            } else {
+                LinkRuleCapsuleOffer(
+                    ruleId = rule.id,
+                    name = rule.name.ifBlank { rule.pattern }.take(MAX_NAME_LENGTH),
+                    icon = loadRuleIcon(context, rule),
+                    text = target,
+                    sourcePackage = "",
+                )
+            }
+        }.toMutableList()
+        if (showAll) {
+            offers.add(
+                LinkRuleCapsuleOffer(
+                    ruleId = "",
+                    name = context.getString(R.string.link_capsule_view_all),
+                    icon = null,
+                    text = "",
+                    sourcePackage = "",
+                    viewAllUrls = urls,
+                ),
             )
         }
         withContext(Dispatchers.Main) {
             LinkCapsuleOverlay.show(context, offers)
         }
-        if (settings.notifyEnabled) {
+        if (settings.notifyEnabled && offers.isNotEmpty()) {
             runCatching { notifyCapsules(context, offers) }
                 .onFailure { Log.w(TAG, "notify failed", it) }
         }

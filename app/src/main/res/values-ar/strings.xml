@@ -1444,6 +1444,7 @@
     <string name="gesture_action_inject_text">حقن نص</string>
     <string name="gesture_action_inject_text_desc">يملأ الحقل النشط بنص محفوظ أو بمخرجات أمر</string>
     <string name="inject_text_title">حقن نص</string>
+    <string name="inject_text_panel_hint">انقر عنصرًا للحقن · اضغط مطوّلاً للتحرير</string>
     <string name="inject_text_close">إغلاق</string>
     <string name="inject_text_group_add">مجموعة جديدة</string>
     <string name="inject_text_default_group_name">المجموعة الافتراضية</string>
@@ -1454,6 +1455,7 @@
     <string name="inject_text_entry_new">عنصر جديد</string>
     <string name="inject_text_entry_edit">تعديل العنصر</string>
     <string name="inject_text_name">الاسم</string>
+    <string name="inject_text_name_preview">معاينة</string>
     <string name="inject_text_type_text">نص عادي</string>
     <string name="inject_text_type_shell">أمر shell</string>
     <string name="inject_text_content_text">النص المحقون</string>
@@ -1478,6 +1480,9 @@
     <string name="inject_text_type_text_badge">T</string>
     <string name="inject_text_type_shell_badge">S</string>
     <string name="inject_text_panel_bottom_margin">المسافة من الأسفل</string>
+    <string name="inject_text_panel_height_value">%1$d dp</string>
+    <string name="inject_text_panel_height">ارتفاع اللوحة</string>
+    <string name="inject_text_panel_top_margin">الهامش العلوي</string>
     <string name="inject_text_preview_sample_text">نص تجريبي</string>
     <string name="inject_text_preview_sample_shell">echo مثال</string>
     <string name="inject_text_page_subtitle">مظهر اللوحة والمجموعات والعناصر</string>
@@ -1497,9 +1502,14 @@
     <string name="inject_text_settings_title">إعدادات اللوحة</string>
     <string name="inject_text_panel_width">عرض اللوحة</string>
     <string name="inject_text_panel_tint">اللون</string>
+    <string name="inject_text_panel_tint_auto">تلقائي (حسب النظام)</string>
+    <string name="inject_text_panel_tint_auto_desc">لوحة فاتحة في الوضع الفاتح وداكنة في الوضع الداكن</string>
+    <string name="inject_text_panel_tint_custom_desc">لون مخصص</string>
     <string name="inject_text_panel_opacity">الشفافية</string>
     <string name="inject_text_panel_blur">تمويه الخلفية</string>
     <string name="inject_text_panel_columns">كثافة الشبكة</string>
+    <string name="inject_text_panel_group_rows">صفوف المجموعات</string>
+    <string name="inject_text_group_rows_value">%1$d صفوف</string>
     <string name="inject_text_percent_value">%1$d%%</string>
     <string name="inject_text_blur_value">%1$d dp</string>
     <string name="inject_text_columns_value">%1$d أعمدة</string>
@@ -5809,6 +5819,7 @@
     <string name="link_capsule_display_both">الأيقونة + اسم القاعدة</string>
     <string name="link_capsule_duration">مدة العرض</string>
     <string name="link_capsule_max_items">الحد الأقصى</string>
+    <string name="link_capsule_view_all">عرض الكل</string>
     <string name="link_capsule_dismiss_outside">إغلاق بالنقر خارجًا</string>
     <string name="link_capsule_dismiss_outside_summary">انقر خارج الكبسولات لإخفائها</string>
     <string name="link_capsule_unmatched">إظهار عند عدم التطابق</string>

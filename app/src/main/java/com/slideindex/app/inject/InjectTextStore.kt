@@ -140,6 +140,7 @@ object InjectTextStore {
                         InjectTextPanelLimits.MAX_WIDTH_PERCENT,
                     ),
                 tintArgb = obj.optLong("tint", 0xFF202124),
+                followSystemTheme = obj.optBoolean("followSystemTheme", true),
                 opacity = obj.optDouble("opacity", 1.0).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_OPACITY,
@@ -150,15 +151,26 @@ object InjectTextStore {
                         InjectTextPanelLimits.MIN_BLUR_DP,
                         InjectTextPanelLimits.MAX_BLUR_DP,
                     ),
+                groupRows = obj.optInt("group_rows", 2).coerceIn(
+                    InjectTextPanelLimits.MIN_GROUP_ROWS,
+                    InjectTextPanelLimits.MAX_GROUP_ROWS,
+                ),
                 gridColumns = obj.optInt("columns", 3).coerceIn(
                     InjectTextPanelLimits.MIN_GRID_COLUMNS,
                     InjectTextPanelLimits.MAX_GRID_COLUMNS,
                 ),
-                bottomMarginPercent = obj.optDouble("bottomMarginPercent", 0.0).toFloat()
-                    .coerceIn(
-                        InjectTextPanelLimits.MIN_BOTTOM_MARGIN_PERCENT,
-                        InjectTextPanelLimits.MAX_BOTTOM_MARGIN_PERCENT,
-                    ),
+                // 「距屏幕底部」改成「距屏幕顶部」：新键优先，旧键兜底做迁移。
+                topMarginPercent = obj.optDouble(
+                    "topMarginPercent",
+                    obj.optDouble("bottomMarginPercent", 0.0),
+                ).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT,
+                    InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
+                ),
+                maxHeightPercent = obj.optDouble("maxHeightPercent", 0.6).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT,
+                    InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
+                ),
                 entryHeightDp = obj.optDouble("entryHeight", 84.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
                     InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
@@ -181,10 +193,13 @@ object InjectTextStore {
         val obj = JSONObject()
             .put("width", settings.widthPercent.toDouble())
             .put("tint", settings.tintArgb)
+            .put("followSystemTheme", settings.followSystemTheme)
             .put("opacity", settings.opacity.toDouble())
             .put("blur", settings.blurRadiusDp.toDouble())
+            .put("group_rows", settings.groupRows)
             .put("columns", settings.gridColumns)
-            .put("bottomMarginPercent", settings.bottomMarginPercent.toDouble())
+            .put("topMarginPercent", settings.topMarginPercent.toDouble())
+            .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
             .put("entryNameSize", settings.entryNameSizeSp.toDouble())
             .put("fallbackCopy", settings.fallbackToClipboard)

@@ -2751,6 +2751,7 @@
     <string name="gesture_action_inject_text">Insertar texto</string>
     <string name="gesture_action_inject_text_desc">Rellena el campo activo con un texto guardado o la salida de un comando</string>
     <string name="inject_text_title">Insertar texto</string>
+    <string name="inject_text_panel_hint">Toca una entrada para inyectar · mantén pulsado para editar</string>
     <string name="inject_text_close">Cerrar</string>
     <string name="inject_text_group_add">Nuevo grupo</string>
     <string name="inject_text_default_group_name">Grupo predeterminado</string>
@@ -2761,6 +2762,7 @@
     <string name="inject_text_entry_new">Nueva entrada</string>
     <string name="inject_text_entry_edit">Editar entrada</string>
     <string name="inject_text_name">Nombre</string>
+    <string name="inject_text_name_preview">Vista previa</string>
     <string name="inject_text_type_text">Texto plano</string>
     <string name="inject_text_type_shell">Comando shell</string>
     <string name="inject_text_content_text">Texto a insertar</string>
@@ -2785,6 +2787,9 @@
     <string name="inject_text_type_text_badge">T</string>
     <string name="inject_text_type_shell_badge">S</string>
     <string name="inject_text_panel_bottom_margin">Margen inferior</string>
+    <string name="inject_text_panel_height_value">%1$d dp</string>
+    <string name="inject_text_panel_height">Altura del panel</string>
+    <string name="inject_text_panel_top_margin">Margen superior</string>
     <string name="inject_text_preview_sample_text">Texto de ejemplo</string>
     <string name="inject_text_preview_sample_shell">echo ejemplo</string>
     <string name="inject_text_page_subtitle">Aspecto del panel, grupos y entradas</string>
@@ -2804,9 +2809,14 @@
     <string name="inject_text_settings_title">Ajustes del panel</string>
     <string name="inject_text_panel_width">Ancho del panel</string>
     <string name="inject_text_panel_tint">Tono</string>
+    <string name="inject_text_panel_tint_auto">Automático (seguir sistema)</string>
+    <string name="inject_text_panel_tint_auto_desc">Panel claro en modo claro, oscuro en modo oscuro</string>
+    <string name="inject_text_panel_tint_custom_desc">Color personalizado</string>
     <string name="inject_text_panel_opacity">Opacidad</string>
     <string name="inject_text_panel_blur">Desenfoque de fondo</string>
     <string name="inject_text_panel_columns">Densidad de la cuadrícula</string>
+    <string name="inject_text_panel_group_rows">Filas de grupos</string>
+    <string name="inject_text_group_rows_value">%1$d filas</string>
     <string name="inject_text_percent_value">%1$d%%</string>
     <string name="inject_text_blur_value">%1$d dp</string>
     <string name="inject_text_columns_value">%1$d columnas</string>
@@ -5817,6 +5827,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_display_both">Icono + nombre de la regla</string>
     <string name="link_capsule_duration">Duración</string>
     <string name="link_capsule_max_items">Máx. cápsulas</string>
+    <string name="link_capsule_view_all">Ver todo</string>
     <string name="link_capsule_dismiss_outside">Cerrar al tocar fuera</string>
     <string name="link_capsule_dismiss_outside_summary">Toca fuera de las cápsulas para cerrarlas</string>
     <string name="link_capsule_unmatched">Mostrar sin coincidencia</string>

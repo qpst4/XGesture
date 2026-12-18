@@ -908,6 +908,30 @@ data class DragDropFlowSettings(
     val dragDropFlowRingPlateStyle: RingPlateStyle = RingPlateStyle.SEPARATE,
     /** 罗盘最多圈数：默认 1；只有上一圈满了才会真正创建下一圈。 */
     val dragDropFlowRingCount: Int = 1,
+    /** 各圈容量（第一圈最里）：调大后该圈按设定个数均匀分布。 */
+    val dragDropFlowRing1Capacity: Int = 6,
+    val dragDropFlowRing2Capacity: Int = 8,
+    val dragDropFlowRing3Capacity: Int = 10,
+    /** 内置操作图标配色（ARGB，0 = 跟随主题）。 */
+    val dragDropFlowActionTint: Long = 0L,
+    /** 底栏拉杆：轴向尺寸（长度，dp）。 */
+    val dragDropFlowHandleLengthDp: Float = 64f,
+    /** 底栏拉杆：轴向偏移（dp，正数向右）。 */
+    val dragDropFlowHandleOffsetDp: Float = 0f,
+    /** 底栏抬升后网格每行的个数（2–15）。 */
+    val dragDropFlowGridColumns: Int = 5,
+    /** 侧栏展开时的列数上限（2–8）。 */
+    val dragDropFlowMaxColumns: Int = 4,
+    /** 自适应位置：拖动过程中是否持续跟踪最近的一条边（换边就换面板）。 */
+    val dragDropFlowAutoTrack: Boolean = false,
+    /** 面板内引擎格子的入场动画（false = 关闭）。 */
+    val dragDropFlowItemAnimation: Boolean = true,
+    /** 自适应：过渡区（两条边的分界带内不显示任何流转栏）。 */
+    val dragDropFlowTransitionZone: Boolean = true,
+    /** 自适应：切边过渡时长（ms），默认 300。 */
+    val dragDropFlowTransitionMs: Int = 300,
+    /** 底栏是否默认展开成网格。 */
+    val dragDropFlowExpandByDefault: Boolean = false,
     /** 流转栏图标下方是否显示文字标签。 */
     val dragDropFlowShowLabels: Boolean = true,
     /** 环形罗盘圆心：屏幕中心（默认）/ 跟随触点。 */
@@ -920,7 +944,7 @@ data class DragDropFlowSettings(
      * 它同时决定"一圈最多塞几个"——容量 = 该圈周长 / 圈距，所以调大圈距会让图标更稀疏、
      * 更快溢出到下一圈（配合「圈数」使用）。
      */
-    val dragDropFlowRingSpacingDp: Float = 72f,
+    val dragDropFlowRingRadiusDp: Float = 72f,
     /** 图标大小（dp，图标方块边长）。底板、命中环带都按它等比缩放。 */
     val dragDropFlowRingIconSizeDp: Float = 44f,
     /** 拖拽至引擎或取消时是否震动。 */

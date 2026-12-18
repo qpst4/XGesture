@@ -53,6 +53,16 @@ object DragFlowSession {
     private var current: DragFlowSource? = null
     private var currentClip: ClipData? = null
     private var shadowUpdater: ((ClipData, Bitmap?) -> Unit)? = null
+
+    /**
+     * 指针位置观察者（屏幕坐标）。
+     *
+     * 系统原生拖拽只会把 `ACTION_DRAG_LOCATION` 派给**手指所在的那个窗口**，
+     * 所以流转栏窗口之外的移动我们收不到（例如设置页「试一试」）。
+     * 源应用（同进程、全屏窗口）可以在自己的 DragListener 里把位置报过来，
+     * 补上窗口外的这一段，自适应/动态追踪才完整。
+     */
+    private var pointerObserver: ((Float, Float) -> Unit)? = null
     private var begunAtMs = 0L
 
     fun begin(source: DragFlowSource, clipData: ClipData? = null) {
@@ -68,6 +78,16 @@ object DragFlowSession {
 
     fun setShadowUpdater(updater: ((ClipData, Bitmap?) -> Unit)?) {
         shadowUpdater = updater
+    }
+
+    /** 注册/取消指针位置观察者（拖拽结束要置 null，避免泄漏控制器）。 */
+    fun setPointerObserver(observer: ((Float, Float) -> Unit)?) {
+        pointerObserver = observer
+    }
+
+    /** 源应用把当前指针的屏幕坐标报过来。 */
+    fun reportPointer(x: Float, y: Float) {
+        pointerObserver?.invoke(x, y)
     }
 
     fun updateDragShadow(newClip: ClipData, bitmap: Bitmap?) {

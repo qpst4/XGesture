@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -178,6 +179,8 @@ class GlobalPressDragSource(
             if (isCapsuleEnabled()) {
                 val capsuleFire = Runnable { fireCapsuleLongPress() }
                 capsuleFireRunnable = capsuleFire
+                // 按时长弹出；图片不会被弹成胶囊（取词对图片节点直接返回 null），
+                // 所以不需要靠"延后"来给拖拽让路。
                 main.postAtTime(capsuleFire, time + capsuleMs)
             }
             main.postDelayed(expiry, 15_000)
@@ -258,27 +261,36 @@ class GlobalPressDragSource(
     /** 抓取手指下的文字并回调（不动触摸流、不掐断源应用）。 */
     private fun fireCapsuleLongPress() {
         val callback = onLongPressText ?: return
-        // 手指已经抬起 / 手势被打断（比如已开始拖拽后松手）就不再补弹。
-        if (!active || !isCapsuleEnabled()) return
-        val origin = sourcePackage
+        // 手指已经抬起 / 手势被打断 / 已经在拖拽（准备或展示）/ 拖拽已判定成立 → 不再补弹。
+        if (!active || !isCapsuleEnabled() || preparing || shown) return
+        val origin = sourcePackage ?: return
         val x = captureX
         val y = captureY
         val request = generation
         scope.launch(Dispatchers.IO) {
-            if (!captureGate.tryLock()) return@launch
+            // ⚠️ 这里**不再抢** captureGate：那把锁是给拖拽的内容抓取用的，
+            // 抢到它会让 `prepareDrag()` 的 tryLock 失败直接 cancel("capture_busy")，
+            // 图片这类"抓取较慢"的内容最容易撞上，表现就是"长按图片拖拽经常失效"。
+            // 竞争窗口用下面的 preparing/shown 判断收窄即可。
             try {
                 val saved = earlyText
-                val text = saved ?: runCatching {
-                    capture.capture(x, y)
-                }.getOrNull()?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                // 廉价取词：`longClickText` 只读节点文本，**图片节点直接返回 null**，
+                // 所以"图片长按"不会弹胶囊、也不会去抢拖拽要用的内容抓取通道。
+                val cheap = saved ?: runCatching { capture.textAt(x, y, origin) }.getOrNull()
+                // 兜底：仅当没开拖拽时才允许现场抓内容（避免与拖拽争抓取通道）。
+                val text = cheap ?: if (isDragEnabled()) {
+                    null
+                } else {
+                    runCatching {
+                        capture.capture(x, y)
+                    }.getOrNull()?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                }
                 if (text.isNullOrBlank()) return@launch
                 withContext(Dispatchers.Main) {
                     if (generation == request) callback(text, origin)
                 }
             } catch (_: Exception) {
                 // 抓文字失败就静默放弃：长按本身不该因为匹配失败而报错。
-            } finally {
-                captureGate.unlock()
             }
         }
     }
@@ -296,6 +308,9 @@ class GlobalPressDragSource(
     private fun prepareDrag() {
         // 拖拽未启用时不做准备（胶囊只是"顺带匹配"，不抢占拖拽）。
         if (!isDragEnabled()) return
+        // 已经进入拖拽：把没到点的胶囊计时掐掉，避免它半路插进来抢内容抓取。
+        capsuleFireRunnable?.let(main::removeCallbacks)
+        capsuleFireRunnable = null
         if (shown || preparing || !(detector.isFired || (isImmediateEnabled() && detector.isReady)) || !allowed()) return
         val origin = sourcePackage ?: return
         val savedText = earlyText
@@ -313,7 +328,10 @@ class GlobalPressDragSource(
             override fun isCurrent(): Boolean = permitted.get()
         }
         preparation = scope.launch(Dispatchers.IO) {
-            if (!captureGate.tryLock()) {
+            // 抓取锁只在"别人正在抓"时才等一小会儿；之前是 tryLock 失败立刻 cancel，
+            // 任何并发的抓取（比如胶囊那边）都会让拖拽静默失败。
+            val locked = withTimeoutOrNull(250) { captureGate.lock() } != null
+            if (!locked) {
                 withContext(Dispatchers.Main) {
                     if (generation == request) cancel("capture_busy")
                 }

@@ -19,6 +19,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,12 +69,20 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.message.MessageSettings
+import com.slideindex.app.message.MessageStyle
+import com.slideindex.app.message.MessageThemeCatalog
+import com.slideindex.app.message.effectiveSideBackgroundResId
+import com.slideindex.app.message.messageThemeBackground
+import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
+import com.slideindex.app.overlay.MessageGlassMaterial
 import com.slideindex.app.overlay.MessageOverlayHost
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayScreenMetrics
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.ScreenOffDismissReceiver
+import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import com.slideindex.app.overlay.WindowAttachment
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import kotlinx.coroutines.CoroutineScope
@@ -158,6 +175,30 @@ object LinkCapsuleOverlay {
 
     /** 胶囊外观（尺寸 / 队列间距 / 显示内容）；进页面时异步读一次。 */
     private val capsuleSettings = mutableStateOf(LinkCapsuleSettings())
+
+    /**
+     * 侧边气泡的消息设置（主题 id / 毛玻璃 / 不透明度）。
+     *
+     * 悬浮胶囊的主题、形状、样式、色调全部继承「扩展 → 消息提醒 → 侧边气泡」，
+     * 所以这里直接收集同一份 MessageSettings，而不是再维护一套外观配置。
+     */
+    private val messageSettingsState = mutableStateOf(MessageSettings())
+    private var messageSettingsCollectorStarted = false
+
+    private fun startMessageSettingsCollector(context: Context) {
+        if (messageSettingsCollectorStarted) return
+        messageSettingsCollectorStarted = true
+        runCatching {
+            val repo = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                com.slideindex.app.di.AppGraphEntryPoint::class.java,
+            ).dependencies().settingsRepository
+            messageSettingsState.value = repo.readSnapshot().messageReminderSettings
+            positionScope.launch {
+                repo.messageReminderSettings.collect { messageSettingsState.value = it }
+            }
+        }
+    }
 
     private var windowManager: WindowManager? = null
     private val attachment = WindowAttachment("link-rule-capsule")
@@ -311,6 +352,7 @@ object LinkCapsuleOverlay {
     val isShowing: Boolean get() = composeView != null && offersState.value.isNotEmpty()
 
     private fun ensureWindow(context: Context): Boolean {
+        startMessageSettingsCollector(context)
         if (composeView != null) {
             // 保活中的窗口：取消销毁计时、恢复可触摸/可见、alpha 归 0（等 applyPosition 再显形），
             // 这样下一次命中只剩动画本身，没有"建窗 + 首次组合"的卡顿。
@@ -355,16 +397,27 @@ object LinkCapsuleOverlay {
                             offers = offers,
                             onRightEdge = onRightEdge.value,
                             settings = capsuleSettings.value,
+                            messageSettings = messageSettingsState.value,
                             exiting = exitingState.value,
                             onSelect = { offer ->
                                 mainHandler.post {
-                                    LinkCapsuleNotifier.execute(
-                                        context = context.applicationContext,
-                                        ruleId = offer.ruleId,
-                                        text = offer.text,
-                                        sourcePackage = offer.sourcePackage,
-                                    )
-                                    dismiss()
+                                    val allUrls = offer.viewAllUrls
+                                    if (allUrls != null) {
+                                        // 「查看所有」：打开原有的底部链接选择面板。
+                                        dismiss()
+                                        com.slideindex.app.clipboardoverlay.ClipboardLinkPickerOverlay.show(
+                                            context.applicationContext,
+                                            allUrls,
+                                        )
+                                    } else {
+                                        LinkCapsuleNotifier.execute(
+                                            context = context.applicationContext,
+                                            ruleId = offer.ruleId,
+                                            text = offer.text,
+                                            sourcePackage = offer.sourcePackage,
+                                        )
+                                        dismiss()
+                                    }
                                 }
                             },
                             onDragStart = ::onDragStart,
@@ -408,6 +461,8 @@ object LinkCapsuleOverlay {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                // 注意：这里**不**申请 FLAG_BLUR_BEHIND —— 那会把屏幕背景糊掉。
+                // 要的只是"胶囊自身像磨砂玻璃"，用半透明底 + 渐变 + 描边在内容层做。
                 // 「点外部关闭」：不开这个标志时，窗外的触摸不会派发到本窗。
                 (if (capsuleSettings.value.dismissOnTouchOutside) {
                     WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
@@ -523,6 +578,8 @@ data class LinkRuleCapsuleOffer(
     val icon: Bitmap?,
     val text: String,
     val sourcePackage: String,
+    /** 非 null = 「查看所有」汇总胶囊：点击后打开底部链接选择面板，展示这些链接。 */
+    val viewAllUrls: List<String>? = null,
 )
 
 @Composable
@@ -530,6 +587,7 @@ private fun CapsuleStack(
     offers: List<LinkRuleCapsuleOffer>,
     onRightEdge: Boolean,
     settings: LinkCapsuleSettings,
+    messageSettings: MessageSettings,
     exiting: Boolean,
     onSelect: (LinkRuleCapsuleOffer) -> Unit,
     onDragStart: () -> Unit,
@@ -560,7 +618,14 @@ private fun CapsuleStack(
     Column(
         modifier = Modifier
             .padding(start = padLeft, end = padRight, top = padTop, bottom = padBottom)
-            .clip(shape)
+            // 粒子模式不裁切：粒子需要飘到胶囊外面；其它动画仍需按胶囊形状裁切。
+            .then(
+                if (settings.animation == LinkCapsuleAnimation.PARTICLE) {
+                    Modifier
+                } else {
+                    Modifier.clip(shape)
+                },
+            )
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -605,6 +670,8 @@ private fun CapsuleStack(
                 }
             },
         verticalArrangement = Arrangement.spacedBy(settings.spacingDp.dp),
+        // 贴哪边就靠哪边对齐：之前固定 Start，右侧贴边时多条胶囊却是"左对齐"，看着像没贴边。
+        horizontalAlignment = if (onRightEdge) Alignment.End else Alignment.Start,
     ) {
         offers.forEachIndexed { index, offer ->
             CapsuleItem(
@@ -612,6 +679,7 @@ private fun CapsuleStack(
                 index = index,
                 onRightEdge = onRightEdge,
                 settings = settings,
+                messageSettings = messageSettings,
                 exiting = exiting,
                 onClick = { onSelect(offer) },
             )
@@ -625,6 +693,7 @@ private fun CapsuleItem(
     index: Int,
     onRightEdge: Boolean,
     settings: LinkCapsuleSettings,
+    messageSettings: MessageSettings,
     exiting: Boolean,
     onClick: () -> Unit,
 ) {
@@ -704,35 +773,88 @@ private fun CapsuleItem(
     // 自外向内 / 显式朝外 = 从边外滑进来（正偏移，超出窗口的部分被裁掉，正好是"从边缘后面出来"）。
     val horizontalInnerSign = if (onRightEdge) 1f else -1f
     val (slideOffsetX, slideOffsetY) = slideOffsetDp(settings.direction, horizontalInnerSign)
-    val shape = if (onRightEdge) {
-        RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-    } else {
-        RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp, topStart = 8.dp, bottomStart = 8.dp)
+    // 主题、形状、色调全部继承「消息提醒 → 侧边气泡」：直接取侧边气泡当前选中的主题，
+    // 毛玻璃开关 / 不透明度也用同一份 MessageSettings，保证两处观感一致。
+    val theme = remember(messageSettings.sideThemeId) {
+        MessageThemeCatalog.themeFor(MessageStyle.SideBubble, messageSettings.sideThemeId)
     }
-    // 粒子规格一次性算好（角度抖动 / 半径系数 / 粒径系数），每帧只做位置计算。
+    val glassEnabled = messageSettings.sideBubbleGlassEnabled
+    val materialSpec = rememberOverlayMaterialSpec()
+    val glassIsDark = isSystemInDarkTheme()
+    val localDensity = LocalDensity.current
+    var bubbleHeightPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val glassCornerPx = if (!glassEnabled) {
+        0f
+    } else if (bubbleHeightPx > 0f) {
+        MessageGlassMaterial.cornerRadiusPx(materialSpec, bubbleHeightPx.toInt(), localDensity.density)
+    } else {
+        materialSpec.cornerRadiusPx(localDensity.density)
+    }
+    val shape = if (glassEnabled) {
+        RoundedCornerShape(with(localDensity) { glassCornerPx.toDp() })
+    } else {
+        RoundedCornerShape(theme.cornerRadiusDp.dp)
+    }
+    val themeBackground = remember(theme) {
+        theme.copy(backgroundResId = theme.effectiveSideBackgroundResId())
+    }
+    val glassColors = if (glassEnabled) MessageGlassMaterial.textColors(glassIsDark) else null
+    // 侧边气泡的标题色 = 经典主题的 contentColorArgb；玻璃态用不透明的 primary。
+    val textColor = glassColors?.let { Color(it.primary) } ?: Color(theme.contentColorArgb)
+    // 句子样式里的规则名高亮：用主题的 titleColorArgb（玻璃态用 secondary）。
+    val accentColor = glassColors?.let { Color(it.secondary) } ?: Color(theme.titleColorArgb)
+    // 粒子规格一次性算好（角度 / 半径系数 / 粒径系数 / 旋向 / 闪烁相位），每帧只做位置计算。
     val particleSpecs = remember {
         List(PARTICLE_COUNT) { i ->
             val jitterA = ((i * 37) % 100) / 100f - 0.5f
-            val jitterR = 0.55f + ((i * 53) % 100) / 100f * 0.65f
-            val jitterS = 0.45f + ((i * 71) % 100) / 100f * 0.75f
+            val jitterR = 0.35f + ((i * 53) % 100) / 100f * 0.65f
+            val jitterS = ((i * 71) % 100) / 100f
+            val swirl = if (i % 2 == 0) 1f else -1f
+            val phase = ((i * 29) % 100) / 100f * 6.28f
             floatArrayOf(
-                (i * 2.0 * Math.PI / PARTICLE_COUNT).toFloat() + jitterA * 0.55f,
+                (i * 2.0 * Math.PI / PARTICLE_COUNT).toFloat() + jitterA * 0.35f,
                 jitterR,
                 jitterS,
+                swirl,
+                phase,
             )
         }
     }
     // 粒子单独一层 Canvas，和「胶囊本体」分开：
     // 本体的 display list 只录一次（不读 progress），每帧只重录粒子那一层，
     // 否则整条胶囊每帧重录 + 重新分层，真机上就是掉帧。
+    val particleMode = settings.animation == LinkCapsuleAnimation.PARTICLE
+    // 粒子模式：内侧面 / 上下各留出一圈，粒子才能"飘散"在胶囊外面；外侧仍保持贴边间距。
+    val haloStartDp = if (particleMode) {
+        if (onRightEdge) 26.dp else 8.dp
+    } else {
+        if (onRightEdge) 6.dp else 8.dp
+    }
+    val haloEndDp = if (particleMode) {
+        if (onRightEdge) 8.dp else 26.dp
+    } else {
+        if (onRightEdge) 8.dp else 6.dp
+    }
+    val haloVerticalDp = if (particleMode) 22.dp else 0.dp
+    val haloStartPx = with(localDensity) { haloStartDp.toPx() }
+    val haloEndPx = with(localDensity) { haloEndDp.toPx() }
+    val haloVerticalPx = with(localDensity) { haloVerticalDp.toPx() }
     Box(
         modifier = Modifier
-            .padding(end = if (onRightEdge) 0.dp else 6.dp, start = if (onRightEdge) 6.dp else 0.dp)
-            .graphicsLayer {
+            // 贴边侧也留 8dp：胶囊外端不顶到屏幕边缘（视觉上更"悬"一点）。
+            .padding(
+                start = haloStartDp,
+                end = haloEndDp,
+                top = haloVerticalDp,
+                bottom = haloVerticalDp,
+            ),
+    ) {
+        Box(
+            modifier = Modifier.graphicsLayer {
                 val p = progress.value.coerceIn(0f, 1f)
-                alpha = p
                 when (settings.animation) {
                     LinkCapsuleAnimation.SLIDE -> {
+                        alpha = p
                         translationX = (1f - p) * slideOffsetX * density
                         translationY = (1f - p) * slideOffsetY * density
                         val scale = 0.96f + 0.04f * p
@@ -740,70 +862,85 @@ private fun CapsuleItem(
                         scaleY = scale
                     }
                     LinkCapsuleAnimation.FADE -> {
+                        alpha = p
                         val scale = 0.98f + 0.02f * p
                         scaleX = scale
                         scaleY = scale
                     }
                     LinkCapsuleAnimation.SCALE -> {
+                        alpha = p
                         val scale = 0.86f + 0.14f * p
                         scaleX = scale
                         scaleY = scale
                     }
                     LinkCapsuleAnimation.PARTICLE -> {
-                        val scale = 0.92f + 0.08f * p
+                        // 先让粒子飞一会儿，胶囊本体从 30% 处才淡入，粒子落到本体后面被盖住。
+                        val c = ((p - 0.30f) / 0.70f).coerceIn(0f, 1f)
+                        alpha = c
+                        val e = c * c * (3f - 2f * c)
+                        val scale = 0.90f + 0.10f * e
                         scaleX = scale
                         scaleY = scale
                     }
                 }
             },
-    ) {
-        if (settings.animation == LinkCapsuleAnimation.PARTICLE) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val p = progress.value.coerceIn(0f, 1f)
-                if (p < 1f) {
-                    val cx = size.width / 2f
-                    val cy = size.height / 2f
-                    // 聚拢方向：粒子从「来的那一侧」向中心收。
-                    // （dx, dy）是"起始位置相对中心"的单位向量。
-                    val (dx, dy) = particleApproachVector(settings.direction, onRightEdge)
-                    // 起始距离压在胶囊内部：短边 0.46 倍左右才看得见（更大的值会被窗口裁掉）。
-                    val travel = kotlin.math.min(size.width, size.height) * 0.46f
-                    // 可见度：先亮起、收拢时再淡出（纯 1-p 会在起点几乎透明）。
-                    val visibility = (p * 3.2f).coerceAtMost(1f) * (1.35f - p).coerceIn(0f, 1f)
-                    particleSpecs.forEach { spec ->
-                        // spec[0]=角度抖动（当横向散布用） spec[1]=距离系数 spec[2]=粒径系数
-                        val lateral = spec[0] * size.width * 0.30f
-                        val along = travel * (1f - p) * spec[1]
-                        val px = cx + dx * along - dy * lateral
-                        val py = cy + dy * along + dx * lateral
-                        drawCircle(
-                            color = Color.White,
-                            alpha = (visibility * (0.45f + 0.55f * spec[2])).coerceIn(0f, 1f),
-                            radius = (1.1.dp.toPx() * (0.6f + 0.8f * spec[2]) * (1f - p * 0.55f))
-                                .coerceAtLeast(0.6f),
-                            center = Offset(px, py),
+        ) {
+        // 内容宽度上限：长名字/句子样式不能把窗口撑出屏幕（之前右侧会被裁掉）。
+        val maxCapsuleWidthDp = LocalConfiguration.current
+            .screenWidthDp.dp - 12.dp
+
+        Box(
+            modifier = Modifier
+                .widthIn(max = maxCapsuleWidthDp)
+                .onSizeChanged { bubbleHeightPx = it.height.toFloat() }
+                .clip(shape)
+                .then(
+                    if (glassEnabled) {
+                        Modifier
+                    } else {
+                        // 经典主题：与侧边气泡同一套 messageThemeBackground + 同一份不透明度。
+                        Modifier.messageThemeBackground(
+                            theme = themeBackground,
+                            opacity = messageSettings.sideBubbleOpacity,
                         )
                     }
+                )
+                .semantics {
+                    contentDescription = offer.name
+                    onClick(label = offer.name) {
+                        onClick()
+                        true
+                    }
                 }
+                .clickable(onClick = onClick),
+        ) {
+            // 毛玻璃：与侧边气泡同一份材质规范（圆角按胶囊高度夹取、底色按不透明度缩放）。
+            if (glassEnabled) {
+                LocalFrostedGlassBackdrop(
+                    modifier = Modifier.matchParentSize(),
+                    spec = materialSpec,
+                    isDark = glassIsDark,
+                    cornerRadiusPx = glassCornerPx,
+                    tintColor = MessageGlassMaterial.tintColor(
+                        spec = materialSpec,
+                        isDark = glassIsDark,
+                        opacityScale = messageSettings.sideBubbleOpacity,
+                    ),
+                    enabled = true,
+                    // 模糊跟随胶囊本体一起淡入淡出（之前是独立图层，会在胶囊出现前/消失后还留着）。
+                    alpha = progress.value.coerceIn(0f, 1f),
+                )
             }
-        }
-        Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(Color(0xF2252525))
-            .semantics {
-                contentDescription = offer.name
-                onClick(label = offer.name) {
-                    onClick()
-                    true
-                }
-            }
-            .clickable(onClick = onClick)
-            .height(settings.sizeDp.dp)
-            .padding(horizontal = settings.sizeDp.dp * 0.34f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(settings.sizeDp.dp * 0.22f),
-    ) {
+            Row(
+                modifier = Modifier
+                    .height(settings.sizeDp.dp)
+                    .padding(
+                        horizontal = theme.paddingHorizontalDp.dp,
+                        vertical = theme.paddingVerticalDp.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(settings.sizeDp.dp * 0.22f),
+            ) {
         val openPrefix = stringResource(R.string.link_capsule_open_prefix)
         val openSuffix = stringResource(R.string.link_capsule_open_suffix)
         val showIcon = settings.display != LinkCapsuleDisplay.NAME
@@ -815,38 +952,117 @@ private fun CapsuleItem(
             // 「句子」样式：`在 <规则名> 中打开`，规则名用强调色高亮；
             // 其余样式仍只显示规则名。
             if (settings.display == LinkCapsuleDisplay.SENTENCE) {
+                // 规则名用主色强调（比正文更亮/更艳）+ 加粗，一眼能看出是哪条规则。
                 val highlight = MaterialTheme.colorScheme.primary
-                val sentence = remember(offer.name, openPrefix, openSuffix, highlight) {
+                val sentence = remember(offer.name, openPrefix, openSuffix, highlight, textColor) {
                     buildAnnotatedString {
-                    withStyle(SpanStyle(color = Color.White)) {
-                        append(openPrefix)
-                    }
-                    withStyle(
-                        SpanStyle(color = highlight, fontWeight = FontWeight.SemiBold),
-                    ) {
-                        append(offer.name)
-                    }
-                        withStyle(SpanStyle(color = Color.White)) {
-                            append(openSuffix)
+                        withStyle(SpanStyle(color = textColor)) { append(openPrefix) }
+                        withStyle(
+                            SpanStyle(color = highlight, fontWeight = FontWeight.Bold),
+                        ) {
+                            append(offer.name)
                         }
+                        withStyle(SpanStyle(color = textColor)) { append(openSuffix) }
                     }
                 }
                 Text(
                     text = sentence,
-                    color = Color.White,
+                    color = textColor,
                     fontSize = (settings.sizeDp * 0.36f).sp,
                     maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     text = offer.name,
-                    color = Color.White,
+                    color = textColor,
                     fontSize = (settings.sizeDp * 0.36f).sp,
                     maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
+            }
             }
         }
         }
+        }
+        // 粒子层放在胶囊**之上**：整个动画过程都能看到星尘在胶囊上方/周围飘散、收拢，
+        // 不再被胶囊本体盖住。Canvas 覆盖含 halo 留白的整个外框。
+        if (particleMode) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawAggregationParticles(
+                    progress = progress.value,
+                    specs = particleSpecs,
+                    coreColor = textColor,
+                    glowColor = accentColor,
+                    approach = particleApproachVector(settings.direction, onRightEdge),
+                    bodyLeftPx = haloStartPx,
+                    bodyTopPx = haloVerticalPx,
+                    bodyRightPx = size.width - haloEndPx,
+                    bodyBottomPx = size.height - haloVerticalPx,
+                )
+            }
+        }
+    }
+}
+
+/** 粒子聚合：一堆星尘从四周（按"来的方向"略偏）收拢到胶囊中心，边飞边缩小、淡出，带一点旋涡。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAggregationParticles(
+    progress: Float,
+    specs: List<FloatArray>,
+    coreColor: Color,
+    glowColor: Color,
+    approach: Pair<Float, Float>,
+    bodyLeftPx: Float,
+    bodyTopPx: Float,
+    bodyRightPx: Float,
+    bodyBottomPx: Float,
+) {
+    val p = progress.coerceIn(0f, 1f)
+    if (p <= 0.001f || p >= 0.999f) return
+    // 胶囊本体中心（画布包含四周 halo 留白，中心不是画布正中）
+    val cx = (bodyLeftPx + bodyRightPx) / 2f
+    val cy = (bodyTopPx + bodyBottomPx) / 2f
+    // 起始椭圆铺满整块画布（含 halo）：粒子先在胶囊周围的空白里飘散，再向中心收拢。
+    val rx = (size.width / 2f) * 0.95f
+    val ry = (size.height / 2f) * 0.95f
+    val (dx, dy) = approach
+    // 起始 8% 的进度淡入，避免等待期（p 仍为 0）提前出现粒子。
+    val ramp = (p / 0.08f).coerceIn(0f, 1f)
+    specs.forEach { spec ->
+        val angle = spec[0]
+        val radial = spec[1]
+        val sizeF = spec[2]
+        val swirl = spec[3]
+        val twinklePhase = spec[4]
+        // 靠近中心时收得更快（ease-out），末尾自然收住
+        val eased = 1f - (1f - p) * (1f - p)
+        val dist = 1f - eased
+        val ang = angle + swirl * eased * 0.9f
+        // 朝 approach 方向的粒子起始半径更大：像从那一侧被吸过来
+        val dot = kotlin.math.cos(angle) * dx + kotlin.math.sin(angle) * dy
+        val dirBias = (0.55f + 0.45f * dot).coerceIn(0.2f, 1f)
+        val r = (0.45f + 0.55f * radial) * dirBias * dist
+        val px = cx + kotlin.math.cos(ang) * rx * r
+        val py = cy + kotlin.math.sin(ang) * ry * r
+        val twinkle = 0.78f + 0.22f * kotlin.math.sin(p * 16f + twinklePhase)
+        // 亮度在动画中段保持较高，接近 1 时才淡出（一直都能看到飘散的粒子）
+        val fade = (1f - p).coerceIn(0f, 1f)
+        val alpha = (ramp * (0.35f + 0.65f * fade) * twinkle).coerceIn(0f, 1f)
+        if (alpha <= 0.01f) return@forEach
+        val radius = 1.9.dp.toPx() * (0.5f + sizeF) * (0.45f + 0.55f * fade)
+        // 外层柔光 + 内核亮点：看起来像有光晕的星尘，而不是单色小点
+        drawCircle(
+            color = glowColor,
+            alpha = (alpha * 0.32f).coerceIn(0f, 1f),
+            radius = radius * 3.0f,
+            center = Offset(px, py),
+        )
+        drawCircle(
+            color = coreColor,
+            alpha = alpha,
+            radius = radius,
+            center = Offset(px, py),
+        )
     }
 }
 
@@ -859,7 +1075,7 @@ private fun CapsuleIcon(offer: LinkRuleCapsuleOffer, iconSizeDp: androidx.compos
             contentDescription = null,
             modifier = Modifier
                 .size(iconSizeDp)
-                .clip(RoundedCornerShape(iconSizeDp * 0.28f)),
+                .clip(androidx.compose.foundation.shape.CircleShape),
         )
     } else {
         Text(

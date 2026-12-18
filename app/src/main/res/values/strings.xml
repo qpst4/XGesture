@@ -2949,6 +2949,7 @@
     <string name="gesture_action_inject_text">Inject text</string>
     <string name="gesture_action_inject_text_desc">Fill the focused field with saved text or the output of a shell command</string>
     <string name="inject_text_title">Inject text</string>
+    <string name="inject_text_panel_hint">Tap an entry to inject · long-press to edit</string>
     <string name="inject_text_close">Close</string>
     <string name="inject_text_group_add">New group</string>
     <string name="inject_text_default_group_name">Default group</string>
@@ -2959,6 +2960,7 @@
     <string name="inject_text_entry_new">New entry</string>
     <string name="inject_text_entry_edit">Edit entry</string>
     <string name="inject_text_name">Name</string>
+    <string name="inject_text_name_preview">Preview</string>
     <string name="inject_text_type_text">Plain text</string>
     <string name="inject_text_type_shell">Shell command</string>
     <string name="inject_text_content_text">Text to inject</string>
@@ -2983,6 +2985,9 @@
     <string name="inject_text_type_text_badge">T</string>
     <string name="inject_text_type_shell_badge">S</string>
     <string name="inject_text_panel_bottom_margin">Bottom margin</string>
+    <string name="inject_text_panel_height_value">%1$d dp</string>
+    <string name="inject_text_panel_height">Panel height</string>
+    <string name="inject_text_panel_top_margin">Top margin</string>
     <string name="inject_text_preview_sample_text">Sample text</string>
     <string name="inject_text_preview_sample_shell">echo example</string>
     <string name="inject_text_page_subtitle">Panel appearance, groups and entries</string>
@@ -3002,9 +3007,14 @@
     <string name="inject_text_settings_title">Panel settings</string>
     <string name="inject_text_panel_width">Panel width</string>
     <string name="inject_text_panel_tint">Tint</string>
+    <string name="inject_text_panel_tint_auto">Auto (follow system)</string>
+    <string name="inject_text_panel_tint_auto_desc">Light panel in light mode, dark panel in dark mode</string>
+    <string name="inject_text_panel_tint_custom_desc">Custom color</string>
     <string name="inject_text_panel_opacity">Opacity</string>
     <string name="inject_text_panel_blur">Background blur</string>
     <string name="inject_text_panel_columns">Grid density</string>
+    <string name="inject_text_panel_group_rows">Group rows</string>
+    <string name="inject_text_group_rows_value">%1$d rows</string>
     <string name="inject_text_percent_value">%1$d%%</string>
     <string name="inject_text_blur_value">%1$d dp</string>
     <string name="inject_text_columns_value">%1$d columns</string>
@@ -5907,6 +5917,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_capsule_display_both">Icon + rule name</string>
     <string name="link_capsule_duration">Stay duration</string>
     <string name="link_capsule_max_items">Max capsules</string>
+    <string name="link_capsule_view_all">View all</string>
     <string name="link_capsule_dismiss_outside">Dismiss on outside tap</string>
     <string name="link_capsule_dismiss_outside_summary">Tap anywhere outside the capsules to hide them</string>
     <string name="link_capsule_unmatched">Show when no rule matches</string>
