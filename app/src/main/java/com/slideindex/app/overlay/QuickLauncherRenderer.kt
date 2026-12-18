@@ -230,9 +230,17 @@ internal class QuickLauncherRenderer(
         val actions = items.filter { it.type == QuickLauncherItemType.ACTION }
             .mapNotNull { QuickLauncherItemCodec.parseActionPayload(it.payload) }
         if (actions.isEmpty()) return
+        // 底板是按图标形状烤的：预热也必须用面板当前形状，否则预热出来的图永远用不上
+        val shape = quickLauncherEffectiveShape
         OverlayIconLoader.submit {
             actions.forEach { action ->
-                GestureActionIconBitmap.preload(action, sizePx, outlined = true)
+                GestureActionIconBitmap.preload(
+                    action = action,
+                    sizePx = sizePx,
+                    outlined = true,
+                    withPlate = true,
+                    fvShape = shape,
+                )
             }
         }
     }
@@ -247,7 +255,8 @@ internal class QuickLauncherRenderer(
         context: Context,
         appsByPackage: Map<String, AppInfo>,
         activityShortcuts: List<ActivityShortcut>,
-        shellCommands: List<ShellCommand>
+        shellCommands: List<ShellCommand>,
+        shape: FvIconShape,
     ): Bitmap? {
         // 全局图标覆盖优先：这条路径（shouldUseGestureVectorIcon）原本直接画默认矢量图标，
         // 会绕过 QuickLauncherIconResolver，所以必须在这里先查一次覆盖。
@@ -259,6 +268,7 @@ internal class QuickLauncherRenderer(
                     sizePx = size,
                     tintArgb = android.graphics.Color.WHITE,
                     withPlate = true,
+                    fvShape = shape,
                 )?.let { return it }
                 // 「运行宏」要显示宏目标 App 的图标；拿不到（宏被删 / 目标 App 卸载）
                 // 再落回下面的通用播放键，别把整格变成首字母占位。
@@ -270,6 +280,7 @@ internal class QuickLauncherRenderer(
                         context = context,
                         activityShortcuts = activityShortcuts,
                         shellCommands = shellCommands,
+                        fvShape = shape,
                     )?.let { return it }
                 }
             }
@@ -283,7 +294,8 @@ internal class QuickLauncherRenderer(
                 sizePx = size,
                 tintArgb = Color.WHITE,
                 outlined = true,
-                withPlate = true
+                withPlate = true,
+                fvShape = shape,
             )
         }
         return QuickLauncherIconResolver.iconBitmap(
@@ -292,7 +304,8 @@ internal class QuickLauncherRenderer(
             size = size,
             context = context,
             activityShortcuts = activityShortcuts,
-            shellCommands = shellCommands
+            shellCommands = shellCommands,
+            fvShape = shape,
         )
     }
 
@@ -360,6 +373,8 @@ internal class QuickLauncherRenderer(
         val appsByPackage = ctrl.quickLauncherAppsByPackage
         val activityShortcuts = host.settings().activityShortcuts
         val shellCommands = host.settings().shellCommands
+        // 在提交后台任务前把形状快照下来，绘制线程不能回头读 View / 设置状态
+        val shape = quickLauncherEffectiveShape
         OverlayIconLoader.request(
             key = key,
             urgent = urgent,
@@ -370,7 +385,8 @@ internal class QuickLauncherRenderer(
                     context = appContext,
                     appsByPackage = appsByPackage,
                     activityShortcuts = activityShortcuts,
-                    shellCommands = shellCommands
+                    shellCommands = shellCommands,
+                    shape = shape,
                 )
             },
             onReady = { ctrl.invalidateQuickLauncherPanel() }
@@ -382,8 +398,7 @@ internal class QuickLauncherRenderer(
             "\u0000v36\u0000${quickLauncherIconCatalogStamp()}\u0000${ctrl.quickLauncherAppsRevision}" +
             "\u0000${com.slideindex.app.ui.GlobalIconStore.revision}" +
             "\u0000${com.slideindex.app.macro.MacroStore.revision}" +
-            "\u0000${com.slideindex.app.ui.IconPlateModeState.mode}" +
-            "\u0000${com.slideindex.app.ui.IconPlateModeState.lastResolvedDark}" +
+            "\u0000${com.slideindex.app.ui.IconPlateModeState.plateCacheStamp}" +
             // 「声音模式 · 切换」的图标跟系统铃声状态走：key 里必须带状态，
             // 否则响铃→振动后 peek 还是命中旧图，面板永远不更新。
             "\u0000${liveRingerKeyPart(item)}"

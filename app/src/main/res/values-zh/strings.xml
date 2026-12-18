@@ -2226,6 +2226,8 @@
     <string name="icon_plate_mode_dark">深色</string>
     <string name="icon_plate_mode_light">浅色</string>
     <string name="icon_plate_mode_system">跟随系统</string>
+    <string name="icon_plate_mode_fog">雾</string>
+    <string name="icon_plate_mode_haze">霾</string>
     <string name="icon_plate_mode_desc">悬浮窗面板里动作图标的底板配色</string>
     <string name="setting_icon_plate_enabled">页面行首图标底板</string>
     <string name="setting_icon_plate_enabled_desc">关闭后设置、导航等列表的行首图标直接显示，不再带底板</string>

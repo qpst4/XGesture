@@ -58,7 +58,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.slideindex.app.launcher.QuickLauncherGridLogic.moveIndex
 import com.slideindex.app.launcher.QuickLauncherItem
+import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.QuickLauncherDisplaySettings
 import com.slideindex.app.ui.quicklauncher.QuickLauncherDeleteButtonLayer
 import com.slideindex.app.ui.quicklauncher.QuickLauncherEditorToolbar
 import com.slideindex.app.ui.quicklauncher.QuickLauncherFolderHeader
@@ -135,6 +137,14 @@ fun QuickLauncherGridEditor(
     )
     val iconSizeDp = settings.quickLauncherDisplay.iconSizeDp
     val iconShape = settings.quickLauncherDisplay.iconShape
+    // 编辑页也会按 iconShape 裁切图标；底板按同一条轮廓烤，避免「雾」的亮边被切碎
+    val iconFvShape = remember(iconShape) {
+        when (QuickLauncherDisplaySettings.coerceIconShape(iconShape)) {
+            QuickLauncherDisplaySettings.ICON_SHAPE_CIRCLE -> FvIconShape.CIRCLE
+            QuickLauncherDisplaySettings.ICON_SHAPE_ADAPTIVE -> FvIconShape.SQUIRCLE
+            else -> null
+        }
+    }
     val showLabels = settings.quickLauncherDisplay.showLabels
     val pageSize = QuickLauncherGridLogic.pageSize(columns, rows)
     val pageCount = QuickLauncherGridLogic.pageCount(levelItems.size, pageSize)
@@ -193,6 +203,7 @@ fun QuickLauncherGridEditor(
         levelItems,
         appsByPackage,
         actionIconTintArgb,
+        iconFvShape,
         settings.activityShortcuts,
         settings.shellCommands,
         // 图标库里改完应用图标要重新取图，否则编辑页一直显示改动前的缓存
@@ -214,6 +225,7 @@ fun QuickLauncherGridEditor(
                                 actionIconTintArgb = actionIconTintArgb,
                                 activityShortcuts = settings.activityShortcuts,
                                 shellCommands = settings.shellCommands,
+                                fvShape = iconFvShape,
                             )
                         }
                     }

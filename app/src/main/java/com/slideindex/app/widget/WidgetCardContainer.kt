@@ -152,7 +152,9 @@ class WidgetCardContainer(
                 outlined = true,
                 withPlate = true,
                 plateShape = plateShape,
-              )
+                // 底板的轮廓要跟下面 normalizeBitmap 的裁剪形状一致，「雾」的亮边才不会被裁碎
+                fvShape = shape,
+            )
               val normalizedBitmap = com.slideindex.app.overlay.layout.IconShapeNormalizer.normalizeBitmap(rawBitmap, shape)
               normalizedBitmap.toDrawable(resources)
             } else null

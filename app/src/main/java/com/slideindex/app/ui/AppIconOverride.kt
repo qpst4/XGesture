@@ -161,7 +161,8 @@ object AppIconOverride {
     }
 
     private fun overrideCacheKey(packageName: String, sizePx: Int, withPlate: Boolean): String =
-        "o|$packageName|$sizePx|$withPlate|${GlobalIconStore.revision}"
+        // 底板（深色 / 浅色 / 雾）也是烤进位图的，换底板后必须换 key
+        "o|$packageName|$sizePx|$withPlate|${GlobalIconStore.revision}|${IconPlateModeState.plateCacheStamp}"
 
     private fun themeCacheKey(pack: String, packageName: String, sizePx: Int): String =
         "t|$pack|$packageName|$sizePx|${IconThemeStore.revision}|${GlobalIconStore.revision}"

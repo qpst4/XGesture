@@ -8,11 +8,23 @@ import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.translate.TranslateTargetLanguages
 
 /** 浮层、悬浮球、主题与 App 内外观相关设置子集（窄 Flow 订阅用）。 */
-/** 悬浮窗里动作图标的底板配色：深色 / 浅色 / 跟随系统深色模式。 */
+/**
+ * 悬浮窗里动作图标的底板配色：深色 / 浅色 / 跟随系统深色模式 / 雾 / 霾。
+ *
+ * [FOG] / [HAZE] 不参与"明暗"二选一：它们是一颗不带阴影的雾面球，深浅色模式下外观一致，
+ * 图标线条改用主题强调色（见 `IconPlateModeState.fogGlyphArgb`）。
+ * [HAZE] 和 [FOG] 的唯一区别是底板背景暗化 60%。
+ */
 enum class IconPlateMode(val id: Int) {
     DARK(0),
     LIGHT(1),
     SYSTEM_DARK(2),
+
+    /** 雾：半透明白色雾面球底板，不画阴影。 */
+    FOG(3),
+
+    /** 霾：与「雾」相同，仅底板背景暗化 60%。 */
+    HAZE(4),
     ;
 
     companion object {

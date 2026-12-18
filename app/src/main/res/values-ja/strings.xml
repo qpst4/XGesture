@@ -5474,6 +5474,8 @@
     <string name="icon_plate_mode_dark">ダーク</string>
     <string name="icon_plate_mode_light">ライト</string>
     <string name="icon_plate_mode_system">システムに従う</string>
+    <string name="icon_plate_mode_fog">霧</string>
+    <string name="icon_plate_mode_haze">ヘイズ</string>
     <string name="icon_plate_mode_desc">オーバーレイパネル内アクションアイコンの背景配色</string>
     <string name="setting_icon_plate_enabled">ページ行頭のアイコンプレート</string>
     <string name="setting_icon_plate_enabled_desc">オフにすると設定やナビゲーション一覧の行頭アイコンがプレートなしで直接表示されます</string>

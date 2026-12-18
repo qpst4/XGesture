@@ -41,8 +41,8 @@ enum class GestureActionPlateShape(val cornerRadiusRatio: Float) {
 }
 
 object GestureActionIconBitmap {
-    /** 41：底板去掉那圈内描边（会被面板的二次形状裁剪切出白边），缓存必须整体失效。 */
-    private const val CACHE_VERSION = 41
+    /** 42：「面板图标底板」新增「雾」，底板绘制与线条颜色都变了，缓存必须整体失效。 */
+    private const val CACHE_VERSION = 42
 
     /** 保持与 Filled 面板内边距一致的比例（无底板时） */
     private const val CONTENT_SCALE_BARE = 0.75f
@@ -105,7 +105,7 @@ object GestureActionIconBitmap {
         plateShape: GestureActionPlateShape,
         fvShape: FvIconShape?,
     ): String =
-        "$CACHE_VERSION:${action.type.id}:${action.payload}:$sizePx:$tintArgb:$outlined:$withPlate:$plateShape:${fvShape?.name}:${com.slideindex.app.ui.IconPlateModeState.mode}:${com.slideindex.app.ui.IconPlateModeState.lastResolvedDark}"
+        "$CACHE_VERSION:${action.type.id}:${action.payload}:$sizePx:$tintArgb:$outlined:$withPlate:$plateShape:${fvShape?.name}:${com.slideindex.app.ui.IconPlateModeState.plateCacheStamp}"
 
     /**
      * 该动作类型的底板渐变色（start → end）。
@@ -200,8 +200,14 @@ object GestureActionIconBitmap {
     ): Bitmap {
         val isDark = com.slideindex.app.ui.IconPlateModeState.currentDark()
         // 浅色底板必须配深色线条，否则白线画在浅底上会灰蒙蒙
+        // 雾/霾面球是白的：线条改用主题强调色，白线会在球上直接消失
+        val fog = com.slideindex.app.ui.IconPlateModeState.usesFogPlate()
         val effectiveTint = if (withPlate) {
-            if (isDark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+            when {
+                fog -> com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb
+                isDark -> android.graphics.Color.WHITE
+                else -> android.graphics.Color.BLACK
+            }
         } else {
             tintArgb
         }
@@ -238,6 +244,18 @@ object GestureActionIconBitmap {
         val cornerRadius = sizePx * plateShape.cornerRadiusRatio
         val center = sizePx / 2f
         val plateRadius = center
+
+        // 「雾」/「霾」：不带阴影的雾面球，形状与面板掩膜共用同一条轮廓
+        if (com.slideindex.app.ui.IconPlateModeState.usesFogPlate()) {
+            IconPlatePainter.drawFog(
+                canvas = canvas,
+                sizePx = sizePx,
+                fvShape = fvShape,
+                plateShape = plateShape,
+                backgroundDarken = com.slideindex.app.ui.IconPlateModeState.fogPlateBackgroundDarken,
+            )
+            return
+        }
 
         val (topColor, bottomColor) = plateColorsForAction(
             action,

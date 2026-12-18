@@ -98,6 +98,8 @@ fun InteractionAppearanceSettingsScreen(
         stringResource(R.string.icon_plate_mode_dark),
         stringResource(R.string.icon_plate_mode_light),
         stringResource(R.string.icon_plate_mode_system),
+        stringResource(R.string.icon_plate_mode_fog),
+        stringResource(R.string.icon_plate_mode_haze),
     )
 
     val globalIconShapeTitle = stringResource(R.string.global_icon_shape_title)

@@ -5478,6 +5478,8 @@
     <string name="icon_plate_mode_dark">داكن</string>
     <string name="icon_plate_mode_light">فاتح</string>
     <string name="icon_plate_mode_system">اتباع النظام</string>
+    <string name="icon_plate_mode_fog">ضباب</string>
+    <string name="icon_plate_mode_haze">غباش</string>
     <string name="icon_plate_mode_desc">نمط خلفية أيقونات الإجراءات في لوحات التراكب</string>
     <string name="setting_icon_plate_enabled">لوحة أيقونات بداية صفوف الصفحات</string>
     <string name="setting_icon_plate_enabled_desc">عند إيقافه تُعرض أيقونات بداية الصفوف في الإعدادات وقوائم التنقل دون لوحة</string>

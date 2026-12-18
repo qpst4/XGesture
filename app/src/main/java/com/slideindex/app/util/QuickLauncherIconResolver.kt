@@ -80,8 +80,7 @@ object QuickLauncherIconResolver {
                     ),
                 )
             }
-            append('\u0000').append(com.slideindex.app.ui.IconPlateModeState.mode)
-            append('\u0000').append(com.slideindex.app.ui.IconPlateModeState.lastResolvedDark)
+            append('\u0000').append(com.slideindex.app.ui.IconPlateModeState.plateCacheStamp)
             // 「运行宏」的图标按宏目标 App 解析：宏改了目标 App / 改名都要重取
             append('\u0000').append(com.slideindex.app.macro.MacroStore.revision)
             // 「声音模式 · 切换」的图标跟系统铃声状态走：key 必须带状态，否则会一直命中旧图
@@ -161,7 +160,14 @@ object QuickLauncherIconResolver {
                 fvShape = fvShape,
             )
         }
-        val drawable = iconDrawable(item, appsByPackage, context, activityShortcuts, shellCommands) ?: return null
+        val drawable = iconDrawable(
+            item = item,
+            appsByPackage = appsByPackage,
+            context = context,
+            activityShortcuts = activityShortcuts,
+            shellCommands = shellCommands,
+            fvShape = fvShape,
+        ) ?: return null
         return iconBitmapFromDrawable(drawable, size)
     }
 
@@ -171,6 +177,12 @@ object QuickLauncherIconResolver {
         context: Context? = null,
         activityShortcuts: List<ActivityShortcut> = emptyList(),
         shellCommands: List<ShellCommand> = emptyList(),
+        /**
+         * 面板的图标形状。蜂窝启动器拿这个位图后还会按自己的 iconShape 再裁一刀，
+         * 底板必须提前按同一形状烤，否则「雾」的亮边会被裁碎（圆环/快速启动器同理）。
+         * null = 不裁形状的面板，保持历史圆角矩形。
+         */
+        fvShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
     ): Drawable? {
         // 全局图标覆盖优先（蜂窝启动器等走 Drawable 路径）
         if (item.type == QuickLauncherItemType.ACTION && context != null) {
@@ -181,6 +193,7 @@ object QuickLauncherIconResolver {
                     sizePx = 96,
                     tintArgb = android.graphics.Color.WHITE,
                     withPlate = true,
+                    fvShape = fvShape,
                 )?.let { bmp ->
                     return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
                 }
@@ -195,6 +208,7 @@ object QuickLauncherIconResolver {
                     context = context,
                     activityShortcuts = activityShortcuts,
                     shellCommands = shellCommands,
+                    fvShape = fvShape,
                 )
                 bmp.toDrawable(context?.resources ?: android.content.res.Resources.getSystem())
             }
@@ -241,7 +255,7 @@ object QuickLauncherIconResolver {
                                 .drawable(ctx, action.macroId, 128)
                                 ?.let { return it }
                         }
-                        gestureActionDrawable(action, context)
+                        gestureActionDrawable(action, context, fvShape)
                     }
                     is GestureAction.ExecuteShellCommand -> {
                         val matched = ShellCommandIconResolver.findForCommandLine(action.command, shellCommands)
@@ -250,9 +264,9 @@ object QuickLauncherIconResolver {
                                 return bitmap.toDrawable(context.resources)
                             }
                         }
-                        gestureActionDrawable(action, context)
+                        gestureActionDrawable(action, context, fvShape)
                     }
-                    else -> gestureActionDrawable(liveRingerIconAction(action, context), context)
+                    else -> gestureActionDrawable(liveRingerIconAction(action, context), context, fvShape)
                 }
             }
             QuickLauncherItemType.WIDGET -> null
@@ -320,7 +334,11 @@ object QuickLauncherIconResolver {
         return action !is GestureAction.LaunchApp && action !is GestureAction.LaunchShortcut
     }
 
-    private fun gestureActionDrawable(action: GestureAction, context: Context?): Drawable? {
+    private fun gestureActionDrawable(
+        action: GestureAction,
+        context: Context?,
+        fvShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
+    ): Drawable? {
         val ctx = context ?: return null
         val bitmap = GestureActionIconBitmap.get(
             action = action,
@@ -328,6 +346,7 @@ object QuickLauncherIconResolver {
             tintArgb = Color.WHITE,
             outlined = true,
             withPlate = true,
+            fvShape = fvShape,
         )
         return bitmap.toDrawable(ctx.resources)
     }

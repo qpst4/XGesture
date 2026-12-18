@@ -21,7 +21,9 @@ object HoneycombTargetResolver {
         appsByPackage: Map<String, AppInfo>,
         appRepository: AppRepository? = null,
         activityShortcuts: List<ActivityShortcut> = emptyList(),
-        shellCommands: List<ShellCommand> = emptyList()
+        shellCommands: List<ShellCommand> = emptyList(),
+        /** 蜂窝面板的图标形状：动作图标底板要按同一形状烤，渲染时再裁才不会切碎亮边。 */
+        iconShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
     ): List<HoneycombRuntimeTarget> =
         items.mapNotNull { item ->
             if (item.type != QuickLauncherItemType.APP &&
@@ -48,7 +50,8 @@ object HoneycombTargetResolver {
                         appsByPackage,
                         context,
                         activityShortcuts,
-                        shellCommands
+                        shellCommands,
+                        iconShape,
                     )
                 else -> null
             }

@@ -1426,13 +1426,14 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             com.slideindex.app.activity.ManagedShortcutIconResolver.drawableForManaged(ctx, shortcut)
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconDrawable =
-            { item, apps, ctx, shortcuts, shells ->
+            { item, apps, ctx, shortcuts, shells, shape ->
                 com.slideindex.app.util.QuickLauncherIconResolver.iconDrawable(
                     item = item,
                     appsByPackage = apps,
                     context = ctx,
                     activityShortcuts = shortcuts,
                     shellCommands = shells,
+                    fvShape = shape,
                 )
             }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherLabel = { ctx, item, apps ->
@@ -1618,8 +1619,9 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             com.slideindex.app.ui.GlobalIconStore.removeIconChangeListener(listener)
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision = {
-            "${com.slideindex.app.ui.GlobalIconStore.revision}:${com.slideindex.app.ui.IconPlateModeState.mode}:" +
-                com.slideindex.app.ui.IconPlateModeState.lastResolvedDark
+            // 底板模式 / 雾面线条色 / 全局图标覆盖都烤在图标位图里，任何一个变了都要换 key
+            "${com.slideindex.app.ui.GlobalIconStore.revision}:" +
+                com.slideindex.app.ui.IconPlateModeState.plateCacheStamp
         }
         // 环形启动器工具栏按钮的底板配色（RingLauncherRenderer.drawToolbarButton）。
         // 槽位一直是 null，深色主题下那几个按钮仍按浅色玻璃画。
@@ -1785,6 +1787,14 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     com.slideindex.app.ui.IconPlateModeState.init(this@SlideIndexApp)
                     com.slideindex.app.ui.IconPlateModeState.mode =
                         com.slideindex.app.settings.IconPlateMode.fromId(snapshot.iconPlateModeId)
+                    // 「雾」底板的线条色 = 主题强调色，后台烘焙图标时要用
+                    runCatching {
+                        com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb =
+                            com.slideindex.app.ui.miuix.theme.resolveAppAccentArgb(
+                                this@SlideIndexApp,
+                                snapshot,
+                            )
+                    }
                 }
                 val language = snapshot
                     ?.let { AppUiLanguage.fromStorageTag(it.appUiLanguageTag) }

@@ -90,34 +90,50 @@ object ActionIconBitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         // 与内置动作图标一致的"黑底方块"，否则自定义图标没有底板、线条也不变白
+        val fog = com.slideindex.app.ui.IconPlateModeState.usesFogPlate()
         if (withPlate) {
-            val platePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                // 用该动作类型的内置底板渐变，而不是死黑，否则和旁边默认图标不协调
-                if (action != null) {
-                    val (start, end) = com.slideindex.app.util.GestureActionIconBitmap
-                        .plateGradient(action, darkPlate)
-                    shader = android.graphics.LinearGradient(
-                        0f, 0f, 0f, sizePx.toFloat(),
-                        start, end,
-                        android.graphics.Shader.TileMode.CLAMP,
-                    )
-                } else {
-                    color = Color.argb(0xE6, 0x1C, 0x1C, 0x1E)
-                }
-            }
-            if (fvShape != null) {
-                // 与面板掩膜同一条轮廓，避免面板再裁一刀切出直边/缺角
-                val rect = android.graphics.RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
-                val path = android.graphics.Path()
-                IconShapeGeometry.outlinePath(fvShape, rect, path)
-                canvas.drawPath(path, platePaint)
+            if (fog) {
+                // 「雾」/「霾」底板：雾面球、不画阴影；霾只是在背景上多压 60% 黑
+                com.slideindex.app.util.IconPlatePainter.drawFog(
+                    canvas,
+                    sizePx,
+                    fvShape,
+                    null,
+                    com.slideindex.app.ui.IconPlateModeState.fogPlateBackgroundDarken,
+                )
             } else {
-                val corner = sizePx * 0.22f
-                canvas.drawRoundRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), corner, corner, platePaint)
+                val platePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    // 用该动作类型的内置底板渐变，而不是死黑，否则和旁边默认图标不协调
+                    if (action != null) {
+                        val (start, end) = com.slideindex.app.util.GestureActionIconBitmap
+                            .plateGradient(action, darkPlate)
+                        shader = android.graphics.LinearGradient(
+                            0f, 0f, 0f, sizePx.toFloat(),
+                            start, end,
+                            android.graphics.Shader.TileMode.CLAMP,
+                        )
+                    } else {
+                        color = Color.argb(0xE6, 0x1C, 0x1C, 0x1E)
+                    }
+                }
+                if (fvShape != null) {
+                    // 与面板掩膜同一条轮廓，避免面板再裁一刀切出直边/缺角
+                    val rect = android.graphics.RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
+                    val path = android.graphics.Path()
+                    IconShapeGeometry.outlinePath(fvShape, rect, path)
+                    canvas.drawPath(path, platePaint)
+                } else {
+                    val corner = sizePx * 0.22f
+                    canvas.drawRoundRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), corner, corner, platePaint)
+                }
             }
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (darkPlate) tintArgb else Color.BLACK
+            color = when {
+                withPlate && fog -> com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb
+                darkPlate -> tintArgb
+                else -> Color.BLACK
+            }
             // 与内置图标一致：带底时占 0.54，裸图标占 0.75（见 GestureActionIconBitmap）
             textSize = sizePx * (if (withPlate) 0.54f else 0.75f)
             this.typeface = typeface

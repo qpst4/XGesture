@@ -138,35 +138,53 @@ class HomeViewModel @AssistedInject constructor(
     }
 
     fun setDynamicColorEnabled(enabled: Boolean) = launchSettingsWrite {
-        settingsRepository.setDynamicColorEnabled(enabled)
+        settingsRepository.setDynamicColorEnabled(enabled).also { refreshFogGlyph() }
     }
 
     fun setThemeColor(color: Int) = launchSettingsWrite {
-        settingsRepository.setThemeColor(color)
+        settingsRepository.setThemeColor(color).also { refreshFogGlyph() }
     }
 
     fun setThemePaletteStyle(style: ThemePaletteStyle) = launchSettingsWrite {
-        settingsRepository.setThemePaletteStyle(style)
+        settingsRepository.setThemePaletteStyle(style).also { refreshFogGlyph() }
     }
 
     fun setThemeMode(mode: AppThemeMode) = launchSettingsWrite {
-        settingsRepository.setThemeMode(mode)
+        settingsRepository.setThemeMode(mode).also { refreshFogGlyph() }
     }
 
     fun setCustomColorEnabled(enabled: Boolean) = launchSettingsWrite {
-        settingsRepository.setCustomColorEnabled(enabled)
+        settingsRepository.setCustomColorEnabled(enabled).also { refreshFogGlyph() }
     }
 
     fun setDarkBackgroundStyle(style: DarkBackgroundStyle) = launchSettingsWrite {
-        settingsRepository.setDarkBackgroundStyle(style)
+        settingsRepository.setDarkBackgroundStyle(style).also { refreshFogGlyph() }
     }
 
     fun setIconPlateMode(mode: com.slideindex.app.settings.IconPlateMode) = launchSettingsWrite {
         com.slideindex.app.ui.IconPlateModeState.mode = mode
+        // 「雾」底板的线条色跟主题强调色走：切到雾之前先把颜色备好，否则第一帧会画成兜底蓝
+        refreshFogGlyph()
         // 清图标缓存并让两个悬浮窗立即重绘，否则面板上还是旧底色
         runCatching { com.slideindex.app.util.GestureActionIconBitmap.clear() }
         runCatching { com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow.refreshFromSettings() }
         settingsRepository.setIconPlateMode(mode)
+    }
+
+    /**
+     * 把当前主题强调色写给「雾」底板当图标线条色。
+     *
+     * 底板是在后台线程烘焙成位图的，那里拿不到 Compose 主题色，所以只能由设置侧算好塞进
+     * [com.slideindex.app.ui.IconPlateModeState]；颜色变了 setter 自己会清缓存。
+     */
+    private fun refreshFogGlyph() {
+        runCatching {
+            com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb =
+                com.slideindex.app.ui.miuix.theme.resolveAppAccentArgb(
+                    appContext,
+                    settingsRepository.readSnapshot(),
+                )
+        }
     }
 
     fun setGlobalIconShape(shape: com.slideindex.app.overlay.layout.FvIconShape) = launchSettingsWrite {
@@ -185,7 +203,7 @@ class HomeViewModel @AssistedInject constructor(
     }
 
     fun setThemeColorSpec(spec: AppColorSpec) = launchSettingsWrite {
-        settingsRepository.setThemeColorSpec(spec)
+        settingsRepository.setThemeColorSpec(spec).also { refreshFogGlyph() }
     }
 
     fun setBottomNavStyle(style: BottomNavStyle) = launchOptimisticSettingsWrite(

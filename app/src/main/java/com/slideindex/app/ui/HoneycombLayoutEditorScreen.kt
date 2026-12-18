@@ -82,6 +82,7 @@ import com.slideindex.app.overlay.drawCloneBadge
 import com.slideindex.app.overlay.drawMacroBadge
 import com.slideindex.app.overlay.drawShellCommandBadge
 import com.slideindex.app.overlay.drawShortcutBadge
+import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.settings.HoneycombDisplaySettings
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.honeycomb.liveArrangement
@@ -178,6 +179,8 @@ fun HoneycombLauncherItemsSection(
                     context,
                     activityShortcuts = activityShortcuts,
                     shellCommands = shellCommands,
+                    // 编辑页固定画圆形底，底板也用圆形，避免圆形底上出现方圆「雾」块
+                    fvShape = FvIconShape.CIRCLE,
                 )?.asImageBitmap()
             }
         }
