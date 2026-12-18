@@ -581,6 +581,7 @@ data class AppSettings(
     val searchPanelDefaultEngineId get() = searchPanel.searchPanelDefaultEngineId
     val searchPanelInputBehavior get() = searchPanel.searchPanelInputBehavior
     val searchPanelEnterAction get() = searchPanel.searchPanelEnterAction
+    val searchPanelSelectAllToolbar get() = searchPanel.searchPanelSelectAllToolbar
     val searchPanelContactSearchEnabled get() = searchPanel.searchPanelContactSearchEnabled
     val searchPanelFileSearchEnabled get() = searchPanel.searchPanelFileSearchEnabled
     val searchPanelAppSearchEnabled get() = searchPanel.searchPanelAppSearchEnabled

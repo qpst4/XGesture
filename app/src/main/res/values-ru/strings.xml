@@ -4238,6 +4238,8 @@
     <string name="search_panel_input_behavior_clear">Очистить текст</string>
     <string name="search_panel_input_behavior_keep">Сохранить текст</string>
     <string name="search_panel_enter_action_title">Действие клавиши Enter</string>
+    <string name="search_panel_select_all_toolbar_title">Показывать панель при полном выделении</string>
+    <string name="search_panel_select_all_toolbar_desc">Показывать панель копирования/вставки при выделении всего текста</string>
     <string name="search_panel_enter_action_engine_subtitle">Используется: %1$s</string>
     <string name="search_panel_enter_action_search_engine">Поисковая система (по умолчанию)</string>
     <string name="search_panel_enter_action_first_candidate">Запустить первого кандидата</string>

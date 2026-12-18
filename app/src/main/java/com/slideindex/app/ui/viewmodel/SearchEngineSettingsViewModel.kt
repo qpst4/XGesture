@@ -738,6 +738,10 @@ class SearchEngineSettingsViewModel @Inject constructor(
         settingsRepository.setSearchPanelEnterAction(action)
     }
 
+    fun setSearchPanelSelectAllToolbar(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setSearchPanelSelectAllToolbar(enabled)
+    }
+
     fun setSearchPanelContactSearchEnabled(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setSearchPanelContactSearchEnabled(enabled)
     }

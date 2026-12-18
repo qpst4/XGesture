@@ -4416,6 +4416,8 @@
     <string name="search_panel_input_behavior_clear">清空输入框文本</string>
     <string name="search_panel_input_behavior_keep">保留输入框文本</string>
     <string name="search_panel_enter_action_title">回车键动作</string>
+    <string name="search_panel_select_all_toolbar_title">全选文本弹出编辑胶囊</string>
+    <string name="search_panel_select_all_toolbar_desc">全选输入框文本时弹出复制/剪切/粘贴工具条</string>
     <string name="search_panel_enter_action_engine_subtitle">将使用：%1$s</string>
     <string name="search_panel_enter_action_search_engine">搜索引擎（默认）</string>
     <string name="search_panel_enter_action_first_candidate">优先执行首项候选</string>

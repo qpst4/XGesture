@@ -81,6 +81,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelDimPercent = viewModel::setSearchPanelDimPercent,
             onSetSearchPanelInputBehavior = viewModel::setSearchPanelInputBehavior,
             onSetSearchPanelEnterAction = viewModel::setSearchPanelEnterAction,
+            onSetSearchPanelSelectAllToolbar = viewModel::setSearchPanelSelectAllToolbar,
             onSetSearchPanelPinnedAppsEnabled = viewModel::setSearchPanelPinnedAppsEnabled,
             onOpenSearchPanelPinnedApps = { ctx.navigate(AppNavKey.SearchPanelPinnedApps) },
         )

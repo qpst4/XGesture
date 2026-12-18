@@ -67,6 +67,7 @@ fun SearchPanelPresentationLayoutSettingsScreen(
     onSetSearchPanelDimPercent: (Int) -> Unit = {},
     onSetSearchPanelInputBehavior: (SearchPanelInputBehavior) -> Unit,
     onSetSearchPanelEnterAction: (SearchPanelEnterAction) -> Unit,
+    onSetSearchPanelSelectAllToolbar: (Boolean) -> Unit = {},
     onSetSearchPanelPinnedAppsEnabled: (Boolean) -> Unit = {},
     onOpenSearchPanelPinnedApps: () -> Unit = {},
 ) {
@@ -296,6 +297,17 @@ fun SearchPanelPresentationLayoutSettingsScreen(
                             selectedIndex = enterActionEntries.indexOf(settings.searchPanelEnterAction)
                                 .coerceAtLeast(0),
                             onSelectedIndexChange = { onSetSearchPanelEnterAction(enterActionEntries[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("select-all-toolbar") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.search_panel_select_all_toolbar_title),
+                            subtitle = stringResource(R.string.search_panel_select_all_toolbar_desc),
+                            checked = settings.searchPanelSelectAllToolbar,
+                            enabled = true,
+                            onCheckedChange = onSetSearchPanelSelectAllToolbar,
                         )
                     },
                 )
