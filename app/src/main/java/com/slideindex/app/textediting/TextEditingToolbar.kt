@@ -61,6 +61,10 @@ internal class TextEditingToolbar(
     private var ctrl = false
     private var target: String? = null
     private var collapsed = false
+    private var miniX: Int? = null
+    private var miniY: Int? = null
+    private var expandedX: Int? = null
+    private var expandedY: Int? = null
     private var dragMoved = false
     private val touchSlop: Int by lazy { ViewConfiguration.get(context).scaledTouchSlop }
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -102,8 +106,9 @@ internal class TextEditingToolbar(
             gravity = Gravity.TOP or Gravity.LEFT
             x = (context.resources.displayMetrics.widthPixels - width) / 2
             y = context.resources.displayMetrics.heightPixels / 3
-            flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
         }
+        expandedX = layout.x
+        expandedY = layout.y
         params = layout
         bindMaterial(root)
         target = controller.focusIdentity()
@@ -334,16 +339,22 @@ internal class TextEditingToolbar(
         ctrl = false
         val oldWidth = layout.width
         val miniWidth = dp(56)
+        expandedX = layout.x
+        expandedY = layout.y
+        val fallbackX = layout.x + oldWidth - miniWidth
+        val fallbackY = layout.y
         collapsed = true
         layout.width = miniWidth
         buildControls(root)
         val miniHeight = measureToolbarHeight(root, miniWidth)
         clampWindowPosition(
             layout = layout,
-            x = layout.x + oldWidth - miniWidth,
-            y = layout.y,
+            x = miniX ?: fallbackX,
+            y = miniY ?: fallbackY,
             height = miniHeight,
         )
+        miniX = layout.x
+        miniY = layout.y
         if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
         root.invalidate()
     }
@@ -354,6 +365,10 @@ internal class TextEditingToolbar(
         val layout = params ?: return
         val oldWidth = layout.width
         val width = expandedWindowWidth()
+        miniX = layout.x
+        miniY = layout.y
+        val fallbackX = layout.x - (width - oldWidth)
+        val fallbackY = layout.y
         collapsed = false
         target = controller.focusIdentity()
         layout.width = width
@@ -361,10 +376,12 @@ internal class TextEditingToolbar(
         val expandedHeight = measureToolbarHeight(root, width)
         clampWindowPosition(
             layout = layout,
-            x = layout.x - (width - oldWidth),
-            y = layout.y,
+            x = expandedX ?: fallbackX,
+            y = expandedY ?: fallbackY,
             height = expandedHeight,
         )
+        expandedX = layout.x
+        expandedY = layout.y
         if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
         root.invalidate()
     }
@@ -626,6 +643,13 @@ internal class TextEditingToolbar(
                         y = (originalY + dy).roundToInt(),
                         height = height,
                     )
+                    if (collapsed) {
+                        miniX = layout.x
+                        miniY = layout.y
+                    } else {
+                        expandedX = layout.x
+                        expandedY = layout.y
+                    }
                     if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
                 }
             }
