@@ -2304,6 +2304,9 @@ private fun HistoryStashTabBody(
             val scheme = MiuixTheme.colorScheme
             // 时间轴槽：分组表头 + 条目平铺成同一条 Lazy 列表（见 HistoryTimelineGrouping.kt）。
             val timelineRows = remember(filteredEntries) { buildHistoryTimelineRows(filteredEntries) }
+            // 竖线 / 卡片起点的几何按当前语言三个分组名的宽度算；分组名能贴 16dp 左缘时，
+            // 竖线和卡片也一起左移，把槽里省出的宽度让给卡片。
+            val timelineGeometry = rememberHistoryTimelineGeometry()
             Column(modifier = Modifier.fillMaxSize()) {
             if (selectionActive) {
                 Row(
@@ -2376,6 +2379,7 @@ private fun HistoryStashTabBody(
                     when (row) {
                         is HistoryTimelineRow.GroupHeader -> HistoryTimelineGroupHeader(
                             group = row.group,
+                            geometry = timelineGeometry,
                             staggerDelayMs = staggerDelay,
                         )
                         is HistoryTimelineRow.Entry -> {
@@ -2394,6 +2398,7 @@ private fun HistoryStashTabBody(
                             HistoryTimelineEntryRow(
                                 entry = entry,
                                 group = row.group,
+                                geometry = timelineGeometry,
                                 staggerDelayMs = staggerDelay,
                                 reminderAtMs = reminder?.atMs,
                                 reminderOverdue = reminder?.overdue == true,
