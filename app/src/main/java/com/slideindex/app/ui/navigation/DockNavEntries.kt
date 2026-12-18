@@ -9,6 +9,7 @@ import com.slideindex.app.gesture.ActionPickerCatalogPolicy
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.gesture.GestureTriggerType
+import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.settings.DockPinnedItem
 import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.ui.GestureActionPickerScreen
@@ -36,7 +37,9 @@ private fun applyDockPinnedAction(
             val newItem = DockPinnedItem(
                 id = UUID.randomUUID().toString(),
                 actionTypeId = action.type.id,
-                actionPayload = action.payload,
+                // 与快速启动器 / 圆环同用一套动作正文编码：LaunchApp 要带上
+                // cloneUserId 与启动形态，直接存 action.payload 会把它们丢掉。
+                actionPayload = QuickLauncherItemCodec.encodeActionBody(action),
             )
             current.copy(pinnedItems = current.pinnedItems + newItem)
         } else {
@@ -45,7 +48,7 @@ private fun applyDockPinnedAction(
                     if (item.id == itemId) {
                         item.copy(
                             actionTypeId = action.type.id,
-                            actionPayload = action.payload,
+                            actionPayload = QuickLauncherItemCodec.encodeActionBody(action),
                             label = "",
                         )
                     } else {

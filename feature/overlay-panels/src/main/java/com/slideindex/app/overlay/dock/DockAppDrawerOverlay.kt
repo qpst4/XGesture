@@ -1,8 +1,6 @@
 package com.slideindex.app.overlay.dock
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
@@ -84,6 +82,8 @@ import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.data.AppInfo
+import com.slideindex.app.overlay.CloneBadgeOverlay
 import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.util.PinyinHelper
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +97,7 @@ internal data class DrawerAppItem(
     val letter: Char,
     val pinyinFirst: String,
     val pinyinFull: String,
+    val cloneUserId: Int = 0,
 )
 
 private sealed interface DrawerGridEntry {
@@ -107,7 +108,7 @@ private sealed interface DrawerGridEntry {
     }
 
     data class App(val item: DrawerAppItem) : DrawerGridEntry {
-        override val key: String = "app:${item.packageName}"
+        override val key: String = "app:${item.packageName}:${item.cloneUserId}"
     }
 }
 
@@ -135,19 +136,21 @@ object DockAppDrawerOverlay {
     fun toggle(
         context: Context,
         hapticEnabled: Boolean = true,
-        onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
+        loadApps: suspend (Context) -> List<AppInfo>,
+        onLaunchApp: (packageName: String, cloneUserId: Int, freeWindow: Boolean) -> Unit,
     ) {
         if (isShowing) {
             dismiss()
         } else {
-            show(context, hapticEnabled = hapticEnabled, onLaunchApp = onLaunchApp)
+            show(context, hapticEnabled = hapticEnabled, loadApps = loadApps, onLaunchApp = onLaunchApp)
         }
     }
 
     fun show(
         context: Context,
         hapticEnabled: Boolean = true,
-        onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
+        loadApps: suspend (Context) -> List<AppInfo>,
+        onLaunchApp: (packageName: String, cloneUserId: Int, freeWindow: Boolean) -> Unit,
     ) {
         hostHapticEnabled = hapticEnabled
         val anchor = pendingAnchorScreen
@@ -171,13 +174,14 @@ object DockAppDrawerOverlay {
                     isHapticEnabled = {
                         hostHapticEnabled && DockSettingsStore.read(context).dockHapticEnabled
                     },
+                    loadApps = loadApps,
                     onDismiss = { dismiss() },
                     onExitComplete = {
                         if (!isShowingState) destroyWindow()
                     },
-                    onLaunchApp = { pkg, freeWindow ->
+                    onLaunchApp = { pkg, cloneUserId, freeWindow ->
                         dismiss()
-                        onLaunchApp(pkg, freeWindow)
+                        onLaunchApp(pkg, cloneUserId, freeWindow)
                     },
                 )
             }
@@ -260,9 +264,10 @@ private fun DockAppDrawerContent(
     visible: Boolean,
     anchorScreen: Offset?,
     isHapticEnabled: () -> Boolean,
+    loadApps: suspend (Context) -> List<AppInfo>,
     onDismiss: () -> Unit,
     onExitComplete: () -> Unit,
-    onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
+    onLaunchApp: (packageName: String, cloneUserId: Int, freeWindow: Boolean) -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -280,7 +285,16 @@ private fun DockAppDrawerContent(
 
     LaunchedEffect(Unit) {
         val apps = withContext(Dispatchers.IO) {
-            loadLaunchableApps(context)
+            loadApps(context).map { app ->
+                DrawerAppItem(
+                    packageName = app.packageName,
+                    label = app.label,
+                    letter = app.letter,
+                    pinyinFirst = PinyinHelper.initialKey(app.label),
+                    pinyinFull = app.pinyinKey,
+                    cloneUserId = app.cloneUserId,
+                )
+            }
         }
         allApps = apps
         withContext(Dispatchers.IO) {
@@ -546,12 +560,12 @@ private fun DockAppDrawerContent(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .combinedClickable(
-                                                        onClick = { onLaunchApp(app.packageName, false) },
+                                                        onClick = { onLaunchApp(app.packageName, app.cloneUserId, false) },
                                                         onLongClick = {
                                                             if (isHapticEnabled()) {
                                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                             }
-                                                            onLaunchApp(app.packageName, true)
+                                                            onLaunchApp(app.packageName, app.cloneUserId, true)
                                                         },
                                                     )
                                                     .padding(vertical = 5.dp, horizontal = 2.dp),
@@ -561,6 +575,7 @@ private fun DockAppDrawerContent(
                                                     packageName = app.packageName,
                                                     sizeDp = 44.dp,
                                                     cornerRadiusDp = 11.dp,
+                                                    isClone = app.cloneUserId > 0,
                                                 )
                                                 Spacer(Modifier.height(4.dp))
                                                 Text(
@@ -666,39 +681,6 @@ private fun DrawerAlphabetSidebar(
                 fontSize = if (selected) 11.sp else 9.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             )
-        }
-    }
-}
-
-private fun loadLaunchableApps(context: Context): List<DrawerAppItem> {
-    val pm = context.packageManager
-    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
-    } else {
-        @Suppress("DEPRECATION")
-        pm.queryIntentActivities(intent, 0)
-    }
-    val seen = HashSet<String>(resolved.size)
-    return resolved.mapNotNull { ri ->
-        val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
-        if (!seen.add(pkg)) return@mapNotNull null
-        val label = ri.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
-        DrawerAppItem(
-            packageName = pkg,
-            label = label,
-            letter = PinyinHelper.firstLetter(label),
-            pinyinFirst = PinyinHelper.initialKey(label),
-            pinyinFull = PinyinHelper.sortKey(label),
-        )
-    }.sortedWith { a, b ->
-        when {
-            a.letter != b.letter -> when {
-                a.letter == '#' -> 1
-                b.letter == '#' -> -1
-                else -> a.letter.compareTo(b.letter)
-            }
-            else -> a.pinyinFull.compareTo(b.pinyinFull)
         }
     }
 }

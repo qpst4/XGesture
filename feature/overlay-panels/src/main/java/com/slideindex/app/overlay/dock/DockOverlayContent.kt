@@ -474,6 +474,7 @@ internal fun DockEntryGlyph(
                 packageName = entry.packageName,
                 sizeDp = (iconSizeDp * 0.88f).dp,
                 cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
+                isClone = entry.cloneUserId > 0,
             )
         }
         is DockEntry.FallbackSettings -> {
@@ -556,6 +557,7 @@ private fun DockFolderPreviewMiniGlyph(
                 packageName = entry.packageName,
                 sizeDp = subSizeDp.dp,
                 cornerRadiusDp = subCornerDp.dp,
+                isClone = entry.cloneUserId > 0,
             )
         }
         is DockEntry.PinnedAction -> {
@@ -565,6 +567,7 @@ private fun DockFolderPreviewMiniGlyph(
                     packageName = action.packageName,
                     sizeDp = subSizeDp.dp,
                     cornerRadiusDp = subCornerDp.dp,
+                    isClone = action.cloneUserId > 0,
                 )
             } else {
                 DockPinnedActionIcon(

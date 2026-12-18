@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.res.Configuration
 import android.widget.Toast
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockRecentAppsStore
 import com.slideindex.app.settings.DockSettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -20,9 +22,10 @@ import kotlinx.coroutines.launch
 class DockController(
     private val hostContext: Context,
     private val scope: CoroutineScope,
+    private val foregroundTargetFlow: StateFlow<AppTarget?>,
     private val onExecuteAction: (action: GestureAction, rawX: Float, rawY: Float) -> Unit,
-    private val onLaunchApp: (packageName: String) -> Unit,
-    private val onLaunchAppFreeform: (packageName: String) -> Unit,
+    private val onLaunchApp: (packageName: String, cloneUserId: Int) -> Unit,
+    private val onLaunchAppFreeform: (packageName: String, cloneUserId: Int) -> Unit,
     private val onCloseApp: (packageName: String) -> Unit,
     private val onForceStopApp: (packageName: String) -> Unit,
     private val onOpenAppInfo: (packageName: String) -> Unit,
@@ -43,12 +46,12 @@ class DockController(
                 onExecuteAction(action, rawX, rawY)
             }
 
-            override fun launchApp(packageName: String) {
-                onLaunchApp(packageName)
+            override fun launchApp(packageName: String, cloneUserId: Int) {
+                onLaunchApp(packageName, cloneUserId)
             }
 
-            override fun launchAppFreeform(packageName: String) {
-                onLaunchAppFreeform(packageName)
+            override fun launchAppFreeform(packageName: String, cloneUserId: Int) {
+                onLaunchAppFreeform(packageName, cloneUserId)
             }
 
             override fun closeApp(packageName: String) {
@@ -90,8 +93,8 @@ class DockController(
     private var collectJob: Job? = null
     private val excludedRecentPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
     private var latestConfig: DockConfig = DockConfig()
-    private var latestRecents: List<String> = emptyList()
-    private var latestForeground: String? = null
+    private var latestRecents: List<AppTarget> = emptyList()
+    private var latestForeground: AppTarget? = null
     private var imeVisible: Boolean = false
     private var tempHidden: Boolean = false
     private var isLandscape: Boolean = false
@@ -107,8 +110,8 @@ class DockController(
         collectJob = scope.launch {
             combine(
                 DockSettingsStore.config,
-                DockRecentAppsStore.recentPackages,
-                DockRecentAppsStore.foregroundPackage,
+                DockRecentAppsStore.recentTargets,
+                foregroundTargetFlow,
                 excludedRecentPackagesFlow,
             ) { config, recents, fg, excluded ->
                 Quad(config, recents, fg, excluded)

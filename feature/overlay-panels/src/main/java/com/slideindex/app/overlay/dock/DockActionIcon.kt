@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.overlay.CloneBadgeOverlay
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.ui.gestureActionTypeOutlinedIcon
@@ -69,6 +70,7 @@ internal fun DockAppIconImage(
     sizeDp: Dp,
     cornerRadiusDp: Dp,
     modifier: Modifier = Modifier,
+    isClone: Boolean = false,
 ) {
     val context = LocalContext.current
     var bitmap by remember(packageName) { mutableStateOf(DockAppIconCache.getCached(packageName)) }
@@ -79,19 +81,25 @@ internal fun DockAppIconImage(
             }
         }
     }
-    Box(
-        modifier = modifier
-            .size(sizeDp)
-            .clip(RoundedCornerShape(cornerRadiusDp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        bitmap?.let { img ->
-            Image(
-                bitmap = img,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+    Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
+        // 裁剪只作用在图标层；分身黄点必须在裁剪之外画，否则圆角会啃掉一角。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(cornerRadiusDp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            bitmap?.let { img ->
+                Image(
+                    bitmap = img,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        if (isClone) {
+            CloneBadgeOverlay(iconSize = sizeDp, circular = false)
         }
     }
 }
@@ -175,6 +183,7 @@ internal fun DockPinnedActionIcon(
                 packageName = action.packageName,
                 sizeDp = (iconSizeDp * 0.88f).dp,
                 cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
+                isClone = action.cloneUserId > 0,
             )
         }
         else -> {

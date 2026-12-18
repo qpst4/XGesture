@@ -557,6 +557,18 @@ object TaskManagerUtil {
         return null
     }
 
+    /**
+     * 当前前台的 taskId（特权任务服务里已有 getFrontTaskId，这里只是对外封装成 Int）。
+     *
+     * 只在工作线程调用：内部会取 Shizuku / Root 权限并走 Binder。拿不到返回 null，调用方按未知处理。
+     */
+    fun getFrontTaskId(): Int? {
+        if (!hasPrivilegedAccess()) return null
+        return runCatching {
+            privilegedTaskService()?.getFrontTaskId()?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+        }.getOrNull()
+    }
+
     fun removeTaskById(taskId: Int): Boolean {
         if (taskId <= 0 || !hasPrivilegedAccess()) return false
         return runOnTaskWorker {

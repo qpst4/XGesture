@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayWindowTypes
@@ -49,8 +50,8 @@ import kotlin.math.sin
 
 internal interface DockHostCallbacks {
     fun executeAction(action: GestureAction, rawX: Float, rawY: Float)
-    fun launchApp(packageName: String)
-    fun launchAppFreeform(packageName: String)
+    fun launchApp(packageName: String, cloneUserId: Int)
+    fun launchAppFreeform(packageName: String, cloneUserId: Int)
     fun closeApp(packageName: String)
     fun forceStopApp(packageName: String)
     fun openAppInfo(packageName: String)
@@ -122,8 +123,8 @@ internal class DockOverlayManager(
     private var collapsed: Boolean = false
     private var lastHitBoxCollapsedState: Boolean = false
     private var hideTimerJob: Job? = null
-    private var recentPackages: List<String> = emptyList()
-    private var foregroundPackage: String? = null
+    private var recentTargets: List<AppTarget> = emptyList()
+    private var foregroundTarget: AppTarget? = null
 
     // 手势状态机（1=空闲, 2=按下待定, 3=拉起展开, 4=放大平移, 6=拉回收起）
     private var gestureState: Int = STATE_IDLE
@@ -183,14 +184,14 @@ internal class DockOverlayManager(
 
     fun updateData(
         config: DockConfig,
-        recentPkgs: List<String>,
-        fgPkg: String?,
+        recentTargets: List<AppTarget>,
+        fgTarget: AppTarget?,
         excludedRecentPkgs: Set<String> = excludedRecentPackages,
     ) {
         val edgeChanged = renderState.config.edge != config.edge
         renderState.config = config
-        recentPackages = recentPkgs
-        foregroundPackage = fgPkg
+        this.recentTargets = recentTargets
+        foregroundTarget = fgTarget
         excludedRecentPackages = excludedRecentPkgs
         refreshPalette()
         rebuildDisplayAndGeometry(resetFolderIfInvalid = true)
@@ -356,8 +357,8 @@ internal class DockOverlayManager(
         val model = DockGeometry.computeDisplayModel(
             context = hostContext,
             config = renderState.config,
-            recentPackages = recentPackages,
-            foregroundPackage = foregroundPackage,
+            recentTargets = recentTargets,
+            foregroundTarget = foregroundTarget,
             excludedRecentPackages = excludedRecentPackages,
             screenW = screen.x,
             screenH = screen.y,
@@ -622,17 +623,17 @@ internal class DockOverlayManager(
         dismissAppMenu()
         closeFolder(clearSelection = true)
         when (action) {
-            DockAppMenuAction.FREE_WINDOW -> callbacks.launchAppFreeform(menu.packageName)
+            DockAppMenuAction.FREE_WINDOW -> callbacks.launchAppFreeform(menu.packageName, menu.cloneUserId)
             DockAppMenuAction.CLOSE_APP -> {
                 callbacks.closeApp(menu.packageName)
                 if (menu.fromRecentSection) {
-                    DockRecentAppsStore.removePackage(hostContext, menu.packageName)
+                    DockRecentAppsStore.removeTarget(hostContext, menu.packageName, menu.cloneUserId)
                 }
             }
             DockAppMenuAction.FORCE_STOP -> {
                 callbacks.forceStopApp(menu.packageName)
                 if (menu.fromRecentSection) {
-                    DockRecentAppsStore.removePackage(hostContext, menu.packageName)
+                    DockRecentAppsStore.removeTarget(hostContext, menu.packageName, menu.cloneUserId)
                 }
             }
             DockAppMenuAction.APP_INFO -> callbacks.openAppInfo(menu.packageName)
@@ -675,6 +676,7 @@ internal class DockOverlayManager(
                     renderState.appMenuVisible = true
                     renderState.appMenuState = DockAppMenuState(
                         packageName = pkg,
+                        cloneUserId = extractEntryCloneUserId(child),
                         label = child.label,
                         anchorAlongStagePx = childAlong,
                         anchorNormalDp = childOuterDp,
@@ -702,6 +704,7 @@ internal class DockOverlayManager(
                 renderState.appMenuVisible = true
                 renderState.appMenuState = DockAppMenuState(
                     packageName = pkg,
+                    cloneUserId = extractEntryCloneUserId(entry),
                     label = entry.label,
                     anchorAlongStagePx = anchorAlong,
                     anchorNormalDp = normalDp,
@@ -739,6 +742,12 @@ internal class DockOverlayManager(
         is DockEntry.RecentApp -> entry.packageName
         is DockEntry.PinnedAction -> entry.resolvedPackageName
         else -> null
+    }
+
+    private fun extractEntryCloneUserId(entry: DockEntry?): Int = when (entry) {
+        is DockEntry.RecentApp -> entry.cloneUserId
+        is DockEntry.PinnedAction -> (entry.action as? GestureAction.LaunchApp)?.cloneUserId ?: 0
+        else -> 0
     }
 
     private fun pickNearestEdge(rawX: Float, rawY: Float, geom: DockBarGeometry): DockEdge {
@@ -1411,7 +1420,7 @@ internal class DockOverlayManager(
                     clickLiftStartMs = SystemClock.uptimeMillis()
                     ensureAnimatorRunning()
                 }
-                callbacks.launchApp(entry.packageName)
+                callbacks.launchApp(entry.packageName, entry.cloneUserId)
             }
             is DockEntry.FallbackSettings -> {
                 callbacks.openDockSettings()

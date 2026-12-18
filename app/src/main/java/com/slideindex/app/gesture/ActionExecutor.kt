@@ -682,10 +682,18 @@ class ActionExecutor(
                 com.slideindex.app.overlay.dock.DockAppDrawerOverlay.toggle(
                     context = context,
                     hapticEnabled = settings.hapticEnabled,
-                ) { pkg, freeWindow ->
+                    // 与挑应用页同一个数据源：主实例 + CloneAppsIndex 补出的分身。
+                    loadApps = { ctx ->
+                        com.slideindex.app.ui.picker.PickerApps.load(
+                            ctx,
+                            appRepository,
+                            settings.freezerAppPackages,
+                        )
+                    },
+                ) { pkg, cloneUserId, freeWindow ->
                     launchAppInUser(
                         packageName = pkg,
-                        userId = 0,
+                        userId = cloneUserId,
                         settings = settings,
                         fullscreen = !freeWindow,
                     )

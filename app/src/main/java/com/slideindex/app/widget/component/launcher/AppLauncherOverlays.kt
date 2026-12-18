@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.overlay.CloneBadgeOverlay
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -508,6 +509,7 @@ fun LauncherBottomDragMenuOverlay(
                     packageName = state.app.packageName,
                     contentDescription = state.app.name,
                     sizeDp = 46,
+                    isClone = state.app.cloneUserId > 0,
                 )
                 Text(
                     text = state.app.name,
@@ -629,6 +631,7 @@ fun AsyncAppPackageIcon(
     contentDescription: String,
     sizeDp: Int,
     cornerRadiusDp: Int = 10,
+    isClone: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -640,13 +643,17 @@ fun AsyncAppPackageIcon(
             drawable = AppLauncherRepository.loadAppIconDrawable(context, packageName)
         }
     }
-    DrawableIconBox(
-        drawable = drawable,
-        contentDescription = contentDescription,
-        sizeDp = sizeDp,
-        cornerRadiusDp = cornerRadiusDp,
-        modifier = modifier,
-    )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        DrawableIconBox(
+            drawable = drawable,
+            contentDescription = contentDescription,
+            sizeDp = sizeDp,
+            cornerRadiusDp = cornerRadiusDp,
+        )
+        if (isClone) {
+            CloneBadgeOverlay(iconSize = sizeDp.dp, circular = false)
+        }
+    }
 }
 
 @Composable

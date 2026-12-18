@@ -14,6 +14,7 @@ internal data class DockAppMenuState(
     val anchorAlongStagePx: Float,
     val anchorNormalDp: Float,
     val fromRecentSection: Boolean,
+    val cloneUserId: Int = 0,
     val hoveredAction: DockAppMenuAction? = null,
 )
 

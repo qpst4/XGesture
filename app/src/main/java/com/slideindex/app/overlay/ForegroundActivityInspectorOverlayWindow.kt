@@ -30,11 +30,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.slideindex.app.R
-import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.service.ForegroundSnapshot
+import com.slideindex.app.service.ForegroundTargetTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -49,7 +51,10 @@ data class ActivityHistoryRecord(
     val timeFormatted: String,
     val packageName: String,
     val className: String,
-    var appLabel: String
+    var appLabel: String,
+    /** null = 未解析出 user；0 = 主实例；>0 = 分身。 */
+    val cloneUserId: Int? = null,
+    val taskId: Int? = null,
 )
 
 /**
@@ -82,6 +87,7 @@ object ForegroundActivityInspectorOverlayWindow {
     private var appLabelView: TextView? = null
     private var packageNameView: TextView? = null
     private var activityNameView: TextView? = null
+    private var identityView: TextView? = null
     private var historyContainer: LinearLayout? = null
     private var historyItemsLayout: LinearLayout? = null
     private var historyToggleBtn: TextView? = null
@@ -90,6 +96,9 @@ object ForegroundActivityInspectorOverlayWindow {
     private var currentPackage: String = ""
     private var currentActivity: String = ""
     private var currentLabel: String = ""
+    private var currentCloneUserId: Int? = null
+    private var currentTaskId: Int? = null
+    private var forceNextSnapshotRefresh: Boolean = false
 
     val isShowing: Boolean
         get() = rootView != null
@@ -157,138 +166,73 @@ object ForegroundActivityInspectorOverlayWindow {
             return
         }
 
-        // 初始化当前前台信息
-        val initialPkg = SlideIndexAccessibilityService.currentForegroundPackageName() ?: ""
-        val initialCls = SlideIndexAccessibilityService.currentForegroundClassName().orEmpty()
-        if (initialPkg.isNotBlank()) {
-            onForegroundWindowStateChanged(initialPkg, initialCls)
-        } else {
-            updateInfoUI(
-                pkg = app.getString(R.string.foreground_activity_inspector_waiting),
-                cls = "",
-                label = app.getString(R.string.foreground_activity_inspector_title),
-                icon = null
-            )
-        }
-    }
-
-    /**
-     * 当仅通过窗口树检测到前台包名变化时调用（不包含有效的 Activity 类名）。
-     */
-    fun onForegroundPackageChangedFromWindowTree(packageName: String) {
-        if (!isShowing) return
-        if (packageName.isBlank()) return
-        val app = appContext ?: return
-        if (packageName == app.packageName) return
-        if (packageName == currentPackage) return
-
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { onForegroundPackageChangedFromWindowTree(packageName) }
-            return
-        }
-
-        currentPackage = packageName
-        currentActivity = ""
-
-        val cached = appInfoCache.get(packageName)
-        val initialLabel = cached?.first ?: packageName
-        val cachedIcon = cached?.second
-        currentLabel = initialLabel
-
-        updateInfoUI(
-            pkg = packageName,
-            cls = "",
-            label = initialLabel,
-            icon = cachedIcon
-        )
-
-        if (cached == null) {
-            scope?.launch(Dispatchers.IO) {
-                val pm = app.packageManager
-                var resolvedLabel = packageName
-                var resolvedIcon: Drawable? = null
-                runCatching {
-                    val appInfo = pm.getApplicationInfo(packageName, 0)
-                    resolvedLabel = pm.getApplicationLabel(appInfo).toString()
-                    // 全局图标覆盖优先（扩展 → 图标库 → 应用图标）
-                    resolvedIcon = com.slideindex.app.ui.AppIconOverride.drawable(app, packageName, 128)
-                        ?: pm.getApplicationIcon(appInfo)
-                }
-                appInfoCache.put(packageName, Pair(resolvedLabel, resolvedIcon))
-
-                withContext(Dispatchers.Main) {
-                    if (currentPackage == packageName) {
-                        currentLabel = resolvedLabel
-                        appLabelView?.text = resolvedLabel
-                        if (resolvedIcon != null) {
-                            appIconView?.setImageDrawable(resolvedIcon)
-                        }
-                    }
+        // 重新打开浮窗时原来的 current* 还在；强制用最新快照刷一次 UI（但不重复入历史）。
+        forceNextSnapshotRefresh = true
+        // 统一从 ForegroundTargetTracker 的快照取“当前前台目标”（package + userId + taskId）。
+        scope?.launch {
+            ForegroundTargetTracker.state.collectLatest { snapshot ->
+                if (!snapshot.packageName.isNullOrBlank()) {
+                    onForegroundSnapshot(snapshot)
+                } else {
+                    updateInfoUI(
+                        pkg = app.getString(R.string.foreground_activity_inspector_waiting),
+                        cls = "",
+                        label = app.getString(R.string.foreground_activity_inspector_title),
+                        icon = null,
+                    )
                 }
             }
         }
     }
 
-    /**
-     * 无障碍服务监测到前台窗口变化时调用（实现极致响应速度与历史追踪）。
-     */
-    fun onForegroundWindowStateChanged(packageName: String, className: String) {
+    /** 唯一的数据入口：直接消费 app 级 ForegroundTargetTracker 的快照。 */
+    private fun onForegroundSnapshot(snapshot: ForegroundSnapshot) {
         if (!isShowing) return
-        if (packageName.isBlank()) return
+        val packageName = snapshot.packageName?.trim().orEmpty()
+        if (packageName.isEmpty()) return
         val app = appContext ?: return
         if (packageName == app.packageName) return // 忽略应用自身
-
-        // 1. 过滤明显的非 Activity 视图组件（如 FrameLayout、ComposeView、输入法、弹窗等）
-        if (com.slideindex.app.util.ActivityClassValidator.isIgnoredNonActivityClass(className)) {
-            // 如果包名发生变化，更新前台包名，但绝不将此类名作为 Activity
-            if (packageName != currentPackage) {
-                onForegroundPackageChangedFromWindowTree(packageName)
-            }
-            return
-        }
-
-        // 2. 校验该类名是否为应用已声明的合法 Activity
-        val isRealActivity = com.slideindex.app.util.ActivityClassValidator.isRealActivity(app, packageName, className)
-        if (!isRealActivity) {
-            // 非合法 Activity（如某些自定义 View/Dialog/Fragment 等），不作为 Activity 显示与入栈
-            if (packageName != currentPackage) {
-                onForegroundPackageChangedFromWindowTree(packageName)
-            }
-            return
-        }
-
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { onForegroundWindowStateChanged(packageName, className) }
+            mainHandler.post { onForegroundSnapshot(snapshot) }
             return
         }
 
-        // 3. 检查去重：若与最后一次完全一致则不重复入栈
-        val isSameAsCurrent = (packageName == currentPackage && className == currentActivity)
+        val className = snapshot.className.orEmpty()
+        val userId = snapshot.target?.cloneUserId
+        val sameAsCurrent = packageName == currentPackage &&
+            className == currentActivity &&
+            userId == currentCloneUserId &&
+            snapshot.taskId == currentTaskId
+        if (sameAsCurrent && !forceNextSnapshotRefresh) return
+        forceNextSnapshotRefresh = false
 
+        val activityChanged = packageName != currentPackage || className != currentActivity
         currentPackage = packageName
         currentActivity = className
+        currentCloneUserId = userId
+        currentTaskId = snapshot.taskId
 
-        // 4. 尝试从内存缓存命中应用名称与图标（0ms 瞬间响应）
         val cached = appInfoCache.get(packageName)
         val initialLabel = cached?.first ?: packageName
         val cachedIcon = cached?.second
         currentLabel = initialLabel
 
-        // 5. 同步即时刷新当前卡片 UI（文本 0 延迟响应）
         updateInfoUI(
             pkg = packageName,
             cls = className,
             label = initialLabel,
-            icon = cachedIcon
+            icon = cachedIcon,
         )
 
-        // 6. 记录到历史队列中（仅记录真实有效的 Activity）
-        if (!isSameAsCurrent) {
+        // 活动跳转才入历史；同一个 Activity 里 user 解析结果后补（unknown→main/clone）只更新当前卡片。
+        if (activityChanged && className.isNotBlank()) {
             val record = ActivityHistoryRecord(
                 timeFormatted = formatEventTime(System.currentTimeMillis()),
                 packageName = packageName,
                 className = className,
-                appLabel = initialLabel
+                appLabel = initialLabel,
+                cloneUserId = userId,
+                taskId = snapshot.taskId,
             )
             if (historyRecords.size >= 25) {
                 historyRecords.removeFirst()
@@ -299,7 +243,6 @@ object ForegroundActivityInspectorOverlayWindow {
             }
         }
 
-        // 7. 若未命中缓存，异步在后台加载应用信息并补齐
         if (cached == null) {
             scope?.launch(Dispatchers.IO) {
                 val pm = app.packageManager
@@ -337,12 +280,30 @@ object ForegroundActivityInspectorOverlayWindow {
         appLabelView?.text = label
         packageNameView?.text = pkg
         activityNameView?.text = if (cls.isNotBlank()) cls else "—"
+        identityView?.text = identitySummary()
         if (icon != null) {
             appIconView?.setImageDrawable(icon)
             appIconView?.visibility = View.VISIBLE
         } else {
             appIconView?.visibility = View.GONE
         }
+    }
+
+    private fun identitySummary(): String {
+        if (currentPackage.isBlank()) return "userId: —"
+        val user = when (val uid = currentCloneUserId) {
+            null -> "userId: ? (unknown)"
+            0 -> "userId: 0 (main)"
+            else -> "userId: $uid (clone)"
+        }
+        val task = currentTaskId?.let { "  ·  taskId: $it" }.orEmpty()
+        return user + task
+    }
+
+    private fun cloneSuffix(userId: Int?): String = when {
+        userId == null -> " · user ?"
+        userId > 0 -> " · user $userId"
+        else -> ""
     }
 
     private fun buildCardView(context: Context, dp: (Float) -> Int): LinearLayout {
@@ -448,6 +409,20 @@ object ForegroundActivityInspectorOverlayWindow {
         }
         packageNameView = pkgTv
         card.addView(pkgTv)
+
+        // 统一前台目标解析器给出的 user / task 信息（不参与包名点击复制）。
+        val identityTv = TextView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(5f)
+            }
+            text = "userId: —"
+            setTextColor(0xFFFDE68A.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            typeface = Typeface.MONOSPACE
+            maxLines = 2
+        }
+        identityView = identityTv
+        card.addView(identityTv)
 
         // 3. Activity 模块
         val actLabel = TextView(context).apply {
@@ -593,7 +568,9 @@ object ForegroundActivityInspectorOverlayWindow {
                     topMargin = dp(4f)
                 }
                 setOnClickListener {
-                    val fullInfo = "${record.appLabel}\n${record.packageName}\n${record.className}"
+                    val identity = "userId: ${record.cloneUserId?.toString() ?: "?"}" +
+                        (record.taskId?.let { " · taskId: $it" } ?: "")
+                    val fullInfo = "${record.appLabel}\n${record.packageName}\n${record.className}\n$identity"
                     copyToClipboard(context, fullInfo, context.getString(R.string.foreground_activity_inspector_all_copied))
                 }
             }
@@ -616,7 +593,7 @@ object ForegroundActivityInspectorOverlayWindow {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     marginStart = dp(6f)
                 }
-                text = record.appLabel
+                text = record.appLabel + cloneSuffix(record.cloneUserId)
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                 typeface = Typeface.DEFAULT_BOLD
@@ -716,6 +693,8 @@ object ForegroundActivityInspectorOverlayWindow {
             }
             append(context.getString(R.string.foreground_inspector_package_name, currentPackage))
             append('\n')
+            append(identitySummary())
+            append('\n')
             if (currentActivity.isNotBlank()) {
                 append(context.getString(R.string.foreground_inspector_activity_name, currentActivity))
             }
@@ -756,6 +735,7 @@ object ForegroundActivityInspectorOverlayWindow {
         appLabelView = null
         packageNameView = null
         activityNameView = null
+        identityView = null
         historyContainer = null
         historyItemsLayout = null
         historyToggleBtn = null

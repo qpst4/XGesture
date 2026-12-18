@@ -72,11 +72,12 @@ internal class SlideIndexAccessibilityForegroundTracker(
         }
         val className = event.className?.toString()?.takeIf { it.isNotBlank() } ?: ""
         if (!isImePackageOrClass(packageName, className)) {
-            if (com.slideindex.app.util.ActivityClassValidator.isRealActivity(service, packageName, className)) {
-                currClassName = className
-                com.slideindex.app.settings.DockRecentAppsStore.recordForeground(service, packageName)
-            }
-            com.slideindex.app.overlay.ForegroundActivityInspectorOverlayWindow.onForegroundWindowStateChanged(packageName, className)
+            val isRealActivity =
+                com.slideindex.app.util.ActivityClassValidator.isRealActivity(service, packageName, className)
+            if (isRealActivity) currClassName = className
+            // 统一由 ForegroundTargetTracker 解析目标（自带 user）；同包名的事件也必须送进去：
+            // 主实例 ↔ 分身切换时 packageName 不变，只能靠重新查前台 task 的 userId 识别。
+            ForegroundTargetTracker.observeWindow(packageName, className, isRealActivity)
         }
 
         overlayHost()?.updateForegroundPackage(packageName)
@@ -165,19 +166,15 @@ internal class SlideIndexAccessibilityForegroundTracker(
             AccessibilityForegroundResolver.resolveHostPackage(service)
         }
         if (resolvedPackage != null) {
+            // 窗口树有时比 WINDOW_STATE_CHANGED 先看到新包名（例如只有窗口增删的事件）。
+            // 包名一变就更新快照并重新解析 user；同包名（主↔分身）的切换仍由窗口状态事件负责。
+            if (ForegroundTargetTracker.state.value.packageName != resolvedPackage) {
+                ForegroundTargetTracker.observeWindow(resolvedPackage, null, isRealActivity = false)
+            }
             overlayHost()?.updateForegroundPackage(resolvedPackage)
             com.slideindex.app.overlay.OverlayStatePort.publish(service, "windowsChanged")
         } else {
             overlayHost()?.refreshOverlaySuppression()
-        }
-        if (com.slideindex.app.overlay.ForegroundActivityInspectorOverlayWindow.isShowing) {
-            val rootNode = service.rootInActiveWindow
-            val activePkg = rootNode?.packageName?.toString()
-            if (!activePkg.isNullOrBlank() && activePkg != service.applicationContext.packageName && !isImePackageOrClass(activePkg, "")) {
-                // 窗口树根节点仅代表 View 节点（DecorView/FrameLayout），绝非 Activity 类名。
-                // 仅通知包名更新，避免将 FrameLayout 误作为 Activity 覆盖当前界面。
-                com.slideindex.app.overlay.ForegroundActivityInspectorOverlayWindow.onForegroundPackageChangedFromWindowTree(activePkg)
-            }
         }
     }
 

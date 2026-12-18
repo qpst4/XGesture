@@ -207,6 +207,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         // 分身枚举（clone profile / 999）需要 LauncherApps + UserManager：只在这里喂一次 context。
         // 搜索列表的分身条目由 app 侧注入，feature 模块的 AppRepository 不认识 CloneAppsIndex。
         com.slideindex.app.overlay.CloneAppsIndex.initialize(this)
+        com.slideindex.app.service.ForegroundTargetTracker.initialize(this)
         deps.appRepository.installCloneAppProvider(
             com.slideindex.app.data.CloneAppProvider { base ->
                 com.slideindex.app.overlay.CloneAppsIndex.searchEntries(base)

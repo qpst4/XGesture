@@ -1072,6 +1072,7 @@ fun LauncherAppGridTile(
             contentDescription = app.name,
             sizeDp = 44,
             cornerRadiusDp = 11,
+            isClone = app.cloneUserId > 0,
         )
         if (showLabels) {
             Spacer(modifier = Modifier.height(4.dp))

@@ -17,6 +17,7 @@ import com.slideindex.app.data.AppInfo
 import com.slideindex.app.di.AppGraphEntryPoint
 import com.slideindex.app.freezer.FreezerOperations
 import com.slideindex.app.launcher.AppTarget
+import com.slideindex.app.overlay.CloneAppsIndex
 import com.slideindex.app.overlay.TaskSwitcherMenuItem
 import com.slideindex.app.overlay.searchpanel.SearchPanelAppShare
 import com.slideindex.app.settings.PrivilegeMode
@@ -55,6 +56,15 @@ object AppLauncherRepository {
 
     @Volatile
     private var cachedFrozenKeys: Set<String> = emptySet()
+
+    /**
+     * 上一次 [loadApps] 补出来的分身条目（只含 cloneUserId > 0）。
+     *
+     * peekApps 在主线程同步拼首帧，不能在这里现查 CloneAppsIndex（会打 Binder / shell）。
+     * 直接用最近一次 loadApps 的结果，并按当前主列表过滤，避免展示已卸载的残留。
+     */
+    @Volatile
+    private var cachedCloneExtras: List<AppInfo> = emptyList()
 
     @Volatile
     private var cachedSystemUsage: Map<String, Pair<Int, Long>> = emptyMap()
@@ -96,12 +106,21 @@ object AppLauncherRepository {
         if (cachedRaw.isEmpty()) return emptyList()
         return buildAppEntries(
             context = context,
-            rawApps = cachedRaw,
+            rawApps = mergeCachedClones(cachedRaw),
             config = config,
             frozenKeys = cachedFrozenKeys,
             systemUsage = cachedSystemUsage,
             deps = deps,
         )
+    }
+
+    /** 把上一次 loadApps 的克隆条目并回当前主列表；主列表里已经没有的包不保留。 */
+    private fun mergeCachedClones(base: List<AppInfo>): List<AppInfo> {
+        val clones = cachedCloneExtras
+        if (clones.isEmpty()) return base
+        val packages = base.mapTo(HashSet()) { it.packageName }
+        val alive = clones.filter { it.packageName in packages }
+        return if (alive.isEmpty()) base else base + alive
     }
 
     fun peekQuickShortcuts(): List<LauncherShortcutEntry> = cachedQuickShortcuts
@@ -113,8 +132,12 @@ object AppLauncherRepository {
         config: AppLauncherPrefs.Config,
     ): List<LauncherAppEntry> = withContext(Dispatchers.IO) {
         val deps = dependencies(context) ?: return@withContext emptyList()
-        val rawApps = runCatching { deps.appRepository.loadApps(force = false) }
+        val baseApps = runCatching { deps.appRepository.loadApps(force = false) }
             .getOrElse { emptyList() }
+        // 主实例列表只有当前 user；分身只在 CloneAppsIndex.enrich 里补出来（与挑应用页、
+        // 搜索、快捷启动器同一个来源）。这一步必须在 IO 线程，peekApps 只读它的缓存结果。
+        val rawApps = runCatching { CloneAppsIndex.enrich(baseApps) }.getOrElse { baseApps }
+        cachedCloneExtras = rawApps.filter { it.cloneUserId > 0 }
         val pm = context.packageManager
 
         val frozenKeys = HashSet<String>()
@@ -122,7 +145,8 @@ object AppLauncherRepository {
             val key = AppTarget.encode(app.packageName, app.cloneUserId)
             val frozen = runCatching {
                 if (app.cloneUserId > 0) {
-                    FreezerOperations.isFrozen(context, app)
+                    // enrich 已经按目标 user 查过 enabled，不再重复一次跨 user IPC。
+                    app.isFrozen
                 } else {
                     !pm.getApplicationInfo(app.packageName, 0).enabled
                 }
@@ -161,7 +185,8 @@ object AppLauncherRepository {
             val key = AppTarget.encode(app.packageName, app.cloneUserId)
             val frozen = key in frozenKeys || app.isFrozen
             val local = localStats[key]
-            val sys = systemUsage[app.packageName]
+            // UsageStats 只有包名维度，分不出 user；分身不能吃主实例的系统统计。
+            val sys = if (app.cloneUserId > 0) null else systemUsage[app.packageName]
             val clickCount = maxOf(local?.first ?: 0, sys?.first ?: 0)
             val lastTime = maxOf(local?.second ?: 0L, sys?.second ?: 0L)
             LauncherAppEntry(
@@ -177,13 +202,15 @@ object AppLauncherRepository {
                 icon = null,
                 clickCount = clickCount,
                 lastLaunchTime = lastTime,
-                isFavorite = key in favoriteSet || app.packageName in favoriteSet,
+                // 收藏键就是目标键（主实例 = 裸包名，分身 = 包名\u0002userId）。
+                // 不能再回退到 packageName：那会把收藏主实例的同名分身也标成收藏。
+                isFavorite = key in favoriteSet,
             )
         }
 
         return entries.sortedWith { a, b ->
-            val aFavIdx = favoriteSet[a.key] ?: favoriteSet[a.packageName] ?: Int.MAX_VALUE
-            val bFavIdx = favoriteSet[b.key] ?: favoriteSet[b.packageName] ?: Int.MAX_VALUE
+            val aFavIdx = favoriteSet[a.key] ?: Int.MAX_VALUE
+            val bFavIdx = favoriteSet[b.key] ?: Int.MAX_VALUE
             when {
                 aFavIdx != bFavIdx -> aFavIdx.compareTo(bFavIdx)
                 a.letter != b.letter -> {

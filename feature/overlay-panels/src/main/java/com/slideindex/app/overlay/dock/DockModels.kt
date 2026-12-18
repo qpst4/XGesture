@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Rect
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.launcher.AppTarget
+import com.slideindex.app.overlay.panels.PanelRuntimeHooks
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.settings.DockPinnedItem
@@ -37,6 +39,7 @@ internal sealed interface DockEntry {
     data class RecentApp(
         override val id: String,
         val packageName: String,
+        val cloneUserId: Int = 0,
         override val label: String,
         override val isActiveApp: Boolean,
     ) : DockEntry
@@ -193,8 +196,8 @@ internal object DockGeometry {
     fun computeDisplayModel(
         context: Context,
         config: DockConfig,
-        recentPackages: List<String>,
-        foregroundPackage: String?,
+        recentTargets: List<AppTarget>,
+        foregroundTarget: AppTarget?,
         excludedRecentPackages: Set<String> = emptySet(),
         screenW: Int,
         screenH: Int,
@@ -209,7 +212,8 @@ internal object DockGeometry {
                 if (!item.enabled) return@mapNotNull null
                 val action = item.toGestureAction()
                 if (action.type == GestureActionType.NONE) return@mapNotNull null
-                val resolvedPkg = (action as? GestureAction.LaunchApp)?.packageName?.takeIf { it.isNotBlank() }
+                val launchApp = action as? GestureAction.LaunchApp
+                val resolvedPkg = launchApp?.packageName?.takeIf { it.isNotBlank() }
                 val label = actionLabelResolver(action, item.label)
                 DockEntry.PinnedAction(
                     id = "pinned:${item.id}",
@@ -217,36 +221,51 @@ internal object DockGeometry {
                     action = action,
                     label = label,
                     resolvedPackageName = resolvedPkg,
-                    isActiveApp = resolvedPkg != null && resolvedPkg == foregroundPackage,
+                    // 主实例与分身同包名：必须连 cloneUserId 一起比，否则两个固定项都会亮活动点。
+                    isActiveApp = launchApp != null && resolvedPkg != null &&
+                        AppTarget(resolvedPkg, launchApp.cloneUserId) == foregroundTarget,
                 )
             }
         } else {
             emptyList()
         }
 
-        val pinnedPackages = pinnedAll.mapNotNull { it.resolvedPackageName }.toSet()
+        // 主实例与分身同包名、不同目标：最近列表按 (包名, userId) 与固定项去重。
+        val pinnedTargets = pinnedAll.mapNotNull { entry ->
+            (entry.action as? GestureAction.LaunchApp)
+                ?.takeIf { it.packageName.isNotBlank() }
+                ?.let { AppTarget.encode(it.packageName, it.cloneUserId) }
+        }.toSet()
 
         val recentAll = if (config.showRecentApps) {
             val imePackages = DockRecentAppsStore.getImePackages(context)
             val maxConsidered = min(15, config.maxRecentApps - 1 + MAX_FOLDER_CHILDREN)
-            recentPackages.asSequence()
+            recentTargets.asSequence()
                 .filter {
-                    it.isNotBlank() &&
-                        it !in pinnedPackages &&
-                        it !in excludedRecentPackages &&
-                        it !in imePackages
+                    it.packageName.isNotBlank() &&
+                        AppTarget.encode(it.packageName, it.cloneUserId) !in pinnedTargets &&
+                        it.packageName !in excludedRecentPackages &&
+                        it.packageName !in imePackages
                 }
-                .mapNotNull { pkg ->
+                .mapNotNull { target ->
+                    val pkg = target.packageName
                     if (pm.getLaunchIntentForPackage(pkg) == null) return@mapNotNull null
-                    val label = runCatching {
+                    val baseLabel = runCatching {
                         val info = pm.getApplicationInfo(pkg, 0)
                         pm.getApplicationLabel(info).toString()
                     }.getOrDefault(pkg)
+                    val label = if (target.cloneUserId > 0) {
+                        PanelRuntimeHooks.cloneAppLabel?.invoke(context, target.cloneUserId, baseLabel)
+                            ?: baseLabel
+                    } else {
+                        baseLabel
+                    }
                     DockEntry.RecentApp(
-                        id = "recent:$pkg",
+                        id = "recent:${AppTarget.encode(pkg, target.cloneUserId)}",
                         packageName = pkg,
+                        cloneUserId = target.cloneUserId,
                         label = label,
-                        isActiveApp = pkg == foregroundPackage,
+                        isActiveApp = AppTarget(pkg, target.cloneUserId) == foregroundTarget,
                     )
                 }
                 .take(maxConsidered)

@@ -22,6 +22,7 @@ import com.slideindex.app.overlay.corner.CornerGestureHost
 import com.slideindex.app.overlay.dragdrop.DragDropFlowController
 import com.slideindex.app.service.AccessibilityRecoverNotifier
 import com.slideindex.app.service.AccessibilityRecoverOutcome
+import com.slideindex.app.service.ForegroundTargetTracker
 import com.slideindex.app.service.OverlayService
 import com.slideindex.app.service.OverlayServiceLifecycle
 import com.slideindex.app.service.SlideIndexAccessibilityService
@@ -174,6 +175,7 @@ class EdgeOverlayHost(
         dockController = com.slideindex.app.overlay.dock.DockController(
             hostContext = context,
             scope = scope,
+            foregroundTargetFlow = ForegroundTargetTracker.target,
             onExecuteAction = { action, rawX, rawY ->
                 cornerExecutor.execute(
                     action = action,
@@ -182,18 +184,18 @@ class EdgeOverlayHost(
                     anchorRawY = rawY,
                 )
             },
-            onLaunchApp = { packageName ->
+            onLaunchApp = { packageName, cloneUserId ->
                 cornerExecutor.launchAppInUser(
                     packageName = packageName,
-                    userId = 0,
+                    userId = cloneUserId,
                     settings = deps.settingsRepository.readSnapshot(),
                     fullscreen = true,
                 )
             },
-            onLaunchAppFreeform = { packageName ->
+            onLaunchAppFreeform = { packageName, cloneUserId ->
                 cornerExecutor.launchAppInUser(
                     packageName = packageName,
-                    userId = 0,
+                    userId = cloneUserId,
                     settings = deps.settingsRepository.readSnapshot(),
                     fullscreen = false,
                 )
@@ -692,7 +694,6 @@ class EdgeOverlayHost(
         // 包名没变时不再穿透刷 refreshOverlaySuppression()（会连带触发锁屏查询与悬浮球重排）。
         if (OverlayService.foregroundPackage == packageName) return
         OverlayService.foregroundPackage = packageName
-        com.slideindex.app.settings.DockRecentAppsStore.setForegroundOnly(packageName)
         overlayManager?.updateForegroundPackage(packageName)
         refreshOverlaySuppression()
         // 前台换 App = 可能换档：命中档立刻生效，离开档迟滞一下（见 syncActiveGestureProfile）。
