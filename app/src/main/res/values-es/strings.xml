@@ -4131,8 +4131,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="search_panel_input_behavior_clear">Texto claro</string>
     <string name="search_panel_input_behavior_keep">Mantén texto</string>
     <string name="search_panel_enter_action_title">Entra en acción clave</string>
-    <string name="search_panel_select_all_toolbar_title">Mostrar cápsula al seleccionar todo</string>
-    <string name="search_panel_select_all_toolbar_desc">Muestra la cápsula de edición al seleccionar todo el texto</string>
+    <string name="search_panel_select_all_toolbar_title">Mostrar cápsula al seleccionar todo automáticamente</string>
+    <string name="search_panel_select_all_toolbar_desc">Muestra la cápsula de edición cuando al abrir el panel se selecciona automáticamente todo el texto; la selección manual no se ve afectada</string>
     <string name="search_panel_enter_action_engine_subtitle">Usos:%1$s</string>
     <string name="search_panel_enter_action_search_engine">Motor de búsqueda (por defecto)</string>
     <string name="search_panel_enter_action_first_candidate">Primera candidata</string>

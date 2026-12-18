@@ -4037,8 +4037,8 @@
     <string name="search_panel_input_behavior_clear">テキストを消去</string>
     <string name="search_panel_input_behavior_keep">テキストを保持</string>
     <string name="search_panel_enter_action_title">Enter キーの動作</string>
-    <string name="search_panel_select_all_toolbar_title">全選択で編集カプセルを表示</string>
-    <string name="search_panel_select_all_toolbar_desc">入力欄のテキストを全選択したときに編集カプセルを表示します</string>
+    <string name="search_panel_select_all_toolbar_title">自動全選択時に編集カプセルを表示</string>
+    <string name="search_panel_select_all_toolbar_desc">パネルを開いたときに入力欄のテキストが自動で全選択された場合に編集カプセルを表示します。手動の選択には影響しません</string>
     <string name="search_panel_enter_action_engine_subtitle">使用エンジン：%1$s</string>
     <string name="search_panel_enter_action_search_engine">検索エンジン（既定）</string>
     <string name="search_panel_enter_action_first_candidate">先頭候補を実行</string>

@@ -216,6 +216,18 @@ private fun textFieldValueForInputBehavior(
     SearchPanelInputBehavior.SELECT_ALL -> TextFieldValue(lastQuery, TextRange(0, lastQuery.length))
 }
 
+/**
+ * 搜索框选区编辑工具条是否显示。
+ *
+ * 关闭「打开时自动全选弹出编辑胶囊」只抑制“打开面板时按输入行为自动全选”那一次；
+ * 用户自己长按、拖动或手动全选后该标记已清掉，仍应显示工具条。
+ */
+internal fun shouldShowSearchSelectionToolbar(
+    selectionCollapsed: Boolean,
+    autoSelectedAllOnOpen: Boolean,
+    keepAutoSelectAllToolbar: Boolean,
+): Boolean = !selectionCollapsed && (!autoSelectedAllOnOpen || keepAutoSelectAllToolbar)
+
 @Composable
 fun SearchPanelScreen(
     visibilityState: MutableTransitionState<Boolean>,
@@ -263,6 +275,9 @@ fun SearchPanelScreen(
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(SearchPanelSessionState.lastTextQuery))
     }
+    // 仅当本次呼出按「全选输入框文本」自动设下全选时为 true；
+    // 用户在输入框里自己操作（长按、拖选、输入等）后立刻清掉，手动选择不受开关影响。
+    var autoSelectedAllOnOpen by remember { mutableStateOf(false) }
     val textQuery = textFieldValue.text
     var showSearchHistory by remember { mutableStateOf(false) }
     val emptySearchHistoryFlow = remember {
@@ -408,6 +423,8 @@ fun SearchPanelScreen(
     }
 
     fun applyTextFieldInput(updated: TextFieldValue) {
+        // 只要用户动了输入框（改字/换选区/手动全选），就不再算“打开时自动全选”。
+        autoSelectedAllOnOpen = false
         val normalized = normalizeSearchPanelQuery(updated.text)
         if (normalized.isNotEmpty() && normalized.all { it.isWhitespace() }) {
             textFieldValue = TextFieldValue("")
@@ -843,12 +860,17 @@ fun SearchPanelScreen(
         settingsExpanded = false
         clipboardExpanded = false
         historyExpanded = false
+        autoSelectedAllOnOpen = false
         if (settingsReady && mode == SearchMode.TEXT) {
-            textFieldValue = textFieldValueForInputBehavior(
+            val nextValue = textFieldValueForInputBehavior(
                 behavior = settings.searchPanelInputBehavior,
                 lastQuery = SearchPanelSessionState.lastTextQuery,
             )
-            debouncedQuery = textFieldValue.text
+            textFieldValue = nextValue
+            autoSelectedAllOnOpen =
+                settings.searchPanelInputBehavior == SearchPanelInputBehavior.SELECT_ALL &&
+                    nextValue.text.isNotEmpty()
+            debouncedQuery = nextValue.text
             inputBehaviorApplied = true
         }
     }
@@ -870,6 +892,7 @@ fun SearchPanelScreen(
             settingsExpanded = false
             clipboardExpanded = false
             historyExpanded = false
+            autoSelectedAllOnOpen = false
             if (pendingImage == null && mode == SearchMode.IMAGE) {
                 mode = SearchMode.TEXT
                 imageUri = null
@@ -878,11 +901,15 @@ fun SearchPanelScreen(
         } else if (!inputBehaviorApplied && settingsReady && mode == SearchMode.TEXT) {
             // 同步快照 + 首帧设置都已就绪才落值：避免拿默认 KEEP 把「清空 / 全选」吃掉，
             // 也避免设置晚到时再改一次已经输入的内容。
-            textFieldValue = textFieldValueForInputBehavior(
+            val nextValue = textFieldValueForInputBehavior(
                 behavior = settings.searchPanelInputBehavior,
                 lastQuery = SearchPanelSessionState.lastTextQuery,
             )
-            debouncedQuery = if (textFieldValue.text.isBlank()) "" else textFieldValue.text
+            textFieldValue = nextValue
+            autoSelectedAllOnOpen =
+                settings.searchPanelInputBehavior == SearchPanelInputBehavior.SELECT_ALL &&
+                    nextValue.text.isNotEmpty()
+            debouncedQuery = if (nextValue.text.isBlank()) "" else nextValue.text
             inputBehaviorApplied = true
         }
     }
@@ -1465,6 +1492,7 @@ fun SearchPanelScreen(
                                                     )
                                                 },
                                                 onCut = {
+                                                    autoSelectedAllOnOpen = false
                                                     textFieldValue = cutTextFieldValue(textFieldValue) { copied ->
                                                         com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
                                                             context,
@@ -1478,9 +1506,11 @@ fun SearchPanelScreen(
                                                     }
                                                 },
                                                 onPaste = {
+                                                    autoSelectedAllOnOpen = false
                                                     textFieldValue = pasteIntoTextFieldValue(context, textFieldValue)
                                                 },
                                                 onSelectAll = {
+                                                    autoSelectedAllOnOpen = false
                                                     textFieldValue = textFieldValue.copy(
                                                         selection = TextRange(0, textFieldValue.text.length),
                                                     )
@@ -1630,14 +1660,11 @@ fun SearchPanelScreen(
                                                     }),
                                                 )
                                                 OverlaySelectionToolbarPopup(
-                                                    visible = run {
-                                                        val sel = textFieldValue.selection
-                                                        val text = textFieldValue.text
-                                                        val coversAll = text.isNotEmpty() &&
-                                                            sel.start == 0 && sel.end == text.length
-                                                        !sel.collapsed &&
-                                                            (settings.searchPanelSelectAllToolbar || !coversAll)
-                                                    },
+                                                    visible = shouldShowSearchSelectionToolbar(
+                                                        selectionCollapsed = textFieldValue.selection.collapsed,
+                                                        autoSelectedAllOnOpen = autoSelectedAllOnOpen,
+                                                        keepAutoSelectAllToolbar = settings.searchPanelSelectAllToolbar,
+                                                    ),
                                                     selection = textFieldValue.selection,
                                                     text = textFieldValue.text,
                                                     textLayoutResult = toolbarState.textLayoutResult,
