@@ -157,7 +157,8 @@ class RingLauncherOverlayView(
     /**
      * 手写检索条的运行时状态。
      *
-     * 输入条与四按钮组都会避让圆环面板和系统安全区，见 [ensureSearchLayout]；
+     * 输入条与四按钮组都会避让圆环和输入条；四按钮组的垂直位置按避让后的
+     * 剩余显示区域映射（见 [ensureSearchLayout]）；
      * 手写区是**整屏**（对齐 FooView），笔迹直接画在这层 Canvas 上，不另开窗口 ——
      * 圆环窗本来就是全屏直触，再来一扇全屏窗会把圆环的触摸全吞掉。
      */
@@ -188,7 +189,7 @@ class RingLauncherOverlayView(
     private val searchActionsRect = RectF()
     /** 圆环当前实际占用的范围（槽位 / 工具栏 / 圆心放大图标），检索 UI 避让它。 */
     private val searchPanelBounds = RectF()
-    /** 输入条外扩一圈的避让框，按钮组不能压进来。 */
+    /** 输入条外扩一圈的避让框，按钮组的垂直位置映射会跳过它。 */
     private val searchFieldAvoidRect = RectF()
     /** 布局计算的临时矩形，避免每帧分配。 */
     private val searchScratchRect = RectF()
@@ -1301,8 +1302,8 @@ class RingLauncherOverlayView(
      * 按当前窗口尺寸、系统安全区和圆环面板位置摆放输入条与四按钮组。
      *
      * 输入条优先在屏幕顶部；顶部会压到圆环（含圆心放大图标）时退到可用底部。
-     * 四按钮组先按用户配置的贴边/高度放置，若压到圆环或输入条，再在屏内找最近的
-     * 不冲突位置（换边、贴顶/贴底、圆环上下方）。
+     * 四按钮组：水平位置按用户配置；垂直位置把 0–100% 映射到避让输入条和圆环后
+     * 剩余的显示区域（0 = 最下，100 = 最上），这样垂直滑条仍然全程有效且不会压到它们。
      * 每次绘制/触摸都调用，窗口尺寸、旋转、识别结果变化后不依赖旧的缓存矩形。
      */
     private fun ensureSearchLayout() {
@@ -1347,87 +1348,74 @@ class RingLauncherOverlayView(
         searchFieldAvoidRect.set(searchFieldRect)
         searchFieldAvoidRect.inset(-layoutGap, -layoutGap)
 
-        // 四按钮组：贴边/高度按用户配置，外加一个圆角底座（视觉与边界都由它负责）。
+        // 四按钮组：水平/垂直位置按用户配置，外加一个圆角底座（视觉与边界都由它负责）。
         val btn = fvSettings.searchButtonsSizeDp * density
         val actionGap = SEARCH_ACTION_GAP_DP * density
         val containerPad = SEARCH_ACTION_PADDING_DP * density
         val containerSize = btn * 2f + actionGap + containerPad * 2f
-        val edge = fvSettings.searchButtonsEdgeFraction * w
-        val preferRight = searchHandOnRight()
-        val rawPreferredLeft = if (preferRight) w - edge - containerSize else edge
-        val rawOtherLeft = if (preferRight) edge else w - edge - containerSize
-        // 允许用户用负边距把按钮推出一部分到屏幕外（原有设置语义）；非负边距时必须留在安全区。
-        val keepInScreen = fvSettings.searchButtonsEdgeFraction >= 0f
-        val minLeft = insetLeft
-        val maxLeft = (w - insetRight - containerSize).coerceAtLeast(minLeft)
-        fun fitLeft(value: Float) = if (keepInScreen) value.coerceIn(minLeft, maxLeft) else value
-        val preferredLeft = fitLeft(rawPreferredLeft)
-        val otherLeft = fitLeft(rawOtherLeft)
+        // 水平 0 = 贴右、1 = 贴左；夹在安全区里，两端正好贴安全边缘。
+        val horizontalFraction = fvSettings.searchButtonsHorizontalFraction.coerceIn(0f, 1f)
+        val verticalFraction = fvSettings.searchButtonsVerticalFraction.coerceIn(0f, 1f)
+        val minCenterX = insetLeft + containerSize / 2f
+        val maxCenterX = (w - insetRight - containerSize / 2f).coerceAtLeast(minCenterX)
+        val centerX = (w * (1f - horizontalFraction)).coerceIn(minCenterX, maxCenterX)
+        val preferredLeft = centerX - containerSize / 2f
         val verticalMin = safeTop
         val verticalMax = (safeBottom - containerSize).coerceAtLeast(verticalMin)
-        val configuredTop = (h * fvSettings.searchButtonsVerticalFraction - containerSize / 2f)
-            .coerceIn(verticalMin, verticalMax)
 
-        val panelEmpty = searchPanelBounds.width() <= 0f || searchPanelBounds.height() <= 0f
-        val candidates = mutableListOf(preferredLeft to configuredTop)
-        fun addCandidate(left: Float, top: Float) {
-            if (top < verticalMin || top > verticalMax) return
-            candidates += left to top
-        }
-        // 用户配置的位置没冲突就直接保留；发生冲突时先找底部（手侧 → 对侧），再往上找。
-        addCandidate(preferredLeft, verticalMax)
-        addCandidate(otherLeft, verticalMax)
-        if (!panelEmpty) {
-            val abovePanel = searchPanelBounds.top - layoutGap - containerSize
-            val belowPanel = searchPanelBounds.bottom + layoutGap
-            addCandidate(preferredLeft, abovePanel)
-            addCandidate(preferredLeft, belowPanel)
-            addCandidate(otherLeft, abovePanel)
-            addCandidate(otherLeft, belowPanel)
-        }
-        addCandidate(otherLeft, configuredTop)
-        addCandidate(preferredLeft, verticalMin)
-        addCandidate(otherLeft, verticalMin)
-
-        fun overlaps(left: Float, top: Float): Boolean {
-            searchScratchRect.set(left, top, left + containerSize, top + containerSize)
-            return (!panelEmpty && RectF.intersects(searchScratchRect, searchPanelBounds)) ||
-                RectF.intersects(searchScratchRect, searchFieldAvoidRect)
-        }
-
-        var chosenLeft = preferredLeft
-        var chosenTop = configuredTop
-        var foundFree = false
-        for ((left, top) in candidates) {
-            if (!overlaps(left, top)) {
-                chosenLeft = left
-                chosenTop = top
-                foundFree = true
-                break
+        // 垂直百分比映射到「避让输入框和圆环后剩下的显示区域」。
+        // 障碍只在横向与按钮组重叠时，才占用按钮组可用的纵向位置。
+        val blockedTopRanges = mutableListOf<Pair<Float, Float>>()
+        fun blockFor(rect: RectF) {
+            if (rect.isEmpty || rect.right <= preferredLeft || rect.left >= preferredLeft + containerSize) {
+                return
             }
+            val start = rect.top - containerSize
+            val end = rect.bottom
+            if (end <= verticalMin || start >= verticalMax) return
+            blockedTopRanges += start to end
         }
-        if (!foundFree) {
-            var leastOverlap = Float.MAX_VALUE
-            for ((left, top) in candidates) {
-                searchScratchRect.set(left, top, left + containerSize, top + containerSize)
-                val overlap = searchOverlapArea(searchScratchRect, searchPanelBounds) +
-                    searchOverlapArea(searchScratchRect, searchFieldAvoidRect)
-                if (overlap < leastOverlap) {
-                    leastOverlap = overlap
-                    chosenLeft = left
-                    chosenTop = top
+        blockFor(searchPanelBounds)
+        blockFor(searchFieldAvoidRect)
+        blockedTopRanges.sortBy { it.first }
+        val freeTopRanges = mutableListOf<Pair<Float, Float>>()
+        var cursor = verticalMin
+        for ((rawStart, rawEnd) in blockedTopRanges) {
+            val start = rawStart.coerceIn(verticalMin, verticalMax)
+            val end = rawEnd.coerceIn(verticalMin, verticalMax)
+            if (end <= cursor) continue
+            if (start > cursor) freeTopRanges += cursor to start
+            cursor = end
+            if (cursor >= verticalMax) break
+        }
+        if (cursor < verticalMax) freeTopRanges += cursor to verticalMax
+        val configuredTop = if (freeTopRanges.isEmpty()) {
+            verticalMax
+        } else {
+            // 0% = 剩余区域最下，100% = 最上；跨障碍时百分比连续跳过障碍占用的区段。
+            val totalLength = freeTopRanges.sumOf { (it.second - it.first).toDouble() }.toFloat()
+            var remaining = verticalFraction * totalLength
+            var result = freeTopRanges.first().first
+            for (index in freeTopRanges.indices.reversed()) {
+                val (start, end) = freeTopRanges[index]
+                val length = end - start
+                if (remaining <= length) {
+                    result = end - remaining
+                    break
                 }
+                remaining -= length
             }
+            result
         }
 
         searchActionsRect.set(
-            chosenLeft,
-            chosenTop,
-            chosenLeft + containerSize,
-            chosenTop + containerSize,
+            preferredLeft,
+            configuredTop,
+            preferredLeft + containerSize,
+            configuredTop + containerSize,
         )
-        val buttonLeft = chosenLeft + containerPad
-        val buttonTop = chosenTop + containerPad
+        val buttonLeft = preferredLeft + containerPad
+        val buttonTop = configuredTop + containerPad
         // 2×2：上排「上一个 | 删除」，下排「确认打开 | 下一个」。
         prevBtnRect.set(buttonLeft, buttonTop, buttonLeft + btn, buttonTop + btn)
         deleteBtnRect.set(
@@ -1448,27 +1436,6 @@ class RingLauncherOverlayView(
             buttonLeft + btn * 2f + actionGap,
             buttonTop + btn * 2f + actionGap,
         )
-    }
-
-    /**
-     * 操作手所在侧：圆环锚点/触发侧优先；圆环在上下方向且水平居中时回退到用户配置的左右侧。
-     */
-    private fun searchHandOnRight(): Boolean {
-        val fallbackRight = fvSettings.searchButtonsSide ==
-            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
-        val layout = panelLayout ?: return fallbackRight
-        return when (layout.side) {
-            FvRingLauncherSide.LEFT -> false
-            FvRingLauncherSide.RIGHT -> true
-            FvRingLauncherSide.TOP, FvRingLauncherSide.BOTTOM -> {
-                val w = width.toFloat()
-                if (w <= 0f || kotlin.math.abs(layout.anchorX - w / 2f) < w * 0.08f) {
-                    fallbackRight
-                } else {
-                    layout.anchorX > w / 2f
-                }
-            }
-        }
     }
 
     /** 当前圆环实际占用范围：槽位、工具栏按钮、以及检索命中后放大的中心图标。 */

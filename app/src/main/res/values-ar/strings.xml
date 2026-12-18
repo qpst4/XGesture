@@ -6930,11 +6930,10 @@ RAM</string>
     <string name="native_engine_handwriting_model_failed">فشل التنزيل، تحقق من الشبكة وحاول مجددًا</string>
     <string name="native_engine_handwriting_model_delete_failed">فشل الحذف، حاول مجددًا</string>
     <string name="native_engine_handwriting_model_download">تنزيل</string>
-    <string name="fv_ring_launcher_search_offset_x_title">المسافة من الحافة</string>
+    <string name="fv_ring_launcher_search_offset_x_title">الوضع الأفقي</string>
     <string name="fv_ring_launcher_search_offset_y_title">الوضع الرأسي</string>
     <string name="fv_ring_launcher_search_size_title">حجم الأزرار</string>
     <string name="ring_launcher_search_model_missing">لم يتم تنزيل نموذج الكتابة اليدوية؛ نزّله من إعدادات مشغّل الحلقة</string>
-    <string name="fv_ring_launcher_search_side_title">الوضع</string>
 
     <string name="gesture_action_toggle_dock">تصغير شريط Dock</string>
     <string name="gesture_action_toggle_dock_desc">التصغير إلى كبسولة الحافة؛ شغّل مجدداً للتوسيع</string>

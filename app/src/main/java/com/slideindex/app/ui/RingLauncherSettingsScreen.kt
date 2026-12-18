@@ -425,54 +425,25 @@ fun RingLauncherSettingsScreen(
                     )
                 }
 
-                // 四个按钮作为一个整体，位置模型对齐悬浮球：贴左/贴右 + 距边缘 + 垂直位置。
-                add(
-                    settingsCardScopeItem("search-buttons-side") {
-                        SettingDropdownRow(
-                            title = stringResource(R.string.fv_ring_launcher_search_side_title),
-                            items = listOf(
-                                stringResource(R.string.float_ball_position_left),
-                                stringResource(R.string.float_ball_position_right),
-                            ),
-                            selectedIndex = if (currentAxisSettings.searchButtonsSide ==
-                                FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_LEFT
-                            ) {
-                                0
-                            } else {
-                                1
-                            },
-                            onSelectedIndexChange = { index: Int ->
-                                updateCurrentAxisSettings { s ->
-                                    s.copy(
-                                        searchButtonsSide = if (index == 0) {
-                                            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_LEFT
-                                        } else {
-                                            FvRingLauncherSettings.SEARCH_BUTTONS_SIDE_RIGHT
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                    },
-                )
+                // 四个按钮作为一个整体：水平/垂直位置都是 0–100%，0% 贴右/下，100% 贴左/上。
                 add(
                     settingsCardScopeItem("search-offset-x") {
-                        // 用「整数百分比」当滑条单位：区间跨度 85 > 10，组件走的是整数吸附，
+                        // 用「整数百分比」当滑条单位：区间跨度 100 > 10，组件走的是整数吸附，
                         // 不会再落进 0..1 小数区间的 0.1 量化分支。存回设置时再除以 100。
                         SettingsSliderRow(
                             title = stringResource(R.string.fv_ring_launcher_search_offset_x_title),
-                            value = (currentAxisSettings.searchButtonsEdgeFraction * 100f)
+                            value = (currentAxisSettings.searchButtonsHorizontalFraction * 100f)
                                 .roundToInt().toFloat(),
-                            valueRange = (FvRingLauncherSettings.MIN_SEARCH_BUTTONS_EDGE_FRACTION * 100f)
+                            valueRange = (FvRingLauncherSettings.MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION * 100f)
                                 .roundToInt().toFloat()..
-                                (FvRingLauncherSettings.MAX_SEARCH_BUTTONS_EDGE_FRACTION * 100f)
+                                (FvRingLauncherSettings.MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION * 100f)
                                     .roundToInt().toFloat(),
-                            steps = 84,
+                            steps = 99,
                             enabled = currentAxisSettings.searchEnabled,
-                            label = "${(currentAxisSettings.searchButtonsEdgeFraction * 100f).roundToInt()}%",
+                            label = "${(currentAxisSettings.searchButtonsHorizontalFraction * 100f).roundToInt()}%",
                             onValueChange = { percent ->
                                 updateCurrentAxisSettings { s ->
-                                    s.copy(searchButtonsEdgeFraction = percent / 100f)
+                                    s.copy(searchButtonsHorizontalFraction = percent / 100f)
                                 }
                             },
                         )
@@ -480,7 +451,7 @@ fun RingLauncherSettingsScreen(
                 )
                 add(
                     settingsCardScopeItem("search-offset-y") {
-                        // 同上：以整数百分比（5..95）为单位，换算回 0.05..0.95 的比例存储。
+                        // 同上：以整数百分比（0..100）为单位，换算回 0..1 的比例存储。
                         SettingsSliderRow(
                             title = stringResource(R.string.fv_ring_launcher_search_offset_y_title),
                             value = (currentAxisSettings.searchButtonsVerticalFraction * 100f)
@@ -489,7 +460,7 @@ fun RingLauncherSettingsScreen(
                                 .roundToInt().toFloat()..
                                 (FvRingLauncherSettings.MAX_SEARCH_BUTTONS_VERTICAL_FRACTION * 100f)
                                     .roundToInt().toFloat(),
-                            steps = 89,
+                            steps = 99,
                             enabled = currentAxisSettings.searchEnabled,
                             label = "${(currentAxisSettings.searchButtonsVerticalFraction * 100f).roundToInt()}%",
                             onValueChange = { percent ->

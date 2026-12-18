@@ -6925,11 +6925,10 @@
     <string name="native_engine_handwriting_model_failed">ダウンロードに失敗しました。ネットワークを確認して再試行してください</string>
     <string name="native_engine_handwriting_model_delete_failed">削除に失敗しました。再試行してください</string>
     <string name="native_engine_handwriting_model_download">ダウンロード</string>
-    <string name="fv_ring_launcher_search_offset_x_title">端からの距離</string>
+    <string name="fv_ring_launcher_search_offset_x_title">水平位置</string>
     <string name="fv_ring_launcher_search_offset_y_title">垂直位置</string>
     <string name="fv_ring_launcher_search_size_title">ボタンのサイズ</string>
     <string name="ring_launcher_search_model_missing">手書きモデル未ダウンロード。円環ランチャーの設定からダウンロードしてください</string>
-    <string name="fv_ring_launcher_search_side_title">位置</string>
 
     <string name="gesture_action_toggle_dock">Dock を最小化</string>
     <string name="gesture_action_toggle_dock_desc">端のカプセルに最小化、再実行で展開</string>

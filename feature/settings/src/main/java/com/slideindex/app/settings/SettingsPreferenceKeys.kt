@@ -253,12 +253,14 @@ internal object SettingsPreferenceKeys {
         booleanPreferencesKey("fv_ring_launcher_search_enabled")
     val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_ENABLED =
         booleanPreferencesKey("fv_ring_launcher_horizontal_search_enabled")
-    /** 检索条四按钮贴左/贴右。 */
+    /**
+     * 旧版检索条四按钮位置：贴左/贴右 + 离该边的距离（按宽/高比例，垂直从顶部算）。
+     * 只为读取历史配置并换算成新坐标，新代码写入下面 POSITION_X / POSITION_Y。
+     */
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_SIDE =
         intPreferencesKey("fv_ring_launcher_search_buttons_side")
     val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIDE =
         intPreferencesKey("fv_ring_launcher_horizontal_search_buttons_side")
-    /** 手写检索条三按钮的位置微调（dp）。 */
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X =
         floatPreferencesKey("fv_ring_launcher_search_buttons_offset_x")
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_Y =
@@ -267,6 +269,15 @@ internal object SettingsPreferenceKeys {
         floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_offset_x")
     val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_Y =
         floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_offset_y")
+    /** 检索条四按钮组的位置：0 = 贴右/下，1 = 贴左/上（按屏幕宽高比例）。 */
+    val FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_X =
+        floatPreferencesKey("fv_ring_launcher_search_buttons_position_x")
+    val FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_Y =
+        floatPreferencesKey("fv_ring_launcher_search_buttons_position_y")
+    val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_X =
+        floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_position_x")
+    val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_Y =
+        floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_position_y")
     /** 手写检索条三按钮的直径（dp）。 */
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_SIZE =
         floatPreferencesKey("fv_ring_launcher_search_buttons_size")

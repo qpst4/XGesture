@@ -6937,11 +6937,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="native_engine_handwriting_model_failed">Error de descarga, revisa la red e inténtalo de nuevo</string>
     <string name="native_engine_handwriting_model_delete_failed">Error al eliminar, inténtalo de nuevo</string>
     <string name="native_engine_handwriting_model_download">Descargar</string>
-    <string name="fv_ring_launcher_search_offset_x_title">Distancia al borde</string>
+    <string name="fv_ring_launcher_search_offset_x_title">Posición horizontal</string>
     <string name="fv_ring_launcher_search_offset_y_title">Posición vertical</string>
     <string name="fv_ring_launcher_search_size_title">Tamaño de los botones</string>
     <string name="ring_launcher_search_model_missing">Modelo de escritura no descargado; descárgalo en los ajustes del lanzador circular</string>
-    <string name="fv_ring_launcher_search_side_title">Posición</string>
 
     <string name="gesture_action_toggle_dock">Minimizar Dock</string>
     <string name="gesture_action_toggle_dock_desc">Minimizar a la cápsula lateral; activar de nuevo para expandir</string>
