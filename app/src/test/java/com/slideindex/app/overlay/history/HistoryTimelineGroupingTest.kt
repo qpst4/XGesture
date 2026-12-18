@@ -11,8 +11,8 @@ import org.junit.Test
 /**
  * 时间轴分组（设计稿 `.grp` 的今天 / 昨天 / 更早）。
  *
- * 覆盖的是纯逻辑：分组边界（含夏令时）与"扁平化成 Lazy 行"的顺序 / key 唯一性 /
- * 竖线强度单调递减。
+ * 覆盖的是纯逻辑：分组边界（含夏令时）与"扁平化成 Lazy 行"的顺序 / key 唯一性。
+ * 竖线强度不再按组递减（整条时间轴同一档透明度），所以这里也不再断言 lineAlpha。
  */
 class HistoryTimelineGroupingTest {
 
@@ -88,25 +88,6 @@ class HistoryTimelineGroupingTest {
                 }
             },
         )
-    }
-
-    @Test
-    fun `line alpha fades monotonically inside a group`() {
-        val rows = buildHistoryTimelineRows(
-            entries = listOf(
-                entry("a", at(shanghai, 2026, 3, 10, 9)),
-                entry("b", at(shanghai, 2026, 3, 10, 8)),
-                entry("c", at(shanghai, 2026, 3, 10, 7)),
-            ),
-            nowMs = at(shanghai, 2026, 3, 10, 10),
-            zone = shanghai,
-        )
-        // 表头最亮，往下依次变暗 —— 逐行画竖线时这才不会出现"每行各渐变一次"的接缝。
-        assertEquals(1f, rows[0].lineAlpha, 0.0001f)
-        assertTrue(rows[1].lineAlpha < rows[0].lineAlpha)
-        assertTrue(rows[2].lineAlpha < rows[1].lineAlpha)
-        assertTrue(rows[3].lineAlpha < rows[2].lineAlpha)
-        assertTrue(rows[3].lineAlpha > 0f)
     }
 
     @Test

@@ -20,26 +20,16 @@ enum class HistoryDayGroup {
  *
  * 为什么不给每组套一个 `Column`：`docs/capsule-refactor-plan.md` §3.5 与
  * `docs/ui-guidelines.md` 要求列表必须走 Lazy 虚拟化，嵌套列表会让「一组」变成
- * 一整块不可拆分的项。竖线因此**逐行绘制**（每行画自己那一段），这样懒加载把行
- * 拆到不同时间合成也不会断口（这正是 §6.4 里"竖线在懒加载条目边界能否不断口"的答案）。
+ * 一整块不可拆分的项。竖线因此**逐行绘制**（每行画自己那一段，行间距为 0）；
+ * 分组表头也从行顶画起，换日时不会在时间线中间留下空档。
  */
 sealed interface HistoryTimelineRow {
     val key: String
-
-    /**
-     * 竖线在这一行上的强度系数（0..1，实际色值还要乘 [HistoryTimelineLineAlpha]）。
-     *
-     * 设计稿的竖线是整组一根渐变（`linear-gradient(180deg, …14%, transparent)`）。逐行
-     * 画时如果每行都自己做一次渐变，行与行之间会出现"重启"的接缝；所以改成**按行在组内
-     * 的位置预先算出强度**，单调递减、跨行连续。
-     */
-    val lineAlpha: Float
 
     data class GroupHeader(
         val group: HistoryDayGroup,
         /** 同一个组理论上只出现一次；非连续出现时（列表被改乱）靠它保证 key 唯一。 */
         val runIndex: Int,
-        override val lineAlpha: Float,
     ) : HistoryTimelineRow {
         override val key: String = "history_group_${group.name}_$runIndex"
     }
@@ -47,7 +37,6 @@ sealed interface HistoryTimelineRow {
     data class Entry(
         val entry: StashEntry,
         val group: HistoryDayGroup,
-        override val lineAlpha: Float,
     ) : HistoryTimelineRow {
         override val key: String = "history_entry_${entry.id}"
     }
@@ -104,19 +93,15 @@ fun buildHistoryTimelineRows(
         val group = groups[index]
         var last = index
         while (last + 1 < entries.size && groups[last + 1] == group) last++
-        val runLength = last - index + 1
         rows += HistoryTimelineRow.GroupHeader(
             group = group,
             runIndex = runCount[group.ordinal],
-            lineAlpha = 1f,
         )
         runCount[group.ordinal]++
         for (i in index..last) {
-            // 竖线强度按在**本段内**的位置递减：表头最亮，段尾最暗。
             rows += HistoryTimelineRow.Entry(
                 entry = entries[i],
                 group = group,
-                lineAlpha = (1f - (i - index + 1).toFloat() / (runLength + 1)).coerceIn(0f, 1f),
             )
         }
         index = last + 1

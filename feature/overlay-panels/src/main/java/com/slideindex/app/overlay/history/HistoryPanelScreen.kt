@@ -2363,6 +2363,7 @@ private fun HistoryStashTabBody(
                 ),
                 // 行间距必须为 0：竖线是逐行画的，用 verticalArrangement 留缝会让线断口。
                 // 间距改由行内的 padding 提供（分组表头 18dp / 条目 10dp，照设计稿）。
+                // 整条轨道从首行一直连续到末行：分组表头也从行顶起画，全列表共用同一档透明度。
             ) {
                 itemsIndexed(timelineRows, key = { _, row -> row.key }) { index, row ->
                     // 首屏错开淡入：只在这段时间里给前若干行加延迟（第 0 行也延一拍，
@@ -2375,7 +2376,6 @@ private fun HistoryStashTabBody(
                     when (row) {
                         is HistoryTimelineRow.GroupHeader -> HistoryTimelineGroupHeader(
                             group = row.group,
-                            lineAlpha = row.lineAlpha,
                             staggerDelayMs = staggerDelay,
                         )
                         is HistoryTimelineRow.Entry -> {
@@ -2394,7 +2394,6 @@ private fun HistoryStashTabBody(
                             HistoryTimelineEntryRow(
                                 entry = entry,
                                 group = row.group,
-                                lineAlpha = row.lineAlpha,
                                 staggerDelayMs = staggerDelay,
                                 reminderAtMs = reminder?.atMs,
                                 reminderOverdue = reminder?.overdue == true,

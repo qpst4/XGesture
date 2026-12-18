@@ -196,6 +196,13 @@ object HistorySpacing {
     val hit: Dp = 48.dp
 }
 
+/**
+ * 面板内容左缘的共同基准线：搜索框、分段栏、筛选 chips 与时间轴分组名都从这里起笔。
+ *
+ * 时间轴卡片自己有 62dp 的左边槽，不在这条线上；分组名是槽里唯一需要对齐页面左边线的元素。
+ */
+val HistoryContentHorizontalInset: Dp = 16.dp
+
 /** demo 的动画时长刻度（`--d1` … `--d3`，毫秒）。 */
 object HistoryDurations {
     const val d1 = 140

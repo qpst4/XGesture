@@ -123,7 +123,15 @@ fun HistoryPanelHeader(
         animationSpec = tween(HistoryDurations.d3, easing = HistoryEasing.out),
         label = "headerTabsTopPadding",
     )
-    Column(modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topPadding)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = HistoryContentHorizontalInset,
+                end = HistoryContentHorizontalInset,
+                top = topPadding,
+            ),
+    ) {
         // ---- 第一行：搜索 + 条数 / 取消（滑走时整行收起）----
         AnimatedVisibility(
             visible = !collapsed,
