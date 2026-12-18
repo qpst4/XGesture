@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    // 资源读取走 LocalResources（跟随 Configuration），避免 LocalContext 缓存旧资源。
+    val resources = LocalResources.current
     var query by remember { mutableStateOf("") }
     var aliasTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var aliasText by remember { mutableStateOf("") }
@@ -72,7 +75,7 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     androidx.compose.runtime.LaunchedEffect(Unit) { reloadPrefs() }
 
     // 组合动作库 / 手势宏 / 微件组件：只支持隐藏（暂无独立编辑页可直达）
-    val extras = remember {
+    val extras = remember(context, resources) {
         buildList {
             com.slideindex.app.ui.composite.CompositeActionPresetStore.load(context).forEach {
                 add(Triple("composite:${it.id}", it.name, ""))
@@ -84,8 +87,8 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                 add(
                     Triple(
                         "component:${it.type}",
-                        context.getString(it.titleRes),
-                        context.getString(it.subtitleRes),
+                        resources.getString(it.titleRes),
+                        resources.getString(it.subtitleRes),
                     ),
                 )
             }

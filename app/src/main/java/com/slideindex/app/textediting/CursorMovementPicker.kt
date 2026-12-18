@@ -66,18 +66,18 @@ fun CursorMovementInlinePicker(
 @Composable
 fun rememberCursorMovementPicker(): ((GestureAction) -> Unit) -> Unit {
     var pending by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
-    if (pending != null) {
-        MiuixAdaptiveDialog(
-            title = stringResource(R.string.action_move_cursor),
-            summary = stringResource(R.string.text_editing_move_summary),
-            onDismissRequest = { pending = null },
-            actions = listOf(MiuixDialogAction(stringResource(android.R.string.cancel), { pending = null })),
-        ) {
-            CursorMovementOptions { movement ->
-                val callback = pending
-                pending = null
-                callback?.invoke(GestureAction.MoveCursor(movement))
-            }
+    MiuixAdaptiveDialog(
+        show = pending != null,
+        title = stringResource(R.string.action_move_cursor),
+        summary = stringResource(R.string.text_editing_move_summary),
+        onDismissRequest = { pending = null },
+        onDismissFinished = { pending = null },
+        actions = listOf(MiuixDialogAction(stringResource(android.R.string.cancel), { pending = null })),
+    ) {
+        CursorMovementOptions { movement ->
+            val callback = pending
+            pending = null
+            callback?.invoke(GestureAction.MoveCursor(movement))
         }
     }
     return remember { { callback -> pending = callback } }

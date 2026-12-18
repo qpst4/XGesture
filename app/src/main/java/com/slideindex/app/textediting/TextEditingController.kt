@@ -285,8 +285,8 @@ class TextEditingController(
         lastSwipeDelete = null
         val expectedText = originalText.substring(rangeEnd)
         val originalIdentity = stableFieldIdentity(node)
-        val connection = activeInputConnection(node)
-        if (connection != null) {
+        val connection = if (Build.VERSION.SDK_INT >= 33) activeInputConnection(node) else null
+        if (Build.VERSION.SDK_INT >= 33 && connection != null) {
             try {
                 connection.setSelection(0, rangeEnd)
                 val now = SystemClock.uptimeMillis()
@@ -606,10 +606,12 @@ class TextEditingController(
             (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
                 (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
         if (declared(node.inputType)) return true
-        val editorInfo = service.inputMethod?.currentInputEditorInfo
-        if (editorInfo != null && editorInfo.packageName == node.packageName?.toString() &&
-            declared(editorInfo.inputType)
-        ) return true
+        if (Build.VERSION.SDK_INT >= 33) {
+            val editorInfo = service.inputMethod?.currentInputEditorInfo
+            if (editorInfo != null && editorInfo.packageName == node.packageName?.toString() &&
+                declared(editorInfo.inputType)
+            ) return true
+        }
         return text.any { it == '\n' || it == '\r' || it == '\u2028' || it == '\u2029' }
     }
 
@@ -625,6 +627,7 @@ class TextEditingController(
         backwards: Boolean,
         extend: Boolean,
     ) {
+        if (Build.VERSION.SDK_INT < 33) return
         val now = SystemClock.uptimeMillis()
         val key = if (backwards) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
         val meta = if (extend) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
