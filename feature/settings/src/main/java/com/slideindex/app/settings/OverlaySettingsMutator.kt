@@ -2113,6 +2113,14 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.SEARCH_PANEL_SHORTCUT_SEARCH_ENABLED] = enabled
     }
 
+    suspend fun setSearchPanelLibrarySearchEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_LIBRARY_SEARCH_ENABLED] = enabled
+    }
+
+    suspend fun setSearchPanelLibraryDisplayStyle(style: SearchPanelAppDisplayStyle) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_LIBRARY_DISPLAY_STYLE] = style.name
+    }
+
     suspend fun setSearchPanelClipboardSearchEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_CLIPBOARD_SEARCH_ENABLED] = enabled
     }

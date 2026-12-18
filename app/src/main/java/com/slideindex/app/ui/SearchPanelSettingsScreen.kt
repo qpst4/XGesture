@@ -77,6 +77,8 @@ fun SearchPanelSettingsScreen(
     onSetSearchPanelAppSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelSettingsSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelShortcutSearchEnabled: (Boolean) -> Unit,
+    onSetSearchPanelLibrarySearchEnabled: (Boolean) -> Unit,
+    onOpenLibrarySettings: () -> Unit = {},
     onSetSearchPanelClipboardSearchEnabled: (Boolean) -> Unit,
     onSetSearchPanelSectionAliases: (SearchPanelSectionAliasSettings) -> Unit,
     onOpenAppSearchSettings: () -> Unit,
@@ -288,6 +290,19 @@ fun SearchPanelSettingsScreen(
                             },
                         )
                     },
+                )
+                add(
+                    settingsCardScopeItem("library-search") {
+                        SettingSwitchNavigationRow(
+                            title = stringResource(R.string.search_panel_library_search_title),
+                            subtitle = stringResource(R.string.search_panel_library_search_desc),
+                            icon = { label -> SymbolsIcon("Bolt", contentDescription = label) },
+                            checked = settings.searchPanelLibrarySearchEnabled,
+                            enabled = true,
+                            onCheckedChange = onSetSearchPanelLibrarySearchEnabled,
+                            onNavigate = onOpenLibrarySettings,
+                        )
+                    }
                 )
                 add(
                     settingsCardScopeItem("shortcuts-search") {

@@ -1088,6 +1088,10 @@ internal object SettingsPreferenceKeys {
     val SEARCH_PANEL_APP_SEARCH_ENABLED = booleanPreferencesKey("search_panel_app_search_enabled")
     val SEARCH_PANEL_SETTINGS_SEARCH_ENABLED = booleanPreferencesKey("search_panel_settings_search_enabled")
     val SEARCH_PANEL_SHORTCUT_SEARCH_ENABLED = booleanPreferencesKey("search_panel_shortcut_search_enabled")
+    /** 搜索面板「库（动作与组件）」是否参与搜索。 */
+    val SEARCH_PANEL_LIBRARY_SEARCH_ENABLED = booleanPreferencesKey("search_panel_library_search_enabled")
+    /** 搜索面板「库（动作与组件）」展示样式。 */
+    val SEARCH_PANEL_LIBRARY_DISPLAY_STYLE = stringPreferencesKey("search_panel_library_display_style")
     val SEARCH_PANEL_CLIPBOARD_SEARCH_ENABLED = booleanPreferencesKey("search_panel_clipboard_search_enabled")
     val SEARCH_PANEL_FILE_TYPES_ENABLED = stringSetPreferencesKey("search_panel_file_types_enabled")
     val SEARCH_PANEL_FILE_SHOW_FOLDERS = booleanPreferencesKey("search_panel_file_show_folders")

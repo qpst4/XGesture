@@ -60,6 +60,12 @@ class ActionLinkDispatchActivity : ComponentActivity() {
             ?: ""
         val entry = type?.let(ActionCenterCatalog::entryOf)
 
+        // 应用内「打开配置」用：跳过执行判断，直接落动作详情页
+        if (intent?.getBooleanExtra(EXTRA_FORCE_PAGE, false) == true) {
+            openActionPage(type)
+            return
+        }
+
         when (ActionLinkRoute.decide(type, payload, entry?.testKind)) {
             ActionLinkTarget.IGNORE -> toast(R.string.action_link_unknown)
             ActionLinkTarget.OPEN_PAGE -> openActionPage(type)
@@ -97,8 +103,12 @@ class ActionLinkDispatchActivity : ComponentActivity() {
      */
     private fun openActionPage(type: GestureActionType?) {
         type ?: return
+        // 主题会切换启用哪个 MainActivity*（基础 MainActivity 可能被禁用），
+        // 硬编码类名会抛 ActivityNotFoundException；优先用系统解析到的启动 Intent。
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(this, MainActivity::class.java)
         startActivity(
-            Intent(this, MainActivity::class.java)
+            launchIntent
                 .putExtra(
                     MainActivity.EXTRA_NAV_ROUTE,
                     MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX + type.name,
@@ -133,5 +143,8 @@ class ActionLinkDispatchActivity : ComponentActivity() {
 
         const val EXTRA_TYPE = AppLinks.TYPE_PARAM
         const val EXTRA_PAYLOAD = AppLinks.PAYLOAD_PARAM
+
+        /** 只开动作详情页、不执行（搜索面板「打开配置」用）。 */
+        const val EXTRA_FORCE_PAGE = "force_page"
     }
 }

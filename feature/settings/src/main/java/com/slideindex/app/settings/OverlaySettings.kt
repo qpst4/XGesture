@@ -333,6 +333,8 @@ data class OverlaySettings(
     val searchPanelAppSearchEnabled: Boolean get() = searchPanel.searchPanelAppSearchEnabled
     val searchPanelSettingsSearchEnabled: Boolean get() = searchPanel.searchPanelSettingsSearchEnabled
     val searchPanelShortcutSearchEnabled: Boolean get() = searchPanel.searchPanelShortcutSearchEnabled
+    val searchPanelLibrarySearchEnabled: Boolean get() = searchPanel.searchPanelLibrarySearchEnabled
+    val searchPanelLibraryDisplayStyle: SearchPanelAppDisplayStyle get() = searchPanel.searchPanelLibraryDisplayStyle
     val searchPanelClipboardSearchEnabled: Boolean get() = searchPanel.searchPanelClipboardSearchEnabled
     val searchPanelFileTypesEnabled: Set<String> get() = searchPanel.searchPanelFileTypesEnabled
     val searchPanelFileShowFolders: Boolean get() = searchPanel.searchPanelFileShowFolders

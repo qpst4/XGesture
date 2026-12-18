@@ -186,7 +186,8 @@ class SettingsModuleRegistryTest {
         //   +10 圆环手写检索 `fv_ring_launcher_search_*`（QUICK_LAUNCHER）。
         // 829 = 826 + 3：剪贴板浮窗「最新记录置底 / 类型栏置底 / 单击动作」3 个键（CLIPBOARD）。
         // 830 = 829 + 1：全局图标「放大量」`global_icon_fill_scale`（无匹配前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 830
+        // 832 = 830 + 2：搜索面板「动作与组件」开关与展示样式（`search_panel_library_*`，SEARCH）。
+        const val EXPECTED_TOTAL_KEYS = 832
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -203,7 +204,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.CLIPBOARD to 72,
             SettingsModule.DRAG_DROP to 19,
             SettingsModule.STASH to 6,
-            SettingsModule.SEARCH to 46,
+            SettingsModule.SEARCH to 48,
             SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,
