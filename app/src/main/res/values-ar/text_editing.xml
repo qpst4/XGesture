@@ -5,6 +5,8 @@
     <string name="text_editing_unsupported">محرر النص الحالي لا يدعم هذه العملية.</string>
     <string name="text_editing_move_summary">اختر طريقة تحريك المؤشر عند تنفيذ هذا الإجراء.</string>
     <string name="text_editing_toolbar_drag">اسحب شريط أدوات التحرير</string>
+    <string name="text_editing_toolbar_minimize">تصغير شريط التحرير</string>
+    <string name="text_editing_toolbar_expand">توسيع شريط التحرير</string>
     <string name="text_editing_shift">توسيع التحديد</string>
     <string name="text_editing_ctrl">التحرك حسب الكلمة أو الفقرة</string>
     <string name="text_editing_no_history">يطلب من المحرر التراجع أو الإعادة؛ يعتمد نجاح ذلك على سجل تحرير المحرر.</string>

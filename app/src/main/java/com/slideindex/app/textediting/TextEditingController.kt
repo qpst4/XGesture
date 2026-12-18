@@ -75,6 +75,9 @@ class TextEditingController(
             return true
         }
         if (action == GestureAction.ClipboardFloat) {
+            if (ComponentFloatOverlayWindow.isComponentShowing(BuiltinComponentCatalog.TYPE_CLIPBOARD)) {
+                return ComponentFloatOverlayWindow.toggleCollapsed(BuiltinComponentCatalog.TYPE_CLIPBOARD)
+            }
             val shown = ComponentFloatOverlayWindow.show(
                 context = service,
                 componentType = BuiltinComponentCatalog.TYPE_CLIPBOARD,

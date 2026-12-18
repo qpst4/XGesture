@@ -89,7 +89,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
-    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
@@ -143,7 +143,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,
     GestureActionType.REMIND_10M, GestureActionType.REMIND_15M -> ThinActionIcons.Alarm
-    GestureActionType.UNIVERSAL_COPY -> ThinActionIcons.ContentPaste
+    GestureActionType.UNIVERSAL_COPY -> TextEditingIcons.ScanText
     GestureActionType.FREEZER_PANEL -> ThinActionIcons.Fridge
     GestureActionType.REFREEZE -> MaterialSymbolThinIcons.AcUnit
     GestureActionType.POWER_MENU -> ThinActionIcons.Power
@@ -249,7 +249,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
-    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
@@ -303,7 +303,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.REMIND,
     GestureActionType.REMIND_1M, GestureActionType.REMIND_3M, GestureActionType.REMIND_5M,
     GestureActionType.REMIND_10M, GestureActionType.REMIND_15M -> ThinActionIcons.Alarm
-    GestureActionType.UNIVERSAL_COPY -> ThinActionIcons.ContentPaste
+    GestureActionType.UNIVERSAL_COPY -> TextEditingIcons.ScanText
     GestureActionType.FREEZER_PANEL -> ThinActionIcons.Fridge
     GestureActionType.REFREEZE -> MaterialSymbolThinIcons.AcUnit
     GestureActionType.POWER_MENU -> ThinActionIcons.Power

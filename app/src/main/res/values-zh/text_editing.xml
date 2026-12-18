@@ -5,6 +5,8 @@
     <string name="text_editing_unsupported">当前编辑器不支持此操作</string>
     <string name="text_editing_move_summary">选择触发动作时光标的移动方式</string>
     <string name="text_editing_toolbar_drag">拖动编辑工具栏</string>
+    <string name="text_editing_toolbar_minimize">收起编辑工具栏</string>
+    <string name="text_editing_toolbar_expand">展开编辑工具栏</string>
     <string name="text_editing_shift">扩展选择</string>
     <string name="text_editing_ctrl">按词或段落移动</string>
     <string name="text_editing_no_history">请求编辑器撤销或重做；是否生效取决于编辑器的历史记录</string>

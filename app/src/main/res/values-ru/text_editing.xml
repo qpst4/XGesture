@@ -5,6 +5,8 @@
     <string name="text_editing_unsupported">Этот редактор не поддерживает эту операцию.</string>
     <string name="text_editing_move_summary">Выберите, как будет перемещаться курсор при выполнении этого действия.</string>
     <string name="text_editing_toolbar_drag">Перетаскивание панели редактирования</string>
+    <string name="text_editing_toolbar_minimize">Свернуть панель редактирования</string>
+    <string name="text_editing_toolbar_expand">Развернуть панель редактирования</string>
     <string name="text_editing_shift">Расширить выделение</string>
     <string name="text_editing_ctrl">Перемещение по словам или абзацам</string>
     <string name="text_editing_no_history">Отправляет редактору запрос на отмену или повтор; результат зависит от истории изменений редактора.</string>

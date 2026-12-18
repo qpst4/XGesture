@@ -176,6 +176,19 @@ object ComponentFloatOverlayWindow {
         rootFrame != null && currentComponentType == componentType
 
     /**
+     * 在已显示的大窗与收起 chip 之间切换；未显示该组件时不创建窗口。
+     * 供文本编辑工具栏的剪贴板入口复用当前浮窗，而不是再次 show（同类型 show 是 no-op）。
+     */
+    fun toggleCollapsed(componentType: String): Boolean {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            error("ComponentFloatOverlayWindow.toggleCollapsed must be called on the main thread")
+        }
+        if (!isComponentShowing(componentType)) return false
+        if (collapsedState.value) expandFromChip() else collapseToChip()
+        return true
+    }
+
+    /**
      * 以独立悬浮窗显示 [componentType] 的 [content]。
      *
      * 必须在主线程调用；没有悬浮窗权限时返回 false。内容铺满整个窗口（顶部不再留 chrome 高度）。

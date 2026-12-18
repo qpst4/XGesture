@@ -60,6 +60,7 @@ internal class TextEditingToolbar(
     private var shift = false
     private var ctrl = false
     private var target: String? = null
+    private var collapsed = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
     private var repeatTarget: String? = null
@@ -70,10 +71,17 @@ internal class TextEditingToolbar(
 
     private fun dp(value: Int): Int = (value * density).roundToInt()
 
+    private fun expandedWindowWidth(): Int =
+        minOf(dp(360), context.resources.displayMetrics.widthPixels - dp(16))
+
     fun toggle(): Boolean {
         val old = view
         if (old != null && old.visibility == View.VISIBLE) {
-            hide()
+            if (collapsed) {
+                expandFromMini()
+            } else {
+                hide()
+            }
             return true
         }
         if (old != null) {
@@ -85,7 +93,7 @@ internal class TextEditingToolbar(
             return true
         }
         val root = ToolbarSurface(context)
-        val width = minOf(dp(360), context.resources.displayMetrics.widthPixels - dp(16))
+        val width = expandedWindowWidth()
         val layout = OverlayWindowTypes.createCaptureParams(context, "TextEditingToolbar").apply {
             this.width = width
             height = WindowManager.LayoutParams.WRAP_CONTENT
@@ -113,6 +121,7 @@ internal class TextEditingToolbar(
     private fun hide() {
         stopArrowRepeat()
         cancelBackspaceLongPress()
+        collapsed = false
         shift = false
         ctrl = false
         target = null
@@ -127,6 +136,10 @@ internal class TextEditingToolbar(
         stopArrowRepeat()
         cancelBackspaceLongPress()
         root.removeAllViews()
+        if (collapsed) {
+            buildMiniControls(root)
+            return
+        }
         val palette = OverlayPanelTheme.colors(night)
         val ink = MessageGlassMaterial.textColors(night)
 
@@ -174,6 +187,14 @@ internal class TextEditingToolbar(
             controller.perform(GestureAction.ClipboardFloat)
         }
         headerContent.addView(clipboard, LinearLayout.LayoutParams(dp(36), dp(36)))
+        val minimize = iconButton(
+            MINIMIZE,
+            context.getString(R.string.text_editing_toolbar_minimize),
+            ink.secondary,
+        ) {
+            collapseToMini()
+        }
+        headerContent.addView(minimize, LinearLayout.LayoutParams(dp(36), dp(36)))
         val close = iconButton(CLOSE, context.getString(R.string.message_overlay_menu_close), ink.secondary) {
             hide()
         }
@@ -298,6 +319,56 @@ internal class TextEditingToolbar(
             cellParams(),
         )
         root.addView(second)
+    }
+
+    private fun collapseToMini() {
+        if (collapsed) return
+        val root = view ?: return
+        val layout = params ?: return
+        stopArrowRepeat()
+        cancelBackspaceLongPress()
+        shift = false
+        ctrl = false
+        val dm = context.resources.displayMetrics
+        val oldWidth = layout.width
+        val miniWidth = dp(56)
+        collapsed = true
+        layout.width = miniWidth
+        layout.x = (layout.x + oldWidth - miniWidth)
+            .coerceIn(0, (dm.widthPixels - miniWidth).coerceAtLeast(0))
+        layout.y = layout.y.coerceIn(0, (dm.heightPixels - dp(64)).coerceAtLeast(0))
+        buildControls(root)
+        if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+        root.invalidate()
+    }
+
+    private fun expandFromMini() {
+        if (!collapsed) return
+        val root = view ?: return
+        val layout = params ?: return
+        val dm = context.resources.displayMetrics
+        val oldWidth = layout.width
+        val width = expandedWindowWidth()
+        collapsed = false
+        target = controller.focusIdentity()
+        layout.width = width
+        layout.x = (layout.x - (width - oldWidth))
+            .coerceIn(0, (dm.widthPixels - width).coerceAtLeast(0))
+        buildControls(root)
+        if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+        root.invalidate()
+    }
+
+    private fun buildMiniControls(root: ToolbarSurface) {
+        val ink = MessageGlassMaterial.textColors(night)
+        val expand = iconButton(
+            pathData = TextEditingIcons.TOOLBAR,
+            description = context.getString(R.string.text_editing_toolbar_expand),
+            color = ink.primary,
+        ) {
+            expandFromMini()
+        }
+        root.addView(expand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
     }
 
     private data class ToolbarAction(
@@ -749,5 +820,6 @@ internal class TextEditingToolbar(
         const val ARROW_UP = "M12,19 L12,5 M6,11 L12,5 L18,11"
         const val ARROW_DOWN = "M12,5 L12,19 M6,13 L12,19 L18,13"
         const val ARROW_RIGHT = "M5,12 L19,12 M13,6 L19,12 L13,18"
+        const val MINIMIZE = "M5,12 L19,12"
     }
 }

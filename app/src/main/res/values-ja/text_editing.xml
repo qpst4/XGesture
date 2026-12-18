@@ -5,6 +5,8 @@
     <string name="text_editing_unsupported">このエディターはこの操作に対応していません</string>
     <string name="text_editing_move_summary">このアクションを実行したときのカーソルの移動方法を選択します</string>
     <string name="text_editing_toolbar_drag">編集ツールバーをドラッグ</string>
+    <string name="text_editing_toolbar_minimize">編集ツールバーを最小化</string>
+    <string name="text_editing_toolbar_expand">編集ツールバーを展開</string>
     <string name="text_editing_shift">選択範囲を拡張</string>
     <string name="text_editing_ctrl">単語または段落単位で移動</string>
     <string name="text_editing_no_history">エディターに元に戻す／やり直しを要求します。有効になるかはエディターの編集履歴によって異なります</string>
