@@ -87,6 +87,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardDragShareFallback
+import com.slideindex.app.widget.component.ComponentFloatOverlayWindow
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollProbe
@@ -108,6 +110,7 @@ fun ImageSearchCard(
     bottomExtraPadding: Dp = 0.dp,
     onHideHostForCapture: () -> Unit = {},
     onRestoreHostAfterCapture: () -> Unit = {},
+    onDragStarted: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -137,6 +140,7 @@ fun ImageSearchCard(
     val defaultPreviewTitle = stringResource(R.string.image_search_preview_title)
     var previewTitle by remember { mutableStateOf(defaultPreviewTitle) }
     var dragOver by remember { mutableStateOf(false) }
+    val pendingDragClip = remember { mutableStateOf<ClipData?>(null) }
 
     // 绑定外部图片拖入监听
     DisposableEffect(hostView) {
@@ -147,9 +151,23 @@ fun ImageSearchCard(
                     dragOver = true
                     true
                 }
-                DragEvent.ACTION_DRAG_EXITED,
+                DragEvent.ACTION_DRAG_EXITED -> {
+                    dragOver = false
+                    true
+                }
                 DragEvent.ACTION_DRAG_ENDED -> {
                     dragOver = false
+                    ComponentFloatOverlayWindow.restoreAfterExternalDrag(hostView)
+                    val rejectedClip = pendingDragClip.value
+                    pendingDragClip.value = null
+                    if (!event.result && rejectedClip != null &&
+                        !ClipboardDragShareFallback.shareToForegroundHost(context, rejectedClip)
+                    ) {
+                        ImageSearchPlatformActions.showToast(
+                            context,
+                            resources.getString(R.string.history_drag_unsupported),
+                        )
+                    }
                     true
                 }
                 DragEvent.ACTION_DROP -> {
@@ -377,6 +395,11 @@ fun ImageSearchCard(
                                                 view = hostView,
                                                 thumbUrl = item.thumbUrl,
                                                 originalUrl = item.originalUrl,
+                                                onStarted = { clip ->
+                                                    pendingDragClip.value = clip
+                                                    ComponentFloatOverlayWindow.hideForExternalDrag(hostView)
+                                                    onDragStarted()
+                                                },
                                             )
                                         }
                                     },

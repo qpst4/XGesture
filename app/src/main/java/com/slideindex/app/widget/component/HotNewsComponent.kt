@@ -10,6 +10,7 @@ import android.graphics.Point
 import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
+import android.view.DragEvent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Toast
@@ -100,6 +101,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.overlay.rememberOverlayMaterialSpec
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -369,11 +371,31 @@ fun HotNewsCard(
         val shadow = snapshot
             ?.let { HotNewsRowDragShadowBuilder(view, it, palette) }
             ?: HotNewsDragShadowBuilder(view, item.title)
+        view.setOnDragListener { _, event ->
+            if (event.action == DragEvent.ACTION_DRAG_ENDED) {
+                view.setOnDragListener(null)
+                ComponentFloatOverlayWindow.restoreAfterExternalDrag(view)
+                if (!event.result &&
+                    !ClipboardDragShareFallback.shareToForegroundHost(context, clip)
+                ) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.history_drag_unsupported),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+            true
+        }
         val started = view.startDragAndDrop(clip, shadow, null, View.DRAG_FLAG_GLOBAL)
         if (started) {
+            ComponentFloatOverlayWindow.hideForExternalDrag(view)
             onDragStarted()
         } else {
-            Toast.makeText(context, resources.getString(R.string.hot_news_drag_start_failed), Toast.LENGTH_SHORT).show()
+            view.setOnDragListener(null)
+            if (!ClipboardDragShareFallback.shareToForegroundHost(context, clip)) {
+                Toast.makeText(context, resources.getString(R.string.hot_news_drag_start_failed), Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

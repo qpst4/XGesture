@@ -3,6 +3,7 @@ package com.slideindex.app.widget.component.aitranslate
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.view.DragEvent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Toast
@@ -78,12 +79,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.translate.AiTranslationLanguage
 import com.slideindex.app.translate.TranslateDependencyAccess
 import com.slideindex.app.translate.overlay.TranslateTextDragShadowBuilder
 import com.slideindex.app.translate.overlay.labelRes
 import com.slideindex.app.translate.overlay.sourceLabelRes
+import com.slideindex.app.widget.component.ComponentFloatOverlayWindow
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.RegionScrollProbe
@@ -548,15 +551,43 @@ fun AiTranslationCard(
                             if (!loading && errorText == null && text.isNotEmpty()) {
                                 clearInputFocus()
                                 runCatching { hostView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
-                                onStartExternalDrag?.invoke()
                                 val clip = ClipData.newPlainText("ai_translation", text)
                                 val shadow = TranslateTextDragShadowBuilder(hostView, text, density, 0xFF1E78FF.toInt())
-                                hostView.startDragAndDrop(
+                                hostView.setOnDragListener { _, event ->
+                                    if (event.action == DragEvent.ACTION_DRAG_ENDED) {
+                                        hostView.setOnDragListener(null)
+                                        ComponentFloatOverlayWindow.restoreAfterExternalDrag(hostView)
+                                        if (!event.result &&
+                                            !ClipboardDragShareFallback.shareToForegroundHost(context, clip)
+                                        ) {
+                                            Toast.makeText(
+                                                context,
+                                                R.string.history_drag_unsupported,
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                    true
+                                }
+                                val started = hostView.startDragAndDrop(
                                     clip,
                                     shadow,
                                     clip,
                                     View.DRAG_FLAG_GLOBAL,
                                 )
+                                if (started) {
+                                    ComponentFloatOverlayWindow.hideForExternalDrag(hostView)
+                                    onStartExternalDrag?.invoke()
+                                } else {
+                                    hostView.setOnDragListener(null)
+                                    if (!ClipboardDragShareFallback.shareToForegroundHost(context, clip)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.history_drag_unsupported,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
                             }
                         },
                     )

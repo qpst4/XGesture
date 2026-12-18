@@ -23,6 +23,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardImageStore
 import com.slideindex.app.clipboard.resolvedImageFileNames
@@ -280,6 +281,7 @@ object ImageSearchPlatformActions {
         view: View,
         thumbUrl: String,
         originalUrl: String,
+        onStarted: (ClipData) -> Unit = {},
     ) {
         val appContext = context.applicationContext
         val bitmap = ImageSearchSessionBus.loadNetworkBitmapCached(originalUrl.ifBlank { thumbUrl })
@@ -298,7 +300,9 @@ object ImageSearchPlatformActions {
             LOCAL_DRAG_TAG,
             View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
         )
-        if (!ok) {
+        if (ok) {
+            onStarted(clip)
+        } else if (!ClipboardDragShareFallback.shareToForegroundHost(appContext, clip)) {
             showToast(appContext, appContext.getString(R.string.hot_news_drag_start_failed))
         }
     }

@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -675,7 +676,7 @@ object ComponentFloatOverlayWindow {
      * 这样 ACTION_DRAG_ENDED 仍能送回源视图，用来恢复浮窗并回收拖拽镜像。
      *
      * 只处理 [view] 所在的这扇组件浮窗；卡片在小组件面板等其它宿主时返回 false。
-     * 拖拽结束后由 [restoreAfterExternalDrag] 恢复，另有超时兜底防止收不到结束事件时永久隐身。
+     * 窗口根收到 ACTION_DRAG_ENDED 会自动恢复，另有超时兜底防止收不到结束事件时永久隐身。
      */
     fun hideForExternalDrag(view: View): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -689,6 +690,10 @@ object ComponentFloatOverlayWindow {
         if (externalDragFrame === frame) return true
         cancelExternalDragRestore()
         externalDragFrame = frame
+        frame.setOnDragListener { _, event ->
+            if (event.action == DragEvent.ACTION_DRAG_ENDED) restoreExternalDrag(frame)
+            true
+        }
         // 不重建窗口、不销毁 ComposeView：用 INVISIBLE 让整棵视图停止绘制（包括 BackgroundBlurDrawable），
         // 再加 FLAG_NOT_TOUCHABLE 让下面的 App 成为投放目标。不能用 frame.alpha = 0：
         // 普通内容会透明，但 SurfaceFlinger 的模糊层不认父 View.alpha，会留在原位成一层雾。
@@ -720,6 +725,7 @@ object ComponentFloatOverlayWindow {
         externalDragFrame = null
         externalDragRestoreRunnable?.let(mainHandler::removeCallbacks)
         externalDragRestoreRunnable = null
+        frame.setOnDragListener(null)
         frame.visibility = externalDragSavedVisibility
         val params = currentParams ?: return
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -729,6 +735,7 @@ object ComponentFloatOverlayWindow {
     private fun cancelExternalDragRestore() {
         externalDragRestoreRunnable?.let(mainHandler::removeCallbacks)
         externalDragRestoreRunnable = null
+        externalDragFrame?.setOnDragListener(null)
         externalDragFrame = null
     }
 

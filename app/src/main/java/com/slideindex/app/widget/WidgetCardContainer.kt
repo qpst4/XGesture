@@ -528,6 +528,9 @@ class WidgetCardContainer(
               onRestoreHostAfterCapture = {
                 com.slideindex.app.widget.component.imagesearch.ImageSearchFloatOverlayWindow.show(context)
               },
+              onDragStarted = {
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
+              },
             )
           BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
             com.slideindex.app.widget.component.aitranslate.AiTranslationCard(
