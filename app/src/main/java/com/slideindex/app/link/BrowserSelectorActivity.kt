@@ -340,6 +340,8 @@ private fun BrowserSelectorSheet(
         mutableStateOf(bootstrap?.timerSeconds ?: LinkRuleRepository.DEFAULT_SELECTOR_TIMER_SECONDS)
     }
     var defaultSmallWindow by remember { mutableStateOf(bootstrap?.smallWindow ?: false) }
+    // 没有 bootstrap（例如从胶囊「手动选择」直接拉起）时，避免在列表加载完成前闪一下「暂无应用」。
+    var bootstrapLoaded by remember { mutableStateOf(bootstrap != null) }
 
     /** 本次弹窗里用户已经做过别的动作（复制/分享/进管理/点了应用）：本次不再倒计时。 */
     var timerSuppressed by remember { mutableStateOf(false) }
@@ -380,6 +382,7 @@ private fun BrowserSelectorSheet(
             timerEnabled = isEnabled
             timerSeconds = seconds
             defaultSmallWindow = isSmallWindow
+            bootstrapLoaded = true
         }
     }
 
@@ -662,7 +665,7 @@ private fun BrowserSelectorSheet(
             }
 
             // 中间：4 列应用网格（支持长按拖动排序与隐藏分栏）
-            if (flatList.isEmpty()) {
+            if (flatList.isEmpty() && bootstrapLoaded) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -1,6 +1,7 @@
 package com.slideindex.app.clipboardoverlay.capsule
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardPayload
 import com.slideindex.app.clipboardoverlay.ClipboardLinkPickerOverlay
+import com.slideindex.app.link.BrowserSelectorActivity
 import com.slideindex.app.link.LinkDispatchResult
 import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
@@ -224,6 +226,12 @@ internal object ClipboardLinkCapsuleCoordinator {
             return
         }
         val url = chip.url ?: return
+        // 「手动选择」不重新路由：规则命中但目标应用不可用时也会落到 MANUAL，再路由只会
+        // 再次命中同一条规则。直接弹应用选择器，由它按所选应用打开。
+        if (chip.kind == CapsuleChipKind.MANUAL && !reverse) {
+            openManualSelector(context, url)
+            return
+        }
         scope.launch {
             runCatching {
                 // 下滑 = 「反转」打开：本项目里对应小窗模式（LinkGo-X 的 reverse 语义）。
@@ -275,6 +283,21 @@ internal object ClipboardLinkCapsuleCoordinator {
                 }
             }.onFailure { Log.w(TAG, "dispatch failed: ${url.take(64)}", it) }
         }
+    }
+
+    /**
+     * 「手动选择」的点击出口：立刻拉起应用选择器。
+     *
+     * 不能先做路由/读取设置再 startActivity——胶囊退场动画结束后窗口就不在了，
+     * 后台启动 Activity 会被系统静默拦截，表现为点了没反应。
+     */
+    private fun openManualSelector(context: Context, url: String) {
+        val intent = Intent(context, BrowserSelectorActivity::class.java).apply {
+            putExtra(BrowserSelectorActivity.EXTRA_URL, url)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.w(TAG, "open manual selector failed: ${url.take(64)}", it) }
     }
 
     /** 通知的大图标要 android.graphics.Bitmap；胶囊里存的是 Compose 的 ImageBitmap。 */
