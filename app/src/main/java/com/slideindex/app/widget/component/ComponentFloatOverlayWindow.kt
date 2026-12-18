@@ -175,6 +175,9 @@ object ComponentFloatOverlayWindow {
     fun isComponentShowing(componentType: String): Boolean =
         rootFrame != null && currentComponentType == componentType
 
+    fun isCollapsed(componentType: String): Boolean =
+        isComponentShowing(componentType) && collapsedState.value
+
     /**
      * 在已显示的大窗与收起 chip 之间切换；未显示该组件时不创建窗口。
      * 供文本编辑工具栏的剪贴板入口复用当前浮窗，而不是再次 show（同类型 show 是 no-op）。

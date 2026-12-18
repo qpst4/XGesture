@@ -195,7 +195,7 @@ class TextEditingController(
         val end = node.textSelectionEnd
         if (start !in 0..text.length || end !in 0..text.length) return false
         val targetEnd = maxOf(start, end)
-        if (targetEnd <= 0) return true
+        if (targetEnd <= 0 || minOf(start, end) == 0) return true
         deleteRequestGeneration++
         return select(node, 0, targetEnd)
     }
@@ -209,7 +209,7 @@ class TextEditingController(
         val end = node.textSelectionEnd
         if (start !in 0..text.length || end !in 0..text.length) return false
         val targetStart = minOf(start, end)
-        if (targetStart >= text.length) return true
+        if (targetStart >= text.length || maxOf(start, end) == text.length) return true
         deleteRequestGeneration++
         return select(node, targetStart, text.length)
     }
