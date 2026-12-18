@@ -168,6 +168,9 @@ object ComponentFloatOverlayWindow {
     private var expandedHeightPx = 0
     private var expandedX = 0
     private var expandedY = 0
+    /** 球的独立位置；null 表示还没有单独记过，首次按展开窗右边缘推导。 */
+    private var chipX: Int? = null
+    private var chipY: Int? = null
 
     val isShowing: Boolean get() = rootFrame != null
 
@@ -263,6 +266,18 @@ object ComponentFloatOverlayWindow {
         )
         val initialX = rememberedPosition?.first ?: defaultX
         val initialY = rememberedPosition?.second ?: defaultY
+        val chipPx = ((ChipSizeDp + ChipShadowInsetDp * 2) * density).roundToInt()
+        val rememberedChipPosition = ComponentFloatPrefs.position(
+            context = hostContext,
+            componentType = componentType,
+            screenWidthPx = dm.widthPixels,
+            screenHeightPx = dm.heightPixels,
+            widthPx = chipPx,
+            heightPx = chipPx,
+            forChip = true,
+        )
+        chipX = rememberedChipPosition?.first
+        chipY = rememberedChipPosition?.second
 
         // 材质不在 show() 里捕获：圆角 / 描边 / 模糊 / 染色全部在 setContent 内跟随
         // rememberOverlayMaterialSpec() 的实时值，否则设置改了已打开的浮窗不会更新。
@@ -316,12 +331,13 @@ object ComponentFloatOverlayWindow {
         if (startCollapsed) {
             // 首帧就是 chip：按 collapseToChip 的算法先把窗口参数缩成球再 addView，
             // 避免「大窗闪一下再缩成球」。
-            val chipPx = ((ChipSizeDp + ChipShadowInsetDp * 2) * density).roundToInt()
             lp.width = chipPx
             lp.height = chipPx
-            lp.x = (expandedX + expandedWidthPx - chipPx)
+            lp.x = chipX ?: (expandedX + expandedWidthPx - chipPx)
                 .coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
-            lp.y = expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+            lp.y = chipY ?: expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+            chipX = lp.x
+            chipY = lp.y
             collapsedState.value = true
         }
 
@@ -575,6 +591,13 @@ object ComponentFloatOverlayWindow {
                         val maxY = (dm.heightPixels - lp.height / 3).coerceAtLeast(0)
                         lp.x = (lp.x + dx).coerceIn(-lp.width * 2 / 3, maxX)
                         lp.y = (lp.y + dy).coerceIn(0, maxY)
+                        if (collapsedState.value) {
+                            chipX = lp.x
+                            chipY = lp.y
+                        } else {
+                            expandedX = lp.x
+                            expandedY = lp.y
+                        }
                         applyLayout()
                         schedulePositionSave()
                     },
@@ -694,19 +717,26 @@ object ComponentFloatOverlayWindow {
         val params = currentParams ?: return
         val wm = windowManager ?: return
         if (collapsedState.value) return
+        // 两种形态各自记位置：先把当前展开位置落盘，收起后再保存球位置。
+        persistCurrentPosition()
         expandedWidthPx = params.width
         expandedHeightPx = params.height
         expandedX = params.x
         expandedY = params.y
         val dm = frame.resources.displayMetrics
         val chipPx = ((ChipSizeDp + ChipShadowInsetDp * 2) * dm.density).roundToInt()
+        val fallbackX = (expandedX + expandedWidthPx - chipPx)
+            .coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
+        val fallbackY = expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
         params.width = chipPx
         params.height = chipPx
-        params.x = (expandedX + expandedWidthPx - chipPx)
-            .coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
-        params.y = expandedY.coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+        params.x = (chipX ?: fallbackX).coerceIn(0, (dm.widthPixels - chipPx).coerceAtLeast(0))
+        params.y = (chipY ?: fallbackY).coerceIn(0, (dm.heightPixels - chipPx).coerceAtLeast(0))
+        chipX = params.x
+        chipY = params.y
         collapsedState.value = true
         runCatching { wm.updateViewLayout(frame, params) }
+        persistCurrentPosition()
     }
 
     private fun expandFromChip() {
@@ -714,32 +744,34 @@ object ComponentFloatOverlayWindow {
         val params = currentParams ?: return
         val wm = windowManager ?: return
         if (!collapsedState.value) return
+        persistCurrentPosition()
         val dm = frame.resources.displayMetrics
         val width = expandedWidthPx.takeIf { it > 0 } ?: (DEFAULT_WIDTH_DP * dm.density).roundToInt()
         val height = expandedHeightPx.takeIf { it > 0 } ?: (DEFAULT_HEIGHT_DP * dm.density).roundToInt()
+        val minX = -width * 2 / 3
+        val maxX = (dm.widthPixels - width / 3).coerceAtLeast(minX)
+        val maxY = (dm.heightPixels - height / 3).coerceAtLeast(0)
         params.width = width
         params.height = height
-        params.x = expandedX.coerceIn(0, (dm.widthPixels - width).coerceAtLeast(0))
-        params.y = expandedY.coerceIn(0, (dm.heightPixels - height).coerceAtLeast(0))
+        params.x = expandedX.coerceIn(minX, maxX)
+        params.y = expandedY.coerceIn(0, maxY)
+        expandedX = params.x
+        expandedY = params.y
         collapsedState.value = false
         runCatching { wm.updateViewLayout(frame, params) }
+        persistCurrentPosition()
     }
 
-    /**
-     * 把当前窗口位置按 `componentType` 落盘，供下一次 [show] 恢复。
-     *
-     * 收起成球时 `currentParams` 是球（chip）的几何，不能直接存：此时用 [collapseToChip] 记下的
-     * 展开几何，下次仍然是「大窗出现的位置」。窗口不存在时直接返回。
-     */
+    /** 把当前形态（球或展开窗）的位置按 `componentType` 分别落盘。 */
     private fun persistCurrentPosition() {
         val frame = rootFrame ?: return
         val type = currentComponentType ?: return
         val params = currentParams ?: return
         val collapsed = collapsedState.value
-        val x = if (collapsed) expandedX else params.x
-        val y = if (collapsed) expandedY else params.y
-        val width = if (collapsed && expandedWidthPx > 0) expandedWidthPx else params.width
-        val height = if (collapsed && expandedHeightPx > 0) expandedHeightPx else params.height
+        val x = params.x
+        val y = params.y
+        val width = params.width
+        val height = params.height
         val dm = frame.resources.displayMetrics
         ComponentFloatPrefs.setPosition(
             context = frame.context,
@@ -750,6 +782,7 @@ object ComponentFloatOverlayWindow {
             yPx = y,
             widthPx = width,
             heightPx = height,
+            forChip = collapsed,
         )
     }
 
@@ -788,7 +821,8 @@ object ComponentFloatOverlayWindow {
 /**
  * 组件浮窗的独立存储：按 `componentType` 分别记忆尺寸、位置、内容 alpha 与钉住状态。
  *
- * 键：`w_` / `h_`（dp）、`xr_` / `yr_`（可移动范围的比例，0..1）、`a_`（内容 alpha）、`p_`（钉住）。
+ * 键：`w_` / `h_`（dp）、`xr_` / `yr_`（展开窗位置比例）、`cxr_` / `cyr_`（球位置比例）、
+ * `a_`（内容 alpha）、`p_`（钉住）。
  */
 private object ComponentFloatPrefs {
 
@@ -798,6 +832,8 @@ private object ComponentFloatPrefs {
     private const val KEY_HEIGHT_PREFIX = "h_"
     private const val KEY_X_RATIO_PREFIX = "xr_"
     private const val KEY_Y_RATIO_PREFIX = "yr_"
+    private const val KEY_CHIP_X_RATIO_PREFIX = "cxr_"
+    private const val KEY_CHIP_Y_RATIO_PREFIX = "cyr_"
     private const val KEY_ALPHA_PREFIX = "a_"
     private const val KEY_PINNED_PREFIX = "p_"
 
@@ -826,10 +862,11 @@ private object ComponentFloatPrefs {
         screenHeightPx: Int,
         widthPx: Int,
         heightPx: Int,
+        forChip: Boolean = false,
     ): Pair<Int, Int>? {
         val store = prefs(context)
-        val xKey = KEY_X_RATIO_PREFIX + componentType
-        val yKey = KEY_Y_RATIO_PREFIX + componentType
+        val xKey = (if (forChip) KEY_CHIP_X_RATIO_PREFIX else KEY_X_RATIO_PREFIX) + componentType
+        val yKey = (if (forChip) KEY_CHIP_Y_RATIO_PREFIX else KEY_Y_RATIO_PREFIX) + componentType
         if (!store.contains(xKey) || !store.contains(yKey)) return null
         val travelX = (screenWidthPx - widthPx).coerceAtLeast(0)
         val travelY = (screenHeightPx - heightPx).coerceAtLeast(0)
@@ -848,16 +885,19 @@ private object ComponentFloatPrefs {
         yPx: Int,
         widthPx: Int,
         heightPx: Int,
+        forChip: Boolean = false,
     ) {
         val travelX = (screenWidthPx - widthPx).coerceAtLeast(1)
         val travelY = (screenHeightPx - heightPx).coerceAtLeast(1)
+        val xKey = (if (forChip) KEY_CHIP_X_RATIO_PREFIX else KEY_X_RATIO_PREFIX) + componentType
+        val yKey = (if (forChip) KEY_CHIP_Y_RATIO_PREFIX else KEY_Y_RATIO_PREFIX) + componentType
         prefs(context).edit()
             .putFloat(
-                KEY_X_RATIO_PREFIX + componentType,
+                xKey,
                 xPx.toFloat().div(travelX).coerceIn(0f, 1f),
             )
             .putFloat(
-                KEY_Y_RATIO_PREFIX + componentType,
+                yKey,
                 yPx.toFloat().div(travelY).coerceIn(0f, 1f),
             )
             .apply()
