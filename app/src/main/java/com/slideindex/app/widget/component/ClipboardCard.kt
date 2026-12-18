@@ -1485,9 +1485,6 @@ private fun ClipboardCardContent(
                                 ClipboardItemMenuOverlayWindow.dismiss()
                                 actionBar.dismiss()
                                 WidgetPopupOverlayWindow.dismiss()
-                                if (ComponentFloatOverlayWindow.isShowing) {
-                                    ComponentFloatOverlayWindow.dismiss()
-                                }
                                 startClipboardEntryDrag(
                                     view = cardDragView,
                                     entry = target,
@@ -1588,9 +1585,6 @@ private fun ClipboardCardContent(
                                     ClipboardItemMenuOverlayWindow.dismiss()
                                     actionBar.dismiss()
                                     WidgetPopupOverlayWindow.dismiss()
-                                    if (ComponentFloatOverlayWindow.isShowing) {
-                                        ComponentFloatOverlayWindow.dismiss()
-                                    }
                                     startClipboardEntryDrag(
                                         view = cardDragView,
                                         entry = target,
@@ -1650,17 +1644,13 @@ private fun ClipboardCardContent(
                                         },
                                         onToolbarAction = handleEntryAction,
                                         onDragStart = { target, snapshot ->
-                                            // 长按起拖前先把所有 scrim 收掉（工具条 scrim + 窗口级菜单），
-                                            // 再**真正关掉面板 / 浮窗**：只降透明度的话，全屏面板窗口还盖在屏幕上，
-                                            // 拖拽永远落不到后面的应用。拖拽结束后不再恢复。
+                                            // 长按起拖前先把所有 scrim 收掉（工具条 scrim + 窗口级菜单）。
+                                            // 组件浮窗不能在这里 dismiss：那会先 detach 源视图，startDragAndDrop
+                                            // 只能返回 false；由 startClipboardEntryDrag 在起拖成功后原地隐藏、
+                                            // 拖拽结束后恢复。小组件面板沿用其延迟拆窗的 dismiss。
                                             ClipboardItemMenuOverlayWindow.dismiss()
                                             actionBar.dismiss()
                                             WidgetPopupOverlayWindow.dismiss()
-                                            // 卡片也可能长在独立组件浮窗里（网页长按浮窗 / 剪贴板浮窗）：
-                                            // 浮窗不收起同样会挡住投放目标，起拖前一起关掉。
-                                            if (ComponentFloatOverlayWindow.isShowing) {
-                                                ComponentFloatOverlayWindow.dismiss()
-                                            }
                                             startClipboardEntryDrag(
                                                 view = cardDragView,
                                                 entry = target,
@@ -3514,6 +3504,7 @@ private fun startClipboardEntryDrag(
     view.setOnDragListener { _, event ->
         if (event.action == DragEvent.ACTION_DRAG_ENDED) {
             view.setOnDragListener(null)
+            ComponentFloatOverlayWindow.restoreAfterExternalDrag(view)
             runCatching {
                 if (event.result) {
                     preparation.mirrorSession.releaseAfter(ClipboardDragMirrorGraceMs)
@@ -3530,13 +3521,14 @@ private fun startClipboardEntryDrag(
             ?: ClipboardDragShadowBuilder(view, label)
         view.startDragAndDrop(effectiveClip, shadow, effectiveClip, flags)
     }.getOrDefault(false)
-    if (!started) {
+    if (started) {
+        // 必须在起拖成功后再隐藏：提前 dismiss/removeViewImmediate 会 detach 源视图，
+        // 安卓的 View.startDragAndDrop 对 detached view 直接返回 false。
+        ComponentFloatOverlayWindow.hideForExternalDrag(view)
+    } else {
         view.setOnDragListener(null)
         runCatching { preparation.mirrorSession.releaseNow() }
     }
-    // 面板已由调用方在起拖前 `WidgetPopupOverlayWindow.dismiss()` 真正关掉：
-    // 这里不再调「只把 alpha 降到 0」的 hideForExternalDrag —— 那个全屏面板窗口
-    // 仍然会被系统当成投放目标，拖拽永远落不到后面的应用。
     return started
 }
 

@@ -145,6 +145,10 @@ object ComponentFloatOverlayWindow {
     private var currentComponentType: String? = null
     /** 当前窗口的 LayoutParams：搜索聚焦 / 收起成球都要原地改 flags 与宽高，不能重建窗口。 */
     private var currentParams: WindowManager.LayoutParams? = null
+    /** 外部拖拽期间暂时隐藏的窗口根；拖拽结束或超时后恢复，旧窗迟到的回调不会动到新窗。 */
+    private var externalDragFrame: FrameLayout? = null
+    private var externalDragSavedVisibility: Int = View.VISIBLE
+    private var externalDragRestoreRunnable: Runnable? = null
 
     /**
      * 钉住状态：窗口级 `ACTION_OUTSIDE` 监听与自动关闭定时器读它，Compose 壳里的 pin 按钮写它。
@@ -451,6 +455,17 @@ object ComponentFloatOverlayWindow {
                 }
             }
 
+            /**
+             * 系统 `BackgroundBlurDrawable` 的浓度由它自己的 alpha 决定，父 View.alpha 不会乘进去。
+             * 上滑进度 / 退场 / 回弹时同步驱动它，毛玻璃才会跟普通画面一起变淡或恢复。
+             */
+            fun syncBlurAlphaWithViewAlpha() {
+                val background = view.background ?: return
+                if (!isBackgroundBlurDrawable(background)) return
+                val alpha = renderAlpha.coerceIn(0f, 1f) * view.alpha.coerceIn(0f, 1f)
+                background.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+            }
+
             fun solidWindowBackground(): GradientDrawable = GradientDrawable().apply {
                 setColor(spec.solidFallbackColor(isDark))
                 cornerRadius = cornerRadiusPx
@@ -553,19 +568,13 @@ object ComponentFloatOverlayWindow {
                         view.scaleX = scale
                         view.scaleY = scale
                         view.alpha = 1f - progress * 0.72f
+                        syncBlurAlphaWithViewAlpha()
                     },
                     onSwipeRelease = { shouldDismiss ->
                         view.animate().cancel()
                         if (shouldDismiss) {
-                            // 退出动画期间 View.alpha 无法衰减 SurfaceFlinger 级 BackgroundBlurDrawable，
-                            // 松手确认关闭时立刻切换为同圆角半透明纯色底随 view.alpha 同步淡出。
-                            if (blurVisible) {
-                                view.background = GradientDrawable().apply {
-                                    setColor(tintColor)
-                                    cornerRadius = cornerRadiusPx
-                                }
-                                applyWindowBackgroundAlpha()
-                            }
+                            // 保留系统模糊层，由 update 回调按 view.alpha 同步衰减它自己的 alpha；
+                            // 不能只动画 View.alpha，SurfaceFlinger 的模糊区域不会跟着淡出。
                             view.animate()
                                 .translationY(-dismissThresholdPx * 1.4f)
                                 .scaleX(0.84f)
@@ -573,6 +582,7 @@ object ComponentFloatOverlayWindow {
                                 .alpha(0f)
                                 .setDuration(150L)
                                 .setInterpolator(DecelerateInterpolator())
+                                .setUpdateListener { syncBlurAlphaWithViewAlpha() }
                                 .withEndAction { dismiss() }
                                 .start()
                         } else {
@@ -583,6 +593,7 @@ object ComponentFloatOverlayWindow {
                                 .alpha(1f)
                                 .setDuration(200L)
                                 .setInterpolator(DecelerateInterpolator())
+                                .setUpdateListener { syncBlurAlphaWithViewAlpha() }
                                 .start()
                         }
                     },
@@ -654,6 +665,71 @@ object ComponentFloatOverlayWindow {
     fun isHosting(view: View): Boolean {
         val frame = rootFrame ?: return false
         return view === frame || view.rootView === frame
+    }
+
+    /**
+     * 卡片发起跨应用 Drag & Drop 成功后再调：保留窗口和源视图 attached，只暂时隐藏并透传触摸。
+     *
+     * 不能在 startDragAndDrop() 前 dismiss：removeViewImmediate 会同步把源视图 detach，
+     * View.startDragAndDrop 对 detached view 直接返回 false。这里也不拆 ComposeView，
+     * 这样 ACTION_DRAG_ENDED 仍能送回源视图，用来恢复浮窗并回收拖拽镜像。
+     *
+     * 只处理 [view] 所在的这扇组件浮窗；卡片在小组件面板等其它宿主时返回 false。
+     * 拖拽结束后由 [restoreAfterExternalDrag] 恢复，另有超时兜底防止收不到结束事件时永久隐身。
+     */
+    fun hideForExternalDrag(view: View): Boolean {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { hideForExternalDrag(view) }
+            return true
+        }
+        val frame = rootFrame ?: return false
+        if (!isHosting(view)) return false
+        val params = currentParams ?: return false
+        val wm = windowManager ?: return false
+        if (externalDragFrame === frame) return true
+        cancelExternalDragRestore()
+        externalDragFrame = frame
+        // 不重建窗口、不销毁 ComposeView：用 INVISIBLE 让整棵视图停止绘制（包括 BackgroundBlurDrawable），
+        // 再加 FLAG_NOT_TOUCHABLE 让下面的 App 成为投放目标。不能用 frame.alpha = 0：
+        // 普通内容会透明，但 SurfaceFlinger 的模糊层不认父 View.alpha，会留在原位成一层雾。
+        externalDragSavedVisibility = frame.visibility
+        frame.visibility = View.INVISIBLE
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        runCatching { wm.updateViewLayout(frame, params) }
+        val restore = Runnable {
+            if (externalDragFrame === frame) restoreExternalDrag(frame)
+        }
+        externalDragRestoreRunnable = restore
+        mainHandler.postDelayed(restore, ExternalDragRestoreTimeoutMs)
+        return true
+    }
+
+    /** 拖拽结束：把暂时隐藏的组件浮窗恢复为原可见性与可触摸。 */
+    fun restoreAfterExternalDrag(view: View) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { restoreAfterExternalDrag(view) }
+            return
+        }
+        val frame = externalDragFrame ?: return
+        if (!isHosting(view)) return
+        restoreExternalDrag(frame)
+    }
+
+    private fun restoreExternalDrag(frame: FrameLayout) {
+        if (externalDragFrame !== frame || rootFrame !== frame) return
+        externalDragFrame = null
+        externalDragRestoreRunnable?.let(mainHandler::removeCallbacks)
+        externalDragRestoreRunnable = null
+        frame.visibility = externalDragSavedVisibility
+        val params = currentParams ?: return
+        params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        runCatching { windowManager?.updateViewLayout(frame, params) }
+    }
+
+    private fun cancelExternalDragRestore() {
+        externalDragRestoreRunnable?.let(mainHandler::removeCallbacks)
+        externalDragRestoreRunnable = null
+        externalDragFrame = null
     }
 
     /**
@@ -796,6 +872,7 @@ object ComponentFloatOverlayWindow {
         // 关闭前先落盘位置：下一次 show() 从同一位置继续（不等防抖回调也不会丢）。
         persistCurrentPosition()
         val frame = rootFrame ?: return
+        cancelExternalDragRestore()
         rootFrame = null
         currentComponentType = null
         currentParams = null
@@ -958,6 +1035,9 @@ private const val ChipSurfaceAlpha = 0.60f
 
 /** 搜索态放开 `FLAG_NOT_FOCUSABLE` 后，等 WindowManager 完成焦点事务再起键盘的延时。 */
 private const val SearchFocusDelayMs = 160L
+
+/** 跨应用拖拽迟迟收不到 ACTION_DRAG_ENDED 时，兜底恢复浮窗可见与可触摸的时限。 */
+private const val ExternalDragRestoreTimeoutMs = 10_000L
 
 /**
  * 拖动停下多久后把窗口位置落盘。
