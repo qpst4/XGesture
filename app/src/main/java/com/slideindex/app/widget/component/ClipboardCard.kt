@@ -140,6 +140,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.slideindex.app.R
 import com.slideindex.app.clipboard.ClipboardDragClipHelper
+import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardForeground
@@ -1490,9 +1491,8 @@ private fun ClipboardCardContent(
                                     entry = target,
                                     label = target.dragLabel(context),
                                     snapshot = snapshot,
-                                ).also { started ->
-                                    if (!started) toast(R.string.history_drag_unsupported)
-                                }
+                                    onUnsupported = { toast(R.string.history_drag_unsupported) },
+                                )
                             }
                             // ── 单行样式：一条记录一行，支持长按 Drag&Drop + 右侧竖向三点跟手菜单 ──
                             androidx.compose.foundation.lazy.LazyColumn(
@@ -1590,9 +1590,8 @@ private fun ClipboardCardContent(
                                         entry = target,
                                         label = target.dragLabel(context),
                                         snapshot = snapshot,
-                                    ).also { started ->
-                                        if (!started) toast(R.string.history_drag_unsupported)
-                                    }
+                                        onUnsupported = { toast(R.string.history_drag_unsupported) },
+                                    )
                                 },
                                 hasMore = pageHasMore,
                                 loadingMore = pageLoadingMore,
@@ -1656,9 +1655,8 @@ private fun ClipboardCardContent(
                                                 entry = target,
                                                 label = target.dragLabel(context),
                                                 snapshot = snapshot,
-                                            ).also { started ->
-                                                if (!started) toast(R.string.history_drag_unsupported)
-                                            }
+                                                onUnsupported = { toast(R.string.history_drag_unsupported) },
+                                            )
                                         },
                                     )
                                 }
@@ -3478,20 +3476,30 @@ private fun ClipboardEntry.dragLabel(context: Context): String {
  * 缩略图、字号），拿不到时才退回 [ClipboardDragShadowBuilder] 的文字胶囊。
  *
  * 拖拽结束按「宿主是否接受」回收镜像：接受留一段读取余量，拒绝立即删。
- * 起拖失败返回 false，调用方给提示，不静默。
+ * 拖放被拒或起拖失败时尝试 [ClipboardDragShareFallback]（前台宿主优先，失败再系统分享面板）；
+ * 分享也失败才调用 [onUnsupported] 提示，不静默。
  */
 private fun startClipboardEntryDrag(
     view: View,
     entry: ClipboardEntry,
     label: String,
     snapshot: ClipboardDragSnapshot? = null,
-): Boolean {
+    onUnsupported: () -> Unit,
+) {
     val context = view.context
-    val clipData = buildClipboardDragClip(context, entry) ?: return false
+    val clipData = buildClipboardDragClip(context, entry)
+    if (clipData == null) {
+        onUnsupported()
+        return
+    }
     val hostPackage = runCatching { ClipboardForeground.resolvePackage?.invoke(context) }.getOrNull()
     val preparation = runCatching {
         ClipboardDragClipHelper.remapForHostIfNeeded(context, clipData, hostPackage)
-    }.getOrNull() ?: return false
+    }.getOrNull()
+    if (preparation == null) {
+        shareClipboardEntryDragFallback(context, clipData, onUnsupported)
+        return
+    }
     val effectiveClip = preparation.clipData
     val hasUri = (0 until effectiveClip.itemCount)
         .any { effectiveClip.getItemAt(it).uri != null }
@@ -3512,6 +3520,9 @@ private fun startClipboardEntryDrag(
                     preparation.mirrorSession.releaseNow()
                 }
             }
+            if (!event.result) {
+                shareClipboardEntryDragFallback(context, clipData, onUnsupported)
+            }
         }
         true
     }
@@ -3528,8 +3539,21 @@ private fun startClipboardEntryDrag(
     } else {
         view.setOnDragListener(null)
         runCatching { preparation.mirrorSession.releaseNow() }
+        shareClipboardEntryDragFallback(context, clipData, onUnsupported)
     }
-    return started
+}
+
+/** 拖放被拒或起拖失败时的旧剪贴板浮窗兜底：优先让前台 App 接分享，不行再弹系统分享选择器。 */
+private fun shareClipboardEntryDragFallback(
+    context: Context,
+    clipData: ClipData,
+    onUnsupported: () -> Unit,
+) {
+    if (!ClipboardDragShareFallback.hasShareableContent(clipData) ||
+        !ClipboardDragShareFallback.shareToForegroundHost(context, clipData)
+    ) {
+        onUnsupported()
+    }
 }
 
 /**
