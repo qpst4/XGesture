@@ -61,6 +61,8 @@ internal class TextEditingToolbar(
     private var ctrl = false
     private var target: String? = null
     private var collapsed = false
+    private var dragMoved = false
+    private val touchSlop: Int by lazy { ViewConfiguration.get(context).scaledTouchSlop }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
     private var repeatTarget: String? = null
@@ -122,6 +124,7 @@ internal class TextEditingToolbar(
         stopArrowRepeat()
         cancelBackspaceLongPress()
         collapsed = false
+        dragMoved = false
         shift = false
         ctrl = false
         target = null
@@ -329,15 +332,18 @@ internal class TextEditingToolbar(
         cancelBackspaceLongPress()
         shift = false
         ctrl = false
-        val dm = context.resources.displayMetrics
         val oldWidth = layout.width
         val miniWidth = dp(56)
         collapsed = true
         layout.width = miniWidth
-        layout.x = (layout.x + oldWidth - miniWidth)
-            .coerceIn(0, (dm.widthPixels - miniWidth).coerceAtLeast(0))
-        layout.y = layout.y.coerceIn(0, (dm.heightPixels - dp(64)).coerceAtLeast(0))
         buildControls(root)
+        val miniHeight = measureToolbarHeight(root, miniWidth)
+        clampWindowPosition(
+            layout = layout,
+            x = layout.x + oldWidth - miniWidth,
+            y = layout.y,
+            height = miniHeight,
+        )
         if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
         root.invalidate()
     }
@@ -346,15 +352,19 @@ internal class TextEditingToolbar(
         if (!collapsed) return
         val root = view ?: return
         val layout = params ?: return
-        val dm = context.resources.displayMetrics
         val oldWidth = layout.width
         val width = expandedWindowWidth()
         collapsed = false
         target = controller.focusIdentity()
         layout.width = width
-        layout.x = (layout.x - (width - oldWidth))
-            .coerceIn(0, (dm.widthPixels - width).coerceAtLeast(0))
         buildControls(root)
+        val expandedHeight = measureToolbarHeight(root, width)
+        clampWindowPosition(
+            layout = layout,
+            x = layout.x - (width - oldWidth),
+            y = layout.y,
+            height = expandedHeight,
+        )
         if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
         root.invalidate()
     }
@@ -368,6 +378,7 @@ internal class TextEditingToolbar(
         ) {
             expandFromMini()
         }
+        expand.setOnTouchListener(dragListener(root))
         root.addView(expand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)))
     }
 
@@ -544,6 +555,51 @@ internal class TextEditingToolbar(
         view?.takeIf { it.visibility == View.VISIBLE }?.let { syncTarget(it) }
     }
 
+    private fun minVisibleWidth(width: Int): Int {
+        if (width <= 0) return 1
+        val desired = if (collapsed) {
+            maxOf(width / 3, dp(32))
+        } else {
+            // Keep the centred 88dp drag handle inside the visible part when the
+            // toolbar is pushed off either edge.
+            maxOf(width / 3, width / 2 + dp(44))
+        }
+        return desired.coerceIn(1, width)
+    }
+
+    private fun minVisibleHeight(height: Int): Int =
+        maxOf(height / 3, dp(32)).coerceIn(1, height.coerceAtLeast(1))
+
+    private fun measureToolbarHeight(root: View, width: Int): Int {
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        return root.measuredHeight.takeIf { it > 0 } ?: root.height.takeIf { it > 0 }
+            ?: dp(if (collapsed) 52 else 147)
+    }
+
+    private fun clampWindowPosition(
+        layout: WindowManager.LayoutParams,
+        x: Int,
+        y: Int,
+        height: Int,
+    ) {
+        val metrics = context.resources.displayMetrics
+        layout.x = TextEditingToolbarGeometry.clampX(
+            desired = x,
+            width = layout.width,
+            screenWidth = metrics.widthPixels,
+            minVisibleWidth = minVisibleWidth(layout.width),
+        )
+        layout.y = TextEditingToolbarGeometry.clampY(
+            desired = y,
+            height = height,
+            screenHeight = metrics.heightPixels,
+            minVisibleHeight = minVisibleHeight(height),
+        )
+    }
+
     private fun dragListener(root: View) = View.OnTouchListener { v, event ->
         val layout = params ?: return@OnTouchListener false
         when (event.actionMasked) {
@@ -552,16 +608,36 @@ internal class TextEditingToolbar(
                 downY = event.rawY
                 originalX = layout.x
                 originalY = layout.y
+                dragMoved = false
+                if (v.isClickable) v.isPressed = true
             }
             MotionEvent.ACTION_MOVE -> {
-                val metrics = context.resources.displayMetrics
-                layout.x = (originalX + event.rawX - downX).toInt()
-                    .coerceIn(0, (metrics.widthPixels - layout.width).coerceAtLeast(0))
-                layout.y = (originalY + event.rawY - downY).toInt()
-                    .coerceIn(0, (metrics.heightPixels - root.height).coerceAtLeast(0))
-                if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+                val dx = event.rawX - downX
+                val dy = event.rawY - downY
+                if (!dragMoved && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                    dragMoved = true
+                }
+                if (dragMoved) {
+                    val height = root.height.takeIf { it > 0 }
+                        ?: dp(if (collapsed) 52 else 147)
+                    clampWindowPosition(
+                        layout = layout,
+                        x = (originalX + dx).roundToInt(),
+                        y = (originalY + dy).roundToInt(),
+                        height = height,
+                    )
+                    if (root.isAttachedToWindow) manager.updateViewLayout(root, layout)
+                }
             }
-            MotionEvent.ACTION_UP -> v.performClick()
+            MotionEvent.ACTION_UP -> {
+                if (v.isClickable) v.isPressed = false
+                if (!dragMoved) v.performClick()
+                dragMoved = false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (v.isClickable) v.isPressed = false
+                dragMoved = false
+            }
         }
         true
     }
