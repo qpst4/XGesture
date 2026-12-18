@@ -1,3 +1,5 @@
+// i18n-ignore-file: 本文件的汉字是搜索同义词数据表（仅用于匹配），不是 UI 文案。
+
 package com.slideindex.app.ui.searchlibrary
 
 import com.slideindex.app.gesture.GestureActionType

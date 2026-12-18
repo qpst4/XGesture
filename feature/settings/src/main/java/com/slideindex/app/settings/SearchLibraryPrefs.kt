@@ -12,7 +12,6 @@ import org.json.JSONObject
  * 微件组件也能共用同一套偏好；动作相关的旧方法只是给 key 套一层前缀。
  *
  * 别名语义与「应用别名」一致：**设了别名就只能搜别名**，但结果里仍显示原名。
- * 已登记到 [SettingsBackupExternalStore.SEARCH_LIBRARY_PREFS]，随搜索模块一起备份。
  */
 object SearchLibraryPrefs {
 

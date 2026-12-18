@@ -59,6 +59,17 @@ class SearchPanelDependencies {
     var peekPickerIconBitmap: ((String) -> ImageBitmap?)? = null
     var openFileEntry: ((Context, DeviceFileEntry) -> Boolean)? = null
     var shareFileEntry: ((Context, DeviceFileEntry, () -> Unit) -> Boolean)? = null
+
+    // ---------------------------------------------------------------- 搜索「库（动作与组件）」
+
+    /** 按查询返回可搜索的动作/组合/宏/组件候选；null = 未接线（面板不显示该分区）。 */
+    var searchLibraryEntries: ((Context, String) -> List<SearchPanelLibraryEntry>)? = null
+
+    /** 立即执行一条库条目（长按松手 / 未勾选「打开配置」的单击）。 */
+    var searchLibraryRun: ((Context, String) -> Unit)? = null
+
+    /** 打开该条目的配置页（勾选「打开配置」后单击）。 */
+    var searchLibraryOpenConfig: ((Context, String) -> Boolean)? = null
 }
 
 /**

@@ -645,6 +645,7 @@ fun SearchPanelLibraryResultCards(
     style: SearchPanelAppDisplayStyle = SearchPanelAppDisplayStyle.LIST,
 ) {
     if (entries.isEmpty()) return
+    val isIconStyle = style == SearchPanelAppDisplayStyle.ICONS
     val displayEntries = if (expanded) entries else entries.take(INITIAL_VISIBLE_COUNT)
     val opensConfigLabel = stringResource(R.string.search_panel_library_opens_config)
 
@@ -652,17 +653,18 @@ fun SearchPanelLibraryResultCards(
         modifier = modifier,
         sectionTitle = stringResource(R.string.search_panel_card_library),
         itemCount = entries.size,
-        expanded = expanded,
-        onToggleExpand = if (entries.size > INITIAL_VISIBLE_COUNT) {
+        expanded = if (isIconStyle) true else expanded,
+        // 图标样式一行横向滚完整列表，不需要也不该显示展开/收起箭头。
+        onToggleExpand = if (!isIconStyle && entries.size > INITIAL_VISIBLE_COUNT) {
             { onExpandedChange(!expanded) }
         } else {
             null
         },
-        collapseThreshold = INITIAL_VISIBLE_COUNT,
-        scrollWhenExpanded = expanded && entries.size > INITIAL_VISIBLE_COUNT,
+        collapseThreshold = if (isIconStyle) entries.size else INITIAL_VISIBLE_COUNT,
+        scrollWhenExpanded = !isIconStyle && expanded && entries.size > INITIAL_VISIBLE_COUNT,
         maxHeight = ExpandedCardMaxHeight,
     ) {
-        if (style == SearchPanelAppDisplayStyle.ICONS) {
+        if (isIconStyle) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

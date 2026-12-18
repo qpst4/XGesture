@@ -376,8 +376,11 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconOverrideBitmap = { ctx, pkg, size ->
             com.slideindex.app.ui.AppIconOverride.bitmap(ctx, pkg, size)
         }
+        // 搜索面板的宿主能力整体注入（见 SearchPanelDependencies）：20 个槽位收敛成一个对象。
+        val searchPanelDepsImpl = com.slideindex.app.overlay.searchpanel.SearchPanelDependencies()
+        com.slideindex.app.overlay.searchpanel.SearchPanelDependencyProvider.current = searchPanelDepsImpl
         // 搜索面板「库（动作与组件）」：动作中文名与执行入口都在本模块，面板只负责渲染。
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryEntries = { ctx, query ->
+        searchPanelDepsImpl.searchLibraryEntries = { ctx, query ->
             runCatching {
                 val normalized = query.trim().lowercase()
                 if (normalized.isEmpty()) return@runCatching emptyList()
@@ -514,7 +517,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     .map { it.first }
             }.getOrDefault(emptyList())
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryRun = { ctx, key ->
+        searchPanelDepsImpl.searchLibraryRun = { ctx, key ->
             if (key.startsWith("component:")) {
                 // 浮层组件（尤其剪贴板）在服务 context 下窗口拿不到焦点，改用 Activity 中转执行
                 runCatching {
@@ -547,7 +550,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 }
             }
         }
-        com.slideindex.app.overlay.panels.PanelRuntimeHooks.searchLibraryOpenConfig = { ctx, key ->
+        searchPanelDepsImpl.searchLibraryOpenConfig = { ctx, key ->
             // 返回 true = 已接管（打开了配置页）；false = 交给调用方立即执行。
             val wantsConfig = com.slideindex.app.settings.SearchLibraryPrefs.opensConfig(ctx, key)
             when {
@@ -772,9 +775,6 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     )
                 }
             }
-        // 搜索面板的宿主能力整体注入（见 SearchPanelDependencies）：20 个槽位收敛成一个对象。
-        val searchPanelDepsImpl = com.slideindex.app.overlay.searchpanel.SearchPanelDependencies()
-        com.slideindex.app.overlay.searchpanel.SearchPanelDependencyProvider.current = searchPanelDepsImpl
         searchPanelDepsImpl.pickerIconBitmap = { ctx: android.content.Context, pkg: String ->
             com.slideindex.app.util.PickerAppIconBitmap.load(ctx, pkg)
         }

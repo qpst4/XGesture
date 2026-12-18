@@ -257,17 +257,6 @@ object PanelRuntimeHooks {
     @Volatile
     var iconPlateCurrentDark: (() -> Boolean)? = null
 
-    // ---------------------------------------------------------------- 搜索「库（动作与组件）」
-
-    /** 按查询返回可搜索的动作候选；null = 未接线（面板不显示该分区）。 */
-    var searchLibraryEntries: ((android.content.Context, String) -> List<com.slideindex.app.overlay.searchpanel.SearchPanelLibraryEntry>)? = null
-
-    /** 立即执行一条动作（长按松手 / 未勾选「打开配置」的单击）。 */
-    var searchLibraryRun: ((android.content.Context, String) -> Unit)? = null
-
-    /** 打开该动作的配置页（勾选「打开配置」后单击）。 */
-    var searchLibraryOpenConfig: ((android.content.Context, String) -> Boolean)? = null
-
     /** OCR 模型是否已安装。 */
     @Volatile
     var isOcrModelInstalled: ((Context, String) -> Boolean)? = null
