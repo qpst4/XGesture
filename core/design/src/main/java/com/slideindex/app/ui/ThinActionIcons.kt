@@ -1085,49 +1085,54 @@ object ThinActionIcons {
         }
     }
 
-    /** 屏幕常亮：圆环 + 中心锁 + 八向光芒（与 [Brightness] 纯太阳、[Lock] 纯锁区分）。 */
+    /**
+     * 屏幕常亮：强透视的平放屏幕 + 顶部三颗实心短光。
+     *
+     * 机身用 evenOdd 镂出内屏；三道光用 1.9 宽圆头描边还原 1.9×3.8 的胶囊。
+     * 上沿保留约 1.2 单位，避免 24dp 下外轮廓、内屏和顶沿黏成一条线。
+     */
     val KeepScreenOn: ImageVector by lazy {
         createThinIcon("ThinKeepScreenOn") {
             path(
                 stroke = strokeBrush,
-                strokeLineWidth = STROKE_WIDTH,
+                strokeLineWidth = 1.9f,
                 strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
             ) {
-                moveTo(12f, 5.5f)
-                curveTo(15.58f, 5.5f, 18.5f, 8.42f, 18.5f, 12f)
-                curveTo(18.5f, 15.58f, 15.58f, 18.5f, 12f, 18.5f)
-                curveTo(8.42f, 18.5f, 5.5f, 15.58f, 5.5f, 12f)
-                curveTo(5.5f, 8.42f, 8.42f, 5.5f, 12f, 5.5f)
+                // 中间光条
+                moveTo(12f, 5.75f)
+                lineTo(12f, 7.65f)
+                // 左右光条，围绕各自的胶囊中心旋转 42°
+                moveTo(6.2143f, 7.494f)
+                lineTo(7.4857f, 8.906f)
+                moveTo(17.7857f, 7.494f)
+                lineTo(16.5143f, 8.906f)
+            }
+            path(
+                fill = strokeBrush,
+                pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
+            ) {
+                // 手机外轮廓：上窄下宽，底边加厚形成平放透视
+                moveTo(6.8f, 12.25f)
+                horizontalLineTo(17.2f)
+                curveTo(18f, 12.25f, 18.7f, 12.65f, 19.1f, 13.35f)
+                lineTo(21.3f, 17.2f)
+                curveTo(22f, 18.3f, 21.2f, 19.7f, 19.9f, 19.7f)
+                horizontalLineTo(4.1f)
+                curveTo(2.8f, 19.7f, 2f, 18.3f, 2.7f, 17.2f)
+                lineTo(4.9f, 13.35f)
+                curveTo(5.3f, 12.65f, 6f, 12.25f, 6.8f, 12.25f)
                 close()
-                moveTo(10f, 11f)
-                lineTo(10f, 9.25f)
-                curveTo(10f, 8.1f, 10.9f, 7.25f, 12f, 7.25f)
-                curveTo(13.1f, 7.25f, 14f, 8.1f, 14f, 9.25f)
-                lineTo(14f, 11f)
-                moveTo(9.75f, 11f)
-                lineTo(14.25f, 11f)
-                lineTo(14.25f, 14.75f)
-                lineTo(9.75f, 14.75f)
+                // 内屏镂空
+                moveTo(7.1f, 13.45f)
+                curveTo(6.8f, 13.45f, 6.5f, 13.6f, 6.35f, 13.85f)
+                lineTo(4.75f, 16.55f)
+                curveTo(4.55f, 16.9f, 4.8f, 17.35f, 5.2f, 17.35f)
+                horizontalLineTo(18.8f)
+                curveTo(19.2f, 17.35f, 19.45f, 16.9f, 19.25f, 16.55f)
+                lineTo(17.65f, 13.85f)
+                curveTo(17.5f, 13.6f, 17.2f, 13.45f, 16.9f, 13.45f)
+                horizontalLineTo(7.1f)
                 close()
-                moveTo(12f, 12.35f)
-                lineTo(12f, 13.45f)
-                moveTo(12f, 3f)
-                lineTo(12f, 5.5f)
-                moveTo(12f, 21f)
-                lineTo(12f, 18.5f)
-                moveTo(3f, 12f)
-                lineTo(5.5f, 12f)
-                moveTo(21f, 12f)
-                lineTo(18.5f, 12f)
-                moveTo(5.64f, 5.64f)
-                lineTo(7.35f, 7.35f)
-                moveTo(18.36f, 18.36f)
-                lineTo(16.65f, 16.65f)
-                moveTo(5.64f, 18.36f)
-                lineTo(7.35f, 16.65f)
-                moveTo(18.36f, 5.64f)
-                lineTo(16.65f, 7.35f)
             }
         }
     }

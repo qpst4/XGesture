@@ -188,11 +188,11 @@ object MaterialSymbolThinIcons {
      * 本来就来自 Material Symbols（AcUnit / Tune / SwapVert 等），放在这里与它们同一套线宽。
      */
     private const val COLORIZE_PATH =
-        "M3 21 L3 16.25 L11.95 7.3 L10.5 5.9 L11.95 4.5 L13.85 6.4 L16.95 3.3 Q17.075 3.175 17.262 3.1 T17.65 3.025 " +
-            "Q17.85 3.025 18.025 3.1 T18.35 3.3 L20.7 5.65 Q20.825 5.8 20.9 5.975 T20.975 6.35 Q20.975 6.55 20.9 " +
-            "6.738 T20.7 7.05 L17.625 10.125 L19.525 12.075 L18.1 13.5 L16.7 12.05 L7.75 21 L3 21 Z M5 19 L6.95 19 " +
-            "L15.25 10.65 L13.35 8.75 L5 17.05 L5 19 Z M16.175 8.75 L18.575 6.35 L17.65 5.425 L15.25 7.825 " +
-            "L16.175 8.75 Z M16.175 8.75 L15.25 7.825 L16.175 8.75 Z"
+        "M3.5,19.6V17.19q0-0.36 0.14-0.7t0.39-0.58l8.34-8.34L10.73,5.99l1.08-1.05l2.11,2.1l3.28-3.29q0.11-0.11 0.26-0.17" +
+            "t0.32-0.06q0.17 0 0.31 0.06t0.27 0.17l1.89 1.9q0.11 0.12 0.17 0.26t0.06 0.31q0 0.16-0.06 0.32T20.26 6.79" +
+            "l-3.29 3.29l2.11 2.15L18.01 13.3L16.4 11.66L8.08 19.97Q7.84 20.22 7.5 20.36T6.81 20.5H4.4q-0.39 0-0.65-0.26" +
+            "T3.5 19.6ZM5 19H6.97l8.37-8.42L13.42 8.66L5 17.03V19ZM15.91 9.02l2.8-2.8L17.78 5.29L14.98 8.1l0.93 0.92" +
+            "Zm0 0L14.98 8.1l0.93 0.92Z"
     val Colorize: ImageVector by lazy { icon("SymbolThinColorize", COLORIZE_PATH) }
     val Folder: ImageVector by lazy { icon("SymbolThinFolder", FOLDER_PATH) }
     val Handyman: ImageVector by lazy { icon("SymbolThinHandyman", HANDYMAN_PATH) }
