@@ -5527,6 +5527,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="gesture_action_widget_popup_overlay_named">Panel de widgets · %1$s</string>
     <string name="haptic_action_confirm_desc">Respuesta al guardar, copiar, borrar y tocar menús</string>
     <string name="haptic_action_confirm_title">Vibración de confirmación general</string>
+    <string name="haptic_dock_title">Vibración de Dock</string>
+    <string name="haptic_dock_desc">Respuesta táctil al tocar, arrastrar o mantener pulsado el Dock</string>
     <string name="haptic_compound_turn_desc">Respuesta cuando el deslizamiento hacia dentro se convierte en un gesto de esquina arriba/abajo</string>
     <string name="haptic_compound_turn_title">Vibración al girar en la esquina</string>
     <string name="haptic_group_gesture">Durante un gesto</string>

@@ -719,6 +719,8 @@
     <string name="haptic_slot_app_desc">アプリ一覧のアイコンをなぞった時の触覚</string>
     <string name="haptic_action_confirm_title">一般確認の触覚</string>
     <string name="haptic_action_confirm_desc">保存・コピー・削除・メニュー操作時の触覚</string>
+    <string name="haptic_dock_title">Dock バーの触覚</string>
+    <string name="haptic_dock_desc">Dock バーのタップ・ドラッグ・長押し時の触覚フィードバック</string>
     <string name="haptic_settings_title">触覚</string>
     <string name="haptic_settings_desc">ジェスチャー・選択・確認の触覚フィードバック</string>
     <string name="haptic_group_gesture">ジェスチャー中</string>

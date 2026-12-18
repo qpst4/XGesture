@@ -725,6 +725,8 @@
     <string name="haptic_slot_app_desc">تلميح عند المرور على أيقونات التطبيقات</string>
     <string name="haptic_action_confirm_title">اهتزاز التأكيد العام</string>
     <string name="haptic_action_confirm_desc">تلميح عند الحفظ أو النسخ أو الحذف أو النقر على القوائم</string>
+    <string name="haptic_dock_title">اهتزاز شريط Dock</string>
+    <string name="haptic_dock_desc">تلميحات لمسية عند النقر على شريط Dock أو سحبه أو الضغط عليه مطولاً</string>
     <string name="haptic_settings_title">الاهتزاز</string>
     <string name="haptic_settings_desc">تلميحات اللمس للإيماءات والاختيار والتأكيد</string>
     <string name="haptic_group_gesture">أثناء الإيماءة</string>

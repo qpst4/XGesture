@@ -2430,6 +2430,8 @@
     <string name="haptic_slot_app_desc">Отклик при движении по иконкам приложений</string>
     <string name="haptic_action_confirm_title">Виброотклик общего подтверждения</string>
     <string name="haptic_action_confirm_desc">Отклик при сохранении, копировании, удалении и нажатиях в меню</string>
+    <string name="haptic_dock_title">Вибрация Dock</string>
+    <string name="haptic_dock_desc">Тактильная связь при нажатии, перетаскивании и долгом нажатии на Dock</string>
     <string name="haptic_settings_title">Вибрация</string>
     <string name="haptic_settings_desc">Тактильная связь для жестов, выбора и подтверждения</string>
     <string name="haptic_group_gesture">Во время жеста</string>

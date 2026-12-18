@@ -122,6 +122,7 @@ object DockAppDrawerOverlay {
     private var isShowingState by mutableStateOf(false)
     private var pendingAnchorScreen: Offset? = null
     private var activeAnchorState by mutableStateOf<Offset?>(null)
+    private var hostHapticEnabled: Boolean = true
 
     val isShowing: Boolean
         get() = rootContainer != null && isShowingState
@@ -133,19 +134,22 @@ object DockAppDrawerOverlay {
 
     fun toggle(
         context: Context,
+        hapticEnabled: Boolean = true,
         onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
     ) {
         if (isShowing) {
             dismiss()
         } else {
-            show(context, onLaunchApp)
+            show(context, hapticEnabled = hapticEnabled, onLaunchApp = onLaunchApp)
         }
     }
 
     fun show(
         context: Context,
+        hapticEnabled: Boolean = true,
         onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
     ) {
+        hostHapticEnabled = hapticEnabled
         val anchor = pendingAnchorScreen
         pendingAnchorScreen = null
         if (rootContainer != null) {
@@ -164,6 +168,9 @@ object DockAppDrawerOverlay {
                 DockAppDrawerContent(
                     visible = isShowingState,
                     anchorScreen = activeAnchorState,
+                    isHapticEnabled = {
+                        hostHapticEnabled && DockSettingsStore.read(context).dockHapticEnabled
+                    },
                     onDismiss = { dismiss() },
                     onExitComplete = {
                         if (!isShowingState) destroyWindow()
@@ -252,6 +259,7 @@ object DockAppDrawerOverlay {
 private fun DockAppDrawerContent(
     visible: Boolean,
     anchorScreen: Offset?,
+    isHapticEnabled: () -> Boolean,
     onDismiss: () -> Unit,
     onExitComplete: () -> Unit,
     onLaunchApp: (packageName: String, freeWindow: Boolean) -> Unit,
@@ -320,7 +328,7 @@ private fun DockAppDrawerContent(
     val onJumpToLetter: (Char) -> Unit = { letter ->
         if (activeIndexLetter != letter) {
             activeIndexLetter = letter
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (isHapticEnabled()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
         val targetIdx = sectionStartIndex[letter]
         if (targetIdx != null) {
@@ -540,7 +548,9 @@ private fun DockAppDrawerContent(
                                                     .combinedClickable(
                                                         onClick = { onLaunchApp(app.packageName, false) },
                                                         onLongClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            if (isHapticEnabled()) {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            }
                                                             onLaunchApp(app.packageName, true)
                                                         },
                                                     )

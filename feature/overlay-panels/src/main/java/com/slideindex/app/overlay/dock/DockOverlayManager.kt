@@ -83,6 +83,7 @@ internal class DockOverlayManager(
             hostContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
     }
+    private var globalHapticEnabled: Boolean = true
 
     private val renderState = DockRenderState()
     private val toolbarWindow = DockToolbarWindow(
@@ -201,6 +202,13 @@ internal class DockOverlayManager(
             syncToolbarWindow()
             ensureAnimatorRunning()
         }
+    }
+
+    /** 应用级「震动」总开关；与 Dock 自己的震动开关同时为真才会震。 */
+    fun setGlobalHapticEnabled(enabled: Boolean) {
+        if (globalHapticEnabled == enabled) return
+        globalHapticEnabled = enabled
+        syncToolbarWindow()
     }
 
     fun onConfigurationChanged() {
@@ -563,6 +571,7 @@ internal class DockOverlayManager(
                 dockLeftPx = 0,
                 dockWidthPx = 0,
                 windowType = if (currentWindowType != 0) currentWindowType else OverlayWindowTypes.overlayWindowType(hostContext),
+                hapticEnabled = isHapticFeedbackEnabled(),
             )
             return
         }
@@ -581,6 +590,7 @@ internal class DockOverlayManager(
             dockLeftPx = dockLeftPx,
             dockWidthPx = dockWidthPx,
             windowType = if (currentWindowType != 0) currentWindowType else OverlayWindowTypes.overlayWindowType(hostContext),
+            hapticEnabled = isHapticFeedbackEnabled(),
         )
     }
 
@@ -1198,11 +1208,16 @@ internal class DockOverlayManager(
         hideBubble()
     }
 
+    private fun isHapticFeedbackEnabled(): Boolean =
+        globalHapticEnabled && renderState.config.dockHapticEnabled
+
     private fun performHaptic(constant: Int) {
+        if (!isHapticFeedbackEnabled()) return
         touchView?.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
     }
 
     private fun performCrispHaptic(strong: Boolean) {
+        if (!isHapticFeedbackEnabled()) return
         val vib = vibrator
         if (vib != null && vib.hasVibrator() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val effectId = if (strong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_TICK

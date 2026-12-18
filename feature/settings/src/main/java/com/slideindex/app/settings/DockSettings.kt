@@ -62,6 +62,8 @@ data class DockConfig(
     val appLongPressMenuEnabled: Boolean = true,
     val showStatusBar: Boolean = true,
     val showToolbar: Boolean = true,
+    /** Dock 栏点击、拖动与长按的触感反馈；仍受全局「震动」总开关约束。 */
+    val dockHapticEnabled: Boolean = true,
 ) {
     val themeMode: DockThemeMode
         get() {

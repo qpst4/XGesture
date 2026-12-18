@@ -2527,6 +2527,8 @@
     <string name="haptic_slot_app_desc">Feedback when moving across app icons</string>
     <string name="haptic_action_confirm_title">General confirm haptic</string>
     <string name="haptic_action_confirm_desc">Feedback for save, copy, delete and menu taps</string>
+    <string name="haptic_dock_title">Dock vibration</string>
+    <string name="haptic_dock_desc">Haptic feedback for tapping, dragging, or long-pressing the Dock</string>
     <string name="haptic_settings_title">Vibration</string>
     <string name="haptic_settings_desc">Touch feedback for gestures, selection and confirmation</string>
     <string name="haptic_group_gesture">During a gesture</string>

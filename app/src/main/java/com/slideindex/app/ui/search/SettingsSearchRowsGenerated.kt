@@ -369,6 +369,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.haptic_slot_app_title,
         R.string.haptic_confirm_launch_title,
         R.string.haptic_action_confirm_title,
+        R.string.haptic_dock_title,
     ),
     AppNavKey.HomeInteractionAppearance to listOf(
         R.string.setting_icon_plate_enabled,

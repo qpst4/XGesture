@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 @Composable
 fun HapticSettingsScreen(
     settings: HomeMainSettings,
+    dockHapticEnabled: Boolean,
     onBack: () -> Unit,
     onHapticEnabledChange: (Boolean) -> Unit,
     onHapticStrengthChange: (Int) -> Unit,
@@ -39,6 +40,7 @@ fun HapticSettingsScreen(
     onHapticSlotAppEnabledChange: (Boolean) -> Unit,
     onHapticConfirmLaunchEnabledChange: (Boolean) -> Unit,
     onHapticActionConfirmEnabledChange: (Boolean) -> Unit,
+    onDockHapticEnabledChange: (Boolean) -> Unit,
 ) {
     val view = LocalView.current
     val lightLabel = stringResource(R.string.haptic_strength_light)
@@ -224,6 +226,17 @@ fun HapticSettingsScreen(
                             checked = settings.hapticActionConfirmEnabled,
                             enabled = true,
                             onCheckedChange = onHapticActionConfirmEnabledChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("dock") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.haptic_dock_title),
+                            subtitle = stringResource(R.string.haptic_dock_desc),
+                            checked = dockHapticEnabled,
+                            enabled = true,
+                            onCheckedChange = onDockHapticEnabledChange,
                         )
                     },
                 )

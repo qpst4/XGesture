@@ -661,6 +661,7 @@ internal class DockToolbarWindow(
     private var popupParams: WindowManager.LayoutParams? = null
 
     private var paletteState by mutableStateOf(DockPalette.resolve(DockConfig(), true))
+    private var hapticEnabledState by mutableStateOf(true)
     private var visibleState by mutableStateOf(false)
     private var targetVisibleState by mutableStateOf(false)
     private var toolbarModeState by mutableIntStateOf(0) // 0=收起 1=控制(亮度+音量+开关) 2=媒体控制
@@ -714,8 +715,10 @@ internal class DockToolbarWindow(
         dockLeftPx: Int,
         dockWidthPx: Int,
         windowType: Int,
+        hapticEnabled: Boolean,
     ) {
         paletteState = palette
+        hapticEnabledState = hapticEnabled
         currentBottomAnchorPx = bottomAnchorPx
         currentDockLeftPx = dockLeftPx
         currentWindowType = windowType
@@ -757,6 +760,7 @@ internal class DockToolbarWindow(
                         mode = toolbarModeState,
                         dockWidthPx = dockWidthPxState,
                         targetVisible = targetVisibleState,
+                        hapticEnabled = hapticEnabledState,
                         onToggleControls = {
                             val next = if (toolbarModeState == 1) 0 else 1
                             updateBarWindowWidth(next == 1)
@@ -948,6 +952,7 @@ private fun DockQuickToolbarHostContent(
     mode: Int,
     dockWidthPx: Int,
     targetVisible: Boolean,
+    hapticEnabled: Boolean,
     onToggleControls: () -> Unit,
     onToggleMedia: () -> Unit,
     onExitComplete: () -> Unit,
@@ -992,6 +997,7 @@ private fun DockQuickToolbarHostContent(
             palette = palette,
             mode = mode,
             maxBarWidthDp = maxBarWidthDp,
+            hapticEnabled = hapticEnabled,
             onToggleControls = onToggleControls,
             onToggleMedia = onToggleMedia,
             onExecuteAction = onExecuteAction,
@@ -1271,6 +1277,7 @@ private fun DockQuickToolbarRow(
     palette: DockPalette,
     mode: Int,
     maxBarWidthDp: androidx.compose.ui.unit.Dp,
+    hapticEnabled: Boolean,
     onToggleControls: () -> Unit,
     onToggleMedia: () -> Unit,
     onExecuteAction: (GestureAction) -> Unit,
@@ -1278,7 +1285,7 @@ private fun DockQuickToolbarRow(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val openSystemSettings: (String, String?) -> Unit = { action, fallback ->
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         val launched = runCatching {
             context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
