@@ -366,6 +366,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         searchPanelInputBehavior = searchPanelInputBehavior,
         searchPanelEnterAction = searchPanelEnterAction,
         searchPanelSelectAllToolbar = searchPanelSelectAllToolbar,
+        searchPanelShowEngines = searchPanelShowEngines,
         searchPanelContactSearchEnabled = searchPanelContactSearchEnabled,
         searchPanelFileSearchEnabled = searchPanelFileSearchEnabled,
         searchPanelAppSearchEnabled = searchPanelAppSearchEnabled,

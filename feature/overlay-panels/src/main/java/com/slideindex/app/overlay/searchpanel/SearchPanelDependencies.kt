@@ -70,6 +70,9 @@ class SearchPanelDependencies {
 
     /** 打开该条目的配置页（勾选「打开配置」后单击）。 */
     var searchLibraryOpenConfig: ((Context, String) -> Boolean)? = null
+
+    /** 切换面板底部搜索引擎区显隐。 */
+    var setSearchPanelShowEngines: ((Context, Boolean) -> Unit)? = null
 }
 
 /**

@@ -2097,6 +2097,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.SEARCH_PANEL_SELECT_ALL_TOOLBAR] = enabled
     }
 
+    suspend fun setSearchPanelShowEngines(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_PANEL_SHOW_ENGINES] = enabled
+    }
+
     suspend fun setSearchPanelContactSearchEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_CONTACT_SEARCH_ENABLED] = enabled
     }

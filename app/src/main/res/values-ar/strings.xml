@@ -7008,4 +7008,5 @@ RAM</string>
     <string name="dock_toolbar_media">الوسائط</string>
     <string name="dock_media_empty">لا توجد وسائط قيد التشغيل</string>
     <string name="dock_media_playing_fallback">جارٍ تشغيل الوسائط</string>
+    <string name="search_panel_show_engines">محركات البحث</string>
 </resources>

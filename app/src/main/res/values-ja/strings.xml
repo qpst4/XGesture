@@ -7003,4 +7003,5 @@
     <string name="dock_toolbar_media">メディア</string>
     <string name="dock_media_empty">再生中のメディアなし</string>
     <string name="dock_media_playing_fallback">メディアを再生中</string>
+    <string name="search_panel_show_engines">検索エンジン</string>
 </resources>

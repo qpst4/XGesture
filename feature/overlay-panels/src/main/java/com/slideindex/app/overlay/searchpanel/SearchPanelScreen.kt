@@ -1604,6 +1604,26 @@ fun SearchPanelScreen(
                                                                         },
                                                                     )
                                                                 }
+                                                                HorizontalDivider()
+                                                                DropdownMenuItem(
+                                                                    text = {
+                                                                        Text(stringResource(R.string.search_panel_show_engines))
+                                                                    },
+                                                                    onClick = {
+                                                                        com.slideindex.app.overlay.searchpanel.searchPanelDeps
+                                                                            .setSearchPanelShowEngines?.invoke(
+                                                                                context,
+                                                                                !settings.searchPanelShowEngines,
+                                                                            )
+                                                                        showSectionMenu = false
+                                                                    },
+                                                                    leadingIcon = {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.Search,
+                                                                            contentDescription = null,
+                                                                        )
+                                                                    },
+                                                                )
                                                             }
                                                         }
                                                     },
@@ -2166,7 +2186,7 @@ fun SearchPanelScreen(
                                                 ),
                                             ) {
                                                 actionPillsBlock()
-                                                engineGridBlock()
+                                                if (settings.searchPanelShowEngines) engineGridBlock()
                                                 searchFieldBlock()
                                             }
                                         } else {
@@ -2184,7 +2204,7 @@ fun SearchPanelScreen(
                                         }
                                     }
                                     if (!floatingBottomChrome) {
-                                        engineGridBlock()
+                                        if (settings.searchPanelShowEngines) engineGridBlock()
                                     }
                                 }
                             }

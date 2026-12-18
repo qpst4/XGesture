@@ -7031,4 +7031,5 @@ RAM</string>
     <string name="dock_toolbar_media">媒体</string>
     <string name="dock_media_empty">暂无播放中的媒体</string>
     <string name="dock_media_playing_fallback">正在播放媒体</string>
+    <string name="search_panel_show_engines">搜索引擎</string>
 </resources>

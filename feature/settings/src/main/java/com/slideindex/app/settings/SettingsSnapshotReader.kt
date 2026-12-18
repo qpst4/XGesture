@@ -1029,6 +1029,7 @@ internal object SettingsSnapshotReader {
                 ?.let { name -> runCatching { SearchPanelInputBehavior.valueOf(name) }.getOrNull() }
                 ?: SearchPanelInputBehavior.KEEP,
             searchPanelSelectAllToolbar = prefs[SettingsPreferenceKeys.SEARCH_PANEL_SELECT_ALL_TOOLBAR] ?: true,
+            searchPanelShowEngines = prefs[SettingsPreferenceKeys.SEARCH_PANEL_SHOW_ENGINES] ?: true,
             searchPanelEnterAction = prefs[SettingsPreferenceKeys.SEARCH_PANEL_ENTER_ACTION]
                 ?.let { name -> runCatching { SearchPanelEnterAction.valueOf(name) }.getOrNull() }
                 ?: SearchPanelEnterAction.SEARCH_ENGINE,
