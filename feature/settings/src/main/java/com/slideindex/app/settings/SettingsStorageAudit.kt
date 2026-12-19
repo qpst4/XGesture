@@ -63,6 +63,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("task_switcher_locks", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "任务切换器的用户锁列表：恢复后应跟随当前系统任务重新锁，旧包名列表无意义"),
         SettingsStorageEntry("slide_index_image_editor", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "图片编辑器上次工具/颜色/线宽：可重建的编辑状态，不是设置页选项"),
         SettingsStorageEntry("accessibility_rebind_state", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "无障碍条目改写账本：中断标记有 10 分钟 TTL、写入轨迹只留 12 条，补回或过期即清空，换设备无意义"), // i18n-ignore
+        SettingsStorageEntry("toast_history", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "Toast 原文可能含验证码或隐私消息；仅保留当前设备最近 200 条，不参与备份或换机恢复"),
 
         SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"), // i18n-ignore
         SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"), // i18n-ignore

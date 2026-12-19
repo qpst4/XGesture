@@ -10,7 +10,7 @@
     <string name="toast_history_row_summary">%1$s · %2$s</string>
     <string name="toast_history_clear_title">مسح</string>
     <string name="toast_history_clear_confirm_title">مسح سجل Toast</string>
-    <string name="toast_history_clear_confirm_message">سيتم حذف جميع رسائل Toast المسجلة في جلسة التطبيق هذه. لا يمكن التراجع عن ذلك.</string>
+    <string name="toast_history_clear_confirm_message">سيتم حذف جميع رسائل Toast المسجلة. لا يمكن التراجع عن ذلك.</string>
     <string name="toast_history_clear_action">مسح</string>
     <string name="toast_history_cancel">إلغاء</string>
 </resources>

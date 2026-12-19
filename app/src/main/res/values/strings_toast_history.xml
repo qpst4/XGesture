@@ -10,7 +10,7 @@
     <string name="toast_history_row_summary">%1$s · %2$s</string>
     <string name="toast_history_clear_title">Clear</string>
     <string name="toast_history_clear_confirm_title">Clear toast history</string>
-    <string name="toast_history_clear_confirm_message">All toasts recorded in this app session will be deleted. This cannot be undone.</string>
+    <string name="toast_history_clear_confirm_message">All recorded toasts will be deleted. This cannot be undone.</string>
     <string name="toast_history_clear_action">Clear</string>
     <string name="toast_history_cancel">Cancel</string>
 </resources>
