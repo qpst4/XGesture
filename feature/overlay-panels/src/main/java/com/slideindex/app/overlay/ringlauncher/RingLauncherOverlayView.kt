@@ -1302,7 +1302,7 @@ class RingLauncherOverlayView(
      * 按当前窗口尺寸、系统安全区和圆环面板位置摆放输入条与四按钮组。
      *
      * 输入条优先在屏幕顶部；顶部会压到圆环（含圆心放大图标）时退到可用底部。
-     * 四按钮组：水平位置 0 = 屏幕左、1 = 屏幕右；有明确手侧时按屏幕中线镜像，贴手侧显示。
+     * 四按钮组：水平位置以左手触发为基准，0 = 屏幕左、1 = 屏幕右；右手触发时按屏幕中线镜像。
      * 垂直位置 0 = 最上、1 = 最下，把 0–100% 映射到避让输入条和圆环后剩余的显示区域，
      * 这样垂直滑条全程有效且不会压到它们。
      * 每次绘制/触摸都调用，窗口尺寸、旋转、识别结果变化后不依赖旧的缓存矩形。
@@ -1354,14 +1354,13 @@ class RingLauncherOverlayView(
         val actionGap = SEARCH_ACTION_GAP_DP * density
         val containerPad = SEARCH_ACTION_PADDING_DP * density
         val containerSize = btn * 2f + actionGap + containerPad * 2f
-        // 水平 0 = 贴左、1 = 贴右；夹在安全区里，两端正好贴安全边缘。
-        // 有明确手侧时按屏幕中线镜像：左侧呼出的圆环仍贴手侧，右侧呼出仍贴右。
+        // 水平以左手触发为基准：0 = 贴左、1 = 贴右；夹在安全区里，两端正好贴安全边缘。
+        // 右手触发时按屏幕中线镜像（0 = 贴右、1 = 贴左）。
         val horizontalFraction = fvSettings.searchButtonsHorizontalFraction.coerceIn(0f, 1f)
         val verticalFraction = fvSettings.searchButtonsVerticalFraction.coerceIn(0f, 1f)
         val effectiveHorizontalFraction = when (searchHandOnRight()) {
-            true -> horizontalFraction
-            false -> 1f - horizontalFraction
-            null -> horizontalFraction
+            true -> 1f - horizontalFraction
+            false, null -> horizontalFraction
         }
         val minCenterX = insetLeft + containerSize / 2f
         val maxCenterX = (w - insetRight - containerSize / 2f).coerceAtLeast(minCenterX)
@@ -1448,7 +1447,7 @@ class RingLauncherOverlayView(
     /**
      * 操作手所在侧：左右方向看圆环触发侧；上下方向看锚点偏左还是偏右。
      *
-     * 拿不到明确手侧（没有布局，或上下方向水平居中）返回 null，此时水平位置按绝对值摆放，不镜像。
+     * 拿不到明确手侧（没有布局，或上下方向水平居中）返回 null，此时按左手触发基准摆放，不镜像。
      */
     private fun searchHandOnRight(): Boolean? {
         val layout = panelLayout ?: return null

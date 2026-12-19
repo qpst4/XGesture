@@ -84,9 +84,9 @@ data class FvRingLauncherSettings(
     /**
      * 检索条四按钮组的水平位置（按屏幕宽度比例）。
      *
-     * 0 = 贴左边缘，1 = 贴右边缘；0.5 = 屏幕居中。有明确手侧时布局会按屏幕中线镜像。
+     * 以左手触发为基准：0 = 贴左边缘，1 = 贴右边缘；0.5 = 屏幕居中。右手触发时布局按屏幕中线镜像。
      */
-    val searchButtonsHorizontalFraction: Float = 1f,
+    val searchButtonsHorizontalFraction: Float = 0f,
     /**
      * 检索条四按钮组的垂直位置（按屏幕高度比例）。
      *
@@ -304,8 +304,8 @@ data class FvRingLauncherSettings(
         }
 
         /**
-         * 旧版水平位置是「距手侧边缘的距离」。新坐标 0 = 贴左、1 = 贴右，左侧呼出时由布局镜像，
-         * 因此旧距离统一换算为 1 - distance。
+         * 旧版水平位置是「距手侧边缘的距离」。新坐标以左手触发为基准（0 = 贴左、1 = 贴右），
+         * 右手触发由布局镜像，因此旧距离直接作为新坐标。
          *
          * 旧版负距离表示往屏幕外推，新坐标范围是 0..1，超出部分夹到边界。
          */
@@ -314,7 +314,7 @@ data class FvRingLauncherSettings(
             keys: AxisKeys,
         ): Float {
             val distance = prefs[keys.legacySearchButtonsOffsetX] ?: 0f
-            return (1f - distance).coerceIn(
+            return distance.coerceIn(
                 MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
                 MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
             )

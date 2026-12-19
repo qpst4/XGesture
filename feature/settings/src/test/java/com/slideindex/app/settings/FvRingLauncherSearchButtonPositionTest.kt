@@ -16,7 +16,7 @@ class FvRingLauncherSearchButtonPositionTest {
             mutablePreferencesOf(),
             FvRingLauncherAxis.VERTICAL,
         )
-        assertEquals(1f, read.searchButtonsHorizontalFraction, 0.0001f)
+        assertEquals(0f, read.searchButtonsHorizontalFraction, 0.0001f)
         assertEquals(0.8f, read.searchButtonsVerticalFraction, 0.0001f)
     }
 
@@ -46,7 +46,7 @@ class FvRingLauncherSearchButtonPositionTest {
         leftPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_Y] = 0.8f
 
         val leftRead = FvRingLauncherSettings.fromPreferences(leftPrefs, FvRingLauncherAxis.VERTICAL)
-        assertEquals(0.75f, leftRead.searchButtonsHorizontalFraction, 0.0001f)
+        assertEquals(0.25f, leftRead.searchButtonsHorizontalFraction, 0.0001f)
         assertEquals(0.8f, leftRead.searchButtonsVerticalFraction, 0.0001f)
 
         val rightPrefs = mutablePreferencesOf()
@@ -54,7 +54,7 @@ class FvRingLauncherSearchButtonPositionTest {
         rightPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X] = 0.3f
 
         val rightRead = FvRingLauncherSettings.fromPreferences(rightPrefs, FvRingLauncherAxis.VERTICAL)
-        assertEquals(0.7f, rightRead.searchButtonsHorizontalFraction, 0.0001f)
+        assertEquals(0.3f, rightRead.searchButtonsHorizontalFraction, 0.0001f)
     }
 
     @Test
