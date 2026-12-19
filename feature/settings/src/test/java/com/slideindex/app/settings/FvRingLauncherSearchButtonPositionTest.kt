@@ -6,9 +6,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 手写检索条按钮位置：新坐标（0 = 右/下，1 = 左/上）往返与旧配置换算。
+ * 手写检索条按钮位置：新坐标（0 = 左/上，1 = 右/下）往返与旧配置换算。
  */
 class FvRingLauncherSearchButtonPositionTest {
+
+    @Test
+    fun defaults_areLeftTopOrigin() {
+        val read = FvRingLauncherSettings.fromPreferences(
+            mutablePreferencesOf(),
+            FvRingLauncherAxis.VERTICAL,
+        )
+        assertEquals(1f, read.searchButtonsHorizontalFraction, 0.0001f)
+        assertEquals(0.8f, read.searchButtonsVerticalFraction, 0.0001f)
+    }
 
     @Test
     fun writeAxis_roundTripsNewPosition() {
@@ -29,7 +39,7 @@ class FvRingLauncherSearchButtonPositionTest {
 
     @Test
     fun legacySideAndOffsets_convertToNewCoordinates() {
-        // 旧版：0 = 贴左，1 = 贴右；垂直比例自顶向下（旧默认 0.8）。
+        // 旧版：距离从手侧边缘起，垂直比例自顶向下（旧默认 0.8）。
         val leftPrefs = mutablePreferencesOf()
         leftPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_SIDE] = 0
         leftPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X] = 0.25f
@@ -37,14 +47,14 @@ class FvRingLauncherSearchButtonPositionTest {
 
         val leftRead = FvRingLauncherSettings.fromPreferences(leftPrefs, FvRingLauncherAxis.VERTICAL)
         assertEquals(0.75f, leftRead.searchButtonsHorizontalFraction, 0.0001f)
-        assertEquals(0.2f, leftRead.searchButtonsVerticalFraction, 0.0001f)
+        assertEquals(0.8f, leftRead.searchButtonsVerticalFraction, 0.0001f)
 
         val rightPrefs = mutablePreferencesOf()
         rightPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_SIDE] = 1
         rightPrefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X] = 0.3f
 
         val rightRead = FvRingLauncherSettings.fromPreferences(rightPrefs, FvRingLauncherAxis.VERTICAL)
-        assertEquals(0.3f, rightRead.searchButtonsHorizontalFraction, 0.0001f)
+        assertEquals(0.7f, rightRead.searchButtonsHorizontalFraction, 0.0001f)
     }
 
     @Test
