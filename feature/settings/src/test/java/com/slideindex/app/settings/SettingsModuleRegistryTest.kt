@@ -192,7 +192,8 @@ class SettingsModuleRegistryTest {
         // 838 = 834 + 4：圆环启动器手写检索按钮的新水平/垂直位置键（各轴一对，QUICK_LAUNCHER）。
         // 851 = 838 + 13：流转栏新增 13 个 DataStore 键（各圈容量 3、动作配色、拉杆长度/偏移、
         //        网格列数/列上限、自动追踪、入场动画、过渡区/时长、默认展开），全部落 DRAG_DROP。
-        const val EXPECTED_TOTAL_KEYS = 851
+        // 852 = 851 + 1：悬浮窗材质「阴影显示开关」`overlay_shadow_enabled`（无匹配前缀，落 GENERAL）。
+        const val EXPECTED_TOTAL_KEYS = 852
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -215,7 +216,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 22,
-            SettingsModule.GENERAL to 60,
+            SettingsModule.GENERAL to 61,
         )
     }
 }

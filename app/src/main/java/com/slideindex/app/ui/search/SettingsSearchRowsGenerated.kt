@@ -408,6 +408,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.overlay_opacity_title,
         R.string.overlay_advanced_shimmer_toggle,
         R.string.overlay_corner_radius_title,
+        R.string.overlay_shadow_enabled_title,
         R.string.search_panel_blur_mode_title,
         R.string.expand_panel_blur_mode_title,
         R.string.pick_result_blur_mode_title,
