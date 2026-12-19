@@ -917,7 +917,7 @@ data class DragDropFlowSettings(
     /** 罗盘最多圈数：默认 1；只有上一圈满了才会真正创建下一圈。 */
     val dragDropFlowRingCount: Int = 1,
     /** 各圈容量（第一圈最里）：调大后该圈按设定个数均匀分布。 */
-    val dragDropFlowRing1Capacity: Int = 6,
+    val dragDropFlowRing1Capacity: Int = 8,
     val dragDropFlowRing2Capacity: Int = 8,
     val dragDropFlowRing3Capacity: Int = 10,
     /** 内置操作图标配色（ARGB，0 = 跟随主题）。 */

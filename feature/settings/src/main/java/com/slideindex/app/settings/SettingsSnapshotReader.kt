@@ -977,7 +977,7 @@ internal object SettingsSnapshotReader {
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] ?: 1)
                         .coerceIn(1, 3),
                 dragDropFlowRing1Capacity =
-                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING1_CAPACITY] ?: 6)
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING1_CAPACITY] ?: 8)
                         .coerceIn(1, 12),
                 dragDropFlowRing2Capacity =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING2_CAPACITY] ?: 8)

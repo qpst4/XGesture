@@ -201,7 +201,7 @@ fun DragDropFlowBarLayout(
         com.slideindex.app.settings.RingPlateStyle.SEPARATE,
     ringCount: Int = 1,
     /** 各圈容量（第一圈=最里圈）：该圈按设定个数均匀分布。 */
-    ring1Capacity: Int = 6,
+    ring1Capacity: Int = 8,
     ring2Capacity: Int = 8,
     ring3Capacity: Int = 10,
     showLabels: Boolean = true,
@@ -337,17 +337,12 @@ fun DragDropFlowBarLayout(
         }
         // 离开判定必须贴着真实栏体。之前为防误收起放到 96dp，结果在 AUTO 下手指
         // 离开看得见的栏体后仍被当成"在面板上"，就近边判断被一直跳过。
-        // RING 维持原来的大热区（环形命中按几何算）；条状栏只留 8dp 容差。
-        val ringSlop = with(density) { 96.dp.toPx() }
+        // RING 不再按「圆心 + 半径 + 96dp」的圆来判：跟随触点的圆心是拖拽起点，
+        // 经过屏幕/圆盘中点就可能越界，被错误地 collapseHub 收回动作菜单。
+        // 环形窗本身全屏，离窗由 ACTION_DRAG_EXITED 处理，这里始终算在栏内。
         val barSlop = with(density) { 8.dp.toPx() }
         val stillInside = if (position == DragDropFlowPosition.RING) {
-            val ring = ringGeometry
-            if (ring == null) {
-                true
-            } else {
-                kotlin.math.hypot(pos.x - ring.center.x, pos.y - ring.center.y) <=
-                    (ring.ringRadiiPx.lastOrNull() ?: 0f) + ring.bandHalfPx + ringSlop
-            }
+            true
         } else {
             // 条状栏就用整条栏的矩形，栏内任何位置都算"还在里面"。
             barBounds?.let { it.inflate(barSlop).contains(pos) } ?: true
