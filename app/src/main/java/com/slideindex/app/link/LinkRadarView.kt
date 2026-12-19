@@ -469,7 +469,7 @@ class LinkRadarView(context: Context) : FrameLayout(context) {
             val padH = (12 * density).toInt()
             val padV = (8 * density).toInt()
             setPadding(padH, padV, padH, padV)
-            elevation = 8f * density
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 8f * density)
 
             val iconSize = (30 * density).toInt()
             val iconRadius = 8f * density

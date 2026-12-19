@@ -625,9 +625,10 @@ fun PickResultPanelSlideHost(
     // 阴影位图：Compose 的 Modifier.shadow（RenderNode elevation）在悬浮窗里不渲染，
     // 这里自己生成一张「中间透明、只在卡片外缘有模糊」的位图，画在卡片后面。
     val shadowPaddingPx = with(density) { 28.dp.toPx() }
+    val shadowsEnabled = com.slideindex.app.overlay.OverlayShadowState.enabled
     var cardSize by remember { mutableStateOf(IntSize.Zero) }
-    val panelShadow by produceState<ImageBitmap?>(null, cardSize, isDark) {
-        if (cardSize.width <= 0 || cardSize.height <= 0) {
+    val panelShadow by produceState<ImageBitmap?>(null, cardSize, isDark, shadowsEnabled) {
+        if (!shadowsEnabled || cardSize.width <= 0 || cardSize.height <= 0) {
             value = null
             return@produceState
         }
@@ -650,7 +651,9 @@ fun PickResultPanelSlideHost(
         modifier = Modifier
             .drawBehind {
                 val shadow = panelShadow
-                if (shadow != null && panelRevealed && !isPanelSlideAnimating) {
+                if (com.slideindex.app.overlay.OverlayShadowState.enabled &&
+                    shadow != null && panelRevealed && !isPanelSlideAnimating
+                ) {
                     val pad = shadowPaddingPx.roundToInt()
                     drawImage(
                         image = shadow,

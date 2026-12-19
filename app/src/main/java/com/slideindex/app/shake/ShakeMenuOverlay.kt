@@ -205,7 +205,8 @@ object ShakeMenuOverlay {
                 shape = RoundedCornerShape(22.dp),
                 color = Color(0xF2323232),
                 tonalElevation = 8.dp,
-                shadowElevation = 12.dp,
+                shadowElevation =
+                    if (com.slideindex.app.overlay.OverlayShadowState.enabled) 12.dp else 0.dp,
             ) {
                 Column(
                     modifier = Modifier

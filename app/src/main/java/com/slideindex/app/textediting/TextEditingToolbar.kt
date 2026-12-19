@@ -773,7 +773,7 @@ internal class TextEditingToolbar(
             setPadding(dp(8), dp(4), dp(8), dp(8))
             setWillNotDraw(false)
             clipToOutline = true
-            elevation = 10f * density
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 10f * density)
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     if (view.width > 0 && view.height > 0) {

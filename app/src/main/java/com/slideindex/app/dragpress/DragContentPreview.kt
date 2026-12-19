@@ -94,7 +94,7 @@ internal class DragContentPreview(
     }
 
     private val card = FrameLayout(context).apply {
-        elevation = 4f * density
+        com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 4f * density)
         clipToOutline = true
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }

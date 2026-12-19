@@ -195,6 +195,18 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
     }
 
+    /** 浮窗阴影总开关：持久化设置变化时同步到全局绘制状态。 */
+    private fun startOverlayShadowSync() {
+        deps.applicationScope.launch(Dispatchers.Main.immediate) {
+            deps.settingsRepository.settings
+                .map { it.overlayShadowEnabled }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    com.slideindex.app.overlay.OverlayShadowState.updateEnabled(enabled)
+                }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         com.slideindex.app.util.SelfAppForeground.install(this)
@@ -1851,6 +1863,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 AppLocaleApplier.apply(this@SlideIndexApp, language)
             }
             startFogGlyphThemeSync()
+            startOverlayShadowSync()
             shizukuInitializer.start()
             moduleHookConfigSync.start()
         } else {

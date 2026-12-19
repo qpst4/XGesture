@@ -102,7 +102,7 @@ internal class PageScrollControlBar(
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(dp(5), dp(7), dp(5), dp(7))
             background = buildBarBackground()
-            elevation = 12f * density
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 12f * density)
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {

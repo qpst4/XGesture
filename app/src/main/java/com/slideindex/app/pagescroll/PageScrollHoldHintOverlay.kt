@@ -63,7 +63,7 @@ internal class PageScrollHoldHintOverlay(
                 cornerRadius = 20f * density
                 setColor(if (night) 0xE61D2024.toInt() else 0xE6EFF1F4.toInt())
             }
-            elevation = 8f * density
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 8f * density)
         }
 
         val arrows = LinearLayout(context).apply {

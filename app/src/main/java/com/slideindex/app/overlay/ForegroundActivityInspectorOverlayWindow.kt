@@ -316,7 +316,7 @@ object ForegroundActivityInspectorOverlayWindow {
             }
             background = bg
             setPadding(dp(12f), dp(10f), dp(12f), dp(12f))
-            elevation = dp(8f).toFloat()
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, dp(8f).toFloat())
         }
 
         // 1. 顶部标题栏（图标 + 应用名 + 右侧按钮组）

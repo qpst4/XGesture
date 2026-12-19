@@ -1059,6 +1059,7 @@ internal object SettingsPreferenceKeys {
     /** 侧拉面板用户直接拖拽的自定义宽度比例（0.40f ~ 0.85f），存在时优先于 [STASH_PANEL_WIDTH_MODE]。 */
     val STASH_PANEL_CUSTOM_WIDTH_FRACTION = floatPreferencesKey("stash_panel_custom_width_fraction")
     val OVERLAY_BLUR_ENABLED = booleanPreferencesKey("overlay_blur_enabled")
+    val OVERLAY_SHADOW_ENABLED = booleanPreferencesKey("overlay_shadow_enabled")
     val OVERLAY_BLUR_RADIUS_DP = intPreferencesKey("overlay_blur_radius_dp")
     val OVERLAY_OPACITY_PERCENT = intPreferencesKey("overlay_opacity_percent")
     val OVERLAY_CORNER_RADIUS_DP = intPreferencesKey("overlay_corner_radius_dp")

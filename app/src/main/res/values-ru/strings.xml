@@ -5777,6 +5777,8 @@
 <string name="overlay_border_highlight_title">Подсветка границ</string>
 <string name="overlay_border_shimmer_title">Блики на границах стекла</string>
 <string name="overlay_corner_radius_title">Общий радиус скругления</string>
+<string name="overlay_shadow_enabled_title">Переключатель теней</string>
+<string name="overlay_shadow_enabled_desc">Главный переключатель теней плавающих окон</string>
 <string name="overlay_material_settings_desc">Настройка размытия фона, материалов и режимов плавающих панелей</string>
 <string name="overlay_material_settings_title">Материал плавающих окон</string>
 <string name="overlay_opacity_title">Непрозрачность панели</string>

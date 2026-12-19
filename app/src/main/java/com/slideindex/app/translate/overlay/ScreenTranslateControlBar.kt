@@ -35,7 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -248,7 +248,8 @@ internal fun ScreenTranslateLanguagePickerPanel(
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = panelBg,
-            shadowElevation = 10.dp,
+            shadowElevation =
+                if (com.slideindex.app.overlay.OverlayShadowState.enabled) 10.dp else 0.dp,
             modifier = Modifier
                 .width(260.dp)
                 .clickable(enabled = false) {},

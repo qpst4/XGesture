@@ -43,7 +43,7 @@ fun PickResultDropdownMenuInLtr(
             modifier = modifier.widthIn(min = 140.dp, max = 280.dp),
             shape = RoundedCornerShape(16.dp),
             containerColor = if (isDark) Color(0xFF28282A) else Color(0xFFFFFFFF),
-            shadowElevation = 6.dp,
+            shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp,
             tonalElevation = 0.dp,
             content = content,
         )

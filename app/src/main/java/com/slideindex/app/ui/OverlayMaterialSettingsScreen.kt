@@ -45,6 +45,8 @@ fun OverlayMaterialSettingsScreen(
     onOverlayOpacityPercentChange: (Int) -> Unit,
     overlayCornerRadiusDp: Int,
     onOverlayCornerRadiusChange: (Int) -> Unit,
+    overlayShadowEnabled: Boolean,
+    onOverlayShadowEnabledChange: (Boolean) -> Unit,
     overlayAdvancedShimmerEnabled: Boolean,
     onOverlayAdvancedShimmerEnabledChange: (Boolean) -> Unit,
     onOpenAdvancedShimmerSettings: () -> Unit,
@@ -76,6 +78,8 @@ fun OverlayMaterialSettingsScreen(
     val overlayBlurRadiusTitle = stringResource(R.string.overlay_blur_radius_title)
     val overlayOpacityTitle = stringResource(R.string.overlay_opacity_title)
     val overlayCornerRadiusTitle = stringResource(R.string.overlay_corner_radius_title)
+    val overlayShadowTitle = stringResource(R.string.overlay_shadow_enabled_title)
+    val overlayShadowDesc = stringResource(R.string.overlay_shadow_enabled_desc)
     val overlayAdvancedShimmerToggle = stringResource(R.string.overlay_advanced_shimmer_toggle)
     val overlayAdvancedShimmerDesc = stringResource(R.string.overlay_advanced_shimmer_desc)
 
@@ -226,6 +230,17 @@ fun OverlayMaterialSettingsScreen(
                             label = "${overlayCornerRadiusDp}dp",
                             formatLabel = { "${it.roundToInt()}dp" },
                             onValueChange = { onOverlayCornerRadiusChange(it.roundToInt()) },
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("overlay-shadow") {
+                        SettingSwitchRow(
+                            title = overlayShadowTitle,
+                            subtitle = overlayShadowDesc,
+                            checked = overlayShadowEnabled,
+                            enabled = true,
+                            onCheckedChange = onOverlayShadowEnabledChange,
                         )
                     }
                 )

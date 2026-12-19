@@ -39,7 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -272,7 +272,12 @@ fun HistoryTagManagerModal(
                                     translationY = drag.offsetY.value
                                     scaleX = 1.03f
                                     scaleY = 1.03f
-                                    shadowElevation = 10.dp.toPx()
+                                    shadowElevation =
+                                        if (com.slideindex.app.overlay.OverlayShadowState.enabled) {
+                                            10.dp.toPx()
+                                        } else {
+                                            0f
+                                        }
                                 }
                             }
                             .pointerInput(tag.name) {

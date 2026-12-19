@@ -1923,6 +1923,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.OVERLAY_BLUR_ENABLED] = enabled
     }
 
+    suspend fun setOverlayShadowEnabled(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.OVERLAY_SHADOW_ENABLED] = enabled
+    }
+
     suspend fun setOverlayBlurRadiusDp(value: Int) = editor.edit {
         it[SettingsPreferenceKeys.OVERLAY_BLUR_RADIUS_DP] = value.coerceIn(0, 100)
     }

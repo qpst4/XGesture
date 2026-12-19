@@ -218,7 +218,7 @@ private fun OverlayToastContent(
                 color = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                 tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
+                shadowElevation = if (OverlayShadowState.enabled) 8.dp else 0.dp,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

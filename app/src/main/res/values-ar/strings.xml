@@ -5749,6 +5749,8 @@
 <string name="overlay_border_highlight_title">إضاءة الحواف</string>
 <string name="overlay_border_shimmer_title">لمعان الحواف الزجاجية</string>
 <string name="overlay_corner_radius_title">نصف قطر الزوايا العام</string>
+<string name="overlay_shadow_enabled_title">مفتاح عرض الظلال</string>
+<string name="overlay_shadow_enabled_desc">المفتاح الرئيسي لظلال النوافذ العائمة</string>
 <string name="overlay_material_settings_desc">اضبط تمويه الخلفية وخامات اللوحات العائمة وأوضاعها</string>
 <string name="overlay_material_settings_title">خامة النوافذ العائمة</string>
 <string name="overlay_opacity_title">عتامة اللوحة</string>

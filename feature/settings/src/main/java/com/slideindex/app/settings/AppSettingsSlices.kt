@@ -865,6 +865,8 @@ data class OtpSettings(
 data class OverlayBlurSettings(
     /** 悬浮窗模糊总开关；关闭时全部降级为实色底。 */
     val overlayBlurEnabled: Boolean = true,
+    /** 浮窗阴影总开关；关闭时浮窗（含内部投影）不再绘制投影。 */
+    val overlayShadowEnabled: Boolean = true,
     /** 全局悬浮窗背景模糊半径（dp）；默认 40dp，区间 0..100。 */
     val overlayBlurRadiusDp: Int = 40,
     /** 全局悬浮窗面板不透明度百分比（%）；默认 61%，区间 0..100。 */
