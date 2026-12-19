@@ -362,19 +362,14 @@ fun QuickWheelSlotIcon(
 
             // 文字图标：把用户输入的文字直接当图标绘制（内置类，走 builtin 尺寸）。
             // 用户给文字选了颜色就用它（不再按底板反色）；null = 自动，沿用容器 tint。
-            slot.iconSource == QuickWheelIconSource.TEXT && slot.iconValue.isNotBlank() -> Text(
-                text = slot.iconValue,
-                color = slot.textColorArgb?.let { Color(it) } ?: tint,
-                fontSize = (builtinDp.value * 0.62f).sp,
-                fontWeight = FontWeight.SemiBold,
-                // 文字图标自动换行：容器内宽度不够时折成 2~3 行，居中显示，不再单行省略。
-                textAlign = TextAlign.Center,
-                lineHeight = (builtinDp.value * 0.70f).sp,
-                maxLines = 3,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = builtinDp * 1.5f),
-            )
+            slot.iconSource == QuickWheelIconSource.TEXT && slot.iconValue.isNotBlank() ->
+                // 全 App 统一规范（同 SearchTextIcon）：最多 4 字，1 字最大、2 字次之、3–4 字两行。
+                com.slideindex.app.ui.SearchTextIcon(
+                    text = slot.iconValue,
+                    iconSize = builtinDp,
+                    color = slot.textColorArgb?.let { Color(it) } ?: tint,
+                    modifier = Modifier.size(builtinDp),
+                )
 
             // 内置矢量图标：基准 × 内置图标大小系数。
             libraryVector != null -> Icon(

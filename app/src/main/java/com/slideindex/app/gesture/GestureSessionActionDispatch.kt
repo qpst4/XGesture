@@ -607,6 +607,7 @@ internal fun GestureSession.handleClassifiedGesture(
         GestureAction.HolographicLauncher,
         is GestureAction.WidgetPopupOverlay,
         GestureAction.StashPanel,
+        GestureAction.PinCollage,
         GestureAction.ClipboardPanel,
         GestureAction.ClipboardFloat,
         GestureAction.ClipboardPick,

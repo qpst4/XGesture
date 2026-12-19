@@ -122,6 +122,15 @@ internal object DragDropActionSymbols {
         moveTo(17.1f, 18.4f); lineTo(20.5f, 21.5f)
     }
 
+    /** 图片编辑：相框（左上两边 + 内景）+ 斜放的铅笔。 */
+    private val edit = build("Edit") {
+        moveTo(3.6f, 5.2f); lineTo(14.6f, 5.2f)
+        moveTo(3.6f, 5.2f); lineTo(3.6f, 17.4f); lineTo(10.2f, 17.4f)
+        moveTo(5.6f, 15.2f); lineTo(8.6f, 11.4f); lineTo(11.2f, 14.2f)
+        moveTo(12.3f, 19.9f); lineTo(13.0f, 16.3f); lineTo(18.8f, 10.5f)
+        lineTo(20.5f, 12.2f); lineTo(14.7f, 18.0f); lineTo(12.3f, 19.9f)
+    }
+
     private val icons: Map<String, ImageVector> = mapOf(
         "TextFields" to segment,
         "PushPin" to pin,
@@ -133,6 +142,8 @@ internal object DragDropActionSymbols {
         "ImageSearch" to imageSearch,
         "Image" to imageSearch,
         "ContentPaste" to copy,
+        "Edit" to edit,
+        "EditImage" to edit,
     )
 
     fun get(name: String): ImageVector? = icons[name]

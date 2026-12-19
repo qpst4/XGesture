@@ -611,10 +611,11 @@ private fun CapsuleStack(
         0f to 0f
     }
     val verticalSlide = offsetY != 0f
+    val particlePad = if (settings.animation == LinkCapsuleAnimation.PARTICLE) 16.dp else 0.dp
     val padLeft = if (!verticalSlide && onRightEdge) 24.dp else 0.dp
     val padRight = if (!verticalSlide && !onRightEdge) 24.dp else 0.dp
-    val padTop = if (verticalSlide && offsetY < 0f) 24.dp else 0.dp
-    val padBottom = if (verticalSlide && offsetY > 0f) 24.dp else 0.dp
+    val padTop = maxOf(if (verticalSlide && offsetY < 0f) 24.dp else 0.dp, particlePad)
+    val padBottom = maxOf(if (verticalSlide && offsetY > 0f) 24.dp else 0.dp, particlePad)
     Column(
         modifier = Modifier
             .padding(start = padLeft, end = padRight, top = padTop, bottom = padBottom)
@@ -824,29 +825,14 @@ private fun CapsuleItem(
     // 本体的 display list 只录一次（不读 progress），每帧只重录粒子那一层，
     // 否则整条胶囊每帧重录 + 重新分层，真机上就是掉帧。
     val particleMode = settings.animation == LinkCapsuleAnimation.PARTICLE
-    // 粒子模式：内侧面 / 上下各留出一圈，粒子才能"飘散"在胶囊外面；外侧仍保持贴边间距。
-    val haloStartDp = if (particleMode) {
-        if (onRightEdge) 26.dp else 8.dp
-    } else {
-        if (onRightEdge) 6.dp else 8.dp
-    }
-    val haloEndDp = if (particleMode) {
-        if (onRightEdge) 8.dp else 26.dp
-    } else {
-        if (onRightEdge) 8.dp else 6.dp
-    }
-    val haloVerticalDp = if (particleMode) 22.dp else 0.dp
-    val haloStartPx = with(localDensity) { haloStartDp.toPx() }
-    val haloEndPx = with(localDensity) { haloEndDp.toPx() }
-    val haloVerticalPx = with(localDensity) { haloVerticalDp.toPx() }
+    // 条目外边距固定为 6/8dp：粒子模式不再给每个条目加竖向留白，
+    // 否则胶囊之间的实际间距 = 队列间距 + 2×留白，和设置对不上。
     Box(
         modifier = Modifier
             // 贴边侧也留 8dp：胶囊外端不顶到屏幕边缘（视觉上更"悬"一点）。
             .padding(
-                start = haloStartDp,
-                end = haloEndDp,
-                top = haloVerticalDp,
-                bottom = haloVerticalDp,
+                start = if (onRightEdge) 6.dp else 8.dp,
+                end = if (onRightEdge) 8.dp else 6.dp,
             ),
     ) {
         Box(
@@ -995,17 +981,20 @@ private fun CapsuleItem(
                     coreColor = textColor,
                     glowColor = accentColor,
                     approach = particleApproachVector(settings.direction, onRightEdge),
-                    bodyLeftPx = haloStartPx,
-                    bodyTopPx = haloVerticalPx,
-                    bodyRightPx = size.width - haloEndPx,
-                    bodyBottomPx = size.height - haloVerticalPx,
+                    bodyLeftPx = 0f,
+                    bodyTopPx = 0f,
+                    bodyRightPx = size.width,
+                    bodyBottomPx = size.height,
                 )
             }
         }
     }
 }
 
-/** 粒子聚合：一堆星尘从四周（按"来的方向"略偏）收拢到胶囊中心，边飞边缩小、淡出，带一点旋涡。 */
+/**
+ * 粒子聚合：「星尘」从胶囊四周（含外扩的 halo）被吸向中心，边旋、边拖出短尾迹，边缩小淡出；
+ * 部分粒子带十字星芒，亮度和大小错落，避免一眼看成一排排等大的圆点。
+ */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAggregationParticles(
     progress: Float,
     specs: List<FloatArray>,
@@ -1019,50 +1008,92 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAggregationPart
 ) {
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0.001f || p >= 0.999f) return
-    // 胶囊本体中心（画布包含四周 halo 留白，中心不是画布正中）
     val cx = (bodyLeftPx + bodyRightPx) / 2f
     val cy = (bodyTopPx + bodyBottomPx) / 2f
-    // 起始椭圆铺满整块画布（含 halo）：粒子先在胶囊周围的空白里飘散，再向中心收拢。
-    val rx = (size.width / 2f) * 0.95f
-    val ry = (size.height / 2f) * 0.95f
+    val bw = (bodyRightPx - bodyLeftPx) / 2f
+    val bh = (bodyBottomPx - bodyTopPx) / 2f
+    // 允许粒子飘到胶囊外面一圈（布局不再预留空间 → 不影响队列间距）。
+    val halo = 14.dp.toPx()
     val (dx, dy) = approach
-    // 起始 8% 的进度淡入，避免等待期（p 仍为 0）提前出现粒子。
     val ramp = (p / 0.08f).coerceIn(0f, 1f)
-    specs.forEach { spec ->
+    val strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+
+    fun positionAt(angle: Float, rx: Float, ry: Float, t: Float, swirl: Float): Offset {
+        val eased = t * t * (3f - 2f * t)
+        val dist = 1f - eased
+        val ang = angle + swirl * eased * 0.8f
+        return Offset(
+            cx + kotlin.math.cos(ang) * rx * dist,
+            cy + kotlin.math.sin(ang) * ry * dist,
+        )
+    }
+
+    specs.forEachIndexed { index, spec ->
         val angle = spec[0]
         val radial = spec[1]
         val sizeF = spec[2]
         val swirl = spec[3]
         val twinklePhase = spec[4]
-        // 靠近中心时收得更快（ease-out），末尾自然收住
-        val eased = 1f - (1f - p) * (1f - p)
-        val dist = 1f - eased
-        val ang = angle + swirl * eased * 0.9f
-        // 朝 approach 方向的粒子起始半径更大：像从那一侧被吸过来
+        // 朝 approach 方向（来向）的粒子起始半径更大：像从那一侧被吸过来。
         val dot = kotlin.math.cos(angle) * dx + kotlin.math.sin(angle) * dy
-        val dirBias = (0.55f + 0.45f * dot).coerceIn(0.2f, 1f)
-        val r = (0.45f + 0.55f * radial) * dirBias * dist
-        val px = cx + kotlin.math.cos(ang) * rx * r
-        val py = cy + kotlin.math.sin(ang) * ry * r
-        val twinkle = 0.78f + 0.22f * kotlin.math.sin(p * 16f + twinklePhase)
-        // 亮度在动画中段保持较高，接近 1 时才淡出（一直都能看到飘散的粒子）
+        val dirBias = (0.65f + 0.35f * dot).coerceIn(0.3f, 1f)
+        // 起始椭圆略大于胶囊本体，并带随机外扩 → 环绕胶囊的一圈星尘。
+        val rx = (bw + halo * (0.35f + 0.65f * radial)) * dirBias + halo * 0.5f
+        val ry = (bh + halo * (0.35f + 0.65f * radial)) * dirBias + halo * 0.5f
+        val pos = positionAt(angle, rx, ry, p, swirl)
         val fade = (1f - p).coerceIn(0f, 1f)
-        val alpha = (ramp * (0.35f + 0.65f * fade) * twinkle).coerceIn(0f, 1f)
-        if (alpha <= 0.01f) return@forEach
-        val radius = 1.9.dp.toPx() * (0.5f + sizeF) * (0.45f + 0.55f * fade)
-        // 外层柔光 + 内核亮点：看起来像有光晕的星尘，而不是单色小点
+        val twinkle = 0.72f + 0.28f * kotlin.math.sin(p * 16f + twinklePhase)
+        val alpha = (ramp * Math.pow(fade.toDouble(), 0.7).toFloat() * twinkle).coerceIn(0f, 1f)
+        if (alpha <= 0.01f) return@forEachIndexed
+        val size = 1.6.dp.toPx() * (0.45f + 0.75f * sizeF) *
+            (0.35f + 0.65f * (1f - p * 0.75f))
+
+        // 尾迹：取 60ms 前的位置连一条渐隐短线，有"被吸进去"的运动感。
+        val tailT = (p - 0.07f).coerceAtLeast(0f)
+        if (tailT > 0f) {
+            val prev = positionAt(angle, rx, ry, tailT, swirl)
+            drawLine(
+                color = glowColor,
+                start = prev,
+                end = pos,
+                strokeWidth = size * 1.6f,
+                alpha = alpha * 0.35f,
+                cap = strokeCap,
+            )
+        }
+        // 外层柔光 + 内核亮点
         drawCircle(
             color = glowColor,
-            alpha = (alpha * 0.32f).coerceIn(0f, 1f),
-            radius = radius * 3.0f,
-            center = Offset(px, py),
+            alpha = (alpha * 0.30f).coerceIn(0f, 1f),
+            radius = size * 2.6f,
+            center = pos,
         )
         drawCircle(
             color = coreColor,
             alpha = alpha,
-            radius = radius,
-            center = Offset(px, py),
+            radius = size,
+            center = pos,
         )
+        // 每 3 颗做一颗十字星芒，增加星尘的层次。
+        if (index % 3 == 0 && alpha > 0.35f) {
+            val arm = size * 3.4f
+            drawLine(
+                color = coreColor,
+                start = Offset(pos.x - arm, pos.y),
+                end = Offset(pos.x + arm, pos.y),
+                strokeWidth = size * 0.5f,
+                alpha = alpha * 0.55f,
+                cap = strokeCap,
+            )
+            drawLine(
+                color = coreColor,
+                start = Offset(pos.x, pos.y - arm),
+                end = Offset(pos.x, pos.y + arm),
+                strokeWidth = size * 0.5f,
+                alpha = alpha * 0.55f,
+                cap = strokeCap,
+            )
+        }
     }
 }
 

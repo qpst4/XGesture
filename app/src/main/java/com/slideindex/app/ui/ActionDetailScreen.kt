@@ -182,6 +182,11 @@ fun ActionDetailScreen(
     var moveScreen by remember(context) {
         mutableStateOf(MoveScreenPrefs.read(context))
     }
+    var pinCollageClosePins by remember(context) {
+        mutableStateOf(
+            com.slideindex.app.widget.component.collage.PinCollagePrefs.closePinsOnExecute(context),
+        )
+    }
     // 输入法动作的配置：只在对应详情页查询，其它动作不白跑系统查询。
     val enabledInputMethods = remember(context, entry.type) {
         if (entry.type == GestureActionType.CYCLE_INPUT_METHOD ||
@@ -1048,6 +1053,23 @@ fun ActionDetailScreen(
                             )
                         },
                     )
+                    entry.type == GestureActionType.PIN_COLLAGE -> {
+                        add(
+                            settingsCardScopeItem("pin-collage-close-pins") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.pin_collage_close_pins_title),
+                                    subtitle = stringResource(R.string.pin_collage_close_pins_summary),
+                                    checked = pinCollageClosePins,
+                                    enabled = true,
+                                    onCheckedChange = { value ->
+                                        pinCollageClosePins = value
+                                        com.slideindex.app.widget.component.collage.PinCollagePrefs
+                                            .setClosePinsOnExecute(context, value)
+                                    },
+                                )
+                            },
+                        )
+                    }
                     entry.type == GestureActionType.SCREEN_DRAW -> {
                         add(
                             settingsCardScopeItem("screen-draw-default-tool") {

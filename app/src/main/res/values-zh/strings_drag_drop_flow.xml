@@ -108,6 +108,7 @@
     <string name="drag_drop_flow_target_image_search">以图搜图</string>
     <string name="drag_drop_flow_target_copy_image">复制图片</string>
     <string name="drag_drop_flow_action_save_image">保存图片</string>
+    <string name="drag_drop_flow_action_edit_image">图片编辑</string>
     <string name="drag_drop_flow_toast_image_saved">已保存图片</string>
     <string name="drag_drop_flow_toast_image_saved_temporary">已保存，5 分钟后自动删除</string>
     <string name="drag_drop_flow_target_share_image">分享图片</string>

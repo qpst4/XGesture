@@ -27,6 +27,7 @@ import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -1611,6 +1612,8 @@ class DragDropFlowController(
                 actionItem("copy_image", R.string.drag_drop_flow_target_copy_image, DragDropActionSymbols.get("ContentCopy") ?: Icons.Outlined.ContentCopy, tintOf(0xFF4CAF50L)),
                 // 短按 = 临时保存（5 分钟后自动删除）；同一坐标停住再松手 = 长久保存。
                 actionItem("save_image", R.string.drag_drop_flow_action_save_image, DragDropActionSymbols.get("Save") ?: Icons.Outlined.Save, tintOf(0xFF795548L)),
+                // 直接拿拖进来的图片进内置编辑器（不弹系统相册）。
+                actionItem("edit_image", R.string.drag_drop_flow_action_edit_image, DragDropActionSymbols.get("Edit") ?: Icons.Outlined.Edit, tintOf(0xFF607D8BL)),
                 actionItem("search_image", R.string.drag_drop_flow_action_search, DragDropActionSymbols.get("ImageSearch") ?: Icons.Outlined.ImageSearch, tintOf(0xFF2196F3L)),
                 actionItem("system_share_image", R.string.drag_drop_flow_target_share_image, DragDropActionSymbols.get("Share") ?: Icons.Outlined.Share, tintOf(0xFFFF9800L)),
                 actionItem("pin_image", R.string.drag_drop_flow_action_pin, DragDropActionSymbols.get("PushPin") ?: Icons.Outlined.PushPin, tintOf(0xFFE91E63L)),
@@ -1878,6 +1881,22 @@ class DragDropFlowController(
                                 ),
                                 Toast.LENGTH_SHORT,
                             ).show()
+                        }
+                    }
+                    targetId == "edit_image" && uri != null -> {
+                        // 直接拿拖进来的图片进内置图片编辑器（等价于「库→内置动作→相册图片编辑」，
+                        // 只是不再弹系统相册挑图）。编辑器启动统一走宿主桥，
+                        // 与文件浏览器/取词面板进编辑器同一条路。
+                        val bitmap = decodeBitmapFromUri(uri)
+                        if (bitmap == null) {
+                            handleImageDecodeFailure { processDrop(targetId, clipData) }
+                        } else {
+                            val launched = com.slideindex.app.overlay.filebrowser.FileBrowserHostCalls
+                                .launchImageEditor(context, bitmap)
+                            EdgeDiag.log(DIAG_TAG, "edit_image launched=$launched")
+                            if (!launched) {
+                                handleImageDecodeFailure { processDrop(targetId, clipData) }
+                            }
                         }
                     }
                     targetId == "system_share_image" && uri != null -> {
