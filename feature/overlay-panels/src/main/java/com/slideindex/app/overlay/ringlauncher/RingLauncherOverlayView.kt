@@ -1303,8 +1303,8 @@ class RingLauncherOverlayView(
      *
      * 输入条优先在屏幕顶部；顶部会压到圆环（含圆心放大图标）时退到可用底部。
      * 四按钮组：水平位置以左手触发为基准，0 = 屏幕左、1 = 屏幕右；右手触发时按屏幕中线镜像。
-     * 垂直位置 0 = 最上、1 = 最下，把 0–100% 映射到避让输入条和圆环后剩余的显示区域，
-     * 这样垂直滑条全程有效且不会压到它们。
+     * 垂直位置把 0–100% 映射到避让输入条和圆环后剩余的显示区域（0 = 最下，100 = 最上），
+     * 这样垂直滑条仍然全程有效且不会压到它们。
      * 每次绘制/触摸都调用，窗口尺寸、旋转、识别结果变化后不依赖旧的缓存矩形。
      */
     private fun ensureSearchLayout() {
@@ -1398,15 +1398,15 @@ class RingLauncherOverlayView(
         val configuredTop = if (freeTopRanges.isEmpty()) {
             verticalMax
         } else {
-            // 0% = 剩余区域最上，100% = 最下；跨障碍时百分比连续跳过障碍占用的区段。
+            // 0% = 剩余区域最下，100% = 最上；跨障碍时百分比连续跳过障碍占用的区段。
             val totalLength = freeTopRanges.sumOf { (it.second - it.first).toDouble() }.toFloat()
             var remaining = verticalFraction * totalLength
-            var result = freeTopRanges.last().second
-            for (index in freeTopRanges.indices) {
+            var result = freeTopRanges.first().first
+            for (index in freeTopRanges.indices.reversed()) {
                 val (start, end) = freeTopRanges[index]
                 val length = end - start
                 if (remaining <= length) {
-                    result = start + remaining
+                    result = end - remaining
                     break
                 }
                 remaining -= length

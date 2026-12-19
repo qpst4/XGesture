@@ -269,7 +269,7 @@ internal object SettingsPreferenceKeys {
         floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_offset_x")
     val FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_Y =
         floatPreferencesKey("fv_ring_launcher_horizontal_search_buttons_offset_y")
-    /** 检索条四按钮组的位置：0 = 贴左/上，1 = 贴右/下（按屏幕宽高比例）。 */
+    /** 检索条四按钮组的位置：水平以左手为基准 0 = 贴左、1 = 贴右（右手镜像）；垂直 0 = 贴下、1 = 贴上。 */
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_X =
         floatPreferencesKey("fv_ring_launcher_search_buttons_position_x")
     val FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_Y =

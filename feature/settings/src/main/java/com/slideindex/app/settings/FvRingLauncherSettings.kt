@@ -90,9 +90,9 @@ data class FvRingLauncherSettings(
     /**
      * 检索条四按钮组的垂直位置（按屏幕高度比例）。
      *
-     * 0 = 贴上边缘，1 = 贴下边缘；0.5 = 屏幕居中。
+     * 0 = 贴下边缘，1 = 贴上边缘；0.5 = 屏幕居中。
      */
-    val searchButtonsVerticalFraction: Float = 0.8f,
+    val searchButtonsVerticalFraction: Float = 0.2f,
     /** 手写检索条三按钮的直径（dp）。 */
     val searchButtonsSizeDp: Float = DEFAULT_SEARCH_BUTTONS_SIZE_DP,
     val slots: Map<Int, QuickLauncherItem> = emptyMap(),
@@ -134,7 +134,7 @@ data class FvRingLauncherSettings(
         /** 检索条四按钮组的水平位置（0 = 贴左，1 = 贴右）。 */
         const val MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION = 0f
         const val MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION = 1f
-        /** 检索条四按钮组的垂直位置（0 = 贴上，1 = 贴下）。 */
+        /** 检索条四按钮组的垂直位置（0 = 贴下，1 = 贴上）。 */
         const val MIN_SEARCH_BUTTONS_VERTICAL_FRACTION = 0f
         const val MAX_SEARCH_BUTTONS_VERTICAL_FRACTION = 1f
         /** 三按钮直径（dp）。 */
@@ -320,13 +320,13 @@ data class FvRingLauncherSettings(
             )
         }
 
-        /** 旧版垂直位置从顶部算，新坐标同样是 0 = 贴顶、1 = 贴底。 */
+        /** 旧版垂直位置从顶部算，新坐标从底部算：0 = 贴下，1 = 贴上。 */
         private fun legacySearchButtonsVerticalFraction(
             prefs: Preferences,
             keys: AxisKeys,
         ): Float {
             val fromTop = prefs[keys.legacySearchButtonsOffsetY] ?: 0.8f
-            return fromTop.coerceIn(
+            return (1f - fromTop).coerceIn(
                 MIN_SEARCH_BUTTONS_VERTICAL_FRACTION,
                 MAX_SEARCH_BUTTONS_VERTICAL_FRACTION,
             )
