@@ -1024,7 +1024,10 @@ class DragDropFlowController(
         // 始终预留 22dp 内侧空间：默认展开时那里没有拉杆（Compose 用 Spacer 占位），
         // 但投影需要这 22dp 才不会被窗口边缘裁掉。
         val handleDp = 22f
-        val wantedDp = cols * 56f + (cols - 1) * 8f + 16f + handleDp
+        // SideFlowContent 最外层 Column 还有 10dp 的 absolutePadding。
+        // 漏算会让 Dock 比网格窄 10dp，展开后贴边一列的文字和图标被横向裁掉。
+        val outerPaddingDp = 10f
+        val wantedDp = cols * 56f + (cols - 1) * 8f + 16f + handleDp + outerPaddingDp
         return (wantedDp.coerceAtMost(metrics.widthPixels / density * 0.92f) * density).toInt()
     }
 

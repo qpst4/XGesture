@@ -1170,7 +1170,10 @@ private fun SideFlowContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
-                                .heightIn(max = dockHeightDp.dp),
+                                // 展开后也至少占满「每列个数」的高度，和收起态一致；
+                                // 之前用 heightIn(max) 会按实际行数缩，项目少时整条栏突然变矮。
+                                // max 由外层 Dock 的 heightIn(max = dockHeightDp) 兜住，内容超了仍可滚动。
+                                .heightIn(min = dockHeightDp.dp),
                         ) {
                         Row(
                             modifier = Modifier
