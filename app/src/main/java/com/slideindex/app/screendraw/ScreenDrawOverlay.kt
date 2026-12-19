@@ -455,14 +455,19 @@ object ScreenDrawOverlay {
 
         // 底图必须"先收浮层、等一帧再截"：从快速启动器进绘制时面板还没退场，
         // 直接截会把面板烘进底图，之后长按拖出的整屏图就带着它（用户实测踩过）。
+        // 抓底图期间绘制工具栏必须先保持不可见且不可触摸：整屏截图会把自家无障碍浮层一起拍进去，
+        // 工具栏烘进 backgroundSnapshot 后，长按拖拽合成（startDragAndDropShare）就会把它带上。
         suppressOtherOverlays()
         android.view.Choreographer.getInstance().postFrameCallback {
             mainHandler.postDelayed({
-                SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
+                val accepted = SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
+                    if (canvas !== drawCanvas) return@captureDisplayBitmap
                     if (outcome is ScreenshotCaptureOutcome.Success) {
                         drawCanvas.backgroundSnapshot = outcome.bitmap
                     }
+                    revealToolbarAfterBaseCapture(drawCanvas)
                 }
+                if (!accepted) revealToolbarAfterBaseCapture(drawCanvas)
             }, 200L)
         }
 
@@ -518,6 +523,7 @@ object ScreenDrawOverlay {
             OverlayWindowTypes.overlayWindowType(host),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
@@ -546,7 +552,7 @@ object ScreenDrawOverlay {
         toolbarParams = toolbarLayout
         this.toolbarOwner = toolbarOwner
         setToolbarBlur(toolbarBlurEnabled)
-        drawToolbar.animate().alpha(1f).setDuration(120L).start()
+        // 淡入与恢复触摸都等底图抓完（见 revealToolbarAfterBaseCapture），避免工具栏被截进底图。
 
         screenOffReceiver = ScreenOffDismissReceiver { dismiss() }.also { it.register(host) }
         rotationMonitor = OverlayDisplayRotationMonitor(host) { dismiss() }.also { it.start() }
@@ -1429,6 +1435,27 @@ object ScreenDrawOverlay {
             DragFlowSession.end(dragFlowSource)
         }
         return success
+    }
+
+    /**
+     * 底图抓完后再显示绘制工具栏。
+     *
+     * 底图是在工具栏挂上后延后 200ms 截的整屏图，会把自家无障碍浮层一起拍进去；
+     * 工具栏若此时已可见，就会被合成进长按拖拽预览。所以抓底图期间工具栏保持
+     * alpha=0 且不可触摸，等结果回来再淡入。
+     */
+    private fun revealToolbarAfterBaseCapture(drawCanvas: ScreenDrawCanvasView) {
+        if (canvas !== drawCanvas) return
+        val tView = toolbar ?: return
+        val tParams = toolbarParams ?: return
+        if (tParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0) {
+            tParams.flags = tParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            windowManager?.let { wm ->
+                runCatching { wm.updateViewLayout(tView, tParams) }
+                    .onFailure { Log.e(TAG, "reveal toolbar: updateViewLayout failed", it) }
+            }
+        }
+        tView.animate().alpha(1f).setDuration(120L).start()
     }
 
     fun tempHideForDragFlow() {
