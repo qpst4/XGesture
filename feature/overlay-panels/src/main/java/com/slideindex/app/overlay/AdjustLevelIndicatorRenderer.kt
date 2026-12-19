@@ -235,6 +235,7 @@ object AdjustLevelIndicatorRenderer {
     }
 
     private fun drawShadow(canvas: Canvas, bounds: RectF, corner: Float, alphaScale: Float) {
+        if (!com.slideindex.app.overlay.OverlayShadowState.enabled) return
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb((40 * alphaScale).roundToInt(), 0, 0, 0)
         }

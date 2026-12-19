@@ -336,6 +336,8 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onOverlayOpacityPercentChange = viewModel::setOverlayOpacityPercent,
             overlayCornerRadiusDp = settings.overlayCornerRadiusDp,
             onOverlayCornerRadiusChange = viewModel::setOverlayCornerRadiusDp,
+            overlayShadowEnabled = settings.overlayShadowEnabled,
+            onOverlayShadowEnabledChange = viewModel::setOverlayShadowEnabled,
             overlayAdvancedShimmerEnabled = settings.overlayAdvancedShimmerEnabled,
             onOverlayAdvancedShimmerEnabledChange = viewModel::setOverlayAdvancedShimmerEnabled,
             onOpenAdvancedShimmerSettings = { ctx.navigate(AppNavKey.HomeOverlayAdvancedShimmer) },

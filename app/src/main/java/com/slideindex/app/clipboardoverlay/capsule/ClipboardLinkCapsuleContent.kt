@@ -266,12 +266,14 @@ private fun CapsuleChipRow(
             }
             .onSizeChanged { chipWidthPx = it.width }
             .drawBehind {
-                drawCapsuleShadow(
-                    cornerRadiusPx = size.height / 2f,
-                    radiusPx = shadowRadiusPx,
-                    dyPx = shadowDyPx,
-                    alpha = if (isNight) 120 else 35,
-                )
+                if (com.slideindex.app.overlay.OverlayShadowState.enabled) {
+                    drawCapsuleShadow(
+                        cornerRadiusPx = size.height / 2f,
+                        radiusPx = shadowRadiusPx,
+                        dyPx = shadowDyPx,
+                        alpha = if (isNight) 120 else 35,
+                    )
+                }
             }
             .animateContentSize(animationSpec = tween(120))
             .capsuleGestures(

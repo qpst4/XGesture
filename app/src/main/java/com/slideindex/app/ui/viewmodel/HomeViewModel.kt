@@ -217,6 +217,14 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setOverlayCornerRadiusDp(radiusDp)
     }
 
+    fun setOverlayShadowEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setOverlayShadowEnabled(enabled).also { result ->
+            if (result.isSuccess) {
+                com.slideindex.app.overlay.OverlayShadowState.updateEnabled(enabled)
+            }
+        }
+    }
+
     fun setOverlayBorderShimmerPercent(percent: Int) = launchSettingsWrite {
         settingsRepository.setOverlayBorderShimmerPercent(percent)
     }

@@ -949,6 +949,8 @@ internal object SettingsSnapshotReader {
             ),
             overlayBlur = OverlayBlurSettings(
                 overlayBlurEnabled = prefs[SettingsPreferenceKeys.OVERLAY_BLUR_ENABLED] ?: true,
+                overlayShadowEnabled =
+                    prefs[SettingsPreferenceKeys.OVERLAY_SHADOW_ENABLED] ?: true,
                 overlayBlurRadiusDp = prefs[SettingsPreferenceKeys.OVERLAY_BLUR_RADIUS_DP] ?: 40,
                 overlayOpacityPercent = prefs[SettingsPreferenceKeys.OVERLAY_OPACITY_PERCENT] ?: 61,
                 overlayCornerRadiusDp = prefs[SettingsPreferenceKeys.OVERLAY_CORNER_RADIUS_DP] ?: 18,

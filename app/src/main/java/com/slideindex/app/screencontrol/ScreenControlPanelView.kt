@@ -107,8 +107,8 @@ internal class ScreenControlPanelView(
                 }
             }
         }
-        // 恢复原生 elevation 供真机验证阴影光影表现（外层 ShadowHost 留有 padding 防止被窗口边界裁剪）。
-        elevation = 10f * density
+        // 原生 elevation 由浮窗阴影总开关统一控制（外层 ShadowHost 留有 padding）。
+        com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 10f * density)
 
         content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

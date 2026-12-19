@@ -180,7 +180,10 @@ private fun ScreenSearchIndicatorCircle(
 
         ),
 
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation =
+                if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp
+        ),
 
     ) {
 
@@ -199,5 +202,4 @@ private fun ScreenSearchIndicatorCircle(
     }
 
 }
-
 

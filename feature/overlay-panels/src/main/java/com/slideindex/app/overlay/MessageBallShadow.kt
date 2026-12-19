@@ -40,6 +40,7 @@ object MessageBallShadow {
      * @param alpha 整体不透明度（跟随进场动画 / 不透明度设置）
      */
     fun Modifier.ballShadow(ballSize: Dp, alpha: Float = 1f): Modifier = drawBehind {
+        if (!OverlayShadowState.enabled) return@drawBehind
         if (alpha <= 0.001f) return@drawBehind
         val radius = ballSize.toPx() / 2f
         val blur = BLUR_DP.dp.toPx()

@@ -615,6 +615,8 @@ data class AppSettings(
     val searchPanelPinnedApps get() = searchPanel.searchPanelPinnedApps
 
     val overlayBlurEnabled get() = overlayBlur.overlayBlurEnabled
+    /** 浮窗阴影总开关。 */
+    val overlayShadowEnabled get() = overlayBlur.overlayShadowEnabled
     val overlayBlurRadiusDp get() = overlayBlur.overlayBlurRadiusDp
     val overlayOpacityPercent get() = overlayBlur.overlayOpacityPercent
     val overlayCornerRadiusDp get() = overlayBlur.overlayCornerRadiusDp

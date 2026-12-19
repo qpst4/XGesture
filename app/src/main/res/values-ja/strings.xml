@@ -5730,6 +5730,8 @@
 <string name="overlay_border_highlight_title">縁のハイライト</string>
 <string name="overlay_border_shimmer_title">ガラスの縁の光沢</string>
 <string name="overlay_corner_radius_title">角の丸みの共通設定</string>
+<string name="overlay_shadow_enabled_title">影の表示切り替え</string>
+<string name="overlay_shadow_enabled_desc">フローティングウィンドウの影のマスタースイッチ</string>
 <string name="overlay_material_settings_desc">背景のぼかし、フローティングパネルの素材とモードを調整します</string>
 <string name="overlay_material_settings_title">フローティングウィンドウの素材</string>
 <string name="overlay_opacity_title">パネルの不透明度</string>

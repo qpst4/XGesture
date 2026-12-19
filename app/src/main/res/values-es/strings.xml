@@ -5742,6 +5742,8 @@ o revocar Root permanente para Shell en APatch.</string>
 <string name="overlay_border_highlight_title">Brillo del borde</string>
 <string name="overlay_border_shimmer_title">Reflejo del borde de cristal</string>
 <string name="overlay_corner_radius_title">Radio global de las esquinas</string>
+<string name="overlay_shadow_enabled_title">Interruptor de sombras</string>
+<string name="overlay_shadow_enabled_desc">Interruptor principal de sombras de ventanas flotantes</string>
 <string name="overlay_material_settings_desc">Ajusta el desenfoque del fondo, los materiales y los modos de los paneles flotantes</string>
 <string name="overlay_material_settings_title">Material de las ventanas flotantes</string>
 <string name="overlay_opacity_title">Opacidad del panel</string>

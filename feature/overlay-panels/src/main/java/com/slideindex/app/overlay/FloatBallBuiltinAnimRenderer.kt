@@ -79,7 +79,9 @@ object FloatBallBuiltinAnimRenderer {
             rotate(wobble)
             translate(-24f, -24f)
             drawPath(planePath, fillPaint)
-            drawPath(planeShadowPath, shadowPaint)
+            if (OverlayShadowState.enabled) {
+                drawPath(planeShadowPath, shadowPaint)
+            }
             drawPath(planePath, strokePaint)
         }
     }

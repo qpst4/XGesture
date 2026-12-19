@@ -1078,7 +1078,7 @@ object ScreenDrawOverlay {
                 setColor(0xEE20232A.toInt()) // 深色半透明磨砂质感
                 setStroke((1f * density).roundToInt(), 0x33FFFFFF)
             }
-            elevation = 16f * density
+            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 16f * density)
             visibility = View.GONE
             isClickable = true
         }

@@ -84,7 +84,10 @@ private fun MicrophoneControlDialogContent(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation =
+                if (com.slideindex.app.overlay.OverlayShadowState.enabled) 8.dp else 0.dp
+        ),
     ) {
         Column(
             modifier = Modifier

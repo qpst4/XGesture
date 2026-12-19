@@ -236,7 +236,8 @@ fun QuickLauncherAddOverlaySheet(
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MiuixTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
-                shadowElevation = 16.dp,
+                shadowElevation =
+                    if (com.slideindex.app.overlay.OverlayShadowState.enabled) 16.dp else 0.dp,
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     val searchHintResId = when (selectedTab) {
