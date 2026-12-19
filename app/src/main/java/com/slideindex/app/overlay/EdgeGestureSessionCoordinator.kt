@@ -256,6 +256,7 @@ internal class EdgeGestureSessionCoordinator(
             anchorRawX = rawX,
             anchorRawY = rawY,
             externalTracking = continuousPick,
+            panelSide = gestureSession.sessionSide,
             onLaunch = { item, longPressArmed ->
                 actionExecutor.launchQuickItem(
                     item,

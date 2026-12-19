@@ -21,6 +21,7 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
+import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.settings.AppCarouselClosePlan
@@ -173,7 +174,12 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
 
     private var isRightTrigger = false
 
-    fun configure(settings: AppSettings, anchorX: Float, anchorY: Float) {
+    fun configure(
+        settings: AppSettings,
+        anchorX: Float,
+        anchorY: Float,
+        panelSide: PanelSide? = null,
+    ) {
         this.appSettings = settings
         this.carouselSettings = settings.appCarouselSwitcher
         this.listSource = carouselSettings.listSource
@@ -191,7 +197,11 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
         this.selectedVerticalAction = CarouselVerticalAction.NONE
         this.upDistForOptions = 0f
         val screenW = resources.displayMetrics.widthPixels.toFloat()
-        this.isRightTrigger = anchorX > screenW / 2f
+        this.isRightTrigger = when (panelSide) {
+            PanelSide.LEFT -> false
+            PanelSide.RIGHT -> true
+            else -> anchorX > screenW / 2f
+        }
         alpha = 1.0f
         loadCandidateApps()
         // 默认预选上一应用（index 1）或当前应用（index 0）

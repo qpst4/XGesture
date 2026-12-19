@@ -372,6 +372,7 @@ class ActionExecutor(
                         anchorRawX = x,
                         anchorRawY = y,
                         externalTracking = false,
+                        panelSide = resolvedSide,
                         onLaunch = { item, longPressArmed ->
                             launchQuickItem(
                                 item,
@@ -393,6 +394,7 @@ class ActionExecutor(
                         anchorRawY = y,
                         externalTracking = continueTouch,
                         triggerHapticked = triggerHapticked,
+                        edgePanelSide = resolvedSide,
                         onLaunch = { item, longPressArmed ->
                             launchQuickItem(
                                 item,
@@ -415,6 +417,7 @@ class ActionExecutor(
                     externalTracking = continueTouch,
                     closeHost = com.slideindex.app.overlay.carousel.AppCarouselCloseDispatcher,
                     privilegedAccess = com.slideindex.app.util.TaskManagerUtil.peekPrivilegedAccess(),
+                    panelSide = resolvedSide,
                 )
             }
             GestureAction.HolographicLauncher ->

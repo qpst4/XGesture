@@ -38,7 +38,9 @@ object HoneycombAppPickerOverlayWindow {
         anchorRawX: Float,
         anchorRawY: Float,
         externalTracking: Boolean,
-        onLaunch: (QuickLauncherItem, Boolean) -> Unit
+        onLaunch: (QuickLauncherItem, Boolean) -> Unit,
+        /** 触发侧；左右侧触发时优先按它决定蜂窝开在左角还是右角，不再看手指坐标。 */
+        panelSide: PanelSide? = null,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             var result = false
@@ -50,7 +52,8 @@ object HoneycombAppPickerOverlayWindow {
                     anchorRawX,
                     anchorRawY,
                     externalTracking,
-                    onLaunch
+                    onLaunch,
+                    panelSide,
                 )
                 latch.countDown()
             }
@@ -105,10 +108,14 @@ object HoneycombAppPickerOverlayWindow {
             displayConfig
         }
         val screenWidth = hostContext.resources.displayMetrics.widthPixels
-        val corner = if (anchorRawX < screenWidth * 0.5f) {
-            HoneycombCorner.LEFT
-        } else {
-            HoneycombCorner.RIGHT
+        val corner = when (panelSide) {
+            PanelSide.LEFT -> HoneycombCorner.LEFT
+            PanelSide.RIGHT -> HoneycombCorner.RIGHT
+            else -> if (anchorRawX < screenWidth * 0.5f) {
+                HoneycombCorner.LEFT
+            } else {
+                HoneycombCorner.RIGHT
+            }
         }
 
         val overlayController = controller ?: HoneycombOverlayController(hostContext, mainHandler).also {

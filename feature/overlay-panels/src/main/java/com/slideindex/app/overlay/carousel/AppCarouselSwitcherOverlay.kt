@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import com.slideindex.app.overlay.OverlayWindowTypes
+import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.util.PermissionHelper
 import java.lang.ref.WeakReference
@@ -47,6 +48,8 @@ object AppCarouselSwitcherOverlay {
         closeHost: AppCarouselCloseHost? = null,
         /** 是否有特权权限（后台任务模式的空态提示用）。 */
         privilegedAccess: Boolean = true,
+        /** 触发侧；左右侧触发时按它决定滑动方向，不再看点击坐标。 */
+        panelSide: PanelSide? = null,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             var result = false
@@ -60,6 +63,7 @@ object AppCarouselSwitcherOverlay {
                     externalTracking,
                     closeHost,
                     privilegedAccess,
+                    panelSide,
                 )
                 latch.countDown()
             }
@@ -94,7 +98,7 @@ object AppCarouselSwitcherOverlay {
         ) {
             dismiss()
         }
-        view.configure(settings, anchorX, anchorY)
+        view.configure(settings, anchorX, anchorY, panelSide)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
