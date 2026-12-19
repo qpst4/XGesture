@@ -590,7 +590,11 @@ class DragDropFlowController(
     }
 
     /**
-     * 环形窗口的可触摸区域：环带 + 恢复/取消药丸。
+     * 环形窗口的可触摸区域：整个圆盘（**包含圆心空洞**）+ 恢复/取消药丸。
+     *
+     * 圆心虽然不命中任何目标（targetIndexAt 会因为内半径返回 null），但必须算在窗口的
+     * 触摸/拖拽区域内。之前把 inner 圆从 Region 减掉，拖到圆心时系统会发
+     * ACTION_DRAG_EXITED → collapseHub()，三点菜单展开的内置动作就被收回去了。
      *
      * 注意这里是**窗口坐标**，不是屏幕坐标；全屏 RING 窗口原点为 (0,0)，
      * 两者一致，但不要拿它去和 bar 窗口的局部坐标混用。
@@ -599,7 +603,7 @@ class DragDropFlowController(
         val area = ringTouchArea ?: return null
         val view = composeView ?: return null
         if (view.width <= 0 || view.height <= 0) return null
-        if (area.outerRadiusPx <= area.innerRadiusPx) return null
+        if (area.outerRadiusPx <= 0f) return null
 
         val clip = Region(0, 0, view.width, view.height)
         val region = Region()
@@ -614,25 +618,9 @@ class DragDropFlowController(
             },
             clip,
         )
-        if (area.innerRadiusPx > 0f) {
-            val innerRegion = Region()
-            innerRegion.setPath(
-                Path().apply {
-                    addCircle(
-                        area.center.x,
-                        area.center.y,
-                        area.innerRadiusPx,
-                        Path.Direction.CW,
-                    )
-                },
-                clip,
-            )
-            region.op(innerRegion, Region.Op.DIFFERENCE)
-        }
-
-        // 少数 ROM / API 对 Path→Region 支持不完整：环带为空时退回扇区矩形并集。
+        // 少数 ROM / API 对 Path→Region 支持不完整：圆盘为空时退回扇区矩形并集。
         if (region.isEmpty) {
-            addAnnulusSectorRects(region, area)
+            addDiskSectorRects(region, area)
         }
 
         area.pillRects.forEach { pill ->
@@ -648,10 +636,10 @@ class DragDropFlowController(
         return region.takeIf { !it.isEmpty }
     }
 
-    /** 把圆环近似成若干扇区的包围盒并集，作为 [Region.setPath] 的兜底。 */
-    private fun addAnnulusSectorRects(region: Region, area: DragFlowRingTouchArea) {
+    /** 把整个圆盘近似成若干扇区的包围盒并集，作为 [Region.setPath] 的兜底（含圆心）。 */
+    private fun addDiskSectorRects(region: Region, area: DragFlowRingTouchArea) {
         val steps = 72
-        val inner = area.innerRadiusPx.coerceAtLeast(0f)
+        val inner = 0f
         val outer = area.outerRadiusPx
         for (i in 0 until steps) {
             val a0 = 2.0 * Math.PI * i / steps

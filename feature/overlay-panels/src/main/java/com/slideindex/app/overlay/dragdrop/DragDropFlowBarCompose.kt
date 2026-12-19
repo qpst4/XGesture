@@ -359,9 +359,10 @@ fun DragDropFlowBarLayout(
         }
     }
 
-    // 环形窗口是全屏的；只把环带和恢复/取消药丸声明为可触摸区域，
-    // 其余位置交给系统透传给下层 app。标题胶囊不是目标，故意不纳入，
-    // 否则那块会变成「drop 被吃掉但不触发任何目标」的死区。
+    // 环形窗口是全屏的；把整个圆盘（含不命中目标的圆心空洞）和恢复/取消药丸声明为
+    // 可触摸区域，其余位置交给系统透传给下层 app。圆心必须纳入：否则拖到空心处会
+    // 触发窗口的 ACTION_DRAG_EXITED，把三点菜单展开的内置动作整圈收回。
+    // 标题胶囊不是目标，继续排除在外。
     LaunchedEffect(position, visible, ringGeometry, restoreBounds, cancelBounds) {
         val ring = ringGeometry
         if (position == DragDropFlowPosition.RING && visible && ring != null) {
