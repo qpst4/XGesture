@@ -190,7 +190,9 @@ class SettingsModuleRegistryTest {
         // 833 = 832 + 1：搜索面板「全选文本弹出编辑胶囊」开关（`search_panel_select_all_toolbar`，SEARCH）。
         // 834 = 833 + 1：搜索面板底部「搜索引擎」区显隐开关（`search_panel_show_engines`，SEARCH）。
         // 838 = 834 + 4：圆环启动器手写检索按钮的新水平/垂直位置键（各轴一对，QUICK_LAUNCHER）。
-        const val EXPECTED_TOTAL_KEYS = 838
+        // 851 = 838 + 13：流转栏新增 13 个 DataStore 键（各圈容量 3、动作配色、拉杆长度/偏移、
+        //        网格列数/列上限、自动追踪、入场动画、过渡区/时长、默认展开），全部落 DRAG_DROP。
+        const val EXPECTED_TOTAL_KEYS = 851
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -205,7 +207,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.OTP to 24,
             SettingsModule.SHAKE to 44,
             SettingsModule.CLIPBOARD to 72,
-            SettingsModule.DRAG_DROP to 19,
+            SettingsModule.DRAG_DROP to 32,
             SettingsModule.STASH to 6,
             SettingsModule.SEARCH to 50,
             SettingsModule.FREE_WINDOW to 24,

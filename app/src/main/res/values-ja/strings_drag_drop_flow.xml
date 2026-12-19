@@ -5,19 +5,40 @@
 
     <!-- 设置页 -->
     <string name="drag_drop_flow_section_basic">基本機能</string>
-    <string name="drag_drop_flow_enable_title">グローバルドラッグ＆ドロップフローバーを有効にする</string>
-    <string name="drag_drop_flow_enable_summary">任意のアプリで画像やテキストを長押ししてドラッグを始めると、画面の端からフローバーが自動で現れます。</string>
+    <string name="drag_drop_flow_enable_title">フローバーを有効にする</string>
+    <string name="drag_drop_flow_enable_summary">テキストや画像を長押ししてドラッグすると表示されます。</string>
     <string name="drag_drop_flow_section_layout">外観と位置</string>
     <string name="drag_drop_flow_position_title">フローバーの表示位置</string>
-    <string name="drag_drop_flow_position_summary">バーをどの端に沿わせるか。「リングコンパス」を選ぶと画面中央の円盤に変わり、すべてのターゲットが円状に並びます。</string>
+    <string name="drag_drop_flow_position_summary">貼り付ける端を選びます。</string>
     <string name="drag_drop_flow_position_bottom">下端・横並び（既定）</string>
     <string name="drag_drop_flow_position_left">左端・縦並び</string>
     <string name="drag_drop_flow_position_right">右端・縦並び</string>
     <string name="drag_drop_flow_position_ring">リングコンパス（中央）</string>
+    <string name="drag_drop_flow_position_auto">自動（最寄りの辺）</string>
+    <string name="drag_drop_flow_auto_track">動的追従</string>
+    <string name="drag_drop_flow_transition_zone">トランジション領域</string>
+    <string name="drag_drop_flow_transition_zone_desc">2辺の境界付近ではバーを表示しません。</string>
+    <string name="drag_drop_flow_transition_ms">トランジション時間</string>
+    <string name="drag_drop_flow_transition_ms_value">%1$d ms</string>
+    <string name="drag_drop_flow_auto_track_desc">ドラッグ中に最寄りの辺へ追従します。</string>
+    <string name="drag_drop_flow_handle_length">ハンドルの長さ</string>
+    <string name="drag_drop_flow_handle_offset">ハンドルの位置</string>
+    <string name="drag_drop_flow_grid_columns">1行の個数</string>
+    <string name="drag_drop_flow_max_columns">最大列数</string>
+    <string name="drag_drop_flow_grid_columns_vertical">1列の個数</string>
+    <string name="drag_drop_flow_expand_by_default">既定で展開</string>
+    <string name="drag_drop_flow_expand_by_default_desc">バー表示時から複数行グリッドにします。</string>
+    <string name="drag_drop_flow_grid_columns_value">%1$d 個</string>
     <string name="drag_drop_flow_ring_plate_style">リングのプレート</string>
     <string name="drag_drop_flow_ring_count">リング数</string>
     <string name="drag_drop_flow_ring_count_value">%1$d 個のリング</string>
+    <string name="drag_drop_flow_ring1_capacity">第1リング数</string>
+    <string name="drag_drop_flow_ring2_capacity">第2リング数</string>
+    <string name="drag_drop_flow_ring3_capacity">第3リング数</string>
+    <string name="drag_drop_flow_ring_capacity_value">%1$d 個</string>
     <string name="drag_drop_flow_show_labels">テキストラベルを表示</string>
+    <string name="drag_drop_flow_item_animation">アイコンの表示アニメーション</string>
+    <string name="drag_drop_flow_item_animation_desc">オフにすると即座に表示されます。</string>
     <string name="drag_drop_flow_show_labels_desc">オフにするとアイコンのみ表示になります。</string>
     <string name="drag_drop_flow_ring_plate_separate">アイコンごとのプレート</string>
     <string name="drag_drop_flow_ring_plate_unified">1 枚の円形プレート</string>
@@ -26,11 +47,22 @@
     <string name="drag_drop_flow_ring_anchor_follow">タッチ位置に追従</string>
     <string name="drag_drop_flow_ring_offset_y">縦方向のオフセット</string>
     <string name="drag_drop_flow_ring_spacing">リング間隔</string>
+    <string name="drag_drop_flow_ring_radius">コンパスの半径</string>
     <string name="drag_drop_flow_ring_icon_size">アイコンサイズ</string>
     <string name="drag_drop_flow_haptic_title">触覚フィードバック</string>
-    <string name="drag_drop_flow_haptic_summary">ターゲットや「キャンセル」「復元」に重ねたときに、細かな振動で知らせます。</string>
+    <string name="drag_drop_flow_haptic_summary">ターゲットや「キャンセル」「復元」で軽く振動します。</string>
     <string name="drag_drop_flow_inline_actions_title">組み込み操作を常時表示</string>
-    <string name="drag_drop_flow_inline_actions_summary">単語分割・コピー・検索・翻訳・共有・画面固定を「操作」ボタンに収めず、バーに直接並べます。オフにすると「操作」を押し続けて展開する従来の動作に戻ります。テキストと画像のドラッグのみ対象です。</string>
+    <string name="drag_drop_flow_action_tint_title">アイコンの配色</string>
+    <string name="drag_drop_flow_action_tint_theme">テーマに従う</string>
+    <string name="drag_drop_flow_action_tint_multi">カラフル</string>
+    <string name="drag_drop_flow_action_tint_white">白</string>
+    <string name="drag_drop_flow_action_tint_gray">濃灰</string>
+    <string name="drag_drop_flow_action_tint_blue">青</string>
+    <string name="drag_drop_flow_action_tint_sky">空色</string>
+    <string name="drag_drop_flow_action_tint_green">緑</string>
+    <string name="drag_drop_flow_action_tint_orange">橙</string>
+    <string name="drag_drop_flow_action_tint_purple">紫</string>
+    <string name="drag_drop_flow_inline_actions_summary">「操作」に収めず、バーに直接表示します。</string>
     <string name="drag_drop_flow_section_targets">フローのターゲット</string>
     <string name="drag_drop_flow_text_engines_title">テキスト検索エンジン</string>
     <string name="drag_drop_flow_text_engines_summary">テキストをドラッグしたときに表示する既定の検索・翻訳・クイック操作。</string>
@@ -38,7 +70,7 @@
     <string name="drag_drop_flow_image_engines_summary">画像をドラッグしたときに表示する逆画像検索・ショッピング・SNS 共有のターゲット。</string>
     <string name="drag_drop_flow_file_engines_title">ファイル共有エンジン</string>
     <string name="drag_drop_flow_file_engines_summary">音声やファイルをドラッグしたときの共有先アプリと並び順を管理します。</string>
-    <string name="drag_drop_flow_guide">• 起動方法：システムのドラッグに対応したアプリで、テキストや画像を長押ししてドラッグすると、画面の端からフローバーが現れます。すべてのアプリが対応しているわけではなく、長押しでメニューが出るだけならドラッグは始まりません。\n• 端でのスクロール：ターゲットが多いときは、バーの両端までドラッグすると自動でスムーズにスクロールします。\n• 破棄とキャンセル：「キャンセル」の上で離すと元のアプリに影響を与えずにこのフローを破棄できます。「復元」の上で離すと元の状態を保ちます。</string>
+    <string name="drag_drop_flow_guide">• 端でのスクロール：ターゲットが多いときは、バーの両端までドラッグすると自動でスムーズにスクロールします。\n• 破棄とキャンセル：「キャンセル」の上で離すと元のアプリに影響を与えずにこのフローを破棄できます。「復元」の上で離すと元の状態を保ちます。</string>
 
     <!-- 扩展中心入口状态副标题 -->
     <string name="drag_drop_flow_hub_status_bottom">オン · 長押しドラッグで呼び出し · 下端バー</string>
@@ -48,7 +80,7 @@
     <string name="drag_drop_flow_hub_status_off">オフ · テキストや画像を長押ししてドラッグするとフローバーを呼び出せます</string>
 
     <!-- 触发引导与自检 -->
-    <string name="drag_drop_flow_trigger_hint">呼び出し方：システムのドラッグに対応したアプリで、テキストや画像を長押ししてドラッグします。対応していないアプリでは長押しメニューが出るだけで、ドラッグは始まりません。</string>
+    <string name="drag_drop_flow_trigger_hint">ドラッグ対応アプリでテキストや画像を長押ししてドラッグすると、フローバーが表示されます。長押しでメニューだけ出るアプリは非対応です。</string>
     <string name="drag_drop_flow_enabled_toast">オン：対応アプリでテキストや画像を長押ししてドラッグすると呼び出せます</string>
     <string name="drag_drop_flow_demo_title">試してみる</string>
     <string name="drag_drop_flow_demo_body">下のテキストを長押ししてドラッグすると、画面の端からフローバーが現れます。ターゲットの上で離すと送信できます。</string>
@@ -117,6 +149,7 @@
     <!-- 2026-12-05：流转栏「保存图片」与内置动作顺序补齐多语（与 values-zh 对齐） -->
     <string name="drag_drop_flow_action_order_title">組み込みアクションの順序</string>
     <string name="drag_drop_flow_action_save_image">画像を保存</string>
+    <string name="drag_drop_flow_action_edit_image">画像を編集</string>
     <string name="drag_drop_flow_toast_image_saved">画像を保存しました</string>
     <string name="drag_drop_flow_toast_image_saved_temporary">保存しました。5 分後に自動削除されます</string>
 </resources>

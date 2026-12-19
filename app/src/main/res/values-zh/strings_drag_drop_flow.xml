@@ -5,19 +5,40 @@
 
     <!-- 设置页 -->
     <string name="drag_drop_flow_section_basic">基础功能</string>
-    <string name="drag_drop_flow_enable_title">启用全局拖拽流转</string>
-    <string name="drag_drop_flow_enable_summary">在任意应用长按图片或文字开始拖拽时，屏幕边缘自动滑出流转搜索栏</string>
+    <string name="drag_drop_flow_enable_title">启用流转栏</string>
+    <string name="drag_drop_flow_enable_summary">长按文字或图片拖起时自动出现</string>
     <string name="drag_drop_flow_section_layout">外观与位置</string>
     <string name="drag_drop_flow_position_title">流转栏显示位置</string>
-    <string name="drag_drop_flow_position_summary">条状栏贴哪条边；选「环形罗盘」则改为屏幕中央的圆盘，一圈排开全部目标</string>
+    <string name="drag_drop_flow_position_summary">选择贴边方式</string>
     <string name="drag_drop_flow_position_bottom">底边横向（默认）</string>
     <string name="drag_drop_flow_position_left">左侧纵向</string>
     <string name="drag_drop_flow_position_right">右侧纵向</string>
     <string name="drag_drop_flow_position_ring">环形罗盘（居中）</string>
+    <string name="drag_drop_flow_position_auto">自适应（就近边）</string>
+    <string name="drag_drop_flow_auto_track">动态追踪</string>
+    <string name="drag_drop_flow_transition_zone">过渡区域</string>
+    <string name="drag_drop_flow_transition_zone_desc">手指位于两条边的分界带时不显示任何流转栏。</string>
+    <string name="drag_drop_flow_transition_ms">过渡时长</string>
+    <string name="drag_drop_flow_transition_ms_value">%1$d 毫秒</string>
+    <string name="drag_drop_flow_auto_track_desc">拖动过程中持续判断最近的边，就近切换面板。</string>
+    <string name="drag_drop_flow_handle_length">拉杆长度</string>
+    <string name="drag_drop_flow_handle_offset">拉杆位置偏移</string>
+    <string name="drag_drop_flow_grid_columns">每行个数</string>
+    <string name="drag_drop_flow_max_columns">列数上限</string>
+    <string name="drag_drop_flow_grid_columns_vertical">每列个数</string>
+    <string name="drag_drop_flow_expand_by_default">默认展开</string>
+    <string name="drag_drop_flow_expand_by_default_desc">底栏一出现就是多行网格，不必再拖到拉杆上。</string>
+    <string name="drag_drop_flow_grid_columns_value">%1$d 个</string>
     <string name="drag_drop_flow_ring_plate_style">罗盘底板</string>
     <string name="drag_drop_flow_ring_count">圈数</string>
     <string name="drag_drop_flow_ring_count_value">%1$d 圈</string>
+    <string name="drag_drop_flow_ring1_capacity">第一圈（最里）个数</string>
+    <string name="drag_drop_flow_ring2_capacity">第二圈个数</string>
+    <string name="drag_drop_flow_ring3_capacity">第三圈个数</string>
+    <string name="drag_drop_flow_ring_capacity_value">%1$d 个</string>
     <string name="drag_drop_flow_show_labels">显示文字标签</string>
+    <string name="drag_drop_flow_item_animation">引擎入场动画</string>
+    <string name="drag_drop_flow_item_animation_desc">关闭后引擎直接出现，不再有弹入/错峰动画。</string>
     <string name="drag_drop_flow_show_labels_desc">关闭后只显示图标。</string>
     <string name="drag_drop_flow_ring_plate_separate">每格独立底板</string>
     <string name="drag_drop_flow_ring_plate_unified">整块圆形底板</string>
@@ -26,11 +47,22 @@
     <string name="drag_drop_flow_ring_anchor_follow">跟随触点</string>
     <string name="drag_drop_flow_ring_offset_y">竖直偏移</string>
     <string name="drag_drop_flow_ring_spacing">圈距</string>
+    <string name="drag_drop_flow_ring_radius">罗盘半径</string>
     <string name="drag_drop_flow_ring_icon_size">图标大小</string>
     <string name="drag_drop_flow_haptic_title">触觉震动反馈</string>
-    <string name="drag_drop_flow_haptic_summary">拖动至应用图标、取消或恢复按钮时提供细腻震动</string>
+    <string name="drag_drop_flow_haptic_summary">滑过图标、取消或恢复时轻微震动</string>
     <string name="drag_drop_flow_inline_actions_title">内置操作直接显示</string>
-    <string name="drag_drop_flow_inline_actions_summary">分词、复制、搜索、翻译、分享、钉住直接排在流转栏上，不再收进「操作」按钮；关闭则改回压住「操作」停一下再展开。仅对文字和图片生效。</string>
+    <string name="drag_drop_flow_action_tint_title">内置操作图标配色</string>
+    <string name="drag_drop_flow_action_tint_theme">跟随主题</string>
+    <string name="drag_drop_flow_action_tint_multi">彩色（每个动作一种颜色）</string>
+    <string name="drag_drop_flow_action_tint_white">白色</string>
+    <string name="drag_drop_flow_action_tint_gray">深灰</string>
+    <string name="drag_drop_flow_action_tint_blue">蓝色</string>
+    <string name="drag_drop_flow_action_tint_sky">天蓝</string>
+    <string name="drag_drop_flow_action_tint_green">绿色</string>
+    <string name="drag_drop_flow_action_tint_orange">橙色</string>
+    <string name="drag_drop_flow_action_tint_purple">紫色</string>
+    <string name="drag_drop_flow_inline_actions_summary">不再收进「操作」，直接排在流转栏上</string>
     <string name="drag_drop_flow_section_targets">流转目标管理</string>
     <string name="drag_drop_flow_text_engines_title">文字搜索引擎</string>
     <string name="drag_drop_flow_text_engines_summary">拖拽文字时呼出的默认搜索、翻译与快捷动作</string>
@@ -39,7 +71,7 @@
     <string name="drag_drop_flow_file_engines_title">文件分享引擎</string>
     <string name="drag_drop_flow_file_engines_summary">管理拖拽音频或文件时的流转分享应用与排序</string>
     <string name="drag_drop_flow_action_order_title">内置动作顺序</string>
-    <string name="drag_drop_flow_guide">• 触发方式：在支持系统拖拽的应用里长按文字或图片拖起，屏幕边缘会滑出流转栏；不是所有 App 都支持——长按只弹菜单就说明拖不起来。\n• 边缘滚动：当引擎项目较多时，拖拽至流转栏两侧边缘即可自动平滑滚动。\n• 放弃与取消：拖动到「取消」按钮松手，可直接取消本次流转且不打扰原应用；拖至「恢复」可保持原状态。</string>
+    <string name="drag_drop_flow_guide">• 边缘滚动：当引擎项目较多时，拖拽至流转栏两侧边缘即可自动平滑滚动。\n• 放弃与取消：拖动到「取消」按钮松手，可直接取消本次流转且不打扰原应用；拖至「恢复」可保持原状态。</string>
 
     <!-- 扩展中心入口状态副标题 -->
     <string name="drag_drop_flow_hub_status_bottom">已开启 · 长按拖起唤出（底边横向）</string>
@@ -49,7 +81,7 @@
     <string name="drag_drop_flow_hub_status_off">未启用 · 长按文字或图片拖起即可唤出流转栏</string>
 
     <!-- 触发引导与自检 -->
-    <string name="drag_drop_flow_trigger_hint">触发方式：在支持系统拖拽的应用里长按文字或图片拖起即可唤出；不是所有应用都支持——长按只弹菜单就是拖不起来。</string>
+    <string name="drag_drop_flow_trigger_hint">在支持拖拽的应用里长按文字或图片拖起，即可唤出流转栏；长按只弹菜单的就不支持。</string>
     <string name="drag_drop_flow_enabled_toast">已开启：在支持拖拽的应用里长按文字或图片拖起即可</string>
     <string name="drag_drop_flow_demo_title">试一试</string>
     <string name="drag_drop_flow_demo_body">长按下面这段文字并拖起，流转栏应该从屏幕边缘出现；拖到某个目标上松手即可投递。</string>
@@ -76,6 +108,7 @@
     <string name="drag_drop_flow_target_image_search">以图搜图</string>
     <string name="drag_drop_flow_target_copy_image">复制图片</string>
     <string name="drag_drop_flow_action_save_image">保存图片</string>
+    <string name="drag_drop_flow_action_edit_image">图片编辑</string>
     <string name="drag_drop_flow_toast_image_saved">已保存图片</string>
     <string name="drag_drop_flow_toast_image_saved_temporary">已保存，5 分钟后自动删除</string>
     <string name="drag_drop_flow_target_share_image">分享图片</string>

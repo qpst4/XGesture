@@ -520,6 +520,7 @@ sealed interface AppNavKey : NavKey {
     val initialIsLongPress: Boolean = false,
 ) : AppNavKey
     @Serializable data object DragDropFlowSettings : AppNavKey
+    @Serializable data object DragDropFlowAppearanceSettings : AppNavKey
     @Serializable data object FileShareEngineSettings : AppNavKey
     @Serializable data object FileSharePickApp : AppNavKey
     @Serializable data object ShareSheetSettings : AppNavKey

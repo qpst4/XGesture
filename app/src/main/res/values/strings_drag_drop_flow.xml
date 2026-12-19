@@ -5,19 +5,40 @@
 
     <!-- 设置页 -->
     <string name="drag_drop_flow_section_basic">Basics</string>
-    <string name="drag_drop_flow_enable_title">Enable global drag &amp; drop flow</string>
-    <string name="drag_drop_flow_enable_summary">Long-press an image or text in any app and start dragging: the flow bar slides in from the screen edge.</string>
+    <string name="drag_drop_flow_enable_title">Enable flow bar</string>
+    <string name="drag_drop_flow_enable_summary">Long-press and drag text or an image to bring up the flow bar.</string>
     <string name="drag_drop_flow_section_layout">Appearance and position</string>
     <string name="drag_drop_flow_position_title">Flow bar position</string>
-    <string name="drag_drop_flow_position_summary">Which edge the bar hugs. Pick “Ring compass” to turn it into a disc in the middle of the screen with every target spread around it.</string>
+    <string name="drag_drop_flow_position_summary">Pick an edge.</string>
     <string name="drag_drop_flow_position_bottom">Bottom edge (default)</string>
     <string name="drag_drop_flow_position_left">Left edge, vertical</string>
     <string name="drag_drop_flow_position_right">Right edge, vertical</string>
     <string name="drag_drop_flow_position_ring">Ring compass (centred)</string>
+    <string name="drag_drop_flow_position_auto">Auto (nearest edge)</string>
+    <string name="drag_drop_flow_auto_track">Dynamic tracking</string>
+    <string name="drag_drop_flow_transition_zone">Transition zone</string>
+    <string name="drag_drop_flow_transition_zone_desc">No bar is shown while the finger is between two edges.</string>
+    <string name="drag_drop_flow_transition_ms">Transition time</string>
+    <string name="drag_drop_flow_transition_ms_value">%1$d ms</string>
+    <string name="drag_drop_flow_auto_track_desc">Follow the finger and switch to whichever bar is nearest.</string>
+    <string name="drag_drop_flow_handle_length">Handle length</string>
+    <string name="drag_drop_flow_handle_offset">Handle offset</string>
+    <string name="drag_drop_flow_grid_columns">Items per row</string>
+    <string name="drag_drop_flow_max_columns">Max columns</string>
+    <string name="drag_drop_flow_grid_columns_vertical">Items per column</string>
+    <string name="drag_drop_flow_expand_by_default">Expand by default</string>
+    <string name="drag_drop_flow_expand_by_default_desc">Show the multi-row grid as soon as the bar appears.</string>
+    <string name="drag_drop_flow_grid_columns_value">%1$d</string>
     <string name="drag_drop_flow_ring_plate_style">Ring base</string>
     <string name="drag_drop_flow_ring_count">Rings</string>
     <string name="drag_drop_flow_ring_count_value">%1$d ring(s)</string>
+    <string name="drag_drop_flow_ring1_capacity">Inner ring items</string>
+    <string name="drag_drop_flow_ring2_capacity">Second ring items</string>
+    <string name="drag_drop_flow_ring3_capacity">Third ring items</string>
+    <string name="drag_drop_flow_ring_capacity_value">%1$d items</string>
     <string name="drag_drop_flow_show_labels">Show text labels</string>
+    <string name="drag_drop_flow_item_animation">Item entrance animation</string>
+    <string name="drag_drop_flow_item_animation_desc">Turn off to show items instantly, without pop-in effects.</string>
     <string name="drag_drop_flow_show_labels_desc">Turn off to show icons only.</string>
     <string name="drag_drop_flow_ring_plate_separate">Per-icon plates</string>
     <string name="drag_drop_flow_ring_plate_unified">One circular disc</string>
@@ -26,11 +47,22 @@
     <string name="drag_drop_flow_ring_anchor_follow">Follow touch</string>
     <string name="drag_drop_flow_ring_offset_y">Vertical offset</string>
     <string name="drag_drop_flow_ring_spacing">Ring spacing</string>
+    <string name="drag_drop_flow_ring_radius">Compass radius</string>
     <string name="drag_drop_flow_ring_icon_size">Icon size</string>
     <string name="drag_drop_flow_haptic_title">Haptic feedback</string>
-    <string name="drag_drop_flow_haptic_summary">A subtle vibration when you hover a target, Cancel or Restore.</string>
+    <string name="drag_drop_flow_haptic_summary">A subtle vibration on targets, Cancel or Restore.</string>
     <string name="drag_drop_flow_inline_actions_title">Show built-in actions inline</string>
-    <string name="drag_drop_flow_inline_actions_summary">Split words, copy, search, translate, share and pin sit directly in the bar instead of inside the Actions button. Applies to text and image drags.</string>
+    <string name="drag_drop_flow_action_tint_title">Action icon color</string>
+    <string name="drag_drop_flow_action_tint_theme">Follow theme</string>
+    <string name="drag_drop_flow_action_tint_multi">Colorful</string>
+    <string name="drag_drop_flow_action_tint_white">White</string>
+    <string name="drag_drop_flow_action_tint_gray">Gray</string>
+    <string name="drag_drop_flow_action_tint_blue">Blue</string>
+    <string name="drag_drop_flow_action_tint_sky">Sky</string>
+    <string name="drag_drop_flow_action_tint_green">Green</string>
+    <string name="drag_drop_flow_action_tint_orange">Orange</string>
+    <string name="drag_drop_flow_action_tint_purple">Purple</string>
+    <string name="drag_drop_flow_inline_actions_summary">Shown on the bar instead of inside Actions.</string>
     <string name="drag_drop_flow_section_targets">Flow targets</string>
     <string name="drag_drop_flow_text_engines_title">Text search engines</string>
     <string name="drag_drop_flow_text_engines_summary">The default search, translation and quick actions offered when you drag text.</string>
@@ -40,7 +72,8 @@
     <string name="drag_drop_flow_file_engines_summary">Manage which apps receive dragged audio or files, and in what order.</string>
     <string name="drag_drop_flow_action_order_title">Built-in action order</string>
     <string name="drag_drop_flow_action_save_image">Save image</string>
-    <string name="drag_drop_flow_guide">• Trigger: long-press and drag text or an image in an app that supports system drag, and the flow bar slides in from the screen edge. Not every app supports it — if a long-press only opens a menu, drag won\'t start.\n• Edge scrolling: with many targets on the bar, drag to either of its edges and it scrolls smoothly by itself.\n• Discard and cancel: release over “Cancel” to drop this flow without disturbing the source app; release over “Restore” to keep everything as it was.</string>
+    <string name="drag_drop_flow_action_edit_image">Edit image</string>
+    <string name="drag_drop_flow_guide">• Edge scrolling: when many targets are on the bar, drag to either edge to scroll smoothly.\n• Cancel or restore: drop on “Cancel” to discard this flow without disturbing the source app; drop on “Restore” to keep everything as it was.</string>
 
     <!-- 扩展中心入口状态副标题 -->
     <string name="drag_drop_flow_hub_status_bottom">On · Long-press and drag to summon · Bottom bar</string>
@@ -50,7 +83,7 @@
     <string name="drag_drop_flow_hub_status_off">Off · Long-press and drag text or images to summon the flow bar</string>
 
     <!-- 触发引导与自检 -->
-    <string name="drag_drop_flow_trigger_hint">How to trigger: long-press and drag text or an image in an app that supports system drag. Not every app does — if a long-press only opens a menu, drag won\'t start.</string>
+    <string name="drag_drop_flow_trigger_hint">Long-press and drag text or an image in a supporting app to open the flow bar. If a long-press only opens a menu, drag is not supported.</string>
     <string name="drag_drop_flow_enabled_toast">On: long-press and drag text or an image in a supported app to summon the bar</string>
     <string name="drag_drop_flow_demo_title">Try it</string>
     <string name="drag_drop_flow_demo_body">Press and hold the text below and drag it: the flow bar should slide in from the screen edge. Release over a target to send.</string>

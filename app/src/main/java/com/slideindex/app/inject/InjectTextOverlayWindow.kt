@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +42,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +70,7 @@ import com.slideindex.app.overlay.OverlayScreenMetrics
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.ScreenOffDismissReceiver
 import com.slideindex.app.overlay.WindowAttachment
+import com.slideindex.app.overlay.rememberOverlayImeBottomHeight
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellCommandModeResolver
@@ -88,8 +95,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Shell 条目用 `timeout Ns sh -c '…'` 包一层，超时由系统 `timeout` 兜底，
  * 不依赖协程取消（阻塞式 shell 进程被协程取消也停不下来）。
  */
-/** 「距屏幕底部」：按屏幕高度百分比换算成 dp（拿不到屏幕高度时按 0 处理）。 */
-private fun bottomMarginDpOf(
+/** 「距屏幕顶部」：按屏幕高度百分比换算成 dp（拿不到屏幕高度时按 0 处理）。 */
+private fun topMarginDpOf(
     screenHeightPx: Int,
     density: Float,
     percent: Float,
@@ -216,10 +223,10 @@ object InjectTextOverlayWindow {
                         editor = editorState.value,
                         groupPrompt = groupPromptState.value,
                         panel = panelSettingsState.value,
-                        bottomPaddingDp = bottomMarginDpOf(
+                        topPaddingDp = topMarginDpOf(
                             screenHeightPx = screenHeightPx,
                             density = host.resources.displayMetrics.density,
-                            percent = panelSettingsState.value.bottomMarginPercent,
+                            percent = panelSettingsState.value.topMarginPercent,
                         ),
                         onSelectGroup = { groupId ->
                             selectedGroupState.value = groupId
@@ -227,12 +234,16 @@ object InjectTextOverlayWindow {
                             entriesState.value = InjectTextStore.entriesOf(context, groupId)
                         },
                         onAddGroup = {
+                            // 分组名要输入：窗口默认 FLAG_NOT_FOCUSABLE（为了不收输入法），
+                            // 这里必须切成可聚焦，否则点输入框不会弹输入法。
+                            setImeMode(true)
                             groupPromptState.value = GroupPromptState(
                                 group = null,
                                 draftName = "",
                             )
                         },
                         onEditGroup = { group ->
+                            setImeMode(true)
                             groupPromptState.value = GroupPromptState(
                                 group = group,
                                 draftName = group.name,
@@ -250,6 +261,7 @@ object InjectTextOverlayWindow {
                                 .take(InjectTextLimits.MAX_GROUP_NAME_LENGTH)
                             if (name.isBlank()) {
                                 groupPromptState.value = null
+                                setImeMode(false)
                             } else {
                                 val target = prompt.group
                                     ?: InjectTextGroup(id = InjectTextStore.newId(), name = name)
@@ -257,6 +269,7 @@ object InjectTextOverlayWindow {
                                 selectedGroupState.value = target.id
                                 reload(context)
                                 groupPromptState.value = null
+                                setImeMode(false)
                             }
                         },
                         onGroupPromptDelete = {
@@ -265,8 +278,12 @@ object InjectTextOverlayWindow {
                             if (selectedGroupState.value == group.id) selectedGroupState.value = null
                             reload(context)
                             groupPromptState.value = null
+                            setImeMode(false)
                         },
-                        onGroupPromptDismiss = { groupPromptState.value = null },
+                        onGroupPromptDismiss = {
+                            groupPromptState.value = null
+                            setImeMode(false)
+                        },
                         onAddEntry = {
                             val groupId = selectedGroupState.value ?: return@InjectTextPanel
                             editorState.value = EntryEditorState(
@@ -719,7 +736,7 @@ private fun InjectTextPanel(
     editor: InjectTextOverlayWindow.EntryEditorState?,
     groupPrompt: InjectTextOverlayWindow.GroupPromptState?,
     panel: InjectTextPanelSettings,
-    bottomPaddingDp: androidx.compose.ui.unit.Dp,
+    topPaddingDp: androidx.compose.ui.unit.Dp,
     onSelectGroup: (String) -> Unit,
     onAddGroup: () -> Unit,
     onEditGroup: (InjectTextGroup) -> Unit,
@@ -741,6 +758,10 @@ private fun InjectTextPanel(
     pointerOnPanel: Boolean,
     onDismiss: () -> Unit,
 ) {
+    // 弹窗与面板同色：跟随系统亮/暗主题解析一次实际底色。
+    val resolvedTintArgb = panel.effectiveTintArgb(
+        androidx.compose.foundation.isSystemInDarkTheme(),
+    )
     Box(modifier = Modifier.fillMaxSize()) {
         // 点面板外收起；整屏压暗一点，让浮层和后面的内容分得开。
         Box(
@@ -756,8 +777,9 @@ private fun InjectTextPanel(
             entries = entries,
             panel = panel,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomPaddingDp),
+                // 从"贴底 + 距底偏移"改成"贴顶 + 距顶偏移"。
+                .align(Alignment.TopCenter)
+                .padding(top = topPaddingDp),
             onSelectGroup = onSelectGroup,
             onAddGroup = onAddGroup,
             onEditGroup = onEditGroup,
@@ -778,6 +800,7 @@ private fun InjectTextPanel(
         editor?.let { state ->
             EntryEditorOverlay(
                 state = state,
+                tintArgb = resolvedTintArgb,
                 onChange = onEditorChange,
                 onSave = onEditorSave,
                 onDelete = { state.entry?.let(onDeleteEntry) },
@@ -787,6 +810,7 @@ private fun InjectTextPanel(
         groupPrompt?.let { prompt ->
             GroupPromptOverlay(
                 state = prompt,
+                tintArgb = resolvedTintArgb,
                 onNameChange = onGroupPromptNameChange,
                 onDeleteRequest = onGroupPromptDeleteRequest,
                 onConfirm = onGroupPromptConfirm,
@@ -800,23 +824,43 @@ private fun InjectTextPanel(
 @Composable
 private fun EntryEditorOverlay(
     state: InjectTextOverlayWindow.EntryEditorState,
+    /** 面板底色：弹窗跟随悬浮窗色调。 */
+    tintArgb: Long,
     onChange: (InjectTextOverlayWindow.EntryEditorState) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val cardColor = androidx.compose.ui.graphics.Color(tintArgb)
+    val luminance = 0.299f * cardColor.red + 0.587f * cardColor.green + 0.114f * cardColor.blue
+    val contentColor = if (luminance > 0.55f) {
+        androidx.compose.ui.graphics.Color(0xFF1B1B1F)
+    } else {
+        androidx.compose.ui.graphics.Color.White
+    }
+    val mutedColor = contentColor.copy(alpha = 0.7f)
+    val imeBottom = rememberOverlayImeBottomHeight()
+    // 新建/编辑条目：打开就聚焦名称输入框。
+    val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = imeBottom),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 24.dp)
-                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 360.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surface)
+                .background(cardColor)
                 .padding(16.dp)
-                .heightIn(max = 520.dp)
+                .heightIn(max = 420.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -827,14 +871,40 @@ private fun EntryEditorOverlay(
                     stringResource(R.string.inject_text_entry_edit)
                 },
                 style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
             )
             OutlinedTextField(
                 value = state.name,
                 onValueChange = { onChange(state.copy(name = it)) },
                 label = { Text(stringResource(R.string.inject_text_name)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(nameFocus),
             )
+            // 名称同样支持占位符：面板上显示的是展开后的值，这里给 chips 和实时预览。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                InjectTextPlaceholders.KEYS.forEach { key ->
+                    PlaceholderChip(text = InjectTextPlaceholders.describe(key)) {
+                        onChange(state.copy(name = state.name + InjectTextPlaceholders.token(key)))
+                    }
+                }
+            }
+            if (state.name.contains("$")) {
+                val previewContext = androidx.compose.ui.platform.LocalContext.current
+                Text(
+                    text = stringResource(R.string.inject_text_name_preview) + " " +
+                        InjectTextPlaceholders.expand(previewContext, state.name),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedColor,
+                    maxLines = 2,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TypeChip(
                     text = stringResource(R.string.inject_text_type_text),
@@ -900,6 +970,10 @@ private fun EntryEditorOverlay(
                         InjectTextLimits.MIN_TIMEOUT_SECONDS - 1,
                 )
             }
+            HorizontalDivider(
+                thickness = 0.7.dp,
+                color = contentColor.copy(alpha = 0.16f),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -920,6 +994,7 @@ private fun EntryEditorOverlay(
                     Text(stringResource(R.string.inject_text_save))
                 }
             }
+        }
         }
     }
 }
@@ -955,23 +1030,47 @@ private fun TypeChip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun GroupPromptOverlay(
     state: InjectTextOverlayWindow.GroupPromptState,
+    /** 面板底色（跟随悬浮窗的色调设置，而不是主题白）。 */
+    tintArgb: Long,
     onNameChange: (String) -> Unit,
     onDeleteRequest: () -> Unit,
     onConfirm: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // 卡片色调跟着悬浮面板走；文字颜色按底色亮度自适应（深底用白字）。
+    val cardColor = androidx.compose.ui.graphics.Color(tintArgb)
+    val luminance = 0.299f * cardColor.red + 0.587f * cardColor.green + 0.114f * cardColor.blue
+    val contentColor = if (luminance > 0.55f) {
+        androidx.compose.ui.graphics.Color(0xFF1B1B1F)
+    } else {
+        androidx.compose.ui.graphics.Color.White
+    }
+    // 输入法高度：让卡片整体抬到键盘上方，否则下半截会被遮住。
+    val imeBottom = rememberOverlayImeBottomHeight()
+    // 打开就聚焦，省掉"再点一下输入框"这一步（窗口已切到可聚焦模式）。
+    val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
     ) {
+        // 紧凑型对话框：只占中间一小块（原来铺满整窗，看起来"面板太大"）。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = imeBottom),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(
             modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth()
+                .padding(horizontal = 28.dp)
+                .widthIn(max = 320.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp),
+                .background(cardColor)
+                .padding(16.dp)
+                .heightIn(max = 320.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
@@ -981,13 +1080,16 @@ private fun GroupPromptOverlay(
                     stringResource(R.string.inject_text_group_edit)
                 },
                 style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
             )
             OutlinedTextField(
                 value = state.draftName,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.inject_text_group_name)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(nameFocus),
             )
             if (state.askDelete) {
                 Text(
@@ -1018,6 +1120,7 @@ private fun GroupPromptOverlay(
                     Text(stringResource(R.string.inject_text_save))
                 }
             }
+        }
         }
     }
 }

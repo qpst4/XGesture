@@ -50,7 +50,7 @@ internal object SettingsSearchIndex {
 
     private fun buildPages(): List<SettingsSearchPage> = buildList {
         page(R.string.cloud_translate_settings_title, MainBottomNavDestination.Home, AppNavKey.CloudTranslateSettings, parent = AppNavKey.FloatBallTranslation)
-        // 7 个内置微件组件统一：搜索落「库」的组件详情页（实时组件 + 设置抽屉）；
+        // 8 个内置微件组件统一：搜索落「库」的组件详情页（实时组件 + 设置抽屉）；
         // 有独立设置页的组件用 rowsKey 把设置行挂过来。热榜页（HotNews）另由扩展 hub 入口进入。
         page(
             R.string.hot_news_title,
@@ -85,7 +85,7 @@ internal object SettingsSearchIndex {
             AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_RUNNING_STATUS),
             rowsKey = AppNavKey.RunningStatusSettings,
         )
-        // 无设置行的三个组件：搜索落组件详情页（抽屉显示「无设置」），零行登记在 settings-search-row-less.txt。
+        // 无设置行的四个组件：搜索落组件详情页（抽屉显示「无设置」），零行登记在 settings-search-row-less.txt。
         page(
             R.string.clipboard_card_title,
             MainBottomNavDestination.Library,
@@ -100,6 +100,11 @@ internal object SettingsSearchIndex {
             R.string.ai_translation_title,
             MainBottomNavDestination.Library,
             AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_AI_TRANSLATION),
+        )
+        page(
+            R.string.builtin_component_photo_collage_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE),
         )
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
@@ -199,6 +204,12 @@ internal object SettingsSearchIndex {
         page(R.string.clipboard_lsposed_whitelist, MainBottomNavDestination.Extension, AppNavKey.ClipboardLsposedWhitelist, parent = AppNavKey.ClipboardMonitoringSettings)
         page(R.string.clipboard_monitoring_page_title, MainBottomNavDestination.Extension, AppNavKey.ClipboardMonitoringSettings, parent = AppNavKey.StashClipboard)
         page(R.string.drag_drop_flow_title, MainBottomNavDestination.Extension, AppNavKey.DragDropFlowSettings)
+        page(
+            R.string.drag_drop_flow_section_layout,
+            MainBottomNavDestination.Extension,
+            AppNavKey.DragDropFlowAppearanceSettings,
+            parent = AppNavKey.DragDropFlowSettings,
+        )
         page(R.string.drag_drop_flow_file_engines_title, MainBottomNavDestination.Extension, AppNavKey.FileShareEngineSettings, parent = AppNavKey.DragDropFlowSettings)
         page(R.string.about_section_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionAbout)
         page(R.string.settings_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionBackup)

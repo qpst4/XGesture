@@ -133,13 +133,21 @@ object InjectTextStore {
         val raw = prefs(context).getString(KEY_PANEL, null) ?: return InjectTextPanelSettings()
         return runCatching {
             val obj = JSONObject(raw)
+            val legacyTint = obj.optLong("tint", 0xFF202124L)
             InjectTextPanelSettings(
                 widthPercent = obj.optDouble("width", 0.94).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_WIDTH_PERCENT,
                         InjectTextPanelLimits.MAX_WIDTH_PERCENT,
                     ),
-                tintArgb = obj.optLong("tint", 0xFF202124),
+                tintArgb = legacyTint,
+                // 旧 JSON 没有 followSystemTheme：旧版默认深色视为"没选过颜色"，继续用新版默认的跟随系统；
+                // 用户改过的手选色则保留，不能因为新字段默认 true 被悄悄忽略。
+                followSystemTheme = if (obj.has("followSystemTheme")) {
+                    obj.optBoolean("followSystemTheme", true)
+                } else {
+                    legacyTint == 0xFF202124L
+                },
                 opacity = obj.optDouble("opacity", 1.0).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_OPACITY,
@@ -150,15 +158,23 @@ object InjectTextStore {
                         InjectTextPanelLimits.MIN_BLUR_DP,
                         InjectTextPanelLimits.MAX_BLUR_DP,
                     ),
+                groupRows = obj.optInt("group_rows", 2).coerceIn(
+                    InjectTextPanelLimits.MIN_GROUP_ROWS,
+                    InjectTextPanelLimits.MAX_GROUP_ROWS,
+                ),
                 gridColumns = obj.optInt("columns", 3).coerceIn(
                     InjectTextPanelLimits.MIN_GRID_COLUMNS,
                     InjectTextPanelLimits.MAX_GRID_COLUMNS,
                 ),
-                bottomMarginPercent = obj.optDouble("bottomMarginPercent", 0.0).toFloat()
-                    .coerceIn(
-                        InjectTextPanelLimits.MIN_BOTTOM_MARGIN_PERCENT,
-                        InjectTextPanelLimits.MAX_BOTTOM_MARGIN_PERCENT,
-                    ),
+                // 旧版是「距屏幕底部」，与「距顶部」含义相反，旧值不能原样沿用；丢弃旧值，按新默认贴顶。
+                topMarginPercent = obj.optDouble("topMarginPercent", 0.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT,
+                    InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
+                ),
+                maxHeightPercent = obj.optDouble("maxHeightPercent", 0.6).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT,
+                    InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
+                ),
                 entryHeightDp = obj.optDouble("entryHeight", 84.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
                     InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
@@ -181,10 +197,13 @@ object InjectTextStore {
         val obj = JSONObject()
             .put("width", settings.widthPercent.toDouble())
             .put("tint", settings.tintArgb)
+            .put("followSystemTheme", settings.followSystemTheme)
             .put("opacity", settings.opacity.toDouble())
             .put("blur", settings.blurRadiusDp.toDouble())
+            .put("group_rows", settings.groupRows)
             .put("columns", settings.gridColumns)
-            .put("bottomMarginPercent", settings.bottomMarginPercent.toDouble())
+            .put("topMarginPercent", settings.topMarginPercent.toDouble())
+            .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
             .put("entryNameSize", settings.entryNameSizeSp.toDouble())
             .put("fallbackCopy", settings.fallbackToClipboard)

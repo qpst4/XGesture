@@ -43,6 +43,9 @@ enum class SettingsBackupExternalStore(
     /** 页面滚动速度/控制条位置；`page_scroll`。 */
     PAGE_SCROLL("page_scroll", SettingsModule.EDGE_GESTURE, "page_scroll"),
 
+    /** 「钉图拼图」动作参数：执行后是否关闭所有钉图；`pin_collage_prefs`。 */
+    PIN_COLLAGE("pin_collage", SettingsModule.EDGE_GESTURE, "pin_collage_prefs"),
+
     /** 屏幕控制面板尺寸/位置；`screen_control`。 */
     SCREEN_CONTROL("screen_control", SettingsModule.GENERAL, "screen_control"),
 

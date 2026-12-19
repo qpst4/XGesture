@@ -1220,6 +1220,36 @@ internal object SettingsPreferenceKeys {
         stringPreferencesKey("drag_drop_flow_ring_plate_style")
     /** 环形罗盘圈数（1..3）。 */
     val DRAG_DROP_FLOW_RING_COUNT = intPreferencesKey("drag_drop_flow_ring_count")
+    /** 每一圈最多放几个流转引擎（第一圈=最里圈）。 */
+    val DRAG_DROP_FLOW_RING1_CAPACITY = intPreferencesKey("drag_drop_flow_ring1_capacity")
+    val DRAG_DROP_FLOW_RING2_CAPACITY = intPreferencesKey("drag_drop_flow_ring2_capacity")
+    val DRAG_DROP_FLOW_RING3_CAPACITY = intPreferencesKey("drag_drop_flow_ring3_capacity")
+    /** 内置操作图标配色（ARGB，0 = 跟随主题）。 */
+    val DRAG_DROP_FLOW_ACTION_TINT = longPreferencesKey("drag_drop_flow_action_tint")
+    /** 底栏拉杆：轴向尺寸（长度，dp）与轴向偏移（dp，正数向右）。 */
+    val DRAG_DROP_FLOW_HANDLE_LENGTH_DP =
+        floatPreferencesKey("drag_drop_flow_handle_length_dp")
+    val DRAG_DROP_FLOW_HANDLE_OFFSET_DP =
+        floatPreferencesKey("drag_drop_flow_handle_offset_dp")
+    /** 底栏抬升后网格每行的个数（2–15）。 */
+    val DRAG_DROP_FLOW_GRID_COLUMNS = intPreferencesKey("drag_drop_flow_grid_columns")
+    /** 侧栏展开时的**列数上限**（2–8）：实际列数少于它时不保留空列。 */
+    val DRAG_DROP_FLOW_MAX_COLUMNS = intPreferencesKey("drag_drop_flow_max_columns")
+    /** 自适应位置：拖动过程中是否持续跟踪最近的一条边。 */
+    val DRAG_DROP_FLOW_AUTO_TRACK =
+        booleanPreferencesKey("drag_drop_flow_auto_track")
+    /** 面板内引擎格子的入场动画开关（false = 关闭动画，直接显示）。 */
+    val DRAG_DROP_FLOW_ITEM_ANIMATION =
+        booleanPreferencesKey("drag_drop_flow_item_animation")
+    /** 自适应：是否启用"过渡区"（区内不显示任何流转栏）。 */
+    val DRAG_DROP_FLOW_TRANSITION_ZONE =
+        booleanPreferencesKey("drag_drop_flow_transition_zone")
+    /** 自适应：切换边的过渡时长（ms）：A 隐藏 → 等待 → B 出现。 */
+    val DRAG_DROP_FLOW_TRANSITION_MS =
+        intPreferencesKey("drag_drop_flow_transition_ms")
+    /** 底栏是否默认展开成网格。 */
+    val DRAG_DROP_FLOW_EXPAND_BY_DEFAULT =
+        booleanPreferencesKey("drag_drop_flow_expand_by_default")
     val DRAG_DROP_FLOW_SHOW_LABELS = booleanPreferencesKey("drag_drop_flow_show_labels")
     /** 环形罗盘圆心：center / follow_touch。 */
     val DRAG_DROP_FLOW_RING_ANCHOR_MODE =
@@ -1227,9 +1257,14 @@ internal object SettingsPreferenceKeys {
     /** 环形罗盘圆心竖直偏移（dp）。 */
     val DRAG_DROP_FLOW_RING_OFFSET_Y_DP =
         floatPreferencesKey("drag_drop_flow_ring_offset_y_dp")
-    /** 环形罗盘的圈距：相邻两个图标沿圆周的间距（dp）。 */
-    val DRAG_DROP_FLOW_RING_SPACING_DP =
-        floatPreferencesKey("drag_drop_flow_ring_spacing_dp")
+    /**
+     * 环形罗盘半径（dp）。
+     *
+     * 不复用旧版 `drag_drop_flow_ring_spacing_dp`：旧键数值是「圈距」，和半径不是同一种量，
+     * 直接读会让老用户保存的圈距被当成半径；把旧键当废数据留着即可。
+     */
+    val DRAG_DROP_FLOW_RING_RADIUS_DP =
+        floatPreferencesKey("drag_drop_flow_ring_radius_dp")
     /** 环形罗盘的图标大小（dp，指图标方块边长）。 */
     val DRAG_DROP_FLOW_RING_ICON_SIZE_DP =
         floatPreferencesKey("drag_drop_flow_ring_icon_size_dp")

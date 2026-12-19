@@ -1,5 +1,6 @@
 package com.slideindex.app.ui.ringlauncher
 
+import com.slideindex.app.ui.searchTextIconGraphemes
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -196,7 +197,7 @@ internal fun RingLauncherSlotIconEditorHost(
     ) {
         MiuixLabeledTextField(
             value = textIconInput,
-            onValueChange = { if (it.length <= 8) textIconInput = it },
+            onValueChange = { textIconInput = searchTextIconGraphemes(it).joinToString("") },
             label = stringResource(R.string.search_engine_text_icon_hint),
         )
     }

@@ -16,6 +16,7 @@ import android.graphics.Region
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.DragEvent
@@ -26,17 +27,9 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.ImageSearch
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import android.Manifest
@@ -111,6 +104,7 @@ class DragDropFlowController(
 
         /** 认领源后等 ACTION_DRAG_ENDED 的上限；超时就把源放回来，别让它永久藏着。 */
         private const val SOURCE_WATCHDOG_MS = 15_000L
+
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -133,6 +127,10 @@ class DragDropFlowController(
     private val hapticEnabledState = mutableStateOf(true)
     private val itemsState = mutableStateOf<List<DragDropFlowItem>>(emptyList())
     private val dragPositionState = mutableStateOf<Offset?>(null)
+    /** 可见栏体（窗口内坐标）；仅在 AUTO + 动态追踪的全屏窗口里替代“整个窗口”判断。 */
+    private var barBounds: Rect? = null
+    /** 侧栏展开时按「每列个数」算出的需要高度（dp）；0 = 用收起态高度。 */
+    private var sideExpandedHeightDp = 0f
     /** 本次拖拽第一次进入浮层的坐标：环形以此为圆心展开。 */
     private val dragAnchorState = mutableStateOf<Offset?>(null)
     /** 环形模式当前允许接收触摸/拖放的区域；null = 不限制（全窗口）。 */
@@ -159,8 +157,17 @@ class DragDropFlowController(
 
     /** 认领源后的兜底：个别 OEM 会漏发 ACTION_DRAG_ENDED，别把源永久藏住。 */
     private var sourceWatchdog: Runnable? = null
+    /** sourceWatchdog 的最近一次拖拽活动时间（uptimeMillis）；判断是否真的静默超时。 */
+    private var sourceWatchdogLastActivityMs = 0L
 
-    private var latestSettings: AppSettings = AppSettings()
+    /** 供 Compose 读取的状态：设置变更必须触发重组，否则参数（如列数上限）会一直是旧值。 */
+    private val settingsState = mutableStateOf(AppSettings())
+
+    private var latestSettings: AppSettings
+        get() = settingsState.value
+        set(value) {
+            settingsState.value = value
+        }
     private var isHandlingDrop = false
     private var internalDragClip: ClipData? = null
     var onContentConverted: ((ClipData, Bitmap?) -> Unit)? = null
@@ -242,11 +249,25 @@ class DragDropFlowController(
     private var convertCellConsumedByTap = false
 
     fun start() {
+        // 系统拖拽只会把位置派给"手指所在窗口"，流转栏窗口之外收不到；
+        // 源应用（同进程全屏窗口）通过 DragFlowSession 把位置补过来。
+        com.slideindex.app.overlay.dragdrop.DragFlowSession.setPointerObserver { x, y ->
+            // ⚠️ 不要用 internalDragClip 作为门槛：设置页「试一试」是纯系统拖拽，
+            // 没有走 DragFlowSession.begin()，internalDragClip 一直是 null，
+            // 之前就是这里把补报的位置全部丢弃了（表现为不切换）。
+            if (composeView != null && isExpanded) {
+                updateAutoEdgeForPoint(x, y)
+            }
+        }
         settingsJob?.cancel()
         settingsJob = scope.launch {
             settingsRepository.settings.collectLatest { s ->
                 latestSettings = s
-                positionState.value = s.dragDropFlowPosition
+                // AUTO 只是"待解析"的意图：真正展示前会用触点位置解析成 BOTTOM/LEFT/RIGHT，
+                // 所以这里不要把 AUTO 写进 positionState（否则布局分支会落到 else）。
+                if (s.dragDropFlowPosition != DragDropFlowPosition.AUTO) {
+                    positionState.value = s.dragDropFlowPosition
+                }
                 hapticEnabledState.value = s.dragDropFlowHapticEnabled
                 withContext(Dispatchers.Main) {
                     if (s.dragDropFlowEnabled) {
@@ -260,6 +281,7 @@ class DragDropFlowController(
     }
 
     fun stop() {
+        com.slideindex.app.overlay.dragdrop.DragFlowSession.setPointerObserver(null)
         settingsJob?.cancel()
         settingsJob = null
         mainHandler.post {
@@ -329,6 +351,8 @@ class DragDropFlowController(
         currentHoveredId = null
         isHandlingDrop = false
 
+        // 「自适应」：用本次按下的屏幕坐标决定贴哪条边。
+        applyAutoPositionIfNeeded(x, y)
         expandToActiveRegion()
         // 全局强制拖拽没有系统 ACTION_DRAG_STARTED，必须在这里把按下点写成锚点，
         // 否则环形会等第一次 ACTION_DRAG_LOCATION 才出现，跟随触发点就丢了。
@@ -350,7 +374,15 @@ class DragDropFlowController(
     fun updateContentDrag(x: Float, y: Float, release: Boolean = false) {
         val clip = internalDragClip ?: return
         val view = composeView ?: return
-        if (!isExpanded || !visibleState.value) {
+        if (!isExpanded) {
+            if (release) cancelContentDrag()
+            return
+        }
+        // ⚠️ 必须先判边/过渡区再检查可见性：
+        // 之前把 visibleState 放进上面的早退条件，一旦过渡区把面板隐藏，
+        // 后续事件就到不了这里，面板永远显示不回来（"拖动时全部不显示"）。
+        if (!release) updateAutoEdgeForPoint(x, y)
+        if (!visibleState.value) {
             if (release) cancelContentDrag()
             return
         }
@@ -397,6 +429,7 @@ class DragDropFlowController(
     }
 
     fun cancelContentDrag() {
+        cancelPendingEdgeSwitch()
         conversionJob?.cancel()
         conversionJob = null
         contentDragSerial++
@@ -416,11 +449,12 @@ class DragDropFlowController(
         actionItems = emptyList()
         currentHoveredId = null
         visibleState.value = false
+        // 淡出+收缩完成后再缩回锚点，避免展开态直接消失。
         mainHandler.postDelayed({
             if (!visibleState.value) {
                 collapseToAnchor()
             }
-        }, 180)
+        }, 420)
     }
 
     private fun ensureAnchorAttached(): Boolean {
@@ -442,16 +476,33 @@ class DragDropFlowController(
                         position = positionState.value,
                         items = itemsState.value,
                         dragPosition = dragPositionState.value,
+                        handleLengthDp = latestSettings.dragDropFlowHandleLengthDp,
+                        handleOffsetDp = latestSettings.dragDropFlowHandleOffsetDp,
+                        gridColumns = latestSettings.dragDropFlowGridColumns,
+                        expandByDefault = latestSettings.dragDropFlowExpandByDefault,
+                        onExpandedHeightDp = { dp ->
+                            sideExpandedHeightDp = dp
+                        },
+                        onBarBoundsChanged = { bounds -> barBounds = bounds },
+                        maxColumns = latestSettings.dragDropFlowMaxColumns,
+                        itemAnimation = latestSettings.dragDropFlowItemAnimation,
                         dragAnchor = dragAnchorState.value,
+                        sidePanelWidthDp = run {
+                            val density = context.resources.displayMetrics.density
+                            expandedSideWidthPx(density) / density
+                        },
                         hapticEnabled = hapticEnabledState.value,
                         hubExpanded = hubExpandedState.value,
                         canRestore = restoreAvailableState.value,
                         ringPlateStyle = latestSettings.dragDropFlowRingPlateStyle,
                         ringCount = latestSettings.dragDropFlowRingCount,
+                        ring1Capacity = latestSettings.dragDropFlowRing1Capacity,
+                        ring2Capacity = latestSettings.dragDropFlowRing2Capacity,
+                        ring3Capacity = latestSettings.dragDropFlowRing3Capacity,
                         showLabels = latestSettings.dragDropFlowShowLabels,
                         ringAnchorMode = latestSettings.dragDropFlowRingAnchorMode,
                         ringOffsetYDp = latestSettings.dragDropFlowRingOffsetYDp,
-                        ringSpacingDp = latestSettings.dragDropFlowRingSpacingDp,
+                        ringRadiusDp = latestSettings.dragDropFlowRingRadiusDp,
                         ringIconSizeDp = latestSettings.dragDropFlowRingIconSizeDp,
                         onHoverChanged = { id ->
                             currentHoveredId = id
@@ -516,7 +567,11 @@ class DragDropFlowController(
     }
 
     /**
-     * 环形窗口的可触摸区域：环带 + 恢复/取消药丸。
+     * 环形窗口的可触摸区域：整个圆盘（**包含圆心空洞**）+ 恢复/取消药丸。
+     *
+     * 圆心虽然不命中任何目标（targetIndexAt 会因为内半径返回 null），但必须算在窗口的
+     * 触摸/拖拽区域内。之前把 inner 圆从 Region 减掉，拖到圆心时系统会发
+     * ACTION_DRAG_EXITED → collapseHub()，三点菜单展开的内置动作就被收回去了。
      *
      * 注意这里是**窗口坐标**，不是屏幕坐标；全屏 RING 窗口原点为 (0,0)，
      * 两者一致，但不要拿它去和 bar 窗口的局部坐标混用。
@@ -525,7 +580,7 @@ class DragDropFlowController(
         val area = ringTouchArea ?: return null
         val view = composeView ?: return null
         if (view.width <= 0 || view.height <= 0) return null
-        if (area.outerRadiusPx <= area.innerRadiusPx) return null
+        if (area.outerRadiusPx <= 0f) return null
 
         val clip = Region(0, 0, view.width, view.height)
         val region = Region()
@@ -540,25 +595,9 @@ class DragDropFlowController(
             },
             clip,
         )
-        if (area.innerRadiusPx > 0f) {
-            val innerRegion = Region()
-            innerRegion.setPath(
-                Path().apply {
-                    addCircle(
-                        area.center.x,
-                        area.center.y,
-                        area.innerRadiusPx,
-                        Path.Direction.CW,
-                    )
-                },
-                clip,
-            )
-            region.op(innerRegion, Region.Op.DIFFERENCE)
-        }
-
-        // 少数 ROM / API 对 Path→Region 支持不完整：环带为空时退回扇区矩形并集。
+        // 少数 ROM / API 对 Path→Region 支持不完整：圆盘为空时退回扇区矩形并集。
         if (region.isEmpty) {
-            addAnnulusSectorRects(region, area)
+            addDiskSectorRects(region, area)
         }
 
         area.pillRects.forEach { pill ->
@@ -574,10 +613,10 @@ class DragDropFlowController(
         return region.takeIf { !it.isEmpty }
     }
 
-    /** 把圆环近似成若干扇区的包围盒并集，作为 [Region.setPath] 的兜底。 */
-    private fun addAnnulusSectorRects(region: Region, area: DragFlowRingTouchArea) {
+    /** 把整个圆盘近似成若干扇区的包围盒并集，作为 [Region.setPath] 的兜底（含圆心）。 */
+    private fun addDiskSectorRects(region: Region, area: DragFlowRingTouchArea) {
         val steps = 72
-        val inner = area.innerRadiusPx.coerceAtLeast(0f)
+        val inner = 0f
         val outer = area.outerRadiusPx
         for (i in 0 until steps) {
             val a0 = 2.0 * Math.PI * i / steps
@@ -609,11 +648,33 @@ class DragDropFlowController(
 
     private fun getActiveLayoutParams(position: DragDropFlowPosition): WindowManager.LayoutParams {
         val density = context.resources.displayMetrics.density
+        // AUTO + 动态追踪需要持续收到手指位置。激活窗只有一条边大小时，手指离开它系统就不
+        // 再派 ACTION_DRAG_LOCATION；此时整屏透明窗只活在整个拖拽期间，栏体 bounds 才是
+        // “在面板上”的判据（见 updateAutoEdgeForPoint），窗口本身不再算面板。
+        if (latestSettings.dragDropFlowPosition == DragDropFlowPosition.AUTO &&
+            latestSettings.dragDropFlowAutoTrack
+        ) {
+            val metrics = context.resources.displayMetrics
+            return WindowManager.LayoutParams(
+                metrics.widthPixels,
+                metrics.heightPixels,
+                OverlayWindowTypes.overlayWindowType(context),
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+            }
+        }
         return when (position) {
             DragDropFlowPosition.BOTTOM -> {
                 WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
-                    (175 * density).toInt(),
+                    // 固定用展开高度：收起/展开只让**内容**在窗口内动画，
+                    // 窗口不再 resize（resize 与 Compose 重排互相踩就是抖动来源）。
+                    (context.resources.displayMetrics.heightPixels * 0.34f).toInt(),
                     OverlayWindowTypes.overlayWindowType(context),
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -626,8 +687,9 @@ class DragDropFlowController(
             }
             DragDropFlowPosition.LEFT -> {
                 WindowManager.LayoutParams(
-                    (120 * density).toInt(),
-                    WindowManager.LayoutParams.MATCH_PARENT,
+                    // 同样固定为展开宽度，内容在里面动画。
+                    expandedSideWidthPx(density),
+                    sideBarHeightPx(density),
                     OverlayWindowTypes.overlayWindowType(context),
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -640,8 +702,8 @@ class DragDropFlowController(
             }
             DragDropFlowPosition.RIGHT -> {
                 WindowManager.LayoutParams(
-                    (120 * density).toInt(),
-                    WindowManager.LayoutParams.MATCH_PARENT,
+                    expandedSideWidthPx(density),
+                    sideBarHeightPx(density),
                     OverlayWindowTypes.overlayWindowType(context),
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -668,10 +730,14 @@ class DragDropFlowController(
                     gravity = Gravity.TOP or Gravity.START
                 }
             }
+            // AUTO 只是"待解析"的意图，展示前一定已被解析成具体边；
+            // 真走到这里按底边兜底，避免布局落空。
+            DragDropFlowPosition.AUTO -> getActiveLayoutParams(DragDropFlowPosition.BOTTOM)
         }
     }
 
     private fun handleDragEvent(event: DragEvent): Boolean {
+        if (event.action != DragEvent.ACTION_DRAG_STARTED) noteSourceDragActivity()
         when (event.action) {
             DragEvent.ACTION_DRAG_STARTED -> {
                 val desc = event.clipDescription ?: return false
@@ -692,6 +758,9 @@ class DragDropFlowController(
                     return false
                 }
 
+                // 新一次拖拽开始前先作废上一轮残留的切边倒计时。
+                cancelPendingEdgeSwitch()
+
                 // 系统原生 Drag & Drop 同样给「提取文字 / 转图片」：拖拽期间拿不到 ClipData，
                 // 但落格时能拿到，转换就在落格那一刻做（见 processDrop 的 CONVERT_* 分支）。
                 // 系统原生拖拽拿不到内容，但**自家源**（剪贴板 / 闪念 / 屏幕绘制 / 取词）在
@@ -709,14 +778,23 @@ class DragDropFlowController(
                 convertCellConsumedByTap = false
                 restoreAvailableState.value = claimedSource != null
                 claimedSource?.let { source ->
-                    val runnable = Runnable {
-                        if (claimedSource === source) {
+                    val runnable = object : Runnable {
+                        override fun run() {
+                            if (claimedSource !== source) return
+                            val idleMs = SystemClock.uptimeMillis() - sourceWatchdogLastActivityMs
+                            if (idleMs < SOURCE_WATCHDOG_MS) {
+                                // 手指还在移动/拖拽还活着：按剩余时间再等，绝不在拖拽中途恢复源。
+                                mainHandler.postDelayed(this, SOURCE_WATCHDOG_MS - idleMs)
+                                return
+                            }
+                            sourceWatchdog = null
                             claimedSource = null
                             restoreAvailableState.value = false
                             source.restore()
                             DragFlowSession.end(source)
                         }
                     }
+                    sourceWatchdogLastActivityMs = SystemClock.uptimeMillis()
                     sourceWatchdog = runnable
                     mainHandler.postDelayed(runnable, SOURCE_WATCHDOG_MS)
                 }
@@ -749,6 +827,8 @@ class DragDropFlowController(
                 val loc = IntArray(2)
                 composeView?.getLocationOnScreen(loc)
                 val startAnchor = Offset(event.x + loc[0], event.y + loc[1])
+                // 「自适应」：这里只有窗口内坐标，换算成屏幕坐标再判边。
+                applyAutoPositionIfNeeded(startAnchor.x, startAnchor.y)
                 dragAnchorState.value = startAnchor.takeIf {
                     event.x != 0f || event.y != 0f
                 }
@@ -758,7 +838,17 @@ class DragDropFlowController(
             }
 
             DragEvent.ACTION_DRAG_LOCATION -> {
-                val position = Offset(event.x, event.y)
+                // event.x/y 是**窗口内**坐标；判边/过渡区需要屏幕坐标。
+                val loc = IntArray(2)
+                composeView?.getLocationOnScreen(loc)
+                val screenX = event.x + loc[0]
+                val screenY = event.y + loc[1]
+                // 「自适应 + 动态追踪」：系统原生拖拽（含设置里的「试一试」）也走同一套判边。
+                updateAutoEdgeForPoint(screenX, screenY)
+                // 换边后窗口位置变了，必须重新取一次本地坐标，否则命中全错位。
+                val loc2 = IntArray(2)
+                composeView?.getLocationOnScreen(loc2)
+                val position = Offset(screenX - loc2[0], screenY - loc2[1])
                 if (dragAnchorState.value == null) dragAnchorState.value = position
                 dragPositionState.value = position
                 // 「同坐标停住」长按：靠位置事件判定，而不是靠"还停在这一格里"。
@@ -767,6 +857,8 @@ class DragDropFlowController(
             }
 
             DragEvent.ACTION_DROP -> {
+                // 松手即结束本次拖拽：先取消待定切边，避免它在 ACTION_DRAG_ENDED 之后把面板重新显示出来。
+                cancelPendingEdgeSwitch()
                 val targetId = currentHoveredId
                 val clipData = internalDragClip ?: event.clipData
                 val droppedTextLength = runCatching {
@@ -817,6 +909,7 @@ class DragDropFlowController(
             }
 
             DragEvent.ACTION_DRAG_ENDED -> {
+                cancelPendingEdgeSwitch()
                 dragPositionState.value = null
                 internalDragClip = null
                 clearHold()
@@ -851,12 +944,12 @@ class DragDropFlowController(
                 }
                 DragFlowSession.end(source)
 
-                // 等待淡出动画完成后还原为 1px 待机
+                // 淡出+收缩完成后再缩回锚点，展开态不能直接消失。
                 mainHandler.postDelayed({
                     if (!visibleState.value) {
                         collapseToAnchor()
                     }
-                }, 180)
+                }, 420)
                 return true
             }
 
@@ -870,6 +963,224 @@ class DragDropFlowController(
             }
             else -> return false
         }
+    }
+
+    /**
+     * 未展开时底栏窗口的高度。
+     *
+     * 显示名称时格子会变高（图标 + 一行文字），175dp 会把标签裁掉，
+     * 所以按「是否显示名称」给两档高度。
+     */
+    /** 侧栏（左/右纵向）未展开时的宽度：dock 78 + 拉杆 22 + 外边距 10 = 110dp 固定。
+     *  「显示文字标签」只让格子变高、不改宽，之前按它改成 132/104 反而让左边距忽大忽小。 */
+    private fun collapsedSideWidthPx(density: Float): Int {
+        return (110f * density).toInt()
+    }
+
+    /** 侧栏展开时的窗口宽度（px）：由「列数上限 / 实际列数」决定，不保留空列。 */
+    private fun expandedSideWidthPx(density: Float): Int {
+        val metrics = context.resources.displayMetrics
+        val perColumn = latestSettings.dragDropFlowGridColumns.coerceIn(2, 15)
+        val maxCols = latestSettings.dragDropFlowMaxColumns.coerceIn(2, 8)
+        val actionCount = itemsState.value.count { it.isAction }
+        val engineCount = itemsState.value.count { !it.isAction }
+        val actionCols = (actionCount + perColumn - 1) / perColumn
+        val engineCols = (engineCount + perColumn - 1) / perColumn
+        val needed = (actionCols + engineCols).coerceAtLeast(1)
+        val cols = needed.coerceAtMost(maxCols)
+        // 始终预留 22dp 内侧空间：默认展开时那里没有拉杆（Compose 用 Spacer 占位），
+        // 但投影需要这 22dp 才不会被窗口边缘裁掉。
+        val handleDp = 22f
+        // SideFlowContent 最外层 Column 还有 10dp 的 absolutePadding。
+        // 漏算会让 Dock 比网格窄 10dp，展开后贴边一列的文字和图标被横向裁掉。
+        val outerPaddingDp = 10f
+        val wantedDp = cols * 56f + (cols - 1) * 8f + 16f + handleDp + outerPaddingDp
+        return (wantedDp.coerceAtMost(metrics.widthPixels / density * 0.92f) * density).toInt()
+    }
+
+    /**
+     * 侧栏（左/右纵向）高度：收起与展开**同一个值**，都按「每列个数」适配。
+     *
+     * 一格按 64dp（图标+间距）算，另加 16dp 容器内边距；上限屏幕 86%。
+     */
+    private fun sideBarHeightPx(density: Float): Int {
+        val metrics = context.resources.displayMetrics
+        val perColumn = latestSettings.dragDropFlowGridColumns.coerceIn(2, 15)
+        // Compose 侧会用 TextMeasurer 精确量出（含系统字体缩放）的窗口高度，
+        // 这里优先用它；还没拿到时按"无标签 54dp / 有标签 76dp"估算。
+        val wantedDp = if (sideExpandedHeightDp > 0f) {
+            sideExpandedHeightDp
+        } else {
+            val cellDp = if (latestSettings.dragDropFlowShowLabels) 76f else 54f
+            perColumn * cellDp + (perColumn - 1) * 8f + 16f + 60f
+        }
+        val capDp = (metrics.heightPixels / density) * 0.96f
+        return (wantedDp.coerceAtMost(capDp) * density).toInt()
+    }
+
+    private fun collapsedBarHeightPx(density: Float): Int {
+        val baseDp = if (latestSettings.dragDropFlowShowLabels) 214f else 168f
+        return (baseDp * density).toInt()
+    }
+
+    /**
+     * 「自适应」：按触点位置就近选一条边（仅左 / 右 / 底边参与，环形不参与）。
+     *
+     * 取到屏幕边缘的三段距离里最小的那条边。
+     */
+    private fun resolveAutoPosition(x: Float, y: Float): DragDropFlowPosition {
+        val metrics = context.resources.displayMetrics
+        val toLeft = x
+        val toRight = metrics.widthPixels - x
+        val toBottom = metrics.heightPixels - y
+        return when {
+            toBottom <= toLeft && toBottom <= toRight -> DragDropFlowPosition.BOTTOM
+            toLeft <= toRight -> DragDropFlowPosition.LEFT
+            else -> DragDropFlowPosition.RIGHT
+        }
+    }
+
+    /** 若配置是 AUTO，就用触点解析出具体边；否则沿用配置。 */
+    private fun applyAutoPositionIfNeeded(x: Float, y: Float) {
+        if (latestSettings.dragDropFlowPosition != DragDropFlowPosition.AUTO) return
+        positionState.value = resolveAutoPosition(x, y)
+    }
+
+    /**
+     * 「动态追踪」：拖动过程中持续判断最近的边，就近切换面板（其它隐藏）。
+     *
+     * 只在位置=自适应且开关打开时生效；带 24dp 迟滞，避免边界来回抖。
+     */
+    /** 切边过渡：A 隐藏 → 等待 transitionMs → B 出现。 */
+    private var pendingEdgeSwitch: Runnable? = null
+    private var pendingEdgeTarget: DragDropFlowPosition? = null
+
+    private fun cancelPendingEdgeSwitch() {
+        pendingEdgeSwitch?.let { mainHandler.removeCallbacks(it) }
+        pendingEdgeSwitch = null
+        pendingEdgeTarget = null
+    }
+
+    private fun hidePanelForSwitch() {
+        if (!visibleState.value) return
+        visibleState.value = false
+        hubExpandedState.value = false
+        currentHoveredId = null
+        dragPositionState.value = null
+        // 预览窗不在这里销毁（重建 Compose 视图较重，过渡区来回划会卡），
+        // 换边时由 applyPendingEdgeSwitch 把它挪到新边即可。
+    }
+
+    private fun showPanel() {
+        if (visibleState.value) return
+        visibleState.value = true
+        attachOrUpdatePreviewWindow(positionState.value)
+    }
+
+    /** 等过渡时长结束，把目标边的面板显示出来。 */
+    private fun applyPendingEdgeSwitch() {
+        val target = pendingEdgeTarget ?: return
+        pendingEdgeSwitch = null
+        pendingEdgeTarget = null
+        if (!isExpanded) return
+        positionState.value = target
+        hubExpandedState.value = false
+        // 旧面板的悬停/命中全部作废，避免切边后残留高亮或误落点。
+        currentHoveredId = null
+        dragPositionState.value = null
+        dragAnchorState.value = null
+        runCatching {
+            composeView?.let {
+                windowManager.updateViewLayout(it, getActiveLayoutParams(target))
+            }
+        }
+        // 预览窗位置是按边算的：换边后必须重算，否则一直停在初始那条边上。
+        attachOrUpdatePreviewWindow(target)
+        showPanel()
+    }
+
+    /**
+     * 「自适应」的边解析 + 「动态追踪」+ 过渡区/过渡时长。
+     *
+     * - 过渡区（可关）：最近边与次近边的距离差 < 56dp 时不显示任何流转栏；
+     * - 切边：先把 A 隐藏，等 `transitionMs` 再把 B 显示出来；
+     * - 开「动态追踪」才会在拖动中换边，否则只认起始触点所在的那条边。
+     */
+    /** 触点是否落在当前展开的**实际栏体**上（窗口坐标 → 屏幕坐标）。 */
+    private fun isPointInsideBar(x: Float, y: Float): Boolean {
+        val bar = barBounds ?: return false
+        val view = composeView ?: return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        // 只留 8dp 容差。之前和 Compose 的枢纽热区共用 96dp，AUTO 手指移出栏体后仍被
+        // 当成“在面板上”而一直跳过就近边判断，切边/恢复都不会发生。
+        val slop = 8f * context.resources.displayMetrics.density
+        return x >= loc[0] + bar.left - slop && x < loc[0] + bar.right + slop &&
+            y >= loc[1] + bar.top - slop && y < loc[1] + bar.bottom + slop
+    }
+
+    /** 触点是否落在当前面板窗口内（窗口坐标 → 屏幕坐标）。 */
+    private fun isPointInsidePanelWindow(x: Float, y: Float): Boolean {
+        val view = composeView ?: return false
+        if (view.width <= 0 || view.height <= 0) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return x >= loc[0] && x < loc[0] + view.width &&
+            y >= loc[1] && y < loc[1] + view.height
+    }
+
+    private fun updateAutoEdgeForPoint(x: Float, y: Float) {
+        if (latestSettings.dragDropFlowPosition != DragDropFlowPosition.AUTO) return
+        // ⚠️ 已经展开且在**面板窗口内**拖动时，不做判边/切边/过渡区隐藏：
+        // 底栏横跨整屏，手指拖到它左右两端时"最近边"会变成左/右边，
+        // 于是面板被切走/隐藏，看起来就是"在面板里拖到两侧就自动收起"。
+        // 面板内的操作（悬停、滚动、落点）一律优先于边缘自适应。
+        val fullScreenTracking = latestSettings.dragDropFlowPosition == DragDropFlowPosition.AUTO &&
+            latestSettings.dragDropFlowAutoTrack
+        val insidePanel = if (fullScreenTracking) isPointInsideBar(x, y) else isPointInsidePanelWindow(x, y)
+        if (isExpanded && insidePanel) {
+            cancelPendingEdgeSwitch()
+            if (!visibleState.value) showPanel()
+            return
+        }
+        val metrics = context.resources.displayMetrics
+        val dLeft = x
+        val dRight = metrics.widthPixels - x
+        val dBottom = metrics.heightPixels - y
+        val sorted = listOf(dLeft, dRight, dBottom).sorted()
+        val bandPx = 56f * metrics.density
+
+        if (latestSettings.dragDropFlowTransitionZone && sorted[1] - sorted[0] < bandPx) {
+            cancelPendingEdgeSwitch()
+            hidePanelForSwitch()
+            return
+        }
+
+        val nearest = when {
+            dBottom <= dLeft && dBottom <= dRight -> DragDropFlowPosition.BOTTOM
+            dLeft <= dRight -> DragDropFlowPosition.LEFT
+            else -> DragDropFlowPosition.RIGHT
+        }
+        val current = positionState.value
+        val canSwitch = latestSettings.dragDropFlowAutoTrack &&
+            current != DragDropFlowPosition.RING
+
+        if (canSwitch && nearest != current) {
+            if (pendingEdgeTarget != nearest) {
+                cancelPendingEdgeSwitch()
+                hidePanelForSwitch()
+                pendingEdgeTarget = nearest
+                val delayMs = latestSettings.dragDropFlowTransitionMs.toLong().coerceIn(0L, 1000L)
+                val runnable = Runnable { applyPendingEdgeSwitch() }
+                pendingEdgeSwitch = runnable
+                mainHandler.postDelayed(runnable, delayMs)
+            }
+            return
+        }
+
+        // 不需要换边（或已回到当前边）：取消待定切换并确保显示。
+        cancelPendingEdgeSwitch()
+        showPanel()
     }
 
     private fun expandToActiveRegion() {
@@ -1021,6 +1332,16 @@ class DragDropFlowController(
         sourceWatchdog = null
     }
 
+    /**
+     * 拖拽活动续期：只要还有 ACTION_DRAG_LOCATION/ENTERED/EXITED 等事件，
+     * 就把“漏发 ENDED”的兜底恢复往后推。固定 15 秒计时会把正在长拖的侧边栏源提前 restore。
+     */
+    private fun noteSourceDragActivity() {
+        if (sourceWatchdog != null) {
+            sourceWatchdogLastActivityMs = SystemClock.uptimeMillis()
+        }
+    }
+
     /** 收起动作菜单，整列换回「枢纽 + 用户目标」。 */
     private fun collapseHub() {
         cancelDwell()
@@ -1036,24 +1357,27 @@ class DragDropFlowController(
         id: String,
         titleRes: Int,
         icon: androidx.compose.ui.graphics.vector.ImageVector,
-        tint: Color,
+        /** null = 用主题强调色（内置操作统一色调，避免"花红柳绿"）。 */
+        tint: Color? = null,
     ) = DragDropFlowItem(
         id = id,
         title = context.getString(titleRes),
         iconVector = icon,
         iconTintColor = tint,
+        isAction = true,
     )
 
     private fun actionDrawableItem(
         id: String,
         titleRes: Int,
         iconRes: Int,
-        tint: Color,
+        tint: Color? = null,
     ) = DragDropFlowItem(
         id = id,
         title = context.getString(titleRes),
         iconDrawableRes = iconRes,
         iconTintColor = tint,
+        isAction = true,
     )
 
     private fun handleConversionHover(targetId: String?) {
@@ -1233,6 +1557,20 @@ class DragDropFlowController(
     }
 
     /**
+     * 内置动作图标配色：跟随主题返回 null；彩色模式用动作自己的默认色；
+     * 指定色则所有内置动作都用同一个颜色。
+     * Dock 里的转换项和「操作」菜单里的动作必须共用这一处，否则会出现同屏异色。
+     */
+    private fun dragFlowActionTint(defaultArgb: Long): Color? {
+        val mode = latestSettings.dragDropFlowActionTint
+        return when (mode) {
+            com.slideindex.app.settings.DragDropFlowActionTint.FOLLOW_THEME -> null
+            com.slideindex.app.settings.DragDropFlowActionTint.MULTI_COLOR -> Color(defaultArgb)
+            else -> Color(mode)
+        }
+    }
+
+    /**
      * 收起态列表。
      *
      * - 开关关着：`[操作枢纽] + 用户目标`，内置动作留给枢纽的展开态；
@@ -1250,12 +1588,25 @@ class DragDropFlowController(
         val convertItem = if (!allowConvert) {
             null
         } else if (hasText) {
-            actionDrawableItem("convert_to_image", R.string.drag_drop_flow_action_text_to_image, R.drawable.ic_text_image_convert_24, Color(0xFF009688))
+            actionDrawableItem(
+                "convert_to_image",
+                R.string.drag_drop_flow_action_text_to_image,
+                R.drawable.ic_text_image_convert_24,
+                dragFlowActionTint(0xFF009688L),
+            )
         } else if (hasImage) {
-            actionDrawableItem("convert_to_text", R.string.drag_drop_flow_action_convert_to_text, R.drawable.ic_text_image_convert_24, Color(0xFF009688))
+            actionDrawableItem(
+                "convert_to_text",
+                R.string.drag_drop_flow_action_convert_to_text,
+                R.drawable.ic_text_image_convert_24,
+                dragFlowActionTint(0xFF009688L),
+            )
         } else null
 
-        if (!DragDropFlowLayoutPolicy.shouldKeepHub(hasImage, hasText, latestSettings.dragDropFlowActionsInline)) {
+        // 默认展开时必然是网格形态，内置操作必须平铺（设置项会被禁用并显示为开）。
+        val inlineActions = latestSettings.dragDropFlowActionsInline ||
+            latestSettings.dragDropFlowExpandByDefault
+        if (!DragDropFlowLayoutPolicy.shouldKeepHub(hasImage, hasText, inlineActions)) {
             return actions + targets
         }
         return listOfNotNull(
@@ -1276,26 +1627,31 @@ class DragDropFlowController(
      * 所以把「分词 / 钉住」这两个别处没有入口的动作排在最前，别让它们落进滚动区。
      */
     private fun buildActionItems(hasImage: Boolean, allowConvert: Boolean = false): List<DragDropFlowItem> {
+        /** 共用配色规则；彩色模式用动作自己的颜色，否则用统一色（null = 跟随主题）。 */
+        fun tintOf(defaultArgb: Long): Color? = dragFlowActionTint(defaultArgb)
+
         val base = if (hasImage) {
             listOfNotNull(
-                if (allowConvert) actionDrawableItem("convert_to_text", R.string.drag_drop_flow_action_convert_to_text, R.drawable.ic_text_image_convert_24, Color(0xFF009688)) else null,
-                actionItem("segment_image", R.string.drag_drop_flow_action_segment, Icons.Outlined.TextFields, Color(0xFF3F51B5)),
-                actionItem("copy_image", R.string.drag_drop_flow_target_copy_image, Icons.Outlined.ContentCopy, Color(0xFF4CAF50)),
+                if (allowConvert) actionDrawableItem("convert_to_text", R.string.drag_drop_flow_action_convert_to_text, R.drawable.ic_text_image_convert_24, tintOf(0xFF009688L)) else null,
+                actionDrawableItem("segment_image", R.string.drag_drop_flow_action_segment, R.drawable.ic_drag_flow_segment_24, tintOf(0xFF3F51B5L)),
+                actionItem("copy_image", R.string.drag_drop_flow_target_copy_image, DragFlowIcons.Copy, tintOf(0xFF4CAF50L)),
                 // 短按 = 临时保存（5 分钟后自动删除）；同一坐标停住再松手 = 长久保存。
-                actionItem("save_image", R.string.drag_drop_flow_action_save_image, Icons.Outlined.Save, Color(0xFF795548)),
-                actionItem("search_image", R.string.drag_drop_flow_action_search, Icons.Outlined.ImageSearch, Color(0xFF2196F3)),
-                actionItem("system_share_image", R.string.drag_drop_flow_target_share_image, Icons.Outlined.Share, Color(0xFFFF9800)),
-                actionItem("pin_image", R.string.drag_drop_flow_action_pin, Icons.Outlined.PushPin, Color(0xFFE91E63)),
+                actionDrawableItem("save_image", R.string.drag_drop_flow_action_save_image, R.drawable.ic_drag_flow_save_image_24, tintOf(0xFF795548L)),
+                // 直接拿拖进来的图片进内置编辑器（不弹系统相册）。
+                actionDrawableItem("edit_image", R.string.drag_drop_flow_action_edit_image, R.drawable.ic_drag_flow_edit_image_24, tintOf(0xFF607D8BL)),
+                actionDrawableItem("search_image", R.string.drag_drop_flow_action_search, R.drawable.ic_drag_flow_image_search_24, tintOf(0xFF2196F3L)),
+                actionItem("system_share_image", R.string.drag_drop_flow_target_share_image, DragFlowIcons.Share, tintOf(0xFFFF9800L)),
+                actionItem("pin_image", R.string.drag_drop_flow_action_pin, DragFlowIcons.Pin, tintOf(0xFFE91E63L)),
             )
         } else {
             listOfNotNull(
-                if (allowConvert) actionDrawableItem("convert_to_image", R.string.drag_drop_flow_action_text_to_image, R.drawable.ic_text_image_convert_24, Color(0xFF009688)) else null,
-                actionItem("segment_text", R.string.drag_drop_flow_action_segment, Icons.Outlined.TextFields, Color(0xFF3F51B5)),
-                actionItem("pin_text", R.string.drag_drop_flow_action_pin, Icons.Outlined.PushPin, Color(0xFFE91E63)),
-                actionItem("search_text", R.string.drag_drop_flow_action_search, Icons.Outlined.Search, Color(0xFF2196F3)),
-                actionItem("copy_text", R.string.drag_drop_flow_target_copy_text, Icons.Outlined.ContentCopy, Color(0xFF4CAF50)),
-                actionItem("translate_text", R.string.drag_drop_flow_target_translate, Icons.Outlined.Translate, Color(0xFF9C27B0)),
-                actionItem("system_share_text", R.string.drag_drop_flow_target_share_text, Icons.Outlined.Share, Color(0xFFFF9800)),
+                if (allowConvert) actionDrawableItem("convert_to_image", R.string.drag_drop_flow_action_text_to_image, R.drawable.ic_text_image_convert_24, tintOf(0xFF009688L)) else null,
+                actionDrawableItem("segment_text", R.string.drag_drop_flow_action_segment, R.drawable.ic_drag_flow_segment_24, tintOf(0xFF3F51B5L)),
+                actionItem("pin_text", R.string.drag_drop_flow_action_pin, DragFlowIcons.Pin, tintOf(0xFFE91E63L)),
+                actionItem("search_text", R.string.drag_drop_flow_action_search, DragFlowIcons.Search, tintOf(0xFF2196F3L)),
+                actionItem("copy_text", R.string.drag_drop_flow_target_copy_text, DragFlowIcons.Copy, tintOf(0xFF4CAF50L)),
+                actionItem("translate_text", R.string.drag_drop_flow_target_translate, DragFlowIcons.Translate, tintOf(0xFF9C27B0L)),
+                actionItem("system_share_text", R.string.drag_drop_flow_target_share_text, DragFlowIcons.Share, tintOf(0xFFFF9800L)),
             )
         }
         // 用户在「流转栏预览」里排过序就按它显示；没排过的动作保持默认位次、排在后面。
@@ -1358,7 +1714,7 @@ class DragDropFlowController(
                 DragDropFlowItem(
                     id = "system_share_file",
                     title = context.getString(R.string.drag_drop_flow_target_share_file),
-                    iconVector = Icons.Outlined.Share,
+                    iconVector = DragFlowIcons.Share,
                     iconTintColor = Color(0xFFFF9800),
                 )
             )
@@ -1376,7 +1732,7 @@ class DragDropFlowController(
                         id = "engine_${engine.id}",
                         title = live.name,
                         iconBitmap = icon,
-                        iconVector = if (icon == null) Icons.Outlined.Search else null,
+                        iconVector = if (icon == null) DragFlowIcons.Search else null,
                         iconTintColor = Color(0xFF2196F3),
                     )
                 )
@@ -1550,6 +1906,22 @@ class DragDropFlowController(
                                 ),
                                 Toast.LENGTH_SHORT,
                             ).show()
+                        }
+                    }
+                    targetId == "edit_image" && uri != null -> {
+                        // 直接拿拖进来的图片进内置图片编辑器（等价于「库→内置动作→相册图片编辑」，
+                        // 只是不再弹系统相册挑图）。编辑器启动统一走宿主桥，
+                        // 与文件浏览器/取词面板进编辑器同一条路。
+                        val bitmap = decodeBitmapFromUri(uri)
+                        if (bitmap == null) {
+                            handleImageDecodeFailure { processDrop(targetId, clipData) }
+                        } else {
+                            val launched = com.slideindex.app.overlay.filebrowser.FileBrowserHostCalls
+                                .launchImageEditor(context, bitmap)
+                            EdgeDiag.log(DIAG_TAG, "edit_image launched=$launched")
+                            if (!launched) {
+                                handleImageDecodeFailure { processDrop(targetId, clipData) }
+                            }
                         }
                     }
                     targetId == "system_share_image" && uri != null -> {

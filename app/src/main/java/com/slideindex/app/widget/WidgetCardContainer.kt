@@ -534,6 +534,15 @@ class WidgetCardContainer(
                 com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
               },
             )
+          BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE ->
+            com.slideindex.app.widget.component.collage.PhotoCollageCard(
+              onHideHostForPicker = {
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.suspendForPickerOverlay()
+              },
+              onShowHostAfterPicker = {
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.resumeAfterPickerOverlay()
+              },
+            )
           BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
             com.slideindex.app.widget.component.aitranslate.AiTranslationCard(
               onInputFocusChanged = { active ->

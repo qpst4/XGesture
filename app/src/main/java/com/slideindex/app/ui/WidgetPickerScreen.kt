@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
@@ -81,7 +82,6 @@ import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
 import com.slideindex.app.ui.picker.shortcutFolderCardsSection
 import com.slideindex.app.ui.picker.systemShortcutCatalogItems
-import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.picker.appPickerGridItems
@@ -1047,29 +1047,40 @@ private fun WidgetAppDetailScreen(
   // 整页/浮层的列表内容都由本页自己画行，scaffold 只给系统 insets，
   // 所以这里必须显式给 12dp，否则分组标题与卡片会贴边（选择小部件/我的直达）。
   val listHPadding = PickerListOverlayHorizontalPadding
+  val widgetCountLabel = pluralStringResource(
+    R.plurals.widget_group_count,
+    group.widgets.size,
+    group.widgets.size,
+  )
 
   SettingsScreenScaffold(
     title = group.appLabel,
-    subtitle = pluralStringResource(R.plurals.widget_group_count, group.widgets.size, group.widgets.size),
     onBack = onBack,
     enableBackHandler = enableBackHandler,
     overlayMode = overlayMode,
     scrollContent = false,
     modifier = Modifier.fillMaxSize(),
-  ) {
-    LazySettingsItem(key = "app-detail-body", fillParentMaxSize = true) {
+    body = { innerPadding ->
       LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
           start = listHPadding,
           end = listHPadding,
-          top = 8.dp,
-          bottom = 24.dp,
+          top = innerPadding.calculateTopPadding() + 8.dp,
+          bottom = innerPadding.calculateBottomPadding() + 24.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
+        item(key = "app-detail-count", span = { GridItemSpan(maxLineSpan) }) {
+          Text(
+            text = widgetCountLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+          )
+        }
         itemsIndexed(
           items = group.widgets,
           key = { index, item -> "${item.provider.provider.flattenToString()}_${item.widgetLabel}_${item.spanX}x${item.spanY}_$index" },
@@ -1080,8 +1091,8 @@ private fun WidgetAppDetailScreen(
           )
         }
       }
-    }
-  }
+    },
+  )
 }
 
 @Composable
@@ -1233,25 +1244,26 @@ private fun BuiltinComponentPickerDetailScreen(
 ) {
   val listHPadding = PickerListOverlayHorizontalPadding
   val items = com.slideindex.app.widget.component.BuiltinComponentCatalog.ALL
+  val itemCountLabel = pluralStringResource(R.plurals.widget_group_count, items.size, items.size)
   SettingsScreenScaffold(
     title = stringResource(R.string.builtin_component_gallery_title),
-    subtitle = pluralStringResource(R.plurals.widget_group_count, items.size, items.size),
     onBack = onBack,
     enableBackHandler = enableBackHandler,
     overlayMode = overlayMode,
     scrollContent = false,
     modifier = Modifier.fillMaxSize(),
-  ) {
-    LazySettingsItem(key = "builtin-component-detail-body", fillParentMaxSize = true) {
+    body = { innerPadding ->
       BuiltinComponentGalleryGrid(
         onSelectComponent = { spec -> onComponentSelected(spec.type) },
+        modifier = Modifier.fillMaxSize(),
+        sectionHeader = itemCountLabel,
         contentPadding = PaddingValues(
           start = listHPadding,
           end = listHPadding,
-          top = 8.dp,
-          bottom = 24.dp,
+          top = innerPadding.calculateTopPadding() + 8.dp,
+          bottom = innerPadding.calculateBottomPadding() + 24.dp,
         ),
       )
-    }
-  }
+    },
+  )
 }

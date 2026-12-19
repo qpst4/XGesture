@@ -128,19 +128,27 @@ object ActionIconBitmap {
                 }
             }
         }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = when {
-                withPlate && fog -> com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb
-                darkPlate -> tintArgb
-                else -> Color.BLACK
+        // 全 App 统一的文字图标规范：最多 4 字，1 字最大 / 2 字次之 / 3–4 字两行。
+        val spec = TextIconLayout.spec(text)
+        if (spec != null) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = when {
+                    withPlate && fog -> com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb
+                    darkPlate -> tintArgb
+                    else -> Color.BLACK
+                }
+                textSize = sizePx * spec.fontSizeFraction
+                this.typeface = typeface
+                textAlign = Paint.Align.CENTER
             }
-            // 与内置图标一致：带底时占 0.54，裸图标占 0.75（见 GestureActionIconBitmap）
-            textSize = sizePx * (if (withPlate) 0.54f else 0.75f)
-            this.typeface = typeface
-            textAlign = Paint.Align.CENTER
+            val lineHeight = paint.textSize * TextIconLayout.LINE_HEIGHT_FRACTION
+            val top = (sizePx - lineHeight * spec.lines.size) / 2f
+            spec.lines.forEachIndexed { index, line ->
+                val centerY = top + lineHeight * (index + 0.5f)
+                val baseline = centerY - (paint.descent() + paint.ascent()) / 2f
+                    canvas.drawText(line, sizePx / 2f, baseline, paint)
+                }
         }
-        val baseline = sizePx / 2f - (paint.descent() + paint.ascent()) / 2f
-        canvas.drawText(text, sizePx / 2f, baseline, paint)
         return bitmap
     }
 }

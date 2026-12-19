@@ -5,19 +5,40 @@
 
     <!-- 设置页 -->
     <string name="drag_drop_flow_section_basic">Основные настройки</string>
-    <string name="drag_drop_flow_enable_title">Включить глобальную панель перетаскивания с передачей</string>
-    <string name="drag_drop_flow_enable_summary">Нажмите и удерживайте изображение или текст в любом приложении и начните перетаскивать: панель передачи выедет из края экрана.</string>
+    <string name="drag_drop_flow_enable_title">Включить панель потока</string>
+    <string name="drag_drop_flow_enable_summary">Удерживайте и перетаскивайте текст или изображение, чтобы вызвать панель.</string>
     <string name="drag_drop_flow_section_layout">Внешний вид и положение</string>
     <string name="drag_drop_flow_position_title">Положение панели передачи</string>
-    <string name="drag_drop_flow_position_summary">У какого края экрана закреплена панель. Выберите «Кольцевой компас», чтобы превратить её в диск в центре экрана с целями вокруг него.</string>
+    <string name="drag_drop_flow_position_summary">Выберите край.</string>
     <string name="drag_drop_flow_position_bottom">Нижний край (по умолчанию)</string>
     <string name="drag_drop_flow_position_left">Левый край, вертикально</string>
     <string name="drag_drop_flow_position_right">Правый край, вертикально</string>
     <string name="drag_drop_flow_position_ring">Кольцевой компас (в центре)</string>
+    <string name="drag_drop_flow_position_auto">Авто (ближайший край)</string>
+    <string name="drag_drop_flow_auto_track">Динамическое отслеживание</string>
+    <string name="drag_drop_flow_transition_zone">Зона перехода</string>
+    <string name="drag_drop_flow_transition_zone_desc">Между двумя краями панель не показывается.</string>
+    <string name="drag_drop_flow_transition_ms">Длительность перехода</string>
+    <string name="drag_drop_flow_transition_ms_value">%1$d мс</string>
+    <string name="drag_drop_flow_auto_track_desc">Панель переключается на ближайший край.</string>
+    <string name="drag_drop_flow_handle_length">Длина ползунка</string>
+    <string name="drag_drop_flow_handle_offset">Смещение ползунка</string>
+    <string name="drag_drop_flow_grid_columns">Элементов в строке</string>
+    <string name="drag_drop_flow_max_columns">Максимум столбцов</string>
+    <string name="drag_drop_flow_grid_columns_vertical">Элементов в столбце</string>
+    <string name="drag_drop_flow_expand_by_default">Раскрывать сразу</string>
+    <string name="drag_drop_flow_expand_by_default_desc">Сразу показывать сетку в несколько рядов.</string>
+    <string name="drag_drop_flow_grid_columns_value">%1$d</string>
     <string name="drag_drop_flow_ring_plate_style">Подложка компаса</string>
     <string name="drag_drop_flow_ring_count">Количество колец</string>
     <string name="drag_drop_flow_ring_count_value">Колец: %1$d</string>
+    <string name="drag_drop_flow_ring1_capacity">Элементов внутреннего круга</string>
+    <string name="drag_drop_flow_ring2_capacity">Элементов второго круга</string>
+    <string name="drag_drop_flow_ring3_capacity">Элементов третьего круга</string>
+    <string name="drag_drop_flow_ring_capacity_value">%1$d</string>
     <string name="drag_drop_flow_show_labels">Показывать текстовые подписи</string>
+    <string name="drag_drop_flow_item_animation">Анимация появления</string>
+    <string name="drag_drop_flow_item_animation_desc">Отключите, чтобы элементы появлялись сразу.</string>
     <string name="drag_drop_flow_show_labels_desc">Выключите, чтобы показывать только значки.</string>
     <string name="drag_drop_flow_ring_plate_separate">Отдельные подложки значков</string>
     <string name="drag_drop_flow_ring_plate_unified">Один круглый диск</string>
@@ -26,11 +47,22 @@
     <string name="drag_drop_flow_ring_anchor_follow">Следовать за касанием</string>
     <string name="drag_drop_flow_ring_offset_y">Вертикальное смещение</string>
     <string name="drag_drop_flow_ring_spacing">Шаг по кольцу</string>
+    <string name="drag_drop_flow_ring_radius">Радиус компаса</string>
     <string name="drag_drop_flow_ring_icon_size">Размер значка</string>
     <string name="drag_drop_flow_haptic_title">Виброотклик</string>
-    <string name="drag_drop_flow_haptic_summary">Лёгкая вибрация при наведении на цель, «Отмена» или «Восстановить».</string>
+    <string name="drag_drop_flow_haptic_summary">Лёгкая вибрация на цели, «Отмена» или «Восстановить».</string>
     <string name="drag_drop_flow_inline_actions_title">Показывать встроенные действия сразу</string>
-    <string name="drag_drop_flow_inline_actions_summary">Разделение слов, копирование, поиск, перевод, отправка и закрепление размещаются прямо на панели, а не в кнопке «Действия»; при выключении возвращается раскрытие удержанием. Только для текста и изображений.</string>
+    <string name="drag_drop_flow_action_tint_title">Цвет иконок</string>
+    <string name="drag_drop_flow_action_tint_theme">Как тема</string>
+    <string name="drag_drop_flow_action_tint_multi">Разноцветный</string>
+    <string name="drag_drop_flow_action_tint_white">Белый</string>
+    <string name="drag_drop_flow_action_tint_gray">Серый</string>
+    <string name="drag_drop_flow_action_tint_blue">Синий</string>
+    <string name="drag_drop_flow_action_tint_sky">Голубой</string>
+    <string name="drag_drop_flow_action_tint_green">Зелёный</string>
+    <string name="drag_drop_flow_action_tint_orange">Оранжевый</string>
+    <string name="drag_drop_flow_action_tint_purple">Фиолетовый</string>
+    <string name="drag_drop_flow_inline_actions_summary">Показываются на панели, а не в «Действиях».</string>
     <string name="drag_drop_flow_section_targets">Цели передачи</string>
     <string name="drag_drop_flow_text_engines_title">Поисковые системы для текста</string>
     <string name="drag_drop_flow_text_engines_summary">Поиск, перевод и быстрые действия, предлагаемые при перетаскивании текста.</string>
@@ -38,7 +70,7 @@
     <string name="drag_drop_flow_image_engines_summary">Поиск по изображению, покупки и соцсети, предлагаемые при перетаскивании изображения.</string>
     <string name="drag_drop_flow_file_engines_title">Приложения для отправки файлов</string>
     <string name="drag_drop_flow_file_engines_summary">Настройте, какие приложения получают перетаскиваемые аудио и файлы и в каком порядке.</string>
-    <string name="drag_drop_flow_guide">• Запуск: нажмите и удерживайте текст или изображение в приложении с поддержкой системного перетаскивания и потяните — панель передачи выедет из края экрана. Поддерживаются не все приложения: если долгое нажатие открывает только меню, перетаскивание не начнётся.\n• Прокрутка у края: если на панели много целей, перетащите к её краю — она плавно прокрутится сама.\n• Отмена и восстановление: отпустите над «Отмена», чтобы прервать передачу, не мешая исходному приложению; отпустите над «Восстановить», чтобы вернуть всё как было.</string>
+    <string name="drag_drop_flow_guide">• Прокрутка у края: если на панели много целей, перетащите к её краю — она плавно прокрутится сама.\n• Отмена и восстановление: отпустите над «Отмена», чтобы прервать передачу, не мешая исходному приложению; отпустите над «Восстановить», чтобы вернуть всё как было.</string>
 
     <!-- 扩展中心入口状态副标题 -->
     <string name="drag_drop_flow_hub_status_bottom">Вкл · Удерживайте и перетащите · Нижняя панель</string>
@@ -48,7 +80,7 @@
     <string name="drag_drop_flow_hub_status_off">Выкл · Удерживайте и перетаскивайте текст или изображение, чтобы вызвать панель</string>
 
     <!-- 触发引导与自检 -->
-    <string name="drag_drop_flow_trigger_hint">Как вызвать: нажмите и удерживайте текст или изображение в приложении с поддержкой системного перетаскивания и потяните. Поддерживаются не все приложения: если долгое нажатие открывает только меню, перетаскивание не начнётся.</string>
+    <string name="drag_drop_flow_trigger_hint">Удерживайте и перетаскивайте текст или изображение в поддерживающем приложении, чтобы открыть панель. Если долгое нажатие открывает только меню, перетаскивание не поддерживается.</string>
     <string name="drag_drop_flow_enabled_toast">Включено: удерживайте и перетащите текст или изображение в поддерживающем приложении</string>
     <string name="drag_drop_flow_demo_title">Попробовать</string>
     <string name="drag_drop_flow_demo_body">Нажмите и удерживайте текст ниже и потяните — панель передачи выедет из края экрана. Отпустите над целью, чтобы отправить.</string>
@@ -118,6 +150,7 @@
     <!-- 2026-12-05：流转栏「保存图片」与内置动作顺序补齐多语（与 values-zh 对齐） -->
     <string name="drag_drop_flow_action_order_title">Порядок встроенных действий</string>
     <string name="drag_drop_flow_action_save_image">Сохранить изображение</string>
+    <string name="drag_drop_flow_action_edit_image">Редактировать</string>
     <string name="drag_drop_flow_toast_image_saved">Изображение сохранено</string>
     <string name="drag_drop_flow_toast_image_saved_temporary">Сохранено; будет удалено через 5 минут</string>
 </resources>

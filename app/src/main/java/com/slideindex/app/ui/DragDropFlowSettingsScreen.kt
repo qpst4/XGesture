@@ -1,5 +1,7 @@
 package com.slideindex.app.ui
 
+import kotlin.math.roundToInt
+
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -76,6 +78,7 @@ import com.slideindex.app.ui.link.linkAppNameCache
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
@@ -83,7 +86,6 @@ import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
-import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlinx.coroutines.Dispatchers
@@ -99,25 +101,51 @@ private val DragDropFlowPosition.labelRes: Int
         DragDropFlowPosition.LEFT -> R.string.drag_drop_flow_position_left
         DragDropFlowPosition.RIGHT -> R.string.drag_drop_flow_position_right
         DragDropFlowPosition.RING -> R.string.drag_drop_flow_position_ring
+        DragDropFlowPosition.AUTO -> R.string.drag_drop_flow_position_auto
     }
 
 @Composable
 fun DragDropFlowSettingsScreen(
     settings: AppSettings,
     onBack: () -> Unit,
+    onOpenAppearanceSettings: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onPositionChange: (DragDropFlowPosition) -> Unit,
     onRingPlateStyleChange: (com.slideindex.app.settings.RingPlateStyle) -> Unit,
     onRingCountChange: (Int) -> Unit,
+    /** 各圈容量（第一圈=最里圈）：该圈按设定个数均匀分布。 */
+    onRing1CapacityChange: (Int) -> Unit = {},
+    onRing2CapacityChange: (Int) -> Unit = {},
+    onRing3CapacityChange: (Int) -> Unit = {},
     onShowLabelsChange: (Boolean) -> Unit,
     onRingAnchorModeChange: (com.slideindex.app.settings.RingAnchorMode) -> Unit,
     onRingOffsetYChange: (Float) -> Unit,
     /** 圈距：相邻图标沿圆周的间距（dp）。 */
-    onRingSpacingChange: (Float) -> Unit,
+    /** 罗盘半径（dp）：直接决定罗盘大小，图标大小不再影响它。 */
+    onRingRadiusChange: (Float) -> Unit,
     /** 图标大小（dp，图标方块边长）。 */
     onRingIconSizeChange: (Float) -> Unit,
     onHapticChange: (Boolean) -> Unit,
     onActionsInlineChange: (Boolean) -> Unit,
+    /** 内置操作图标配色（ARGB，0 = 跟随主题）。 */
+    onActionTintChange: (Long) -> Unit = {},
+    /** 底栏拉杆：轴向尺寸（长度，dp）与轴向偏移（dp）。 */
+    onHandleLengthChange: (Float) -> Unit = {},
+    onHandleOffsetChange: (Float) -> Unit = {},
+    /** 底栏抬升后网格每行/每列的个数（2–15）。 */
+    onGridColumnsChange: (Int) -> Unit = {},
+    /** 侧栏展开的列数上限（2–8）。 */
+    onMaxColumnsChange: (Int) -> Unit = {},
+    /** 底栏是否默认展开成网格。 */
+    onExpandByDefaultChange: (Boolean) -> Unit = {},
+    /** 自适应位置：拖动中是否持续跟踪最近边。 */
+    onAutoTrackChange: (Boolean) -> Unit = {},
+    /** 面板内引擎入场动画开关。 */
+    onItemAnimationChange: (Boolean) -> Unit = {},
+    /** 自适应：过渡区开关。 */
+    onTransitionZoneChange: (Boolean) -> Unit = {},
+    /** 自适应：切边过渡时长（ms）。 */
+    onTransitionMsChange: (Int) -> Unit = {},
     onActionOrderChange: ((List<String>) -> Unit)? = null,
     onGlobalPressEnabledChange: (Boolean) -> Unit = {},
     onGlobalPressTimeoutChange: (Int) -> Unit = {},
@@ -129,9 +157,6 @@ fun DragDropFlowSettingsScreen(
     onOpenImageSearchEngines: (() -> Unit)? = null,
     onOpenFileShareEngines: (() -> Unit)? = null,
 ) {
-    val currentPosition = settings.dragDropFlowPosition
-    val positionLabels = DragDropFlowPosition.entries.map { stringResource(it.labelRes) }
-    val positionIndex = currentPosition.id.coerceIn(0, DragDropFlowPosition.entries.lastIndex)
     val context = LocalContext.current
 
     // LazyListScope 顶层（settingsLazySmallTitle / settingsLazyTipCard）不是 @Composable 上下文，
@@ -174,6 +199,10 @@ fun DragDropFlowSettingsScreen(
         title = stringResource(R.string.drag_drop_flow_title),
         onBack = onBack,
     ) {
+        settingsLazyTipCard(
+            key = "drag_drop_flow_trigger_hint",
+            text = triggerHint,
+        )
         settingsLazySmallTitle(
             key = "drag_drop_flow_basic_section",
             title = sectionBasic,
@@ -205,173 +234,25 @@ fun DragDropFlowSettingsScreen(
             }
         )
 
-        // 「怎么触发」就写在这里：大多数人是在扩展中心点进来，不会再往下翻到页尾的说明卡。
-        settingsLazyHint(
-            key = "drag_drop_flow_trigger_hint",
-            text = triggerHint,
-        )
         if (settings.dragDropFlowEnabled) {
             item(key = "drag_drop_flow_try_it") {
                 DragFlowTryItCard()
             }
         }
 
-        settingsLazySmallTitle(
-            key = "drag_drop_flow_layout_section",
-            title = sectionLayout,
-        )
         groupedCardItems(
-            keyPrefix = "drag_drop_flow_layout",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("position") {
-                        SettingDropdownRow(
-                            title = stringResource(R.string.drag_drop_flow_position_title),
-                            subtitle = stringResource(R.string.drag_drop_flow_position_summary),
-                            items = positionLabels,
-                            selectedIndex = positionIndex,
-                            enabled = settings.dragDropFlowEnabled,
-                            icon = { label: String -> SymbolsIcon("OpenWith", contentDescription = label) },
-                            onSelectedIndexChange = { index ->
-                                val target = DragDropFlowPosition.fromId(index)
-                                onPositionChange(target)
-                            },
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("ring-plate-style") {
-                        val plateEntries = com.slideindex.app.settings.RingPlateStyle.entries
-                        SettingDropdownRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_plate_style),
-                            items = plateEntries.map { style ->
-                                stringResource(
-                                    when (style) {
-                                        com.slideindex.app.settings.RingPlateStyle.SEPARATE ->
-                                            R.string.drag_drop_flow_ring_plate_separate
-                                        com.slideindex.app.settings.RingPlateStyle.UNIFIED_DISC ->
-                                            R.string.drag_drop_flow_ring_plate_unified
-                                    },
-                                )
-                            },
-                            selectedIndex = plateEntries.indexOf(settings.dragDropFlowRingPlateStyle)
-                                .coerceAtLeast(0),
-                            onSelectedIndexChange = { onRingPlateStyleChange(plateEntries[it]) },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-count") {
-                        val counts = listOf(1, 2, 3)
-                        SettingDropdownRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_count),
-                            items = counts.map {
-                                stringResource(R.string.drag_drop_flow_ring_count_value, it)
-                            },
-                            selectedIndex = counts.indexOf(settings.dragDropFlowRingCount)
-                                .coerceAtLeast(0),
-                            onSelectedIndexChange = { onRingCountChange(counts[it]) },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("show-labels") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.drag_drop_flow_show_labels),
-                            subtitle = stringResource(R.string.drag_drop_flow_show_labels_desc),
-                            checked = settings.dragDropFlowShowLabels,
-                            enabled = true,
-                            onCheckedChange = onShowLabelsChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-anchor-mode") {
-                        val anchorEntries = com.slideindex.app.settings.RingAnchorMode.entries
-                        SettingDropdownRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_anchor_mode),
-                            items = anchorEntries.map { mode ->
-                                stringResource(
-                                    when (mode) {
-                                        com.slideindex.app.settings.RingAnchorMode.CENTER ->
-                                            R.string.drag_drop_flow_ring_anchor_center
-                                        com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH ->
-                                            R.string.drag_drop_flow_ring_anchor_follow
-                                    },
-                                )
-                            },
-                            selectedIndex = anchorEntries.indexOf(settings.dragDropFlowRingAnchorMode)
-                                .coerceAtLeast(0),
-                            onSelectedIndexChange = { onRingAnchorModeChange(anchorEntries[it]) },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-offset-y") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_offset_y),
-                            value = settings.dragDropFlowRingOffsetYDp,
-                            valueRange = -200f..200f,
-                            steps = 39,
-                            enabled = settings.dragDropFlowEnabled,
-                            label = "${settings.dragDropFlowRingOffsetYDp.toInt()} dp",
-                            onValueChange = onRingOffsetYChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-spacing") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_spacing),
-                            value = settings.dragDropFlowRingSpacingDp,
-                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_SPACING_DP..
-                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_SPACING_DP,
-                            steps = 0,
-                            enabled = settings.dragDropFlowEnabled,
-                            label = "${settings.dragDropFlowRingSpacingDp.toInt()} dp",
-                            onValueChange = onRingSpacingChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("ring-icon-size") {
-                        SettingsSliderRow(
-                            title = stringResource(R.string.drag_drop_flow_ring_icon_size),
-                            value = settings.dragDropFlowRingIconSizeDp,
-                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_ICON_DP..
-                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_ICON_DP,
-                            steps = 0,
-                            enabled = settings.dragDropFlowEnabled,
-                            label = "${settings.dragDropFlowRingIconSizeDp.toInt()} dp",
-                            onValueChange = onRingIconSizeChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("haptic") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.drag_drop_flow_haptic_title),
-                            subtitle = stringResource(R.string.drag_drop_flow_haptic_summary),
-                            icon = { label: String -> SymbolsIcon("Vibration", contentDescription = label) },
-                            checked = settings.dragDropFlowHapticEnabled,
-                            enabled = settings.dragDropFlowEnabled,
-                            onCheckedChange = onHapticChange,
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("actions_inline") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.drag_drop_flow_inline_actions_title),
-                            subtitle = stringResource(R.string.drag_drop_flow_inline_actions_summary),
-                            icon = { label: String -> SymbolsIcon("Apps", contentDescription = label) },
-                            checked = settings.dragDropFlowActionsInline,
-                            enabled = settings.dragDropFlowEnabled,
-                            onCheckedChange = onActionsInlineChange,
-                        )
-                    }
-                )
-            }
+            keyPrefix = "drag_drop_flow_layout_entry",
+            items = listOf(
+                settingsCardScopeItem("appearance") {
+                    SettingNavigationRow(
+                        title = sectionLayout,
+                        subtitle = stringResource(settings.dragDropFlowPosition.labelRes),
+                        icon = { label: String -> SymbolsIcon("OpenWith", contentDescription = label) },
+                        enabled = settings.dragDropFlowEnabled,
+                        onClick = onOpenAppearanceSettings,
+                    )
+                },
+            ),
         )
 
         settingsLazySmallTitle(
@@ -799,6 +680,26 @@ private fun GlobalPressWhitelistBottomSheet(
  */
 @Composable
 private fun DragFlowTryItCard() {
+    // 系统拖拽的位置事件只派给"手指所在窗口"：流转栏窗口之外（比如本页其它区域）
+    // 它收不到，动态追踪就会失效。这里在**本页全屏窗口**上再挂一个 DragListener，
+    // 把屏幕坐标报过去补上那一段。
+    val rootView = androidx.compose.ui.platform.LocalView.current.rootView
+    androidx.compose.runtime.DisposableEffect(rootView) {
+        rootView.setOnDragListener { _, event ->
+            if (event.action == android.view.DragEvent.ACTION_DRAG_LOCATION) {
+                val loc = IntArray(2)
+                rootView.getLocationOnScreen(loc)
+                com.slideindex.app.overlay.dragdrop.DragFlowSession.reportPointer(
+                    event.x + loc[0],
+                    event.y + loc[1],
+                )
+            }
+            // 不消费事件，避免影响本页其它拖放目标。
+            false
+        }
+        onDispose { rootView.setOnDragListener(null) }
+    }
+
     val scheme = MaterialTheme.colorScheme
     val sample = stringResource(R.string.drag_drop_flow_demo_sample)
     val textColor = scheme.onSurface.toArgb()
@@ -854,5 +755,437 @@ private fun DragFlowTryItCard() {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+fun DragDropFlowAppearanceSettingsScreen(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onPositionChange: (DragDropFlowPosition) -> Unit,
+    onRingPlateStyleChange: (com.slideindex.app.settings.RingPlateStyle) -> Unit,
+    onRingCountChange: (Int) -> Unit,
+    onRing1CapacityChange: (Int) -> Unit = {},
+    onRing2CapacityChange: (Int) -> Unit = {},
+    onRing3CapacityChange: (Int) -> Unit = {},
+    onShowLabelsChange: (Boolean) -> Unit,
+    onRingAnchorModeChange: (com.slideindex.app.settings.RingAnchorMode) -> Unit,
+    onRingOffsetYChange: (Float) -> Unit,
+    onRingRadiusChange: (Float) -> Unit,
+    onRingIconSizeChange: (Float) -> Unit,
+    onHapticChange: (Boolean) -> Unit,
+    onActionsInlineChange: (Boolean) -> Unit,
+    onActionTintChange: (Long) -> Unit = {},
+    onHandleLengthChange: (Float) -> Unit = {},
+    onHandleOffsetChange: (Float) -> Unit = {},
+    onGridColumnsChange: (Int) -> Unit = {},
+    onMaxColumnsChange: (Int) -> Unit = {},
+    onExpandByDefaultChange: (Boolean) -> Unit = {},
+    onAutoTrackChange: (Boolean) -> Unit = {},
+    onItemAnimationChange: (Boolean) -> Unit = {},
+    onTransitionZoneChange: (Boolean) -> Unit = {},
+    onTransitionMsChange: (Int) -> Unit = {},
+) {
+    val currentPosition = settings.dragDropFlowPosition
+    val positionLabels = DragDropFlowPosition.entries.map { stringResource(it.labelRes) }
+    val positionIndex = currentPosition.id.coerceIn(0, DragDropFlowPosition.entries.lastIndex)
+    SettingsScreenScaffold(
+        title = stringResource(R.string.drag_drop_flow_section_layout),
+        onBack = onBack,
+        // 首项直接是卡片：补上顶栏下方标准 12dp 间距（不补只有 4dp）。
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
+    ) {
+        groupedCardItems(
+            keyPrefix = "drag_drop_flow_layout",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("position") {
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_position_title),
+                            subtitle = stringResource(R.string.drag_drop_flow_position_summary),
+                            items = positionLabels,
+                            selectedIndex = positionIndex,
+                            enabled = settings.dragDropFlowEnabled,
+                            icon = { label: String -> SymbolsIcon("OpenWith", contentDescription = label) },
+                            onSelectedIndexChange = { index ->
+                                val target = DragDropFlowPosition.fromId(index)
+                                onPositionChange(target)
+                            },
+                        )
+                    }
+                )
+                // 自适应：只暴露「默认展开」「动态追踪」两项，
+                // 其余形态参数（每行/每列个数、列数上限、拉杆）沿用各自的原有配置。
+                val isAutoPosition = currentPosition == DragDropFlowPosition.AUTO
+                if (isAutoPosition) {
+                    add(
+                        settingsCardScopeItem("transition-zone") {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.drag_drop_flow_transition_zone),
+                                subtitle = stringResource(
+                                    R.string.drag_drop_flow_transition_zone_desc,
+                                ),
+                                checked = settings.dragDropFlowTransitionZone,
+                                enabled = settings.dragDropFlowEnabled,
+                                onCheckedChange = onTransitionZoneChange,
+                            )
+                        },
+                    )
+                    add(
+                        settingsCardScopeItem("transition-ms") {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.drag_drop_flow_transition_ms),
+                                value = settings.dragDropFlowTransitionMs.toFloat(),
+                                valueRange = 0f..1000f,
+                                // 0..1000 每 100ms 一档 → 11 档 → steps = 9
+                                steps = 9,
+                                enabled = settings.dragDropFlowEnabled,
+                                label = stringResource(
+                                    R.string.drag_drop_flow_transition_ms_value,
+                                    settings.dragDropFlowTransitionMs,
+                                ),
+                                onValueChange = { onTransitionMsChange(it.roundToInt()) },
+                            )
+                        },
+                    )
+                    add(
+                        settingsCardScopeItem("auto-track") {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.drag_drop_flow_auto_track),
+                                subtitle = stringResource(R.string.drag_drop_flow_auto_track_desc),
+                                checked = settings.dragDropFlowAutoTrack,
+                                enabled = settings.dragDropFlowEnabled,
+                                onCheckedChange = onAutoTrackChange,
+                            )
+                        },
+                    )
+                }
+                // 底边横向 / 左侧纵向 / 右侧纵向 都用这套"拉杆 + 网格"参数；
+                // 只有环形罗盘与自适应不适用（自适应继承各边原有配置）。
+                if (currentPosition != DragDropFlowPosition.RING && !isAutoPosition) {
+                    add(
+                        settingsCardScopeItem("max-columns") {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.drag_drop_flow_max_columns),
+                                value = settings.dragDropFlowMaxColumns.toFloat(),
+                                valueRange = 2f..8f,
+                                // 2..8 共 7 档 → 中间 5 个刻度（steps = 档数 - 2）。
+                                steps = 5,
+                                enabled = settings.dragDropFlowEnabled,
+                                label = stringResource(
+                                    R.string.drag_drop_flow_grid_columns_value,
+                                    settings.dragDropFlowMaxColumns,
+                                ),
+                                onValueChange = {
+                                    onMaxColumnsChange(it.roundToInt().coerceIn(2, 8))
+                                },
+                            )
+                        },
+                    )
+                    add(
+                        settingsCardScopeItem("grid-columns") {
+                            SettingsSliderRow(
+                                // 底边横向＝每行个数；左/右纵向＝每列个数（轴向不同，叫法要分开）。
+                                title = stringResource(
+                                    if (currentPosition == DragDropFlowPosition.BOTTOM) {
+                                        R.string.drag_drop_flow_grid_columns
+                                    } else {
+                                        R.string.drag_drop_flow_grid_columns_vertical
+                                    },
+                                ),
+                                value = settings.dragDropFlowGridColumns.toFloat(),
+                                valueRange = 2f..15f,
+                                // 2..15 共 14 档 → 中间 12 个刻度（steps = 档数 - 2）。
+                                steps = 12,
+                                enabled = settings.dragDropFlowEnabled,
+                                label = stringResource(
+                                    R.string.drag_drop_flow_grid_columns_value,
+                                    settings.dragDropFlowGridColumns,
+                                ),
+                                onValueChange = {
+                                    onGridColumnsChange(it.roundToInt().coerceIn(2, 15))
+                                },
+                            )
+                        },
+                    )
+                    }
+                if (currentPosition != DragDropFlowPosition.RING) {
+                    add(
+                        settingsCardScopeItem("item-animation") {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.drag_drop_flow_item_animation),
+                                subtitle = stringResource(
+                                    R.string.drag_drop_flow_item_animation_desc,
+                                ),
+                                checked = settings.dragDropFlowItemAnimation,
+                                enabled = settings.dragDropFlowEnabled,
+                                onCheckedChange = onItemAnimationChange,
+                            )
+                        },
+                    )
+                    add(
+                        settingsCardScopeItem("expand-by-default") {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.drag_drop_flow_expand_by_default),
+                                subtitle = stringResource(
+                                    R.string.drag_drop_flow_expand_by_default_desc,
+                                ),
+                                checked = settings.dragDropFlowExpandByDefault,
+                                enabled = settings.dragDropFlowEnabled,
+                                onCheckedChange = onExpandByDefaultChange,
+                            )
+                        },
+                    )
+                    // 自适应沿用各边原有配置，不在这里改拉杆参数。
+                    if (!isAutoPosition && !settings.dragDropFlowExpandByDefault) {
+                    add(
+                        settingsCardScopeItem("handle-length") {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.drag_drop_flow_handle_length),
+                                value = settings.dragDropFlowHandleLengthDp,
+                                valueRange = 24f..160f,
+                                steps = 0,
+                                enabled = settings.dragDropFlowEnabled,
+                                label = "${settings.dragDropFlowHandleLengthDp.toInt()} dp",
+                                onValueChange = {
+                                    onHandleLengthChange(it.roundToInt().toFloat())
+                                },
+                            )
+                        },
+                    )
+                    add(
+                        settingsCardScopeItem("handle-offset") {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.drag_drop_flow_handle_offset),
+                                value = settings.dragDropFlowHandleOffsetDp,
+                                valueRange = -160f..160f,
+                                steps = 0,
+                                enabled = settings.dragDropFlowEnabled,
+                                label = "${settings.dragDropFlowHandleOffsetDp.toInt()} dp",
+                                onValueChange = {
+                                    onHandleOffsetChange(it.roundToInt().toFloat())
+                                },
+                            )
+                        },
+                    )
+                    }
+                }
+                if (currentPosition == DragDropFlowPosition.RING) {
+                add(
+                    settingsCardScopeItem("ring-plate-style") {
+                        val plateEntries = com.slideindex.app.settings.RingPlateStyle.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_plate_style),
+                            items = plateEntries.map { style ->
+                                stringResource(
+                                    when (style) {
+                                        com.slideindex.app.settings.RingPlateStyle.SEPARATE ->
+                                            R.string.drag_drop_flow_ring_plate_separate
+                                        com.slideindex.app.settings.RingPlateStyle.UNIFIED_DISC ->
+                                            R.string.drag_drop_flow_ring_plate_unified
+                                    },
+                                )
+                            },
+                            selectedIndex = plateEntries.indexOf(settings.dragDropFlowRingPlateStyle)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingPlateStyleChange(plateEntries[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-count") {
+                        val counts = listOf(1, 2, 3)
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_count),
+                            items = counts.map {
+                                stringResource(R.string.drag_drop_flow_ring_count_value, it)
+                            },
+                            selectedIndex = counts.indexOf(settings.dragDropFlowRingCount)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingCountChange(counts[it]) },
+                        )
+                    },
+                )
+                // 各圈容量：调大 → 该圈图标更密（按设定个数均匀分布）。
+                // 最后一圈是兜底圈（DragDropFlowBarCompose 里 `take = remainingItems`），容量不参与分配，
+                // 所以只给非末圈显示滑条，避免出现“调了完全没效果”的选项。
+                val ringCountForCapacity = settings.dragDropFlowRingCount.coerceIn(1, 3)
+                val capacities = 1..12
+                if (ringCountForCapacity >= 2) {
+                add(
+                    settingsCardScopeItem("ring1-capacity") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring1_capacity),
+                            value = settings.dragDropFlowRing1Capacity.toFloat(),
+                            valueRange = 1f..12f,
+                            steps = 10,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = stringResource(
+                                R.string.drag_drop_flow_ring_capacity_value,
+                                settings.dragDropFlowRing1Capacity,
+                            ),
+                            onValueChange = { onRing1CapacityChange(it.toInt()) },
+                        )
+                    },
+                )
+                }
+                if (ringCountForCapacity >= 3) {
+                add(
+                    settingsCardScopeItem("ring2-capacity") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring2_capacity),
+                            value = settings.dragDropFlowRing2Capacity.toFloat(),
+                            valueRange = 1f..12f,
+                            steps = 10,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = stringResource(
+                                R.string.drag_drop_flow_ring_capacity_value,
+                                settings.dragDropFlowRing2Capacity,
+                            ),
+                            onValueChange = { onRing2CapacityChange(it.toInt()) },
+                        )
+                    },
+                )
+                }
+                add(
+                    settingsCardScopeItem("ring-anchor-mode") {
+                        val anchorEntries = com.slideindex.app.settings.RingAnchorMode.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_anchor_mode),
+                            items = anchorEntries.map { mode ->
+                                stringResource(
+                                    when (mode) {
+                                        com.slideindex.app.settings.RingAnchorMode.CENTER ->
+                                            R.string.drag_drop_flow_ring_anchor_center
+                                        com.slideindex.app.settings.RingAnchorMode.FOLLOW_TOUCH ->
+                                            R.string.drag_drop_flow_ring_anchor_follow
+                                    },
+                                )
+                            },
+                            selectedIndex = anchorEntries.indexOf(settings.dragDropFlowRingAnchorMode)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onRingAnchorModeChange(anchorEntries[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-offset-y") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_offset_y),
+                            value = settings.dragDropFlowRingOffsetYDp,
+                            valueRange = -200f..200f,
+                            steps = 39,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingOffsetYDp.toInt()} dp",
+                            onValueChange = onRingOffsetYChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-radius") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_radius),
+                            value = settings.dragDropFlowRingRadiusDp,
+                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_RADIUS_DP..
+                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_RADIUS_DP,
+                            steps = 0,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingRadiusDp.toInt()} dp",
+                            onValueChange = onRingRadiusChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("ring-icon-size") {
+                        SettingsSliderRow(
+                            title = stringResource(R.string.drag_drop_flow_ring_icon_size),
+                            value = settings.dragDropFlowRingIconSizeDp,
+                            valueRange = com.slideindex.app.settings.DragDropFlowRingLimits.MIN_ICON_DP..
+                                com.slideindex.app.settings.DragDropFlowRingLimits.MAX_ICON_DP,
+                            steps = 0,
+                            enabled = settings.dragDropFlowEnabled,
+                            label = "${settings.dragDropFlowRingIconSizeDp.toInt()} dp",
+                            onValueChange = onRingIconSizeChange,
+                        )
+                    },
+                )
+                }
+
+                add(
+                    settingsCardScopeItem("show-labels") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.drag_drop_flow_show_labels),
+                            subtitle = stringResource(R.string.drag_drop_flow_show_labels_desc),
+                            checked = settings.dragDropFlowShowLabels,
+                            enabled = true,
+                            onCheckedChange = onShowLabelsChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("haptic") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.drag_drop_flow_haptic_title),
+                            subtitle = stringResource(R.string.drag_drop_flow_haptic_summary),
+                            icon = { label: String -> SymbolsIcon("Vibration", contentDescription = label) },
+                            checked = settings.dragDropFlowHapticEnabled,
+                            enabled = settings.dragDropFlowEnabled,
+                            onCheckedChange = onHapticChange,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("actions_tint") {
+                        // 只给"内置操作"用：跟主题 / 白 / 深灰 / 蓝 / 青 / 绿 / 橙 / 紫。
+                        val tintPresets = listOf(
+                            0L,
+                            com.slideindex.app.settings.DragDropFlowActionTint.MULTI_COLOR,
+                            0xFFFFFFFFL,
+                            0xFF4B5563L,
+                            0xFF2563EBL,
+                            0xFF0EA5E9L,
+                            0xFF10B981L,
+                            0xFFF59E0BL,
+                            0xFF8B5CF6L,
+                        )
+                        val labels = listOf(
+                            stringResource(R.string.drag_drop_flow_action_tint_theme),
+                            stringResource(R.string.drag_drop_flow_action_tint_multi),
+                            stringResource(R.string.drag_drop_flow_action_tint_white),
+                            stringResource(R.string.drag_drop_flow_action_tint_gray),
+                            stringResource(R.string.drag_drop_flow_action_tint_blue),
+                            stringResource(R.string.drag_drop_flow_action_tint_sky),
+                            stringResource(R.string.drag_drop_flow_action_tint_green),
+                            stringResource(R.string.drag_drop_flow_action_tint_orange),
+                            stringResource(R.string.drag_drop_flow_action_tint_purple),
+                        )
+                        SettingDropdownRow(
+                            title = stringResource(R.string.drag_drop_flow_action_tint_title),
+                            items = labels,
+                            selectedIndex = tintPresets
+                                .indexOf(settings.dragDropFlowActionTint)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onActionTintChange(tintPresets[it]) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("actions_inline") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.drag_drop_flow_inline_actions_title),
+                            subtitle = stringResource(R.string.drag_drop_flow_inline_actions_summary),
+                            icon = { label: String -> SymbolsIcon("Apps", contentDescription = label) },
+                            // 勾了「默认展开」就一定是网格：内置操作必须平铺，这项锁定为开。
+                            checked = settings.dragDropFlowActionsInline ||
+                                settings.dragDropFlowExpandByDefault,
+                            enabled = settings.dragDropFlowEnabled &&
+                                !settings.dragDropFlowExpandByDefault,
+                            onCheckedChange = onActionsInlineChange,
+                        )
+                    }
+                )
+            }
+        )
+
     }
 }

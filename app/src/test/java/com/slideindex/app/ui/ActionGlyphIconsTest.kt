@@ -82,4 +82,24 @@ class ActionGlyphIconsTest {
         assertNotSame(ThinActionIcons.Widgets, MiuixWidgetIcon)
         assertNotSame(ThinActionIcons.QuickLauncher, ThinActionIcons.Apps)
     }
+
+    @Test fun collageActionsUseTheirDedicatedGlyphs() {
+        val photoCollage = GestureAction.FloatComponent("photo_collage")
+        assertSame(ThinActionIcons.Collage, gestureActionImageVector(photoCollage))
+        assertSame(ThinActionIcons.Collage, gestureActionImageVector(photoCollage, outlined = true))
+        assertSame(
+            ThinActionIcons.PinCollage,
+            gestureActionTypeOutlinedIcon(GestureActionType.PIN_COLLAGE),
+        )
+        assertSame(
+            ThinActionIcons.PinCollage,
+            gestureActionTypeThinIcon(GestureActionType.PIN_COLLAGE),
+        )
+        assertSame(
+            ThinActionIcons.PinCollage,
+            gestureActionImageVector(GestureAction.PinCollage),
+        )
+        assertNotSame(ThinActionIcons.Inventory, ThinActionIcons.Collage)
+        assertNotSame(ThinActionIcons.Pin, ThinActionIcons.PinCollage)
+    }
 }

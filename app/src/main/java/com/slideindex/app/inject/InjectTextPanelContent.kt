@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,15 +74,27 @@ fun InjectTextPanelContent(
     pointerOnPanel: Boolean = false,
     headerActions: @Composable RowScope.() -> Unit = {},
 ) {
-    // 自适应：正文字色按底色亮度挑深/浅，不再写死主题色——换了浅色底也不会白字糊成一片。
-    val tintColor = Color(panel.tintArgb)
+    // 自适应：底色跟随系统亮/暗主题（也可手动指定色），
+    // 正文字色再按底色亮度挑深/浅，不再写死主题色——换了浅色底也不会白字糊成一片。
+    val tintColor = Color(panel.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
     val luminance = 0.299f * tintColor.red + 0.587f * tintColor.green + 0.114f * tintColor.blue
     val contentColor = if (luminance > 0.55f) Color(0xFF141414) else Color.White
     val mutedColor = contentColor.copy(alpha = 0.72f)
     Column(
         modifier = modifier
             .fillMaxWidth(panel.widthPercent)
-            .then(if (interactive) Modifier.heightIn(max = 560.dp) else Modifier)
+            // 高度由「面板 → 面板高度」按**屏幕高度百分比**换算；条目多时条目区在面板内部滚动。
+            .then(
+                if (interactive) {
+                    val screenHeightDp =
+                        androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+                    Modifier.heightIn(
+                        max = (screenHeightDp * panel.maxHeightPercent).dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(22.dp))
             .then(
                 if (pointerOnPanel) {
@@ -107,14 +122,39 @@ fun InjectTextPanelContent(
             )
             headerActions()
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
+        // 一句话说明当前面板的用法，让"上面是分组、下面是条目"一眼分得清。
+        Text(
+            text = stringResource(R.string.inject_text_panel_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = mutedColor,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        // 分组标签：固定最多显示「分组行数」行，其余列可横向滑动，任何分组都不会被裁掉不可达。
+        val groupRows = panel.groupRows.coerceIn(
+            InjectTextPanelLimits.MIN_GROUP_ROWS,
+            InjectTextPanelLimits.MAX_GROUP_ROWS,
+        )
+        // LazyHorizontalGrid 需要确定高度；按实际字体度量算出一行标签的精确高度（随系统字号缩放）。
+        val density = LocalDensity.current
+        val textMeasurer = rememberTextMeasurer()
+        val chipHeightDp = with(density) {
+            textMeasurer.measure(
+                text = AnnotatedString("字国Ag"),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            ).size.height.toDp()
+        } + 12.dp
+        val groupGridHeight = chipHeightDp * groupRows + 6.dp * (groupRows - 1)
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(groupRows),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .height(groupGridHeight),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            groups.forEach { group ->
+            items(groups, key = { "group_${it.id}" }) { group ->
                 Box(
                     modifier = Modifier.onGloballyPositioned { coords ->
                         onRegisterHit(
@@ -134,22 +174,34 @@ fun InjectTextPanelContent(
                     )
                 }
             }
-            InjectTextGroupChip(
-                name = "+ " + stringResource(R.string.inject_text_group_add),
-                selected = false,
-                contentColor = contentColor,
-                mutedColor = mutedColor,
-                onClick = { if (interactive) onAddGroup() },
-                onLongClick = null,
-            )
+            // 新建分组：只有一个「+」，不再占一整条文字的宽度。
+            item(key = "group_add") {
+                InjectTextGroupChip(
+                    name = "+",
+                    selected = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { if (interactive) onAddGroup() },
+                    onLongClick = null,
+                )
+            }
         }
         Spacer(modifier = Modifier.height(10.dp))
+        // 分组区 / 条目区分隔：只有交互面板才画，预览态保持紧凑。
+        if (interactive) {
+            HorizontalDivider(
+                modifier = Modifier.padding(bottom = 8.dp),
+                thickness = 0.7.dp,
+                color = contentColor.copy(alpha = 0.16f),
+            )
+        }
         if (interactive) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(panel.gridColumns),
+                // 占满面板剩余高度并在内部滚动：条目再多也不会把面板顶出屏幕。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 380.dp),
+                    .weight(1f, fill = false),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

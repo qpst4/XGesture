@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,6 +141,24 @@ fun InjectTextSettingsScreen(
             keyPrefix = "inject-text-panel",
             items = buildList {
                 add(
+                    settingsCardScopeItem("panel-top-margin") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_top_margin),
+                            value = panel.topMarginPercent,
+                            range = InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT..
+                                InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
+                            label = stringResource(
+                                R.string.inject_text_percent_value,
+                                (panel.topMarginPercent * 100).toInt(),
+                            ),
+                            onValueChange = { value ->
+                                panel = panel.copy(topMarginPercent = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
                     settingsCardScopeItem("panel-width") {
                         InjectSliderRow(
                             title = stringResource(R.string.inject_text_panel_width),
@@ -155,11 +177,39 @@ fun InjectTextSettingsScreen(
                     },
                 )
                 add(
+                    settingsCardScopeItem("panel-max-height") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_height),
+                            value = panel.maxHeightPercent,
+                            range = InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT..
+                                InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
+                            label = stringResource(
+                                R.string.inject_text_percent_value,
+                                (panel.maxHeightPercent * 100).toInt(),
+                            ),
+                            onValueChange = { value ->
+                                // 以 5% 为一档，避免出现 61% 这种怪值。
+                                val snapped = (value * 20f).toInt() / 20f
+                                panel = panel.copy(maxHeightPercent = snapped)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+
+                add(
                     settingsCardScopeItem("panel-tint") {
                         TintRow(
-                            current = panel.tintArgb,
-                            onPick = { argb ->
-                                panel = panel.copy(tintArgb = argb)
+                            panel = panel,
+                            onPickAuto = {
+                                panel = panel.copy(followSystemTheme = true)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                            onPickTint = { argb ->
+                                panel = panel.copy(
+                                    tintArgb = argb,
+                                    followSystemTheme = false,
+                                )
                                 InjectTextStore.savePanelSettings(context, panel)
                             },
                         )
@@ -196,6 +246,26 @@ fun InjectTextSettingsScreen(
                             ),
                             onValueChange = { value ->
                                 panel = panel.copy(blurRadiusDp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-group-rows") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_group_rows),
+                            value = panel.groupRows.toFloat(),
+                            range = InjectTextPanelLimits.MIN_GROUP_ROWS.toFloat()..
+                                InjectTextPanelLimits.MAX_GROUP_ROWS.toFloat(),
+                            label = stringResource(
+                                R.string.inject_text_group_rows_value,
+                                panel.groupRows,
+                            ),
+                            steps = InjectTextPanelLimits.MAX_GROUP_ROWS -
+                                InjectTextPanelLimits.MIN_GROUP_ROWS - 1,
+                            onValueChange = { value ->
+                                panel = panel.copy(groupRows = value.toInt())
                                 InjectTextStore.savePanelSettings(context, panel)
                             },
                         )
@@ -318,24 +388,6 @@ fun InjectTextSettingsScreen(
                                 InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS - 1,
                             onValueChange = { value ->
                                 panel = panel.copy(injectTimeoutSeconds = value.toInt())
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-bottom-margin") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_bottom_margin),
-                            value = panel.bottomMarginPercent,
-                            range = InjectTextPanelLimits.MIN_BOTTOM_MARGIN_PERCENT..
-                                InjectTextPanelLimits.MAX_BOTTOM_MARGIN_PERCENT,
-                            label = stringResource(
-                                R.string.inject_text_percent_value,
-                                (panel.bottomMarginPercent * 100).toInt(),
-                            ),
-                            onValueChange = { value ->
-                                panel = panel.copy(bottomMarginPercent = value)
                                 InjectTextStore.savePanelSettings(context, panel)
                             },
                         )
@@ -666,45 +718,149 @@ private fun InjectSliderRow(
     }
 }
 
+/**
+ * 面板色调选择：第一块是「自动（跟随系统亮/暗主题）」，后面是预设色。
+ *
+ * 布局：4 列圆角色块（选中 = 主色实线框 + 对勾），比原来 24dp 的圆点更好点、也更容易分辨。
+ */
 @Composable
-private fun TintRow(current: Long, onPick: (Long) -> Unit) {
+private fun TintRow(
+    panel: InjectTextPanelSettings,
+    onPickAuto: () -> Unit,
+    onPickTint: (Long) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = stringResource(R.string.inject_text_panel_tint),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            InjectTextPanelLimits.TINTS.chunked(8).forEach { rowTints ->
+        val options: List<Long?> = listOf(null) + InjectTextPanelLimits.TINTS
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            options.chunked(4).forEach { rowOptions ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    rowTints.forEach { argb ->
-                val selected = argb == current
-                Box(
-                    modifier = Modifier
-                        .size(if (selected) 30.dp else 24.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(androidx.compose.ui.graphics.Color(argb))
-                        .border(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                            },
-                            shape = RoundedCornerShape(50),
-                        )
-                        .clickable { onPick(argb) },
-                    )
+                    rowOptions.forEach { argb ->
+                        if (argb == null) {
+                            AutoTintSwatch(
+                                selected = panel.followSystemTheme,
+                                onClick = onPickAuto,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            TintSwatch(
+                                argb = argb,
+                                selected = !panel.followSystemTheme && argb == panel.tintArgb,
+                                onClick = { onPickTint(argb) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
+                    repeat(4 - rowOptions.size) { Spacer(modifier = Modifier.weight(1f)) }
                 }
             }
+        }
+        Text(
+            text = if (panel.followSystemTheme) {
+                stringResource(R.string.inject_text_panel_tint_auto_desc)
+            } else {
+                stringResource(R.string.inject_text_panel_tint_custom_desc)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun TintSwatch(
+    argb: Long,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val swatch = Color(argb)
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .clip(shape)
+            .background(swatch)
+            .border(
+                width = if (selected) 2.5.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                },
+                shape = shape,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            val luminance = 0.299f * swatch.red + 0.587f * swatch.green + 0.114f * swatch.blue
+            val checkColor = if (luminance > 0.55f) Color(0xFF1B1B1F) else Color.White
+            androidx.compose.material3.Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = checkColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutoTintSwatch(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    val gradient = androidx.compose.ui.graphics.Brush.horizontalGradient(
+        listOf(Color(0xFF1C1C1E), Color(0xFFF4F4F7)),
+    )
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .clip(shape)
+            .background(gradient)
+            .border(
+                width = if (selected) 2.5.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                },
+                shape = shape,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                // 自动色块从左深到右浅，白图标在浅色一端会看不清；垫深色圆底保证对比度。
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = if (selected) {
+                    Icons.Default.Check
+                } else {
+                    Icons.Filled.BrightnessAuto
+                },
+                contentDescription = stringResource(R.string.inject_text_panel_tint_auto),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

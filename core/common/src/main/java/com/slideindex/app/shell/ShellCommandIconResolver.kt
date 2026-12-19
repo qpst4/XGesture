@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import com.slideindex.app.ui.TextIconLayout
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -33,8 +34,8 @@ object ShellCommandIconResolver {
     }
 
     fun renderTextBitmap(textIcon: String?, fallbackLabel: String, sizePx: Int): Bitmap {
-        val text = textIcon?.take(2)?.ifBlank { null }
-            ?: fallbackLabel.trim().take(1).ifBlank { "?" }
+        val source = textIcon?.trim().orEmpty().ifBlank { fallbackLabel.trim().take(1).ifBlank { "?" } }
+        val spec = TextIconLayout.spec(source)
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         val corner = sizePx * ICON_CORNER_FRACTION
@@ -42,18 +43,25 @@ object ShellCommandIconResolver {
             color = 0xFF5C6BC0.toInt()
         }
         canvas.drawRoundRect(RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()), corner, corner, bgPaint)
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            textSize = sizePx * if (text.length > 1) 0.34f else 0.42f
+        if (spec != null) {
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFFFFFFF.toInt()
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                textSize = sizePx * spec.fontSizeFraction
+            }
+            val lineHeight = textPaint.textSize * TextIconLayout.LINE_HEIGHT_FRACTION
+            val top = (sizePx - lineHeight * spec.lines.size) / 2f
+            spec.lines.forEachIndexed { index, line ->
+                val centerY = top + lineHeight * (index + 0.5f)
+                canvas.drawText(
+                    line,
+                    sizePx / 2f,
+                    centerY - (textPaint.descent() + textPaint.ascent()) / 2f,
+                    textPaint
+                )
+            }
         }
-        canvas.drawText(
-            text,
-            sizePx / 2f,
-            sizePx / 2f - (textPaint.descent() + textPaint.ascent()) / 2f,
-            textPaint
-        )
         return bitmap
     }
 

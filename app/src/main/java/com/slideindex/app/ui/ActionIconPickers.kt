@@ -445,7 +445,7 @@ private fun StyleChip(
     }
 }
 
-/** 「文字图标」：输入 1~2 个字，直接当图标显示。 */
+/** 「文字图标」：输入最多 4 个字（1 字最大、2 字次之、3–4 字两行），直接当图标显示。 */
 @Composable
 internal fun ActionTextIconDialog(
     show: Boolean,
@@ -468,7 +468,7 @@ internal fun ActionTextIconDialog(
     ) {
         MiuixLabeledTextField(
             value = text,
-            onValueChange = { text = it.take(2) },
+            onValueChange = { text = searchTextIconGraphemes(it).joinToString("") },
             label = stringResource(R.string.action_icon_text_hint),
             singleLine = true,
             useLabelAsPlaceholder = false,
