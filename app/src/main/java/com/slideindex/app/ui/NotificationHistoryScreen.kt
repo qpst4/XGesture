@@ -83,6 +83,7 @@ fun NotificationHistoryScreen(
     onBack: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenToastHistory: () -> Unit,
     onRequestListenerAccess: () -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -176,6 +177,7 @@ fun NotificationHistoryScreen(
     val clearAllLabel = stringResource(R.string.notification_history_clear_all)
     val rulesLabel = stringResource(R.string.notification_filter_rules_action)
     val filterSettingsLabel = stringResource(R.string.notification_filter_settings_title)
+    val toastHistoryLabel = stringResource(R.string.toast_history_entry_title)
     val moreMenuEntry = DropdownEntry(
         items = buildList {
             if (canClearHistory) {
@@ -196,6 +198,12 @@ fun NotificationHistoryScreen(
                 DropdownItem(
                     text = filterSettingsLabel,
                     onClick = onOpenSettings,
+                ),
+            )
+            add(
+                DropdownItem(
+                    text = toastHistoryLabel,
+                    onClick = onOpenToastHistory,
                 ),
             )
         },
