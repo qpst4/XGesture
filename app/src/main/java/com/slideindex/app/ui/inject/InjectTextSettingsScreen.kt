@@ -844,25 +844,24 @@ private fun AutoTintSwatch(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
-            imageVector = if (selected) {
-                Icons.Default.Check
-            } else {
-                Icons.Filled.BrightnessAuto
-            },
-            contentDescription = stringResource(R.string.inject_text_panel_tint_auto),
-            tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
+        Box(
             modifier = Modifier
-                .size(22.dp)
-                .then(
-                    if (!selected) {
-                        // 半透明背景上的图标：垫一层深色圆底，保证在浅色一端也看得清。
-                        Modifier
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
+                .size(30.dp)
+                // 自动色块从左深到右浅，白图标在浅色一端会看不清；垫深色圆底保证对比度。
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = if (selected) {
+                    Icons.Default.Check
+                } else {
+                    Icons.Filled.BrightnessAuto
+                },
+                contentDescription = stringResource(R.string.inject_text_panel_tint_auto),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

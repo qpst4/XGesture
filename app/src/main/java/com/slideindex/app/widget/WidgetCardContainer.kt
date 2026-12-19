@@ -542,11 +542,6 @@ class WidgetCardContainer(
               onShowHostAfterPicker = {
                 com.slideindex.app.overlay.WidgetPopupOverlayWindow.resumeAfterPickerOverlay()
               },
-              onDismissHost = {
-                postComponentCallback {
-                  com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
-                }
-              },
             )
           BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
             com.slideindex.app.widget.component.aitranslate.AiTranslationCard(

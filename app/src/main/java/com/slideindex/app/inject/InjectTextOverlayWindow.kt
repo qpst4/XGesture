@@ -70,6 +70,7 @@ import com.slideindex.app.overlay.OverlayScreenMetrics
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.ScreenOffDismissReceiver
 import com.slideindex.app.overlay.WindowAttachment
+import com.slideindex.app.overlay.rememberOverlayImeBottomHeight
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.shell.ShellCommandModeResolver
@@ -727,48 +728,6 @@ object InjectTextOverlayWindow {
 
 // ---------------------------------------------------------------- 面板 UI
 
-/**
- * overlay 窗里的键盘高度。
- *
- * 面板窗平时是 `FLAG_NOT_FOCUSABLE`（为了不把目标 App 的输入法收掉），所以
- * `WindowInsets.ime` 经常是 0；这里再退回「窗口可见区底部差」，两条都拿不到才当 0。
- * 与 `com.slideindex.app.overlay.rememberOverlayImeBottomHeight` 同一套做法，
- * 因为 :app 这边不一定能直接引用那个模块。
- */
-@Composable
-private fun rememberInjectImeBottom(): androidx.compose.ui.unit.Dp {
-    val view = androidx.compose.ui.platform.LocalView.current
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val bottomPx = remember { mutableStateOf(0) }
-    DisposableEffect(view) {
-        fun read(): Int {
-            val insets = androidx.core.view.ViewCompat.getRootWindowInsets(view)
-            val ime = insets
-                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
-                ?.bottom ?: 0
-            if (ime > 0) return ime
-            val visible = android.graphics.Rect()
-            view.getWindowVisibleDisplayFrame(visible)
-            val rootHeight = view.rootView.height
-            return if (rootHeight > 0) (rootHeight - visible.bottom).coerceAtLeast(0) else 0
-        }
-        fun update() {
-            val value = read()
-            if (value != bottomPx.value) bottomPx.value = value
-        }
-        val listener = androidx.core.view.OnApplyWindowInsetsListener { _, insets ->
-            update()
-            insets
-        }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, listener)
-        androidx.core.view.ViewCompat.requestApplyInsets(view)
-        update()
-        onDispose { androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, null) }
-    }
-    return (bottomPx.value / density).dp
-}
-
-
 @Composable
 private fun InjectTextPanel(
     groups: List<InjectTextGroup>,
@@ -880,7 +839,7 @@ private fun EntryEditorOverlay(
         androidx.compose.ui.graphics.Color.White
     }
     val mutedColor = contentColor.copy(alpha = 0.7f)
-    val imeBottom = rememberInjectImeBottom()
+    val imeBottom = rememberOverlayImeBottomHeight()
     // 新建/编辑条目：打开就聚焦名称输入框。
     val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
@@ -1088,7 +1047,7 @@ private fun GroupPromptOverlay(
         androidx.compose.ui.graphics.Color.White
     }
     // 输入法高度：让卡片整体抬到键盘上方，否则下半截会被遮住。
-    val imeBottom = rememberInjectImeBottom()
+    val imeBottom = rememberOverlayImeBottomHeight()
     // 打开就聚焦，省掉"再点一下输入框"这一步（窗口已切到可聚焦模式）。
     val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }

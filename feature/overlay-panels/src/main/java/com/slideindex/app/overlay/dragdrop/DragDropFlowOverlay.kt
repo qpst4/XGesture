@@ -105,13 +105,6 @@ class DragDropFlowController(
         /** 认领源后等 ACTION_DRAG_ENDED 的上限；超时就把源放回来，别让它永久藏着。 */
         private const val SOURCE_WATCHDOG_MS = 15_000L
 
-        /**
-         * 展开/收起的窗口尺寸过渡时长（ms）。
-         *
-         * 之前是直接 `updateViewLayout` 一步到位 —— 内容与窗口尺寸对不齐就会跳一下；
-         * 现在逐帧插值，每帧都重排，过渡连续、观感更丝滑。
-         */
-        private const val BAR_RESIZE_MS = 220L
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -138,12 +131,6 @@ class DragDropFlowController(
     private var barBounds: Rect? = null
     /** 侧栏展开时按「每列个数」算出的需要高度（dp）；0 = 用收起态高度。 */
     private var sideExpandedHeightDp = 0f
-    /** 侧栏展开时按「列数上限 / 实际列数」算出的宽度（dp）。 */
-    private var sideExpandedWidthDp = 0f
-    /** 当前条状栏是否处于展开态（尺寸回调变化时要据此重算窗口）。 */
-    private var barExpanded = false
-    /** 展开/收起的窗口尺寸动画（逐帧 updateViewLayout）。 */
-    private var barSizeAnimator: android.animation.ValueAnimator? = null
     /** 本次拖拽第一次进入浮层的坐标：环形以此为圆心展开。 */
     private val dragAnchorState = mutableStateOf<Offset?>(null)
     /** 环形模式当前允许接收触摸/拖放的区域；null = 不限制（全窗口）。 */
@@ -294,8 +281,6 @@ class DragDropFlowController(
     }
 
     fun stop() {
-        barSizeAnimator?.cancel()
-        barSizeAnimator = null
         com.slideindex.app.overlay.dragdrop.DragFlowSession.setPointerObserver(null)
         settingsJob?.cancel()
         settingsJob = null
@@ -464,8 +449,7 @@ class DragDropFlowController(
         actionItems = emptyList()
         currentHoveredId = null
         visibleState.value = false
-        // 先播"收起"的尺寸动画，再缩回锚点：否则展开态会直接消失、没有收起过程。
-        setBottomBarExpanded(false)
+        // 淡出+收缩完成后再缩回锚点，避免展开态直接消失。
         mainHandler.postDelayed({
             if (!visibleState.value) {
                 collapseToAnchor()
@@ -492,19 +476,12 @@ class DragDropFlowController(
                         position = positionState.value,
                         items = itemsState.value,
                         dragPosition = dragPositionState.value,
-                        onBottomBarExpanded = ::setBottomBarExpanded,
                         handleLengthDp = latestSettings.dragDropFlowHandleLengthDp,
                         handleOffsetDp = latestSettings.dragDropFlowHandleOffsetDp,
                         gridColumns = latestSettings.dragDropFlowGridColumns,
                         expandByDefault = latestSettings.dragDropFlowExpandByDefault,
                         onExpandedHeightDp = { dp ->
                             sideExpandedHeightDp = dp
-                            // 展开状态下尺寸变化要立刻应用，否则要等下一次触发才生效。
-                            if (barExpanded) setBottomBarExpanded(true)
-                        },
-                        onExpandedWidthDp = { dp ->
-                            sideExpandedWidthDp = dp
-                            if (barExpanded) setBottomBarExpanded(true)
                         },
                         onBarBoundsChanged = { bounds -> barBounds = bounds },
                         maxColumns = latestSettings.dragDropFlowMaxColumns,
@@ -967,8 +944,7 @@ class DragDropFlowController(
                 }
                 DragFlowSession.end(source)
 
-                // 先播"收起"的尺寸动画（展开态不能直接消失），淡出+收缩完成后再缩回锚点
-                setBottomBarExpanded(false)
+                // 淡出+收缩完成后再缩回锚点，展开态不能直接消失。
                 mainHandler.postDelayed({
                     if (!visibleState.value) {
                         collapseToAnchor()
@@ -1048,18 +1024,6 @@ class DragDropFlowController(
     }
 
     /**
-     * 记录展开/收起状态。
-     *
-     * ⚠️ 这里**不再改窗口尺寸**：窗口创建时就固定成"展开尺寸"，
-     * 收起/展开只让 Compose 内容在窗口内做尺寸动画（`animateContentSize`）。
-     * 之前两种做法（一次性 resize / 逐帧 resize）都会和 Compose 重排互相踩，
-     * 表现为展开或收起时"抖一下"。
-     */
-    fun setBottomBarExpanded(expanded: Boolean) {
-        barExpanded = expanded
-    }
-
-    /**
      * 「自适应」：按触点位置就近选一条边（仅左 / 右 / 底边参与，环形不参与）。
      *
      * 取到屏幕边缘的三段距离里最小的那条边。
@@ -1130,7 +1094,6 @@ class DragDropFlowController(
                 windowManager.updateViewLayout(it, getActiveLayoutParams(target))
             }
         }
-        if (latestSettings.dragDropFlowExpandByDefault) setBottomBarExpanded(true)
         // 预览窗位置是按边算的：换边后必须重算，否则一直停在初始那条边上。
         attachOrUpdatePreviewWindow(target)
         showPanel()
@@ -1222,9 +1185,6 @@ class DragDropFlowController(
 
     private fun expandToActiveRegion() {
         val view = composeView ?: return
-        // 先停掉尺寸动画：它每帧都会改写 layoutParams，和新参数互相打架会抖。
-        barSizeAnimator?.cancel()
-        barSizeAnimator = null
         val activeParams = getActiveLayoutParams(positionState.value)
         runCatching { windowManager.updateViewLayout(view, activeParams) }
         attachOrUpdatePreviewWindow(positionState.value)
@@ -1232,9 +1192,6 @@ class DragDropFlowController(
     }
 
     private fun collapseToAnchor() {
-        // 停下来不及跑完的尺寸动画，避免它随后又把窗口改大一点、造成"收起后又抖一下"。
-        barSizeAnimator?.cancel()
-        barSizeAnimator = null
         detachPreviewWindow()
         val view = composeView ?: return
         val anchor = anchorParams ?: return

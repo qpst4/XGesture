@@ -485,9 +485,6 @@ class ActionExecutor(
                             onShowHostAfterPicker = {
                                 com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
                             },
-                            onDismissHost = {
-                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
-                            },
                         )
                     }
                 else ->
@@ -901,9 +898,6 @@ class ActionExecutor(
                             },
                             onShowHostAfterPicker = {
                                 com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
-                            },
-                            onDismissHost = {
-                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
                             },
                         )
                     }

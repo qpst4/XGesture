@@ -1393,13 +1393,6 @@ private fun RingFlowContent(
         val maxRings = ringCount.coerceIn(1, 3)
         // 图标大小只影响底板/命中环带（等比缩放），**不影响罗盘半径**。
         val iconScale = (iconSizeDp / 44f).coerceIn(0.6f, 1.6f)
-        // 圈数上限是 3：圈距调到很大时，三圈也装不下全部目标，最后一圈会硬塞成一坨。
-        // 这里按"三圈总弧长刚好分摊完"回压间距 —— 用户看到的仍然是更稀疏，但不会退化成重叠。
-        val ringRatiosSum = if (maxRings <= 1) {
-            1f
-        } else {
-            (0 until maxRings).sumOf { 0.5 + 0.5 * it / (maxRings - 1) }.toFloat()
-        }
         // 每圈最多几个由设置决定（第一圈=最里圈）；引擎从内向外依次填。
         val ringCaps = intArrayOf(ring1Capacity, ring2Capacity, ring3Capacity)
             .map { it.coerceIn(1, 24) }

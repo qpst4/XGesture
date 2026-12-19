@@ -236,7 +236,6 @@ fun PhotoCollageCard(
     /** 预置图片（例如「钉图拼图」动作从屏幕钉图带进来的图）；只在首次组合时生效。 */
     initialImages: List<Bitmap> = emptyList(),
     isPreview: Boolean = false,
-    onDismissHost: () -> Unit = {},
     onHideHostForPicker: () -> Unit = {},
     onShowHostAfterPicker: () -> Unit = {},
 ) {
@@ -1023,7 +1022,6 @@ private fun TileBox(
 ) {
     var tileCoords by remember(image.path) { mutableStateOf<LayoutCoordinates?>(null) }
     val currentCell by rememberUpdatedState(cell)
-    val draggableIndex by remember(cell.index) { mutableStateOf(cell.index) }
     var dragging by remember { mutableStateOf(false) }
 
     Box(
