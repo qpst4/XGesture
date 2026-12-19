@@ -10,6 +10,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Cut
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.Redo
 import top.yukonga.miuix.kmp.icon.symbol.Undo
+import top.yukonga.miuix.kmp.icon.symbol.Widget
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
@@ -35,6 +36,11 @@ private val MiuixUndoIcon: ImageVector by lazy {
 
 private val MiuixRedoIcon: ImageVector by lazy {
     MiuixIcons.Symbol.Redo.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
+}
+
+/** 小组件面板：Miuix Widget 符号（Normal 字重，与其它 Miuix 动作图标一致）。 */
+val MiuixWidgetIcon: ImageVector by lazy {
+    MiuixIcons.Symbol.Widget.toImageVector(weight = SymbolWeights.Normal, defaultSize = 24.dp)
 }
 
 fun panelSideSwipeOutlinedIcon(side: PanelSide): ImageVector = when (side) {
@@ -72,7 +78,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
 
     GestureActionType.NONE -> ThinActionIcons.Block
     GestureActionType.OPEN_INDEX -> ThinActionIcons.SortByAlpha
-    GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.Apps
+    GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.QuickLauncher
     GestureActionType.HONEYCOMB_LAUNCHER -> ThinActionIcons.Hive
     GestureActionType.APP_RING_LAUNCHER -> ThinActionIcons.RingLauncher
     GestureActionType.FINGERTIP_RING -> ThinActionIcons.MenuOpen
@@ -85,7 +91,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.QUICK_TOOLS_OVERLAY -> MaterialSymbolThinIcons.Handyman
     GestureActionType.QUICK_MENU -> ThinActionIcons.QuickMenu
     GestureActionType.SHAKE_MENU -> ThinActionIcons.MenuOpen
-    GestureActionType.WIDGET_POPUP_OVERLAY -> ThinActionIcons.Widgets
+    GestureActionType.WIDGET_POPUP_OVERLAY -> MiuixWidgetIcon
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
@@ -211,7 +217,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
     GestureActionType.INJECT_TEXT -> ActionGlyphIcons.TextPlus
-    GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
+    GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Composite
 }
 
 @Suppress("DEPRECATION")
@@ -232,7 +238,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
 
     GestureActionType.NONE -> ThinActionIcons.Block
     GestureActionType.OPEN_INDEX -> ThinActionIcons.SortByAlpha
-    GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.Apps
+    GestureActionType.QUICK_LAUNCHER -> ThinActionIcons.QuickLauncher
     GestureActionType.HONEYCOMB_LAUNCHER -> ThinActionIcons.Hive
     GestureActionType.APP_RING_LAUNCHER -> ThinActionIcons.RingLauncher
     GestureActionType.FINGERTIP_RING -> ThinActionIcons.MenuOpen
@@ -245,7 +251,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.QUICK_TOOLS_OVERLAY -> MaterialSymbolThinIcons.Handyman
     GestureActionType.QUICK_MENU -> ThinActionIcons.QuickMenu
     GestureActionType.SHAKE_MENU -> ThinActionIcons.MenuOpen
-    GestureActionType.WIDGET_POPUP_OVERLAY -> ThinActionIcons.Widgets
+    GestureActionType.WIDGET_POPUP_OVERLAY -> MiuixWidgetIcon
     GestureActionType.OPEN_STASH_PANEL -> ThinActionIcons.Inventory
     GestureActionType.OPEN_CLIPBOARD_PANEL -> TextEditingIcons.Clipboard
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
@@ -371,5 +377,5 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
     GestureActionType.INJECT_TEXT -> ActionGlyphIcons.TextPlus
-    GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Inventory
+    GestureActionType.COMPOSITE, GestureActionType.COMPOSITE_REF -> ThinActionIcons.Composite
 }

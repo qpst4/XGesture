@@ -1,7 +1,6 @@
 package com.slideindex.app.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.filled.SwipeDown
 import androidx.compose.material.icons.filled.SwipeLeft
 import androidx.compose.material.icons.filled.SwipeRight
@@ -32,7 +31,6 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
                 pointerSwipeDirectionThinIcon(action.config.direction)
             }
         is GestureAction.ExecuteShellCommand -> ThinActionIcons.Code
-        is GestureAction.OpenLink -> Icons.Outlined.Link
         is GestureAction.SimulateKeyEvent -> ThinActionIcons.Keyboard
         // 声音模式按配置的目标档位换图标：响铃=铃铛、振动=铃铛+波、静音=铃铛+斜杠。
         is GestureAction.ToggleMute -> when (action.ringerMode) {

@@ -88,7 +88,7 @@ fun LibraryScreen(
                 add(
                     settingsCardScopeItem("library-builtin-components") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.Inventory, contentDescription = label) },
+                            icon = { label -> Icon(ThinActionIcons.Widgets, contentDescription = label) },
                             title = stringResource(R.string.builtin_component_gallery_title),
                             subtitle = stringResource(R.string.gesture_action_float_component_desc),
                             onClick = onOpenBuiltinComponents,
@@ -98,7 +98,7 @@ fun LibraryScreen(
                 add(
                     settingsCardScopeItem("library-composite-presets") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.Inventory, contentDescription = label) },
+                            icon = { label -> Icon(ThinActionIcons.Composite, contentDescription = label) },
                             title = stringResource(R.string.composite_library_title),
                             subtitle = stringResource(R.string.composite_library_hub_subtitle),
                             onClick = onOpenCompositePresets,
@@ -158,7 +158,7 @@ fun LibraryScreen(
                 add(
                     settingsCardScopeItem("library-quick-launcher") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.Apps, contentDescription = label) },
+                            icon = { label -> Icon(ThinActionIcons.QuickLauncher, contentDescription = label) },
                             title = stringResource(R.string.quick_launcher_editor_title),
                             subtitle = stringResource(R.string.gesture_action_quick_launcher_desc),
                             onClick = onOpenQuickLauncher,
@@ -168,7 +168,7 @@ fun LibraryScreen(
                 add(
                     settingsCardScopeItem("library-widget-panel") {
                         SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.Widgets, contentDescription = label) },
+                            icon = { label -> Icon(MiuixWidgetIcon, contentDescription = label) },
                             title = stringResource(R.string.widget_panel_settings_title),
                             subtitle = stringResource(R.string.widget_panel_hub_subtitle),
                             onClick = onOpenWidgetPanel,
