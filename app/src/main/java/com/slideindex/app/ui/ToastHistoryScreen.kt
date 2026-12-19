@@ -35,10 +35,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 「Toast 记录」页（扩展 → 消息）。
+ * 「Toast 记录」页（通知滤盒 → 右上角三点菜单 → Toast 记录）。
  *
  * 数据来自 [com.slideindex.app.toast.ToastHistoryRecorder]：只包含无障碍事件
- * `TYPE_NOTIFICATION_STATE_CHANGED` 抓到的标准文本 Toast，且仅本次进程运行期间有效。
+ * `TYPE_NOTIFICATION_STATE_CHANGED` 抓到的标准文本 Toast；记录保存在本地，进程重启后仍保留。
  */
 @Composable
 fun ToastHistoryScreen(

@@ -9,9 +9,30 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+
+private fun PathBuilder.addRoundedRect(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+    radius: Float,
+) {
+    val handle = radius * 0.55228475f
+    moveTo(x + radius, y)
+    lineTo(x + width - radius, y)
+    curveTo(x + width - radius + handle, y, x + width, y + radius - handle, x + width, y + radius)
+    lineTo(x + width, y + height - radius)
+    curveTo(x + width, y + height - radius + handle, x + width - radius + handle, y + height, x + width - radius, y + height)
+    lineTo(x + radius, y + height)
+    curveTo(x + radius - handle, y + height, x, y + height - radius + handle, x, y + height - radius)
+    lineTo(x, y + radius)
+    curveTo(x, y + radius - handle, x + radius - handle, y, x + radius, y)
+    close()
+}
 
 object ThinActionIcons {
     private const val STROKE_WIDTH = 1.5f
@@ -101,66 +122,69 @@ object ThinActionIcons {
         }
     }
 
-    /** 1:1 官方蜂窝六边形网格 (Material Honeycomb) */
-    val Hive: ImageVector by lazy {
-        createThinIcon("ThinHive") {
+    /**
+     * 快速启动器：横向圆角面板内 3×2 六个等大应用格。
+     *
+     * 面板区别于 Dock 应用抽屉的九点方阵；六枚实心圆角格也与小组件的 2×2 布局区分。
+     */
+    val QuickLauncher: ImageVector by lazy {
+        createThinIcon("ThinQuickLauncher") {
             path(
                 stroke = strokeBrush,
                 strokeLineWidth = STROKE_WIDTH,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // 1. 中心六边形
-                moveTo(10.95f, 14f); lineTo(13.05f, 14f); lineTo(14.18f, 12f); lineTo(13.05f, 10f); lineTo(10.95f, 10f); lineTo(9.82f, 12f); close()
-                // 2. 正上六边形
-                moveTo(10.95f, 8f); lineTo(13.05f, 8f); lineTo(14.18f, 6f); lineTo(13.05f, 4f); lineTo(10.95f, 4f); lineTo(9.82f, 6f); close()
-                // 3. 正下六边形
-                moveTo(10.95f, 20f); lineTo(13.05f, 20f); lineTo(14.18f, 18f); lineTo(13.05f, 16f); lineTo(10.95f, 16f); lineTo(9.82f, 18f); close()
-                // 4. 左上六边形
-                moveTo(5.92f, 11f); lineTo(8.03f, 11f); lineTo(9.15f, 9f); lineTo(8.03f, 7f); lineTo(5.92f, 7f); lineTo(4.79f, 9f); close()
-                // 5. 左下六边形
-                moveTo(5.92f, 17f); lineTo(8.03f, 17f); lineTo(9.15f, 15f); lineTo(8.03f, 13f); lineTo(5.92f, 13f); lineTo(4.79f, 15f); close()
-                // 6. 右上六边形
-                moveTo(15.97f, 11f); lineTo(18.08f, 11f); lineTo(19.21f, 9f); lineTo(18.08f, 7f); lineTo(15.97f, 7f); lineTo(14.85f, 9f); close()
-                // 7. 右下六边形
-                moveTo(15.97f, 17f); lineTo(18.08f, 17f); lineTo(19.21f, 15f); lineTo(18.08f, 13f); lineTo(15.97f, 13f); lineTo(14.85f, 15f); close()
+                addRoundedRect(3f, 5.25f, 18f, 13.5f, 3.25f)
+            }
+            path(fill = strokeBrush) {
+                addRoundedRect(6.1f, 8.3f, 3f, 3f, 0.9f)
+                addRoundedRect(10.5f, 8.3f, 3f, 3f, 0.9f)
+                addRoundedRect(14.9f, 8.3f, 3f, 3f, 0.9f)
+                addRoundedRect(6.1f, 12.7f, 3f, 3f, 0.9f)
+                addRoundedRect(10.5f, 12.7f, 3f, 3f, 0.9f)
+                addRoundedRect(14.9f, 12.7f, 3f, 3f, 0.9f)
             }
         }
     }
 
+    private const val HIVE_DOTS_PATH =
+        "M6,19.81q-0.76,0-1.28-0.52T4.19,18t0.52-1.28T6,16.19t1.28,0.52T7.81,18T7.28,19.28T6,19.81Zm8,0q-" +
+        "0.76,0-1.28-0.52T12.19,18t0.52-1.28T14,16.19t1.28,0.52T15.81,18t-0.52,1.28T14,19.81Zm-4-4q-0.76," +
+        "0-1.28-0.52T8.19,14t0.52-1.28T10,12.19t1.28,0.52T11.81,14t-0.52,1.28T10,15.81Zm8,0q-0.76,0-1.28-" +
+        "0.52T16.19,14t0.52-1.28T18,12.19t1.28,0.52T19.81,14t-0.52,1.28T18,15.81Zm-12-4q-0.76,0-1.28-0.52" +
+        "T4.19,10T4.72,8.72T6,8.19T7.28,8.72T7.81,10T7.28,11.28T6,11.81Zm8,0q-0.76,0-1.28-0.52T12.19,10t0" +
+        ".52-1.28T14,8.19t1.28,0.52T15.81,10t-0.52,1.28T14,11.81Zm-4-4q-0.76,0-1.28-0.52T8.19,6T8.72,4.72" +
+        "T10,4.19t1.28,0.52T11.81,6T11.28,7.28T10,7.81Zm8,0q-0.76,0-1.28-0.52T16.19,6t0.52-1.28T18,4.19t1" +
+        ".28,0.52T19.81,6T19.28,7.28T18,7.81Z"
+
+    /** 蜂窝启动器：八枚错位实心圆点，对应实际蜂窝网格里的应用节点。 */
+    val Hive: ImageVector by lazy {
+        createThinIcon("ThinHive") {
+            addPath(
+                pathData = PathParser().parsePathString(HIVE_DOTS_PATH).toNodes(),
+                fill = strokeBrush,
+            )
+        }
+    }
+
     /**
-     * 圆环启动器：贴边弹出的 180° 半圆面板。
+     * 圆环启动器：五枚应用槽位沿半圆弧扇形排开，底部中心圆点是触发锚点。
      *
-     * 真实面板是「180° 半圆 + 1~4 道同心环 + 每环 5/8/11/14 个槽位」（见 FvCircleLayoutEngine），
-     * 24dp 画不下那么多：这里取两道同心弧 + 外带 4 个槽位格，弦（=屏幕边）在下方。
-     * 内带留白保住「两环」的读法；分隔只落在外带，避免被读成放射光芒（与「屏幕常亮」区分）。
+     * 直接画实际的应用槽位，不画外环与刻度，避免「仪表盘」联想；
+     * 圆角格表示槽位，较小的圆点表示触发位置，两者不混用。
      */
     val RingLauncher: ImageVector by lazy {
         createThinIcon("ThinRingLauncher") {
-            path(
-                stroke = strokeBrush,
-                strokeLineWidth = STROKE_WIDTH,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                // 外弧 r=9.4：半圆，圆心 (12, 19.2)
-                moveTo(2.6f, 19.2f)
-                curveTo(2.6f, 14.009f, 6.809f, 9.8f, 12f, 9.8f)
-                curveTo(17.191f, 9.8f, 21.4f, 14.009f, 21.4f, 19.2f)
-                // 内弧 r=6.0：第二道环
-                moveTo(6f, 19.2f)
-                curveTo(6f, 15.886f, 8.686f, 13.2f, 12f, 13.2f)
-                curveTo(15.314f, 13.2f, 18f, 15.886f, 18f, 19.2f)
-                // 弦 = 屏幕边（长度恰为直径，与两道弧的端点重合）
-                moveTo(2.6f, 19.2f)
-                lineTo(21.4f, 19.2f)
-                // 外带 3 条径向分隔 => 4 个槽位格
-                moveTo(16.24f, 14.96f)
-                lineTo(18.65f, 12.55f)
-                moveTo(12f, 13.2f)
-                lineTo(12f, 9.8f)
-                moveTo(7.76f, 14.96f)
-                lineTo(5.35f, 12.55f)
+            path(fill = strokeBrush) {
+                // 五个槽位的中心：半径 8.6、圆心 (12, 18.65)，角度 16°/53°/90°/127°/164°
+                addRoundedRect(18.77f, 14.78f, 3f, 3f, 0.95f)
+                addRoundedRect(15.68f, 10.28f, 3f, 3f, 0.95f)
+                addRoundedRect(10.5f, 8.55f, 3f, 3f, 0.95f)
+                addRoundedRect(5.32f, 10.28f, 3f, 3f, 0.95f)
+                addRoundedRect(2.23f, 14.78f, 3f, 3f, 0.95f)
+                // 底部中心触发锚点，比槽位略小
+                addRoundedRect(10.7f, 17.7f, 2.6f, 2.6f, 1.3f)
             }
         }
     }
@@ -376,19 +400,15 @@ object ThinActionIcons {
         }
     }
 
+    /** 微件组件：四个等大圆角积木，其中右上为旋转的菱形。 */
     val Widgets: ImageVector by lazy {
         createThinIcon("ThinWidgets") {
-            path(
-                stroke = strokeBrush,
-                strokeLineWidth = STROKE_WIDTH,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(3.5f, 3.5f); lineTo(9.5f, 3.5f); lineTo(9.5f, 9.5f); lineTo(3.5f, 9.5f); close()
-                moveTo(14.5f, 3.5f); lineTo(20.5f, 3.5f); lineTo(20.5f, 9.5f); lineTo(14.5f, 9.5f); close()
-                moveTo(3.5f, 14.5f); lineTo(9.5f, 14.5f); lineTo(9.5f, 20.5f); lineTo(3.5f, 20.5f); close()
-                moveTo(17.5f, 13.5f); lineTo(21f, 17f); lineTo(17.5f, 20.5f); lineTo(14f, 17f); close()
-            }
+            addPath(
+                pathData = PathParser().parsePathString(
+                    "M15.84,11.85L12.17,8.18q-0.14-0.14-0.2-0.3T11.92,7.54t0.06-0.34t0.2-0.3l3.67-3.67q0.14-0.14 0.3-0.2t0.34-0.06t0.34,0.06t0.3,0.2l3.67,3.67q0.14,0.14 0.2,0.3t0.06,0.34T20.98,7.88t-0.2,0.3l-3.67,3.67q-0.14,0.14-0.3,0.2T16.48,12.1t-0.34-0.06t-0.3-0.2ZM3.81,9.9V4.71q0-0.38 0.26-0.64T4.71,3.81H9.9q0.38,0 0.64,0.26t0.26,0.64V9.9q0,0.38-0.26,0.64T9.9,10.81H4.71q-0.38,0-0.64-0.26T3.81,9.9Zm9.38,9.38V14.1q0-0.38 0.26-0.64t0.64-0.26h5.19q0.38,0 0.64,0.26t0.26,0.64v5.19q0,0.38-0.26,0.64t-0.64,0.26H14.1q-0.38,0-0.64-0.26t-0.26-0.64Zm-9.38,0V14.1q0-0.38 0.26-0.64t0.64-0.26H9.9q0.38,0 0.64,0.26t0.26,0.64v5.19q0,0.38-0.26,0.64T9.9,20.19H4.71q-0.38,0-0.64-0.26T3.81,19.29Zm1.5-9.98h4v-4h-4v4ZM16.5,10.39l2.83-2.82L16.5,4.74L13.68,7.57l2.82,2.82Zm-1.81,8.3h4v-4h-4v4Zm-9.38,0h4v-4h-4v4Zm4-9.38Zm4.37-1.74ZM9.31,14.69Zm5.38,0Z",
+                ).toNodes(),
+                fill = strokeBrush,
+            )
         }
     }
 
@@ -403,6 +423,50 @@ object ThinActionIcons {
                 moveTo(4.5f, 4.5f); lineTo(19.5f, 4.5f); lineTo(19.5f, 8.5f); lineTo(4.5f, 8.5f); close()
                 moveTo(5.5f, 8.5f); lineTo(5.5f, 19.5f); lineTo(18.5f, 19.5f); lineTo(18.5f, 8.5f)
                 moveTo(10f, 12f); lineTo(14f, 12f)
+            }
+        }
+    }
+
+    /**
+     * 组合动作库：两个圆角节点用折线连接，表示按顺序执行的动作流程。
+     *
+     * Lucide `workflow` 的 24×24 轮廓，线宽 1.5、圆头圆角，与其它细线动作图标一致。
+     */
+    val Composite: ImageVector by lazy {
+        createThinIcon("ThinComposite") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // 左上节点（x=3..11, y=3..11, r=2）
+                moveTo(5f, 3f)
+                lineTo(9f, 3f)
+                curveTo(10.1f, 3f, 11f, 3.9f, 11f, 5f)
+                lineTo(11f, 9f)
+                curveTo(11f, 10.1f, 10.1f, 11f, 9f, 11f)
+                lineTo(5f, 11f)
+                curveTo(3.9f, 11f, 3f, 10.1f, 3f, 9f)
+                lineTo(3f, 5f)
+                curveTo(3f, 3.9f, 3.9f, 3f, 5f, 3f)
+                close()
+                // 两个节点之间的折线
+                moveTo(7f, 11f)
+                lineTo(7f, 15f)
+                curveTo(7f, 16.1f, 7.9f, 17f, 9f, 17f)
+                lineTo(13f, 17f)
+                // 右下节点（x=13..21, y=13..21, r=2）
+                moveTo(15f, 13f)
+                lineTo(19f, 13f)
+                curveTo(20.1f, 13f, 21f, 13.9f, 21f, 15f)
+                lineTo(21f, 19f)
+                curveTo(21f, 20.1f, 20.1f, 21f, 19f, 21f)
+                lineTo(15f, 21f)
+                curveTo(13.9f, 21f, 13f, 20.1f, 13f, 19f)
+                lineTo(13f, 15f)
+                curveTo(13f, 13.9f, 13.9f, 13f, 15f, 13f)
+                close()
             }
         }
     }

@@ -1908,6 +1908,8 @@
     <string name="toggle_mode_label">%1$s · %2$s</string>
     <string name="gesture_action_toggle_shake">晃动手势开关</string>
     <string name="gesture_action_toggle_shake_desc">打开或关闭「晃动」页的总开关</string>
+    <string name="gesture_action_toggle_shake_on">晃动手势当前：开</string>
+    <string name="gesture_action_toggle_shake_off">晃动手势当前：关</string>
     <string name="gesture_action_toggle_float_ball">悬浮球显示</string>
     <string name="gesture_action_toggle_float_ball_desc">隐藏或重新显示悬浮球；状态保持，不影响边缘手势</string>
     <string name="gesture_action_move_float_ball">移动悬浮球</string>

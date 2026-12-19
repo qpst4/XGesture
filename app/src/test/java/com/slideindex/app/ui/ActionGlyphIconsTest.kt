@@ -1,7 +1,10 @@
 package com.slideindex.app.ui
 
+import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class ActionGlyphIconsTest {
@@ -23,5 +26,60 @@ class ActionGlyphIconsTest {
             assertNotNull("outlined $type", outlined)
             assertNotNull("thin $type", thin)
         }
+    }
+
+    @Test fun openLinkUsesThinGlyphForBothVariants() {
+        val action = GestureAction.OpenLink("https://example.com")
+        assertSame(MaterialSymbolThinIcons.Link, gestureActionImageVector(action))
+        assertSame(MaterialSymbolThinIcons.Link, gestureActionImageVector(action, outlined = true))
+    }
+
+    @Test fun compositeActionsUseDedicatedFlowGlyph() {
+        assertSame(
+            ThinActionIcons.Composite,
+            gestureActionTypeOutlinedIcon(GestureActionType.COMPOSITE),
+        )
+        assertSame(
+            ThinActionIcons.Composite,
+            gestureActionTypeThinIcon(GestureActionType.COMPOSITE_REF),
+        )
+    }
+
+    @Test fun launchersUseTheirDedicatedGlyphs() {
+        val quickLauncher = GestureAction.QuickLauncher()
+        assertSame(ThinActionIcons.QuickLauncher, gestureActionImageVector(quickLauncher))
+        assertSame(
+            ThinActionIcons.QuickLauncher,
+            gestureActionImageVector(quickLauncher, outlined = true),
+        )
+        assertSame(
+            ThinActionIcons.Hive,
+            gestureActionTypeOutlinedIcon(GestureActionType.HONEYCOMB_LAUNCHER),
+        )
+        assertSame(
+            ThinActionIcons.Hive,
+            gestureActionTypeThinIcon(GestureActionType.HONEYCOMB_LAUNCHER),
+        )
+        assertSame(
+            ThinActionIcons.RingLauncher,
+            gestureActionTypeOutlinedIcon(GestureActionType.APP_RING_LAUNCHER),
+        )
+        assertSame(
+            ThinActionIcons.RingLauncher,
+            gestureActionTypeThinIcon(GestureActionType.APP_RING_LAUNCHER),
+        )
+    }
+
+    @Test fun widgetPanelAndComponentsUseDifferentGlyphs() {
+        assertSame(
+            MiuixWidgetIcon,
+            gestureActionTypeOutlinedIcon(GestureActionType.WIDGET_POPUP_OVERLAY),
+        )
+        assertSame(
+            MiuixWidgetIcon,
+            gestureActionTypeThinIcon(GestureActionType.WIDGET_POPUP_OVERLAY),
+        )
+        assertNotSame(ThinActionIcons.Widgets, MiuixWidgetIcon)
+        assertNotSame(ThinActionIcons.QuickLauncher, ThinActionIcons.Apps)
     }
 }

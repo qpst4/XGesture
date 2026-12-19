@@ -38,13 +38,11 @@ fun ExtensionHubScreen(
     messageReminderEnabled: Boolean,
     messageReminderSettings: MessageSettings,
     notificationHistoryCount: Int,
-    toastHistoryCount: Int,
     notificationListenerEnabled: Boolean,
     bottomContentPadding: Dp = 0.dp,
     bottomNavReselectCount: Int = 0,
     onOpenMessageReminder: () -> Unit,
     onOpenNotificationHistory: () -> Unit,
-    onOpenToastHistory: () -> Unit,
     onOpenOtpHub: () -> Unit,
     onOpenExternalInvocations: () -> Unit,
     onOpenStashClipboard: () -> Unit,
@@ -101,20 +99,6 @@ fun ExtensionHubScreen(
                             listenerEnabled = notificationListenerEnabled,
                             outlinedLeadingIcons = true,
                             onClick = onOpenNotificationHistory,
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("toast-history") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("History", contentDescription = label) },
-                            title = stringResource(R.string.toast_history_entry_title),
-                            subtitle = if (toastHistoryCount > 0) {
-                                stringResource(R.string.toast_history_entry_summary, toastHistoryCount)
-                            } else {
-                                stringResource(R.string.toast_history_entry_desc)
-                            },
-                            onClick = onOpenToastHistory,
                         )
                     }
                 )
@@ -189,9 +173,12 @@ fun ExtensionHubScreen(
                 add(
                     settingsCardScopeItem("inject-text") {
                         SettingNavigationRow(
-                            // 注意：`SymbolsIcon` 的名字必须在 MaterialSymbolVectors 里，
-                            // 未知名字不画任何东西（之前写成 "Input"，于是这行没有图标）。
-                            icon = { label -> SymbolsIcon("TextFields", contentDescription = label) },
+                            icon = { label ->
+                                Icon(
+                                    imageVector = gestureActionTypeOutlinedIcon(GestureActionType.INJECT_TEXT),
+                                    contentDescription = label,
+                                )
+                            },
                             title = stringResource(R.string.gesture_action_inject_text),
                             subtitle = stringResource(R.string.inject_text_hub_subtitle),
                             onClick = onOpenInjectText,

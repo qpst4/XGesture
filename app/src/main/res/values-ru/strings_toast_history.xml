@@ -10,7 +10,7 @@
     <string name="toast_history_row_summary">%1$s · %2$s</string>
     <string name="toast_history_clear_title">Очистить</string>
     <string name="toast_history_clear_confirm_title">Очистить историю Toast</string>
-    <string name="toast_history_clear_confirm_message">Все Toast, записанные за этот сеанс работы приложения, будут удалены. Это действие нельзя отменить.</string>
+    <string name="toast_history_clear_confirm_message">Все записанные Toast будут удалены. Это действие нельзя отменить.</string>
     <string name="toast_history_clear_action">Очистить</string>
     <string name="toast_history_cancel">Отмена</string>
 </resources>

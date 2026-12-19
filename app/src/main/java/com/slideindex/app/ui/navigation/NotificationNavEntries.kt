@@ -82,6 +82,7 @@ fun NavEntryBuilder.notificationNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBack() },
             onOpenRules = { ctx.navigate(AppNavKey.NotificationFilterRules) },
             onOpenSettings = { ctx.navigate(AppNavKey.NotificationFilterSettings) },
+            onOpenToastHistory = { ctx.navigate(AppNavKey.ToastHistory) },
             onRequestListenerAccess = { ctx.openNotificationListenerSettings() },
         )
     }

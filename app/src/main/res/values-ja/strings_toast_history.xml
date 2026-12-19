@@ -10,7 +10,7 @@
     <string name="toast_history_row_summary">%1$s · %2$s</string>
     <string name="toast_history_clear_title">消去</string>
     <string name="toast_history_clear_confirm_title">Toast の履歴を消去</string>
-    <string name="toast_history_clear_confirm_message">このアプリの実行中に記録されたすべての Toast が削除されます。元に戻せません。</string>
+    <string name="toast_history_clear_confirm_message">記録済みのすべての Toast が削除されます。元に戻せません。</string>
     <string name="toast_history_clear_action">消去</string>
     <string name="toast_history_cancel">キャンセル</string>
 </resources>

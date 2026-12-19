@@ -1757,6 +1757,8 @@
     <string name="gesture_action_toggle_wifi">تبديل Wi-Fi</string>
     <string name="gesture_action_toggle_shake">تبديل إيماءات الاهتزاز</string>
     <string name="gesture_action_toggle_shake_desc">تشغيل أو إيقاف المفتاح الرئيسي في صفحة الاهتزاز</string>
+    <string name="gesture_action_toggle_shake_on">إيماءات الاهتزاز: تشغيل</string>
+    <string name="gesture_action_toggle_shake_off">إيماءات الاهتزاز: إيقاف</string>
     <string name="gesture_action_toggle_float_ball">تبديل عرض الكرة العائمة</string>
     <string name="gesture_action_toggle_float_ball_desc">إخفاء الكرة العائمة أو إعادة عرضها؛ تُحفظ الحالة ولا تتأثر إيماءات الحافة</string>
     <string name="gesture_action_move_float_ball">تحريك الكرة العائمة</string>

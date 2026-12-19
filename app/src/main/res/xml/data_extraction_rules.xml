@@ -8,6 +8,7 @@
         <exclude domain="file" path="otp_records.json" />
         <exclude domain="file" path="notification_history.json" />
         <exclude domain="file" path="shell_output_history.json" />
+        <exclude domain="sharedpref" path="toast_history.xml" />
         <exclude domain="file" path="clipboard/" />
         <exclude domain="file" path="share_image_ocr_history/" />
     </cloud-backup>
@@ -15,6 +16,7 @@
         <exclude domain="file" path="otp_records.json" />
         <exclude domain="file" path="notification_history.json" />
         <exclude domain="file" path="shell_output_history.json" />
+        <exclude domain="sharedpref" path="toast_history.xml" />
         <exclude domain="file" path="clipboard/" />
         <exclude domain="file" path="share_image_ocr_history/" />
     </device-transfer>

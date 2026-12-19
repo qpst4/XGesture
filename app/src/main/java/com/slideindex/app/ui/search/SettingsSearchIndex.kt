@@ -247,7 +247,7 @@ internal object SettingsSearchIndex {
         page(R.string.shell_panel_title, MainBottomNavDestination.Library, AppNavKey.ShellCommands, parent = AppNavKey.LibraryHub)
         page(R.string.stash_clipboard_settings_title, MainBottomNavDestination.Extension, AppNavKey.StashClipboard)
         page(R.string.floating_panel_title, MainBottomNavDestination.Extension, AppNavKey.StashPanelSettings, parent = AppNavKey.StashClipboard)
-        page(R.string.toast_history_title, MainBottomNavDestination.Extension, AppNavKey.ToastHistory, parent = AppNavKey.ExtensionHub)
+        page(R.string.toast_history_title, MainBottomNavDestination.Extension, AppNavKey.ToastHistory, parent = AppNavKey.NotificationHistory)
         page(R.string.widget_panel_settings_title, MainBottomNavDestination.Library, AppNavKey.WidgetPanel, parent = AppNavKey.LibraryHub)
     }
 
