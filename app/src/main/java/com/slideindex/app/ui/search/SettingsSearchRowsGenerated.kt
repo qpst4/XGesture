@@ -879,7 +879,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.fv_ring_launcher_show_toolbar_title,
         R.string.fv_ring_launcher_search_enabled_title,
         R.string.native_engine_handwriting_model_title,
-        R.string.fv_ring_launcher_search_side_title,
         R.string.fv_ring_launcher_search_offset_x_title,
         R.string.fv_ring_launcher_search_offset_y_title,
         R.string.fv_ring_launcher_search_size_title,

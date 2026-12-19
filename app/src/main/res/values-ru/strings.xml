@@ -6960,11 +6960,10 @@ RAM</string>
     <string name="native_engine_handwriting_model_failed">Ошибка загрузки, проверьте сеть и повторите</string>
     <string name="native_engine_handwriting_model_delete_failed">Ошибка удаления, повторите попытку</string>
     <string name="native_engine_handwriting_model_download">Скачать</string>
-    <string name="fv_ring_launcher_search_offset_x_title">Расстояние от края</string>
+    <string name="fv_ring_launcher_search_offset_x_title">Положение по горизонтали</string>
     <string name="fv_ring_launcher_search_offset_y_title">Положение по вертикали</string>
     <string name="fv_ring_launcher_search_size_title">Размер кнопок</string>
     <string name="ring_launcher_search_model_missing">Модель рукописного ввода не загружена — скачайте её в настройках кольцевого лаунчера</string>
-    <string name="fv_ring_launcher_search_side_title">Положение</string>
 
     <string name="gesture_action_toggle_dock">Свернуть Dock</string>
     <string name="gesture_action_toggle_dock_desc">Свернуть в боковую капсулу; повторите для раскрытия</string>

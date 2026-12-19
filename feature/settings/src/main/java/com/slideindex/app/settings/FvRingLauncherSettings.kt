@@ -81,12 +81,18 @@ data class FvRingLauncherSettings(
      * 默认关：需要用户手动开启并配置；关闭时圆环保持原有交互。
      */
     val searchEnabled: Boolean = false,
-    /** 检索条四个按钮贴哪一边：[SEARCH_BUTTONS_SIDE_LEFT] / [SEARCH_BUTTONS_SIDE_RIGHT]。 */
-    val searchButtonsSide: Int = SEARCH_BUTTONS_SIDE_RIGHT,
-    /** 距该边的距离，按屏幕宽度比例（0 = 贴边，0.5 = 屏幕中央）。 */
-    val searchButtonsEdgeFraction: Float = 0f,
-    /** 垂直位置，按屏幕高度比例（0.5 = 屏幕居中）。 */
-    val searchButtonsVerticalFraction: Float = 0.8f,
+    /**
+     * 检索条四按钮组的水平位置（按屏幕宽度比例）。
+     *
+     * 0 = 贴右边缘，1 = 贴左边缘；0.5 = 屏幕居中。
+     */
+    val searchButtonsHorizontalFraction: Float = 0f,
+    /**
+     * 检索条四按钮组的垂直位置（按屏幕高度比例）。
+     *
+     * 0 = 贴下边缘，1 = 贴上边缘；0.5 = 屏幕居中。
+     */
+    val searchButtonsVerticalFraction: Float = 0.2f,
     /** 手写检索条三按钮的直径（dp）。 */
     val searchButtonsSizeDp: Float = DEFAULT_SEARCH_BUTTONS_SIZE_DP,
     val slots: Map<Int, QuickLauncherItem> = emptyMap(),
@@ -112,8 +118,7 @@ data class FvRingLauncherSettings(
         endMarginDeg = source.endMarginDeg,
         showToolbar = source.showToolbar,
         searchEnabled = source.searchEnabled,
-        searchButtonsSide = source.searchButtonsSide,
-        searchButtonsEdgeFraction = source.searchButtonsEdgeFraction,
+        searchButtonsHorizontalFraction = source.searchButtonsHorizontalFraction,
         searchButtonsVerticalFraction = source.searchButtonsVerticalFraction,
         searchButtonsSizeDp = source.searchButtonsSizeDp,
     )
@@ -126,16 +131,15 @@ data class FvRingLauncherSettings(
         const val MAX_CIRCLE_COUNT = 4
         const val DEFAULT_CIRCLE_COUNT = 2
         const val MAX_SLOTS = 38
-        /** 检索条四按钮的贴边选择。 */
-        const val SEARCH_BUTTONS_SIDE_LEFT = 0
-        const val SEARCH_BUTTONS_SIDE_RIGHT = 1
-        /** 距边缘距离（按屏幕宽度比例）。 */
-        /** 负值 = 继续往屏幕外挪（可只露一半/完全移出），正值 = 往屏幕中间挪。 */
-        const val MIN_SEARCH_BUTTONS_EDGE_FRACTION = -0.35f
-        const val MAX_SEARCH_BUTTONS_EDGE_FRACTION = 0.5f
-        /** 垂直位置（按屏幕高度比例）。 */
-        const val MIN_SEARCH_BUTTONS_VERTICAL_FRACTION = 0.05f
-        const val MAX_SEARCH_BUTTONS_VERTICAL_FRACTION = 0.95f
+        /** 检索条四按钮组的水平位置（0 = 贴右，1 = 贴左）。 */
+        const val MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION = 0f
+        const val MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION = 1f
+        /** 检索条四按钮组的垂直位置（0 = 贴下，1 = 贴上）。 */
+        const val MIN_SEARCH_BUTTONS_VERTICAL_FRACTION = 0f
+        const val MAX_SEARCH_BUTTONS_VERTICAL_FRACTION = 1f
+        /** 旧版「贴左/贴右」取值只用于读取历史设置（换算成新坐标）。 */
+        private const val LEGACY_SEARCH_BUTTONS_SIDE_LEFT = 0
+        private const val LEGACY_SEARCH_BUTTONS_SIDE_RIGHT = 1
         /** 三按钮直径（dp）。 */
         const val MIN_SEARCH_BUTTONS_SIZE_DP = 36f
         const val MAX_SEARCH_BUTTONS_SIZE_DP = 96f
@@ -236,13 +240,19 @@ data class FvRingLauncherSettings(
                 settings.endMarginDeg.coerceIn(MIN_END_MARGIN_DEG, MAX_END_MARGIN_DEG)
             prefs[keys.showToolbar] = settings.showToolbar
             prefs[keys.searchEnabled] = settings.searchEnabled
-            prefs[keys.searchButtonsSide] = settings.searchButtonsSide
-            prefs[keys.searchButtonsOffsetX] =
-                settings.searchButtonsEdgeFraction
-                    .coerceIn(MIN_SEARCH_BUTTONS_EDGE_FRACTION, MAX_SEARCH_BUTTONS_EDGE_FRACTION)
-            prefs[keys.searchButtonsOffsetY] =
+            prefs[keys.searchButtonsHorizontal] =
+                settings.searchButtonsHorizontalFraction
+                    .coerceIn(
+                        MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+                        MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+                    )
+            prefs[keys.searchButtonsVertical] =
                 settings.searchButtonsVerticalFraction
                     .coerceIn(MIN_SEARCH_BUTTONS_VERTICAL_FRACTION, MAX_SEARCH_BUTTONS_VERTICAL_FRACTION)
+            // 新坐标已写入，旧模型的键可以清掉（避免旧值在下次读取时再被当成回退）。
+            prefs.remove(keys.legacySearchButtonsSide)
+            prefs.remove(keys.legacySearchButtonsOffsetX)
+            prefs.remove(keys.legacySearchButtonsOffsetY)
             prefs[keys.searchButtonsSize] =
                 settings.searchButtonsSizeDp.coerceIn(MIN_SEARCH_BUTTONS_SIZE_DP, MAX_SEARCH_BUTTONS_SIZE_DP)
             prefs[keys.slots] = FvRingLauncherSlotCodec.encodeAll(settings.slots)
@@ -259,13 +269,20 @@ data class FvRingLauncherSettings(
             val endMarginDeg = prefs[keys.endMarginDeg] ?: DEFAULT_END_MARGIN_DEG
             val showToolbar = prefs[keys.showToolbar] ?: true
             val searchEnabled = prefs[keys.searchEnabled] ?: false
-            val searchButtonsSide = prefs[keys.searchButtonsSide] ?: SEARCH_BUTTONS_SIDE_RIGHT
-            val searchButtonsEdgeFraction =
-                (prefs[keys.searchButtonsOffsetX] ?: 0f)
-                    .coerceIn(MIN_SEARCH_BUTTONS_EDGE_FRACTION, MAX_SEARCH_BUTTONS_EDGE_FRACTION)
+            val searchButtonsHorizontalFraction =
+                prefs[keys.searchButtonsHorizontal]
+                    ?.coerceIn(
+                        MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+                        MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+                    )
+                    ?: legacySearchButtonsHorizontalFraction(prefs, keys)
             val searchButtonsVerticalFraction =
-                (prefs[keys.searchButtonsOffsetY] ?: 0.8f)
-                    .coerceIn(MIN_SEARCH_BUTTONS_VERTICAL_FRACTION, MAX_SEARCH_BUTTONS_VERTICAL_FRACTION)
+                prefs[keys.searchButtonsVertical]
+                    ?.coerceIn(
+                        MIN_SEARCH_BUTTONS_VERTICAL_FRACTION,
+                        MAX_SEARCH_BUTTONS_VERTICAL_FRACTION,
+                    )
+                    ?: legacySearchButtonsVerticalFraction(prefs, keys)
             val searchButtonsSize =
                 (prefs[keys.searchButtonsSize] ?: DEFAULT_SEARCH_BUTTONS_SIZE_DP)
                     .coerceIn(MIN_SEARCH_BUTTONS_SIZE_DP, MAX_SEARCH_BUTTONS_SIZE_DP)
@@ -281,12 +298,45 @@ data class FvRingLauncherSettings(
                 endMarginDeg = endMarginDeg.coerceIn(MIN_END_MARGIN_DEG, MAX_END_MARGIN_DEG),
                 showToolbar = showToolbar,
                 searchEnabled = searchEnabled,
-                searchButtonsSide = searchButtonsSide,
-                searchButtonsEdgeFraction = searchButtonsEdgeFraction,
+                searchButtonsHorizontalFraction = searchButtonsHorizontalFraction,
                 searchButtonsVerticalFraction = searchButtonsVerticalFraction,
                 searchButtonsSizeDp = searchButtonsSize,
                 slots = slots,
                 slotIconOverrides = slotIconOverrides,
+            )
+        }
+
+        /**
+         * 旧版位置（贴左/贴右 + 距边缘距离）换算成新水平坐标。
+         *
+         * 旧版负距离表示往屏幕外推，新坐标范围是 0..1，超出部分夹到边界。
+         */
+        private fun legacySearchButtonsHorizontalFraction(
+            prefs: Preferences,
+            keys: AxisKeys,
+        ): Float {
+            val side = prefs[keys.legacySearchButtonsSide] ?: LEGACY_SEARCH_BUTTONS_SIDE_RIGHT
+            val distance = prefs[keys.legacySearchButtonsOffsetX] ?: 0f
+            val horizontal = if (side == LEGACY_SEARCH_BUTTONS_SIDE_LEFT) {
+                1f - distance
+            } else {
+                distance
+            }
+            return horizontal.coerceIn(
+                MIN_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+                MAX_SEARCH_BUTTONS_HORIZONTAL_FRACTION,
+            )
+        }
+
+        /** 旧版垂直位置从顶部算，新坐标从底部算：0 = 贴下，1 = 贴上。 */
+        private fun legacySearchButtonsVerticalFraction(
+            prefs: Preferences,
+            keys: AxisKeys,
+        ): Float {
+            val fromTop = prefs[keys.legacySearchButtonsOffsetY] ?: 0.8f
+            return (1f - fromTop).coerceIn(
+                MIN_SEARCH_BUTTONS_VERTICAL_FRACTION,
+                MAX_SEARCH_BUTTONS_VERTICAL_FRACTION,
             )
         }
 
@@ -302,6 +352,8 @@ data class FvRingLauncherSettings(
             if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIDE] != null) return true
             if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_X] != null) return true
             if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_Y] != null) return true
+            if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_X] != null) return true
+            if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_Y] != null) return true
             if (prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIZE] != null) return true
             return prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SLOTS]?.isNotEmpty() == true ||
                 prefs[SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SLOT_ICON_OVERRIDES]?.isNotEmpty() == true
@@ -316,9 +368,11 @@ data class FvRingLauncherSettings(
             val endMarginDeg: Preferences.Key<Float>,
             val showToolbar: Preferences.Key<Boolean>,
             val searchEnabled: Preferences.Key<Boolean>,
-            val searchButtonsSide: Preferences.Key<Int>,
-            val searchButtonsOffsetX: Preferences.Key<Float>,
-            val searchButtonsOffsetY: Preferences.Key<Float>,
+            val searchButtonsHorizontal: Preferences.Key<Float>,
+            val searchButtonsVertical: Preferences.Key<Float>,
+            val legacySearchButtonsSide: Preferences.Key<Int>,
+            val legacySearchButtonsOffsetX: Preferences.Key<Float>,
+            val legacySearchButtonsOffsetY: Preferences.Key<Float>,
             val searchButtonsSize: Preferences.Key<Float>,
             val slots: Preferences.Key<Set<String>>,
             val slotIconOverrides: Preferences.Key<Set<String>>,
@@ -334,9 +388,11 @@ data class FvRingLauncherSettings(
                 endMarginDeg = SettingsPreferenceKeys.FV_RING_LAUNCHER_END_MARGIN_DEG,
                 showToolbar = SettingsPreferenceKeys.FV_RING_LAUNCHER_SHOW_TOOLBAR,
                 searchEnabled = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_ENABLED,
-                searchButtonsSide = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_SIDE,
-                searchButtonsOffsetX = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X,
-                searchButtonsOffsetY = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_Y,
+                searchButtonsHorizontal = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_X,
+                searchButtonsVertical = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_POSITION_Y,
+                legacySearchButtonsSide = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_SIDE,
+                legacySearchButtonsOffsetX = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_X,
+                legacySearchButtonsOffsetY = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_OFFSET_Y,
                 searchButtonsSize = SettingsPreferenceKeys.FV_RING_LAUNCHER_SEARCH_BUTTONS_SIZE,
                 slots = SettingsPreferenceKeys.FV_RING_LAUNCHER_SLOTS,
                 slotIconOverrides = SettingsPreferenceKeys.FV_RING_LAUNCHER_SLOT_ICON_OVERRIDES,
@@ -350,9 +406,11 @@ data class FvRingLauncherSettings(
                 endMarginDeg = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_END_MARGIN_DEG,
                 showToolbar = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SHOW_TOOLBAR,
                 searchEnabled = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_ENABLED,
-                searchButtonsSide = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIDE,
-                searchButtonsOffsetX = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_X,
-                searchButtonsOffsetY = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_Y,
+                searchButtonsHorizontal = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_X,
+                searchButtonsVertical = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_POSITION_Y,
+                legacySearchButtonsSide = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIDE,
+                legacySearchButtonsOffsetX = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_X,
+                legacySearchButtonsOffsetY = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_OFFSET_Y,
                 searchButtonsSize = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SEARCH_BUTTONS_SIZE,
                 slots = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SLOTS,
                 slotIconOverrides = SettingsPreferenceKeys.FV_RING_LAUNCHER_HORIZONTAL_SLOT_ICON_OVERRIDES,
