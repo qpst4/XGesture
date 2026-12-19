@@ -78,6 +78,7 @@ import com.slideindex.app.ui.link.linkAppNameCache
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
@@ -791,6 +792,8 @@ fun DragDropFlowAppearanceSettingsScreen(
     SettingsScreenScaffold(
         title = stringResource(R.string.drag_drop_flow_section_layout),
         onBack = onBack,
+        // 首项直接是卡片：补上顶栏下方标准 12dp 间距（不补只有 4dp）。
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
         groupedCardItems(
             keyPrefix = "drag_drop_flow_layout",

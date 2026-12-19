@@ -517,6 +517,10 @@ class DragDropFlowController(
                         maxColumns = latestSettings.dragDropFlowMaxColumns,
                         itemAnimation = latestSettings.dragDropFlowItemAnimation,
                         dragAnchor = dragAnchorState.value,
+                        sidePanelWidthDp = run {
+                            val density = context.resources.displayMetrics.density
+                            expandedSideWidthPx(density) / density
+                        },
                         hapticEnabled = hapticEnabledState.value,
                         hubExpanded = hubExpandedState.value,
                         canRestore = restoreAvailableState.value,

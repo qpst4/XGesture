@@ -171,6 +171,8 @@ fun DragDropFlowBarLayout(
     items: List<DragDropFlowItem>,
     dragPosition: Offset?,
     dragAnchor: Offset? = null,
+    /** 侧栏的面板宽度（dp）；全屏 AUTO 追踪窗里不能拿窗口宽度当侧栏宽度。 */
+    sidePanelWidthDp: Float = 0f,
     /** 底栏拉杆抬升时通知宿主把窗口加高（否则网格会被固定高度的窗口裁掉）。 */
     onBottomBarExpanded: (Boolean) -> Unit = {},
     /** 拉杆轴向尺寸（长度，dp）与轴向偏移（dp，正数向右）。 */
@@ -451,6 +453,7 @@ fun DragDropFlowBarLayout(
                 DragDropFlowPosition.LEFT -> {
                     SideFlowContent(
                         isLeft = true,
+                        sidePanelWidthDp = sidePanelWidthDp,
                         gridColumns = gridColumns,
                         expandByDefault = expandByDefault,
                         handleLengthDp = handleLengthDp,
@@ -474,6 +477,7 @@ fun DragDropFlowBarLayout(
                 DragDropFlowPosition.RIGHT -> {
                     SideFlowContent(
                         isLeft = false,
+                        sidePanelWidthDp = sidePanelWidthDp,
                         gridColumns = gridColumns,
                         expandByDefault = expandByDefault,
                         handleLengthDp = handleLengthDp,
@@ -924,6 +928,7 @@ private fun VerticalExpandHandle(
 @Composable
 private fun SideFlowContent(
     isLeft: Boolean,
+    sidePanelWidthDp: Float,
     gridColumns: Int = 5,
     expandByDefault: Boolean = false,
     handleLengthDp: Float = 64f,
@@ -1097,7 +1102,15 @@ private fun SideFlowContent(
         contentAlignment = Alignment.CenterEnd,
     ) {
         // 显式取出约束宽度（深lambda里隐式接收者不可用）。
-        val sideAvailableWidthDp = maxWidth
+        // 全屏 AUTO 追踪激活窗只是“接收手指位置的画布”，真正侧栏仍按原来的窄面板宽度排版；
+        // 否则展开态 fillMaxWidth 会铺满整屏，图标/文字也会被挤出窗口。
+        val sideAvailableWidthDp = if (sidePanelWidthDp > 0f) sidePanelWidthDp.dp else maxWidth
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(sideAvailableWidthDp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
@@ -1280,6 +1293,7 @@ private fun SideFlowContent(
                     onPositioned = onCancelPositioned,
                 )
             }
+        }
         }
     }
     }

@@ -6,7 +6,7 @@
     <string name="drag_drop_flow_enable_summary">Mantén pulsado y arrastra texto o una imagen para mostrar la barra de flujo.</string>
     <string name="drag_drop_flow_section_layout">Apariencia y posición</string>
     <string name="drag_drop_flow_position_title">Posición de barra de flujo</string>
-    <string name="drag_drop_flow_position_summary">Elige un borde o usa la brújula circular.</string>
+    <string name="drag_drop_flow_position_summary">Elige un borde.</string>
     <string name="drag_drop_flow_position_bottom">Borde inferior (por defecto)</string>
     <string name="drag_drop_flow_position_left">Borde izquierdo, vertical</string>
     <string name="drag_drop_flow_position_right">Borde derecho, vertical</string>

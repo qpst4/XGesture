@@ -9,7 +9,7 @@
     <string name="drag_drop_flow_enable_summary">Удерживайте и перетаскивайте текст или изображение, чтобы вызвать панель.</string>
     <string name="drag_drop_flow_section_layout">Внешний вид и положение</string>
     <string name="drag_drop_flow_position_title">Положение панели передачи</string>
-    <string name="drag_drop_flow_position_summary">Выберите край или кольцевой компас.</string>
+    <string name="drag_drop_flow_position_summary">Выберите край.</string>
     <string name="drag_drop_flow_position_bottom">Нижний край (по умолчанию)</string>
     <string name="drag_drop_flow_position_left">Левый край, вертикально</string>
     <string name="drag_drop_flow_position_right">Правый край, вертикально</string>

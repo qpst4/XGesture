@@ -9,7 +9,7 @@
     <string name="drag_drop_flow_enable_summary">Long-press and drag text or an image to bring up the flow bar.</string>
     <string name="drag_drop_flow_section_layout">Appearance and position</string>
     <string name="drag_drop_flow_position_title">Flow bar position</string>
-    <string name="drag_drop_flow_position_summary">Pick an edge, or use the ring compass.</string>
+    <string name="drag_drop_flow_position_summary">Pick an edge.</string>
     <string name="drag_drop_flow_position_bottom">Bottom edge (default)</string>
     <string name="drag_drop_flow_position_left">Left edge, vertical</string>
     <string name="drag_drop_flow_position_right">Right edge, vertical</string>

@@ -9,7 +9,7 @@
     <string name="drag_drop_flow_enable_summary">テキストや画像を長押ししてドラッグすると表示されます。</string>
     <string name="drag_drop_flow_section_layout">外観と位置</string>
     <string name="drag_drop_flow_position_title">フローバーの表示位置</string>
-    <string name="drag_drop_flow_position_summary">貼り付ける端、またはリングコンパスを選びます。</string>
+    <string name="drag_drop_flow_position_summary">貼り付ける端を選びます。</string>
     <string name="drag_drop_flow_position_bottom">下端・横並び（既定）</string>
     <string name="drag_drop_flow_position_left">左端・縦並び</string>
     <string name="drag_drop_flow_position_right">右端・縦並び</string>

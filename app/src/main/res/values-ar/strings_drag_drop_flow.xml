@@ -9,7 +9,7 @@
     <string name="drag_drop_flow_enable_summary">اضغط مطولًا على نص أو صورة واسحبه لإظهار شريط التدفق.</string>
     <string name="drag_drop_flow_section_layout">المظهر والموضع</string>
     <string name="drag_drop_flow_position_title">موضع شريط التدفق</string>
-    <string name="drag_drop_flow_position_summary">اختر حافة أو استخدم البوصلة الحلقية.</string>
+    <string name="drag_drop_flow_position_summary">اختر حافة.</string>
     <string name="drag_drop_flow_position_bottom">الحافة السفلية (افتراضي)</string>
     <string name="drag_drop_flow_position_left">الحافة اليسرى، عمودي</string>
     <string name="drag_drop_flow_position_right">الحافة اليمنى، عمودي</string>
