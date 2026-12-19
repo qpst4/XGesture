@@ -771,6 +771,9 @@ class DragDropFlowController(
                     return false
                 }
 
+                // 新一次拖拽开始前先作废上一轮残留的切边倒计时。
+                cancelPendingEdgeSwitch()
+
                 // 系统原生 Drag & Drop 同样给「提取文字 / 转图片」：拖拽期间拿不到 ClipData，
                 // 但落格时能拿到，转换就在落格那一刻做（见 processDrop 的 CONVERT_* 分支）。
                 // 系统原生拖拽拿不到内容，但**自家源**（剪贴板 / 闪念 / 屏幕绘制 / 取词）在
@@ -858,6 +861,8 @@ class DragDropFlowController(
             }
 
             DragEvent.ACTION_DROP -> {
+                // 松手即结束本次拖拽：先取消待定切边，避免它在 ACTION_DRAG_ENDED 之后把面板重新显示出来。
+                cancelPendingEdgeSwitch()
                 val targetId = currentHoveredId
                 val clipData = internalDragClip ?: event.clipData
                 val droppedTextLength = runCatching {
@@ -908,6 +913,7 @@ class DragDropFlowController(
             }
 
             DragEvent.ACTION_DRAG_ENDED -> {
+                cancelPendingEdgeSwitch()
                 dragPositionState.value = null
                 internalDragClip = null
                 clearHold()

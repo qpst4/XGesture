@@ -1256,9 +1256,14 @@ internal object SettingsPreferenceKeys {
     /** 环形罗盘圆心竖直偏移（dp）。 */
     val DRAG_DROP_FLOW_RING_OFFSET_Y_DP =
         floatPreferencesKey("drag_drop_flow_ring_offset_y_dp")
-    /** 环形罗盘的圈距：相邻两个图标沿圆周的间距（dp）。 */
+    /**
+     * 环形罗盘半径（dp）。
+     *
+     * 不复用旧版 `drag_drop_flow_ring_spacing_dp`：旧键数值是「圈距」，和半径不是同一种量，
+     * 直接读会让老用户保存的圈距被当成半径；把旧键当废数据留着即可。
+     */
     val DRAG_DROP_FLOW_RING_RADIUS_DP =
-        floatPreferencesKey("drag_drop_flow_ring_spacing_dp")
+        floatPreferencesKey("drag_drop_flow_ring_radius_dp")
     /** 环形罗盘的图标大小（dp，指图标方块边长）。 */
     val DRAG_DROP_FLOW_RING_ICON_SIZE_DP =
         floatPreferencesKey("drag_drop_flow_ring_icon_size_dp")

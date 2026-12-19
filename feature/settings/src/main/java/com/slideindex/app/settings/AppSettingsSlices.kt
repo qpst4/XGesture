@@ -946,13 +946,8 @@ data class DragDropFlowSettings(
     val dragDropFlowRingAnchorMode: RingAnchorMode = RingAnchorMode.CENTER,
     /** 圆心的竖直偏移（dp）。 */
     val dragDropFlowRingOffsetYDp: Float = 0f,
-    /**
-     * 圈距：相邻两个图标沿圆周的间距（dp）。
-     *
-     * 它同时决定"一圈最多塞几个"——容量 = 该圈周长 / 圈距，所以调大圈距会让图标更稀疏、
-     * 更快溢出到下一圈（配合「圈数」使用）。
-     */
-    val dragDropFlowRingRadiusDp: Float = 72f,
+    /** 环形罗盘半径（dp），默认沿用旧版固定的 132dp。 */
+    val dragDropFlowRingRadiusDp: Float = DragDropFlowRingLimits.DEFAULT_RADIUS_DP,
     /** 图标大小（dp，图标方块边长）。底板、命中环带都按它等比缩放。 */
     val dragDropFlowRingIconSizeDp: Float = 44f,
     /** 拖拽至引擎或取消时是否震动。 */

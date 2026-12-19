@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +50,6 @@ import com.slideindex.app.R
  * - 预览放在设置页的 LazyColumn item 里，嵌套可滚动组件会被测量成无限高度（直接崩），
  *   所以预览走"按行铺开"的非懒加载版本，但每个格子仍是同一套 [InjectTextEntryTile]。
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun InjectTextPanelContent(
     groups: List<InjectTextGroup>,
@@ -129,19 +130,31 @@ fun InjectTextPanelContent(
             modifier = Modifier.padding(top = 2.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        // 分组标签：先把第一行排满再换行（FlowRow 自然流式），最多显示「分组行数」行；
-        // 超出宽度的部分仍可横向滑动。
+        // 分组标签：固定最多显示「分组行数」行，其余列可横向滑动，任何分组都不会被裁掉不可达。
         val groupRows = panel.groupRows.coerceIn(
             InjectTextPanelLimits.MIN_GROUP_ROWS,
             InjectTextPanelLimits.MAX_GROUP_ROWS,
         )
-        androidx.compose.foundation.layout.FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+        // LazyHorizontalGrid 需要确定高度；按实际字体度量算出一行标签的精确高度（随系统字号缩放）。
+        val density = LocalDensity.current
+        val textMeasurer = rememberTextMeasurer()
+        val chipHeightDp = with(density) {
+            textMeasurer.measure(
+                text = AnnotatedString("字国Ag"),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            ).size.height.toDp()
+        } + 12.dp
+        val groupGridHeight = chipHeightDp * groupRows + 6.dp * (groupRows - 1)
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(groupRows),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(groupGridHeight),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            maxLines = groupRows,
         ) {
-            groups.forEach { group ->
+            items(groups, key = { "group_${it.id}" }) { group ->
                 Box(
                     modifier = Modifier.onGloballyPositioned { coords ->
                         onRegisterHit(
@@ -162,14 +175,16 @@ fun InjectTextPanelContent(
                 }
             }
             // 新建分组：只有一个「+」，不再占一整条文字的宽度。
-            InjectTextGroupChip(
-                name = "+",
-                selected = false,
-                contentColor = contentColor,
-                mutedColor = mutedColor,
-                onClick = { if (interactive) onAddGroup() },
-                onLongClick = null,
-            )
+            item(key = "group_add") {
+                InjectTextGroupChip(
+                    name = "+",
+                    selected = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { if (interactive) onAddGroup() },
+                    onLongClick = null,
+                )
+            }
         }
         Spacer(modifier = Modifier.height(10.dp))
         // 分组区 / 条目区分隔：只有交互面板才画，预览态保持紧凑。

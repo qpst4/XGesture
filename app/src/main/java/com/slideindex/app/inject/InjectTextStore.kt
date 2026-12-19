@@ -133,14 +133,21 @@ object InjectTextStore {
         val raw = prefs(context).getString(KEY_PANEL, null) ?: return InjectTextPanelSettings()
         return runCatching {
             val obj = JSONObject(raw)
+            val legacyTint = obj.optLong("tint", 0xFF202124L)
             InjectTextPanelSettings(
                 widthPercent = obj.optDouble("width", 0.94).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_WIDTH_PERCENT,
                         InjectTextPanelLimits.MAX_WIDTH_PERCENT,
                     ),
-                tintArgb = obj.optLong("tint", 0xFF202124),
-                followSystemTheme = obj.optBoolean("followSystemTheme", true),
+                tintArgb = legacyTint,
+                // 旧 JSON 没有 followSystemTheme：旧版默认深色视为"没选过颜色"，继续用新版默认的跟随系统；
+                // 用户改过的手选色则保留，不能因为新字段默认 true 被悄悄忽略。
+                followSystemTheme = if (obj.has("followSystemTheme")) {
+                    obj.optBoolean("followSystemTheme", true)
+                } else {
+                    legacyTint == 0xFF202124L
+                },
                 opacity = obj.optDouble("opacity", 1.0).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_OPACITY,
@@ -159,11 +166,8 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_GRID_COLUMNS,
                     InjectTextPanelLimits.MAX_GRID_COLUMNS,
                 ),
-                // 「距屏幕底部」改成「距屏幕顶部」：新键优先，旧键兜底做迁移。
-                topMarginPercent = obj.optDouble(
-                    "topMarginPercent",
-                    obj.optDouble("bottomMarginPercent", 0.0),
-                ).toFloat().coerceIn(
+                // 旧版是「距屏幕底部」，与「距顶部」含义相反，旧值不能原样沿用；丢弃旧值，按新默认贴顶。
+                topMarginPercent = obj.optDouble("topMarginPercent", 0.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT,
                     InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
                 ),

@@ -1019,7 +1019,8 @@ internal object SettingsSnapshotReader {
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] ?: 0f)
                         .coerceIn(-200f, 200f),
                 dragDropFlowRingRadiusDp =
-                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_RADIUS_DP] ?: 72f)
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_RADIUS_DP]
+                        ?: DragDropFlowRingLimits.DEFAULT_RADIUS_DP)
                         .coerceIn(DragDropFlowRingLimits.MIN_RADIUS_DP, DragDropFlowRingLimits.MAX_RADIUS_DP),
                 dragDropFlowRingIconSizeDp =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ICON_SIZE_DP] ?: 44f)
