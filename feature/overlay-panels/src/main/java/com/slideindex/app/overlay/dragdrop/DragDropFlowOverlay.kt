@@ -26,16 +26,6 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.ImageSearch
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -1659,25 +1649,25 @@ class DragDropFlowController(
         val base = if (hasImage) {
             listOfNotNull(
                 if (allowConvert) actionDrawableItem("convert_to_text", R.string.drag_drop_flow_action_convert_to_text, R.drawable.ic_text_image_convert_24, tintOf(0xFF009688L)) else null,
-                actionItem("segment_image", R.string.drag_drop_flow_action_segment, DragDropActionSymbols.get("TextFields") ?: Icons.Outlined.TextFields, tintOf(0xFF3F51B5L)),
-                actionItem("copy_image", R.string.drag_drop_flow_target_copy_image, DragDropActionSymbols.get("ContentCopy") ?: Icons.Outlined.ContentCopy, tintOf(0xFF4CAF50L)),
+                actionDrawableItem("segment_image", R.string.drag_drop_flow_action_segment, R.drawable.ic_drag_flow_segment_24, tintOf(0xFF3F51B5L)),
+                actionItem("copy_image", R.string.drag_drop_flow_target_copy_image, DragFlowIcons.Copy, tintOf(0xFF4CAF50L)),
                 // 短按 = 临时保存（5 分钟后自动删除）；同一坐标停住再松手 = 长久保存。
-                actionItem("save_image", R.string.drag_drop_flow_action_save_image, DragDropActionSymbols.get("Save") ?: Icons.Outlined.Save, tintOf(0xFF795548L)),
+                actionDrawableItem("save_image", R.string.drag_drop_flow_action_save_image, R.drawable.ic_drag_flow_save_image_24, tintOf(0xFF795548L)),
                 // 直接拿拖进来的图片进内置编辑器（不弹系统相册）。
-                actionItem("edit_image", R.string.drag_drop_flow_action_edit_image, DragDropActionSymbols.get("Edit") ?: Icons.Outlined.Edit, tintOf(0xFF607D8BL)),
-                actionItem("search_image", R.string.drag_drop_flow_action_search, DragDropActionSymbols.get("ImageSearch") ?: Icons.Outlined.ImageSearch, tintOf(0xFF2196F3L)),
-                actionItem("system_share_image", R.string.drag_drop_flow_target_share_image, DragDropActionSymbols.get("Share") ?: Icons.Outlined.Share, tintOf(0xFFFF9800L)),
-                actionItem("pin_image", R.string.drag_drop_flow_action_pin, DragDropActionSymbols.get("PushPin") ?: Icons.Outlined.PushPin, tintOf(0xFFE91E63L)),
+                actionDrawableItem("edit_image", R.string.drag_drop_flow_action_edit_image, R.drawable.ic_drag_flow_edit_image_24, tintOf(0xFF607D8BL)),
+                actionDrawableItem("search_image", R.string.drag_drop_flow_action_search, R.drawable.ic_drag_flow_image_search_24, tintOf(0xFF2196F3L)),
+                actionItem("system_share_image", R.string.drag_drop_flow_target_share_image, DragFlowIcons.Share, tintOf(0xFFFF9800L)),
+                actionItem("pin_image", R.string.drag_drop_flow_action_pin, DragFlowIcons.Pin, tintOf(0xFFE91E63L)),
             )
         } else {
             listOfNotNull(
                 if (allowConvert) actionDrawableItem("convert_to_image", R.string.drag_drop_flow_action_text_to_image, R.drawable.ic_text_image_convert_24, tintOf(0xFF009688L)) else null,
-                actionItem("segment_text", R.string.drag_drop_flow_action_segment, DragDropActionSymbols.get("TextFields") ?: Icons.Outlined.TextFields, tintOf(0xFF3F51B5L)),
-                actionItem("pin_text", R.string.drag_drop_flow_action_pin, DragDropActionSymbols.get("PushPin") ?: Icons.Outlined.PushPin, tintOf(0xFFE91E63L)),
-                actionItem("search_text", R.string.drag_drop_flow_action_search, DragDropActionSymbols.get("Search") ?: Icons.Outlined.Search, tintOf(0xFF2196F3L)),
-                actionItem("copy_text", R.string.drag_drop_flow_target_copy_text, DragDropActionSymbols.get("ContentCopy") ?: Icons.Outlined.ContentCopy, tintOf(0xFF4CAF50L)),
-                actionItem("translate_text", R.string.drag_drop_flow_target_translate, DragDropActionSymbols.get("Translate") ?: Icons.Outlined.Translate, tintOf(0xFF9C27B0L)),
-                actionItem("system_share_text", R.string.drag_drop_flow_target_share_text, DragDropActionSymbols.get("Share") ?: Icons.Outlined.Share, tintOf(0xFFFF9800L)),
+                actionDrawableItem("segment_text", R.string.drag_drop_flow_action_segment, R.drawable.ic_drag_flow_segment_24, tintOf(0xFF3F51B5L)),
+                actionItem("pin_text", R.string.drag_drop_flow_action_pin, DragFlowIcons.Pin, tintOf(0xFFE91E63L)),
+                actionItem("search_text", R.string.drag_drop_flow_action_search, DragFlowIcons.Search, tintOf(0xFF2196F3L)),
+                actionItem("copy_text", R.string.drag_drop_flow_target_copy_text, DragFlowIcons.Copy, tintOf(0xFF4CAF50L)),
+                actionItem("translate_text", R.string.drag_drop_flow_target_translate, DragFlowIcons.Translate, tintOf(0xFF9C27B0L)),
+                actionItem("system_share_text", R.string.drag_drop_flow_target_share_text, DragFlowIcons.Share, tintOf(0xFFFF9800L)),
             )
         }
         // 用户在「流转栏预览」里排过序就按它显示；没排过的动作保持默认位次、排在后面。
@@ -1740,7 +1730,7 @@ class DragDropFlowController(
                 DragDropFlowItem(
                     id = "system_share_file",
                     title = context.getString(R.string.drag_drop_flow_target_share_file),
-                    iconVector = DragDropActionSymbols.get("Share") ?: Icons.Outlined.Share,
+                    iconVector = DragFlowIcons.Share,
                     iconTintColor = Color(0xFFFF9800),
                 )
             )
@@ -1758,7 +1748,7 @@ class DragDropFlowController(
                         id = "engine_${engine.id}",
                         title = live.name,
                         iconBitmap = icon,
-                        iconVector = if (icon == null) DragDropActionSymbols.get("Search") ?: Icons.Outlined.Search else null,
+                        iconVector = if (icon == null) DragFlowIcons.Search else null,
                         iconTintColor = Color(0xFF2196F3),
                     )
                 )

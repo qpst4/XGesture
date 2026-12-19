@@ -60,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -95,6 +96,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -975,8 +977,12 @@ private fun SideFlowContent(
     val showLabels = LocalDragFlowShowLabels.current
     // 标签行高用 TextMeasurer 精确量（系统字体放大时才不会少算一格的高度）：
     // 格高 = 竖向内边距 10 + 图标 44 + (有标签: 间距 3 + 标签行高)。
+    // 必须用与 FlowItemCard 的 Text 相同的基底样式：直接裸 TextStyle(fontSize=11.sp)
+    // 会用系统字体自身行高，而 Text 实际继承 MaterialTheme 的 bodyLarge（lineHeight 24sp），
+    // 展开态固定格高会因此把标签上下裁掉。
     val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val labelHeightDp = remember(showLabels, density.density) {
+    val labelTextStyle = LocalTextStyle.current.merge(TextStyle(fontSize = 11.sp))
+    val labelHeightDp = remember(showLabels, density.density, labelTextStyle) {
         if (!showLabels) {
             0f
         } else {
@@ -984,7 +990,7 @@ private fun SideFlowContent(
                 // 用中英文混排样本量：中文行高比 Latin 高，拿 "Ag" 会低估 1–2dp，
                 // 结果就是标签下半截被裁。
                 text = androidx.compose.ui.text.AnnotatedString("字国Ag"),
-                style = androidx.compose.ui.text.TextStyle(fontSize = 11.sp),
+                style = labelTextStyle,
                 maxLines = 1,
             )
             result.size.height / density.density
@@ -1833,10 +1839,15 @@ private fun FlowItemCard(
 
         // 标签文字
         if (showLabels) {
+            val labelStyle = LocalTextStyle.current.merge(
+                TextStyle(
+                    fontSize = 11.sp,
+                    fontWeight = if (isHovered) FontWeight.Bold else FontWeight.Normal,
+                ),
+            )
             Text(
                 text = item.title,
-                fontSize = 11.sp,
-                fontWeight = if (isHovered) FontWeight.Bold else FontWeight.Normal,
+                style = labelStyle,
                 color = if (isHovered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
