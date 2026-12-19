@@ -189,7 +189,8 @@ class SettingsModuleRegistryTest {
         // 832 = 830 + 2：搜索面板「动作与组件」开关与展示样式（`search_panel_library_*`，SEARCH）。
         // 833 = 832 + 1：搜索面板「全选文本弹出编辑胶囊」开关（`search_panel_select_all_toolbar`，SEARCH）。
         // 834 = 833 + 1：搜索面板底部「搜索引擎」区显隐开关（`search_panel_show_engines`，SEARCH）。
-        const val EXPECTED_TOTAL_KEYS = 834
+        // 838 = 834 + 4：圆环启动器手写检索按钮的新水平/垂直位置键（各轴一对，QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 838
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -198,7 +199,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FLOAT_BALL to 83,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 107,
+            SettingsModule.QUICK_LAUNCHER to 111,
             SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
