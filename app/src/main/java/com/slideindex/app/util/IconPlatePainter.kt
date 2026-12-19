@@ -23,8 +23,8 @@ import com.slideindex.app.overlay.layout.IconShapeGeometry
  * 3. 亮边：0.965 半径 5.5% 宽的白线（235）+ 0.905 半径 10% 宽的柔和内光（90）；
  * 4. 底弧：仅圆形底板，底部一道更亮的高光弧，对应参考图下沿的反光。
  *
- * 「霾」复用同一套绘制，只是在整块底板背景上再叠一层 60% 黑；形状、亮边和图标颜色
- * 都不变，这就是「雾」与「霾」唯一的区别。
+ * 「霾」复用同一套绘制，只是在整块底板（含亮边和底弧）上再叠一层 60% 黑；形状与
+ * 随后绘制的图标线条颜色不变，这就是「雾」与「霾」唯一的区别。
  *
  * 颜色、透明度都是烘焙进位图的值，改这里只影响新画的图；缓存 key 里带了
  * `IconPlateModeState.plateCacheStamp`，模式 / 线条颜色变了会自动重画。
@@ -104,13 +104,18 @@ object IconPlatePainter {
         drawInsetStroke(canvas, path, center, inset = 0.965f, widthRatio = 0.055f, alpha = RIM_ALPHA)
         drawInsetStroke(canvas, path, center, inset = 0.9f, widthRatio = 0.1f, alpha = INNER_GLOW_ALPHA)
 
-        canvas.restoreToCount(layer)
-
         // 4) 底弧：参考图里球的下沿有一道更亮的高光，只对圆形底板生效。
+        //    半径是 center 的 98.5%，不是画布边长 s 的 98.5%（后者整条弧会落到画布外）。
+        //    此刻还带着 path 的裁剪，描边不会越出雾球轮廓。
         if (isCircle(fvShape, plateShape)) {
-            val inset = s * 0.985f
+            val arcRadius = center * 0.985f
             canvas.drawArc(
-                RectF(center - inset, center - inset, center + inset, center + inset),
+                RectF(
+                    center - arcRadius,
+                    center - arcRadius,
+                    center + arcRadius,
+                    center + arcRadius,
+                ),
                 25f, 130f, false,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
@@ -119,6 +124,8 @@ object IconPlatePainter {
                 },
             )
         }
+
+        canvas.restoreToCount(layer)
 
         // 「霾」：与雾完全相同的底板，最后在背景上压一层 60% 黑（图标线条在 drawFog 之外画，不受影响）
         if (backgroundDarken > 0f) {

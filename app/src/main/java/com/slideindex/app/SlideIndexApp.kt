@@ -31,6 +31,7 @@ import com.slideindex.app.util.AppLocaleApplier
 import com.slideindex.app.util.ForegroundNotificationChannels
 import com.slideindex.app.util.ServiceEnabledStore
 import com.slideindex.app.settings.AppUiLanguage
+import com.slideindex.app.settings.toThemeSpec
 import com.slideindex.app.update.UpdateCheckScheduler
 import com.slideindex.app.update.UpdatePreferencesStore
 import com.slideindex.app.widget.WidgetPanelPage
@@ -38,6 +39,8 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -140,10 +143,56 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         com.slideindex.app.util.GestureActionIconBitmap.evictAll()
         com.slideindex.app.widget.WidgetAppIconCache.clear()
         com.slideindex.app.overlay.ringlauncher.RingLauncherSlotIconBitmap.clear()
+        refreshFogGlyphAfterThemeChange()
         val repository = com.slideindex.app.di.OverlayDependencyAccess
             .overlayDependencies(this)?.appRepository ?: return
         repository.clearIconCache()
         hookScope.launch { runCatching { repository.loadApps(force = true) } }
+    }
+
+    /** 系统深浅色 / ROM 主题广播后，用最新设置快照重算「雾」底板的图标线条色。 */
+    private fun refreshFogGlyphAfterThemeChange() {
+        if (!AppProcess.isMain) return
+        hookScope.launch {
+            runCatching {
+                val snapshot = deps.settingsRepository.readFreshSnapshot()
+                com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb =
+                    com.slideindex.app.ui.miuix.theme.resolveAppAccentArgb(
+                        this@SlideIndexApp,
+                        snapshot,
+                    )
+            }
+        }
+    }
+
+    /**
+     * 「雾」「霾」的线条色 = 主题强调色。它烘焙进位图，必须跟着主题设置走。
+     *
+     * 之前在各 HomeViewModel setter 里用 readSnapshot() 立刻刷新：那个缓存由独立 IO 协程更新，
+     * 写完 DataStore 时可能还是旧值。这里订阅共享快照派生出的 overlaySettings，拿到新快照再刷新；
+     * 系统深浅色切换不写设置，由 [refreshFogGlyphAfterThemeChange] 负责。
+     */
+    private fun startFogGlyphThemeSync() {
+        deps.applicationScope.launch(Dispatchers.IO) {
+            deps.settingsRepository.overlaySettings
+                .map { overlay ->
+                    val systemDark =
+                        (resources.configuration.uiMode and
+                            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                            android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    overlay.toThemeSpec(systemDark)
+                }
+                .distinctUntilChanged()
+                .collect { spec ->
+                    runCatching {
+                        com.slideindex.app.ui.IconPlateModeState.fogGlyphArgb =
+                            com.slideindex.app.ui.miuix.theme.resolveAppAccentArgb(
+                                this@SlideIndexApp,
+                                spec,
+                            )
+                    }
+                }
+        }
     }
 
     override fun onCreate() {
@@ -1801,6 +1850,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     ?: AppLocaleApplier.currentLanguage()
                 AppLocaleApplier.apply(this@SlideIndexApp, language)
             }
+            startFogGlyphThemeSync()
             shizukuInitializer.start()
             moduleHookConfigSync.start()
         } else {
