@@ -364,7 +364,7 @@ object UniversalCopyOverlay {
         val pill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, dp(8).toFloat())
+            com.slideindex.app.overlay.bindOverlayShadowElevation(this, dp(8).toFloat())
             outlineProvider = ViewOutlineProvider.BACKGROUND
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 outlineAmbientShadowColor = 0x1A000000.toInt()
@@ -458,7 +458,7 @@ object UniversalCopyOverlay {
         val dock = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, dp(14).toFloat())
+            com.slideindex.app.overlay.bindOverlayShadowElevation(this, dp(14).toFloat())
             outlineProvider = ViewOutlineProvider.BACKGROUND
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 outlineAmbientShadowColor = 0x22000000.toInt()

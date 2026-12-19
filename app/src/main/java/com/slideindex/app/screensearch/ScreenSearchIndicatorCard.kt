@@ -182,7 +182,7 @@ private fun ScreenSearchIndicatorCircle(
 
         elevation = CardDefaults.cardElevation(
             defaultElevation =
-                if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp
+                if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 6.dp else 0.dp
         ),
 
     ) {

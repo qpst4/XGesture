@@ -25,6 +25,7 @@ object AdjustLevelIndicatorRenderer {
     private var activeContext: Context? = null
     private var activeDensity: Float = 1f
     private var activeOverlayView: android.view.View? = null
+    private var activeShadowEnabled: Boolean = true
 
     fun clear() {
         mainPillFrostedGlass?.clear()
@@ -79,6 +80,7 @@ object AdjustLevelIndicatorRenderer {
 
         activeContext = context
         activeDensity = density
+        activeShadowEnabled = context?.let { OverlayMaterialSpec.fromContext(it).shadowEnabled } ?: true
         val isDark = context?.let { OverlayPanelTheme.isDarkTheme(it) }
             ?: activeContext?.let { OverlayPanelTheme.isDarkTheme(it) }
             ?: false
@@ -235,7 +237,7 @@ object AdjustLevelIndicatorRenderer {
     }
 
     private fun drawShadow(canvas: Canvas, bounds: RectF, corner: Float, alphaScale: Float) {
-        if (!com.slideindex.app.overlay.OverlayShadowState.enabled) return
+        if (!activeShadowEnabled) return
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb((40 * alphaScale).roundToInt(), 0, 0, 0)
         }

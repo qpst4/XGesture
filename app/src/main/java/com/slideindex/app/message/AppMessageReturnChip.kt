@@ -772,7 +772,7 @@ private fun ReturnChipContent(
         shape = shape,
         color = Color(0xE6252525),
         contentColor = Color.White,
-        shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp,
+        shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 6.dp else 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(

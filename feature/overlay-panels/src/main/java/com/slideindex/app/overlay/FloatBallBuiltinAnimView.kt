@@ -71,7 +71,8 @@ class FloatBallBuiltinAnimView @JvmOverloads constructor(
             sizePx = sizePx,
             alpha = viewOpacity(),
             styleType = type,
-            timeMs = elapsedMs()
+            timeMs = elapsedMs(),
+            shadowEnabled = OverlayMaterialSpec.fromContext(context).shadowEnabled,
         )
     }
 
@@ -107,7 +108,8 @@ class FloatBallBuiltinAnimView @JvmOverloads constructor(
                 sizePx = width.coerceAtMost(height).coerceAtLeast(1),
                 alpha = viewOpacity(),
                 styleType = type,
-                timeMs = elapsedMs()
+                timeMs = elapsedMs(),
+                shadowEnabled = OverlayMaterialSpec.fromContext(context).shadowEnabled,
             )
         }
     }

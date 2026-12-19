@@ -1,5 +1,6 @@
 package com.slideindex.app.overlay
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -39,22 +40,26 @@ object MessageBallShadow {
      * @param ballSize 球的直径（不含阴影）
      * @param alpha 整体不透明度（跟随进场动画 / 不透明度设置）
      */
-    fun Modifier.ballShadow(ballSize: Dp, alpha: Float = 1f): Modifier = drawBehind {
-        if (!OverlayShadowState.enabled) return@drawBehind
-        if (alpha <= 0.001f) return@drawBehind
-        val radius = ballSize.toPx() / 2f
-        val blur = BLUR_DP.dp.toPx()
-        val center = Offset(size.width / 2f, size.height / 2f + OFFSET_Y_DP.dp.toPx())
-        for (layer in LAYERS downTo 1) {
-            val fraction = layer / LAYERS.toFloat()
-            val layerAlpha = (ALPHA * fraction * fraction / LAYERS * alpha)
-                .toInt()
-                .coerceIn(1, 255)
-            drawCircle(
-                color = Color.Black.copy(alpha = layerAlpha / 255f),
-                radius = radius + blur * fraction * 0.8f,
-                center = center,
-            )
+    @Composable
+    fun Modifier.ballShadow(ballSize: Dp, alpha: Float = 1f): Modifier {
+        val shadowsEnabled = rememberOverlayShadowEnabled()
+        return drawBehind {
+            if (!shadowsEnabled) return@drawBehind
+            if (alpha <= 0.001f) return@drawBehind
+            val radius = ballSize.toPx() / 2f
+            val blur = BLUR_DP.dp.toPx()
+            val center = Offset(size.width / 2f, size.height / 2f + OFFSET_Y_DP.dp.toPx())
+            for (layer in LAYERS downTo 1) {
+                val fraction = layer / LAYERS.toFloat()
+                val layerAlpha = (ALPHA * fraction * fraction / LAYERS * alpha)
+                    .toInt()
+                    .coerceIn(1, 255)
+                drawCircle(
+                    color = Color.Black.copy(alpha = layerAlpha / 255f),
+                    radius = radius + blur * fraction * 0.8f,
+                    center = center,
+                )
+            }
         }
     }
 }

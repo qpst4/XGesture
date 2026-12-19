@@ -206,7 +206,7 @@ object ShakeMenuOverlay {
                 color = Color(0xF2323232),
                 tonalElevation = 8.dp,
                 shadowElevation =
-                    if (com.slideindex.app.overlay.OverlayShadowState.enabled) 12.dp else 0.dp,
+                    if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 12.dp else 0.dp,
             ) {
                 Column(
                     modifier = Modifier

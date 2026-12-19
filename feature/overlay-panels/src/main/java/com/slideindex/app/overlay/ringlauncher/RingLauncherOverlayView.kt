@@ -2304,7 +2304,7 @@ fun RingLauncherAppearanceDialogContent(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp),
             tonalElevation = 6.dp,
-            shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 16.dp else 0.dp,
+            shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 16.dp else 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -2727,7 +2727,7 @@ private fun FvRingLauncherLinkMergeOverlay(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceColorAtElevation(8.dp),
             tonalElevation = 8.dp,
-            shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 12.dp else 0.dp,
+            shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 12.dp else 0.dp,
         ) {
             Column(
                 modifier = Modifier

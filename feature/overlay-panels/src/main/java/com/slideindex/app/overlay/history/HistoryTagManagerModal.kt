@@ -146,6 +146,7 @@ fun HistoryTagManagerModal(
     modifier: Modifier = Modifier,
 ) {
     val theme = historyTheme()
+    val shadowsEnabled = com.slideindex.app.overlay.rememberOverlayShadowEnabled()
     // 每次打开都从干净状态开始（关掉时把草稿丢掉，免得下次打开看见上次没提交的名字）。
     var newName by remember(open) { mutableStateOf("") }
     var newColor by remember(open) { mutableStateOf(HistoryTagPalette.first()) }
@@ -273,7 +274,7 @@ fun HistoryTagManagerModal(
                                     scaleX = 1.03f
                                     scaleY = 1.03f
                                     shadowElevation =
-                                        if (com.slideindex.app.overlay.OverlayShadowState.enabled) {
+                                        if (shadowsEnabled) {
                                             10.dp.toPx()
                                         } else {
                                             0f

@@ -64,7 +64,9 @@ internal object FloatBallDragVisualRenderer {
             FloatBallStyleType.ANIMATED_PLANE,
             FloatBallStyleType.ANIMATED_PULSE,
             FloatBallStyleType.ANIMATED_ORBIT,
-            -> drawBuiltinAnim(canvas, ballSize, alpha, settings.floatBallStyleType)
+            -> drawBuiltinAnim(
+                canvas, ballSize, alpha, settings.floatBallStyleType, settings.overlayShadowEnabled,
+            )
             FloatBallStyleType.CUSTOM_IMAGE -> drawUri(
                 canvas, context, ballSize, alpha, settings.floatBallCustomImageUri,
                 fallbackArgb = accentArgb,
@@ -112,7 +114,8 @@ internal object FloatBallDragVisualRenderer {
         canvas: Canvas,
         ballSize: FloatBallSize,
         alpha: Float,
-        styleType: FloatBallStyleType
+        styleType: FloatBallStyleType,
+        shadowEnabled: Boolean,
     ) {
         if (!FloatBallBuiltinAnimCatalog.isBuiltinAnimated(styleType)) {
             drawDefault(canvas, ballSize, 0xFF42A5F5.toInt(), alpha)
@@ -132,7 +135,8 @@ internal object FloatBallDragVisualRenderer {
                 sizePx = ballSize.minSidePx,
                 alpha = alpha,
                 styleType = styleType,
-                timeMs = android.os.SystemClock.uptimeMillis()
+                timeMs = android.os.SystemClock.uptimeMillis(),
+                shadowEnabled = shadowEnabled,
             )
             restore()
         }

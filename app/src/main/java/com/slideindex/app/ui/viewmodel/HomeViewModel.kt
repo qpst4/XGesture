@@ -218,11 +218,7 @@ class HomeViewModel @AssistedInject constructor(
     }
 
     fun setOverlayShadowEnabled(enabled: Boolean) = launchSettingsWrite {
-        settingsRepository.setOverlayShadowEnabled(enabled).also { result ->
-            if (result.isSuccess) {
-                com.slideindex.app.overlay.OverlayShadowState.updateEnabled(enabled)
-            }
-        }
+        settingsRepository.setOverlayShadowEnabled(enabled)
     }
 
     fun setOverlayBorderShimmerPercent(percent: Int) = launchSettingsWrite {

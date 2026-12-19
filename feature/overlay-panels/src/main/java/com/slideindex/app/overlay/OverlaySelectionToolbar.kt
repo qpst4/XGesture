@@ -463,7 +463,7 @@ private fun OverlaySelectionToolbarBar(
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = backgroundColor,
-        shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 8.dp else 0.dp,
+        shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 8.dp else 0.dp,
         tonalElevation = 2.dp,
         modifier = Modifier.border(1.dp, borderColor, RoundedCornerShape(22.dp))
     ) {

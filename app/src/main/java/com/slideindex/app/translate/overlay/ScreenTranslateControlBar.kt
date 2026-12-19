@@ -249,7 +249,7 @@ internal fun ScreenTranslateLanguagePickerPanel(
             shape = RoundedCornerShape(18.dp),
             color = panelBg,
             shadowElevation =
-                if (com.slideindex.app.overlay.OverlayShadowState.enabled) 10.dp else 0.dp,
+                if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 10.dp else 0.dp,
             modifier = Modifier
                 .width(260.dp)
                 .clickable(enabled = false) {},

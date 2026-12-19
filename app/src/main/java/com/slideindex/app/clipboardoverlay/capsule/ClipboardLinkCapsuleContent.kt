@@ -255,6 +255,7 @@ private fun CapsuleChipRow(
     val showIcon = style != ClipboardLinkCapsuleLimits.DISPLAY_NAME
     val showText = style != ClipboardLinkCapsuleLimits.DISPLAY_ICON
     val sentenceStyle = style == ClipboardLinkCapsuleLimits.DISPLAY_SENTENCE
+    val shadowsEnabled = com.slideindex.app.overlay.rememberOverlayShadowEnabled()
     Box(
         modifier = Modifier
             .graphicsLayer {
@@ -266,7 +267,7 @@ private fun CapsuleChipRow(
             }
             .onSizeChanged { chipWidthPx = it.width }
             .drawBehind {
-                if (com.slideindex.app.overlay.OverlayShadowState.enabled) {
+                if (shadowsEnabled) {
                     drawCapsuleShadow(
                         cornerRadiusPx = size.height / 2f,
                         radiusPx = shadowRadiusPx,

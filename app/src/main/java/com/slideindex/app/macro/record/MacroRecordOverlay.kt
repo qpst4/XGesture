@@ -245,7 +245,7 @@ class MacroRecordOverlay(
         val card = LinearLayout(hostContext).apply {
             orientation = LinearLayout.VERTICAL
             background = pill(BarColors.cardFill, BarColors.cardStroke, cornerDp = 20f)
-            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, dp(10f).toFloat())
+            com.slideindex.app.overlay.bindOverlayShadowElevation(this, dp(10f).toFloat())
             setPadding(dp(10f), dp(9f), dp(10f), dp(10f))
         }
         root.addView(

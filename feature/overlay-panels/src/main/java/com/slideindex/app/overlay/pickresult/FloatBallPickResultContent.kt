@@ -725,7 +725,7 @@ fun FloatBallPickResultContent(
                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     tonalElevation = 6.dp,
                     shadowElevation =
-                        if (com.slideindex.app.overlay.OverlayShadowState.enabled) 8.dp else 0.dp
+                        if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 8.dp else 0.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

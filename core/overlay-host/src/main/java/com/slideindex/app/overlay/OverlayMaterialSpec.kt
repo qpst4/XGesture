@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.Flow
 @Immutable
 data class OverlayMaterialSpec(
     val blurEnabled: Boolean = true,
+    /** 浮窗阴影总开关；关闭时停止已接入的浮窗投影绘制（仍保留 shape 的裁剪）。 */
+    val shadowEnabled: Boolean = true,
     val blurRadiusDp: Int = 40,
     val opacityPercent: Int = 61,
     val cornerRadiusDp: Int = 18,
@@ -181,3 +183,12 @@ fun rememberOverlayMaterialSpec(): OverlayMaterialSpec {
         fallback
     }
 }
+
+/**
+ * 读取全局浮窗阴影开关（Compose 侧）。
+ *
+ * 与其它材质参数共用 [rememberOverlayMaterialSpec] 的设置流，避免另起一套全局状态；
+ * 设置未接入时按默认值开启，与旧行为一致。
+ */
+@Composable
+fun rememberOverlayShadowEnabled(): Boolean = rememberOverlayMaterialSpec().shadowEnabled

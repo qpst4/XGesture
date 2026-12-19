@@ -343,7 +343,7 @@ class AppMessageOverlayPort @Inject constructor(
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation =
-                        if (com.slideindex.app.overlay.OverlayShadowState.enabled) 8.dp else 0.dp
+                        if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 8.dp else 0.dp
                 )
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {

@@ -262,7 +262,7 @@ object DanmakuOverlayWindow {
             val padH = (displayTheme.paddingHorizontalDp * density).toInt()
             val padV = (displayTheme.paddingVerticalDp * density).toInt()
             setPadding(padH, padV, padH, padV)
-            com.slideindex.app.overlay.OverlayShadowState.bindElevation(this, 8f * density)
+            com.slideindex.app.overlay.bindOverlayShadowElevation(this, 8f * density)
             clipChildren = false
             clipToPadding = false
         }

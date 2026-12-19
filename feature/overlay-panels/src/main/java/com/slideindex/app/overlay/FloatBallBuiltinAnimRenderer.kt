@@ -40,18 +40,25 @@ object FloatBallBuiltinAnimRenderer {
         sizePx: Int,
         alpha: Float,
         styleType: FloatBallStyleType,
-        timeMs: Long
+        timeMs: Long,
+        shadowEnabled: Boolean = true,
     ) {
         if (sizePx <= 0) return
         when (styleType) {
-            FloatBallStyleType.ANIMATED_PLANE -> drawPlane(canvas, sizePx, alpha, timeMs)
+            FloatBallStyleType.ANIMATED_PLANE -> drawPlane(canvas, sizePx, alpha, timeMs, shadowEnabled)
             FloatBallStyleType.ANIMATED_PULSE -> drawPulse(canvas, sizePx, alpha, timeMs)
             FloatBallStyleType.ANIMATED_ORBIT -> drawOrbit(canvas, sizePx, alpha, timeMs)
             else -> Unit
         }
     }
 
-    private fun drawPlane(canvas: Canvas, sizePx: Int, alpha: Float, timeMs: Long) {
+    private fun drawPlane(
+        canvas: Canvas,
+        sizePx: Int,
+        alpha: Float,
+        timeMs: Long,
+        shadowEnabled: Boolean,
+    ) {
         val cx = sizePx / 2f
         val cy = sizePx / 2f
         val scale = sizePx / 48f * 0.88f
@@ -79,7 +86,7 @@ object FloatBallBuiltinAnimRenderer {
             rotate(wobble)
             translate(-24f, -24f)
             drawPath(planePath, fillPaint)
-            if (OverlayShadowState.enabled) {
+            if (shadowEnabled) {
                 drawPath(planeShadowPath, shadowPaint)
             }
             drawPath(planePath, strokePaint)
@@ -128,7 +135,8 @@ object FloatBallBuiltinAnimRenderer {
         sizePx: Int,
         alpha: Float,
         styleType: FloatBallStyleType,
-        timeMs: Long = 0L
+        timeMs: Long = 0L,
+        shadowEnabled: Boolean = true,
     ): android.graphics.Bitmap? {
         if (sizePx <= 0) return null
         val bitmap = createBitmap(sizePx, sizePx)
@@ -137,7 +145,7 @@ object FloatBallBuiltinAnimRenderer {
             addCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, Path.Direction.CW)
         }
         canvas.withClip(clip) {
-            draw(this, sizePx, alpha, styleType, timeMs)
+            draw(this, sizePx, alpha, styleType, timeMs, shadowEnabled)
         }
         return bitmap
     }

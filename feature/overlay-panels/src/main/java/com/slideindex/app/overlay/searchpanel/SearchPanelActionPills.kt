@@ -90,7 +90,7 @@ private fun SearchPanelKeyboardSwitchPill(
         interactionSource = interactionSource,
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp,
+        shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 6.dp else 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Text(
@@ -135,7 +135,7 @@ private fun SearchPanelPhoneCallPill(
         interactionSource = interactionSource,
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 6.dp else 0.dp,
+        shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 6.dp else 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Row(

@@ -2906,7 +2906,7 @@ internal fun ClipboardActionBar(
             shape = ClipboardActionBarShape,
             color = scheme.surfaceContainer,
             border = BorderStroke(0.5.dp, scheme.onSurface.copy(alpha = 0.10f)),
-            shadowElevation = if (com.slideindex.app.overlay.OverlayShadowState.enabled) 8.dp else 0.dp,
+            shadowElevation = if (com.slideindex.app.overlay.rememberOverlayShadowEnabled()) 8.dp else 0.dp,
         ) {
             Row(
                 modifier = Modifier
