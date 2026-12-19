@@ -100,6 +100,12 @@ fun BuiltinComponentLiveContent(
                 modifier = Modifier.fillMaxSize(),
                 isEditMode = isPreview,
             )
+            BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE ->
+                com.slideindex.app.widget.component.collage.PhotoCollageCard(
+                    modifier = Modifier.fillMaxSize(),
+                    isPreview = isPreview,
+                    onDismissHost = onDismissHost,
+                )
             else -> HotNewsCard(
                 componentType = componentType,
                 modifier = Modifier.fillMaxSize(),

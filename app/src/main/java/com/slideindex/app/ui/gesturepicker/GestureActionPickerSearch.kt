@@ -620,6 +620,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.INJECT_TEXT -> context.getString(R.string.gesture_action_inject_text)
         GestureActionType.WIDGET_POPUP_OVERLAY -> context.getString(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> context.getString(R.string.gesture_action_stash_panel)
+        GestureActionType.PIN_COLLAGE -> context.getString(R.string.gesture_action_pin_collage)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> context.getString(R.string.gesture_action_clipboard_panel)
         GestureActionType.OPEN_CLIPBOARD_FLOAT -> context.getString(R.string.gesture_action_clipboard_float)
         GestureActionType.CLIPBOARD_PICK -> context.getString(R.string.gesture_action_clipboard_pick)
@@ -874,6 +875,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.INJECT_TEXT -> stringResource(R.string.gesture_action_inject_text)
         GestureActionType.WIDGET_POPUP_OVERLAY -> stringResource(R.string.gesture_action_widget_popup_overlay)
         GestureActionType.OPEN_STASH_PANEL -> stringResource(R.string.gesture_action_stash_panel)
+        GestureActionType.PIN_COLLAGE -> stringResource(R.string.gesture_action_pin_collage)
         GestureActionType.OPEN_CLIPBOARD_PANEL -> stringResource(R.string.gesture_action_clipboard_panel)
         GestureActionType.OPEN_CLIPBOARD_FLOAT -> stringResource(R.string.gesture_action_clipboard_float)
         GestureActionType.CLIPBOARD_PICK -> stringResource(R.string.gesture_action_clipboard_pick)
@@ -1102,6 +1104,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.FLOATING_POINTER -> stringResource(R.string.gesture_action_floating_pointer_desc)
     GestureActionType.FLOAT_NAV -> stringResource(R.string.gesture_action_float_nav_desc)
     GestureActionType.OPEN_STASH_PANEL -> stringResource(R.string.gesture_action_open_stash_panel_desc)
+    GestureActionType.PIN_COLLAGE -> stringResource(R.string.gesture_action_pin_collage_desc)
     GestureActionType.EXECUTE_SHELL_COMMAND -> stringResource(R.string.gesture_action_execute_shell_command_desc)
     GestureActionType.OPEN_CLIPBOARD_PANEL -> stringResource(R.string.gesture_action_open_clipboard_panel_desc)
     GestureActionType.HONEYCOMB_LAUNCHER -> stringResource(R.string.gesture_action_honeycomb_launcher_desc)
@@ -1279,6 +1282,12 @@ fun gestureActionPermissionHintText(
         GestureActionType.OPEN_STASH_PANEL -> {
             if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null
             context.getString(R.string.gesture_action_stash_panel_permission)
+        }
+        GestureActionType.PIN_COLLAGE -> {
+            if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context) &&
+                PermissionHelper.canDrawOverlays(context)
+            ) return null
+            context.getString(R.string.gesture_action_quick_tools_overlay_permission)
         }
         GestureActionType.OPEN_CLIPBOARD_PANEL -> {
             if (PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) return null

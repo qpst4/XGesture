@@ -362,6 +362,12 @@ enum class GestureActionType(val id: Int) {
 
     /** 「应用抽屉」：弹出悬浮应用网格抽屉，支持搜索与小窗/全屏启动。 */
     DOCK_APP_DRAWER(151),
+
+    /**
+     * 「钉图拼图」：把屏幕上所有钉图（钉住的图片）收集起来，作为图片源打开拼图工具。
+     * 没有钉图时给提示，不打开空面板。
+     */
+    PIN_COLLAGE(152),
     ;
 
     companion object {
@@ -1084,6 +1090,14 @@ sealed class GestureAction {
     /** Edge-gesture regional screenshot & text pick (no persistent float ball). */
     data object RegionalScreenshotPick : GestureAction() {
         override val type = GestureActionType.REGIONAL_SCREENSHOT_PICK
+        override val payload = ""
+    }
+
+    /**
+     * 「钉图拼图」：收集屏幕上所有钉图中的图片（按钉图顺序），打开拼图工具并预置这些图片。
+     */
+    data object PinCollage : GestureAction() {
+        override val type = GestureActionType.PIN_COLLAGE
         override val payload = ""
     }
 
@@ -1812,6 +1826,7 @@ sealed class GestureAction {
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel
+                GestureActionType.PIN_COLLAGE -> PinCollage
                 GestureActionType.OPEN_CLIPBOARD_PANEL -> ClipboardPanel
                 GestureActionType.OPEN_CLIPBOARD_FLOAT -> ClipboardFloat
                 GestureActionType.CLIPBOARD_PICK -> ClipboardPick

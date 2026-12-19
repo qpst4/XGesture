@@ -23,6 +23,9 @@ object BuiltinComponentCatalog {
     const val TYPE_IMAGE_SEARCH = "image_search"
     const val TYPE_AI_TRANSLATION = "ai_translation"
 
+    /** 拼图工具：多图拼版 / 长图拼接（移植 combine-images 的能力）。 */
+    const val TYPE_PHOTO_COLLAGE = "photo_collage"
+
     val ALL: List<BuiltinComponentSpec> = listOf(
         BuiltinComponentSpec(
             type = TYPE_APP_LAUNCHER,
@@ -59,6 +62,11 @@ object BuiltinComponentCatalog {
             titleRes = R.string.ai_translation_title,
             subtitleRes = R.string.builtin_component_ai_translation_desc,
         ),
+        BuiltinComponentSpec(
+            type = TYPE_PHOTO_COLLAGE,
+            titleRes = R.string.builtin_component_photo_collage_title,
+            subtitleRes = R.string.builtin_component_photo_collage_desc,
+        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -68,6 +76,8 @@ object BuiltinComponentCatalog {
         TYPE_RUNNING_STATUS -> 4 to 4
         TYPE_IMAGE_SEARCH -> 4 to 4
         TYPE_AI_TRANSLATION -> 4 to 3
+        // 拼图需要一片预览区 + 版式/滑条/底色，给 4×4。
+        TYPE_PHOTO_COLLAGE -> 4 to 4
         else -> 4 to 2
     }
 

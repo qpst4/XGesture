@@ -1614,14 +1614,40 @@ class SettingsRepository @Inject constructor(
         overlay.setDragDropFlowRingPlateStyle(style)
     suspend fun setDragDropFlowRingCount(count: Int) =
         overlay.setDragDropFlowRingCount(count)
+    suspend fun setDragDropFlowRing1Capacity(count: Int) =
+        overlay.setDragDropFlowRing1Capacity(count)
+    suspend fun setDragDropFlowActionTint(argb: Long) =
+        overlay.setDragDropFlowActionTint(argb)
+    suspend fun setDragDropFlowHandleLengthDp(value: Float) =
+        overlay.setDragDropFlowHandleLengthDp(value)
+    suspend fun setDragDropFlowGridColumns(count: Int) =
+        overlay.setDragDropFlowGridColumns(count)
+    suspend fun setDragDropFlowMaxColumns(count: Int) =
+        overlay.setDragDropFlowMaxColumns(count)
+    suspend fun setDragDropFlowExpandByDefault(enabled: Boolean) =
+        overlay.setDragDropFlowExpandByDefault(enabled)
+    suspend fun setDragDropFlowAutoTrack(enabled: Boolean) =
+        overlay.setDragDropFlowAutoTrack(enabled)
+    suspend fun setDragDropFlowItemAnimation(enabled: Boolean) =
+        overlay.setDragDropFlowItemAnimation(enabled)
+    suspend fun setDragDropFlowTransitionZone(enabled: Boolean) =
+        overlay.setDragDropFlowTransitionZone(enabled)
+    suspend fun setDragDropFlowTransitionMs(ms: Int) =
+        overlay.setDragDropFlowTransitionMs(ms)
+    suspend fun setDragDropFlowHandleOffsetDp(value: Float) =
+        overlay.setDragDropFlowHandleOffsetDp(value)
+    suspend fun setDragDropFlowRing2Capacity(count: Int) =
+        overlay.setDragDropFlowRing2Capacity(count)
+    suspend fun setDragDropFlowRing3Capacity(count: Int) =
+        overlay.setDragDropFlowRing3Capacity(count)
     suspend fun setDragDropFlowShowLabels(enabled: Boolean) =
         overlay.setDragDropFlowShowLabels(enabled)
     suspend fun setDragDropFlowRingAnchorMode(mode: RingAnchorMode) =
         overlay.setDragDropFlowRingAnchorMode(mode)
     suspend fun setDragDropFlowRingOffsetYDp(value: Float) =
         overlay.setDragDropFlowRingOffsetYDp(value)
-    suspend fun setDragDropFlowRingSpacingDp(value: Float) =
-        overlay.setDragDropFlowRingSpacingDp(value)
+    suspend fun setDragDropFlowRingRadiusDp(value: Float) =
+        overlay.setDragDropFlowRingRadiusDp(value)
     suspend fun setDragDropFlowRingIconSizeDp(value: Float) =
         overlay.setDragDropFlowRingIconSizeDp(value)
     suspend fun setDragDropFlowHapticEnabled(enabled: Boolean) = overlay.setDragDropFlowHapticEnabled(enabled)

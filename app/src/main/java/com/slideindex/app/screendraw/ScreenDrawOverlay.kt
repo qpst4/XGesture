@@ -85,6 +85,13 @@ object ScreenDrawOverlay {
     private var toolbarParams: WindowManager.LayoutParams? = null
     private var toolbarOwner: OverlayComposeOwner? = null
     private var toolbarBlurEnabled = false
+    /**
+     * 主题设置快照：浮窗创建时**同步**取一次（readSnapshot），首帧就用用户主题渲染，
+     * 不再先按 AppSettings() 默认（静谧蓝）画一帧再切到自定义颜色 —— 那就是拉起小窗时
+     * 看到的"色调一瞬间切换"。
+     */
+    private val themeSettingsState = mutableStateOf<com.slideindex.app.settings.AppSettings?>(null)
+    private var settingsRepository: com.slideindex.app.settings.SettingsRepository? = null
     private val orientationState = mutableStateOf(ScreenDrawOrientation.HORIZONTAL)
     private val currentToolState = mutableStateOf(ScreenDrawTool.PEN)
     private val popupOptionsToolState = mutableStateOf<ScreenDrawTool?>(null)
@@ -175,13 +182,14 @@ object ScreenDrawOverlay {
         if (wm == null) return false
 
         val metrics = OverlayScreenMetrics.sizePx(host)
-        uiScale = runCatching {
-            com.slideindex.app.di.OverlayDependencyAccess
-                .overlayDependencies(context)
-                ?.settingsRepository
-                ?.readSnapshot()
-                ?.uiDensityScale
-        }.getOrNull()?.takeIf { it > 0f } ?: 1f
+        val overlayDeps = runCatching {
+            com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(context)
+        }.getOrNull()
+        val repo = overlayDeps?.settingsRepository
+        settingsRepository = repo
+        val snapshot = runCatching { repo?.readSnapshot() }.getOrNull()
+        themeSettingsState.value = snapshot
+        uiScale = snapshot?.uiDensityScale?.takeIf { it > 0f } ?: 1f
         screenWidth = metrics.first.coerceAtLeast(1)
         screenHeight = metrics.second.coerceAtLeast(1)
         density = host.resources.displayMetrics.density
@@ -270,7 +278,13 @@ object ScreenDrawOverlay {
         val optionsView = OverlayCompose.createComposeView(host, optionsOwner).apply {
             visibility = View.GONE
             setContent {
-                OverlayAwareModuleTheme {
+                val initialThemeSettings = themeSettingsState.value
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    settingsRepository?.settings?.collect { updated ->
+                        themeSettingsState.value = updated
+                    }
+                }
+                OverlayAwareModuleTheme(settings = initialThemeSettings ?: com.slideindex.app.settings.AppSettings()) {
                     if (isFinishActionsShowingState.value) {
                         ScreenDrawFinishActionsCard(
                             orientation = orientationState.value,
@@ -466,7 +480,13 @@ object ScreenDrawOverlay {
         val toolbarOwner = OverlayComposeOwner()
         val drawToolbar = OverlayCompose.createComposeView(host, toolbarOwner).apply {
             setContent {
-                OverlayAwareModuleTheme {
+                val initialThemeSettings = themeSettingsState.value
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    settingsRepository?.settings?.collect { updated ->
+                        themeSettingsState.value = updated
+                    }
+                }
+                OverlayAwareModuleTheme(settings = initialThemeSettings ?: com.slideindex.app.settings.AppSettings()) {
                     androidx.compose.foundation.layout.Box(
                         modifier = androidx.compose.ui.Modifier
                             .fillMaxSize()
@@ -882,7 +902,13 @@ object ScreenDrawOverlay {
         val owner = OverlayComposeOwner()
         val ballComposeView = OverlayCompose.createComposeView(host, owner).apply {
             setContent {
-                OverlayAwareModuleTheme {
+                val initialThemeSettings = themeSettingsState.value
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    settingsRepository?.settings?.collect { updated ->
+                        themeSettingsState.value = updated
+                    }
+                }
+                OverlayAwareModuleTheme(settings = initialThemeSettings ?: com.slideindex.app.settings.AppSettings()) {
                     ScreenDrawMinimizedBallCompose(
                         currentTool = currentToolState.value,
                         shape = shapeState.value,

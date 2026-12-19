@@ -514,12 +514,21 @@ internal class FloatBallCursorPreviewView(context: Context) : View(context) {
         }
 
         if (useCustomText) {
-            val glyph = textModeIconText.ifBlank { "A" }
+            // 与全 App 统一的文字图标规范：最多 4 字，1 字最大、2 字次之、3–4 字两行。
+            val spec = com.slideindex.app.ui.TextIconLayout.spec(textModeIconText.ifBlank { "A" })
             hintTextPaint.color = hintIconTint
-            hintTextPaint.textSize = hintHalf * 1.15f
-            val metrics = hintTextPaint.fontMetrics
-            val baseline = centerY - (metrics.ascent + metrics.descent) / 2f
-            canvas.drawText(glyph, centerX, baseline, hintTextPaint)
+            if (spec != null) {
+                val iconSize = hintHalf * 2f
+                hintTextPaint.textSize = iconSize * spec.fontSizeFraction
+                val lineHeight = hintTextPaint.textSize * com.slideindex.app.ui.TextIconLayout.LINE_HEIGHT_FRACTION
+                val top = centerY - lineHeight * spec.lines.size / 2f
+                spec.lines.forEachIndexed { index, line ->
+                    val lineCenterY = top + lineHeight * (index + 0.5f)
+                    val metrics = hintTextPaint.fontMetrics
+                    val baseline = lineCenterY - (metrics.ascent + metrics.descent) / 2f
+                    canvas.drawText(line, centerX, baseline, hintTextPaint)
+                }
+            }
             return
         }
 
