@@ -312,7 +312,7 @@ object PanelRuntimeHooks {
     @Volatile
     var managedShortcutManagedDrawable:
         ((Context, com.slideindex.app.activity.ActivityShortcut) -> android.graphics.drawable.Drawable?)? = null
-    /** 快捷启动器项图标（Drawable）。 */
+    /** 快捷启动器项图标（Drawable）。最后一项是面板的图标形状（蜂窝按它烤底板）。 */
     @Volatile
     var quickLauncherIconDrawable:
         ((
@@ -321,6 +321,7 @@ object PanelRuntimeHooks {
             Context?,
             List<com.slideindex.app.activity.ActivityShortcut>,
             List<com.slideindex.app.shell.ShellCommand>,
+            com.slideindex.app.overlay.layout.FvIconShape?,
         ) -> android.graphics.drawable.Drawable?)? = null
 
     /** 快捷启动器项显示名。 */

@@ -148,6 +148,51 @@ object IconPlateModeState {
             listeners.toList().forEach { runCatching(it) }
         }
 
+    /**
+     * 「雾」底板上的图标颜色（主题强调色）。
+     *
+     * 雾球是白的，深色底板配白线的老规则在这里会让线条消失，所以单独存一份颜色：
+     * 由设置侧解析好写进来（渲染发生在后台线程，那里拿不到 Compose 主题）。
+     */
+    @Volatile
+    var fogGlyphArgb: Int = FOG_GLYPH_FALLBACK
+        set(value) {
+            if (field == value) return
+            field = value
+            com.slideindex.app.util.GestureActionIconBitmap.clear()
+            com.slideindex.app.util.QuickLauncherIconResolver.clear()
+            com.slideindex.app.overlay.ringlauncher.RingLauncherSlotIconBitmap.clear()
+            com.slideindex.app.overlay.corner.CornerSlotIconBitmap.clear()
+            listeners.toList().forEach { runCatching(it) }
+        }
+
+    /** 当前是否是「雾」系底板（雾 / 霾）。两者的形状、亮边和图标颜色完全一致。 */
+    fun usesFogPlate(): Boolean = mode == com.slideindex.app.settings.IconPlateMode.FOG ||
+        mode == com.slideindex.app.settings.IconPlateMode.HAZE
+
+    /** 「霾」= 「雾」+ 底板背景暗化 60%；这是两者唯一区别。 */
+    fun isHaze(): Boolean = mode == com.slideindex.app.settings.IconPlateMode.HAZE
+
+    /**
+     * 雾系底板背景需要叠加的黑色比例：雾为 0，霾为 0.6。
+     *
+     * 渲染层直接拿这个比例在黑底上压暗底板背景，图标线条和形状不动。
+     */
+    val fogPlateBackgroundDarken: Float
+        get() = if (isHaze()) HAZE_BACKGROUND_DARKEN else 0f
+
+    private const val HAZE_BACKGROUND_DARKEN = 0.60f
+
+    /**
+     * 底板相关的缓存指纹：图标位图里烤死了底色、线条颜色与形状，
+     * 这些值变一个就必须换 key，否则面板会一直用旧图。
+     */
+    val plateCacheStamp: String
+        get() = "${mode.id}:$lastResolvedDark:$fogGlyphArgb"
+
+    /** 没解析到主题色时（如 :overlay 进程还没读到设置）用的技术蓝，与「雾」的效果图一致。 */
+    private const val FOG_GLYPH_FALLBACK = 0xFF1B7CCD.toInt()
+
     /** 最近一次解析出的明暗（渲染侧没有 context 时用它）。 */
     @Volatile
     var lastResolvedDark: Boolean = true
@@ -165,7 +210,7 @@ object IconPlateModeState {
 
     /** 渲染侧用：每次调用都重新解析（不依赖上次缓存的值）。 */
     fun currentDark(): Boolean = appContext?.let { isDark(it) }
-        ?: (mode != com.slideindex.app.settings.IconPlateMode.LIGHT)
+        ?: (mode != com.slideindex.app.settings.IconPlateMode.LIGHT && !usesFogPlate())
 
     fun isDark(context: android.content.Context): Boolean = run {
         appContext = context.applicationContext
@@ -177,6 +222,10 @@ object IconPlateModeState {
                     android.content.res.Configuration.UI_MODE_NIGHT_MASK
                 night == android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
+            // 雾面球本身是白的，线条颜色走 [fogGlyphArgb]，明暗按"浅色底板"处理。
+            com.slideindex.app.settings.IconPlateMode.FOG -> false
+            // 霾只是把雾的底板背景压暗，线条仍走 [fogGlyphArgb]，不按深色底板处理
+            com.slideindex.app.settings.IconPlateMode.HAZE -> false
         }
     }.also { lastResolvedDark = it }
 }

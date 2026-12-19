@@ -94,6 +94,8 @@ class HoneycombLauncherEditorViewModel @Inject constructor(
             val currentItems = state.items
             val appsMap = state.appsByPackage
             val currentSettings = settingsRepository.readSnapshot()
+            val iconShape = currentSettings.honeycombDisplay.iconShape
+                .resolve(currentSettings.globalIconShape)
             val resolved = currentItems.map { item ->
                 QuickLauncherIconResolver.iconBitmap(
                     item,
@@ -102,6 +104,7 @@ class HoneycombLauncherEditorViewModel @Inject constructor(
                     appContext,
                     activityShortcuts = currentSettings.activityShortcuts,
                     shellCommands = currentSettings.shellCommands,
+                    fvShape = iconShape,
                 )?.asImageBitmap()
             }
             _iconBitmaps.value = resolved

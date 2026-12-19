@@ -3333,6 +3333,8 @@
     <string name="icon_plate_mode_dark">Oscuro</string>
     <string name="icon_plate_mode_light">Claro</string>
     <string name="icon_plate_mode_system">Igual que el sistema</string>
+    <string name="icon_plate_mode_fog">Niebla</string>
+    <string name="icon_plate_mode_haze">Calima</string>
     <string name="icon_plate_mode_desc">Estilo de fondo para iconos de acción dentro de paneles de sobreimpresión</string>
     <string name="setting_icon_plate_enabled">Placa de iconos al inicio de las filas de páginas</string>
     <string name="setting_icon_plate_enabled_desc">Si se desactiva, los iconos del inicio de fila en ajustes y listas de navegación se muestran sin placa</string>

@@ -3432,6 +3432,8 @@
     <string name="icon_plate_mode_dark">Тёмная</string>
     <string name="icon_plate_mode_light">Светлая</string>
     <string name="icon_plate_mode_system">Как в системе</string>
+    <string name="icon_plate_mode_fog">Туман</string>
+    <string name="icon_plate_mode_haze">Мгла</string>
     <string name="icon_plate_mode_desc">Стиль фона для значков действий внутри оверлейных панелей</string>
     <string name="setting_icon_plate_enabled">Подложка значков в начале строк страниц</string>
     <string name="setting_icon_plate_enabled_desc">Если выключить, значки в начале строк настроек и навигации будут отображаться без подложки</string>

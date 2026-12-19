@@ -110,7 +110,7 @@ object CornerSlotIconBitmap {
             appIconCache.get(macroKey)?.let { return it }
             val item = com.slideindex.app.launcher.QuickLauncherItem.action(action)
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconDrawable
-                ?.invoke(item, emptyMap(), context, activityShortcuts, shellCommands)
+                ?.invoke(item, emptyMap(), context, activityShortcuts, shellCommands, shape)
                 ?.let { drawable ->
                     val bitmap = drawableToBitmap(drawable, sizePx)
                     appIconCache.put(macroKey, bitmap)

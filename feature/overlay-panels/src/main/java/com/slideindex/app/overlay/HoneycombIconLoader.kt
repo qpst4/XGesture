@@ -43,6 +43,7 @@ object HoneycombIconLoader {
         appRepository: AppRepository,
         activityShortcuts: List<ActivityShortcut> = emptyList(),
         shellCommands: List<ShellCommand> = emptyList(),
+        iconShape: com.slideindex.app.overlay.layout.FvIconShape? = null,
         onIconsReady: () -> Unit
     ) {
         if (targets.none { it.icon == null }) return
@@ -57,7 +58,8 @@ object HoneycombIconLoader {
                     appsByPackage,
                     appRepository,
                     activityShortcuts,
-                    shellCommands
+                    shellCommands,
+                    iconShape,
                 )
                 if (drawable != null) {
                     // 分身黄点不在这里烘：蜂窝会按圆形裁剪图标，烘进角上会被切掉。
@@ -78,7 +80,8 @@ object HoneycombIconLoader {
         appsByPackage: Map<String, AppInfo>,
         appRepository: AppRepository,
         activityShortcuts: List<ActivityShortcut>,
-        shellCommands: List<ShellCommand>
+        shellCommands: List<ShellCommand>,
+        iconShape: com.slideindex.app.overlay.layout.FvIconShape?
     ): Drawable? {
         val item = target.item
         return when (item.type) {
@@ -94,7 +97,8 @@ object HoneycombIconLoader {
                     appsByPackage,
                     context,
                     activityShortcuts,
-                    shellCommands
+                    shellCommands,
+                    iconShape,
                 )
             else -> null
         }

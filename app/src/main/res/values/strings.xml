@@ -3557,6 +3557,8 @@
     <string name="icon_plate_mode_dark">Dark</string>
     <string name="icon_plate_mode_light">Light</string>
     <string name="icon_plate_mode_system">Follow system</string>
+    <string name="icon_plate_mode_fog">Fog</string>
+    <string name="icon_plate_mode_haze">Haze</string>
     <string name="icon_plate_mode_desc">Background style for action icons inside overlay panels</string>
     <string name="setting_icon_plate_enabled">Page row icon plate</string>
     <string name="setting_icon_plate_enabled_desc">Turn off to show bare leading icons in settings and navigation lists</string>
