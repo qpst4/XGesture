@@ -177,7 +177,52 @@ object ComponentFloatOverlayWindow {
     private var chipX: Int? = null
     private var chipY: Int? = null
 
+    /** 临时挂起（外部系统 UI 在上面时隐藏窗口）；与 [dismiss] 区别：不动 Compose 状态，回来就恢复。 */
+    private var suspendedForExternalUi = false
+    private var savedFlagsForExternalUi: Int? = null
+
     val isShowing: Boolean get() = rootFrame != null
+
+    /**
+     * 拉起系统相册 / 编辑器等外部 UI 前调用：把浮窗临时隐藏（置 GONE + 不可触摸）。
+     * 不隐藏的话，TYPE_APPLICATION_OVERLAY 浮窗会一直盖在相册选择器上面。
+     */
+    fun suspendForExternalUi() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { suspendForExternalUi() }
+            return
+        }
+        val frame = rootFrame ?: return
+        if (suspendedForExternalUi) return
+        suspendedForExternalUi = true
+        val params = currentParams
+        savedFlagsForExternalUi = params?.flags
+        if (params != null) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            runCatching { windowManager?.updateViewLayout(frame, params) }
+                .onFailure { android.util.Log.w("ComponentFloatOverlay", "suspendForExternalUi failed", it) }
+        }
+        frame.visibility = View.GONE
+    }
+
+    /** [suspendForExternalUi] 的恢复；外部 UI 结束（含取消）后调用。 */
+    fun resumeAfterExternalUi() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { resumeAfterExternalUi() }
+            return
+        }
+        if (!suspendedForExternalUi) return
+        suspendedForExternalUi = false
+        val frame = rootFrame ?: return
+        frame.visibility = View.VISIBLE
+        val params = currentParams
+        savedFlagsForExternalUi?.let { params?.flags = it }
+        savedFlagsForExternalUi = null
+        if (params != null) {
+            runCatching { windowManager?.updateViewLayout(frame, params) }
+                .onFailure { android.util.Log.w("ComponentFloatOverlay", "resumeAfterExternalUi failed", it) }
+        }
+    }
 
     /** 指定组件是否正显示（共用宿主同一时间只承载一个组件）。 */
     fun isComponentShowing(componentType: String): Boolean =
@@ -883,6 +928,8 @@ object ComponentFloatOverlayWindow {
         rootFrame = null
         currentComponentType = null
         currentParams = null
+        suspendedForExternalUi = false
+        savedFlagsForExternalUi = null
         // 回到「新窗默认钉住」；下一次 show 会重新从 prefs 读用户选择。
         pinnedState = true
         collapsedState.value = false

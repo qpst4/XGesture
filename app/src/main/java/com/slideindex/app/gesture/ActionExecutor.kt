@@ -473,6 +473,23 @@ class ActionExecutor(
                     com.slideindex.app.widget.component.imagesearch.ImageSearchFloatOverlayWindow.show(context)
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
                     com.slideindex.app.widget.component.aitranslate.AiTranslationFloatOverlayWindow.show(context)
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE ->
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE,
+                    ) {
+                        com.slideindex.app.widget.component.collage.PhotoCollageCard(
+                            onHideHostForPicker = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.suspendForExternalUi()
+                            },
+                            onShowHostAfterPicker = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
+                            },
+                            onDismissHost = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                            },
+                        )
+                    }
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }
@@ -848,6 +865,46 @@ class ActionExecutor(
             GestureAction.PinToScreen -> {
                 com.slideindex.app.overlay.PinToScreenDialog.show(context)
                 true
+            }
+            GestureAction.PinCollage -> {
+                // 收集屏幕上所有钉图的图片（按钉图顺序），作为图片源打开拼图工具。
+                val pinned = com.slideindex.app.overlay.ScreenPinManager.collectPinnedImageBitmaps()
+                if (pinned.isEmpty()) {
+                    android.widget.Toast.makeText(
+                        context,
+                        context.getString(R.string.pin_collage_no_pins),
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                    true
+                } else {
+                    // 参数：执行后是否关闭屏幕上所有钉图（先取完图片拷贝再关，避免原图被回收）。
+                    if (com.slideindex.app.widget.component.collage.PinCollagePrefs
+                            .closePinsOnExecute(context)
+                    ) {
+                        runCatching {
+                            com.slideindex.app.overlay.ScreenPinManager.dismissAll()
+                        }.onFailure {
+                            android.util.Log.w("PinCollage", "dismissAll pins failed", it)
+                        }
+                    }
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE,
+                    ) {
+                        com.slideindex.app.widget.component.collage.PhotoCollageCard(
+                            initialImages = pinned,
+                            onHideHostForPicker = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.suspendForExternalUi()
+                            },
+                            onShowHostAfterPicker = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
+                            },
+                            onDismissHost = {
+                                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                            },
+                        )
+                    }
+                }
             }
             GestureAction.ForegroundActivityInspector -> {
                 com.slideindex.app.overlay.ForegroundActivityInspectorOverlayWindow.toggle(context)

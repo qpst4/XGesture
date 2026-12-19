@@ -976,6 +976,40 @@ internal object SettingsSnapshotReader {
                 dragDropFlowRingCount =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] ?: 1)
                         .coerceIn(1, 3),
+                dragDropFlowRing1Capacity =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING1_CAPACITY] ?: 6)
+                        .coerceIn(1, 12),
+                dragDropFlowRing2Capacity =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING2_CAPACITY] ?: 8)
+                        .coerceIn(1, 12),
+                dragDropFlowRing3Capacity =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING3_CAPACITY] ?: 10)
+                        .coerceIn(1, 12),
+                dragDropFlowActionTint =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ACTION_TINT] ?: 0L,
+                dragDropFlowHandleLengthDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_HANDLE_LENGTH_DP] ?: 64f)
+                        .coerceIn(24f, 160f),
+                dragDropFlowHandleOffsetDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_HANDLE_OFFSET_DP] ?: 0f)
+                        .coerceIn(-160f, 160f),
+                dragDropFlowGridColumns =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GRID_COLUMNS] ?: 5)
+                        .coerceIn(2, 15),
+                dragDropFlowMaxColumns =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_MAX_COLUMNS] ?: 4)
+                        .coerceIn(2, 8),
+                dragDropFlowAutoTrack =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_AUTO_TRACK] ?: false,
+                dragDropFlowItemAnimation =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_ITEM_ANIMATION] ?: true,
+                dragDropFlowTransitionZone =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_TRANSITION_ZONE] ?: true,
+                dragDropFlowTransitionMs =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_TRANSITION_MS] ?: 300)
+                        .coerceIn(0, 1000),
+                dragDropFlowExpandByDefault =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_EXPAND_BY_DEFAULT] ?: false,
                 dragDropFlowShowLabels =
                     prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_SHOW_LABELS] ?: true,
                 dragDropFlowRingAnchorMode = RingAnchorMode.fromStorageKey(
@@ -984,9 +1018,9 @@ internal object SettingsSnapshotReader {
                 dragDropFlowRingOffsetYDp =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] ?: 0f)
                         .coerceIn(-200f, 200f),
-                dragDropFlowRingSpacingDp =
-                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_SPACING_DP] ?: 72f)
-                        .coerceIn(DragDropFlowRingLimits.MIN_SPACING_DP, DragDropFlowRingLimits.MAX_SPACING_DP),
+                dragDropFlowRingRadiusDp =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_RADIUS_DP] ?: 72f)
+                        .coerceIn(DragDropFlowRingLimits.MIN_RADIUS_DP, DragDropFlowRingLimits.MAX_RADIUS_DP),
                 dragDropFlowRingIconSizeDp =
                     (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_ICON_SIZE_DP] ?: 44f)
                         .coerceIn(DragDropFlowRingLimits.MIN_ICON_DP, DragDropFlowRingLimits.MAX_ICON_DP),

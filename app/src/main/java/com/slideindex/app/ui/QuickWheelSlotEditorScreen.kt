@@ -548,7 +548,7 @@ fun QuickWheelSlotEditorScreen(
     ) {
         MiuixLabeledTextField(
             value = textInput,
-            onValueChange = { textInput = it },
+            onValueChange = { textInput = searchTextIconGraphemes(it).joinToString("") },
             label = stringResource(R.string.quick_wheel_text_icon_hint),
             singleLine = true,
             useLabelAsPlaceholder = false,
@@ -1010,12 +1010,12 @@ private fun QuickWheelIconNameRow(
 
                 // 文字图标：预览框里直接显示文字（有自定义色就照它显示，与真机一致）。
                 preview.iconSource == QuickWheelIconSource.TEXT && preview.iconValue.isNotBlank() ->
-                    Text(
+                    SearchTextIcon(
                         text = preview.iconValue,
-                        style = MaterialTheme.typography.titleMedium,
+                        iconSize = 40.dp,
                         color = preview.textColorArgb?.let { Color(it) }
                             ?: MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        modifier = Modifier.size(40.dp),
                     )
 
                 vector != null -> Icon(

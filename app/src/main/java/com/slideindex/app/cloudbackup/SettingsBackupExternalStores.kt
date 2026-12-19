@@ -26,6 +26,7 @@ import com.slideindex.app.overlay.quickwheel.QuickWheelHintPrefs
 import com.slideindex.app.overlay.share.ShareSheetDefaults
 import com.slideindex.app.overlay.share.ShareSheetPins
 import com.slideindex.app.pagescroll.PageScrollPrefs
+import com.slideindex.app.widget.component.collage.PinCollagePrefs
 import com.slideindex.app.physicalkey.PhysicalKeySettingsStore
 import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
@@ -85,6 +86,7 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.ACTION_DISPLAY_NAMES -> prefs(ActionDisplayNameStore.PREFS_NAME)
         SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES -> prefs(GlobalIconStore.PREFS)
         SettingsBackupExternalStore.PAGE_SCROLL -> prefs(PageScrollPrefs.PREFS_NAME)
+        SettingsBackupExternalStore.PIN_COLLAGE -> prefs(PinCollagePrefs.PREFS_NAME)
         SettingsBackupExternalStore.SCREEN_CONTROL -> prefs(ScreenControlPrefs.PREFS_NAME)
         SettingsBackupExternalStore.PICK_RESULT -> prefs(PickResultImageSharePrefs.PREFS_NAME)
         SettingsBackupExternalStore.FV_GESTURE -> prefs(FvGesturePrefs.PREFS_NAME)
@@ -168,6 +170,8 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, GlobalIconStore.PREFS, raw)
             SettingsBackupExternalStore.PAGE_SCROLL ->
                 SharedPreferencesBackupCodec.import(context, PageScrollPrefs.PREFS_NAME, raw)
+            SettingsBackupExternalStore.PIN_COLLAGE ->
+                SharedPreferencesBackupCodec.import(context, PinCollagePrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.SCREEN_CONTROL ->
                 SharedPreferencesBackupCodec.import(context, ScreenControlPrefs.PREFS_NAME, raw)
             SettingsBackupExternalStore.PICK_RESULT ->

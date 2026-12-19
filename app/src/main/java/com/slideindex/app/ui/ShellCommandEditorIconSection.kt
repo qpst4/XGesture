@@ -410,7 +410,7 @@ private fun ShellTextIconDialog(
     ) {
         MiuixLabeledTextField(
             value = input,
-            onValueChange = { if (it.length <= 8) input = it },
+            onValueChange = { input = searchTextIconGraphemes(it).joinToString("") },
             label = stringResource(R.string.search_engine_text_icon_hint),
         )
         Text(

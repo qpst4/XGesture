@@ -52,7 +52,10 @@ fun ShellCommandIcon(
     }
 
     BoxWithConstraints(modifier = modifier) {
-        val shape = RoundedCornerShape(maxWidth * ShellCommandIconCornerFraction)
+        // 在 BoxWithConstraints 的作用域里先取出边长：内层 Box/Text 的隐式接收者里
+        // `maxWidth` 不可直接引用。
+        val iconSize = maxWidth
+        val shape = RoundedCornerShape(iconSize * ShellCommandIconCornerFraction)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -74,10 +77,12 @@ fun ShellCommandIcon(
                     )
                 }
                 command.iconType == ShellCommandIconType.TEXT -> {
-                    Text(
-                        text = command.textIcon?.take(2) ?: command.label.take(1).ifBlank { "?" },
-                        style = MaterialTheme.typography.titleMedium,
+                    // 与全 App 统一的文字图标规范：1 字最大、2 字次之、3–4 字两行。
+                    SearchTextIcon(
+                        text = command.textIcon?.takeIf { it.isNotBlank() } ?: command.label.ifBlank { "?" },
+                        iconSize = iconSize,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 showDefaultCodeIcon -> {

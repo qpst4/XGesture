@@ -328,7 +328,7 @@ fun FloatBallPickHintStyleScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = iconTextField,
-                    onValueChange = { iconTextField = it },
+                    onValueChange = { iconTextField = searchTextIconGraphemes(it).joinToString("") },
                     label = { Text(stringResource(R.string.floating_pointer_text_icon_content)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

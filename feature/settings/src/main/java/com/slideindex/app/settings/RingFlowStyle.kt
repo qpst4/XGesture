@@ -32,16 +32,14 @@ enum class RingAnchorMode(val storageKey: String) {
  */
 object DragDropFlowRingLimits {
     /**
-     * 圈距（相邻图标沿圆周的间距）。
+     * 罗盘半径（图标圈半径）。
      *
-     * 下限只是滑杆行程的起点：实际占位不会小于一格底板宽（防止相邻图标叠在一起），
-     * 所以 32~70dp 这一段主要用来"确认密度"，真正拉开距离靠上半段。
-     * 上限放到 240dp：外圈周长约 830dp（设计半径 132dp），240dp 时一圈只排得下 3 个，
-     * 这样才够把图标摊开。装不下时渲染层会自动回压（见 RingFlowContent 的 fitPitchPx）。
+     * 这个值**直接决定罗盘大小**；图标大小不再参与半径计算（只影响图块/底板尺寸）。
+     * 实际渲染仍会被"窗口可用半径"夹一次，避免超出可视区。
      */
-    const val MIN_SPACING_DP = 32f
-    const val MAX_SPACING_DP = 240f
-    const val DEFAULT_SPACING_DP = 72f
+    const val MIN_RADIUS_DP = 80f
+    const val MAX_RADIUS_DP = 240f
+    const val DEFAULT_RADIUS_DP = 132f
 
     /** 图标大小（图标方块边长）：默认 44dp 与改造前的固定尺寸一致。 */
     const val MIN_ICON_DP = 32f

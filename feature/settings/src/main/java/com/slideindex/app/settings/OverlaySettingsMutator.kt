@@ -2642,6 +2642,60 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_PLATE_STYLE] = style.storageKey
     }
 
+    suspend fun setDragDropFlowItemAnimation(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_ITEM_ANIMATION] = enabled
+    }
+
+    suspend fun setDragDropFlowTransitionZone(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_TRANSITION_ZONE] = enabled
+    }
+
+    suspend fun setDragDropFlowTransitionMs(ms: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_TRANSITION_MS] = ms.coerceIn(0, 1000)
+    }
+
+    suspend fun setDragDropFlowAutoTrack(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_AUTO_TRACK] = enabled
+    }
+
+    suspend fun setDragDropFlowExpandByDefault(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_EXPAND_BY_DEFAULT] = enabled
+    }
+
+    suspend fun setDragDropFlowMaxColumns(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_MAX_COLUMNS] = count.coerceIn(2, 8)
+    }
+
+    suspend fun setDragDropFlowGridColumns(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_GRID_COLUMNS] = count.coerceIn(2, 15)
+    }
+
+    suspend fun setDragDropFlowHandleLengthDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_HANDLE_LENGTH_DP] =
+            value.coerceIn(24f, 160f)
+    }
+
+    suspend fun setDragDropFlowHandleOffsetDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_HANDLE_OFFSET_DP] =
+            value.coerceIn(-160f, 160f)
+    }
+
+    suspend fun setDragDropFlowActionTint(argb: Long) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_ACTION_TINT] = argb
+    }
+
+    suspend fun setDragDropFlowRing1Capacity(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING1_CAPACITY] = count.coerceIn(1, 12)
+    }
+
+    suspend fun setDragDropFlowRing2Capacity(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING2_CAPACITY] = count.coerceIn(1, 12)
+    }
+
+    suspend fun setDragDropFlowRing3Capacity(count: Int) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING3_CAPACITY] = count.coerceIn(1, 12)
+    }
+
     suspend fun setDragDropFlowRingCount(count: Int) = editor.edit {
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_COUNT] = count.coerceIn(1, 3)
     }
@@ -2658,9 +2712,9 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_OFFSET_Y_DP] = value.coerceIn(-200f, 200f)
     }
 
-    suspend fun setDragDropFlowRingSpacingDp(value: Float) = editor.edit {
-        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_SPACING_DP] =
-            value.coerceIn(DragDropFlowRingLimits.MIN_SPACING_DP, DragDropFlowRingLimits.MAX_SPACING_DP)
+    suspend fun setDragDropFlowRingRadiusDp(value: Float) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_RING_RADIUS_DP] =
+            value.coerceIn(DragDropFlowRingLimits.MIN_RADIUS_DP, DragDropFlowRingLimits.MAX_RADIUS_DP)
     }
 
     suspend fun setDragDropFlowRingIconSizeDp(value: Float) = editor.edit {
