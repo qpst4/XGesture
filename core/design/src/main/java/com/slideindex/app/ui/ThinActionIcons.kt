@@ -1996,6 +1996,52 @@ object ThinActionIcons {
         }
     }
 
+    /** 拼图工具：Tabler layout-collage（24 视口，1.5 圆头描边）。 */
+    val Collage: ImageVector by lazy {
+        createThinIcon("ThinCollage") {
+            listOf(
+                "M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12",
+                "M10 4l4 16",
+                "M12 12l-8 2",
+            ).forEach { pathData ->
+                addPath(
+                    pathData = PathParser().parsePathString(pathData).toNodes(),
+                    stroke = strokeBrush,
+                    strokeLineWidth = STROKE_WIDTH,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }
+    }
+
+    /**
+     * 钉图拼图：沿用 Tabler photo-edit / photo-down 的构图方式——
+     * 拼图外框右下角断开，把斜放的图钉直接嵌进缺口，不缩小底座、不加独立角标底。
+     */
+    val PinCollage: ImageVector by lazy {
+        createThinIcon("ThinPinCollage") {
+            listOf(
+                // 右框和 photo-edit 一样在 y=11 收笔；给斜钉圆头留 1.6dp 净空。
+                "M11 20h-5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4",
+                "M10 4l2.8 11.2",
+                "M12 12l-8 2",
+                // 斜放的 Tabler pin，按 0.55 缩到右下角。
+                "M20.15 14.375L17.95 16.575L15.75 17.4L14.925 18.225L18.775 22.075L19.6 21.25L20.425 19.05L22.625 16.85",
+                "M16.85 20.15L14.375 22.625",
+                "M19.875 14.1L22.9 17.125",
+            ).forEach { pathData ->
+                addPath(
+                    pathData = PathParser().parsePathString(pathData).toNodes(),
+                    stroke = strokeBrush,
+                    strokeLineWidth = STROKE_WIDTH,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }
+    }
+
     /** 伪息屏 / 保持唤醒挂机 */
     val ScreenOffKeepAwake: ImageVector by lazy {
         createThinIcon("ThinScreenOffKeepAwake") {

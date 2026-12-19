@@ -47,6 +47,7 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
             "running_status" -> ThinActionIcons.RunningStatus
             "image_search" -> ThinActionIcons.ImageSearch
             "ai_translation" -> ThinActionIcons.Translate
+            "photo_collage" -> ThinActionIcons.Collage
             else -> if (outlined) {
                 gestureActionTypeOutlinedIcon(action.type)
             } else {
