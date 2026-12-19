@@ -636,6 +636,16 @@ class ActionExecutor(
                     val enabled = repository.settings.first().shakeGestureSettings.enabled
                     val target = mode.resolve(enabled)
                     if (enabled != target) repository.setShakeGesturesEnabled(target)
+                    com.slideindex.app.overlay.OverlayToastWindow.show(
+                        context,
+                        context.getString(
+                            if (target) {
+                                R.string.gesture_action_toggle_shake_on
+                            } else {
+                                R.string.gesture_action_toggle_shake_off
+                            }
+                        ),
+                    )
                 }
                 true
             }

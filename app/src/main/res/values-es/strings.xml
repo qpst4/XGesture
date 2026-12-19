@@ -3054,6 +3054,8 @@
     <string name="gesture_action_toggle_wifi">Activar/desactivar Wi-Fi</string>
     <string name="gesture_action_toggle_shake">Togglegestos de agitación</string>
     <string name="gesture_action_toggle_shake_desc">Activar o apagar el interruptor principal de la función de movimiento</string>
+    <string name="gesture_action_toggle_shake_on">Gestos de agitación: activado</string>
+    <string name="gesture_action_toggle_shake_off">Gestos de agitación: desactivado</string>
     <string name="gesture_action_toggle_float_ball">Togglebola flotante</string>
     <string name="gesture_action_toggle_float_ball_desc">ocultar o mostrar elbola flotante; el estado se mantiene ygestos de bordeson sin tocar</string>
     <string name="gesture_action_move_float_ball">Mover la bola flotante</string>

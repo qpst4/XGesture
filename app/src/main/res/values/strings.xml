@@ -3259,6 +3259,8 @@
     <string name="toggle_mode_label">%1$s · %2$s</string>
     <string name="gesture_action_toggle_shake">Shake gestures switch</string>
     <string name="gesture_action_toggle_shake_desc">Turn the shake-gesture master switch on or off</string>
+    <string name="gesture_action_toggle_shake_on">Shake gestures: on</string>
+    <string name="gesture_action_toggle_shake_off">Shake gestures: off</string>
     <string name="gesture_action_toggle_float_ball">Float ball</string>
     <string name="gesture_action_toggle_float_ball_desc">Hide or show the float ball; the state is kept and edge gestures are untouched</string>
     <string name="gesture_action_move_float_ball">Move float ball</string>

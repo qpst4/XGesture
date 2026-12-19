@@ -1768,6 +1768,8 @@
     <string name="gesture_action_toggle_wifi">Wi-Fi の切り替え</string>
     <string name="gesture_action_toggle_shake">シェイクジェスチャーの切り替え</string>
     <string name="gesture_action_toggle_shake_desc">「シェイク」ページのマスタースイッチをオン／オフします</string>
+    <string name="gesture_action_toggle_shake_on">シェイクジェスチャー：オン</string>
+    <string name="gesture_action_toggle_shake_off">シェイクジェスチャー：オフ</string>
     <string name="gesture_action_toggle_float_ball">フローティングボールの表示切り替え</string>
     <string name="gesture_action_toggle_float_ball_desc">フローティングボールを非表示／再表示します。状態は保持され、エッジジェスチャには影響しません</string>
     <string name="gesture_action_move_float_ball">フローティングボールを移動</string>

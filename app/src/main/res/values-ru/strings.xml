@@ -3130,6 +3130,8 @@
     <string name="gesture_action_toggle_wifi">Переключить Wi-Fi</string>
     <string name="gesture_action_toggle_shake">Переключить жесты встряхивания</string>
     <string name="gesture_action_toggle_shake_desc">Включить или выключить главный переключатель жестов встряхивания</string>
+    <string name="gesture_action_toggle_shake_on">Жесты встряхивания: вкл.</string>
+    <string name="gesture_action_toggle_shake_off">Жесты встряхивания: выкл.</string>
     <string name="gesture_action_toggle_float_ball">Переключить плавающий шарик</string>
     <string name="gesture_action_toggle_float_ball_desc">Скрыть или показать плавающий шарик; состояние сохраняется, жесты от края не затрагиваются</string>
     <string name="gesture_action_move_float_ball">Переместить плавающий шарик</string>
