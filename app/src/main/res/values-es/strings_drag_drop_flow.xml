@@ -47,7 +47,7 @@
     <string name="drag_drop_flow_ring_radius">Radio de la brújula</string>
     <string name="drag_drop_flow_ring_icon_size">Tamaño del icono</string>
     <string name="drag_drop_flow_haptic_title">Retroalimentación háptica</string>
-    <string name="drag_drop_flow_haptic_summary">Una vibración sutil cuando mueves un objetivo, Cancelar o Restaurar.</string>
+    <string name="drag_drop_flow_haptic_summary">Vibración sutil sobre objetivos, Cancelar o Restaurar.</string>
     <string name="drag_drop_flow_inline_actions_title">Mostrar acciones integradas en línea</string>
     <string name="drag_drop_flow_action_tint_title">Color de iconos</string>
     <string name="drag_drop_flow_action_tint_theme">Seguir tema</string>
@@ -59,7 +59,7 @@
     <string name="drag_drop_flow_action_tint_green">Verde</string>
     <string name="drag_drop_flow_action_tint_orange">Naranja</string>
     <string name="drag_drop_flow_action_tint_purple">Morado</string>
-    <string name="drag_drop_flow_inline_actions_summary">Dividir palabras, copiar, buscar, traducir, compartir y pin sentarse directamente en la barra en lugar de dentro del botón Acciones. Se aplica a los arrastradores de texto e imagen.</string>
+    <string name="drag_drop_flow_inline_actions_summary">Se muestran en la barra en lugar de en Acciones.</string>
     <string name="drag_drop_flow_section_targets">Objetivos de flujo</string>
     <string name="drag_drop_flow_text_engines_title">Motores de búsqueda de texto</string>
     <string name="drag_drop_flow_text_engines_summary">La búsqueda predeterminada, traducción y acciones rápidas ofrecidas cuando arrastras texto.</string>

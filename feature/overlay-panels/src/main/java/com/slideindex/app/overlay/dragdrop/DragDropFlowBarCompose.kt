@@ -335,20 +335,22 @@ fun DragDropFlowBarLayout(
             onHubHoverChanged(currentHub?.contains(pos) == true)
             return@LaunchedEffect
         }
-        // 之前 16dp：手指在面板左右两端滑动就会越界 → 误判"离开面板"→ 动作菜单收起，
-        // 看起来就是"面板自己收起来了"。放宽到 96dp，只对明显移开生效。
-        val slop = with(density) { 96.dp.toPx() }
+        // 离开判定必须贴着真实栏体。之前为防误收起放到 96dp，结果在 AUTO 下手指
+        // 离开看得见的栏体后仍被当成"在面板上"，就近边判断被一直跳过。
+        // RING 维持原来的大热区（环形命中按几何算）；条状栏只留 8dp 容差。
+        val ringSlop = with(density) { 96.dp.toPx() }
+        val barSlop = with(density) { 8.dp.toPx() }
         val stillInside = if (position == DragDropFlowPosition.RING) {
             val ring = ringGeometry
             if (ring == null) {
                 true
             } else {
                 kotlin.math.hypot(pos.x - ring.center.x, pos.y - ring.center.y) <=
-                    (ring.ringRadiiPx.lastOrNull() ?: 0f) + ring.bandHalfPx + slop
+                    (ring.ringRadiiPx.lastOrNull() ?: 0f) + ring.bandHalfPx + ringSlop
             }
         } else {
             // 条状栏就用整条栏的矩形，栏内任何位置都算"还在里面"。
-            barBounds?.let { it.inflate(slop).contains(pos) } ?: true
+            barBounds?.let { it.inflate(barSlop).contains(pos) } ?: true
         }
         if (!stillInside) {
             onLeavePanel()
@@ -581,9 +583,21 @@ private fun BottomFlowContent(
         handleRect?.contains(dragPosition) == true
     LaunchedEffect(handleHovered, dragPosition) {
         if (handleHovered) gridExpanded = true
-        // ⚠️ 不再因为"手指离开窗口"就自动收起：
-        // 窗口固定成展开尺寸后，手指划到屏幕其它区域时 dragPosition 会变 null，
-        // 之前会立刻收回单行，表现为"在面板里滑动却自动收起"。展开后保持到本次拖拽结束。
+    }
+    // 展开后只有在确实离开栏体（拉杆本身除外）时才收起；不要因为 dragPosition 变 null
+    // 就立刻收起——非全屏窗失去指针时本来就会变 null，那会造成"在面板里滑动却自动收起"。
+    val outsideBar = dragPosition?.let { pos ->
+        barBounds?.let { bar ->
+            val slopPx = with(density) { 8.dp.toPx() }
+            !bar.inflate(slopPx).contains(pos) &&
+                handleRect?.inflate(slopPx)?.contains(pos) != true
+        } ?: false
+    } ?: false
+    LaunchedEffect(outsideBar, gridExpanded) {
+        if (gridExpanded && !expandByDefault && outsideBar) {
+            kotlinx.coroutines.delay(180)
+            gridExpanded = false
+        }
     }
     // 展开要**立即**变高（否则网格被裁）；收起则先等内容淡出，再缩窗口，避免跳闪。
     LaunchedEffect(gridExpanded) {
@@ -1037,7 +1051,20 @@ private fun SideFlowContent(
     val handleHovered = dragPosition != null && handleRect?.contains(dragPosition) == true
     LaunchedEffect(handleHovered, dragPosition) {
         if (handleHovered) gridExpanded = true
-        // 同上：离开窗口不再自动收起（否则侧栏在面板里滑动也会突然收成单列）。
+    }
+    // 与底栏同一套：真正离开栏体（拉杆除外）180ms 后收起；拖拽位置变 null 不立即收起。
+    val outsideBar = dragPosition?.let { pos ->
+        barBounds?.let { bar ->
+            val slopPx = with(density) { 8.dp.toPx() }
+            !bar.inflate(slopPx).contains(pos) &&
+                handleRect?.inflate(slopPx)?.contains(pos) != true
+        } ?: false
+    } ?: false
+    LaunchedEffect(outsideBar, gridExpanded) {
+        if (gridExpanded && !expandByDefault && outsideBar) {
+            kotlinx.coroutines.delay(180)
+            gridExpanded = false
+        }
     }
     LaunchedEffect(gridExpanded) {
         if (gridExpanded) {

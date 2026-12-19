@@ -16,6 +16,7 @@ import android.graphics.Region
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.DragEvent
@@ -169,6 +170,8 @@ class DragDropFlowController(
 
     /** 认领源后的兜底：个别 OEM 会漏发 ACTION_DRAG_ENDED，别把源永久藏住。 */
     private var sourceWatchdog: Runnable? = null
+    /** sourceWatchdog 的最近一次拖拽活动时间（uptimeMillis）；判断是否真的静默超时。 */
+    private var sourceWatchdogLastActivityMs = 0L
 
     /** 供 Compose 读取的状态：设置变更必须触发重组，否则参数（如列数上限）会一直是旧值。 */
     private val settingsState = mutableStateOf(AppSettings())
@@ -769,6 +772,7 @@ class DragDropFlowController(
     }
 
     private fun handleDragEvent(event: DragEvent): Boolean {
+        if (event.action != DragEvent.ACTION_DRAG_STARTED) noteSourceDragActivity()
         when (event.action) {
             DragEvent.ACTION_DRAG_STARTED -> {
                 val desc = event.clipDescription ?: return false
@@ -809,14 +813,23 @@ class DragDropFlowController(
                 convertCellConsumedByTap = false
                 restoreAvailableState.value = claimedSource != null
                 claimedSource?.let { source ->
-                    val runnable = Runnable {
-                        if (claimedSource === source) {
+                    val runnable = object : Runnable {
+                        override fun run() {
+                            if (claimedSource !== source) return
+                            val idleMs = SystemClock.uptimeMillis() - sourceWatchdogLastActivityMs
+                            if (idleMs < SOURCE_WATCHDOG_MS) {
+                                // 手指还在移动/拖拽还活着：按剩余时间再等，绝不在拖拽中途恢复源。
+                                mainHandler.postDelayed(this, SOURCE_WATCHDOG_MS - idleMs)
+                                return
+                            }
+                            sourceWatchdog = null
                             claimedSource = null
                             restoreAvailableState.value = false
                             source.restore()
                             DragFlowSession.end(source)
                         }
                     }
+                    sourceWatchdogLastActivityMs = SystemClock.uptimeMillis()
                     sourceWatchdog = runnable
                     mainHandler.postDelayed(runnable, SOURCE_WATCHDOG_MS)
                 }
@@ -1148,7 +1161,9 @@ class DragDropFlowController(
         val view = composeView ?: return false
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)
-        val slop = 96f * context.resources.displayMetrics.density
+        // 只留 8dp 容差。之前和 Compose 的枢纽热区共用 96dp，AUTO 手指移出栏体后仍被
+        // 当成“在面板上”而一直跳过就近边判断，切边/恢复都不会发生。
+        val slop = 8f * context.resources.displayMetrics.density
         return x >= loc[0] + bar.left - slop && x < loc[0] + bar.right + slop &&
             y >= loc[1] + bar.top - slop && y < loc[1] + bar.bottom + slop
     }
@@ -1372,6 +1387,16 @@ class DragDropFlowController(
         sourceWatchdog = null
     }
 
+    /**
+     * 拖拽活动续期：只要还有 ACTION_DRAG_LOCATION/ENTERED/EXITED 等事件，
+     * 就把“漏发 ENDED”的兜底恢复往后推。固定 15 秒计时会把正在长拖的侧边栏源提前 restore。
+     */
+    private fun noteSourceDragActivity() {
+        if (sourceWatchdog != null) {
+            sourceWatchdogLastActivityMs = SystemClock.uptimeMillis()
+        }
+    }
+
     /** 收起动作菜单，整列换回「枢纽 + 用户目标」。 */
     private fun collapseHub() {
         cancelDwell()
@@ -1587,6 +1612,20 @@ class DragDropFlowController(
     }
 
     /**
+     * 内置动作图标配色：跟随主题返回 null；彩色模式用动作自己的默认色；
+     * 指定色则所有内置动作都用同一个颜色。
+     * Dock 里的转换项和「操作」菜单里的动作必须共用这一处，否则会出现同屏异色。
+     */
+    private fun dragFlowActionTint(defaultArgb: Long): Color? {
+        val mode = latestSettings.dragDropFlowActionTint
+        return when (mode) {
+            com.slideindex.app.settings.DragDropFlowActionTint.FOLLOW_THEME -> null
+            com.slideindex.app.settings.DragDropFlowActionTint.MULTI_COLOR -> Color(defaultArgb)
+            else -> Color(mode)
+        }
+    }
+
+    /**
      * 收起态列表。
      *
      * - 开关关着：`[操作枢纽] + 用户目标`，内置动作留给枢纽的展开态；
@@ -1604,9 +1643,19 @@ class DragDropFlowController(
         val convertItem = if (!allowConvert) {
             null
         } else if (hasText) {
-            actionDrawableItem("convert_to_image", R.string.drag_drop_flow_action_text_to_image, R.drawable.ic_text_image_convert_24)
+            actionDrawableItem(
+                "convert_to_image",
+                R.string.drag_drop_flow_action_text_to_image,
+                R.drawable.ic_text_image_convert_24,
+                dragFlowActionTint(0xFF009688L),
+            )
         } else if (hasImage) {
-            actionDrawableItem("convert_to_text", R.string.drag_drop_flow_action_convert_to_text, R.drawable.ic_text_image_convert_24)
+            actionDrawableItem(
+                "convert_to_text",
+                R.string.drag_drop_flow_action_convert_to_text,
+                R.drawable.ic_text_image_convert_24,
+                dragFlowActionTint(0xFF009688L),
+            )
         } else null
 
         // 默认展开时必然是网格形态，内置操作必须平铺（设置项会被禁用并显示为开）。
@@ -1633,18 +1682,8 @@ class DragDropFlowController(
      * 所以把「分词 / 钉住」这两个别处没有入口的动作排在最前，别让它们落进滚动区。
      */
     private fun buildActionItems(hasImage: Boolean, allowConvert: Boolean = false): List<DragDropFlowItem> {
-        // 配色三种模式：跟随主题（0）/ 彩色（-1，每个动作一种颜色）/ 指定色。
-        val tintMode = latestSettings.dragDropFlowActionTint
-        val multiColor = tintMode == com.slideindex.app.settings.DragDropFlowActionTint.MULTI_COLOR
-        val uniformTint = tintMode
-            .takeIf {
-                it != com.slideindex.app.settings.DragDropFlowActionTint.FOLLOW_THEME && !multiColor
-            }
-            ?.let { Color(it) }
-
-        /** 彩色模式用动作自己的颜色，否则用统一色（null = 跟随主题）。 */
-        fun tintOf(defaultArgb: Long): Color? =
-            if (multiColor) Color(defaultArgb) else uniformTint
+        /** 共用配色规则；彩色模式用动作自己的颜色，否则用统一色（null = 跟随主题）。 */
+        fun tintOf(defaultArgb: Long): Color? = dragFlowActionTint(defaultArgb)
 
         val base = if (hasImage) {
             listOfNotNull(
