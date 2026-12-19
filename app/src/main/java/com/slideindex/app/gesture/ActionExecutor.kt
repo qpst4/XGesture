@@ -887,6 +887,9 @@ class ActionExecutor(
                             android.util.Log.w("PinCollage", "dismissAll pins failed", it)
                         }
                     }
+                    // 已经显示着拼图工具时，show() 对同类型组件会直接早退，新的 initialImages 进不去；
+                    // 先关掉旧窗，保证每次执行「钉图拼图」都拿到本次收集的图片。
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
                     com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
                         context = context,
                         componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE,

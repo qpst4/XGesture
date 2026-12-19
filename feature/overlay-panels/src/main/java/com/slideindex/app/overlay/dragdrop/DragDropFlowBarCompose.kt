@@ -184,6 +184,8 @@ fun DragDropFlowBarLayout(
     onExpandedHeightDp: (Float) -> Unit = {},
     /** 侧栏展开后按「列数上限 / 实际列数」算出的宽度（dp）。 */
     onExpandedWidthDp: (Float) -> Unit = {},
+    /** 可见栏体的窗口内 bounds（全屏 AUTO 追踪时宿主用它判断触点是否还在栏上）。 */
+    onBarBoundsChanged: (Rect?) -> Unit = {},
     /** 列数上限（2–8）：实际列数更少时不保留空列。 */
     maxColumns: Int = 4,
     /** 面板内引擎格子入场动画（false = 直接显示）。 */
@@ -224,6 +226,8 @@ fun DragDropFlowBarLayout(
     var ringGeometry by remember { mutableStateOf<RingGeometry?>(null) }
     var hoveredId by remember { mutableStateOf<String?>(null) }
     var lastVibratedTarget by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(barBounds) { onBarBoundsChanged(barBounds) }
 
     // 当前这一列真实存在的 id。动画期间新旧两列会同时在组合里，热区判定只能用这份集合过滤。
     val currentIds = remember(items) { items.map { it.id }.toSet() }

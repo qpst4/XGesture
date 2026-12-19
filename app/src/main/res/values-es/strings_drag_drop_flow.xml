@@ -2,11 +2,11 @@
 <resources>
     <string name="drag_drop_flow_title">Global drag &amp;amp; drop flow bar</string>
     <string name="drag_drop_flow_section_basic">Aspectos básicos</string>
-    <string name="drag_drop_flow_enable_title">Permite la barra de flujo de arrastrar global</string>
-    <string name="drag_drop_flow_enable_summary">Mantener presionadouna imagen o texto en cualquier aplicación y empezar a arrastrar: la barra de flujo se desliza desde el borde de la pantalla.</string>
+    <string name="drag_drop_flow_enable_title">Activar barra de flujo</string>
+    <string name="drag_drop_flow_enable_summary">Mantén pulsado y arrastra texto o una imagen para mostrar la barra de flujo.</string>
     <string name="drag_drop_flow_section_layout">Apariencia y posición</string>
     <string name="drag_drop_flow_position_title">Posición de barra de flujo</string>
-    <string name="drag_drop_flow_position_summary">Que borde el bar abraza. Elija “Ring compass” para convertirlo en un disco en el centro de la pantalla con cada objetivo extendido alrededor.</string>
+    <string name="drag_drop_flow_position_summary">Elige un borde o usa la brújula circular.</string>
     <string name="drag_drop_flow_position_bottom">Borde inferior (por defecto)</string>
     <string name="drag_drop_flow_position_left">Borde izquierdo, vertical</string>
     <string name="drag_drop_flow_position_right">Borde derecho, vertical</string>
@@ -67,13 +67,13 @@
     <string name="drag_drop_flow_image_engines_summary">Buscar imagen inversa, comprar y compartir objetivos sociales ofrecidos cuando arrastras una imagen.</string>
     <string name="drag_drop_flow_file_engines_title">Motores de compartir archivos</string>
     <string name="drag_drop_flow_file_engines_summary">Administrar qué aplicaciones reciben audio o archivos arrastrados, y en qué orden.</string>
-    <string name="drag_drop_flow_guide">• Trigger:mantener presionadoy arrastrar texto o una imagen en una aplicación que soporta el arrastre del sistema, y la barra de flujo se desliza desde el borde de la pantalla. No todas las aplicaciones lo soportan, si unmantener presionadosólo abre un menú, arrastrar no comenzará.\n• Pergamino de borde: con muchos objetivos en la barra, arrastrar a cualquiera de sus bordes y se desplaza suavemente por sí mismo.\n• Discrepar y cancelar: soltar “Cancel” para soltar este flujo sin perturbar la aplicación fuente; soltar “Restore” para mantener todo como era.</string>
+    <string name="drag_drop_flow_guide">• Desplazamiento en el borde: si hay muchos objetivos, arrastra hacia cualquier borde de la barra para desplazarla con suavidad.\n• Cancelar o restaurar: suelta en «Cancel» para descartar este flujo sin afectar a la aplicación de origen; suelta en «Restore» para dejar todo igual.</string>
     <string name="drag_drop_flow_hub_status_bottom">·Mantener presionadoy arrastrar para convocar · Barra de fondo</string>
     <string name="drag_drop_flow_hub_status_left">·Mantener presionadoy arrastrar para convocar · Barra izquierda</string>
     <string name="drag_drop_flow_hub_status_right">·Mantener presionadoy arrastrar para convocar · Barra derecha</string>
     <string name="drag_drop_flow_hub_status_ring">·Mantener presionadoy arrastrar para convocar · Brújula de anillo</string>
     <string name="drag_drop_flow_hub_status_off">·Mantener presionadoy arrastrar texto o imágenes para convocar la barra de flujo</string>
-    <string name="drag_drop_flow_trigger_hint">Cómo activar:mantener presionadoy arrastrar texto o una imagen en una aplicación que soporta el arrastre del sistema. No todas las aplicaciones lo hacen, si unmantener presionadosólo abre un menú, arrastrar no comenzará.</string>
+    <string name="drag_drop_flow_trigger_hint">Mantén pulsado y arrastra texto o una imagen en una aplicación compatible para abrir la barra de flujo. Si solo aparece un menú, no es compatible.</string>
     <string name="drag_drop_flow_enabled_toast">Sobre:mantener presionadoy arrastrar texto o imagen en una aplicación compatible para convocar la barra</string>
     <string name="drag_drop_flow_demo_title">Pruébalo.</string>
     <string name="drag_drop_flow_demo_body">Presione y mantenga el texto abajo y arrástrelo: la barra de flujo debe deslizarse desde el borde de la pantalla. Libera un objetivo para enviar.</string>

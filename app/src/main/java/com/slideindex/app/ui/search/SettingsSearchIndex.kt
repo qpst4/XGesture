@@ -204,6 +204,12 @@ internal object SettingsSearchIndex {
         page(R.string.clipboard_lsposed_whitelist, MainBottomNavDestination.Extension, AppNavKey.ClipboardLsposedWhitelist, parent = AppNavKey.ClipboardMonitoringSettings)
         page(R.string.clipboard_monitoring_page_title, MainBottomNavDestination.Extension, AppNavKey.ClipboardMonitoringSettings, parent = AppNavKey.StashClipboard)
         page(R.string.drag_drop_flow_title, MainBottomNavDestination.Extension, AppNavKey.DragDropFlowSettings)
+        page(
+            R.string.drag_drop_flow_section_layout,
+            MainBottomNavDestination.Extension,
+            AppNavKey.DragDropFlowAppearanceSettings,
+            parent = AppNavKey.DragDropFlowSettings,
+        )
         page(R.string.drag_drop_flow_file_engines_title, MainBottomNavDestination.Extension, AppNavKey.FileShareEngineSettings, parent = AppNavKey.DragDropFlowSettings)
         page(R.string.about_section_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionAbout)
         page(R.string.settings_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionBackup)

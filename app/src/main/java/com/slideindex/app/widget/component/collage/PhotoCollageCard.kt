@@ -3,6 +3,8 @@ package com.slideindex.app.widget.component.collage
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -20,6 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -225,6 +229,7 @@ private class PreviewViewport {
  * - 预览支持双指缩放、空白处单指平移，顶部下方有「全高 / 全宽」视图按钮；
  * - 选图时先隐藏宿主浮窗（否则浮窗会盖在系统相册选择器上面），结果回来立刻恢复。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhotoCollageCard(
     modifier: Modifier = Modifier,
@@ -597,11 +602,15 @@ fun PhotoCollageCard(
             secondaryText = secondaryText,
         ) { cornerDp = it }
 
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
             Text(
                 text = stringResource(R.string.photo_collage_background),
                 color = secondaryText,
@@ -628,10 +637,18 @@ fun PhotoCollageCard(
                         .clickable { background = color },
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
+            }
+            // 背景色/操作按钮分两行，色块保持 18dp 不被 Row 剩余宽度挤压；
+            // 组件窗最小可缩到 220dp，不能把 5 个色块和两个按钮塞在同一行。
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             // 编辑：把拼好的成品直接送进内置图片编辑器（保存按钮左侧）。
             Row(
                 modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(50))
                     .border(1.dp, border, RoundedCornerShape(50))
                     .clickable(enabled = !isPreview && images.isNotEmpty()) {
@@ -680,6 +697,7 @@ fun PhotoCollageCard(
                         }
                     }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -696,9 +714,9 @@ fun PhotoCollageCard(
                     fontWeight = FontWeight.Medium,
                 )
             }
-            Spacer(modifier = Modifier.size(2.dp))
             Row(
                 modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(50))
                     .background(Color(0xFF3F6DF6))
                     .clickable(enabled = !isPreview && images.isNotEmpty()) {
@@ -732,6 +750,7 @@ fun PhotoCollageCard(
                         }
                     }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -747,6 +766,7 @@ fun PhotoCollageCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 )
+            }
             }
         }
     }
@@ -1321,6 +1341,31 @@ private fun restoreHostWhenEditorCloses(context: android.content.Context, onRest
     app.registerActivityLifecycleCallbacks(callback)
 }
 
+private fun readExifOrientation(path: String): Int = runCatching {
+    ExifInterface(path).getAttributeInt(
+        ExifInterface.TAG_ORIENTATION,
+        ExifInterface.ORIENTATION_NORMAL,
+    )
+}.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+
+/** 把 EXIF 方向真正转进像素里（拼图导出时同样要正着画，不能只在预览里转）。 */
+private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+    val matrix = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+        else -> return bitmap
+    }
+    return runCatching {
+        Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true).also { rotated ->
+            if (rotated !== bitmap) bitmap.recycle()
+        }
+    }.getOrDefault(bitmap)
+}
+
 /** 解码并记录**原始**尺寸：压缩后的位图只用于显示，拼版比例用原图尺寸。 */
 private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
     return runCatching {
@@ -1329,6 +1374,7 @@ private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val orientation = readExifOrientation(path)
         var sample = 1
         val side = maxOf(bounds.outWidth, bounds.outHeight)
         while (side / sample > maxSide * 2) sample *= 2
@@ -1336,7 +1382,15 @@ private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val bitmap = BitmapFactory.decodeFile(path, options) ?: return null
-        CollageImage(path, bitmap, bounds.outWidth, bounds.outHeight)
+        val decoded = BitmapFactory.decodeFile(path, options) ?: return null
+        val bitmap = applyExifOrientation(decoded, orientation)
+        val swapped = orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270
+        CollageImage(
+            path = path,
+            bitmap = bitmap,
+            origWidth = if (swapped) bounds.outHeight else bounds.outWidth,
+            origHeight = if (swapped) bounds.outWidth else bounds.outHeight,
+        )
     }.getOrNull()
 }

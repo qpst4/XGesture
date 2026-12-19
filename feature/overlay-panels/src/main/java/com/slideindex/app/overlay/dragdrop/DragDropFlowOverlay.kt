@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import android.Manifest
@@ -142,6 +143,8 @@ class DragDropFlowController(
     private val hapticEnabledState = mutableStateOf(true)
     private val itemsState = mutableStateOf<List<DragDropFlowItem>>(emptyList())
     private val dragPositionState = mutableStateOf<Offset?>(null)
+    /** 可见栏体（窗口内坐标）；仅在 AUTO + 动态追踪的全屏窗口里替代“整个窗口”判断。 */
+    private var barBounds: Rect? = null
     /** 侧栏展开时按「每列个数」算出的需要高度（dp）；0 = 用收起态高度。 */
     private var sideExpandedHeightDp = 0f
     /** 侧栏展开时按「列数上限 / 实际列数」算出的宽度（dp）。 */
@@ -510,6 +513,7 @@ class DragDropFlowController(
                             sideExpandedWidthDp = dp
                             if (barExpanded) setBottomBarExpanded(true)
                         },
+                        onBarBoundsChanged = { bounds -> barBounds = bounds },
                         maxColumns = latestSettings.dragDropFlowMaxColumns,
                         itemAnimation = latestSettings.dragDropFlowItemAnimation,
                         dragAnchor = dragAnchorState.value,
@@ -682,6 +686,26 @@ class DragDropFlowController(
 
     private fun getActiveLayoutParams(position: DragDropFlowPosition): WindowManager.LayoutParams {
         val density = context.resources.displayMetrics.density
+        // AUTO + 动态追踪需要持续收到手指位置。激活窗只有一条边大小时，手指离开它系统就不
+        // 再派 ACTION_DRAG_LOCATION；此时整屏透明窗只活在整个拖拽期间，栏体 bounds 才是
+        // “在面板上”的判据（见 updateAutoEdgeForPoint），窗口本身不再算面板。
+        if (latestSettings.dragDropFlowPosition == DragDropFlowPosition.AUTO &&
+            latestSettings.dragDropFlowAutoTrack
+        ) {
+            val metrics = context.resources.displayMetrics
+            return WindowManager.LayoutParams(
+                metrics.widthPixels,
+                metrics.heightPixels,
+                OverlayWindowTypes.overlayWindowType(context),
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+            }
+        }
         return when (position) {
             DragDropFlowPosition.BOTTOM -> {
                 WindowManager.LayoutParams(
@@ -1121,6 +1145,17 @@ class DragDropFlowController(
      * - 切边：先把 A 隐藏，等 `transitionMs` 再把 B 显示出来；
      * - 开「动态追踪」才会在拖动中换边，否则只认起始触点所在的那条边。
      */
+    /** 触点是否落在当前展开的**实际栏体**上（窗口坐标 → 屏幕坐标）。 */
+    private fun isPointInsideBar(x: Float, y: Float): Boolean {
+        val bar = barBounds ?: return false
+        val view = composeView ?: return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        val slop = 96f * context.resources.displayMetrics.density
+        return x >= loc[0] + bar.left - slop && x < loc[0] + bar.right + slop &&
+            y >= loc[1] + bar.top - slop && y < loc[1] + bar.bottom + slop
+    }
+
     /** 触点是否落在当前面板窗口内（窗口坐标 → 屏幕坐标）。 */
     private fun isPointInsidePanelWindow(x: Float, y: Float): Boolean {
         val view = composeView ?: return false
@@ -1137,7 +1172,10 @@ class DragDropFlowController(
         // 底栏横跨整屏，手指拖到它左右两端时"最近边"会变成左/右边，
         // 于是面板被切走/隐藏，看起来就是"在面板里拖到两侧就自动收起"。
         // 面板内的操作（悬停、滚动、落点）一律优先于边缘自适应。
-        if (isExpanded && isPointInsidePanelWindow(x, y)) {
+        val fullScreenTracking = latestSettings.dragDropFlowPosition == DragDropFlowPosition.AUTO &&
+            latestSettings.dragDropFlowAutoTrack
+        val insidePanel = if (fullScreenTracking) isPointInsideBar(x, y) else isPointInsidePanelWindow(x, y)
+        if (isExpanded && insidePanel) {
             cancelPendingEdgeSwitch()
             if (!visibleState.value) showPanel()
             return
