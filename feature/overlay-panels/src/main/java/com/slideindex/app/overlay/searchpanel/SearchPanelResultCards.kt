@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.Shortcut
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
@@ -753,6 +754,9 @@ private fun SearchPanelLibraryIconItem(
 }
 
 private fun SearchPanelLibraryEntry.libraryIcon(): ImageVector {
+    if (key.startsWith("direct:")) {
+        return Icons.AutoMirrored.Filled.Shortcut
+    }
     if (key.startsWith("component:")) {
         return when (key.removePrefix("component:")) {
             "app_launcher" -> com.slideindex.app.ui.ThinActionIcons.AppsNineDots

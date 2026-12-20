@@ -609,6 +609,7 @@ data class AppSettings(
     val searchPanelWebSuggestionsEnabled get() = searchPanel.searchPanelWebSuggestionsEnabled
     val searchPanelWebSuggestionsCount get() = searchPanel.searchPanelWebSuggestionsCount
     val searchPanelHistoryMaxEntries get() = searchPanel.searchPanelHistoryMaxEntries
+    val searchMatchFeature get() = searchPanel.searchMatchFeature
     val searchPanelSectionAliases get() = searchPanel.searchPanelSectionAliases
     val aggregatedImageSearchEngines get() = searchPanel.aggregatedImageSearchEngines
     val searchPanelShowAggregatedImageEntry get() = searchPanel.searchPanelShowAggregatedImageEntry

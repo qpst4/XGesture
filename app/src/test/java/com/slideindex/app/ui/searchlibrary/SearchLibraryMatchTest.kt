@@ -40,11 +40,11 @@ class SearchLibraryMatchTest {
     }
 
     @Test
-    fun earlierTargetFieldWinsEvenWithLaterStart() {
-        // 字段优先级（原名 > 全拼 > 首字母）先于起点：数组前面的是原名字段。
-        val title = SearchLibraryMatch.score("abc", listOf("xxabc", "abc"))
-        assertNotNull(title)
-        assertEquals(0, title!!.field)
-        assertEquals(2, title.start)
+    fun betterMatchKindWinsBeforeFieldPriority() {
+        // 全拼/首字母完整命中优先于原名里的连续包含；同一种命中方式下才看字段与起点。
+        val exact = SearchLibraryMatch.score("abc", listOf("xxabc", "abc"))
+        assertNotNull(exact)
+        assertEquals(1, exact!!.field)
+        assertEquals(0, exact.start)
     }
 }

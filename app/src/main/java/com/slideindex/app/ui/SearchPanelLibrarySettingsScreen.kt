@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
 import com.slideindex.app.settings.SearchLibraryPrefs
 import com.slideindex.app.ui.miuix.MiuixFormDialog
@@ -55,6 +56,10 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     // 资源读取走 LocalResources（跟随 Configuration），避免 LocalContext 缓存旧资源。
     val resources = LocalResources.current
+    val settingsRepository = com.slideindex.app.ui.compose.rememberSettingsRepository()
+    val appSettings by settingsRepository.settings.collectAsStateWithLifecycle(
+        initialValue = settingsRepository.readSnapshot(),
+    )
     var query by remember { mutableStateOf("") }
     var aliasTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var aliasText by remember { mutableStateOf("") }
@@ -74,8 +79,10 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { reloadPrefs() }
 
-    // 组合动作库 / 手势宏 / 微件组件：只支持隐藏（暂无独立编辑页可直达）
-    val extras = remember(context, resources) {
+    // 组合动作库 / 手势宏 / 微件组件 / 我的直达：与内置动作共用别名、隐藏偏好，
+    // 每类都支持「打开配置」（直达打开对应编辑页，组合打开对应预设编辑器）。
+    val activityShortcuts = appSettings.activityShortcuts
+    val extras = remember(context, resources, activityShortcuts) {
         buildList {
             com.slideindex.app.ui.composite.CompositeActionPresetStore.load(context).forEach {
                 add(Triple("composite:${it.id}", it.name, ""))
@@ -89,6 +96,15 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                         "component:${it.type}",
                         resources.getString(it.titleRes),
                         resources.getString(it.subtitleRes),
+                    ),
+                )
+            }
+            activityShortcuts.forEach { shortcut ->
+                add(
+                    Triple(
+                        SearchLibraryPrefs.directKey(shortcut.id),
+                        shortcut.label,
+                        resources.getString(R.string.activity_shortcut_mine_title),
                     ),
                 )
             }
@@ -194,9 +210,14 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                 2 -> SearchLibraryPrefs.opensConfig(context, key)
                 else -> true
             }
-            matchFilter && (normalizedQuery.isEmpty() ||
-                title.lowercase().contains(normalizedQuery) ||
-                subtitle.lowercase().contains(normalizedQuery))
+            if (!matchFilter) return@filter false
+            if (normalizedQuery.isEmpty()) return@filter true
+            val alias = aliases[key].orEmpty()
+            title.lowercase().contains(normalizedQuery) ||
+                subtitle.lowercase().contains(normalizedQuery) ||
+                alias.lowercase().contains(normalizedQuery) ||
+                com.slideindex.app.util.PinyinHelper.sortKey(title).contains(normalizedQuery) ||
+                com.slideindex.app.util.PinyinHelper.initialKey(title).contains(normalizedQuery)
         }
         if (visibleExtras.isNotEmpty()) {
             groupedCardItems(
@@ -210,7 +231,10 @@ fun SearchPanelLibrarySettingsScreen(onBack: () -> Unit) {
                             alias = aliases[key].orEmpty(),
                             hidden = SearchLibraryPrefs.isHidden(context, key),
                             opensConfig = SearchLibraryPrefs.opensConfig(context, key),
-                            opensConfigAvailable = key.startsWith("component:") || key.startsWith("macro:"),
+                            opensConfigAvailable = key.startsWith("component:") ||
+                                key.startsWith("macro:") ||
+                                key.startsWith("composite:") ||
+                                key.startsWith("direct:"),
                             onEditAlias = {
                                 aliasTarget = key to title
                                 aliasText = aliases[key].orEmpty()

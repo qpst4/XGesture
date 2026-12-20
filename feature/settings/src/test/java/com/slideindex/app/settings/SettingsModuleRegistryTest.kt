@@ -194,7 +194,8 @@ class SettingsModuleRegistryTest {
         //        网格列数/列上限、自动追踪、入场动画、过渡区/时长、默认展开），全部落 DRAG_DROP。
         // 852 = 851 + 1：悬浮窗材质「阴影显示开关」`overlay_shadow_enabled`（无匹配前缀，落 GENERAL）。
         // 864 = 852 + 12：「即圈即搜」动作的 MiCTS 设置项（全部无专用前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 864
+        // 865 = 864 + 1：搜索匹配特性 `search_match_feature`（`search_` 前缀，落 SEARCH）。
+        const val EXPECTED_TOTAL_KEYS = 865
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -211,7 +212,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.CLIPBOARD to 72,
             SettingsModule.DRAG_DROP to 32,
             SettingsModule.STASH to 6,
-            SettingsModule.SEARCH to 50,
+            SettingsModule.SEARCH to 51,
             SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,

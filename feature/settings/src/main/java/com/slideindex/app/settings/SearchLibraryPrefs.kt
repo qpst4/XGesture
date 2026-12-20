@@ -8,8 +8,9 @@ import org.json.JSONObject
  * 搜索面板「库（动作与组件）」的条目偏好：别名 / 隐藏 / 是否打开配置。
  *
  * 键是**条目 key**：`action:<GestureActionType.name>` / `composite:<id>` /
- * `macro:<id>` / `component:<type>`。用 key 而不是类型名，是为了让组合动作、手势宏、
- * 微件组件也能共用同一套偏好；动作相关的旧方法只是给 key 套一层前缀。
+ * `macro:<id>` / `component:<type>` / `direct:<ActivityShortcut.id>`。用 key 而不是
+ * 类型名，是为了让组合动作、手势宏、微件组件与「我的直达」也能共用同一套偏好；
+ * 动作相关的旧方法只是给 key 套一层前缀。
  *
  * 别名语义与「应用别名」一致：**设了别名就只能搜别名**，但结果里仍显示原名。
  */
@@ -22,6 +23,9 @@ object SearchLibraryPrefs {
     private const val KEY_OPENS_CONFIG = "opens_config_types"
 
     fun actionKey(type: GestureActionType): String = "action:${type.name}"
+
+    /** 「应用内直达 → 我的直达」条目的偏好 key。 */
+    fun directKey(id: String): String = "direct:$id"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

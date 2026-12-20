@@ -11,6 +11,8 @@ import android.content.IntentFilter
 import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -81,6 +83,9 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
+import com.slideindex.app.data.AppSearchMatcher
+import com.slideindex.app.data.SearchAppPrefs
+import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.launcher.QuickLauncherItemType
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.overlay.HoneycombRuntimeTarget
@@ -91,6 +96,7 @@ import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.PanelIconShape
 import com.slideindex.app.overlay.layout.FvPanelLayout
 import com.slideindex.app.overlay.layout.FvToolbarButton
+import com.slideindex.app.search.NameSearchMatch
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FvRingLauncherLinkFlags
 import com.slideindex.app.settings.FvRingLauncherSettings
@@ -115,6 +121,8 @@ class RingLauncherOverlayView(
     private val onMenuVisualActiveChange: (Boolean) -> Unit = {},
     private val onPrepareDirectTouch: () -> Unit = {},
     private val onSlotsSwapped: (fromSlot: Int, toSlot: Int) -> Unit = { _, _ -> },
+    /** 搜索面板同款检索能力；null 时退化为仅应用名匹配（别名/隐藏规则保持一致）。 */
+    private val searchHost: RingLauncherSearchHost? = null,
 ) : View(context) {
 
     private enum class SessionMode { NORMAL, EDIT }
@@ -134,10 +142,10 @@ class RingLauncherOverlayView(
     /** 手写检索条的查询串（只认字母/数字，由识别结果与三按钮维护）。 */
     private var searchQuery: String = ""
     /**
-     * 检索命中的应用，按下标铺进圆环槽位；**null 表示没在检索**，圆环显示原配置。
+     * 检索结果，按下标铺进圆环槽位；**null 表示没在检索**，圆环显示原配置。
      *
-     * 旧版是"过滤原槽位"（只让匹配的配置项露出来）；这一版改成对**全部已装应用**做匹配，
-     * 命中的直接占用槽位，所以清空输入要显式恢复成 null。
+     * 命中结果优先占满可显示槽位（包括原本固定了应用/动作/组合的槽位），只有显式设为
+     * 「透明（固定留空）」的槽位保持空白。清空输入后恢复成原配置。
      */
     private var searchResultTargets: List<HoneycombRuntimeTarget?>? = null
     /**
@@ -147,10 +155,19 @@ class RingLauncherOverlayView(
      * 那样"删字后命中变少"时会残留上轮结果的图标（第三圈最下边那个幽灵图标）。
      */
     private var originalTargets: List<HoneycombRuntimeTarget?> = emptyList()
-    /** 最匹配的应用：画在圆环中心并放大，点它直接启动。 */
+    /** 最匹配的条目：画在圆环中心并放大，点它直接启动或打开配置。 */
     private var centerTarget: HoneycombRuntimeTarget? = null
+    /** 中心项对应的检索候选（用于判断是否打开配置）。 */
+    private var centerCandidate: RingLauncherSearchCandidate? = null
+    /** 每个被检索结果占用的槽位对应的候选。 */
+    private var slotCandidates: Map<Int, RingLauncherSearchCandidate> = emptyMap()
+    /** 后台检索任务；新输入会取消旧任务，避免慢结果覆盖新结果。 */
+    private var searchJob: Job? = null
+    private var searchGeneration = 0
     /** 命中项占用的槽位下标（画红色轮廓）；自动填充与原配置不算。 */
     private var searchMatchedSlots: Set<Int> = emptySet()
+    /** 真正被检索结果替换掉的槽位；只有这些槽位不再沿用原槽位的自定义图标。 */
+    private var searchReplacedSlots: Set<Int> = emptySet()
     private var centerHighlighted = false
     /** 中心按下时刻：抬起时据此判断"长按=小窗"的启动策略。 */
     private var centerDownTime = 0L
@@ -313,6 +330,8 @@ class RingLauncherOverlayView(
         private const val SEARCH_FIELD_HEIGHT_DP = 54f
         private const val SEARCH_FIELD_TOP_DP = 46f
         private const val SEARCH_LAYOUT_GAP_DP = 8f
+        /** 等圆环浮窗退场后再拉起配置页，避免后台启动被拦。 */
+        private const val SEARCH_CONFIG_OPEN_DELAY_MS = 160L
         private const val SEARCH_ACTION_GAP_DP = 6f
         private const val SEARCH_ACTION_PADDING_DP = 6f
         private const val SEARCH_ACTION_CONTAINER_RADIUS_DP = 20f
@@ -404,10 +423,10 @@ class RingLauncherOverlayView(
         this.autoSelectOriginY = autoSelectOriginY ?: anchorY
         this.autoSelectSlopPx = AUTO_SELECT_SLOP_DP * layoutDensity
         this.searchQuery = ""
-        this.searchResultTargets = null
-        this.centerTarget = null
-        this.searchMatchedSlots = emptySet()
-        this.centerHighlighted = false
+        this.searchJob?.cancel()
+        this.searchJob = null
+        this.searchGeneration++
+        this.clearSearchResults()
         this.searchEnabled = fvSettings.searchEnabled
         this.searchCursor = 0
         this.searchRecognizing = false
@@ -457,92 +476,163 @@ class RingLauncherOverlayView(
     private fun activeTargets(): List<HoneycombRuntimeTarget?> =
         searchResultTargets ?: targets
 
+    /** 圆环中心 + 所有槽位能承接的结果数。 */
+    private fun searchCapacity(): Int {
+        val layout = panelLayout
+        val slotCount = layout?.slots?.size ?: fvSettings.slotCount()
+        return slotCount + 1
+    }
+
     /**
-     * 用当前查询串在**全部已装应用**里找匹配，最匹配的放中心。
+     * 用当前查询串触发混合检索（应用 / 动作 / 组件 / 组合 / 宏 / 我的直达）。
      *
-     * 槽位保持稳定：原槽位里已经命中的应用原地保留；其余命中只占自动填充槽，
-     * 剩下的自动填充槽继续显示原本的最近/兜底应用；手动固定槽位不覆盖。
-     *
-     * 打分口径（越高越前）：拼音首字母前缀 > 应用名前缀 > 全拼前缀 > 名称包含 > 全拼包含 > 包名包含。
-     * 手写只认字母/数字，所以"wx"这类首字母输入是主路径。
+     * 检索在后台线程执行，避免每次手写识别都卡主线程；旧请求会取消，序号也保证慢结果
+     * 不会覆盖新输入。匹配规则、隐藏与别名语义全部由宿主按搜索面板同一套实现。
      */
     private fun applySearchMatches() {
-        val query = normalizeHandwritingQuery(searchQuery)
+        val rawQuery = searchQuery
+        val query = normalizeHandwritingQuery(rawQuery)
+        searchGeneration++
+        val generation = searchGeneration
+        searchJob?.cancel()
+        searchJob = null
         if (query.isEmpty()) {
-            searchResultTargets = null
-            centerTarget = null
-            searchMatchedSlots = emptySet()
-            centerHighlighted = false
+            clearSearchResults()
+            searchFailed = false
             invalidate()
             return
         }
-        val matches = appsByPackage.values
-            .mapNotNull { app -> scoreApp(app, query).let { if (it > 0) it to app else null } }
-            .sortedByDescending { it.first }
+        searchFailed = false
+        val capacity = searchCapacity()
+        // 应用候选与搜索面板使用同一份搜索索引（含分身/已停用应用），
+        // 缓存缺失时退回圆环当前的应用表。
+        val searchApps = appRepository?.getCachedAppsForSearch()
+            ?.takeIf { it.isNotEmpty() }
+            ?: appsByPackage.values.toList()
+        val host = searchHost
+        if (host == null) {
+            // 兜底只搜应用；真实入口都会传入 :app 的混合检索宿主。
+            applySearchCandidates(
+                generation = generation,
+                results = fallbackApplicationSearch(query, capacity, searchApps),
+                rawQuery = rawQuery,
+            )
+            return
+        }
+        val request = RingLauncherSearchRequest(
+            query = query,
+            apps = searchApps,
+            activityShortcuts = settings.activityShortcuts.toList(),
+            settings = settings,
+            maxResults = capacity,
+        )
+        searchJob = inkScope.launch {
+            val results = withContext(Dispatchers.IO) {
+                runCatching { host.search(request) }.getOrDefault(emptyList())
+            }
+            if (generation != searchGeneration || searchQuery != rawQuery) return@launch
+            applySearchCandidates(generation, results, rawQuery)
+        }
+        invalidate()
+    }
+
+    /**
+     * 没有注入宿主时的应用检索兜底。
+     * 规则与搜索面板一致：隐藏优先于别名；设别名后只匹配别名。
+     */
+    private fun fallbackApplicationSearch(
+        query: String,
+        limit: Int,
+        apps: List<AppInfo>,
+    ): List<RingLauncherSearchCandidate> {
+        if (!settings.searchPanelAppSearchEnabled) return emptyList()
+        val hidden = SearchAppPrefs.hiddenTargets(context)
+        val aliases = SearchAppPrefs.aliases(context)
+        val normalized = query.trim().lowercase()
+        return apps
+            .distinctBy { AppTarget.encode(it.packageName, it.cloneUserId) }
+            .mapNotNull { app ->
+                val target = AppTarget.encode(app.packageName, app.cloneUserId)
+                val alias = aliases[target].orEmpty().trim().ifEmpty { null }
+                if (target in hidden) return@mapNotNull null
+                val match = AppSearchMatcher.score(app, normalized, alias)
+                    ?: return@mapNotNull null
+                match to RingLauncherSearchCandidate(
+                    key = "app:$target",
+                    title = app.label,
+                    subtitle = alias.orEmpty(),
+                    item = QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId),
+                )
+            }
+            .sortedWith(
+                compareBy<Pair<NameSearchMatch, RingLauncherSearchCandidate>> { it.first }
+                    .thenBy { it.second.title.length }
+                    .thenBy { it.second.title.lowercase() }
+                    .thenBy { it.second.key },
+            )
+            .distinctBy { it.second.key }
+            .take(limit)
             .map { it.second }
-            .distinctBy { it.packageName }
-        if (matches.isEmpty()) {
-            searchResultTargets = null
-            centerTarget = null
-            searchMatchedSlots = emptySet()
+    }
+
+    private fun applySearchCandidates(
+        generation: Int,
+        results: List<RingLauncherSearchCandidate>,
+        rawQuery: String,
+    ) {
+        if (!sessionActive || generation != searchGeneration || searchQuery != rawQuery) return
+        val visible = results.take(searchCapacity())
+        if (visible.isEmpty()) {
+            clearSearchResults()
             searchFailed = true
             invalidate()
             return
         }
-        val runtime = matches.map { app ->
-            HoneycombRuntimeTarget(
-                item = QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId),
-                label = app.label,
-                icon = null,
-                isClone = app.isClone,
-            )
-        }
+        val runtime = visible.map(::runtimeTargetFor)
         centerTarget = runtime.first()
-        val matchingPackages = matches.mapTo(mutableSetOf()) { it.packageName }
+        centerCandidate = visible.first()
         val layout = panelLayout
         val slotCount = layout?.slots?.size ?: fvSettings.slotCount()
-        val base = MutableList<HoneycombRuntimeTarget?>(slotCount) { index ->
-            originalTargets.getOrNull(index)
-        }
-        val matchedSlots = mutableSetOf<Int>()
-        val alreadyShown = mutableSetOf<String>()
-        base.forEachIndexed { index, target ->
-            val pkg = targetAppPackage(target)
-            if (pkg != null && pkg in matchingPackages) {
-                matchedSlots += index
-                alreadyShown += pkg
-            }
-        }
-        val pending = runtime.drop(1).filterNot { target ->
-            val pkg = targetAppPackage(target)
-            pkg != null && pkg in alreadyShown
-        }
         val fillOrder = if (layout != null) {
             orderedSlotIndices(layout)
         } else {
             (0 until slotCount).toList()
         }
-        var next = 0
-        for (slot in fillOrder) {
-            if (next >= pending.size) break
-            if (slot !in base.indices || slot in matchedSlots) continue
-            // 显式设为「透明（固定留空）」或手动固定的槽位不参与检索填充。
-            if (fvSettings.isExplicitlyEmpty(slot)) continue
-            if (fvSettings.itemAt(slot)?.takeIf { it.payload.isNotBlank() } != null) continue
-            base[slot] = pending[next]
-            matchedSlots += slot
-            next++
-        }
-        searchResultTargets = base
-        searchMatchedSlots = matchedSlots
+        val plan = planRingLauncherSearchSlots(
+            slotCount = slotCount,
+            originalTargets = originalTargets,
+            runtimeTargets = runtime,
+            candidates = visible,
+            fillOrder = fillOrder,
+            explicitlyEmpty = { slot -> fvSettings.isExplicitlyEmpty(slot) },
+        )
+        searchResultTargets = plan.targets
+        searchMatchedSlots = plan.matchedSlots
+        searchReplacedSlots = plan.replacedSlots
+        slotCandidates = plan.slotCandidates
         searchFailed = false
+        if (highlightedSlot >= 0 && plan.targets.getOrNull(highlightedSlot) == null) {
+            highlightedSlot = -1
+        }
         invalidate()
     }
 
-    private fun targetAppPackage(target: HoneycombRuntimeTarget?): String? {
-        val item = target?.item ?: return null
-        if (item.type != QuickLauncherItemType.APP) return null
-        return item.appTarget?.packageName
+    private fun runtimeTargetFor(candidate: RingLauncherSearchCandidate): HoneycombRuntimeTarget =
+        HoneycombRuntimeTarget(
+            item = candidate.item,
+            label = candidate.title.ifBlank { candidate.item.label },
+            icon = null,
+            isClone = candidate.item.appTarget?.isClone == true,
+        )
+
+    private fun clearSearchResults() {
+        searchResultTargets = null
+        centerTarget = null
+        centerCandidate = null
+        slotCandidates = emptyMap()
+        searchMatchedSlots = emptySet()
+        searchReplacedSlots = emptySet()
+        centerHighlighted = false
     }
 
     /**
@@ -576,69 +666,12 @@ class RingLauncherOverlayView(
         val y: Float,
     )
 
-    private fun scoreApp(app: AppInfo, query: String): Int {
-        val label = app.label.uppercase()
-        val pinyin = app.pinyinKey.uppercase()
-        val initials = pinyinInitials(app.label)
-        return when {
-            initials.startsWith(query) -> 100
-            label.startsWith(query) -> 95
-            // 输入的是名字中间那一段的首字母（如「照片编辑器」ZPBJQ 里输入 BJ）；
-            // 之前只判 startsWith，这类"包含"输入永远搜不到。
-            initials.contains(query) -> 85
-            pinyin.startsWith(query) -> 80
-            // 跳字匹配：ZPJQ 也能命中 ZPJJQ。
-            isSubsequence(query, initials) -> 75
-            label.contains(query) -> 70
-            pinyin.contains(query) -> 60
-            app.packageName.uppercase().contains(query) -> 50
-            else -> 0
-        }
-    }
-
-    /** query 的字符能否按顺序在 [target] 里出现（允许跳过）。 */
-    private fun isSubsequence(query: String, target: String): Boolean {
-        if (query.isEmpty()) return true
-        var index = 0
-        target.forEach { ch ->
-            if (index < query.length && query[index] == ch) index++
-        }
-        return index == query.length
-    }
-
     /**
-     * 手写识别最常见的错认是数字/字母混淆（0↔O、1↔I、5↔S、2↔Z、8↔B、6↔G）。
-     * 应用名检索只关心字母，所以统一把数字折成字母再匹配，识别成 "VX" 还是 "VX"、
-     * "W3IXIN" 也能对上 "W3" 这类输入。
+     * 手写/输入框统一只保留 ASCII 字母与数字（手写识别结果本身也按这个规则清洗）。
+     * 匹配规则交给搜索面板同一套 NameSearchMatcher，不再在这里做数字↔字母折叠。
      */
     private fun normalizeHandwritingQuery(raw: String): String {
-        val builder = StringBuilder()
-        raw.uppercase().forEach { ch ->
-            when (ch) {
-                '0' -> builder.append('O')
-                '1' -> builder.append('I')
-                '5' -> builder.append('S')
-                '2' -> builder.append('Z')
-                '8' -> builder.append('B')
-                '6' -> builder.append('G')
-                else -> if (ch.isLetterOrDigit()) builder.append(ch)
-            }
-        }
-        return builder.toString()
-    }
-
-    /** 中文逐字取拼音首字母、字母数字原样保留：微信 → WX，Chrome → CHROME。 */
-    private fun pinyinInitials(label: String): String {
-        val builder = StringBuilder()
-        label.forEach { ch ->
-            when {
-                ch in 'A'..'Z' || ch in 'a'..'z' || ch.isDigit() -> builder.append(ch.uppercaseChar())
-                else -> runCatching {
-                    com.slideindex.app.util.PinyinHelper.firstLetter(ch.toString())
-                }.getOrNull()?.takeIf { it.isLetterOrDigit() }?.let { builder.append(it) }
-            }
-        }
-        return builder.toString()
+        return raw.filter { it.isLetterOrDigit() && it.code < 128 }.trim()
     }
 
     fun isVisibleSession(): Boolean = sessionActive
@@ -704,6 +737,9 @@ class RingLauncherOverlayView(
     fun dismissNow() {
         inkRecognizeJob?.cancel()
         inkRecognizeJob = null
+        searchJob?.cancel()
+        searchJob = null
+        searchGeneration++
         deleteHoldRunnable?.let { removeCallbacks(it) }
         deleteHoldRunnable = null
         confirmHoldRunnable?.let { removeCallbacks(it) }
@@ -963,17 +999,52 @@ class RingLauncherOverlayView(
             HapticHelper.confirmLaunch(this, settings)
         }
         cancelSlotLongPress()
+        val candidate = slotCandidates[slot]
+        if (candidate?.opensConfig == true && !longPressArmed) {
+            openSearchConfig(candidate, target, longPressArmed)
+            return
+        }
         dismissPanel()
         onLaunch(target, longPressArmed)
+    }
+
+    /**
+     * 检索结果勾了「打开配置」时先收起圆环再打开配置页；宿主判断无需打开时回退为普通执行。
+     */
+    private fun openSearchConfig(
+        candidate: RingLauncherSearchCandidate,
+        target: HoneycombRuntimeTarget,
+        longPressArmed: Boolean,
+    ) {
+        val host = searchHost
+        if (host == null) {
+            dismissPanel()
+            onLaunch(target, longPressArmed)
+            return
+        }
+        val key = candidate.key
+        dismissPanel()
+        Handler(Looper.getMainLooper()).postDelayed({
+            val handled = runCatching { host.openConfig(key) }.getOrDefault(false)
+            if (!handled) onLaunch(target, longPressArmed)
+        }, SEARCH_CONFIG_OPEN_DELAY_MS)
+    }
+
+    /** 中心项（短按/长按）的统一出口：打开配置或在配置不可用时执行。 */
+    private fun launchCenterResult(target: HoneycombRuntimeTarget, longPressArmed: Boolean) {
+        val candidate = centerCandidate
+        if (candidate?.opensConfig == true && !longPressArmed) {
+            openSearchConfig(candidate, target, longPressArmed)
+        } else {
+            onLaunch(target, longPressArmed)
+        }
     }
 
     private fun slotLongPressTriggered(slot: Int, eventTime: Long): Boolean {
         if (slotLongPressArmed) return true
         if (!settings.launchPolicyLongPressEligible()) return false
         val target = activeTargets().getOrNull(slot) ?: return false
-        if (target.item.type != QuickLauncherItemType.APP &&
-            target.item.type != QuickLauncherItemType.SHORTCUT
-        ) return false
+        if (!ringLauncherLongPressLaunchEligible(target.item.type)) return false
         if (slotPressIndex < 0 || slotPressIndex != slot) return false
         return eventTime - slotPressDownTime >= settings.effectiveLongPressDurationMs()
     }
@@ -1048,6 +1119,9 @@ class RingLauncherOverlayView(
 
     private fun clearSessionState() {
         sessionActive = false
+        searchJob?.cancel()
+        searchJob = null
+        searchGeneration++
         panelPinned = false
         sessionMode = SessionMode.NORMAL
         setMenuVisualActive(false)
@@ -1149,9 +1223,7 @@ class RingLauncherOverlayView(
         cancelSlotLongPressPending()
         if (!settings.launchPolicyLongPressEligible()) return
         val target = activeTargets().getOrNull(slot) ?: return
-        if (target.item.type != QuickLauncherItemType.APP &&
-            target.item.type != QuickLauncherItemType.SHORTCUT
-        ) return
+        if (!ringLauncherLongPressLaunchEligible(target.item.type)) return
         slotLongPressTrackingIndex = slot
         val runnable = Runnable {
             if (slotPressIndex == slotLongPressTrackingIndex && slotLongPressTrackingIndex >= 0) {
@@ -1232,7 +1304,7 @@ class RingLauncherOverlayView(
         // 按住期间逐帧刷新（进度线按"按住时长"实时推进）
         if (hintRing in 0f..0.999f) postInvalidateOnAnimation()
         // 中心的长按进度：与槽位同一套时长，转满即"松手走小窗"。
-        val centerHint = if (centerHighlighted && centerTarget != null) {
+        val centerHint = if (centerHighlighted && centerLongPressEligible()) {
             val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)
             val elapsed = (SystemClock.uptimeMillis() - centerDownTime).coerceAtLeast(0L)
             (elapsed.toFloat() / duration).coerceIn(0f, 1f)
@@ -1242,8 +1314,7 @@ class RingLauncherOverlayView(
         if (centerHint in 0f..0.999f) postInvalidateOnAnimation()
         // 打开按钮长按：与中心图标/槽位共用同一套长按反馈；策略不使用长按时不显示。
         val confirmPreview = pressedSearchButton == SearchButtonIcon.CONFIRM &&
-            centerTarget != null &&
-            settings.launchPolicyLongPressEligible()
+            centerLongPressEligible()
         val confirmHint = if (confirmPreview) {
             val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)
             val elapsed = (SystemClock.uptimeMillis() - confirmDownTime).coerceAtLeast(0L)
@@ -1265,6 +1336,14 @@ class RingLauncherOverlayView(
         if (searchEnabled && sessionMode != SessionMode.EDIT) ensureSearchLayout()
         // 输入框在圆环之前画：选中项的名称/图标要压在它上面（需求：展示高于输入框）。
         drawSearchFieldLayer(canvas)
+        val previewInsetPx = selectionPreviewInsetPx(layout.side)
+        // 被检索结果临时占用的槽位不能再套用原槽位的自定义图标，否则命中项会显示成
+        // 原来固定应用的图标（看起来像"搜到的动作变成了某个 App"）。
+        val activeSlotIconOverrides = if (searchReplacedSlots.isEmpty()) {
+            fvSettings.slotIconOverrides
+        } else {
+            fvSettings.slotIconOverrides.filterKeys { it !in searchReplacedSlots }
+        }
         RingLauncherRenderer.draw(
             context = context,
             canvas = canvas,
@@ -1283,7 +1362,7 @@ class RingLauncherOverlayView(
             editDragFromSlot = editDragFromSlot,
             editDragX = editDragX,
             editDragY = editDragY,
-            slotIconOverrides = fvSettings.slotIconOverrides,
+            slotIconOverrides = activeSlotIconOverrides,
             matchedSlots = searchMatchedSlots,
             hintRingProgress = hintRing,
             hintLabelSuffix = modeSuffix,
@@ -1291,8 +1370,9 @@ class RingLauncherOverlayView(
             centerTarget = centerTarget,
             centerHighlighted = previewHighlighted,
             centerHintProgress = previewHintProgress,
-            centerLabelSuffix = modeSuffix,
-            centerPipArmed = modePip,
+            centerLabelSuffix = if (centerLongPressEligible()) modeSuffix else "",
+            centerPipArmed = centerLongPressEligible() && modePip,
+            selectionPreviewInsetPx = previewInsetPx,
         )
         // 编辑按钮在圆环之后画：任何时候都要能点到。
         drawSearchActionsLayer(canvas)
@@ -1526,6 +1606,15 @@ class RingLauncherOverlayView(
         if (!searchEnabled) return false
         // 编辑模式是"拖槽位"的专用态，检索条让位，避免两种拖拽语义打架。
         if (sessionMode == SessionMode.EDIT) return false
+        // 搜索手势被系统取消时只清状态，不能落到 handleRelease 误启动手指最后悬停的槽位。
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL &&
+            (centerHighlighted || highlightedSlot >= 0)
+        ) {
+            centerHighlighted = false
+            clearSlotHoverForCenter()
+            invalidate()
+            return true
+        }
         ensureSearchLayout()
         val x = event.rawX
         val y = event.rawY
@@ -1544,7 +1633,7 @@ class RingLauncherOverlayView(
                         if (searchActionEnabled(SearchButtonIcon.CONFIRM)) {
                             pressedSearchButton = SearchButtonIcon.CONFIRM
                             confirmDownTime = event.eventTime
-                            if (settings.launchPolicyLongPressEligible()) {
+                            if (centerLongPressEligible()) {
                                 val runnable = Runnable {
                                     confirmLongPressFired = true
                                     HapticHelper.longThreshold(this, settings)
@@ -1602,6 +1691,7 @@ class RingLauncherOverlayView(
                 if (centerTarget != null && distanceToAnchor(x, y) <= centerHitRadiusPx()) {
                     centerHighlighted = true
                     centerDownTime = event.eventTime
+                    clearSlotHoverForCenter()
                     invalidate()
                     return true
                 }
@@ -1627,10 +1717,29 @@ class RingLauncherOverlayView(
             }
             MotionEvent.ACTION_MOVE -> {
                 if (searchChromeTouchDown) return true
-                val stroke = inkStroke ?: return false
-                stroke.add(PointF(x, y))
-                invalidate()
-                return true
+                val stroke = inkStroke
+                if (stroke != null) {
+                    stroke.add(PointF(x, y))
+                    invalidate()
+                    return true
+                }
+                // 手指在检索结果间滑动时，中心和槽位的选中态只能有一个。
+                val overCenter = centerTarget != null &&
+                    distanceToAnchor(x, y) <= centerHitRadiusPx()
+                if (overCenter) {
+                    if (!centerHighlighted) {
+                        centerHighlighted = true
+                        centerDownTime = event.eventTime
+                        clearSlotHoverForCenter()
+                    }
+                    invalidate()
+                    return true
+                }
+                if (centerHighlighted) {
+                    centerHighlighted = false
+                    invalidate()
+                }
+                return false
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val gestureButton = searchButtonGesture
@@ -1654,7 +1763,7 @@ class RingLauncherOverlayView(
                     if (target != null && event.actionMasked == MotionEvent.ACTION_UP) {
                         // 短按 = 按启动策略正常打开；长按 = 策略里的另一档（通常是小窗）。
                         HapticHelper.appTick(this, settings)
-                        onLaunch(target, confirmArmed)
+                        launchCenterResult(target, confirmArmed)
                     }
                     return true
                 }
@@ -1671,9 +1780,10 @@ class RingLauncherOverlayView(
                     ) {
                         HapticHelper.appTick(this, settings)
                         // 长按 = 按启动策略开小窗；短按 = 正常打开（与槽位一致）。
-                        val armed = event.eventTime - centerDownTime >=
+                        val armed = centerLongPressEligible() &&
+                            event.eventTime - centerDownTime >=
                             settings.effectiveLongPressDurationMs()
-                        onLaunch(target, armed)
+                        launchCenterResult(target, armed)
                     }
                     invalidate()
                     return true
@@ -1747,6 +1857,45 @@ class RingLauncherOverlayView(
         return layout.itemSizePx * CENTER_HIT_SCALE
     }
 
+    /** 圆心项是否支持长按切换启动形态；动作/组合/宏/组件一律不支持。 */
+    private fun centerLongPressEligible(): Boolean {
+        val target = centerTarget ?: return false
+        return settings.launchPolicyLongPressEligible() &&
+            ringLauncherLongPressLaunchEligible(target.item.type)
+    }
+
+    /**
+     * 检索条显示时，选中提示卡片必须让开它；否则长按/悬停的提示图标会压在输入框上。
+     * 返回 null 表示用渲染器的默认位置（92dp）。
+     */
+    private fun selectionPreviewInsetPx(side: FvRingLauncherSide): Float? {
+        if (!searchFieldVisible || searchQuery.isEmpty() || searchFieldRect.isEmpty) return null
+        val defaultInset = 92f * density
+        val iconRadius = 27f * density
+        val gap = 8f * density
+        val previewAtTop = side != FvRingLauncherSide.TOP
+        val fieldAtTop = searchFieldRect.centerY() < height / 2f
+        return when {
+            previewAtTop && fieldAtTop ->
+                maxOf(defaultInset, searchFieldRect.bottom + iconRadius + gap)
+            !previewAtTop && !fieldAtTop ->
+                maxOf(defaultInset, height - searchFieldRect.top + iconRadius + gap)
+            else -> null
+        }
+    }
+
+    /**
+     * 中心项和槽位共用同一张选中提示卡片，必须互斥：
+     * 中心激活时清掉槽位的悬停/长按状态，避免两张提示叠在一起。
+     */
+    private fun clearSlotHoverForCenter() {
+        cancelSlotLongPress()
+        highlightedSlot = -1
+        lastHapticHighlightedSlot = -1
+        hintRingSlot = -1
+        hintRingEnteredAt = 0L
+    }
+
     private fun clearSearchText() {
         inkStrokes.clear()
         inkStroke = null
@@ -1772,10 +1921,11 @@ class RingLauncherOverlayView(
         searchQuery = text
         searchCursor = cursor.coerceIn(0, text.length)
         if (text.isEmpty()) {
-            searchResultTargets = null
-            centerTarget = null
-            searchMatchedSlots = emptySet()
-            centerHighlighted = false
+            searchJob?.cancel()
+            searchJob = null
+            searchGeneration++
+            searchFailed = false
+            clearSearchResults()
         } else {
             applySearchMatches()
         }
@@ -2190,8 +2340,7 @@ class RingLauncherOverlayView(
         val target = activeTargets().getOrNull(slot) ?: return -1f
         // 只给 App / 快捷方式画：内置动作、Shell 命令、控件、文件夹这些槽位
         // 长按没有"小窗/全屏"语义。
-        val type = target.item.type
-        if (type != QuickLauncherItemType.APP && type != QuickLauncherItemType.SHORTCUT) return -1f
+        if (!ringLauncherLongPressLaunchEligible(target.item.type)) return -1f
         val elapsed = SystemClock.uptimeMillis() - hintRingEnteredAt
         if (elapsed < 0) return -1f
         val duration = settings.effectiveLongPressDurationMs().coerceAtLeast(1)

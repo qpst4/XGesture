@@ -1330,6 +1330,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setSearchPanelHistoryMaxEntries(maxEntries: Int) =
         overlay.setSearchPanelHistoryMaxEntries(maxEntries)
 
+    suspend fun setSearchMatchFeature(feature: SearchMatchFeature) =
+        overlay.setSearchMatchFeature(feature)
+
     suspend fun setSearchPanelSectionAliases(aliases: SearchPanelSectionAliasSettings) =
         overlay.setSearchPanelSectionAliases(aliases)
 

@@ -478,6 +478,14 @@ open class MainActivity : ComponentActivity() {
 
         /** 库/微件组件详情页：`component_detail:<BuiltinComponentCatalog 类型>`。 */
         const val NAV_ROUTE_COMPONENT_DETAIL_PREFIX = "component_detail:"
+        /** 组合动作库某条预设的编辑页：`composite_preset:<Preset.id>`。 */
+        const val NAV_ROUTE_COMPOSITE_PRESET_PREFIX = "composite_preset:"
+        /** 应用内直达「我的直达」某条的编辑页：`activity_shortcut_edit:<ActivityShortcut.id>`。 */
+        const val NAV_ROUTE_ACTIVITY_SHORTCUT_EDIT_PREFIX = "activity_shortcut_edit:"
+        /** 手势宏编辑页：`macro_edit:<Macro.id>`。 */
+        const val NAV_ROUTE_MACRO_EDIT_PREFIX = "macro_edit:"
+        /** 通用的设置页深链：`app_nav_key:<Base64Url(JSON)>`，目标必须已编入设置搜索索引。 */
+        const val NAV_ROUTE_APP_NAV_KEY_PREFIX = "app_nav_key:"
         const val FREEZER_TAB_FROZEN = "frozen"
 
         /** Gaps after resume; first tick is relative to scheduling (see [schedulePermissionRefreshRetries]). */

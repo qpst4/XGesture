@@ -4091,6 +4091,8 @@
     <string name="search_panel_history_clear">مسح سجل البحث</string>
     <string name="search_panel_history_clear_confirm_title">مسح سجل البحث؟</string>
     <string name="search_panel_history_clear_confirm_message">سيتم حذف جميع سجلات البحث، ولا يمكن التراجع عن هذه العملية.</string>
+    <string name="search_panel_match_feature_title">خصائص مطابقة البحث</string>
+    <string name="search_panel_match_feature_follow_app">اتباع التطبيق</string>
     <plurals name="search_panel_history_count">
         <item quantity="zero">%1$d سجل</item>
         <item quantity="one">%1$d سجل</item>

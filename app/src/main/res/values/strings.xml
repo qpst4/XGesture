@@ -3442,7 +3442,7 @@
     <string name="fv_ring_launcher_show_toolbar_title">Show toolbar</string>
     <string name="fv_ring_launcher_show_toolbar_desc">Display collapse, move, edit, settings, and IME buttons next to the rings</string>
     <string name="fv_ring_launcher_search_enabled_title">Handwriting search</string>
-    <string name="fv_ring_launcher_search_enabled_desc">Write anywhere on the screen while the ring is open to search apps and actions</string>
+    <string name="fv_ring_launcher_search_enabled_desc">Write anywhere on the screen while the ring is open to search apps, actions, components and My Direct entries; scope, aliases and open-config follow the search panel settings</string>
     <string name="fv_ring_launcher_reset_defaults">Reset to Defaults</string>
     <string name="fv_ring_launcher_done">Done</string>
     <string name="fv_ring_launcher_open_overlay">Launch Ring Launcher</string>
@@ -4469,7 +4469,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_section_clipboard">Clipboard</string>
     <string name="search_panel_shortcut_search_desc">Search shortcuts published by installed apps</string>
     <string name="search_panel_library_search_title">Actions &amp; components</string>
-    <string name="search_panel_library_search_desc">Search built-in actions, composite actions and gesture macros</string>
+    <string name="search_panel_library_search_desc">Search built-in actions, widget components, composite actions, gesture macros and My Direct entries</string>
     <string name="search_panel_clipboard_search_desc">Search text, links and images recorded in clipboard history</string>
     <string name="search_panel_shortcut_index_title">Shortcut index</string>
     <string name="search_panel_shortcut_index_refresh">Rescan shortcuts</string>
@@ -4487,6 +4487,8 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="search_panel_history_clear">Clear search history</string>
     <string name="search_panel_history_clear_confirm_title">Clear search history?</string>
     <string name="search_panel_history_clear_confirm_message">All search history entries will be deleted. This cannot be undone.</string>
+    <string name="search_panel_match_feature_title">Search matching mode</string>
+    <string name="search_panel_match_feature_follow_app">Follow app</string>
     <plurals name="search_panel_history_count">
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>

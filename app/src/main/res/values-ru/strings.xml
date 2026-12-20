@@ -4347,6 +4347,8 @@
     <string name="search_panel_history_clear">Очистить историю поиска</string>
     <string name="search_panel_history_clear_confirm_title">Очистить историю поиска?</string>
     <string name="search_panel_history_clear_confirm_message">Все записи истории поиска будут удалены. Это действие нельзя отменить.</string>
+    <string name="search_panel_match_feature_title">Режим сопоставления поиска</string>
+    <string name="search_panel_match_feature_follow_app">Как в приложении</string>
     <plurals name="search_panel_history_count">
         <item quantity="one">%1$d запись</item>
         <item quantity="few">%1$d записи</item>

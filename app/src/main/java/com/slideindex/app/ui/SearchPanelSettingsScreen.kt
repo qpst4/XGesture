@@ -29,6 +29,7 @@ import com.slideindex.app.search.files.FileSearchIndex
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
+import com.slideindex.app.settings.SearchMatchFeature
 import com.slideindex.app.settings.SearchPanelAppDisplayStyle
 import com.slideindex.app.settings.SearchPanelBarPosition
 import com.slideindex.app.settings.SearchPanelEnterAction
@@ -91,6 +92,7 @@ fun SearchPanelSettingsScreen(
     onSetSearchPanelWebSuggestionsEnabled: (Boolean) -> Unit,
     onSetSearchPanelWebSuggestionsCount: (Int) -> Unit,
     onSetSearchPanelHistoryMaxEntries: (Int) -> Unit,
+    onSetSearchMatchFeature: (SearchMatchFeature) -> Unit,
     onClearSearchHistory: () -> Unit,
     onOpenPresentationLayoutSettings: () -> Unit,
     onOpenTextSearchEngines: () -> Unit,
@@ -148,6 +150,11 @@ fun SearchPanelSettingsScreen(
     val historyCapacityIndex = historyCapacityPresets
         .indexOf(settings.searchPanelHistoryMaxEntries)
         .let { if (it >= 0) it else historyCapacityPresets.indexOf(SearchPanelHistoryCapacity.DEFAULT).coerceAtLeast(0) }
+    val matchFeatureEntries = SearchMatchFeature.entries
+    val matchFeatureLabels = listOf(
+        stringResource(R.string.search_panel_match_feature_follow_app),
+        stringResource(R.string.settings_app_language_label_zh),
+    )
 
     val contactPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -519,6 +526,17 @@ fun SearchPanelSettingsScreen(
                             ),
                             enabled = searchHistoryEntryCount > 0,
                             onClick = { showClearHistoryDialog = true },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("match-feature") {
+                        SettingDropdownRow(
+                            title = stringResource(R.string.search_panel_match_feature_title),
+                            items = matchFeatureLabels,
+                            selectedIndex = matchFeatureEntries.indexOf(settings.searchMatchFeature)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { onSetSearchMatchFeature(matchFeatureEntries[it]) },
                         )
                     },
                 )
