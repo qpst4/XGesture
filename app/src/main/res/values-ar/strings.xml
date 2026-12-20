@@ -869,7 +869,7 @@
     <string name="previous_app_blacklist_remove">إزالة</string>
     <string name="app_package_uninstalled">تم إلغاء تثبيت التطبيق</string>
     <string name="excluded_apps_entry_title">تعطيل حسب التطبيق</string>
-    <string name="excluded_apps_entry_desc">إخفاء مقابض اللمس، عجلة الزوايا، أو الكرة العائمة في تطبيقات محددة</string>
+    <string name="excluded_apps_entry_desc">إخفاء مقابض اللمس، عجلة الزوايا، أو الكرة العائمة، أو شريط Dock في تطبيقات محددة</string>
     <string name="excluded_apps_entry_count">تم تعطيل %1$d تطبيق</string>
     <string name="excluded_apps_title">تعطيل حسب التطبيق</string>
     <string name="excluded_apps_desc">انقر على التطبيق لضبط ميزات الحافة المراد إخفاؤها؛ اختر تطبيقات جديدة عبر «إضافة تطبيق» أدناه وحدد النطاق.</string>
@@ -878,7 +878,7 @@
     <string name="excluded_apps_confirm_add_title">تأكيد الإضافة</string>
     <string name="excluded_apps_excluded_hint">انقر على التطبيق لضبط نطاق التعطيل</string>
     <string name="excluded_apps_scope_triggers_short">مقابض اللمس</string>
-    <string name="excluded_apps_scope_corner_wheel_short">العجلة</string>
+    <string name="excluded_apps_scope_corner_wheel_short">عجلة الزوايا</string>
     <string name="excluded_apps_scope_float_ball_short">الكرة العائمة</string>
     <string name="excluded_apps_scope_multitouch_short">اللمس الشامل</string>
     <string name="excluded_apps_scope_physical_key_short">مفتاح فيزيائي</string>
@@ -886,7 +886,7 @@
     <string name="excluded_apps_scope_dialog_hint">اختر الميزات المراد إخفائها في هذا التطبيق؛ احتفظ بواحدة على الأقل.</string>
     <string name="excluded_apps_section_excluded">معطل</string>
     <string name="excluded_apps_section_add">إضافة تطبيق</string>
-    <string name="excluded_apps_section_add_desc">اختر التطبيقات لإخفاء المقبض والعجلة والكرة العائمة</string>
+    <string name="excluded_apps_section_add_desc">اختر التطبيقات لإخفاء المقبض، عجلة الزوايا، الكرة العائمة، أو شريط Dock</string>
     <string name="excluded_apps_empty">لا توجد تطبيقات معطلة</string>
     <string name="excluded_apps_remove">إلغاء التعطيل</string>
     <string name="layout_settings_title">فهرس التطبيقات</string>

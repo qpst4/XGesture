@@ -26,6 +26,8 @@ import com.slideindex.app.service.ForegroundTargetTracker
 import com.slideindex.app.service.OverlayService
 import com.slideindex.app.service.OverlayServiceLifecycle
 import com.slideindex.app.service.SlideIndexAccessibilityService
+import com.slideindex.app.util.OverlaySuppression
+import com.slideindex.app.util.OverlaySuppressionScope
 import com.slideindex.app.util.OverlaySnoozeController
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.util.TaskManagerUtil
@@ -346,6 +348,7 @@ class EdgeOverlayHost(
         floatBallController?.apply(effectiveSettings)
         dockController?.updateExcludedRecentPackages(settings.previousAppExcludedPackages)
         dockController?.setGlobalHapticEnabled(effectiveSettings.hapticEnabled)
+        dockController?.setForegroundAppSuppressed(shouldSuppressDock(effectiveSettings))
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onSettingsChanged(effectiveSettings)
         updatePerformanceMonitor(effectiveSettings.debugPerformanceMonitorEnabled)
         overlayManager?.applySettings(effectiveSettings)
@@ -799,6 +802,7 @@ class EdgeOverlayHost(
             .withActiveFloatBallAppGestures(OverlayService.foregroundPackage)
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
+        dockController?.setForegroundAppSuppressed(shouldSuppressDock(settings))
         cornerGestureHost?.refreshSuppression()
         if (!FloatBallPickResultPanel.isShowing) {
             floatBallController?.apply(settings)
@@ -807,6 +811,18 @@ class EdgeOverlayHost(
         // 环境（前台应用/熄屏/桌面）变化是触钮最容易被收掉的时机：顺手检查有没有该挂没挂的边。
         overlayManager?.healTriggerAttachments()
     }
+
+    /**
+     * Dock 的按应用隐藏只查 excludedAppScopes，不沿用其它浮层的暂停/锁屏/横屏规则。
+     * 其它浮层的这些规则在 OverlaySuppression 内按 scope 分流。
+     */
+    private fun shouldSuppressDock(settings: AppSettings): Boolean =
+        OverlaySuppression.shouldSuppress(
+            settings = settings,
+            context = context,
+            foregroundPackage = OverlayService.foregroundPackage,
+            scope = OverlaySuppressionScope.DOCK,
+        )
 
     fun recoverOverlaysIfIdle() {
         overlayManager?.recoverOverlaysIfIdle()

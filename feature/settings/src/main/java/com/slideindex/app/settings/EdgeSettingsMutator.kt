@@ -770,6 +770,8 @@ class EdgeSettingsMutator @Inject constructor(
                     suppressCornerWheel = flags[1] == "1",
                     suppressFloatBall = flags[2] == "1",
                     suppressMultiTouch = flags.getOrNull(3)?.let { it == "1" } ?: true,
+                    suppressPhysicalKey = flags.getOrNull(4)?.let { it == "1" } ?: true,
+                    suppressDock = flags.getOrNull(5)?.let { it == "1" } ?: false,
                 )
             }
         }
@@ -782,6 +784,8 @@ class EdgeSettingsMutator @Inject constructor(
             if (scopes.suppressCornerWheel) "1" else "0",
             if (scopes.suppressFloatBall) "1" else "0",
             if (scopes.suppressMultiTouch) "1" else "0",
+            if (scopes.suppressPhysicalKey) "1" else "0",
+            if (scopes.suppressDock) "1" else "0",
         ).joinToString(",")
 
     suspend fun setKeyboardTriggerBehaviorPortrait(behavior: KeyboardTriggerBehavior) = editor.edit {

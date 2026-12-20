@@ -8,11 +8,43 @@ class ExcludedAppScopesCodecTest {
     @Test
     fun roundTripsScopesMap() {
         val input = mapOf(
-            "com.example.one" to ExcludedAppScopes(true, false, true, false, true),
-            "com.example.two" to ExcludedAppScopes(false, true, false, true, false),
+            "com.example.one" to ExcludedAppScopes(true, false, true, false, true, true),
+            "com.example.two" to ExcludedAppScopes(false, true, false, true, false, false),
         )
         val encoded = ExcludedAppScopesCodec.encode(input)
         assertEquals(input, ExcludedAppScopesCodec.decode(encoded))
+    }
+
+    @Test
+    fun legacyEntryWithoutDockFlagDoesNotSuppressDock() {
+        val decoded = ExcludedAppScopesCodec.decode(setOf("com.legacy|1,0,1,1,0"))
+        val scopes = decoded.getValue("com.legacy")
+
+        assertEquals(
+            ExcludedAppScopes(
+                suppressTriggers = true,
+                suppressCornerWheel = false,
+                suppressFloatBall = true,
+                suppressMultiTouch = true,
+                suppressPhysicalKey = false,
+                suppressDock = false,
+            ),
+            scopes,
+        )
+    }
+
+    @Test
+    fun dockOnlyScopeCountsAsConfigured() {
+        val dockOnly = ExcludedAppScopes(
+            suppressTriggers = false,
+            suppressCornerWheel = false,
+            suppressFloatBall = false,
+            suppressMultiTouch = false,
+            suppressPhysicalKey = false,
+            suppressDock = true,
+        )
+
+        assertTrue(dockOnly.hasAny())
     }
 
     @Test

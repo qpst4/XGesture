@@ -6,9 +6,11 @@ data class ExcludedAppScopes(
     val suppressFloatBall: Boolean = true,
     val suppressMultiTouch: Boolean = true,
     val suppressPhysicalKey: Boolean = true,
+    val suppressDock: Boolean = true,
 ) {
     fun hasAny(): Boolean =
-        suppressTriggers || suppressCornerWheel || suppressFloatBall || suppressMultiTouch || suppressPhysicalKey
+        suppressTriggers || suppressCornerWheel || suppressFloatBall || suppressMultiTouch || suppressPhysicalKey ||
+            suppressDock
 
     companion object {
         val ALL = ExcludedAppScopes(
@@ -17,6 +19,7 @@ data class ExcludedAppScopes(
             suppressFloatBall = true,
             suppressMultiTouch = true,
             suppressPhysicalKey = true,
+            suppressDock = true,
         )
     }
 }

@@ -920,7 +920,7 @@
     <string name="previous_app_blacklist_remove">移除</string>
     <string name="app_package_uninstalled">应用已卸载</string>
     <string name="excluded_apps_entry_title">按应用禁用</string>
-    <string name="excluded_apps_entry_desc">在指定应用中隐藏触钮、边角轮盘或悬浮球</string>
+    <string name="excluded_apps_entry_desc">在指定应用中隐藏触钮、边角轮盘、悬浮球或 Dock 栏</string>
     <string name="excluded_apps_entry_count">已禁用 %1$d 个应用</string>
     <string name="excluded_apps_title">按应用禁用</string>
     <string name="excluded_apps_desc">点按应用可调整要隐藏的边缘功能；通过下方「添加应用」选择新应用并勾选范围。</string>
@@ -929,7 +929,7 @@
     <string name="excluded_apps_confirm_add_title">确认添加</string>
     <string name="excluded_apps_excluded_hint">点按应用可调整禁用范围</string>
     <string name="excluded_apps_scope_triggers_short">触钮</string>
-    <string name="excluded_apps_scope_corner_wheel_short">轮盘</string>
+    <string name="excluded_apps_scope_corner_wheel_short">边角轮盘</string>
     <string name="excluded_apps_scope_float_ball_short">悬浮球</string>
     <string name="excluded_apps_scope_multitouch_short">全局触控</string>
     <string name="excluded_apps_scope_physical_key_short">实体按键</string>
@@ -937,7 +937,7 @@
     <string name="excluded_apps_scope_dialog_hint">选择在此应用中要隐藏的功能；至少保留一项。</string>
     <string name="excluded_apps_section_excluded">已禁用</string>
     <string name="excluded_apps_section_add">添加应用</string>
-    <string name="excluded_apps_section_add_desc">选择要隐藏触钮、轮盘与悬浮球的应用</string>
+    <string name="excluded_apps_section_add_desc">选择要隐藏触钮、边角轮盘、悬浮球与 Dock 栏的应用</string>
     <string name="excluded_apps_empty">暂无禁用应用</string>
     <string name="excluded_apps_remove">取消禁用</string>
     <string name="layout_settings_title">应用索引</string>

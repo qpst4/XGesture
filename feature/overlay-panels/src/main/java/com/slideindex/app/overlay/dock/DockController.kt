@@ -98,6 +98,7 @@ class DockController(
     private var imeVisible: Boolean = false
     private var tempHidden: Boolean = false
     private var isLandscape: Boolean = false
+    private var foregroundAppSuppressed: Boolean = false
     private var started: Boolean = false
 
     fun start() {
@@ -152,6 +153,13 @@ class DockController(
         evaluateVisibility()
     }
 
+    /** 当前前台 App 的「按应用禁用 → Dock 栏」命中结果，由宿主按统一口径算好传入。 */
+    fun setForegroundAppSuppressed(suppressed: Boolean) {
+        if (foregroundAppSuppressed == suppressed) return
+        foregroundAppSuppressed = suppressed
+        evaluateVisibility()
+    }
+
     fun setTempHidden(hidden: Boolean) {
         if (tempHidden == hidden) return
         tempHidden = hidden
@@ -164,6 +172,8 @@ class DockController(
             Toast.makeText(hostContext.applicationContext, notEnabledToastText(), Toast.LENGTH_SHORT).show()
             return
         }
+        // 按应用禁用优先：隐藏态下不能悄悄改 collapsed，也不能绕过规则重新挂出 Dock。
+        if (foregroundAppSuppressed) return
         if (tempHidden) {
             tempHidden = false
             evaluateVisibility()
@@ -181,12 +191,13 @@ class DockController(
         val cfg = latestConfig
         val landscapeBlocked = cfg.hideInLandscape && isLandscape
         val imeBlocked = cfg.hideWhenImeVisible && imeVisible
-        val canShow = cfg.enabled && !tempHidden && !landscapeBlocked && !imeBlocked
+        val appBlocked = foregroundAppSuppressed
+        val canShow = cfg.enabled && !tempHidden && !landscapeBlocked && !imeBlocked && !appBlocked
 
         if (canShow) {
             manager.show(animated = true)
-        } else if (cfg.enabled && !landscapeBlocked && (tempHidden || imeBlocked)) {
-            // 临时隐藏或 IME 隐藏保留窗口并做收起退场动画
+        } else if (cfg.enabled && !landscapeBlocked && (tempHidden || imeBlocked || appBlocked)) {
+            // 临时隐藏、IME 隐藏与按应用隐藏都保留窗口，避免切 App 时反复 remove/add。
             manager.hide(removeWindow = false, animated = true)
         } else {
             manager.hide(removeWindow = true, animated = true)

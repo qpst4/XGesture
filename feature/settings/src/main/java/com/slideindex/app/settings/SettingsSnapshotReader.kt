@@ -1713,6 +1713,8 @@ internal object SettingsSnapshotReader {
             suppressCornerWheel = prefs[LEGACY_EXCLUDED_APP_SUPPRESS_CORNER_WHEEL] ?: true,
             suppressFloatBall = prefs[LEGACY_EXCLUDED_APP_SUPPRESS_FLOAT_BALL] ?: true,
             suppressMultiTouch = true,
+            // 旧版没有按应用隐藏 Dock；升级后不能因为缺默认值就改变旧数据行为。
+            suppressDock = false,
         )
     }
 
@@ -1724,6 +1726,8 @@ internal object SettingsSnapshotReader {
             suppressCornerWheel = flags[1] == "1",
             suppressFloatBall = flags[2] == "1",
             suppressMultiTouch = flags.getOrNull(3)?.let { it == "1" } ?: true,
+            suppressPhysicalKey = flags.getOrNull(4)?.let { it == "1" } ?: true,
+            suppressDock = flags.getOrNull(5)?.let { it == "1" } ?: false,
         )
     }
 

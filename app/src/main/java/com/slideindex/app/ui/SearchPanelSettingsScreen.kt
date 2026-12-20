@@ -296,7 +296,7 @@ fun SearchPanelSettingsScreen(
                         SettingSwitchNavigationRow(
                             title = stringResource(R.string.search_panel_library_search_title),
                             subtitle = stringResource(R.string.search_panel_library_search_desc),
-                            icon = { label -> SymbolsIcon("Bolt", contentDescription = label) },
+                            icon = { label -> Icon(LibraryHubIcons.BuiltinActions, contentDescription = label) },
                             checked = settings.searchPanelLibrarySearchEnabled,
                             enabled = true,
                             onCheckedChange = onSetSearchPanelLibrarySearchEnabled,

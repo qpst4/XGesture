@@ -207,8 +207,9 @@ internal class SlideIndexAccessibilityForegroundTracker(
             is LaunchPreviousAppPlan.LaunchCurrent -> {
                 val launched = launchPackage(plan.packageName)
                 if (launched) {
-                    OverlayService.foregroundPackage = plan.packageName
+                    // 先通知宿主：它靠旧值判重并刷新按应用隐藏/分档；提前改全局包名会让这次通知被跳过。
                     overlayHost()?.updateForegroundPackage(plan.packageName)
+                    OverlayService.foregroundPackage = plan.packageName
                 }
                 launched
             }
@@ -216,8 +217,8 @@ internal class SlideIndexAccessibilityForegroundTracker(
                 if (launchPackage(plan.targetPackage)) {
                     prevPackageName = plan.newPrevPackageName
                     currPackageName = plan.newCurrPackageName
-                    OverlayService.foregroundPackage = plan.newCurrPackageName
                     overlayHost()?.updateForegroundPackage(plan.newCurrPackageName)
+                    OverlayService.foregroundPackage = plan.newCurrPackageName
                     true
                 } else {
                     false

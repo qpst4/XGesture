@@ -128,6 +128,7 @@ fun ExcludedAppsScreen(
                                 suppressFloatBall = false,
                                 suppressMultiTouch = false,
                                 suppressPhysicalKey = false,
+                                suppressDock = false,
                             )
                         formatExcludedAppScopesSummary(scopes)
                     },
@@ -238,6 +239,7 @@ private fun ExcludedAppScopeChipPicker(
     onSuppressFloatBallChange: (Boolean) -> Unit,
     onSuppressMultiTouchChange: (Boolean) -> Unit,
     onSuppressPhysicalKeyChange: (Boolean) -> Unit,
+    onSuppressDockChange: (Boolean) -> Unit,
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -268,6 +270,11 @@ private fun ExcludedAppScopeChipPicker(
             selected = scopes.suppressPhysicalKey,
             onClick = { onSuppressPhysicalKeyChange(!scopes.suppressPhysicalKey) }
         )
+        ExcludedAppScopeChip(
+            label = stringResource(R.string.dock_title),
+            selected = scopes.suppressDock,
+            onClick = { onSuppressDockChange(!scopes.suppressDock) }
+        )
     }
 }
 
@@ -296,6 +303,7 @@ private fun formatExcludedAppScopesSummary(scopes: ExcludedAppScopes): String {
         if (scopes.suppressFloatBall) add(stringResource(R.string.excluded_apps_scope_float_ball_short))
         if (scopes.suppressMultiTouch) add(stringResource(R.string.excluded_apps_scope_multitouch_short))
         if (scopes.suppressPhysicalKey) add(stringResource(R.string.excluded_apps_scope_physical_key_short))
+        if (scopes.suppressDock) add(stringResource(R.string.dock_title))
     }
     return if (parts.isEmpty()) {
         stringResource(R.string.excluded_apps_scope_none)
@@ -381,6 +389,7 @@ private fun ExcludedAppScopesDialogBody(
             onSuppressFloatBallChange = { onScopesChange(scopes.copy(suppressFloatBall = it)) },
             onSuppressMultiTouchChange = { onScopesChange(scopes.copy(suppressMultiTouch = it)) },
             onSuppressPhysicalKeyChange = { onScopesChange(scopes.copy(suppressPhysicalKey = it)) },
+            onSuppressDockChange = { onScopesChange(scopes.copy(suppressDock = it)) },
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(

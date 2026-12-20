@@ -31,6 +31,8 @@ object ExcludedAppScopesCodec {
             append(if (scopes.suppressMultiTouch) '1' else '0')
             append(FLAG_SEPARATOR)
             append(if (scopes.suppressPhysicalKey) '1' else '0')
+            append(FLAG_SEPARATOR)
+            append(if (scopes.suppressDock) '1' else '0')
         }
 
     private fun decodeEntry(entry: String): Pair<String, ExcludedAppScopes>? {
@@ -45,6 +47,8 @@ object ExcludedAppScopesCodec {
             suppressFloatBall = flags[2] == "1",
             suppressMultiTouch = flags.getOrNull(3)?.let { it == "1" } ?: true,
             suppressPhysicalKey = flags.getOrNull(4)?.let { it == "1" } ?: true,
+            // 旧版只有前五位，不能把「当时不支持 Dock」误读成默认开启。
+            suppressDock = flags.getOrNull(5)?.let { it == "1" } ?: false,
         )
     }
 }
