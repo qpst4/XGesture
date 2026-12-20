@@ -89,7 +89,7 @@ internal object ClipboardLinkCapsuleCoordinator {
 
     /**
      * 「长按文本触发」入口：与剪贴板共用同一套规则匹配/胶囊，但来源不同，
-     * 只有长按来源点击规则胶囊时才会执行规则级写剪贴板。
+     * 点击规则胶囊时按规则本身的配置执行（写剪贴板不区分触发来源）。
      */
     fun onLongPressText(
         context: Context,
@@ -202,7 +202,6 @@ internal object ClipboardLinkCapsuleCoordinator {
                 plan,
                 text,
                 reverse,
-                fromLongPress,
                 sourcePackage,
             )
         }
@@ -328,7 +327,6 @@ internal object ClipboardLinkCapsuleCoordinator {
         plan: CapsulePlan,
         sourceText: String,
         reverse: Boolean,
-        fromLongPress: Boolean,
         sourcePackage: String,
     ) {
         ClipboardLinkActivityNotification.dismiss(context)
@@ -364,7 +362,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                         sourcePackage = sourcePackage,
                         sourceText = sourceText,
                     )
-                    if (fromLongPress && rule.writeClipboardOnLongPress) {
+                    if (rule.writeClipboardOnLongPress) {
                         writeClipboardForRule(context, rule, routeUrl)
                     }
                     LinkLauncher.openRouted(
@@ -380,7 +378,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                 if (pinned != null && !chip.resolving) {
                     // 所见即所得：直接用弹窗时算好的结果，不再重新路由。
                     val finalRule = (pinned as? LinkDispatchResult.Routed)?.rule
-                    if (fromLongPress && finalRule?.writeClipboardOnLongPress == true) {
+                    if (finalRule?.writeClipboardOnLongPress == true) {
                         writeClipboardForRule(context, finalRule, url)
                     }
                     LinkLauncher.openRouted(
@@ -398,7 +396,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                         sourceText = sourceText,
                     )
                     val finalRule = (trace.finalResult as? LinkDispatchResult.Routed)?.rule
-                    if (fromLongPress && finalRule?.writeClipboardOnLongPress == true) {
+                    if (finalRule?.writeClipboardOnLongPress == true) {
                         writeClipboardForRule(context, finalRule, url)
                     }
                     LinkLauncher.openRouted(
@@ -414,7 +412,7 @@ internal object ClipboardLinkCapsuleCoordinator {
     }
 
     /**
-     * 长按来源点击规则胶囊、且规则开启「写剪贴板」时，先按模板展开并真正写入系统剪贴板。
+     * 点击规则胶囊、且规则开启「写剪贴板」时，先按模板展开并真正写入系统剪贴板。
      *
      * 必须在调用 LinkLauncher 之前写；展开用命中的候选文本，不用 Shell 命令或展开后的命令。
      */

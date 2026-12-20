@@ -141,6 +141,9 @@ internal object ClipboardLinkCapsulePlanner {
             val directCount = (budget - 1).coerceAtLeast(0)
             buildList {
                 for (index in 0 until directCount) addAll(chipsFor(index))
+                // 超预算进入汇总分支时，纯文本规则候选也必须保留：
+                // 汇总只列出 [urls]，不能作为它们的入口。
+                addAll(textChips)
                 add(
                     CapsuleChip(
                         label = summaryLabel,

@@ -195,4 +195,31 @@ class ClipboardLinkCapsulePlannerTest {
         assertEquals(listOf("https://a/1", "看这个 https://a/1 里的取件码"), result.chips.map { it.url })
         assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
     }
+
+    @Test
+    fun multiUrlOverBudget_summaryBranchStillKeepsTextRuleChip() {
+        val urls = listOf("https://a/1", "https://a/2", "https://a/3", "https://a/4")
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = urls,
+            maxItems = 3,
+            targets = urls.map { listOf(target("App")) },
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = listOf(
+                CapsuleTarget(
+                    label = "取件码规则",
+                    kind = CapsuleChipKind.RULE,
+                    ruleId = "r-text",
+                    dispatchUrl = "取件码 1234",
+                ),
+            ),
+            sourceText = "取件码 1234",
+        )
+        assertEquals(
+            listOf("App", "App", "取件码规则", "Choose"),
+            result.chips.map { it.label },
+        )
+        assertEquals(CapsuleChipKind.SUMMARY, result.chips.last().kind)
+        assertEquals("r-text", result.chips[2].ruleId)
+    }
 }
