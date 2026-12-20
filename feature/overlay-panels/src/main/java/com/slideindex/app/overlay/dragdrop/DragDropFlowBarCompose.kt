@@ -999,7 +999,7 @@ private fun SideFlowContent(
             val result = textMeasurer.measure(
                 // 用中英文混排样本量：中文行高比 Latin 高，拿 "Ag" 会低估 1–2dp，
                 // 结果就是标签下半截被裁。
-                text = androidx.compose.ui.text.AnnotatedString("字国Ag"),
+                text = androidx.compose.ui.text.AnnotatedString("字国Ag"), // i18n-ignore
                 style = labelTextStyle,
                 maxLines = 1,
             )

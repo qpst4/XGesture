@@ -140,7 +140,7 @@ fun InjectTextPanelContent(
         val textMeasurer = rememberTextMeasurer()
         val chipHeightDp = with(density) {
             textMeasurer.measure(
-                text = AnnotatedString("字国Ag"),
+                text = AnnotatedString("字国Ag"), // i18n-ignore
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
             ).size.height.toDp()

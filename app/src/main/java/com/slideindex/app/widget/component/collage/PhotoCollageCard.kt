@@ -240,6 +240,11 @@ fun PhotoCollageCard(
     onShowHostAfterPicker: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val pinnedMessage = stringResource(R.string.photo_collage_pinned)
+    val pinFailedMessage = stringResource(R.string.photo_collage_pin_failed)
+    val editFailedMessage = stringResource(R.string.photo_collage_edit_failed)
+    val savedMessage = stringResource(R.string.photo_collage_saved)
+    val saveFailedMessage = stringResource(R.string.photo_collage_save_failed)
     val scope = rememberCoroutineScope()
     val isDark = isSystemInDarkTheme()
 
@@ -412,9 +417,7 @@ fun PhotoCollageCard(
                                 }
                                 Toast.makeText(
                                     context,
-                                    context.getString(
-                                        if (pinned) R.string.photo_collage_pinned else R.string.photo_collage_pin_failed,
-                                    ),
+                                    if (pinned) pinnedMessage else pinFailedMessage,
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
@@ -680,7 +683,7 @@ fun PhotoCollageCard(
                                 onShowHostAfterPicker()
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.photo_collage_edit_failed),
+                                    editFailedMessage,
                                     Toast.LENGTH_SHORT,
                                 ).show()
                                 return@launch
@@ -741,9 +744,7 @@ fun PhotoCollageCard(
                             }
                             Toast.makeText(
                                 context,
-                                context.getString(
-                                    if (ok) R.string.photo_collage_saved else R.string.photo_collage_save_failed,
-                                ),
+                                if (ok) savedMessage else saveFailedMessage,
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }

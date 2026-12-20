@@ -108,7 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 765, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 766, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -144,10 +144,11 @@ class SettingsSearchIndexTest {
                 // 2026-12-19：悬浮面板材质新增「阴影显示开关」（Home +1）；同时把 main 此前
                 //             未同步的 Extension +15 行计入（747 → 763）。
                 // 2026-12-20：链接悬浮胶囊新增「长按文本触发 / 长按判定时长」（Extension +2）。
+                // 2026-12-20：LSPosed 短信捕获开关新增搜索行（Extension +1）。
                 MainBottomNavDestination.Home to 404,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 227,
+                MainBottomNavDestination.Extension to 228,
             ),
             byTab,
         )
