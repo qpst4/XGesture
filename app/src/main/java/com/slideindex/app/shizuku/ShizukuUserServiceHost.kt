@@ -92,8 +92,11 @@ object ShizukuUserServiceHost {
      * 78：root RPC 新增 45 号命令 `startActivityInUser`（ActivityOptions 用 Parcel 字节经
      *     Base64 传输），root 模式的小窗也能带完整窗口参数；旧守护进程没有这条命令，
      *     必须换进程名才能生效。
+     *
+     * 79：全局长按强行拖拽适配 Root：root RPC 新增 120–122 号命令（临时 loopback 触摸流端口、
+     *     关闭触摸流、无 Binder 回调的打断注入）。旧 root 守护进程没有这些命令，必须换进程名。
      */
-    const val SERVICE_BUILD = 78
+    const val SERVICE_BUILD = 79
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

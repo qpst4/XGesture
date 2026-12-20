@@ -73,6 +73,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.slideindex.app.R
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.DragDropFlowPosition
+import com.slideindex.app.settings.PrivilegeMode
+import com.slideindex.app.util.TaskManagerUtil
 import com.slideindex.app.ui.link.LinkAppIcon
 import com.slideindex.app.ui.link.linkAppNameCache
 import com.slideindex.app.ui.miuix.CardSegment
@@ -167,7 +169,12 @@ fun DragDropFlowSettingsScreen(
     val sectionTargets = stringResource(R.string.drag_drop_flow_section_targets)
     val sectionGlobalPress = stringResource(R.string.drag_drop_flow_section_global_press)
     val guideText = stringResource(R.string.drag_drop_flow_guide)
-    val hasShizuku = com.slideindex.app.shizuku.ShizukuUserServiceHost.hasShizukuPermission(context)
+    val hasPrivilegedAccess = if (settings.privilegeMode == PrivilegeMode.ROOT) {
+        // 组合期间不阻塞探 root；未探测时按可用处理，真正启用时由 root 服务再判定。
+        TaskManagerUtil.peekPrivilegedAccess()
+    } else {
+        com.slideindex.app.shizuku.ShizukuUserServiceHost.hasShizukuPermission(context)
+    }
     val timeoutValues = listOf(300, 500, 700, 1000, 1250, 1500, 1750, 2000)
     val timeoutLabels = listOf(
         "300 ms",
@@ -315,7 +322,7 @@ fun DragDropFlowSettingsScreen(
                     settingsCardScopeItem("global_press_switch") {
                         SettingSwitchRow(
                             title = stringResource(R.string.drag_drop_flow_global_press_title),
-                            subtitle = if (!hasShizuku) {
+                            subtitle = if (!hasPrivilegedAccess) {
                                 stringResource(R.string.drag_drop_flow_global_press_need_shizuku)
                             } else {
                                 stringResource(R.string.drag_drop_flow_global_press_summary)
@@ -324,7 +331,7 @@ fun DragDropFlowSettingsScreen(
                             checked = settings.dragDropFlowGlobalPressEnabled,
                             enabled = settings.dragDropFlowEnabled,
                             onCheckedChange = { checked ->
-                                if (checked && !hasShizuku) {
+                                if (checked && !hasPrivilegedAccess) {
                                     Toast.makeText(context, R.string.drag_drop_flow_global_press_need_shizuku, Toast.LENGTH_SHORT).show()
                                 }
                                 onGlobalPressEnabledChange(checked)

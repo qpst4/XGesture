@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 全局长按强行拖拽手势检测与调度器：
  * - 监听特权触摸事件流；
  * - 识别单指长按（移动限制在 36px 以内，达到时长阈值后 armed 并震动）；
- * - 用户移动手指后 fired，通过 Shizuku 注入 CANCEL 掐断源应用触摸；
+ * - 用户移动手指后 fired，通过特权通道（Shizuku / Root）注入 CANCEL 掐断源应用触摸；
  * - 挂载透明防触遮罩，抓取触摸点文字/内容，无缝唤起流转栏（DragDropFlowController）接管后续拖拽。
  */
 class GlobalPressDragSource(

@@ -130,7 +130,7 @@
     <string name="drag_drop_flow_toast_image_generate_failed">テキストを画像に変換できませんでした</string>
     <string name="drag_drop_flow_toast_converted_to_text">テキストに変換しました</string>
     <string name="drag_drop_flow_toast_converted_to_image">画像に変換しました</string>
-    <string name="drag_drop_flow_section_global_press">グローバル長押しドラッグ（Shizuku）</string>
+    <string name="drag_drop_flow_section_global_press">グローバル長押しドラッグ（Shizuku / Root）</string>
     <string name="drag_drop_flow_global_press_title">グローバル長押しドラッグを有効化</string>
     <string name="drag_drop_flow_global_press_summary">Shizuku 経由でグローバルタッチを監視し、長押しで元のアプリを中断してテキストを取得し、フローバーを開きます</string>
     <string name="drag_drop_flow_global_press_timeout_title">長押しの保持時間</string>
@@ -144,7 +144,7 @@
     <string name="drag_drop_flow_global_press_whitelist_title">許可するアプリ</string>
     <string name="drag_drop_flow_global_press_whitelist_all">すべてのアプリ（制限なし）</string>
     <string name="drag_drop_flow_global_press_whitelist_summary">%1$d 個のアプリを有効化</string>
-    <string name="drag_drop_flow_global_press_need_shizuku">グローバル長押しドラッグには Shizuku の権限が必要です</string>
+    <string name="drag_drop_flow_global_press_need_shizuku">グローバル長押しドラッグには Shizuku または Root の権限が必要です</string>
     <string name="file_share_engine_add_target">共有先を追加</string>
     <!-- 2026-12-05：流转栏「保存图片」与内置动作顺序补齐多语（与 values-zh 对齐） -->
     <string name="drag_drop_flow_action_order_title">組み込みアクションの順序</string>

@@ -962,7 +962,7 @@ data class DragDropFlowSettings(
      * 文件拖拽没有动作菜单，不受这个开关影响。
      */
     val dragDropFlowActionsInline: Boolean = true,
-    /** 全局长按触摸监听强行拖拽（需要 Shizuku 权限）。 */
+    /** 全局长按触摸监听强行拖拽（需要 Shizuku 或 Root 特权）。 */
     val dragDropFlowGlobalPressEnabled: Boolean = false,
     /** 全局长按确认阈值（毫秒）。 */
     val dragDropFlowGlobalPressTimeoutMs: Int = 450,

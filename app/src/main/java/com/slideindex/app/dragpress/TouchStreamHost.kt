@@ -33,15 +33,7 @@ internal class TouchStreamHost : Closeable {
         check(token !in cancelledTouchStreams) { "Token has been cancelled: $token" }
         close(touchToken.orEmpty())
 
-        val inventory = runCatching {
-            val (code, output) = ProcessCommandRunner.run(listOf("/system/bin/cat", "/proc/bus/input/devices"))
-            if (code == 0) output else ""
-        }.getOrDefault("")
-
-        val (rangeCode, ranges) = ProcessCommandRunner.run(listOf("/system/bin/getevent", "-lp"))
-        check(rangeCode == 0) { "Touch device discovery failed: getevent exit=$rangeCode" }
-
-        val device = checkNotNull(TouchInputProtocol.discover(inventory, ranges)) { "No readable multitouch screen found" }
+        val device = TouchDeviceDiscovery.discover()
         val pipe = ParcelFileDescriptor.createPipe()
         val output = ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])
         try {
@@ -111,4 +103,20 @@ internal class TouchStreamHost : Closeable {
 
     @Synchronized
     override fun close() = close(touchToken.orEmpty())
+}
+
+/** Shizuku 用户服务与 root 守护进程共用同一套设备枚举逻辑。 */
+internal object TouchDeviceDiscovery {
+    fun discover(): TouchInputProtocol.Device {
+        val inventory = runCatching {
+            val (code, output) = ProcessCommandRunner.run(listOf("/system/bin/cat", "/proc/bus/input/devices"))
+            if (code == 0) output else ""
+        }.getOrDefault("")
+
+        val (rangeCode, ranges) = ProcessCommandRunner.run(listOf("/system/bin/getevent", "-lp"))
+        check(rangeCode == 0) { "Touch device discovery failed: getevent exit=$rangeCode" }
+        return checkNotNull(TouchInputProtocol.discover(inventory, ranges)) {
+            "No readable multitouch screen found"
+        }
+    }
 }

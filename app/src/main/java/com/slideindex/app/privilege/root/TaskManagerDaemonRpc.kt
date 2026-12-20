@@ -9,6 +9,7 @@ import android.os.Parcel
 import android.util.Base64
 
 import com.slideindex.app.shizuku.ITaskManagerService
+import com.slideindex.app.shizuku.TaskManagerUserService
 
 import java.io.DataInputStream
 
@@ -41,6 +42,10 @@ internal object TaskManagerDaemonRpc {
     const val T_STR_ARR = 4
 
     const val T_BYTES = 5
+
+    const val OP_OPEN_TOUCH_STREAM_SOCKET = 120
+    const val OP_CLOSE_TOUCH_STREAM_RPC = 121
+    const val OP_INTERRUPT_TOUCH_FOR_DRAG_RPC = 122
 
 
 
@@ -197,6 +202,32 @@ internal object TaskManagerDaemonRpc {
                     service.updatePhysicalKeyTargets(mapped, doublePress)
                 }
                 RpcValue.Void
+            }
+
+            // 全局长按强行拖拽的 Root RPC 通道：RPC 传不了 ParcelFileDescriptor / Binder 回调，
+            // 触摸流走单独 loopback 端口；打断只带 token + deadline（guard 由 app 侧先检查）。
+            OP_OPEN_TOUCH_STREAM_SOCKET -> {
+                val host = service as? TaskManagerUserService
+                RpcValue.I32(host?.openTouchStreamSocket(args.string(0)) ?: -1)
+            }
+
+            OP_CLOSE_TOUCH_STREAM_RPC -> {
+                (service as? TaskManagerUserService)?.closeTouchStreamSocket(args.string(0))
+                RpcValue.Void
+            }
+
+            OP_INTERRUPT_TOUCH_FOR_DRAG_RPC -> {
+                val host = service as? TaskManagerUserService
+                RpcValue.Bool(
+                    host?.interruptTouchForDragRpc(
+                        args.string(0),
+                        args.string(1),
+                        args.float(2),
+                        args.float(3),
+                        args.int(4),
+                        args.long(5),
+                    ) ?: false,
+                )
             }
 
             30 -> RpcValue.I32(service.getTetheringState())
@@ -485,6 +516,12 @@ internal object TaskManagerDaemonRpc {
 
         this.getOrNull(index)?.equals("true", ignoreCase = true) == true
 
+    private fun List<String?>.float(index: Int): Float =
+        this.getOrNull(index)?.toFloatOrNull() ?: 0f
+
+    private fun List<String?>.long(index: Int): Long =
+        this.getOrNull(index)?.toLongOrNull() ?: 0L
+
 
 
     private fun List<String?>.toStringArray(): Array<String> =
@@ -510,5 +547,4 @@ internal sealed class RpcValue {
     data class Bytes(val value: ByteArray?) : RpcValue()
 
 }
-
 

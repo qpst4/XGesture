@@ -15,12 +15,12 @@ import android.os.ParcelFileDescriptor
 import com.slideindex.app.shizuku.ITaskManagerService
 import com.slideindex.app.shizuku.ITouchInterruptionGuard
 import com.slideindex.app.shizuku.ShizukuUserServiceHost
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-import java.io.Closeable
 import java.util.UUID
 
 /**
@@ -28,7 +28,7 @@ import java.util.UUID
  */
 internal class ShizukuTouchConnection(
     private val context: Context,
-) : Closeable {
+) : PrivilegedTouchConnection {
     private val token = UUID.randomUUID().toString()
     private val owner = Binder()
     private val death = IBinder.DeathRecipient { close() }
@@ -36,7 +36,7 @@ internal class ShizukuTouchConnection(
     private var remote: ITaskManagerService? = null
     private var descriptor: ParcelFileDescriptor? = null
 
-    suspend fun open(): ParcelFileDescriptor = withContext(Dispatchers.IO) {
+    override suspend fun open(): InputStream = withContext(Dispatchers.IO) {
         check(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
             "Shizuku permission unavailable"
         }
@@ -56,7 +56,7 @@ internal class ShizukuTouchConnection(
             }
             descriptor = pipe
         }
-        pipe
+        ParcelFileDescriptor.AutoCloseInputStream(pipe)
     }
 
     override fun close() {
@@ -71,7 +71,7 @@ internal class ShizukuTouchConnection(
         runCatching { shell?.closeTouchStream(token) }
     }
 
-    suspend fun interrupt(
+    override suspend fun interrupt(
         sourcePackage: String,
         x: Float,
         y: Float,

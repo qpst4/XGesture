@@ -8,11 +8,12 @@
 package com.slideindex.app.dragpress
 
 import android.content.Context
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
+import com.slideindex.app.privilege.PrivilegeGateway
+import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.shizuku.ITouchInterruptionGuard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,10 +39,11 @@ internal class TouchInputSource(
     private class Run {
         var job: Job? = null
         @Volatile var cancelled = false
-        @Volatile var connection: ShizukuTouchConnection? = null
+        @Volatile var connection: PrivilegedTouchConnection? = null
     }
 
     private var current: Run? = null
+    private var startedPrivilegeMode: PrivilegeMode? = null
 
     suspend fun interruptSourceTouch(
         sourcePackage: String,
@@ -58,13 +60,24 @@ internal class TouchInputSource(
     }
 
     fun start() {
-        if (current != null) return
+        val mode = currentPrivilegeMode()
+        if (current != null) {
+            if (startedPrivilegeMode == mode) return
+            // 权限模式切换：旧通道的触摸流还连在旧 daemon/Shizuku 上，必须换一条。
+            stopInternal(notify = false)
+        }
+        startedPrivilegeMode = mode
         val run = Run()
         current = run
         run.job = scope.launch(Dispatchers.IO) {
             while (isActive && !run.cancelled) {
                 try {
-                    val connection = ShizukuTouchConnection(context)
+                    val connection: PrivilegedTouchConnection =
+                        if (currentPrivilegeMode() == PrivilegeMode.ROOT) {
+                            RootTouchConnection(context)
+                        } else {
+                            ShizukuTouchConnection(context)
+                        }
                     run.connection = connection
                     val ready = AtomicBoolean()
                     val deadline = scope.launch(Dispatchers.IO) {
@@ -75,9 +88,9 @@ internal class TouchInputSource(
                     }
                     try {
                         if (run.cancelled) break
-                        val pipe = connection.open()
+                        val stream = connection.open()
                         if (run.cancelled || !isActive) {
-                            pipe.close()
+                            stream.close()
                             break
                         }
                         val manager = context.getSystemService(WindowManager::class.java)
@@ -107,7 +120,7 @@ internal class TouchInputSource(
                                 pendingFrames.decrementAndGet()
                             }
                         }
-                        ParcelFileDescriptor.AutoCloseInputStream(pipe).use { input ->
+                        stream.use { input ->
                             ProcessOutputLines.read(input, maxLength = 512, onDiscard = {
                                 Log.w("TouchInputSource", "Oversized input frame discarded")
                             }) { line ->
@@ -166,6 +179,11 @@ internal class TouchInputSource(
     }
 
     fun stop() {
+        startedPrivilegeMode = null
+        stopInternal(notify = true)
+    }
+
+    private fun stopInternal(notify: Boolean) {
         val run = current ?: return
         current = null
         run.cancelled = true
@@ -175,6 +193,9 @@ internal class TouchInputSource(
         scope.launch(NonCancellable + Dispatchers.IO) {
             runCatching { connection?.close() }
         }
-        disconnected()
+        if (notify) disconnected()
     }
+
+    private fun currentPrivilegeMode(): PrivilegeMode =
+        if (PrivilegeGateway.isRootMode()) PrivilegeMode.ROOT else PrivilegeMode.SHIZUKU
 }

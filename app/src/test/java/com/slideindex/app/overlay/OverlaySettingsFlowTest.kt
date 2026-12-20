@@ -4,6 +4,7 @@ import android.content.Context
 import com.slideindex.app.gesture.TriggerHandle
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.EdgeTriggerSettings
+import com.slideindex.app.settings.PrivilegeMode
 import com.slideindex.app.settings.clearTestSettings
 import com.slideindex.app.settings.testSettingsRepository
 import com.slideindex.app.settings.runtimeAllTriggerHandles
@@ -63,6 +64,13 @@ class OverlaySettingsFlowTest {
             ),
         )
         assertEquals(listOf(before, enabled), flowOf(before, enabled).distinctOverlaySettings().toList())
+    }
+
+    @Test
+    fun privilegeModeChange_emitsSoRootTouchStreamIsRestarted() = runBlocking {
+        val before = settings()
+        val switched = before.copy(privilegeMode = PrivilegeMode.ROOT)
+        assertEquals(listOf(before, switched), flowOf(before, switched).distinctOverlaySettings().toList())
     }
 
     @Test

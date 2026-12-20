@@ -72,6 +72,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     private var physicalKeyDiagnostics: String = ""
 
     private val touchStreams = com.slideindex.app.dragpress.TouchStreamHost()
+    private val rpcTouchStreams = com.slideindex.app.dragpress.RpcTouchStreamHost()
 
     @Keep
     constructor(context: Context) : this() {
@@ -84,6 +85,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         stopPhysicalKeyObservation()
         stopPhysicalKeyPolling()
         runCatching { touchStreams.close() }
+        runCatching { rpcTouchStreams.close() }
         if (keyboardMonitorLazy.isInitialized()) {
             runCatching { keyboardMonitor.close() }
         }
@@ -501,6 +503,19 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         if (token != null) touchStreams.close(token)
     }
 
+    /**
+     * Root RPC 回退通道：不能传 ParcelFileDescriptor，由 app 取回 loopback 端口后自行连接；
+     * 连接建立后仍输出与 [openTouchStream] 相同的 `SLIDE_TOUCH` 文本流。
+     */
+    fun openTouchStreamSocket(token: String?): Int {
+        if (token.isNullOrBlank()) return -1
+        return runCatching { rpcTouchStreams.open(token) }.getOrDefault(-1)
+    }
+
+    fun closeTouchStreamSocket(token: String?) {
+        if (token != null) runCatching { rpcTouchStreams.close(token) }
+    }
+
     override fun interruptTouchForDrag(
         token: String?,
         sourcePackage: String?,
@@ -512,6 +527,20 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     ): Boolean {
         if (token == null || sourcePackage == null || guard == null) return false
         return touchStreams.interrupt(token, sourcePackage, x, y, displayId, deadlineUptimeMs, guard)
+    }
+
+    fun interruptTouchForDragRpc(
+        token: String?,
+        sourcePackage: String?,
+        x: Float,
+        y: Float,
+        displayId: Int,
+        deadlineUptimeMs: Long,
+    ): Boolean {
+        if (token == null || sourcePackage == null) return false
+        return runCatching {
+            rpcTouchStreams.interrupt(token, sourcePackage, x, y, displayId, deadlineUptimeMs)
+        }.getOrDefault(false)
     }
 
     companion object {

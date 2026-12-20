@@ -327,7 +327,29 @@ internal class TaskManagerRpcClient(
 
     override fun openTouchStream(token: String?, owner: android.os.IBinder?): android.os.ParcelFileDescriptor? = null
 
-    override fun closeTouchStream(token: String?) = Unit
+    /**
+     * Root RPC 只能传基本类型：守护进程为这条 token 临时开一个 loopback 端口，
+     * app 拿到端口后连接并发送 `SLIDE_TOUCH_CLIENT <token>` 握手，随后直接读 `SLIDE_TOUCH` 字节流。
+     */
+    fun openTouchStreamSocket(token: String): Int =
+        runCatching {
+            (TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_OPEN_TOUCH_STREAM_SOCKET,
+                listOf(token),
+            ) as RpcValue.I32).value
+        }.getOrDefault(-1)
+
+    override fun closeTouchStream(token: String?) {
+        if (token.isNullOrBlank()) return
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_CLOSE_TOUCH_STREAM_RPC,
+                listOf(token),
+            )
+        }
+    }
 
     override fun interruptTouchForDrag(
         token: String?,
@@ -337,7 +359,21 @@ internal class TaskManagerRpcClient(
         displayId: Int,
         deadlineUptimeMs: Long,
         guard: com.slideindex.app.shizuku.ITouchInterruptionGuard?
-    ): Boolean = false
+    ): Boolean {
+        if (token.isNullOrBlank() || sourcePackage.isNullOrBlank() || guard == null) return false
+        // Binder 回调过不了 TCP：先在 app 侧复查 guard；root 守护进程还会校验 token/deadline。
+        if (!runCatching { guard.isCurrent }.getOrDefault(false)) return false
+        return rpcBool(
+            TaskManagerDaemonRpc.OP_INTERRUPT_TOUCH_FOR_DRAG_RPC,
+            listOf(
+                token,
+                sourcePackage,
+                x.toString(),
+                y.toString(),
+                displayId.toString(),
+                deadlineUptimeMs.toString(),
+            ),
+        )
+    }
 }
-
 
