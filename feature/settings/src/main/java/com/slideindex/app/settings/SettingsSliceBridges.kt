@@ -404,6 +404,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         searchPanelWebSuggestionsEnabled = searchPanelWebSuggestionsEnabled,
         searchPanelWebSuggestionsCount = searchPanelWebSuggestionsCount,
         searchPanelHistoryMaxEntries = searchPanelHistoryMaxEntries,
+        searchMatchFeature = searchMatchFeature,
         searchPanelSectionAliases = searchPanelSectionAliases,
         aggregatedImageSearchEngines = aggregatedImageSearchEngines,
         searchPanelShowAggregatedImageEntry = searchPanelShowAggregatedImageEntry,

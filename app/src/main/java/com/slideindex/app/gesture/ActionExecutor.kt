@@ -35,6 +35,7 @@ import com.slideindex.app.overlay.FloatingPointerOverlayWindow
 import com.slideindex.app.clipboard.ClipboardFocusReader
 import com.slideindex.app.overlay.HoneycombAppPickerOverlayWindow
 import com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow
+import com.slideindex.app.search.ring.AppRingLauncherSearchHost
 import com.slideindex.app.overlay.holographic.HolographicLauncherOverlayWindow
 import com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow
 import com.slideindex.app.overlay.OhoQuickToolsOverlayWindow
@@ -90,6 +91,8 @@ class ActionExecutor(
     private val mediaSystem = ActionExecutorMediaSystem(context, overlayBrightness)
     private val overlayPanels = ActionExecutorOverlayPanels(context, onShellCommandsPersist)
     private val launchHelper = ActionExecutorLaunch(context, appRepository, mainHandler)
+    /** 圆环手写检索与搜索面板共用同一份库/别名/范围规则。 */
+    private val ringLauncherSearchHost = AppRingLauncherSearchHost(context.applicationContext)
 
     /** 在指定 user 下启动应用（应用索引里的"分身"条目走这条路）。 */
     fun launchAppInUser(
@@ -405,6 +408,7 @@ class ActionExecutor(
                         externalTracking = continueTouch,
                         triggerHapticked = triggerHapticked,
                         edgePanelSide = resolvedSide,
+                        searchHost = ringLauncherSearchHost,
                         onLaunch = { item, longPressArmed ->
                             launchQuickItem(
                                 item,

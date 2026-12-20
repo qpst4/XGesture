@@ -40,16 +40,13 @@ object SearchLibraryActions {
         GestureActionType.WIDGET_POPUP_OVERLAY,
     )
 
-    /** 纯执行类动作（返回 / 主屏幕 / 截图…）没有可改的配置，别给「打开配置」。 */
-    fun needsConfiguration(type: GestureActionType): Boolean {
-        val entry = com.slideindex.app.ui.ActionCenterCatalog.entryOf(type)
-        val inlinePayloadForm = entry?.testKind == com.slideindex.app.ui.ActionTestKind.OPEN_LINK ||
-            entry?.testKind == com.slideindex.app.ui.ActionTestKind.SHELL ||
-            entry?.testKind == com.slideindex.app.ui.ActionTestKind.KEY
-        return com.slideindex.app.ui.navigation.actionSettingsRoute(type) != null ||
-            entry?.needsParams == true ||
-            inlinePayloadForm
-    }
+    /**
+     * 只有真能打开配置入口的动作才给「打开配置」。
+     * 没有独立设置页、也没有内联表单/参数页的动作（例如需在选择时二次选择的
+     * 移动光标、小米小窗）不再给一个点了没反应的开关。
+     */
+    fun needsConfiguration(type: GestureActionType): Boolean =
+        searchLibraryActionConfigTarget(type) != SearchLibraryActionConfigTarget.None
 
     fun build(context: Context): List<SearchLibraryAction> {
         val collator = Collator.getInstance(Locale.CHINA)

@@ -112,7 +112,8 @@ class SettingsSearchIndexTest {
         // 2026-12-23：新增独立界面主题设置页，Home +2（主题模式、图标底板）。
         // 2026-12-23：取词面板新增「文本区优先扫码」一行（Home +1）。
         // 2026-12-27：PR #183 的 AI 服务/待办条目入库，AI 服务配置收进扩展 hub（新增 3 行）并把三页从 Home 移到 Extension。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 880, total)
+        // 2026-12-27：待办偏好页新增「更新节假日调休数据」一行（Extension +1）；搜索匹配特性空壳下拉暂不展示。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 881, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -158,7 +159,7 @@ class SettingsSearchIndexTest {
                 MainBottomNavDestination.Home to 412,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 334,
+                MainBottomNavDestination.Extension to 335,
             ),
             byTab,
         )

@@ -492,22 +492,16 @@ class AppRepository @Inject constructor(
         limit: Int = Int.MAX_VALUE,
     ): List<AppInfo> {
         // #375：搜索结果里可以隐藏某个应用，并且能按用户起的别名搜到它。
+        // 设了别名后只匹配别名（与搜索面板「库」一致）；隐藏优先于别名，
+        // 隐藏后的应用不会被任何关键词（包括别名）搜出来。
         val hidden = SearchAppPrefs.hiddenTargets(context)
         val aliases = SearchAppPrefs.aliases(context)
-        val normalized = query.trim().lowercase()
         val visible = if (hidden.isEmpty()) {
             apps
         } else {
             apps.filter { app ->
                 val target = AppTarget.encode(app.packageName, app.cloneUserId)
-                if (target !in hidden) return@filter true
-                // 别名优先于隐藏：用户给隐藏应用起了别名，就是希望"能按别名找回来"。
-                val alias = aliases[target].orEmpty().trim()
-                normalized.isNotEmpty() && alias.isNotEmpty() &&
-                    (alias.lowercase().contains(normalized) ||
-                        com.slideindex.app.util.PinyinHelper.sortKey(alias).contains(
-                            com.slideindex.app.util.PinyinHelper.sortKey(query),
-                        ))
+                target !in hidden
             }
         }
         if (aliases.isEmpty()) return AppSearchMatcher.search(visible, query, limit)

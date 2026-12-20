@@ -482,6 +482,14 @@ open class MainActivity : ComponentActivity() {
         const val NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX = "widget_panel_edit:"
         /** 小组件面板单格双槽配置：`widget_panel_item_edit:<pageId>:<appWidgetId>`。 */
         const val NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX = "widget_panel_item_edit:"
+        /** 组合动作库某条预设的编辑页：`composite_preset:<Preset.id>`。 */
+        const val NAV_ROUTE_COMPOSITE_PRESET_PREFIX = "composite_preset:"
+        /** 应用内直达「我的直达」某条的编辑页：`activity_shortcut_edit:<ActivityShortcut.id>`。 */
+        const val NAV_ROUTE_ACTIVITY_SHORTCUT_EDIT_PREFIX = "activity_shortcut_edit:"
+        /** 手势宏编辑页：`macro_edit:<Macro.id>`。 */
+        const val NAV_ROUTE_MACRO_EDIT_PREFIX = "macro_edit:"
+        /** 通用的设置页深链：`app_nav_key:<Base64Url(JSON)>`，目标必须已编入设置搜索索引。 */
+        const val NAV_ROUTE_APP_NAV_KEY_PREFIX = "app_nav_key:"
 
         const val NAV_ROUTE_TODO = "todo"
         const val FREEZER_TAB_FROZEN = "frozen"

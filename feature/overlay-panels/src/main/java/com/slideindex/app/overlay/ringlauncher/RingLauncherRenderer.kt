@@ -135,6 +135,8 @@ private const val CENTER_ICON_SCALE = 2.4f
         centerLabelSuffix: String = "",
         /** 长按到时间且目标是"小窗"时，在图标右下角画画中画角标。 */
         centerPipArmed: Boolean = false,
+        /** 选中提示卡片距最近屏幕边的距离（px）；null 用默认 92dp。检索输入条显示时由调用方避让。 */
+        selectionPreviewInsetPx: Float? = null,
     ) {
         val progress = revealProgress.coerceIn(0f, 1f)
         if (progress <= 0.01f) return
@@ -306,6 +308,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                     hintPipArmed = centerPipArmed,
                     isClone = centerTarget.isClone,
                     iconShape = layout.iconShape,
+                    previewInsetPx = selectionPreviewInsetPx,
                 )
             }
         }
@@ -394,6 +397,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                     hintPipArmed = hintPipArmed,
                     isClone = target.isClone,
                     iconShape = layout.iconShape,
+                    previewInsetPx = selectionPreviewInsetPx,
                 )
                 if (previewBadgeInfo != null) {
                     val (badgeCx, badgeCy, badgeSize) = previewBadgeInfo
@@ -656,17 +660,19 @@ private const val CENTER_ICON_SCALE = 2.4f
         /** 分身条目：图标右上角补黄点（画在形状裁剪之外）。 */
         isClone: Boolean = false,
         iconShape: FvIconShape = FvIconShape.ROUNDED_RECT,
+        /** 覆盖默认 92dp 的预览位置，用于避开检索输入条。 */
+        previewInsetPx: Float? = null,
     ): Triple<Float, Float, Float>? {
         val centerX = canvas.width * 0.5f
         val iconSizePx = 54f * density
         val iconRadius = iconSizePx * 0.5f
-        val previewInsetPx = 92f * density
+        val resolvedPreviewInsetPx = previewInsetPx ?: (92f * density)
         val iconCenterY = when (side) {
-            FvRingLauncherSide.TOP -> canvas.height - previewInsetPx
+            FvRingLauncherSide.TOP -> canvas.height - resolvedPreviewInsetPx
             FvRingLauncherSide.BOTTOM,
             FvRingLauncherSide.LEFT,
             FvRingLauncherSide.RIGHT,
-            -> previewInsetPx
+            -> resolvedPreviewInsetPx
         }
         val alpha = (255f * progress).toInt().coerceIn(0, 255)
 

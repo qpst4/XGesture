@@ -57,6 +57,29 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
 
     /** @return true 表示自己负责收尾（异步路径）。 */
     private fun dispatch(intent: Intent?): Boolean {
+        val directShortcutId = intent?.getStringExtra(EXTRA_RUN_DIRECT_SHORTCUT_ID)
+        if (!directShortcutId.isNullOrBlank()) {
+            window.decorView.postDelayed(
+                {
+                    runCatching {
+                        val settings = deps.settingsRepository.readSnapshot()
+                        val shortcut = settings.activityShortcuts.firstOrNull {
+                            it.id == directShortcutId
+                        }
+                        if (shortcut != null) {
+                            com.slideindex.app.activity.ActivityShortcutLauncher.launch(
+                                context = this,
+                                shortcut = shortcut,
+                                settings = settings,
+                            )
+                        }
+                    }
+                    window.decorView.postDelayed({ finishWithTransition() }, 2500)
+                },
+                900,
+            )
+            return true
+        }
         if (intent?.getStringExtra(EXTRA_RUN_ACTION) != null) {
             val action = actionFrom(intent) ?: return false
             window.decorView.postDelayed(
@@ -135,6 +158,7 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
         private const val EXTRA_FORCE_PAGE_TYPE = "force_page_type"
         private const val EXTRA_COMPONENT_DETAIL_TYPE = "component_detail_type"
         private const val EXTRA_RUN_ACTION = "run_action"
+        private const val EXTRA_RUN_DIRECT_SHORTCUT_ID = "run_direct_shortcut_id"
 
         fun createIntent(context: Context, action: GestureAction): Intent {
             val encoded = QuickLauncherItemCodec.encodeActionPayload(action)
@@ -149,6 +173,14 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
                 .putExtra(EXTRA_RUN_ACTION, encoded)
                 .putExtra(EXTRA_ACTION, encoded)
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return intent
+        }
+
+        /** 执行「应用内直达 → 我的直达」；由中转 Activity 保证浮层退出后目标页能正常拉起。 */
+        fun createRunDirectShortcutIntent(context: Context, shortcutId: String): Intent {
+            val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)
+                .putExtra(EXTRA_RUN_DIRECT_SHORTCUT_ID, shortcutId)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }
@@ -173,6 +205,16 @@ class SearchLibraryConfigTrampolineActivity : ComponentActivity() {
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return intent
         }
+
+        /** 打开设置搜索索引里的任意设置页（动作的独立配置页走这里）。 */
+        fun createAppNavKeyIntent(
+            context: Context,
+            key: com.slideindex.app.ui.navigation.AppNavKey,
+        ): Intent = createNavRouteIntent(
+            context,
+            com.slideindex.app.MainActivity.NAV_ROUTE_APP_NAV_KEY_PREFIX +
+                com.slideindex.app.ui.navigation.AppNavRouteCodec.encode(key),
+        )
 
         fun createUriIntent(context: Context, uri: String): Intent {
             val intent = Intent(context, SearchLibraryConfigTrampolineActivity::class.java)

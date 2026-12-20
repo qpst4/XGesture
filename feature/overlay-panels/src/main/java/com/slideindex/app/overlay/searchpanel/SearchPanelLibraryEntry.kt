@@ -7,7 +7,7 @@ package com.slideindex.app.overlay.searchpanel
  * `ActionInvocation` / `ActionConfigActivity`），`:feature:overlay-panels` 不能反向依赖它。
  */
 data class SearchPanelLibraryEntry(
-    /** `action:<TYPE>` / `composite:<id>` / `macro:<id>`。 */
+    /** `action:<TYPE>` / `composite:<id>` / `macro:<id>` / `component:<type>` / `direct:<id>`。 */
     val key: String,
     /** 结果显示原名（不是别名）。 */
     val title: String,

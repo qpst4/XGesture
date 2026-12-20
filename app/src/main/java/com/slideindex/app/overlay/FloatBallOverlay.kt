@@ -2003,6 +2003,9 @@ object FloatBallOverlay : PickGuardSession {
                 autoSelectOriginX = touchRawX,
                 autoSelectOriginY = touchRawY,
                 triggerHapticked = triggerHapticked,
+                searchHost = com.slideindex.app.search.ring.AppRingLauncherSearchHost(
+                    hostContext.applicationContext,
+                ),
             )
             GestureAction.HoneycombLauncher -> HoneycombAppPickerOverlayWindow.show(
                 context = hostContext,

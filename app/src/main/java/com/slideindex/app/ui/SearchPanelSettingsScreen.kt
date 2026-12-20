@@ -29,6 +29,7 @@ import com.slideindex.app.search.files.FileSearchIndex
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineStore
+import com.slideindex.app.settings.SearchMatchFeature
 import com.slideindex.app.settings.SearchPanelAppDisplayStyle
 import com.slideindex.app.settings.SearchPanelBarPosition
 import com.slideindex.app.settings.SearchPanelEnterAction
@@ -91,6 +92,7 @@ fun SearchPanelSettingsScreen(
     onSetSearchPanelWebSuggestionsEnabled: (Boolean) -> Unit,
     onSetSearchPanelWebSuggestionsCount: (Int) -> Unit,
     onSetSearchPanelHistoryMaxEntries: (Int) -> Unit,
+    onSetSearchMatchFeature: (SearchMatchFeature) -> Unit,
     onClearSearchHistory: () -> Unit,
     onOpenPresentationLayoutSettings: () -> Unit,
     onOpenTextSearchEngines: () -> Unit,

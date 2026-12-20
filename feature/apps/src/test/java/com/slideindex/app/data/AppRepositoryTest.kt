@@ -90,6 +90,20 @@ class AppRepositoryTest {
     }
 
     @Test
+    fun searchApps_hiddenWinsOverAlias() {
+        val context = RuntimeEnvironment.getApplication()
+        val wechat = app("com.tencent.mm", "微信", 'W')
+        SearchAppPrefs.setAlias(context, wechat.packageName, alias = "聊天")
+        SearchAppPrefs.setHidden(context, wechat.packageName, hidden = true)
+        try {
+            assertEquals(emptyList<AppInfo>(), repository.searchApps(listOf(wechat), "lt"))
+        } finally {
+            SearchAppPrefs.setHidden(context, wechat.packageName, hidden = false)
+            SearchAppPrefs.setAlias(context, wechat.packageName, alias = "")
+        }
+    }
+
+    @Test
     fun availableLetters_collectsHeaders() {
         val items = listOf(
             AppListItem.Header('A'),

@@ -2272,6 +2272,10 @@ class OverlaySettingsMutator @Inject constructor(
             SearchPanelHistoryCapacity.coerce(maxEntries)
     }
 
+    suspend fun setSearchMatchFeature(feature: SearchMatchFeature) = editor.edit {
+        it[SettingsPreferenceKeys.SEARCH_MATCH_FEATURE] = feature.name
+    }
+
     suspend fun setSearchPanelSectionAliases(aliases: SearchPanelSectionAliasSettings) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_SECTION_ALIASES_JSON] =
             SearchPanelSectionAliasSettings.toJson(aliases)

@@ -208,7 +208,9 @@ class SettingsModuleRegistryTest {
         // 882 = 880 + 2：触控光标超时 2 个键
         //        （`task_switcher_cursor_dismiss_sec` / `_cursor_cancel_sec`，同样落 GENERAL）。
         // 883 = 882 + 1：取词面板「文本区优先扫码」`float_ball_pick_barcode_first`（FLOAT_BALL +1）。
-        const val EXPECTED_TOTAL_KEYS = 883
+        // 884 = 883 + 1：离线语音模型档位 `stt_model_pack_id`（GENERAL +1）。
+        // 885 = 884 + 1：搜索匹配特性 `search_match_feature`（`search_` 前缀，落 SEARCH）。
+        const val EXPECTED_TOTAL_KEYS = 885
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -225,13 +227,13 @@ class SettingsModuleRegistryTest {
             SettingsModule.CLIPBOARD to 72,
             SettingsModule.DRAG_DROP to 32,
             SettingsModule.STASH to 6,
-            SettingsModule.SEARCH to 50,
+            SettingsModule.SEARCH to 51,
             SettingsModule.FREE_WINDOW to 24,
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 23,
-            SettingsModule.GENERAL to 86,
+            SettingsModule.GENERAL to 87,
         )
     }
 }
