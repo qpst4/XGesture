@@ -174,6 +174,31 @@ object ClipboardPasteHelper {
     )
 
     /**
+     * 不写剪贴板的文本注入（注入文本的优先策略）：对当前焦点可编辑节点执行
+     * ACTION_SET_TEXT，在光标/选区处插入；返回 true 表示已写入并通过验证。
+     */
+    fun setTextIntoFocusedField(service: AccessibilityService, text: String): Boolean {
+        if (text.isEmpty()) return false
+        val focused = findFocusedEditableAcrossWindows(service) ?: return false
+        return try {
+            if (!canTrySetText(focused)) return false
+            insertViaSetText(focused, text) is PasteResult.Success
+        } finally {
+            recycleNode(focused)
+        }
+    }
+
+    /** 读取当前焦点可编辑节点的可见文本（用于 Shell / 按键注入后的结果校验）；无焦点返回 null。 */
+    fun focusedEditableText(service: AccessibilityService): String? {
+        val focused = findFocusedEditableAcrossWindows(service) ?: return null
+        return try {
+            readEditableContent(focused, readHintText(focused))
+        } finally {
+            recycleNode(focused)
+        }
+    }
+
+    /**
      * 让目标输入框直接粘贴系统剪贴板的当前内容。
      *
      * 不读取 `primaryClip`（Android 10+ 后台服务可能读不到），也绝不把历史条目写进剪贴板。
