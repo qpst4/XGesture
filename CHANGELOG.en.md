@@ -8,6 +8,80 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.99.0] - 2026-12-20
+
+### Added
+- Added the "Circle to Search" action, Quick Settings tile and settings page: trigger Google Circle to Search through a MiCTS-compatible LSPosed pipeline, with configurable trigger delay, trigger service, vibration, long-press on the navigation bar or Home key, and device spoofing
+- Added the "Select to Speak" action to show or hide the system Select to Speak control panel
+- Added the "System QR scanner" and "Quick Share" actions
+- Added the "Text editing" action group and a floating editing toolbar that does not steal focus, with cursor movement, word or paragraph navigation, select-before/after-cursor, clear, delete, undo and redo; the toolbar can be dragged, collapsed and switch to the floating clipboard
+- Added the "Photo collage" component and "Pin collage" action with horizontal, vertical, multi-column and long-image layouts, adjustable gap, corner radius, background, alignment and scale, plus pin, edit and save-to-gallery support
+- Added the Toast history page, reachable from the notification filter box menu, to review recent standard text toasts and clear them; records and cleared state survive restarts
+- Added the rule dispatch "Long-press text trigger": long-press any text to match rules and show floating capsules, with a configurable long-press duration; floating capsules now match whole plain-text and mixed-text rules
+- Rules can enable "Write to clipboard on long-press trigger" to write matched content from a template and pass the written content to Shell actions as an environment variable
+- Added the "Actions & components" section to the search panel, searching built-in actions, composite actions, gesture macros and widget components with aliases, full pinyin, initials and common synonyms (thanks @4Cwanzi)
+- Added the "Actions & components" settings page to set aliases, hide entries and choose whether to open configuration, filter entries by state, and show results as a list or icons (thanks @4Cwanzi)
+- The search panel now has independent switches for the "Actions & components" and "Search engines" sections, plus a "Show the editing capsule on select-all" switch (thanks @4Cwanzi)
+- Screen drawing can now restyle and resize a selected shape or text, including colour, stroke width, fill colour and size, with delete, rotate, copy and stretch corner handles, rotation in both orientations, tap-to-deselect and per-tool colour memory (thanks @cszcszv163)
+- Pin text boxes and image-text frames gain a free resize handle at the bottom-right corner (thanks @looper-w)
+- Clipboard multi-line cards gain galleries, image/text ordering, expand and collapse for long content and multiple images, and image-targeted preview positioning (thanks @looper-w)
+- The drag flow bar gains settings for transition zone, transition duration, engine entrance animation, dynamic tracking, handle length and offset, grid rows and columns, default expansion, ring capacities and built-in action icon tint (thanks @cszcszv163)
+- Added the "Shadow display" switch to turn floating window shadows on or off globally (thanks @4Cwanzi)
+- Added "Fog" and "Haze" icon plate styles and an icon fill scale that applies only to circular icons (default 110%) (thanks @4Cwanzi)
+- The ring launcher's handwriting search button is now positioned by horizontal and vertical percentages (thanks @4Cwanzi)
+- Added a handwriting model download entry below the ring launcher's handwriting search
+- The Inject text panel now follows the system light/dark theme or a custom tint, with adjustable panel height, top offset and group row count (thanks @cszcszv163)
+- The quick launcher now has a merge zone and transitions while dragging icons
+- The Dock can now be hidden per app, and a Dock vibration switch has been added
+- Added the LSPosed SMS interception switch: verification codes can be extracted independently from SMS, with notification capture retained and cross-channel de-duplication (thanks @susan8991)
+- Text icons in the quick wheel now use the shared layout: up to 4 characters, with 3–4 characters split into two centred lines (thanks @cszcszv163)
+- Improved the corner wheel's slide-out, layered relay and exit animations
+
+### Changed
+- Renamed "Side panel" to "Sidebar"
+- Merged clipboard settings into "Sidebar · Clipboard" with "Monitoring & preview / Paste to input field / Clipboard history" sections; removed the master floating-clipboard switch and enabled it by default, with automatic migration for old settings
+- Unified action and launcher icons: Open link, the composite action library, quick launcher, honeycomb launcher, ring launcher, widget components, widget panel and the Dock minimize button now use new icons
+- Reorganized action categories: QR scan and payment code belong to "Screenshots & recognition" (placed last), clipboard word picking to recognition, paste to input, and Quick Share to navigation & system; added the "Scan & payment code" group
+- The blue dot on built-in actions now means "has configurable options", and second-level configuration entries now cover the quick launcher, ring, honeycomb, widget panel and floating extension panel
+- App search now uses the same subsequence scoring as "Actions & components", supports full pinyin and initials with contiguous matches preferred, and no longer matches package names (thanks @4Cwanzi)
+- Moved the Toast history entry to the notification filter box menu and removed the old entry from the extensions hub
+- The clipboard "Paste" action now reuses the existing clipboard paste action and remains compatible with old bindings
+- The search panel now reapplies the input field behaviour (Clear / Select all / Keep) every time it opens
+- The screen control panel now supports dark theme with updated icons and fades out on close; copy preview and screen-draw pop-ups now use native blur transitions
+- The drag flow bar now slides in and out when expanding or collapsing, and its built-in icons and tint follow the new style (thanks @cszcszv163)
+
+### Fixed
+- Fixed the drag flow bar not dismissing immediately after a drag target is hit (thanks @looper-w)
+- Fixed buffered or failed touch injection in root mode for global long-press drag and long-press text triggers, and touch streams not rebuilding after switching privileged mode
+- Fixed verification code extraction when the system truncates the notification text, with date/time exclusion and Unicode digits (thanks @susan8991)
+- Fixed occasional lost taps when releasing the floating pointer in click-and-close mode
+- Fixed the floating capsule "maximum visible" limit not counting all candidates, summary caps losing plain-text rules, summary capsules being treated as link targets, and long-press triggers ignoring the notification switch
+- Fixed the radial compass collapsing the action menu when passing through its centre; the ring touch region now includes the centre, and the first ring's default capacity is now 8
+- Fixed drag flow auto-tracking not collapsing after leaving the bar, snapping back to the side during long drags, the sidebar filling the whole screen under full-screen tracking, and floating windows lingering after edge-switch races
+- Fixed insufficient sidebar width and expanded height clipping icons and text, and label cells not using the real line height
+- Fixed clipped bottom cards on widget detail pages and collage controls being pushed out of view on narrow windows or with large font sizes
+- Fixed unresponsive taps or long-presses, missing results when only the "Actions & components" section is enabled, and "Open configuration" crashing, opening the wrong page or being blocked by background launch restrictions (thanks @4Cwanzi)
+- Fixed floating components such as the clipboard being closed together with the keyboard when run from the search panel, and input field behaviour not reapplying on a reused panel (thanks @4Cwanzi)
+- Fixed the "Search engines" switch affecting pinned apps, and inconsistent visibility and activation for the "Show the editing capsule on select-all" switch (thanks @4Cwanzi)
+- Fixed quick-wheel edit-mode drag reordering swapping the last and second-last slots, blank placeholders being treated as configured items, and reordering starting before touch slop (thanks @looper-w)
+- Fixed the order of the date and status icons in the clipboard multi-line list header (thanks @looper-w)
+- Fixed screen-drawing issues: colour changes not refreshing the selected shape, remembered colours not applied on reopening, colours reset on tool switch, selection lingering after undo or delete, broken number and corner handles, the panel not expanding upward, and the drawing toolbar appearing in long-press drag previews (thanks @cszcszv163)
+- Fixed the quick launcher folder losing outer-panel blur after opening, crashes while closing the screen translation bar, and blur-related crashes in software-drawn surfaces such as the clipboard window
+- Fixed the ring, honeycomb and carousel launchers opening on the wrong edge when triggered from the quick launcher
+- Fixed the quick launcher moving up with the keyboard, losing its input session, and misbehaving text arrow keys
+- Fixed Dock toolbars and popup windows being covered by other floating windows when shown
+- Fixed the widget ball and the expanded panel sharing position memory, which caused jumping on collapse or expand
+- Fixed the text editing toolbar not leaving the screen, jumping after collapse or expand, and clear/undo/backspace-swipe-up delete failing or not undoable in some editors
+- Fixed unexported search pages sometimes failing to launch in a floating window
+- Fixed clipboard window long-press drag and blur exit, and falling back to share when drag is rejected or fails to start
+- Fixed drag-to-hide and share fallbacks for Trending, AI translation and reverse image search
+- Fixed the hot news floating window and widget panel staying open after a story was opened
+- Fixed cloned apps missing from the T9 launcher and Dock lists, and inconsistent foreground-target detection
+- Fixed the clipboard link capsule's "Choose manually" not opening the app picker directly
+- Fixed history timeline lines and card start positions not aligning, and the line not being continuous
+- Fixed bottom clipping caused by nested scrolling in the T9 launcher, notification center and system status settings pages
+- Fixed text edit actions reporting failure when the selection was already the target range
+
 ## [1.97.0] - 2026-12-15
 
 ### Added
