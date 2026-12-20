@@ -7,8 +7,8 @@ import org.junit.Test
 /**
  * 胶囊阵列规划的纯逻辑单测：多链接时分到几条、什么时候出汇总胶囊、角标怎么算。
  *
- * 这些分支照抄 LinkGo-X `showMultiUrlCapsule` 的 `maxCount >= urls.size` 判定，
- * 一旦有人改动预算语义（例如把「预算」理解成「最多几条具体链接」），这里先红。
+ * 「最多同时显示」按全部候选胶囊总数截断（链接、每链接多条规则、纯文本规则都各占一个名额），
+ * 一旦有人把它改回只按 URL 数计算预算，这里先红。
  */
 class ClipboardLinkCapsulePlannerTest {
 
@@ -100,14 +100,13 @@ class ClipboardLinkCapsulePlannerTest {
     }
 
     /**
-     * 一条链接命中多条规则：每条规则一个胶囊，全部弹出来，且不套「展示数量」预算。
-     * 回归点：以前 `plan()` 每条链接只取一个目标，第二条命中的规则在胶囊上根本看不到。
+     * 一条链接命中多条规则：预算足够时每条规则一个胶囊；预算不够时同样按候选总数截断。
      */
     @Test
-    fun oneUrlMultipleRules_expandsToMultipleChips() {
+    fun oneUrlMultipleRules_withinBudget_showsAllChips() {
         val result = ClipboardLinkCapsulePlanner.plan(
             urls = listOf("https://a/1"),
-            maxItems = 1,
+            maxItems = 3,
             targets = listOf(
                 listOf(
                     CapsuleTarget(label = "规则A", kind = CapsuleChipKind.APP, ruleId = "r1"),
@@ -121,6 +120,27 @@ class ClipboardLinkCapsulePlannerTest {
         assertEquals(listOf("r1", "r2"), result.chips.map { it.ruleId })
         assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
         assertEquals(listOf("https://a/1", "https://a/1"), result.chips.map { it.url })
+    }
+
+    @Test
+    fun oneUrlMultipleRules_overBudget_collapsesToSummary() {
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = listOf("https://a/1"),
+            maxItems = 1,
+            targets = listOf(
+                listOf(
+                    CapsuleTarget(label = "规则A", kind = CapsuleChipKind.APP, ruleId = "r1"),
+                    CapsuleTarget(label = "规则B", kind = CapsuleChipKind.RULE, ruleId = "r2"),
+                ),
+            ),
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+        )
+        assertEquals(1, result.chips.size)
+        assertEquals(CapsuleChipKind.SUMMARY, result.chips.single().kind)
+        assertEquals("Choose", result.chips.single().label)
+        assertEquals("1", result.chips.single().badge)
+        assertEquals(listOf("https://a/1"), result.urls)
     }
 
     @Test
@@ -197,11 +217,11 @@ class ClipboardLinkCapsulePlannerTest {
     }
 
     @Test
-    fun multiUrlOverBudget_summaryBranchStillKeepsTextRuleChip() {
+    fun totalCandidatesOverBudget_truncatesInUnifiedOrder() {
         val urls = listOf("https://a/1", "https://a/2", "https://a/3", "https://a/4")
         val result = ClipboardLinkCapsulePlanner.plan(
             urls = urls,
-            maxItems = 3,
+            maxItems = 4,
             targets = urls.map { listOf(target("App")) },
             manualLabel = "Manually",
             summaryLabel = "Choose",
@@ -216,10 +236,43 @@ class ClipboardLinkCapsulePlannerTest {
             sourceText = "取件码 1234",
         )
         assertEquals(
-            listOf("App", "App", "取件码规则", "Choose"),
+            listOf("App", "App", "App", "Choose"),
             result.chips.map { it.label },
         )
         assertEquals(CapsuleChipKind.SUMMARY, result.chips.last().kind)
-        assertEquals("r-text", result.chips[2].ruleId)
+        assertTrue(result.chips.none { it.ruleId == "r-text" })
+    }
+
+    @Test
+    fun textRuleCandidateCountsTowardBudget() {
+        val urls = listOf("https://a/1", "https://a/2")
+        val textTarget = CapsuleTarget(
+            label = "取件码规则",
+            kind = CapsuleChipKind.RULE,
+            ruleId = "r-text",
+            dispatchUrl = "取件码 1234",
+        )
+        val all = ClipboardLinkCapsulePlanner.plan(
+            urls = urls,
+            maxItems = 3,
+            targets = urls.map { listOf(target("App")) },
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = listOf(textTarget),
+            sourceText = "取件码 1234",
+        )
+        assertEquals(listOf("App", "App", "取件码规则"), all.chips.map { it.label })
+
+        val capped = ClipboardLinkCapsulePlanner.plan(
+            urls = urls,
+            maxItems = 2,
+            targets = urls.map { listOf(target("App")) },
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = listOf(textTarget),
+            sourceText = "取件码 1234",
+        )
+        assertEquals(listOf("App", "Choose"), capped.chips.map { it.label })
+        assertEquals(CapsuleChipKind.SUMMARY, capped.chips.last().kind)
     }
 }

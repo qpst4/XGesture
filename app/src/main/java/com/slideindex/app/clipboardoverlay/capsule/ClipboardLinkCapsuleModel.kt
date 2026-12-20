@@ -82,10 +82,10 @@ internal object ClipboardLinkCapsulePlanner {
     /**
      * 规划胶囊阵列。
      *
-     * 与 LinkGo-X `showMultiUrlCapsule` 的分支保持一致：
-     * - 展示预算 [maxItems] **大于等于**链接数：每条链接一个胶囊，没有汇总；
-     * - 否则：前 `maxItems - 1` 条各一个胶囊，末尾放汇总胶囊（角标是链接总数）；
-     * - 预算为 1 时只剩汇总胶囊。
+     * 「最多同时显示」[maxItems] 按**全部候选胶囊总数**算：链接命中多条规则、纯文本规则命中的胶囊
+     * 都各占一个名额。候选总数超过预算且存在链接时，保留前 `maxItems - 1` 条候选，末尾放汇总胶囊
+     * （角标是链接总数）；纯文本规则没有「查看所有」入口，超过预算时直接取前 `maxItems` 条。
+     * 预算为 1 且存在链接时只剩汇总胶囊。
      *
      * @param urls 已去重、保序的链接列表（调用方负责提取与去重）。
      * @param targets 与 [urls] 一一对应；每条链接可以有**多个**目标（一条链接命中多条规则时
@@ -120,7 +120,7 @@ internal object ClipboardLinkCapsulePlanner {
                 urls = emptyList(),
             )
         }
-        fun chipsFor(index: Int): List<CapsuleChip> {
+        fun candidatesForUrl(index: Int): List<CapsuleChip> {
             val url = distinct[index]
             val perUrl = targets.getOrNull(index).orEmpty()
             if (perUrl.isEmpty()) {
@@ -129,29 +129,20 @@ internal object ClipboardLinkCapsulePlanner {
             return perUrl.map { chipFor(it, url) }
         }
         val textChips = textRuleTargets.map { chipFor(it, sourceText) }
-
-        // 单链接：命中几条规则就全弹出来，不套「展示数量」预算（用户要的就是都看得见）。
-        if (distinct.size == 1) {
-            return CapsulePlan(chips = chipsFor(0) + textChips, urls = distinct)
+        val candidates = distinct.indices.flatMap(::candidatesForUrl) + textChips
+        if (candidates.size <= budget) {
+            return CapsulePlan(chips = candidates, urls = distinct)
         }
-
-        val chips = if (distinct.size <= budget) {
-            distinct.indices.flatMap(::chipsFor) + textChips
-        } else {
-            val directCount = (budget - 1).coerceAtLeast(0)
-            buildList {
-                for (index in 0 until directCount) addAll(chipsFor(index))
-                // 超预算进入汇总分支时，纯文本规则候选也必须保留：
-                // 汇总只列出 [urls]，不能作为它们的入口。
-                addAll(textChips)
-                add(
-                    CapsuleChip(
-                        label = summaryLabel,
-                        kind = CapsuleChipKind.SUMMARY,
-                        badge = badgeFor(distinct.size),
-                    ),
-                )
-            }
+        val visibleCount = (budget - 1).coerceAtLeast(0)
+        val chips = buildList {
+            addAll(candidates.take(visibleCount))
+            add(
+                CapsuleChip(
+                    label = summaryLabel,
+                    kind = CapsuleChipKind.SUMMARY,
+                    badge = badgeFor(distinct.size),
+                ),
+            )
         }
         return CapsulePlan(chips = chips, urls = distinct)
     }

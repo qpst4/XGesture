@@ -114,6 +114,32 @@ internal object ClipboardLinkActivityNotification {
         post(appContext, builder.build(), autoDismissMs)
     }
 
+    /**
+     * 纯文本规则命中的通知：没有链接可点，通知只展示命中的规则名与文本预览。
+     *
+     * 与链接通知共用同一渠道与通知 id，重复触发会原位覆盖。
+     */
+    fun showTextRules(
+        context: Context,
+        labels: List<String>,
+        preview: String,
+        autoDismissMs: Long,
+    ) {
+        val appContext = context.applicationContext
+        if (!canPost(appContext)) return
+        val title = labels.map(String::trim).filter(String::isNotEmpty).distinct()
+            .joinToString(" · ")
+            .ifBlank { return }
+            .take(80)
+        val body = preview.trim().ifBlank { title }.take(400)
+        val builder = baseBuilder(appContext, autoDismissMs)
+            .setContentTitle(title)
+            .setContentText(body.take(160))
+            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setCategory(Notification.CATEGORY_RECOMMENDATION)
+        post(appContext, builder.build(), autoDismissMs)
+    }
+
     fun dismiss(context: Context) {
         val appContext = context.applicationContext
         mainHandler.removeCallbacksAndMessages(null)

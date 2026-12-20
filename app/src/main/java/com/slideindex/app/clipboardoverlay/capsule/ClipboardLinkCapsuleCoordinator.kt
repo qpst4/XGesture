@@ -79,7 +79,6 @@ internal object ClipboardLinkCapsuleCoordinator {
                 appContext,
                 text,
                 settings,
-                fromLongPress = false,
                 allowTextRules = payload.type == ClipboardEntryType.TEXT,
                 sourcePackage = payload.sourcePackage.orEmpty(),
                 request = request,
@@ -108,7 +107,6 @@ internal object ClipboardLinkCapsuleCoordinator {
                 appContext,
                 trimmed,
                 settings,
-                fromLongPress = true,
                 allowTextRules = true,
                 sourcePackage = sourcePackage.orEmpty(),
                 request = request,
@@ -131,7 +129,6 @@ internal object ClipboardLinkCapsuleCoordinator {
         appContext: Context,
         text: String,
         settings: AppSettings,
-        fromLongPress: Boolean,
         allowTextRules: Boolean,
         sourcePackage: String,
         request: Long,
@@ -186,7 +183,10 @@ internal object ClipboardLinkCapsuleCoordinator {
         // 单链接 + 单胶囊会做后台深解析：先让图标位转起来，解析完成/超时后由 updateChip 清掉。
         // 一条链接命中多条规则时图标是**同步算好的**（predictAll），不该转圈——否则每个
         // 胶囊都转，而 updateChip 只清 0 号，其余会一直转到自动收起。
-        val resolvingPlan = if (plan.urls.size == 1 && plan.chips.size == 1) {
+        val showsPrimaryUrlChip = plan.chips.firstOrNull()?.kind != CapsuleChipKind.SUMMARY
+        val resolvingPlan = if (
+            plan.urls.size == 1 && plan.chips.size == 1 && showsPrimaryUrlChip
+        ) {
             plan.copy(chips = plan.chips.map { it.copy(resolving = true) })
         } else {
             plan
@@ -206,7 +206,7 @@ internal object ClipboardLinkCapsuleCoordinator {
             )
         }
 
-        if (settings.clipboardLinkCapsuleNotifyEnabled && plan.urls.isNotEmpty() && !fromLongPress) {
+        if (settings.clipboardLinkCapsuleNotifyEnabled) {
             if (plan.urls.size == 1) {
                 val chip = plan.chips.first()
                 ClipboardLinkActivityNotification.showSingle(
@@ -216,11 +216,18 @@ internal object ClipboardLinkCapsuleCoordinator {
                     iconBitmap = chip.icon?.toNotificationBitmap(),
                     autoDismissMs = autoDismissMs,
                 )
-            } else {
+            } else if (plan.urls.isNotEmpty()) {
                 ClipboardLinkActivityNotification.showMulti(
                     context = appContext,
                     urls = plan.urls,
                     iconBitmap = null,
+                    autoDismissMs = autoDismissMs,
+                )
+            } else if (plan.chips.isNotEmpty()) {
+                ClipboardLinkActivityNotification.showTextRules(
+                    context = appContext,
+                    labels = plan.chips.map { it.label },
+                    preview = text,
                     autoDismissMs = autoDismissMs,
                 )
             }
@@ -258,7 +265,7 @@ internal object ClipboardLinkCapsuleCoordinator {
             }
         }
         if (!isCurrent(request)) return
-        if (!replanned && plan.urls.size == 1 && capsuleShown && singleTarget != null) {
+        if (!replanned && plan.urls.size == 1 && capsuleShown && singleTarget != null && showsPrimaryUrlChip) {
             val url = plan.urls.first()
             val fast = singleTarget
             val deep = withTimeoutOrNull(DEEP_RESOLVE_TIMEOUT_MS) {
@@ -305,7 +312,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                 index = 0,
                 target = deep ?: fast ?: CapsuleTarget(null, CapsuleChipKind.MANUAL),
             )
-            if (changed && deep != null && settings.clipboardLinkCapsuleNotifyEnabled && !fromLongPress) {
+            if (changed && deep != null && settings.clipboardLinkCapsuleNotifyEnabled) {
                 ClipboardLinkActivityNotification.showSingle(
                     context = appContext,
                     label = deep.label.takeIf { deep.kind == CapsuleChipKind.APP },
