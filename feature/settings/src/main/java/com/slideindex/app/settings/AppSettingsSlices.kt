@@ -744,6 +744,8 @@ data class SearchPanelSettings(
     val searchPanelWebSuggestionsEnabled: Boolean = true,
     val searchPanelWebSuggestionsCount: Int = 5,
     val searchPanelHistoryMaxEntries: Int = SearchPanelHistoryCapacity.DEFAULT,
+    /** 搜索面板与圆环启动器手写共用的名称匹配特性。 */
+    val searchMatchFeature: SearchMatchFeature = SearchMatchFeature.FOLLOW_APP,
     val searchPanelSectionAliases: SearchPanelSectionAliasSettings = SearchPanelSectionAliasSettings(),
     val aggregatedImageSearchEngines: List<AggregatedImageSearchEngineConfig> =
         AppSettings.defaultAggregatedImageSearchEngines(),

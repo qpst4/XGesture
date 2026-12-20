@@ -47,6 +47,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             onSetSearchPanelWebSuggestionsEnabled = viewModel::setSearchPanelWebSuggestionsEnabled,
             onSetSearchPanelWebSuggestionsCount = viewModel::setSearchPanelWebSuggestionsCount,
             onSetSearchPanelHistoryMaxEntries = viewModel::setSearchPanelHistoryMaxEntries,
+            onSetSearchMatchFeature = viewModel::setSearchMatchFeature,
             onClearSearchHistory = viewModel::clearSearchHistory,
             onOpenPresentationLayoutSettings = { ctx.navigate(AppNavKey.SearchPanelPresentationLayout) },
             onOpenTextSearchEngines = { ctx.navigate(AppNavKey.FloatBallSearchEngine) },

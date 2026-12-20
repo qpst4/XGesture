@@ -367,6 +367,7 @@ data class OverlaySettings(
     val searchPanelWebSuggestionsEnabled: Boolean get() = searchPanel.searchPanelWebSuggestionsEnabled
     val searchPanelWebSuggestionsCount: Int get() = searchPanel.searchPanelWebSuggestionsCount
     val searchPanelHistoryMaxEntries: Int get() = searchPanel.searchPanelHistoryMaxEntries
+    val searchMatchFeature: SearchMatchFeature get() = searchPanel.searchMatchFeature
     val searchPanelSectionAliases: SearchPanelSectionAliasSettings get() = searchPanel.searchPanelSectionAliases
     val aggregatedImageSearchEngines: List<AggregatedImageSearchEngineConfig> get() = searchPanel.aggregatedImageSearchEngines
     val searchPanelShowAggregatedImageEntry: Boolean get() = searchPanel.searchPanelShowAggregatedImageEntry

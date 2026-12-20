@@ -148,6 +148,12 @@ fun MainNavHost(
     val homeMainSettings by deps.settingsRepository.homeMainSettings.collectAsStateWithLifecycle(
         initialValue = HomeMainSettings.from(settingsSnapshot),
     )
+    val deepLinkedAppNavKey = remember(initialNavRoute) {
+        initialNavRoute
+            ?.takeIf { it.startsWith(MainActivity.NAV_ROUTE_APP_NAV_KEY_PREFIX) }
+            ?.removePrefix(MainActivity.NAV_ROUTE_APP_NAV_KEY_PREFIX)
+            ?.let(AppNavRouteCodec::decode)
+    }
     var savedBottomNavTab by rememberSaveable {
         val initialTab = when {
             // 消息中心已并入扩展 tab（二级页），深链先落扩展。
@@ -161,6 +167,15 @@ fun MainNavHost(
             initialRulePrefill != null -> MainBottomNavDestination.Extension.name
             initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) == true -> {
                 MainBottomNavDestination.Library.name
+            }
+            initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_COMPOSITE_PRESET_PREFIX) == true ||
+                initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTIVITY_SHORTCUT_EDIT_PREFIX) == true ||
+                initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_MACRO_EDIT_PREFIX) == true -> {
+                MainBottomNavDestination.Library.name
+            }
+            deepLinkedAppNavKey != null -> {
+                SettingsSearchIndex.byKey[deepLinkedAppNavKey]?.tab?.name
+                    ?: MainBottomNavDestination.Home.name
             }
             else -> MainBottomNavDestination.Home.name
         }
@@ -382,6 +397,69 @@ fun MainNavHost(
                 extensionBackStack.clear()
                 extensionBackStack.add(AppNavKey.ExtensionHub)
                 extensionBackStack.add(target)
+            }
+            onNavRouteConsumed()
+            return@SideEffect
+        }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_COMPOSITE_PRESET_PREFIX) == true) {
+            val presetId = initialNavRoute
+                .removePrefix(MainActivity.NAV_ROUTE_COMPOSITE_PRESET_PREFIX)
+                .trim()
+            if (presetId.isNotEmpty()) {
+                val libraryTab = MainBottomNavDestination.Library.name
+                if (savedBottomNavTab != libraryTab) savedBottomNavTab = libraryTab
+                val target = AppNavKey.CompositePresetEditor(presetId)
+                if (libraryBackStack.lastOrNull() != target) {
+                    libraryBackStack.clear()
+                    libraryBackStack.add(AppNavKey.LibraryHub)
+                    libraryBackStack.add(AppNavKey.ExtensionCompositePresets)
+                    libraryBackStack.add(target)
+                }
+            }
+            onNavRouteConsumed()
+            return@SideEffect
+        }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_ACTIVITY_SHORTCUT_EDIT_PREFIX) == true) {
+            val shortcutId = initialNavRoute
+                .removePrefix(MainActivity.NAV_ROUTE_ACTIVITY_SHORTCUT_EDIT_PREFIX)
+                .trim()
+            if (shortcutId.isNotEmpty()) {
+                val libraryTab = MainBottomNavDestination.Library.name
+                if (savedBottomNavTab != libraryTab) savedBottomNavTab = libraryTab
+                val target = AppNavKey.ActivityShortcutEdit(shortcutId)
+                if (libraryBackStack.lastOrNull() != target) {
+                    libraryBackStack.clear()
+                    libraryBackStack.add(AppNavKey.LibraryHub)
+                    libraryBackStack.add(AppNavKey.LibraryDirectLinks)
+                    libraryBackStack.add(target)
+                }
+            }
+            onNavRouteConsumed()
+            return@SideEffect
+        }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_MACRO_EDIT_PREFIX) == true) {
+            val macroId = initialNavRoute
+                .removePrefix(MainActivity.NAV_ROUTE_MACRO_EDIT_PREFIX)
+                .trim()
+            if (macroId.isNotEmpty()) {
+                val libraryTab = MainBottomNavDestination.Library.name
+                if (savedBottomNavTab != libraryTab) savedBottomNavTab = libraryTab
+                val target = AppNavKey.MacroEdit(macroId)
+                if (libraryBackStack.lastOrNull() != target) {
+                    libraryBackStack.clear()
+                    libraryBackStack.add(AppNavKey.LibraryHub)
+                    libraryBackStack.add(AppNavKey.MacroList)
+                    libraryBackStack.add(target)
+                }
+            }
+            onNavRouteConsumed()
+            return@SideEffect
+        }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_APP_NAV_KEY_PREFIX) == true) {
+            val target = deepLinkedAppNavKey
+            val page = target?.let { SettingsSearchIndex.byKey[it] }
+            if (target != null && page != null) {
+                navigateToSettingsPage(page.tab, target)
             }
             onNavRouteConsumed()
             return@SideEffect

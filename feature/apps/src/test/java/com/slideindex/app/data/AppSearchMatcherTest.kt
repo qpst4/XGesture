@@ -68,6 +68,42 @@ class AppSearchMatcherTest {
 
         val zfbResults = AppSearchMatcher.search(apps, "zfb")
         assertEquals(alipay, zfbResults.first())
+
+        // 只匹配汉字首字母，不再匹配全拼。
+        assertTrue(AppSearchMatcher.search(apps, "weixin").isEmpty())
+    }
+
+    @Test
+    fun search_aliasReplacesOriginalName() {
+        val weixin = app("com.tencent.mm", "微信")
+        val aliases = mapOf(weixin.packageName to "聊天")
+
+        // 设了别名后，原名/原首字母不再命中。
+        assertTrue(
+            AppSearchMatcher.search(listOf(weixin), "wx") { aliases[it.packageName] }.isEmpty(),
+        )
+        // 别名原字、首字母能命中；全拼不再命中。
+        assertEquals(
+            weixin,
+            AppSearchMatcher.search(listOf(weixin), "聊天") { aliases[it.packageName] }.first(),
+        )
+        assertEquals(
+            weixin,
+            AppSearchMatcher.search(listOf(weixin), "lt") { aliases[it.packageName] }.first(),
+        )
+        assertTrue(
+            AppSearchMatcher.search(listOf(weixin), "liao") { aliases[it.packageName] }.isEmpty(),
+        )
+    }
+
+    @Test
+    fun search_pinyinInitialPrefixBeatsEnglishNameSubsequence() {
+        val baiduMap = app("com.baidu.BaiduMap", "百度地图")
+        val workBuddy = app("com.example.workbuddy", "WorkBuddy")
+
+        val results = AppSearchMatcher.search(listOf(workBuddy, baiduMap), "bd")
+
+        assertEquals(baiduMap, results.first())
     }
 
     private fun app(packageName: String, label: String): AppInfo =

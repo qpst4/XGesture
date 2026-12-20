@@ -4114,6 +4114,8 @@
     <string name="search_panel_history_clear">検索履歴を消去</string>
     <string name="search_panel_history_clear_confirm_title">検索履歴を消去しますか？</string>
     <string name="search_panel_history_clear_confirm_message">すべての検索履歴が削除されます。元に戻せません。</string>
+    <string name="search_panel_match_feature_title">検索マッチング特性</string>
+    <string name="search_panel_match_feature_follow_app">アプリに従う</string>
     <string name="search_panel_history_hint">空の入力欄でスペースキーを押すと検索履歴を表示</string>
     <string name="search_panel_contact_action_call">発信</string>
     <string name="search_panel_contact_action_sms">SMS を送信</string>

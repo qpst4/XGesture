@@ -1135,6 +1135,9 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_HISTORY_MAX_ENTRIES]
                     ?: SearchPanelHistoryCapacity.DEFAULT,
             ),
+            searchMatchFeature = SearchMatchFeature.fromStorage(
+                prefs[SettingsPreferenceKeys.SEARCH_MATCH_FEATURE],
+            ),
             searchPanelSectionAliases = SearchPanelSectionAliasSettings.fromJson(
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_SECTION_ALIASES_JSON],
             ),

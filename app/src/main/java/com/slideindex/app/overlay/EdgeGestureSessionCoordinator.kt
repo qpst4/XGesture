@@ -7,6 +7,7 @@ import com.slideindex.app.gesture.PanelGridSession
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.util.ContinuousAdjustController
 import com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow
+import com.slideindex.app.search.ring.AppRingLauncherSearchHost
 import com.slideindex.app.util.HapticHelper
 
 /**
@@ -101,6 +102,7 @@ internal class EdgeGestureSessionCoordinator(
     private val notifyAccessibilityStructure: () -> Unit = {}
 ) : GestureSession.Callbacks {
     private var lastAdjustInvalidateMs = 0L
+    private val ringLauncherSearchHost = AppRingLauncherSearchHost(view.context.applicationContext)
 
     @Suppress("DEPRECATION")
     private fun invalidateIndexPanel() {
@@ -303,7 +305,8 @@ internal class EdgeGestureSessionCoordinator(
                     panelSide = gestureSession.sessionSide,
                 )
             },
-            edgePanelSide = gestureSession.sessionSide
+            edgePanelSide = gestureSession.sessionSide,
+            searchHost = ringLauncherSearchHost,
         )
     }
 

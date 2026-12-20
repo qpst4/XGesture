@@ -71,6 +71,7 @@ class RingLauncherOverlayController(
         autoSelectOriginX: Float? = null,
         autoSelectOriginY: Float? = null,
         triggerHapticked: Boolean = false,
+        searchHost: RingLauncherSearchHost? = null,
     ): Boolean {
         removeNow()
         if (windowManager == null) return false
@@ -93,6 +94,7 @@ class RingLauncherOverlayController(
             onEditModeChanged = listener::onEditModeChanged,
             onSlotsSwapped = listener::onSlotsSwapped,
             onPrepareDirectTouch = { activateDirectTouch(next) },
+            searchHost = searchHost,
         )
         next.configure(
             settings = settings,

@@ -1147,6 +1147,8 @@ internal object SettingsPreferenceKeys {
     val SEARCH_PANEL_WEB_SUGGESTIONS_ENABLED = booleanPreferencesKey("search_panel_web_suggestions_enabled")
     val SEARCH_PANEL_WEB_SUGGESTIONS_COUNT = intPreferencesKey("search_panel_web_suggestions_count")
     val SEARCH_PANEL_HISTORY_MAX_ENTRIES = intPreferencesKey("search_panel_history_max_entries")
+    /** 搜索面板与圆环启动器手写共用的名称匹配特性。 */
+    val SEARCH_MATCH_FEATURE = stringPreferencesKey("search_match_feature")
     val SEARCH_PANEL_SECTION_ALIASES_JSON = stringPreferencesKey("search_panel_section_aliases_json")
     val SEARCH_PANEL_SHOW_AGGREGATED_IMAGE_ENTRY =
         booleanPreferencesKey("search_panel_show_aggregated_image_entry")

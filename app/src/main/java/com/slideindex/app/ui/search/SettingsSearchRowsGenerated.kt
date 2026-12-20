@@ -493,6 +493,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.search_panel_web_suggestions_count_title,
         R.string.search_panel_history_capacity_title,
         R.string.search_panel_history_clear,
+        R.string.search_panel_match_feature_title,
     ),
     AppNavKey.SearchPanelClipboardSearch to listOf(
         R.string.search_panel_clipboard_clear,

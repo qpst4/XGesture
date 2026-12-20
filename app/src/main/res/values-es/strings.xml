@@ -4238,6 +4238,8 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="search_panel_history_clear">Historial de búsqueda clara</string>
     <string name="search_panel_history_clear_confirm_title">¿Un historial de búsqueda claro?</string>
     <string name="search_panel_history_clear_confirm_message">Todas las entradas del historial de búsqueda serán eliminadas. Esto no puede ser deshecho.</string>
+    <string name="search_panel_match_feature_title">Modo de coincidencia de búsqueda</string>
+    <string name="search_panel_match_feature_follow_app">Seguir la aplicación</string>
     <plurals name="search_panel_history_count">
         <item quantity="one">Entrada %1$d</item>
         <item quantity="other">Entradas %1$d</item>
