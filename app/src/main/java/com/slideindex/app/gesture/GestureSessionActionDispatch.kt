@@ -653,6 +653,7 @@ internal fun GestureSession.handleClassifiedGesture(
         GestureAction.AlipayScan,
         GestureAction.QrScan,
         GestureAction.QuickShare,
+        GestureAction.SelectToSpeak,
         GestureAction.PinToScreen,
         GestureAction.ForegroundActivityInspector,
         GestureAction.SmartScreenshot,

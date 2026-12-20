@@ -19,6 +19,7 @@ class ActionGlyphIconsTest {
             GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
             GestureActionType.SMART_SCREENSHOT,
             GestureActionType.INJECT_TEXT,
+            GestureActionType.SELECT_TO_SPEAK,
         )
         for (type in replaced) {
             val outlined = gestureActionTypeOutlinedIcon(type)
@@ -32,6 +33,15 @@ class ActionGlyphIconsTest {
         val action = GestureAction.OpenLink("https://example.com")
         assertSame(MaterialSymbolThinIcons.Link, gestureActionImageVector(action))
         assertSame(MaterialSymbolThinIcons.Link, gestureActionImageVector(action, outlined = true))
+    }
+
+    @Test fun selectToSpeakUsesThinMaterialSymbolInBothVariants() {
+        val expected = MaterialSymbolThinIcons.SelectToSpeak
+        assertSame(expected, ThinActionIcons.SelectToSpeak)
+        assertSame(expected, gestureActionTypeOutlinedIcon(GestureActionType.SELECT_TO_SPEAK))
+        assertSame(expected, gestureActionTypeThinIcon(GestureActionType.SELECT_TO_SPEAK))
+        assertSame(expected, gestureActionImageVector(GestureAction.SelectToSpeak))
+        assertSame(expected, gestureActionImageVector(GestureAction.SelectToSpeak, outlined = true))
     }
 
     @Test fun compositeActionsUseDedicatedFlowGlyph() {

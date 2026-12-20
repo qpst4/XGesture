@@ -235,6 +235,14 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "快速分享", // i18n-ignore
         "附近分享", // i18n-ignore
     )
+    GestureActionType.SELECT_TO_SPEAK -> listOf(
+        context.getString(R.string.gesture_action_select_to_speak),
+        "select to speak",
+        "selecttospeak",
+        "随选朗读", // i18n-ignore
+        "朗读", // i18n-ignore
+        "read aloud",
+    )
     // 刻意不收「悬浮便签」(gesture_search_pin_4)：名称是「钉到屏幕」，收进来会让搜「悬浮」
     // 出现一个名称里没有该词、结果格又解释不了命中的条目；「屏幕便签 / 置顶」已覆盖同义需求。
     GestureActionType.PIN_TO_SCREEN -> listOf(
@@ -438,6 +446,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.REALTIME_PINCH -> context.getString(R.string.gesture_action_pointer_pinch_desc)
         GestureActionType.REALTIME_SCROLL -> context.getString(R.string.gesture_action_pointer_scroll_desc)
         GestureActionType.MAGNIFIER -> context.getString(R.string.gesture_action_magnifier_desc)
+        GestureActionType.SELECT_TO_SPEAK -> context.getString(R.string.gesture_action_select_to_speak_desc)
         GestureActionType.MOVE_SCREEN -> context.getString(R.string.gesture_action_move_screen_desc)
         GestureActionType.TOGGLE_MUTE -> context.getString(R.string.gesture_action_sound_mode_desc)
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake_desc)
@@ -717,6 +726,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.ALIPAY_SCAN -> context.getString(R.string.gesture_action_alipay_scan)
         GestureActionType.QR_SCAN -> context.getString(R.string.gesture_action_qr_scan)
         GestureActionType.QUICK_SHARE -> context.getString(R.string.gesture_action_quick_share)
+        GestureActionType.SELECT_TO_SPEAK -> context.getString(R.string.gesture_action_select_to_speak)
         GestureActionType.PIN_TO_SCREEN -> context.getString(R.string.gesture_action_pin_to_screen)
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> context.getString(R.string.gesture_action_foreground_activity_inspector)
         GestureActionType.SIMULATE_KEY_EVENT -> context.getString(R.string.gesture_action_simulate_key_event)
@@ -988,6 +998,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.ALIPAY_SCAN -> stringResource(R.string.gesture_action_alipay_scan)
         GestureActionType.QR_SCAN -> stringResource(R.string.gesture_action_qr_scan)
         GestureActionType.QUICK_SHARE -> stringResource(R.string.gesture_action_quick_share)
+        GestureActionType.SELECT_TO_SPEAK -> stringResource(R.string.gesture_action_select_to_speak)
         GestureActionType.PIN_TO_SCREEN -> stringResource(R.string.gesture_action_pin_to_screen)
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR -> stringResource(R.string.gesture_action_foreground_activity_inspector)
         GestureActionType.SIMULATE_KEY_EVENT -> stringResource(R.string.gesture_action_simulate_key_event)
@@ -1088,6 +1099,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.REALTIME_PINCH -> stringResource(R.string.gesture_action_pointer_pinch_desc)
     GestureActionType.REALTIME_SCROLL -> stringResource(R.string.gesture_action_pointer_scroll_desc)
     GestureActionType.MAGNIFIER -> stringResource(R.string.gesture_action_magnifier_desc)
+    GestureActionType.SELECT_TO_SPEAK -> stringResource(R.string.gesture_action_select_to_speak_desc)
     GestureActionType.MOVE_SCREEN -> stringResource(R.string.gesture_action_move_screen_desc)
     GestureActionType.OPEN_FLOATING_POINTER_RADIAL_MENU -> stringResource(R.string.gesture_action_open_floating_pointer_radial_menu_desc)
     GestureActionType.TOGGLE_MUTE -> stringResource(R.string.gesture_action_sound_mode_desc)

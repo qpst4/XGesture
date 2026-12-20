@@ -1403,6 +1403,9 @@
     <string name="gesture_action_quick_share">快速分享</string>
     <string name="gesture_action_quick_share_desc">打开快速分享，准备接收文件（不附带内容）</string>
     <string name="gesture_action_quick_share_unavailable">未找到可用的快速分享</string>
+    <string name="gesture_action_select_to_speak">随选朗读</string>
+    <string name="gesture_action_select_to_speak_desc">显示或隐藏随选朗读控制面板（需先开启随选朗读无障碍服务）</string>
+    <string name="gesture_action_select_to_speak_unavailable">未找到随选朗读，请确认已安装 Android Accessibility Suite</string>
     <string name="pay_qr_app_wechat">微信</string>
     <string name="pay_qr_app_alipay">支付宝</string>
     <string name="pay_qr_app_missing">%1$s 未安装</string>

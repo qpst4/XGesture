@@ -937,6 +937,9 @@ object ThinActionIcons {
         }
     }
 
+    /** 随选朗读：与动作列表其它细线图标同为 1.5 线宽的选区 + 扬声器图标。 */
+    val SelectToSpeak: ImageVector get() = MaterialSymbolThinIcons.SelectToSpeak
+
     /** 自动旋转：官方 Material Symbols ScreenRotation 矢量图标 */
     val ToggleAutoRotate: ImageVector get() = Icons.Outlined.ScreenRotation
 

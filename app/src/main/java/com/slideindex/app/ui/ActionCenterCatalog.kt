@@ -182,7 +182,8 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         // 「屏幕取色」：从快捷菜单里提出来，跟取词/翻译放在同一张「识别与翻译」卡。
         GestureActionType.SCREEN_COLOR_PICKER,
         GestureActionType.UNIVERSAL_COPY, GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
-        GestureActionType.MAGNIFIER, GestureActionType.GALLERY_IMAGE_EDIT,
+        GestureActionType.MAGNIFIER, GestureActionType.SELECT_TO_SPEAK,
+        GestureActionType.GALLERY_IMAGE_EDIT,
     ),
     R.string.action_group_cap_assistant to listOf(
         GestureActionType.VOICE_SEARCH, GestureActionType.VOICE_ASSISTANT,

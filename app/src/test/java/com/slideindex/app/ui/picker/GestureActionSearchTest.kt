@@ -92,6 +92,15 @@ class GestureActionSearchTest {
     }
 
     @Test
+    fun selectToSpeak_isSearchableByChineseAndEnglishNames() {
+        fun hits(query: String): Set<GestureActionType> =
+            filterGestureActions(context, pickerCatalog, query).map { it.type }.toSet()
+
+        assertTrue(GestureActionType.SELECT_TO_SPEAK in hits("随选朗读"))
+        assertTrue(GestureActionType.SELECT_TO_SPEAK in hits("Select to Speak"))
+    }
+
+    @Test
     fun action_center_uses_the_same_rule_as_picker() {
         val hitTypes = ActionCenterCatalog.entries
             .filter { gestureActionMatchesSearchQuery(context, it.sample, "悬浮") }

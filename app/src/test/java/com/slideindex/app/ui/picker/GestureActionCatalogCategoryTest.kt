@@ -1,8 +1,10 @@
 package com.slideindex.app.ui.picker
 
+import com.slideindex.app.gesture.ActionPickerCatalogPolicy
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -97,5 +99,20 @@ class GestureActionCatalogCategoryTest {
             GestureActionCategory.Panel,
             GestureActionCatalog.categoryOf(GestureAction.OpenLink(url = "")),
         )
+    }
+
+    @Test
+    fun selectToSpeak_isAvailableInBothSharedActionCatalogs() {
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.SelectToSpeak),
+        )
+        for (scope in GestureActionCatalogScope.entries) {
+            val types = GestureActionCatalog.build(
+                scope = scope,
+                catalogPolicy = ActionPickerCatalogPolicy.EdgeGesture,
+            ).map { it.type }
+            assertTrue("$scope 缺少随选朗读动作", GestureActionType.SELECT_TO_SPEAK in types)
+        }
     }
 }

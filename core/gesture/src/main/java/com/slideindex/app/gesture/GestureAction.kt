@@ -395,6 +395,13 @@ enum class GestureActionType(val id: Int) {
      * 没有钉图时给提示，不打开空面板。
      */
     PIN_COLLAGE(168),
+
+    /**
+     * 「随选朗读」：显示或隐藏 Google Select to Speak 的控制面板。
+     *
+     * 只拉起 Android Accessibility Suite 的导出入口；服务未启用时由目标 App 引导开启。
+     */
+    SELECT_TO_SPEAK(169),
     ;
 
     companion object {
@@ -1164,6 +1171,16 @@ sealed class GestureAction {
         override val payload = ""
     }
 
+    /**
+     * 「随选朗读」：切换 Google Select to Speak 的悬浮控制面板。
+     *
+     * 目标 App 未启用无障碍服务时会跳自己的欢迎页；本应用不修改该服务的开关。
+     */
+    data object SelectToSpeak : GestureAction() {
+        override val type = GestureActionType.SELECT_TO_SPEAK
+        override val payload = ""
+    }
+
     /** 指针专属：实时双指缩放。 */
     data object PointerPinchZoom : GestureAction() {
         override val type = GestureActionType.REALTIME_PINCH
@@ -1925,6 +1942,7 @@ sealed class GestureAction {
                 GestureActionType.COMPOSITE_REF -> CompositeRef(payload)
                 GestureActionType.PAGE_SCROLL -> PageScroll
                 GestureActionType.MAGNIFIER -> Magnifier
+                GestureActionType.SELECT_TO_SPEAK -> SelectToSpeak
                 GestureActionType.MOVE_SCREEN -> MoveScreen
                 GestureActionType.REALTIME_PINCH -> PointerPinchZoom
                 GestureActionType.REALTIME_SCROLL -> PointerRealtimeScroll

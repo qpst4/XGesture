@@ -214,6 +214,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.ALIPAY_SCAN -> PayQrActionIcons.AlipayScan
     GestureActionType.QR_SCAN -> MaterialSymbolThinIcons.QrCodeScanner
     GestureActionType.QUICK_SHARE -> MaterialSymbolThinIcons.Share
+    GestureActionType.SELECT_TO_SPEAK -> ThinActionIcons.SelectToSpeak
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize
@@ -375,6 +376,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.ALIPAY_SCAN -> PayQrActionIcons.AlipayScan
     GestureActionType.QR_SCAN -> MaterialSymbolThinIcons.QrCodeScanner
     GestureActionType.QUICK_SHARE -> MaterialSymbolThinIcons.Share
+    GestureActionType.SELECT_TO_SPEAK -> ThinActionIcons.SelectToSpeak
     GestureActionType.QUICK_WHEEL -> ThinActionIcons.QuickWheel
     GestureActionType.FLOAT_COMPONENT -> ThinActionIcons.Inventory
     GestureActionType.SCREEN_COLOR_PICKER -> MaterialSymbolThinIcons.Colorize

@@ -2133,6 +2133,9 @@
     <string name="gesture_action_quick_share">Быстрая отправка</string>
     <string name="gesture_action_quick_share_desc">Открыть быструю отправку для приёма файлов (содержимое не отправляется)</string>
     <string name="gesture_action_quick_share_unavailable">Не найдено приложение быстрой отправки или обмена поблизости</string>
+    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak_desc">Показать или скрыть элементы управления Select to Speak (требуется включить службу специальных возможностей Select to Speak)</string>
+    <string name="gesture_action_select_to_speak_unavailable">Select to Speak не найден. Установите Android Accessibility Suite, чтобы использовать это действие.</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s не установлен</string>

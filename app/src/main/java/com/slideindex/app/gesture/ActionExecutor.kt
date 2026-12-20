@@ -859,6 +859,8 @@ class ActionExecutor(
                 com.slideindex.app.quickaction.QrScanActionLauncher.open(context)
             GestureAction.QuickShare ->
                 com.slideindex.app.quickaction.QuickShareActionLauncher.open(context)
+            GestureAction.SelectToSpeak ->
+                com.slideindex.app.quickaction.SelectToSpeakActionLauncher.open(context)
             GestureAction.PinToScreen -> {
                 com.slideindex.app.overlay.PinToScreenDialog.show(context)
                 true

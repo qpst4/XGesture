@@ -2216,6 +2216,9 @@
     <string name="gesture_action_quick_share">Quick Share</string>
     <string name="gesture_action_quick_share_desc">Open Quick Share ready to receive files (no content is sent)</string>
     <string name="gesture_action_quick_share_unavailable">No Quick Share or nearby sharing app found</string>
+    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak_desc">Show or hide the Select to Speak controls (requires the Select to Speak accessibility service)</string>
+    <string name="gesture_action_select_to_speak_unavailable">Select to Speak not found. Install Android Accessibility Suite to use this action.</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s is not installed</string>

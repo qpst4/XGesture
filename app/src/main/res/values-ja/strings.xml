@@ -1272,6 +1272,9 @@
     <string name="gesture_action_quick_share">クイック共有</string>
     <string name="gesture_action_quick_share_desc">ファイルを受信できる状態でクイック共有を開く（内容は送信されません）</string>
     <string name="gesture_action_quick_share_unavailable">クイック共有または近距離共有アプリが見つかりません</string>
+    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak_desc">Select to Speak のコントロールを表示または非表示にします（Select to Speak ユーザー補助サービスを有効にする必要があります）</string>
+    <string name="gesture_action_select_to_speak_unavailable">Select to Speak が見つかりません。このアクションを使うには Android Accessibility Suite をインストールしてください。</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s がインストールされていません</string>

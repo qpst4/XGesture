@@ -38,5 +38,6 @@ class GestureActionConfigPolicyTest {
         assertEquals(false, GestureActionType.BACK.needsConfigOnBind)
         assertEquals(false, GestureActionType.QR_SCAN.needsConfigOnBind)
         assertEquals(false, GestureActionType.QUICK_SHARE.needsConfigOnBind)
+        assertEquals(false, GestureActionType.SELECT_TO_SPEAK.needsConfigOnBind)
     }
 }

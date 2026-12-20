@@ -1257,6 +1257,9 @@
     <string name="gesture_action_quick_share">مشاركة سريعة</string>
     <string name="gesture_action_quick_share_desc">فتح المشاركة السريعة جاهزًا لاستلام الملفات (لا يُرسل أي محتوى)</string>
     <string name="gesture_action_quick_share_unavailable">لم يتم العثور على تطبيق للمشاركة السريعة أو المشاركة القريبة</string>
+    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak_desc">إظهار عناصر تحكم Select to Speak أو إخفاؤها (يتطلب تمكين خدمة إمكانية الوصول Select to Speak)</string>
+    <string name="gesture_action_select_to_speak_unavailable">لم يتم العثور على Select to Speak. ثبّت Android Accessibility Suite لاستخدام هذا الإجراء.</string>
     <string name="pay_qr_app_wechat">WeChat</string>
     <string name="pay_qr_app_alipay">Alipay</string>
     <string name="pay_qr_app_missing">%1$s غير مثبّت</string>

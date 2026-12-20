@@ -233,6 +233,7 @@ object GestureActionCatalog {
         GestureActionType.UNIVERSAL_COPY,
         GestureActionType.FOREGROUND_ACTIVITY_INSPECTOR,
         GestureActionType.MAGNIFIER,
+        GestureActionType.SELECT_TO_SPEAK,
         // 「扫码与付款码」一族（系统 / 微信 / 支付宝）：在「截屏与识别」tab 内单独成组。
         GestureActionType.QR_SCAN,
         GestureActionType.WECHAT_SCAN,
@@ -441,6 +442,7 @@ object GestureActionCatalog {
         GestureAction.UniversalCopy,
         GestureAction.ForegroundActivityInspector,
         GestureAction.Magnifier,
+        GestureAction.SelectToSpeak,
         GestureAction.VoiceSearch,
         GestureAction.VoiceAssistant,
         GestureAction.LaunchAssistant,
