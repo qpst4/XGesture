@@ -101,15 +101,16 @@
 | `app/.../xposed/hook/SmsCaptureForwarder.kt` | 同上 | 衍生 | GPL-3.0 |
 | `app/.../xposed/hook/PermissionGranterHook.kt` | 同上 | 改编 | GPL-3.0 |
 | `app/.../xposed/hook/SystemInputInjectorHook.kt` | 同上 | 改编（`InputHelper`） | GPL-3.0 |
-| `app/.../circle/CircleToSearchTrigger.kt` | [MiCTS](https://github.com/parallelcc/MiCTS) | 移植+改写（隐藏语音交互调用、延迟/震动语义） | GPL-3.0 |
-| `app/.../xposed/circle/CircleToSearchModuleHooker.kt` | 同上 | 移植并接入现有 LibXposed 模块（VIMS / CSMS / 小米 / 魅族 / Google 伪装） | GPL-3.0 |
-| `app/.../xposed/bridge/ModuleHookCircleToSearchPolicy.kt`、`feature/settings/.../CircleToSearchSettings.kt` | 同上 | 设置模型与快照映射（对应 MiCTS AppConfig / XposedConfig） | GPL-3.0 |
 | `app/.../receiver/OtpSmsBridgeReceiver.kt` | 同上 | 架构参考 | GPL-3.0 |
 | `core/common/.../otp/VerificationCodeExtractor.kt` | 同上 | 改编（`SmsCodeUtils`） | GPL-3.0 |
 | `core/common/.../otp/OtpKeywords.kt` | 同上 | 参考 | GPL-3.0 |
 | `core/common/.../otp/OtpRulesParser.kt` | 同上 | 格式兼容（`RuleImporter` v1） | GPL-3.0 |
 | `feature/otp/.../OtpOfficialRulesLoader.kt` | 同上 | 衍生 | GPL-3.0 |
 | `feature/otp/src/main/assets/smscode-rules.json` | 同上 | 官方规则数据（smscode-rules 格式） | GPL-3.0 |
+| `app/.../circle/CircleToSearchTrigger.kt` | [MiCTS](https://github.com/parallelcc/MiCTS) | 移植+改写（隐藏语音交互调用、延迟/震动语义） | GPL-3.0 |
+| `app/.../xposed/circle/CircleToSearchModuleHooker.kt` | 同上 | 移植并接入现有 LibXposed 模块（VIMS / CSMS / 小米 / 魅族 / Google 伪装） | GPL-3.0 |
+| `app/.../xposed/bridge/ModuleHookCircleToSearchPolicy.kt`、`feature/settings/.../CircleToSearchSettings.kt` | 同上 | 设置模型与快照映射（对应 MiCTS AppConfig / XposedConfig） | GPL-3.0 |
+| `core/design/.../CircleToSearchActionIcon.kt` | 同上 | 图标矢量取自 `ic_launcher_foreground.xml`，视口折算为 24×24 单色前景（颜色交给现有图标 tint） | GPL-3.0 |
 | `app/.../stash/*` | — | 本项目自有 | AGPL-3.0 |
 | `app/.../clipboard/monitor/*` | [ClipboardListener](https://github.com/aa2013/ClipboardListener) | 移植+改编 | MIT |
 | `app/src/main/aidl/.../monitor/IClipboardListenerService.aidl` | 同上 | 移植 | MIT |

@@ -117,7 +117,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.ADJUST_BRIGHTNESS -> ThinActionIcons.Brightness
     GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> MaterialSymbolThinIcons.BrightnessAuto
     GestureActionType.LAUNCH_ASSISTANT -> ThinActionIcons.Assistant
-    GestureActionType.CIRCLE_TO_SEARCH -> ThinActionIcons.Search
+    GestureActionType.CIRCLE_TO_SEARCH -> CircleToSearchActionIcon.Glyph
     GestureActionType.VOICE_SEARCH -> ThinActionIcons.VoiceSearch
     GestureActionType.VOICE_ASSISTANT -> ThinActionIcons.VoiceAssistant
     GestureActionType.TOGGLE_AUTO_ROTATE -> MaterialSymbolThinIcons.MobileRotate
@@ -280,7 +280,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.ADJUST_BRIGHTNESS -> ThinActionIcons.Brightness
     GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> MaterialSymbolThinIcons.BrightnessAuto
     GestureActionType.LAUNCH_ASSISTANT -> ThinActionIcons.Assistant
-    GestureActionType.CIRCLE_TO_SEARCH -> ThinActionIcons.Search
+    GestureActionType.CIRCLE_TO_SEARCH -> CircleToSearchActionIcon.Glyph
     GestureActionType.VOICE_SEARCH -> ThinActionIcons.VoiceSearch
     GestureActionType.VOICE_ASSISTANT -> ThinActionIcons.VoiceAssistant
     GestureActionType.TOGGLE_AUTO_ROTATE -> MaterialSymbolThinIcons.MobileRotate
