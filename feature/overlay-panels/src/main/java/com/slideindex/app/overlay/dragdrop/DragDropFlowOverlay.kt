@@ -404,8 +404,8 @@ class DragDropFlowController(
         }
 
         if (release) {
-            val targetId = currentHoveredId
-            if (targetId != null && targetId != DRAG_DROP_FLOW_HUB_ID) {
+            val targetId = currentHoveredId?.takeIf { it != DRAG_DROP_FLOW_HUB_ID }
+            if (targetId != null) {
                 if (DragConversionPolicy.isConversionTarget(targetId) && convertCellConsumedByTap) {
                     // 这一格刚被第二指转过：本次松手不再执行另一套「直接转/分享」动作。
                     EdgeDiag.log(DIAG_TAG, "skip convert drop after extra tap target=$targetId")
@@ -424,11 +424,13 @@ class DragDropFlowController(
                     }
                 }
             }
-            cancelContentDrag()
+            // 命中目标时动作已经在上面派发；立刻收起，别让退场动画盖住刚打开的面板。
+            // 没有命中目标时保留原来的淡出+收起过程。
+            cancelContentDrag(immediate = targetId != null)
         }
     }
 
-    fun cancelContentDrag() {
+    fun cancelContentDrag(immediate: Boolean = false) {
         cancelPendingEdgeSwitch()
         conversionJob?.cancel()
         conversionJob = null
@@ -449,12 +451,32 @@ class DragDropFlowController(
         actionItems = emptyList()
         currentHoveredId = null
         visibleState.value = false
-        // 淡出+收缩完成后再缩回锚点，避免展开态直接消失。
-        mainHandler.postDelayed({
-            if (!visibleState.value) {
-                collapseToAnchor()
-            }
-        }, 420)
+        if (immediate) {
+            // 动作已派发：不等 420ms 的退场计时，立即把窗口缩回锚点，
+            // 否则动作面板（如分词）先出现，流转栏还会叠在上面延迟消失。
+            collapseToAnchor()
+        } else {
+            // 未命中目标的普通收起仍保留淡出过程，避免展开态直接消失。
+            mainHandler.postDelayed({
+                if (!visibleState.value) {
+                    collapseToAnchor()
+                }
+            }, 420)
+        }
+    }
+
+    /**
+     * 系统拖拽命中流转项后先收起界面，拖拽会话状态仍由 ACTION_DRAG_ENDED 统一清理。
+     * 动作在 ACTION_DROP 已经派发，不能再等 420ms 的退场计时。
+     */
+    private fun collapseAfterHandledDrop() {
+        cancelPendingEdgeSwitch()
+        cancelDwell()
+        hubExpandedState.value = false
+        currentHoveredId = null
+        dragPositionState.value = null
+        visibleState.value = false
+        collapseToAnchor()
     }
 
     private fun ensureAnchorAttached(): Boolean {
@@ -904,6 +926,8 @@ class DragDropFlowController(
                 }
                 // 决策已经落定，兜底计时器不用再等（ENDED 也可能被 OEM 吞掉）。
                 cancelSourceWatchdog()
+                // 动作已经在上面派发；立刻收起流转栏，避免它继续盖住刚打开的面板。
+                collapseAfterHandledDrop()
                 // 仅当命中流转栏项目时消费 Drop，避免拦截正常页面拖拽
                 return true
             }
