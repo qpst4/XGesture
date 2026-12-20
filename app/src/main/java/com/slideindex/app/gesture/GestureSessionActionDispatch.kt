@@ -556,7 +556,7 @@ internal fun GestureSession.handleClassifiedGesture(
             endSession()
         }
 
-        is GestureAction.Flashlight, GestureAction.LaunchAssistant,
+        is GestureAction.Flashlight, GestureAction.LaunchAssistant, GestureAction.CircleToSearch,
         GestureAction.VoiceSearch, GestureAction.VoiceAssistant,
         -> {
             sessionCallbacks.hapticConfirmLaunch()

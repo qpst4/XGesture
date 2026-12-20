@@ -117,4 +117,29 @@ class ModuleHookSnapshotTest {
     assertEquals(ModuleHookBridgeContract.GROUP_SIDES, parsed.takeoverGroups)
     assertTrue(parsed.extraRects.isEmpty())
   }
+
+  @Test
+  fun circleToSearchPolicy_roundTripsAndOldSnapshotsStayDisabled() {
+    val policy = ModuleHookCircleToSearchPolicy(
+      triggerServiceOrdinal = 2,
+      vibrate = true,
+      triggerByLongPressGesture = true,
+      triggerByLongPressHome = true,
+      deviceSpoof = true,
+      spoofManufacturer = "TestMaker",
+      spoofBrand = "testbrand",
+      spoofModel = "Test Model",
+      spoofDevice = "testdev",
+    )
+    val parsed = ModuleHookSnapshot.parse(
+      ModuleHookSnapshot(circleToSearch = policy).toJson(),
+    )!!
+
+    assertEquals(policy, parsed.circleToSearch)
+    val old = ModuleHookSnapshot.parse("{}")!!.circleToSearch
+    assertFalse(old.vibrate)
+    assertFalse(old.triggerByLongPressGesture)
+    assertFalse(old.triggerByLongPressHome)
+    assertFalse(old.deviceSpoof)
+  }
 }

@@ -115,4 +115,19 @@ class GestureActionCatalogCategoryTest {
             assertTrue("$scope 缺少随选朗读动作", GestureActionType.SELECT_TO_SPEAK in types)
         }
     }
+
+    @Test
+    fun circleToSearch_isCataloguedAsIntelligenceInEveryActionScope() {
+        assertEquals(
+            GestureActionCategory.Intelligence,
+            GestureActionCatalog.categoryOf(GestureAction.CircleToSearch),
+        )
+        for (scope in GestureActionCatalogScope.entries) {
+            val types = GestureActionCatalog.build(
+                scope = scope,
+                catalogPolicy = ActionPickerCatalogPolicy.EdgeGesture,
+            ).map { it.type }
+            assertTrue("$scope 缺少即圈即搜动作", GestureActionType.CIRCLE_TO_SEARCH in types)
+        }
+    }
 }

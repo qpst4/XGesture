@@ -472,6 +472,29 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] = enabled
     }
 
+    /** 即圈即搜（MiCTS）设置：整份规范化后写入主设置 DataStore。 */
+    suspend fun setCircleToSearchSettings(settings: CircleToSearchSettings) = editor.edit { prefs ->
+        val normalized = settings.normalized()
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_DEFAULT_TRIGGER_DELAY_MS] =
+            normalized.defaultTriggerDelayMs
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_TILE_TRIGGER_DELAY_MS] =
+            normalized.tileTriggerDelayMs
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_VIBRATE] = normalized.vibrate
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_ASYNC_TRIGGER] = normalized.asyncTrigger
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_TRIGGER_SERVICE] =
+            normalized.triggerService.ordinal
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_GESTURE_TRIGGER] =
+            normalized.triggerByLongPressGesture
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_HOME_TRIGGER] =
+            normalized.triggerByLongPressHome
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_DEVICE_SPOOF] = normalized.deviceSpoof
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_MANUFACTURER] =
+            normalized.spoofManufacturer
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_BRAND] = normalized.spoofBrand
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_MODEL] = normalized.spoofModel
+        prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_DEVICE] = normalized.spoofDevice
+    }
+
     /** 「锁屏」动作：锁屏前是否先播 3 秒收暗过渡动画。 */
     suspend fun setScreenOffAnimationEnabled(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_ENABLED] = enabled

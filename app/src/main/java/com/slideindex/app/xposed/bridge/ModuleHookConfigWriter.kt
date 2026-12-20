@@ -60,6 +60,7 @@ object ModuleHookConfigWriter {
         keywordsRegex = settings.otpKeywordsRegex,
         blacklist = settings.otpSmsBlacklist,
       ),
+      circleToSearch = ModuleHookCircleToSearchPolicy.from(settings.circleToSearch),
       updatedAtMs = System.currentTimeMillis(),
     )
   }

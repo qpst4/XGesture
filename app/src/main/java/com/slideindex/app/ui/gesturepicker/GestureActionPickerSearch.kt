@@ -377,6 +377,15 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "precision tap",
     )
     GestureActionType.MOVE_CURSOR -> listOf("光标", "段首", "段尾", "全文", "移动", "cursor", "paragraph", "word") // i18n-ignore
+    GestureActionType.CIRCLE_TO_SEARCH -> listOf(
+        "circle to search",
+        "google",
+        "micts",
+        "即圈即搜", // i18n-ignore
+        "圈定即搜", // i18n-ignore
+        "圈选搜索", // i18n-ignore
+        "谷歌搜索", // i18n-ignore
+    )
     GestureActionType.TEXT_CLEAR_ALL -> listOf("清空", "清空内容", "清空全部", "clear all", "clear text", "erase all") // i18n-ignore
     GestureActionType.TEXT_CLEAR_BEFORE_CURSOR -> listOf("清空光标前", "清空前方", "clear before cursor", "delete prefix", "clear prefix") // i18n-ignore
     GestureActionType.SELECT_BEFORE_CURSOR -> listOf("选中光标前", "选中前方", "select before cursor", "select prefix") // i18n-ignore
@@ -424,6 +433,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.FORCE_LANDSCAPE -> context.getString(R.string.gesture_action_force_landscape_desc)
         GestureActionType.VOICE_SEARCH -> context.getString(R.string.gesture_action_voice_search_desc)
         GestureActionType.VOICE_ASSISTANT -> context.getString(R.string.gesture_action_voice_assistant_desc)
+        GestureActionType.CIRCLE_TO_SEARCH -> context.getString(R.string.gesture_action_circle_to_search_desc)
         GestureActionType.SCROLL_TO_TOP -> context.getString(R.string.gesture_action_scroll_to_top_desc)
         GestureActionType.SCROLL_TO_BOTTOM -> context.getString(R.string.gesture_action_scroll_to_bottom_desc)
         GestureActionType.FULLSCREEN_SCREENSHOT_PICK -> context.getString(R.string.gesture_action_fullscreen_screenshot_pick_desc)
@@ -606,6 +616,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.ADJUST_BRIGHTNESS -> context.getString(R.string.gesture_action_adjust_brightness)
         GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> context.getString(R.string.gesture_action_toggle_auto_brightness)
         GestureActionType.LAUNCH_ASSISTANT -> context.getString(R.string.gesture_action_launch_assistant)
+        GestureActionType.CIRCLE_TO_SEARCH -> context.getString(R.string.gesture_action_circle_to_search)
         GestureActionType.VOICE_SEARCH -> context.getString(R.string.gesture_action_voice_search)
         GestureActionType.VOICE_ASSISTANT -> context.getString(R.string.gesture_action_voice_assistant)
         GestureActionType.TOGGLE_AUTO_ROTATE -> context.getString(R.string.gesture_action_toggle_auto_rotate)
@@ -878,6 +889,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.ADJUST_BRIGHTNESS -> stringResource(R.string.gesture_action_adjust_brightness)
         GestureActionType.TOGGLE_AUTO_BRIGHTNESS -> stringResource(R.string.gesture_action_toggle_auto_brightness)
         GestureActionType.LAUNCH_ASSISTANT -> stringResource(R.string.gesture_action_launch_assistant)
+        GestureActionType.CIRCLE_TO_SEARCH -> stringResource(R.string.gesture_action_circle_to_search)
         GestureActionType.VOICE_SEARCH -> stringResource(R.string.gesture_action_voice_search)
         GestureActionType.VOICE_ASSISTANT -> stringResource(R.string.gesture_action_voice_assistant)
         GestureActionType.TOGGLE_AUTO_ROTATE -> stringResource(R.string.gesture_action_toggle_auto_rotate)
@@ -1159,6 +1171,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.CLICK_PASSTHROUGH -> stringResource(R.string.gesture_action_click_passthrough_desc)
     GestureActionType.FLASHLIGHT -> stringResource(R.string.gesture_action_flashlight_desc)
     GestureActionType.LAUNCH_ASSISTANT -> stringResource(R.string.gesture_action_launch_assistant_desc)
+    GestureActionType.CIRCLE_TO_SEARCH -> stringResource(R.string.gesture_action_circle_to_search_desc)
     GestureActionType.MEDIA_PLAY_PAUSE -> stringResource(R.string.gesture_action_media_play_pause_desc)
     GestureActionType.MEDIA_PREVIOUS -> stringResource(R.string.gesture_action_media_previous_desc)
     GestureActionType.MEDIA_NEXT -> stringResource(R.string.gesture_action_media_next_desc)
@@ -1230,6 +1243,7 @@ fun gestureActionRequirementHint(action: GestureAction): String? = when (action.
     GestureActionType.REALTIME_PINCH -> stringResource(R.string.gesture_action_require_min_sdk_36)
     GestureActionType.REALTIME_SCROLL -> stringResource(R.string.gesture_action_require_min_sdk_36)
     GestureActionType.MAGNIFIER -> stringResource(R.string.gesture_action_require_min_sdk_33)
+    GestureActionType.CIRCLE_TO_SEARCH -> stringResource(R.string.gesture_action_require_circle_to_search)
     else -> null
 }
 

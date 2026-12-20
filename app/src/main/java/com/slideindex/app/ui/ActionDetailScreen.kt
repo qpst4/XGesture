@@ -52,6 +52,7 @@ import com.slideindex.app.pagescroll.PageScrollSettings
 import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screendraw.ScreenDrawShape
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
+import com.slideindex.app.settings.CircleToSearchSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
@@ -116,6 +117,8 @@ fun ActionDetailScreen(
     onAppCarouselSwitcherChange: ((AppCarouselSwitcherSettings) -> Unit)? = null,
     freeWindowSwapExisting: Boolean = false,
     onFreeWindowSwapExistingChange: ((Boolean) -> Unit)? = null,
+    circleToSearch: CircleToSearchSettings = CircleToSearchSettings(),
+    onCircleToSearchChange: ((CircleToSearchSettings) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -136,6 +139,8 @@ fun ActionDetailScreen(
     val infoTitle = stringResource(R.string.action_center_info)
     val introTitle = stringResource(R.string.action_center_intro)
     val settingsTitle = stringResource(R.string.action_center_settings)
+    val circleToSearchAppSettingsTitle = stringResource(R.string.circle_to_search_app_settings)
+    val circleToSearchModuleSettingsTitle = stringResource(R.string.circle_to_search_module_settings)
     val cycleRotationTitle = stringResource(R.string.cycle_input_method_rotation_title)
     val cycleRotationTip = stringResource(R.string.cycle_input_method_rotation_tip)
     val openSettingsTitle = stringResource(R.string.action_center_open_settings)
@@ -277,6 +282,16 @@ fun ActionDetailScreen(
         entry.testKind == ActionTestKind.SHELL ||
         entry.testKind == ActionTestKind.KEY ||
         entry.testKind == ActionTestKind.REMIND
+    val circleToSearchAppItems = if (entry.type == GestureActionType.CIRCLE_TO_SEARCH) {
+        circleToSearchAppSettingsCardItems(circleToSearch, onCircleToSearchChange)
+    } else {
+        emptyList()
+    }
+    val circleToSearchModuleItems = if (entry.type == GestureActionType.CIRCLE_TO_SEARCH) {
+        circleToSearchModuleSettingsCardItems(circleToSearch, onCircleToSearchChange)
+    } else {
+        emptyList()
+    }
 
     SettingsLazyScreenScaffold(
         title = label,
@@ -525,14 +540,34 @@ fun ActionDetailScreen(
             ),
         )
 
-        settingsLazySmallTitle(
-            key = "action-detail-settings",
-            title = settingsTitle,
-        )
+        if (entry.type == GestureActionType.CIRCLE_TO_SEARCH) {
+            settingsLazySmallTitle(
+                key = "action-detail-circle-to-search-app-settings",
+                title = circleToSearchAppSettingsTitle,
+            )
+            groupedCardItems(
+                keyPrefix = "action-detail-circle-to-search-app-settings",
+                items = circleToSearchAppItems,
+            )
+            settingsLazySmallTitle(
+                key = "action-detail-circle-to-search-module-settings",
+                title = circleToSearchModuleSettingsTitle,
+            )
+            groupedCardItems(
+                keyPrefix = "action-detail-circle-to-search-module-settings",
+                items = circleToSearchModuleItems,
+            )
+        } else {
+            settingsLazySmallTitle(
+                key = "action-detail-settings",
+                title = settingsTitle,
+            )
+        }
         groupedCardItems(
             keyPrefix = "action-detail-settings",
             items = buildList {
                 when {
+                    entry.type == GestureActionType.CIRCLE_TO_SEARCH -> Unit
                     entry.type == GestureActionType.FREE_WINDOW_CURRENT_APP -> {
                         add(
                             settingsCardScopeItem("free-window-swap-existing") {

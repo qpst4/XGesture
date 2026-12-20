@@ -402,6 +402,9 @@ enum class GestureActionType(val id: Int) {
      * 只拉起 Android Accessibility Suite 的导出入口；服务未启用时由目标 App 引导开启。
      */
     SELECT_TO_SPEAK(169),
+
+    /** 「即圈即搜」：通过移植自 MiCTS 的 LSPosed 链路唤起 Google Circle to Search。 */
+    CIRCLE_TO_SEARCH(170),
     ;
 
     companion object {
@@ -724,6 +727,11 @@ sealed class GestureAction {
 
     data object LaunchAssistant : GestureAction() {
         override val type = GestureActionType.LAUNCH_ASSISTANT
+        override val payload = ""
+    }
+
+    data object CircleToSearch : GestureAction() {
+        override val type = GestureActionType.CIRCLE_TO_SEARCH
         override val payload = ""
     }
 
@@ -1905,6 +1913,7 @@ sealed class GestureAction {
                 GestureActionType.ADJUST_BRIGHTNESS ->
                     AdjustBrightness(BrightnessCurve.fromId(payload.toIntOrNull() ?: 0))
                 GestureActionType.LAUNCH_ASSISTANT -> LaunchAssistant
+                GestureActionType.CIRCLE_TO_SEARCH -> CircleToSearch
                 GestureActionType.VOICE_SEARCH -> VoiceSearch
                 GestureActionType.VOICE_ASSISTANT -> VoiceAssistant
                 GestureActionType.TOGGLE_AUTO_ROTATE -> ToggleAutoRotate(ToggleMode.decode(payload))

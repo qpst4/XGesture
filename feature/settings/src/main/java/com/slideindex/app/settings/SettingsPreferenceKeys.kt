@@ -98,6 +98,20 @@ internal object SettingsPreferenceKeys {
     /** 「截屏」动作：自取帧保存时是否裁掉状态栏。 */
     val SCREENSHOT_TRIM_STATUS_BAR = booleanPreferencesKey("screenshot_trim_status_bar")
 
+    // —— 即圈即搜（MiCTS）设置 ——
+    val CIRCLE_TO_SEARCH_DEFAULT_TRIGGER_DELAY_MS = longPreferencesKey("circle_to_search_default_trigger_delay_ms")
+    val CIRCLE_TO_SEARCH_TILE_TRIGGER_DELAY_MS = longPreferencesKey("circle_to_search_tile_trigger_delay_ms")
+    val CIRCLE_TO_SEARCH_VIBRATE = booleanPreferencesKey("circle_to_search_vibrate")
+    val CIRCLE_TO_SEARCH_ASYNC_TRIGGER = booleanPreferencesKey("circle_to_search_async_trigger")
+    val CIRCLE_TO_SEARCH_TRIGGER_SERVICE = intPreferencesKey("circle_to_search_trigger_service")
+    val CIRCLE_TO_SEARCH_GESTURE_TRIGGER = booleanPreferencesKey("circle_to_search_gesture_trigger")
+    val CIRCLE_TO_SEARCH_HOME_TRIGGER = booleanPreferencesKey("circle_to_search_home_trigger")
+    val CIRCLE_TO_SEARCH_DEVICE_SPOOF = booleanPreferencesKey("circle_to_search_device_spoof")
+    val CIRCLE_TO_SEARCH_SPOOF_MANUFACTURER = stringPreferencesKey("circle_to_search_spoof_manufacturer")
+    val CIRCLE_TO_SEARCH_SPOOF_BRAND = stringPreferencesKey("circle_to_search_spoof_brand")
+    val CIRCLE_TO_SEARCH_SPOOF_MODEL = stringPreferencesKey("circle_to_search_spoof_model")
+    val CIRCLE_TO_SEARCH_SPOOF_DEVICE = stringPreferencesKey("circle_to_search_spoof_device")
+
     /** 「锁屏」动作：锁屏前是否先播 3 秒收暗过渡动画。 */
     val SCREEN_OFF_ANIMATION_ENABLED = booleanPreferencesKey("screen_off_animation_enabled")
 

@@ -243,6 +243,7 @@ object GestureActionCatalog {
         GestureActionType.VOICE_SEARCH,
         GestureActionType.VOICE_ASSISTANT,
         GestureActionType.LAUNCH_ASSISTANT,
+        GestureActionType.CIRCLE_TO_SEARCH,
         -> GestureActionCategory.Intelligence
 
         // 4. 面板与启动 (Panels & Launchers)
@@ -446,6 +447,7 @@ object GestureActionCatalog {
         GestureAction.VoiceSearch,
         GestureAction.VoiceAssistant,
         GestureAction.LaunchAssistant,
+        GestureAction.CircleToSearch,
         // 「扫码与付款码」一族（系统 / 微信 / 支付宝）相邻，放在「截屏与识别」末尾。
         GestureAction.QrScan,
         GestureAction.WechatScan,

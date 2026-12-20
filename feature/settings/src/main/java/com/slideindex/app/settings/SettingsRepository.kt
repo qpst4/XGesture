@@ -291,6 +291,9 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = edge.setScreenshotTrimStatusBar(enabled)
 
+    suspend fun setCircleToSearchSettings(settings: CircleToSearchSettings) =
+        edge.setCircleToSearchSettings(settings)
+
     suspend fun setScreenOffAnimationEnabled(enabled: Boolean) = edge.setScreenOffAnimationEnabled(enabled)
 
     suspend fun setScreenOffAnimationStyle(style: Int) = edge.setScreenOffAnimationStyle(style)

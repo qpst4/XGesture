@@ -69,6 +69,16 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## MiCTS
+
+- **Copyright:** parallelcc and contributors
+- **License:** [GNU General Public License v3.0](app/src/main/assets/licenses/GPL-3.0.txt)
+- **Source:** https://github.com/parallelcc/MiCTS
+- **Used in:** 「即圈即搜」动作的触发逻辑（`app/.../circle/CircleToSearchTrigger.kt`）、LSPosed 适配层（`app/.../xposed/circle/CircleToSearchModuleHooker.kt`）、配置快照字段（`app/.../xposed/bridge/ModuleHookCircleToSearchPolicy.kt`）与对应设置项（`feature/settings/.../CircleToSearchSettings.kt`）
+- **Modifications:** 改为 XGesture 的动作执行链路与现有 LibXposed 102 模块接入；配置改走主 DataStore 与现有 JSON 快照/热重载通道；只保留即圈即搜触发和平台适配，不包含 MiCTS 的独立设置应用外壳；新增 `CircleToSearchTileService` 以使用对应的磁贴延迟设置
+
+---
+
 ## XposedSmsCode
 
 - **Copyright:** Tianma (tianma8023) and contributors

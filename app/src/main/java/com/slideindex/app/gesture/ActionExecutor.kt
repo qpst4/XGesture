@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.slideindex.app.R
+import com.slideindex.app.circle.CircleToSearchTrigger
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.gesture.executor.ActionExecutorLaunch
 import com.slideindex.app.gesture.executor.ActionExecutorMediaSystem
@@ -758,6 +759,8 @@ class ActionExecutor(
                 AssistantLauncher.launchDefault(context)
                 true
             }
+            GestureAction.CircleToSearch ->
+                CircleToSearchTrigger.execute(context, settings.circleToSearch)
             GestureAction.VoiceSearch -> VoiceActionHelper.launchVoiceSearch(context)
             GestureAction.VoiceAssistant -> VoiceActionHelper.launchVoiceCommand(context)
             is GestureAction.ToggleAutoRotate -> {

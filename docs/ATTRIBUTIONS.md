@@ -101,6 +101,9 @@
 | `app/.../xposed/hook/SmsCaptureForwarder.kt` | 同上 | 衍生 | GPL-3.0 |
 | `app/.../xposed/hook/PermissionGranterHook.kt` | 同上 | 改编 | GPL-3.0 |
 | `app/.../xposed/hook/SystemInputInjectorHook.kt` | 同上 | 改编（`InputHelper`） | GPL-3.0 |
+| `app/.../circle/CircleToSearchTrigger.kt` | [MiCTS](https://github.com/parallelcc/MiCTS) | 移植+改写（隐藏语音交互调用、延迟/震动语义） | GPL-3.0 |
+| `app/.../xposed/circle/CircleToSearchModuleHooker.kt` | 同上 | 移植并接入现有 LibXposed 模块（VIMS / CSMS / 小米 / 魅族 / Google 伪装） | GPL-3.0 |
+| `app/.../xposed/bridge/ModuleHookCircleToSearchPolicy.kt`、`feature/settings/.../CircleToSearchSettings.kt` | 同上 | 设置模型与快照映射（对应 MiCTS AppConfig / XposedConfig） | GPL-3.0 |
 | `app/.../receiver/OtpSmsBridgeReceiver.kt` | 同上 | 架构参考 | GPL-3.0 |
 | `core/common/.../otp/VerificationCodeExtractor.kt` | 同上 | 改编（`SmsCodeUtils`） | GPL-3.0 |
 | `core/common/.../otp/OtpKeywords.kt` | 同上 | 参考 | GPL-3.0 |
@@ -187,4 +190,3 @@
 | `app/.../search/settings/SystemSettingsSearch*.kt` | — | 本项目自有（Android `indexables/raw`） | AGPL-3.0 |
 
 更新借鉴代码时请同步修改 `THIRD_PARTY_NOTICES.md` 与本表。
-

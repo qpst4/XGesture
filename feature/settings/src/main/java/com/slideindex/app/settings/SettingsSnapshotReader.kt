@@ -1147,7 +1147,41 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.SEARCH_PANEL_PINNED_APPS],
             ),
             ),
+            circleToSearch = readCircleToSearchSettings(prefs),
         ).withResolvedHandleEdgeWidths()
+    }
+
+    private fun readCircleToSearchSettings(prefs: Preferences): CircleToSearchSettings {
+        val defaults = CircleToSearchSettings.defaultsForDevice()
+        val storedService = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_TRIGGER_SERVICE]
+        return CircleToSearchSettings(
+            defaultTriggerDelayMs = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_DEFAULT_TRIGGER_DELAY_MS]
+                ?: defaults.defaultTriggerDelayMs,
+            tileTriggerDelayMs = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_TILE_TRIGGER_DELAY_MS]
+                ?: defaults.tileTriggerDelayMs,
+            vibrate = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_VIBRATE] ?: defaults.vibrate,
+            asyncTrigger = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_ASYNC_TRIGGER]
+                ?: defaults.asyncTrigger,
+            triggerService = CircleToSearchTriggerService.fromOrdinal(storedService)
+                ?.takeIf { it.isSupported() } ?: defaults.triggerService,
+            triggerByLongPressGesture =
+                prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_GESTURE_TRIGGER]
+                    ?: defaults.triggerByLongPressGesture,
+            triggerByLongPressHome =
+                prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_HOME_TRIGGER]
+                    ?: defaults.triggerByLongPressHome,
+            deviceSpoof = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_DEVICE_SPOOF]
+                ?: defaults.deviceSpoof,
+            spoofManufacturer =
+                prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_MANUFACTURER]
+                    ?: defaults.spoofManufacturer,
+            spoofBrand = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_BRAND]
+                ?: defaults.spoofBrand,
+            spoofModel = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_MODEL]
+                ?: defaults.spoofModel,
+            spoofDevice = prefs[SettingsPreferenceKeys.CIRCLE_TO_SEARCH_SPOOF_DEVICE]
+                ?: defaults.spoofDevice,
+        ).normalized()
     }
 
     private fun readAggregatedImageSearchEngines(prefs: Preferences): List<AggregatedImageSearchEngineConfig> {

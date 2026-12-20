@@ -35,6 +35,13 @@ object SearchLibrarySynonyms {
         GestureActionType.APP_RING_LAUNCHER to listOf("圆环", "圆环启动器"),
         GestureActionType.SEARCH_PANEL to listOf("搜索面板", "全局搜索"),
         GestureActionType.SCREEN_TRANSLATE to listOf("翻译", "屏幕翻译"),
+        GestureActionType.CIRCLE_TO_SEARCH to listOf(
+            "圈选",
+            "谷歌搜索",
+            "circle to search",
+            "google",
+            "micts",
+        ),
     )
 
     fun keywords(type: GestureActionType): List<String> = map[type].orEmpty()

@@ -1,6 +1,8 @@
 package com.slideindex.app.xposed
 
+import android.os.Build
 import android.util.Log
+import com.slideindex.app.xposed.circle.CircleToSearchModuleHooker
 import com.slideindex.app.xposed.hook.ClipboardWhitelistHook
 import com.slideindex.app.xposed.hook.PermissionGranterHook
 import com.slideindex.app.xposed.hook.SmsHandlerHook
@@ -23,7 +25,11 @@ class SlideIndexLibXposedModule : XposedModule() {
   private val smsHandlerHook = SmsHandlerHook()
   private val smsProviderHook = SmsProviderHook()
   private val systemInputInjectorHook = SystemInputInjectorHook()
-  private val systemInputFilterHook = SystemInputFilterHook { moduleApplicationInfo.sourceDir }
+  private val circleToSearchHooks = CircleToSearchModuleHooker()
+  private val systemInputFilterHook = SystemInputFilterHook(
+    moduleApkPath = { moduleApplicationInfo.sourceDir },
+    onConfigBroadcast = { json -> circleToSearchHooks.onConfigBroadcast(json) },
+  )
   private val permissionGranterHook = PermissionGranterHook()
 
   override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -49,16 +55,32 @@ class SlideIndexLibXposedModule : XposedModule() {
   }
 
   override fun onPackageReady(param: PackageReadyParam) {
+    if (!param.isFirstPackage) return
     when (param.packageName) {
       PHONE_PACKAGE -> {
         reloadTargets.remember(PHONE_PACKAGE, param.classLoader)
         log(Log.INFO, TAG, "onPackageReady phone")
-        installPhoneHooks(param.classLoader)
+        installPackageHooks(PHONE_PACKAGE, param.classLoader)
       }
       TELEPHONY_PROVIDER_PACKAGE -> {
         reloadTargets.remember(TELEPHONY_PROVIDER_PACKAGE, param.classLoader)
         log(Log.INFO, TAG, "onPackageReady telephony provider")
-        installTelephonyProviderHooks(param.classLoader)
+        installPackageHooks(TELEPHONY_PROVIDER_PACKAGE, param.classLoader)
+      }
+      GOOGLE_PACKAGE -> {
+        reloadTargets.remember(GOOGLE_PACKAGE, param.classLoader)
+        log(Log.INFO, TAG, "onPackageReady Google")
+        installPackageHooks(GOOGLE_PACKAGE, param.classLoader)
+      }
+      XIAOMI_HOME_PACKAGE, XIAOMI_GLOBAL_LAUNCHER_PACKAGE -> {
+        reloadTargets.remember(param.packageName, param.classLoader)
+        log(Log.INFO, TAG, "onPackageReady ${param.packageName}")
+        installPackageHooks(param.packageName, param.classLoader)
+      }
+      MEIZU_SYSTEM_UI_PACKAGE -> if (Build.MANUFACTURER == "meizu") {
+        reloadTargets.remember(MEIZU_SYSTEM_UI_PACKAGE, param.classLoader)
+        log(Log.INFO, TAG, "onPackageReady Meizu SystemUI")
+        installPackageHooks(MEIZU_SYSTEM_UI_PACKAGE, param.classLoader)
       }
     }
   }
@@ -89,10 +111,7 @@ class SlideIndexLibXposedModule : XposedModule() {
     } else {
       reloadTargets.packageLoaders(param.processName).forEach { (target, loader) ->
         reloadTargets.remember(target, loader)
-        when (target) {
-          PHONE_PACKAGE -> installPhoneHooks(loader)
-          TELEPHONY_PROVIDER_PACKAGE -> installTelephonyProviderHooks(loader)
-        }
+        installPackageHooks(target, loader)
       }
     }
   }
@@ -109,6 +128,12 @@ class SlideIndexLibXposedModule : XposedModule() {
       .onFailure { reportStepFailure("permissionGranter", it) }
     runCatching { ClipboardWhitelistHook.install(this, classLoader) }
       .onFailure { reportStepFailure("clipboardWhitelist", it) }
+    runCatching { circleToSearchHooks.installSystemHooks(this, classLoader) }
+      .onFailure { log(Log.ERROR, TAG, "Circle to Search system hooks failed: $it") }
+    if (Build.MANUFACTURER == "Xiaomi") {
+      runCatching { circleToSearchHooks.installLongPressHomeHook(this, classLoader) }
+        .onFailure { log(Log.ERROR, TAG, "Circle to Search long-press Home hook failed: $it") }
+    }
   }
 
   private fun reportStepFailure(step: String, throwable: Throwable) {
@@ -127,10 +152,30 @@ class SlideIndexLibXposedModule : XposedModule() {
     smsProviderHook.install(this, classLoader)
   }
 
+  private fun installPackageHooks(packageName: String, classLoader: ClassLoader) {
+    when (packageName) {
+      PHONE_PACKAGE -> installPhoneHooks(classLoader)
+      TELEPHONY_PROVIDER_PACKAGE -> installTelephonyProviderHooks(classLoader)
+      GOOGLE_PACKAGE -> runCatching {
+        circleToSearchHooks.applyGoogleDeviceSpoof(classLoader)
+      }.onFailure { log(Log.ERROR, TAG, "Google device spoof failed: $it") }
+      XIAOMI_HOME_PACKAGE, XIAOMI_GLOBAL_LAUNCHER_PACKAGE -> runCatching {
+        circleToSearchHooks.installMiuiLauncherHooks(this, classLoader)
+      }.onFailure { log(Log.ERROR, TAG, "MIUI launcher Circle to Search hooks failed: $it") }
+      MEIZU_SYSTEM_UI_PACKAGE -> runCatching {
+        circleToSearchHooks.installMeizuSystemUiHook(this, classLoader)
+      }.onFailure { log(Log.ERROR, TAG, "Meizu SystemUI Circle to Search hook failed: $it") }
+    }
+  }
+
   companion object {
     private const val TAG = "SlideIndexXposed"
     private const val PHONE_PACKAGE = "com.android.phone"
     private const val TELEPHONY_PROVIDER_PACKAGE = "com.android.providers.telephony"
+    private const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
+    private const val XIAOMI_HOME_PACKAGE = "com.miui.home"
+    private const val XIAOMI_GLOBAL_LAUNCHER_PACKAGE = "com.mi.android.globallauncher"
+    private const val MEIZU_SYSTEM_UI_PACKAGE = "com.android.systemui"
     // 剪贴板白名单是单例：安装点和配置广播入口必须共用同一个 reader（见 ClipboardWhitelistHook）。
   }
 }

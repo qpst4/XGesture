@@ -26,6 +26,8 @@ data class ModuleHookSnapshot(
   val clipboardWhitelist: List<String> = emptyList(),
   /** 验证码短信策略（电话进程消费）。 */
   val otp: ModuleHookOtpPolicy = ModuleHookOtpPolicy(),
+  /** 即圈即搜（MiCTS）触发与平台 Hook 策略。 */
+  val circleToSearch: ModuleHookCircleToSearchPolicy = ModuleHookCircleToSearchPolicy(),
   val updatedAtMs: Long = 0L,
 ) {
   fun hasGroup(group: Int): Boolean = (takeoverGroups and group) != 0
@@ -64,6 +66,7 @@ data class ModuleHookSnapshot(
       )
     }
     put(KEY_OTP, otp.toJson())
+    put(KEY_CIRCLE_TO_SEARCH, circleToSearch.toJson())
   }.toString()
 
   companion object {
@@ -76,6 +79,7 @@ data class ModuleHookSnapshot(
     private const val KEY_EXTRA_RECTS = "extra_rects"
     private const val KEY_CLIPBOARD_WHITELIST = "clipboard_whitelist"
     private const val KEY_OTP = "otp"
+    private const val KEY_CIRCLE_TO_SEARCH = "circle_to_search"
     private const val KEY_UPDATED_AT = "updated_at"
 
     /** 解析失败的快照一律视为“未配置”，模块据此保持完全放行。 */
@@ -114,6 +118,9 @@ data class ModuleHookSnapshot(
           extraRects = extraRects,
           clipboardWhitelist = clipboardWhitelist,
           otp = ModuleHookOtpPolicy.fromJson(json.optJSONObject(KEY_OTP)),
+          circleToSearch = ModuleHookCircleToSearchPolicy.fromJson(
+            json.optJSONObject(KEY_CIRCLE_TO_SEARCH),
+          ),
           updatedAtMs = json.optLong(KEY_UPDATED_AT, 0L),
         )
       }.getOrNull()

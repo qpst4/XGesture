@@ -43,6 +43,29 @@ class SettingsMutatorsTest {
         }
 
     @Test
+    fun circleToSearchSettings_roundTripThroughMainSettings() = runBlocking {
+        val expected = CircleToSearchSettings(
+            defaultTriggerDelayMs = 150L,
+            tileTriggerDelayMs = 450L,
+            vibrate = true,
+            asyncTrigger = true,
+            triggerService = CircleToSearchTriggerService.VIS,
+            triggerByLongPressGesture = true,
+            triggerByLongPressHome = true,
+            deviceSpoof = false,
+            spoofManufacturer = "Acme",
+            spoofBrand = "acme",
+            spoofModel = "Acme One",
+            spoofDevice = "acme1",
+        )
+
+        repository.setCircleToSearchSettings(expected)
+        val actual = awaitSettings { it.circleToSearch == expected }.circleToSearch
+
+        assertEquals(expected, actual)
+    }
+
+    @Test
     fun otpKeywordsRegex_blankFallsBackToDefault() = runBlocking {
         repository.setOtpKeywordsRegex("")
 

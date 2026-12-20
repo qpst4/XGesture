@@ -57,8 +57,20 @@ internal class ModuleReloadTargets {
 
     companion object {
         const val SYSTEM = "system"
-        const val PHONE = "com.android.phone"
-        const val TELEPHONY = "com.android.providers.telephony"
-        private val TARGETS = setOf(SYSTEM, PHONE, TELEPHONY)
+    const val PHONE = "com.android.phone"
+    const val TELEPHONY = "com.android.providers.telephony"
+    const val GOOGLE = "com.google.android.googlequicksearchbox"
+    const val XIAOMI_HOME = "com.miui.home"
+    const val XIAOMI_GLOBAL_LAUNCHER = "com.mi.android.globallauncher"
+    const val MEIZU_SYSTEM_UI = "com.android.systemui"
+    private val TARGETS = setOf(
+        SYSTEM,
+        PHONE,
+        TELEPHONY,
+        GOOGLE,
+        XIAOMI_HOME,
+        XIAOMI_GLOBAL_LAUNCHER,
+        MEIZU_SYSTEM_UI,
+    )
     }
 }

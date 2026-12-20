@@ -314,6 +314,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onAppCarouselSwitcherChange = viewModel::setAppCarouselSwitcherSettings,
                 freeWindowSwapExisting = settings.freeWindowSwapExisting,
                 onFreeWindowSwapExistingChange = viewModel::setFreeWindowSwapExisting,
+                circleToSearch = settings.circleToSearch,
+                onCircleToSearchChange = viewModel::setCircleToSearchSettings,
             )
         }
     }

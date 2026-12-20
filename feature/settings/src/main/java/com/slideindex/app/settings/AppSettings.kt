@@ -132,6 +132,7 @@ data class AppSettings(
     val widgetPanel: WidgetPanelSettings = WidgetPanelSettings(),
     val floatingPointer: FloatingPointerSettings = FloatingPointerSettings(),
     val otp: OtpSettings = OtpSettings(),
+    val circleToSearch: CircleToSearchSettings = CircleToSearchSettings(),
     val cornerGestureSettings: CornerGestureSettings = CornerGestureSettings(),
     val fingertipRing: FingertipRingSettings = FingertipRingSettings(),
     val shakeGestureSettings: ShakeGestureSettings = ShakeGestureSettings(),

@@ -53,6 +53,7 @@ val GestureActionType.hasInlineDetailSettings: Boolean
         GestureActionType.SCREEN_DRAW,
         GestureActionType.CYCLE_INPUT_METHOD,
         GestureActionType.SWITCH_INPUT_METHOD,
+        GestureActionType.CIRCLE_TO_SEARCH,
         -> true
         else -> false
     }

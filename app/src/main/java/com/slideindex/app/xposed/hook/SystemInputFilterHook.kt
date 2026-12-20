@@ -44,7 +44,10 @@ import java.util.concurrent.atomic.AtomicLong
  * 2. 在无障碍过滤器 `onInputEvent` hook 上再吞一次（第二层，兜 ROM 差异）；
  * 3. 过滤开关只「补 true」，任何情况下不主动关（关掉同样会让无障碍注入失效）。
  */
-class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null }) {
+class SystemInputFilterHook(
+  private val moduleApkPath: () -> String? = { null },
+  private val onConfigBroadcast: (String?) -> Unit = {},
+) {
   @Volatile
   private var systemContext: Context? = null
 
@@ -450,6 +453,7 @@ class SystemInputFilterHook(private val moduleApkPath: () -> String? = { null })
             // 剪贴板白名单的 reader 不会自己收广播（它的 HookConfigReader 只被这里转手才会更新），
             // 漏掉这一行 = 白名单只能靠磁盘那份旧快照，用户后加的包永远不生效。
             ClipboardWhitelistHook.onConfigBroadcast(configJson)
+            onConfigBroadcast(configJson)
             persistSystemSnapshot(configJson)
             ensureController()?.let { syncFilterEnabled(it) }
           }

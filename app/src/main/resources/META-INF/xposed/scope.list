@@ -2,3 +2,7 @@ system
 android
 com.android.phone
 com.android.providers.telephony
+com.google.android.googlequicksearchbox
+com.miui.home
+com.mi.android.globallauncher
+com.android.systemui

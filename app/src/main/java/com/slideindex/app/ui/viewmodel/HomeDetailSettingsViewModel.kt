@@ -18,6 +18,7 @@ import com.slideindex.app.settings.GestureHintStyle
 import com.slideindex.app.settings.ExcludedAppScopes
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.CircleToSearchSettings
 import com.slideindex.app.settings.AndroidBackColorSource
 import com.slideindex.app.settings.CornerSlotSubMenuConfig
 import com.slideindex.app.settings.FreeWindowLayoutFractions
@@ -146,6 +147,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
 
     fun setScreenshotTrimStatusBar(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setScreenshotTrimStatusBar(enabled)
+    }
+
+    fun setCircleToSearchSettings(settings: CircleToSearchSettings) = launchSettingsWrite {
+        settingsRepository.setCircleToSearchSettings(settings)
     }
 
     fun setScreenOffAnimationEnabled(enabled: Boolean) = launchSettingsWrite {
