@@ -7097,4 +7097,15 @@ RAM</string>
     <string name="dock_media_empty">Нет активного медиа</string>
     <string name="dock_media_playing_fallback">Воспроизведение медиа</string>
     <string name="search_panel_show_engines">Поисковые системы</string>
+    <string name="link_capsule_long_press">Долгое нажатие по тексту</string>
+    <string name="link_capsule_long_press_summary">Долгое нажатие на любом тексте запускает проверку правил (нужен поток касаний Shizuku)</string>
+    <string name="link_capsule_long_press_ms">Длительность нажатия</string>
+    <string name="link_capsule_stagger_value">%1$d мс</string>
+    <string name="link_edit_write_clipboard_long_press">Копировать в буфер при совпадении по долгому нажатию</string>
+    <string name="link_edit_write_clipboard_long_press_desc">Копирует найденный текст перед действием, чтобы команды Shell могли его прочитать. Эта запись не запускает правила повторно.</string>
+    <string name="link_edit_clipboard_content">Содержимое буфера</string>
+    <string name="link_edit_clipboard_content_hint">Пусто = итоговый URL.</string>
+    <string name="link_edit_clipboard_var_text">Найденный текст</string>
+    <string name="link_edit_clipboard_var_date">Дата</string>
+    <string name="link_edit_clipboard_var_time">Время</string>
 </resources>

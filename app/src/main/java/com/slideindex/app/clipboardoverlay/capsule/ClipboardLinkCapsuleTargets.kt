@@ -39,6 +39,7 @@ internal object ClipboardLinkCapsuleTargets {
         context: Context,
         url: String,
         sourceText: String?,
+        sourcePackage: String = "",
     ): List<CapsuleTarget> = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val rules = runCatching { LinkRuleRepository.loadRules(appContext) }
@@ -46,9 +47,48 @@ internal object ClipboardLinkCapsuleTargets {
             .filter { it.isEnabled }
             .filter { rule -> runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false) }
         if (rules.size <= 1) {
-            return@withContext listOf(predict(appContext, url, sourceText, deep = false))
+            return@withContext listOf(
+                predict(appContext, url, sourceText, deep = false, sourcePackage = sourcePackage),
+            )
         }
         rules.map { rule -> targetForRule(appContext, url, rule) }
+    }
+
+    /**
+     * 纯文本 / 混合文本的整段规则匹配：只返回 [LinkDispatcher.matchRule] 命中的规则。
+     *
+     * 已被 URL 匹配过的规则通过 [excludeRuleIds] 排除，避免同一规则同时弹链接胶囊和文本胶囊。
+     */
+    suspend fun predictTextRules(
+        context: Context,
+        text: String,
+        urls: List<String>,
+    ): List<CapsuleTarget> = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val enabled = runCatching { LinkRuleRepository.loadRules(appContext) }
+            .getOrDefault(emptyList())
+            .filter { it.isEnabled }
+        val normalizedUrls = urls.map { PickResultUrl.normalizeOpenableUrl(it) ?: it }
+        val matchedOnUrls = enabled.filter { rule ->
+            normalizedUrls.any { url ->
+                runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false)
+            }
+        }.map { it.id }.toSet()
+        val rules = enabled
+            .filter { it.id !in matchedOnUrls }
+            .filter { rule -> runCatching { LinkDispatcher.matchRule(text, rule) }.getOrDefault(false) }
+        rules.map { rule ->
+            val target = targetForRule(appContext, text, rule)
+            target.copy(
+                label = target.label?.takeIf(String::isNotBlank)
+                    ?: rule.name.takeIf(String::isNotBlank)
+                    ?: rule.pattern,
+                // 纯文本规则没有可承载的 App 目标时也必须是规则胶囊：点击要按 ruleId 执行。
+                kind = if (target.kind == CapsuleChipKind.MANUAL) CapsuleChipKind.RULE else target.kind,
+                ruleId = rule.id,
+                dispatchUrl = text,
+            )
+        }
     }
 
     /**
@@ -118,13 +158,14 @@ internal object ClipboardLinkCapsuleTargets {
         url: String,
         sourceText: String?,
         deep: Boolean,
+        sourcePackage: String = "",
     ): CapsuleTarget = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val result = runCatching {
             LinkDispatcher.route(
                 context = appContext,
                 rawUrl = url,
-                sourcePackage = "",
+                sourcePackage = sourcePackage,
                 sourceText = sourceText,
                 resolveShortLinks = deep,
             )

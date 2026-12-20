@@ -50,7 +50,9 @@ fun LinkDispatchRule.sameBehavior(other: LinkDispatchRule): Boolean =
         extractPattern.orEmpty() == other.extractPattern.orEmpty() &&
         targetPackage == other.targetPackage &&
         component.orEmpty() == other.component.orEmpty() &&
-        resolveStrategy == other.resolveStrategy
+        resolveStrategy == other.resolveStrategy &&
+        writeClipboardOnLongPress == other.writeClipboardOnLongPress &&
+        clipboardTemplate.orEmpty() == other.clipboardTemplate.orEmpty()
 
 /**
  * 链接分发规则模型。
@@ -86,6 +88,20 @@ data class LinkDispatchRule(
     val shellCommand: String? = null,
     /** 打开目标前是否先拉起目标应用主入口，等一会儿再跳转。 */
     val isPreheatEnabled: Boolean = false,
+    /**
+     * 规则胶囊触发时，先把命中的文字写入剪贴板。
+     *
+     * 长按取词不会复制文字，Shell 动作却常需要读剪贴板 / `$CLIPBOARD`。写入会走系统剪贴板，
+     * 胶囊协调器会按内容哈希抑制随之而来的剪贴板回环。
+     */
+    val writeClipboardOnLongPress: Boolean = false,
+    /**
+     * 写入剪贴板时用的内容模板。
+     *
+     * 留空 = `{url}`（命中的原始文本）；支持 `{url}` / `{text}`、捕获组和
+     * `{date}` / `{time}` / `{datetime}`。
+     */
+    val clipboardTemplate: String? = null,
     /** 预热延迟（毫秒）；<=0 时执行端按 300ms 处理。 */
     val preheatDelayMillis: Long = 0L,
 ) {

@@ -7076,4 +7076,15 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="dock_media_empty">Sin multimedia activa</string>
     <string name="dock_media_playing_fallback">Reproduciendo multimedia</string>
     <string name="search_panel_show_engines">Motores de búsqueda</string>
+    <string name="link_capsule_long_press">Mantener pulsado para buscar</string>
+    <string name="link_capsule_long_press_summary">Mantén pulsado cualquier texto para aplicar las reglas (usa el flujo táctil de Shizuku)</string>
+    <string name="link_capsule_long_press_ms">Duración de la pulsación</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_edit_write_clipboard_long_press">Copiar al portapapeles al coincidir por pulsación larga</string>
+    <string name="link_edit_write_clipboard_long_press_desc">Copia el texto coincidente antes de la acción para que los comandos Shell puedan leerlo. Esa copia no vuelve a disparar las reglas.</string>
+    <string name="link_edit_clipboard_content">Contenido del portapapeles</string>
+    <string name="link_edit_clipboard_content_hint">Vacío = URL resuelta.</string>
+    <string name="link_edit_clipboard_var_text">Texto coincidente</string>
+    <string name="link_edit_clipboard_var_date">Fecha</string>
+    <string name="link_edit_clipboard_var_time">Hora</string>
 </resources>

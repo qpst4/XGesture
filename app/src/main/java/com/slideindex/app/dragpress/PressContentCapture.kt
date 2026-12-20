@@ -176,6 +176,33 @@ internal class PressContentCapture(
         }
     }
 
+    /**
+     * 按坐标做廉价取词：只读节点文本，不触发内容抓取。
+     *
+     * 图片节点直接返回 null（与 [longClickText] 同一策略）：长按图片应该走拖拽，
+     * 不该被当成"长按文本"弹胶囊。
+     */
+    fun textAt(x: Float, y: Float, origin: String): String? {
+        val root = runCatching { service.rootInActiveWindow }.getOrNull() ?: return null
+        return try {
+            val node = findSmallestNodeAt(root, x.toInt(), y.toInt()) ?: return null
+            try {
+                if (node.isPassword) return null
+                if (isImageNode(node)) return null
+                if (node.packageName?.toString() != origin) return null
+                node.text?.toString()?.takeIf(String::isNotBlank)
+                    ?: node.contentDescription?.toString()
+                        ?.takeIf { it.isNotBlank() && !isGenericImageDesc(it) }
+            } finally {
+                node.recycle()
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            root.recycle()
+        }
+    }
+
     /** 泛化的图片/表情无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
     private val genericImageLabels = setOf(
         "图片", "图像", "image", "photo", "picture", // i18n-ignore

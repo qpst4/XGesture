@@ -160,7 +160,14 @@ object LinkLauncher {
 
         var shellOk = false
         if (needsShell) {
-            shellOk = runShellAction(context, result.url)
+            // Android 的 shell（root/Shizuku uid）读不到系统剪贴板：规则要求写入时，
+            // 同时把内容以环境变量 `CLIPBOARD` 传给命令，脚本用 $CLIPBOARD 就能读到。
+            val clipboardEnv = if (rule.writeClipboardOnLongPress) {
+                LinkRuleClipboardContent.expand(rule, rawUrl)
+            } else {
+                null
+            }
+            shellOk = runShellAction(context, result.url, clipboardEnv)
         }
 
         val success = when (rule.action) {
@@ -188,9 +195,13 @@ object LinkLauncher {
         return success
     }
 
+    /** POSIX 单引号转义：内容里带单引号也能安全塞进环境变量。 */
+    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
     private suspend fun runShellAction(
         context: Context,
         command: String,
+        clipboardEnv: String? = null,
     ): Boolean {
         if (command.isBlank()) {
             withContext(Dispatchers.Main) {
@@ -202,6 +213,12 @@ object LinkLauncher {
             }
             return false
         }
+        // 前缀一个环境变量赋值：`CLIPBOARD='…' <原命令>`，脚本里可直接用 $CLIPBOARD。
+        val effectiveCommand = if (clipboardEnv != null) {
+            "CLIPBOARD=${shellQuote(clipboardEnv)} " + command
+        } else {
+            command
+        }
         val label = ShellCommandResultDelivery.defaultLabel(command)
         val mode = ShellCommandModeResolver.currentDefault()
         val outcome = withContext(Dispatchers.IO) {
@@ -209,7 +226,7 @@ object LinkLauncher {
                 context = context.applicationContext,
                 command = ShellCommand(
                     label = label,
-                    command = command,
+                    command = effectiveCommand,
                     executionMode = mode,
                 ),
             )

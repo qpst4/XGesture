@@ -122,4 +122,77 @@ class ClipboardLinkCapsulePlannerTest {
         assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
         assertEquals(listOf("https://a/1", "https://a/1"), result.chips.map { it.url })
     }
+
+    @Test
+    fun textOnlyRule_matchShowsRuleChipWithoutLinkSummary() {
+        val target = CapsuleTarget(
+            label = "取件码规则",
+            kind = CapsuleChipKind.RULE,
+            ruleId = "r-text",
+            dispatchUrl = "取件码 1234",
+        )
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = emptyList(),
+            maxItems = 4,
+            targets = emptyList(),
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = listOf(target),
+            sourceText = "取件码 1234",
+        )
+        assertEquals(emptyList<String>(), result.urls)
+        assertEquals(1, result.chips.size)
+        val chip = result.chips.single()
+        assertEquals(CapsuleChipKind.RULE, chip.kind)
+        assertEquals("取件码规则", chip.label)
+        assertEquals("r-text", chip.ruleId)
+        assertEquals("取件码 1234", chip.url)
+    }
+
+    @Test
+    fun textOnlyRules_obeyMaxItemsBudget() {
+        val targets = (1..4).map { index ->
+            CapsuleTarget(
+                label = "规则$index",
+                kind = CapsuleChipKind.RULE,
+                ruleId = "r$index",
+                dispatchUrl = "abc",
+            )
+        }
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = emptyList(),
+            maxItems = 2,
+            targets = emptyList(),
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = targets,
+            sourceText = "abc",
+        )
+        assertEquals(2, result.chips.size)
+        assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
+        assertEquals(listOf("r1", "r2"), result.chips.map { it.ruleId })
+    }
+
+    @Test
+    fun singleUrlWithTextRule_appendsRuleChipAlongsideLinkChip() {
+        val textTarget = CapsuleTarget(
+            label = "纯文本规则",
+            kind = CapsuleChipKind.RULE,
+            ruleId = "r-text",
+            dispatchUrl = "看这个 https://a/1 里的取件码",
+        )
+        val result = ClipboardLinkCapsulePlanner.plan(
+            urls = listOf("https://a/1"),
+            maxItems = 3,
+            targets = listOf(listOf(target("App"))),
+            manualLabel = "Manually",
+            summaryLabel = "Choose",
+            textRuleTargets = listOf(textTarget),
+            sourceText = "看这个 https://a/1 里的取件码",
+        )
+        assertEquals(2, result.chips.size)
+        assertEquals(listOf("App", "纯文本规则"), result.chips.map { it.label })
+        assertEquals(listOf("https://a/1", "看这个 https://a/1 里的取件码"), result.chips.map { it.url })
+        assertTrue(result.chips.none { it.kind == CapsuleChipKind.SUMMARY })
+    }
 }

@@ -7069,4 +7069,15 @@ RAM</string>
     <string name="dock_media_empty">لا توجد وسائط قيد التشغيل</string>
     <string name="dock_media_playing_fallback">جارٍ تشغيل الوسائط</string>
     <string name="search_panel_show_engines">محركات البحث</string>
+    <string name="link_capsule_long_press">الضغط المطوّل على النص</string>
+    <string name="link_capsule_long_press_summary">الضغط المطوّل على أي نص لتطبيق القواعد (يستخدم تدفق اللمس عبر Shizuku)</string>
+    <string name="link_capsule_long_press_ms">مدة الضغط</string>
+    <string name="link_capsule_stagger_value">%1$d مللي ثانية</string>
+    <string name="link_edit_write_clipboard_long_press">الكتابة إلى الحافظة عند التطابق بالضغط المطوّل</string>
+    <string name="link_edit_write_clipboard_long_press_desc">ينسخ النص المطابق قبل تنفيذ الإجراء لتقرأه أوامر Shell. هذا النسخ لا يعيد تشغيل القواعد.</string>
+    <string name="link_edit_clipboard_content">محتوى الحافظة</string>
+    <string name="link_edit_clipboard_content_hint">اتركه فارغًا لاستخدام الرابط النهائي.</string>
+    <string name="link_edit_clipboard_var_text">النص المطابق</string>
+    <string name="link_edit_clipboard_var_date">التاريخ</string>
+    <string name="link_edit_clipboard_var_time">الوقت</string>
 </resources>

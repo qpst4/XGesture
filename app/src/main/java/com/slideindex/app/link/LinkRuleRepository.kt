@@ -50,6 +50,9 @@ object LinkRuleRepository {
     val KEY_CAPSULE_DISPLAY = stringPreferencesKey("link_capsule_display")
     val KEY_CAPSULE_DURATION_SECONDS = floatPreferencesKey("link_capsule_duration_seconds")
     val KEY_CAPSULE_ANIMATION = stringPreferencesKey("link_capsule_animation")
+    /** 长按文本触发规则胶囊（沿用 PR145 的偏好键名，升级后原设置不丢）。 */
+    private val KEY_CAPSULE_LONG_PRESS = booleanPreferencesKey("link_capsule_long_press")
+    private val KEY_CAPSULE_LONG_PRESS_MS = intPreferencesKey("link_capsule_long_press_ms")
 
     const val DEFAULT_RADAR_HOVER_HOLD_MS = 1000
     const val DEFAULT_SELECTOR_TIMER_SECONDS = 3
@@ -293,6 +296,38 @@ object LinkRuleRepository {
 
     suspend fun setBrowserHiddenList(context: Context, hidden: List<String>) {
         context.linkDataStore.edit { it[KEY_BROWSER_HIDDEN_LIST] = jsonSerializer.encodeToString(hidden) }
+    }
+
+    suspend fun readCapsuleLongPressSettings(context: Context): LinkCapsuleLongPressSettings {
+        val prefs = context.linkDataStore.data.first()
+        return LinkCapsuleLongPressSettings(
+            enabled = prefs[KEY_CAPSULE_LONG_PRESS] ?: false,
+            durationMs = LinkCapsuleLongPressSettings.coerceDurationMs(
+                prefs[KEY_CAPSULE_LONG_PRESS_MS]
+                    ?: LinkCapsuleLongPressSettings.DEFAULT_DURATION_MS,
+            ),
+        )
+    }
+
+    fun observeCapsuleLongPressSettings(context: Context): Flow<LinkCapsuleLongPressSettings> =
+        context.linkDataStore.data.map { prefs ->
+            LinkCapsuleLongPressSettings(
+                enabled = prefs[KEY_CAPSULE_LONG_PRESS] ?: false,
+                durationMs = LinkCapsuleLongPressSettings.coerceDurationMs(
+                    prefs[KEY_CAPSULE_LONG_PRESS_MS]
+                        ?: LinkCapsuleLongPressSettings.DEFAULT_DURATION_MS,
+                ),
+            )
+        }
+
+    suspend fun setCapsuleLongPressEnabled(context: Context, enabled: Boolean) {
+        context.linkDataStore.edit { it[KEY_CAPSULE_LONG_PRESS] = enabled }
+    }
+
+    suspend fun setCapsuleLongPressMs(context: Context, ms: Int) {
+        context.linkDataStore.edit {
+            it[KEY_CAPSULE_LONG_PRESS_MS] = LinkCapsuleLongPressSettings.coerceDurationMs(ms)
+        }
     }
 
     /** 备份用：整个 DataStore 的键值表（规则、抓取、免分发、雷达、兜底浏览器、选择器、浏览器排序）。 */

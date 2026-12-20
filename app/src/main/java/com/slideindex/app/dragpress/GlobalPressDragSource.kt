@@ -51,6 +51,12 @@ class GlobalPressDragSource(
     private val isVibrateEnabled: () -> Boolean,
     private val isImmediateEnabled: () -> Boolean = { false },
     private val isEarlyTextEnabled: () -> Boolean = { false },
+    /** 「规则分发 → 长按文本触发」：与拖拽并存，各自从按下那一刻开始计时。 */
+    private val isCapsuleEnabled: () -> Boolean = { false },
+    private val getCapsuleTimeoutMs: () -> Int = { 500 },
+    /** 拖拽是否启用：与 isEnabled 拆开，避免开了胶囊把拖拽一起禁用。 */
+    private val isDragEnabled: () -> Boolean = { true },
+    private val onLongPressText: ((text: String, sourcePackage: String?) -> Unit)? = null,
     private val getWhitelist: () -> Set<String> = { emptySet() },
     private val panel: () -> ContentDragTarget?,
 ) {
@@ -85,6 +91,10 @@ class GlobalPressDragSource(
     private var latestY = 0f
 
     private val input = TouchInputSource(context, scope, ::onPointer) { cancel("input_disconnected") }
+
+    /** 胶囊长按计时（与拖拽计时独立，但都从按下那一刻算起）。 */
+    private var capsuleFireRunnable: Runnable? = null
+    private var capsuleJob: Job? = null
 
     private val arm = Runnable {
         if (!allowed()) {
@@ -153,9 +163,21 @@ class GlobalPressDragSource(
             active = true
             downX = x
             downY = y
-            detector.start(x, y, time, getTimeoutMs().coerceIn(200, 2000).toLong())
+            // 拖拽和胶囊共享同一次按下：两者按各自时长独立判定。
+            val dragMs = getTimeoutMs().coerceIn(200, 2000).toLong()
+            val capsuleMs = com.slideindex.app.link.LinkCapsuleLongPressSettings
+                .coerceDurationMs(getCapsuleTimeoutMs())
+                .toLong()
+            val primaryMs = if (isDragEnabled()) dragMs else capsuleMs
+            detector.start(x, y, time, primaryMs)
             checkSource(x, y)
             main.postAtTime(arm, detector.deadline())
+            if (isCapsuleEnabled()) {
+                val capsuleFire = Runnable { fireCapsuleLongPress() }
+                capsuleFireRunnable = capsuleFire
+                // 图片不会被弹成胶囊（取词对图片节点直接返回 null），不需要靠延后来给拖拽让路。
+                main.postAtTime(capsuleFire, time + capsuleMs)
+            }
             main.postDelayed(expiry, 15_000)
             return
         }
@@ -241,7 +263,52 @@ class GlobalPressDragSource(
         }
     }
 
+    /** 抓取手指下的文字并回调（不动触摸流、不掐断源应用）。 */
+    private fun fireCapsuleLongPress() {
+        val callback = onLongPressText ?: return
+        // 手指已抬起 / 手势被打断 / 已经在拖拽（准备或展示）时不再补弹。
+        if (!active || !isCapsuleEnabled() || preparing || shown) return
+        val origin = sourcePackage ?: return
+        // 胶囊时长可以短于拖拽时长：此时 arm 还没跑，captureX/captureY 仍是旧值；用按下坐标。
+        val x = downX
+        val y = downY
+        val request = generation
+        capsuleJob?.cancel()
+        capsuleJob = scope.launch(Dispatchers.IO) {
+            // 不抢 captureGate：那把锁给拖拽内容抓取用；抢到会让 prepareDrag 的 tryLock
+            // 失败并 cancel("capture_busy")，图片这类抓取较慢的内容最容易撞上。
+            try {
+                val saved = earlyText
+                // 廉价取词：只读节点文本，图片节点直接返回 null。
+                val cheap = saved ?: runCatching { capture.textAt(x, y, origin) }.getOrNull()
+                // 仅当没开拖拽时才允许现场抓内容，避免与拖拽争抢抓取通道。
+                val text = cheap ?: if (isDragEnabled()) {
+                    null
+                } else {
+                    runCatching {
+                        capture.capture(x, y)
+                    }.getOrNull()?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                }
+                if (text.isNullOrBlank()) return@launch
+                withContext(Dispatchers.Main) {
+                    if (generation == request && active && !preparing && !shown && allowed()) {
+                        callback(text, origin)
+                    }
+                }
+            } catch (_: Exception) {
+                // 抓文字失败就静默放弃：长按本身不该因为匹配失败而报错。
+            }
+        }
+    }
+
     private fun prepareDrag() {
+        // 拖拽未启用时不做准备（胶囊只是顺带匹配，不抢占拖拽）。
+        if (!isDragEnabled()) return
+        // 已经进入拖拽：把没到点的胶囊计时掐掉，避免它半路插进来抢内容抓取。
+        capsuleFireRunnable?.let(main::removeCallbacks)
+        capsuleFireRunnable = null
+        capsuleJob?.cancel()
+        capsuleJob = null
         if (shown || preparing || !(detector.isFired || (isImmediateEnabled() && detector.isReady)) || !allowed()) return
         val origin = sourcePackage ?: return
         val savedText = earlyText
@@ -458,6 +525,10 @@ class GlobalPressDragSource(
             Log.d("GlobalPressDragSource", "cancel: $reason")
         }
         generation++
+        capsuleFireRunnable?.let(main::removeCallbacks)
+        capsuleFireRunnable = null
+        capsuleJob?.cancel()
+        capsuleJob = null
         interruptionAllowed?.set(false)
         interruptionAllowed = null
         preparation?.cancel()

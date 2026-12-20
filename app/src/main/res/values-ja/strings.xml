@@ -7064,4 +7064,15 @@
     <string name="dock_media_empty">再生中のメディアなし</string>
     <string name="dock_media_playing_fallback">メディアを再生中</string>
     <string name="search_panel_show_engines">検索エンジン</string>
+    <string name="link_capsule_long_press">長押しでテキスト照合</string>
+    <string name="link_capsule_long_press_summary">任意のテキストを長押しするとルール照合（Shizuku タッチストリーム使用）</string>
+    <string name="link_capsule_long_press_ms">長押し時間</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_edit_write_clipboard_long_press">長押し時にクリップボードへ書き込む</string>
+    <string name="link_edit_write_clipboard_long_press_desc">アクション実行前に一致したテキストをコピーします（Shell から参照可能）。このコピーでは再トリガーしません。</string>
+    <string name="link_edit_clipboard_content">書き込む内容</string>
+    <string name="link_edit_clipboard_content_hint">空欄なら再構成後のURLを使います。</string>
+    <string name="link_edit_clipboard_var_text">一致した原文</string>
+    <string name="link_edit_clipboard_var_date">日付</string>
+    <string name="link_edit_clipboard_var_time">時刻</string>
 </resources>

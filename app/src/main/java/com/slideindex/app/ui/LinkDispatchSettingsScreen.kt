@@ -104,6 +104,7 @@ import com.slideindex.app.link.BrowserSelectorActivity
 import com.slideindex.app.link.LinkConfigBackup
 import com.slideindex.app.link.LinkConfigCodec
 import com.slideindex.app.link.LinkConfigTransfer
+import com.slideindex.app.link.LinkCapsuleLongPressSettings
 import com.slideindex.app.link.LinkDispatchResult
 import com.slideindex.app.link.LinkDispatchRule
 import com.slideindex.app.link.LinkDispatcher
@@ -198,6 +199,8 @@ fun LinkDispatchSettingsScreen(
         initialValue = LinkRuleRepository.DEFAULT_RADAR_HOVER_HOLD_MS,
     )
     val fallbackBrowser by LinkRuleRepository.observeFallbackBrowser(context).collectAsStateWithLifecycle(initialValue = null)
+    val capsuleLongPress by LinkRuleRepository.observeCapsuleLongPressSettings(context)
+        .collectAsStateWithLifecycle(initialValue = LinkCapsuleLongPressSettings())
     val overlayGranted = remember(context) {
         android.provider.Settings.canDrawOverlays(context)
     }
@@ -363,6 +366,36 @@ fun LinkDispatchSettingsScreen(
                                 },
                                 checked = capsule.clipboardLinkCapsuleEnabled,
                                 onCheckedChange = onCapsuleEnabledChange,
+                            )
+                            CapsuleSwitchRow(
+                                title = stringResource(R.string.link_capsule_long_press),
+                                summary = stringResource(R.string.link_capsule_long_press_summary),
+                                checked = capsuleLongPress.enabled,
+                                onCheckedChange = { enabled ->
+                                    scope.launch {
+                                        LinkRuleRepository.setCapsuleLongPressEnabled(context, enabled)
+                                    }
+                                },
+                            )
+                            CapsuleSliderRow(
+                                title = stringResource(R.string.link_capsule_long_press_ms),
+                                value = capsuleLongPress.durationMs.toFloat(),
+                                range = LinkCapsuleLongPressSettings.MIN_DURATION_MS.toFloat()..
+                                    LinkCapsuleLongPressSettings.MAX_DURATION_MS.toFloat(),
+                                formatLabel = { value ->
+                                    resources.getString(
+                                        R.string.link_capsule_stagger_value,
+                                        value.roundToInt(),
+                                    )
+                                },
+                                onValueChange = { value ->
+                                    scope.launch {
+                                        LinkRuleRepository.setCapsuleLongPressMs(
+                                            context,
+                                            value.roundToInt(),
+                                        )
+                                    }
+                                },
                             )
                             CapsuleSliderRow(
                                 title = stringResource(R.string.link_capsule_size),

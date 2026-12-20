@@ -78,7 +78,8 @@ object LinkDispatcher {
     fun applyTemplate(
         url: String,
         rule: LinkDispatchRule,
-        extractGroups: List<String> = emptyList()
+        extractGroups: List<String> = emptyList(),
+        extraVariables: Map<String, String> = emptyMap(),
     ): String {
         val template = rule.template?.takeIf { it.isNotBlank() } ?: return url
 
@@ -99,7 +100,7 @@ object LinkDispatcher {
             extractGroups
         }
         val effectiveGroups = ruleExtractGroups.ifEmpty { fallbackGroups }
-        val variables = buildLinkVariables(url, effectiveGroups)
+        val variables = buildLinkVariables(url, effectiveGroups) + extraVariables
 
         return TEMPLATE_PLACEHOLDER.replace(template) { match ->
             val backReference = match.groupValues[1]
@@ -108,7 +109,12 @@ object LinkDispatcher {
                 return@replace rulePatternMatch?.groupValues?.getOrNull(index) ?: match.value
             }
             val key = match.groupValues[2]
-            val raw = variables[key] ?: return@replace ""
+            val raw = variables[key] ?: if (key in EXTRA_TEMPLATE_KEYS) {
+                // 只有调用方显式提供时才展开，避免改变既有动作模板里字面量的行为。
+                return@replace match.value
+            } else {
+                return@replace ""
+            }
             applyTransform(raw, match.groupValues[3].ifEmpty { null })
         }
     }
@@ -608,7 +614,8 @@ object LinkDispatcher {
     private val DOMAIN_SHAPE = Regex("^[A-Za-z0-9][A-Za-z0-9.-]*\\.[A-Za-z]{2,}$")
     private val INVALID_PATTERN = Regex("(?!)")
     private val TEMPLATE_PLACEHOLDER =
-        Regex("""\$(\d+)|\{(url|scheme|host|path|query|\d+)((?:_[a-zA-Z0-9]+)*)\}""")
+        Regex("""\$(\d+)|\{(url|scheme|host|path|query|text|date|time|datetime|\d+)((?:_[a-zA-Z0-9]+)*)\}""")
+    private val EXTRA_TEMPLATE_KEYS = setOf("text", "date", "time", "datetime")
     private val TRANSFORM_TOKENS = listOf(
         "url_enc",
         "url_dec",

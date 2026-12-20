@@ -834,6 +834,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.link_rules_title,
         R.string.clipboard_link_capsule_section,
         R.string.clipboard_link_capsule_enabled,
+        R.string.link_capsule_long_press,
+        R.string.link_capsule_long_press_ms,
         R.string.link_capsule_size,
         R.string.clipboard_link_capsule_auto_dismiss_title,
         R.string.link_capsule_spacing,

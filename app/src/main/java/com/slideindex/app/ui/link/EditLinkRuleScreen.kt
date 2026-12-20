@@ -178,6 +178,13 @@ fun EditLinkRuleScreen(
     var preheatEnabled by remember(originalRule) {
         mutableStateOf(originalRule?.isPreheatEnabled == true)
     }
+    // 规则胶囊触发时先把命中文字（按模板展开）写入剪贴板，Shell 动作可读 $CLIPBOARD。
+    var writeClipboardOnLongPress by remember(originalRule) {
+        mutableStateOf(originalRule?.writeClipboardOnLongPress == true)
+    }
+    var clipboardTemplate by remember(originalRule) {
+        mutableStateOf(originalRule?.clipboardTemplate.orEmpty())
+    }
     var preheatDelayText by remember(originalRule) {
         mutableStateOf(
             originalRule?.preheatDelayMillis
@@ -295,7 +302,7 @@ fun EditLinkRuleScreen(
         originalRule, name, pattern, targetPackage, component, template,
         extractPattern, matchType, excludeFromRecents, resolveShortLink,
         resolveStrategy, isEnabled, iconType, iconValue, ruleAction,
-        preheatEnabled, preheatDelayText,
+        preheatEnabled, preheatDelayText, writeClipboardOnLongPress, clipboardTemplate,
     ) {
         LinkDispatchRule(
             id = originalRule?.id ?: "draft_test",
@@ -315,6 +322,8 @@ fun EditLinkRuleScreen(
             action = ruleAction,
             isPreheatEnabled = preheatEnabled,
             preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
+            writeClipboardOnLongPress = writeClipboardOnLongPress,
+            clipboardTemplate = clipboardTemplate.trim().takeIf { it.isNotEmpty() },
         )
     }
 
@@ -358,6 +367,8 @@ fun EditLinkRuleScreen(
             action = ruleAction,
             isPreheatEnabled = preheatEnabled,
             preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
+            writeClipboardOnLongPress = writeClipboardOnLongPress,
+            clipboardTemplate = clipboardTemplate.trim().takeIf { it.isNotEmpty() },
         )
         scope.launch {
             LinkRuleRepository.updateRules(context) { list ->
@@ -562,6 +573,97 @@ fun EditLinkRuleScreen(
                             minLines = 1,
                             maxLines = 6,
                         )
+
+                        // 写入剪贴板（流程上先复制、再执行动作）
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                MiuixText(
+                                    text = stringResource(
+                                        R.string.link_edit_write_clipboard_long_press,
+                                    ),
+                                    style = MiuixTheme.textStyles.body1,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                MiuixText(
+                                    text = stringResource(
+                                        R.string.link_edit_write_clipboard_long_press_desc,
+                                    ),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            Switch(
+                                checked = writeClipboardOnLongPress,
+                                onCheckedChange = { writeClipboardOnLongPress = it },
+                            )
+                        }
+                        if (writeClipboardOnLongPress) {
+                            MiuixLabeledTextField(
+                                value = clipboardTemplate,
+                                onValueChange = { clipboardTemplate = it },
+                                label = stringResource(R.string.link_edit_clipboard_content),
+                                useLabelAsPlaceholder = false,
+                                singleLine = false,
+                                minLines = 1,
+                                maxLines = 4,
+                            )
+                            MiuixText(
+                                text = stringResource(R.string.link_edit_clipboard_content_hint),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                val clipVars = listOf(
+                                    "{url}" to stringResource(R.string.link_edit_var_full_url),
+                                    "{1}" to stringResource(
+                                        R.string.link_edit_var_extract_group_1,
+                                    ),
+                                    "{2}" to stringResource(
+                                        R.string.link_edit_var_extract_group_2,
+                                    ),
+                                    "{text}" to stringResource(
+                                        R.string.link_edit_clipboard_var_text,
+                                    ),
+                                    "{date}" to stringResource(R.string.link_edit_clipboard_var_date),
+                                    "{time}" to stringResource(R.string.link_edit_clipboard_var_time),
+                                )
+                                clipVars.forEach { (tag, label) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(MiuixTheme.colorScheme.surface)
+                                            .clickable { clipboardTemplate += tag }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            MiuixText(
+                                                text = tag,
+                                                style = MiuixTheme.textStyles.footnote2,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = MiuixTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            MiuixText(
+                                                text = label,
+                                                style = MiuixTheme.textStyles.footnote2,
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         // 2. 动作：打开应用 / 执行 Shell
                         MiuixText(

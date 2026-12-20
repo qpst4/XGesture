@@ -7080,4 +7080,15 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_show_toolbar_title">Show Quick Toolbar</string>
     <string name="dock_show_toolbar_subtitle">Show quick toggles and media controls bar above the bottom Dock</string>
     <string name="search_panel_show_engines">Search engines</string>
+    <string name="link_capsule_long_press">Long-press text to match</string>
+    <string name="link_capsule_long_press_summary">Long-press any text to run rule matching (needs the Shizuku touch stream, same as global drag-flow)</string>
+    <string name="link_capsule_long_press_ms">Long-press duration</string>
+    <string name="link_capsule_stagger_value">%1$d ms</string>
+    <string name="link_edit_write_clipboard_long_press">Write to clipboard on long-press match</string>
+    <string name="link_edit_write_clipboard_long_press_desc">Copy the matched text before running the action, so Shell commands can read it. That copy will not trigger the rules again.</string>
+    <string name="link_edit_clipboard_content">Clipboard content</string>
+    <string name="link_edit_clipboard_content_hint">Leave empty to use the resolved target URL.</string>
+    <string name="link_edit_clipboard_var_text">Matched text</string>
+    <string name="link_edit_clipboard_var_date">Date</string>
+    <string name="link_edit_clipboard_var_time">Time</string>
 </resources>

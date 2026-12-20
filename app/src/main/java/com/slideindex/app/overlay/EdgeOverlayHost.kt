@@ -53,6 +53,7 @@ class EdgeOverlayHost(
     private var dragDropFlowController: DragDropFlowController? = null
     private var globalPressDragSource: com.slideindex.app.dragpress.GlobalPressDragSource? = null
     private var settingsJob: Job? = null
+    private var capsuleLongPressSettingsJob: Job? = null
     private var appsJob: Job? = null
     /** 冰箱冻结/解冻后强制重算索引列表的订阅。 */
     private var freezerRefreshJob: Job? = null
@@ -65,6 +66,10 @@ class EdgeOverlayHost(
     private var displayRotationMonitor: OverlayDisplayRotationMonitor? = null
     private var triggerHealJob: Job? = null
     private var linkProbeJob: Job? = null
+    /** 长按文本触发规则胶囊的设置快照（触摸流回调是同步的，不能临时 suspend 读 DataStore）。 */
+    @Volatile private var capsuleLongPressEnabled = false
+    @Volatile private var capsuleLongPressMs =
+        com.slideindex.app.link.LinkCapsuleLongPressSettings.DEFAULT_DURATION_MS
 
     /**
      * 是否已经用“真实设置快照”跑过一次 apply。
@@ -270,10 +275,32 @@ class EdgeOverlayHost(
                 scope = scope,
                 isEnabled = {
                     val s = deps.settingsRepository.readSnapshot()
-                    s.dragDropFlowEnabled && s.dragDropFlowGlobalPressEnabled
+                    (s.dragDropFlowEnabled && s.dragDropFlowGlobalPressEnabled) ||
+                        (capsuleLongPressEnabled && s.clipboardLinkCapsuleEnabled)
                 },
                 getTimeoutMs = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressTimeoutMs
+                },
+                isCapsuleEnabled = {
+                    capsuleLongPressEnabled &&
+                        deps.settingsRepository.readSnapshot().clipboardLinkCapsuleEnabled
+                },
+                getCapsuleTimeoutMs = { capsuleLongPressMs },
+                isDragEnabled = {
+                    val s = deps.settingsRepository.readSnapshot()
+                    s.dragDropFlowEnabled && s.dragDropFlowGlobalPressEnabled
+                },
+                onLongPressText = { text, sourcePackage ->
+                    val snapshot = deps.settingsRepository.readSnapshot()
+                    if (snapshot.clipboardLinkCapsuleEnabled) {
+                        com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
+                            .onLongPressText(
+                                context.applicationContext,
+                                text,
+                                sourcePackage,
+                                snapshot,
+                            )
+                    }
                 },
                 isVibrateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressVibrate
@@ -334,8 +361,9 @@ class EdgeOverlayHost(
         // 拖拽开关不在 Gesture/Overlay 切片里（见 OverlaySettingsFlow），这里必须用
         // 同一帧快照显式传入；让它回读 readSnapshot() 会撞上仓库缓存尚未刷新的窗口。
         globalPressDragSource?.onSettingsChanged(
-            enabled = effectiveSettings.dragDropFlowEnabled &&
-                effectiveSettings.dragDropFlowGlobalPressEnabled,
+            enabled = (effectiveSettings.dragDropFlowEnabled &&
+                effectiveSettings.dragDropFlowGlobalPressEnabled) ||
+                (capsuleLongPressEnabled && effectiveSettings.clipboardLinkCapsuleEnabled),
         )
     }
 
@@ -439,6 +467,18 @@ class EdgeOverlayHost(
                 }
             }
         }
+        if (capsuleLongPressSettingsJob == null) {
+            capsuleLongPressSettingsJob = scope.launch(Dispatchers.Main.immediate) {
+                com.slideindex.app.link.LinkRuleRepository
+                    .observeCapsuleLongPressSettings(context)
+                    .collectLatest { settings ->
+                        capsuleLongPressEnabled = settings.enabled
+                        capsuleLongPressMs = settings.durationMs
+                        // 开关/时长变化时重新评估触摸流是否需要运行。
+                        globalPressDragSource?.onSettingsChanged()
+                    }
+            }
+        }
         // 租约兜底：无障碍服务被系统解绑/回收时，即使 stop() 没走到，
         // 也会由 OverlayHostLease 把这里的窗口摘掉，避免全屏直触窗留下吞触摸。
         OverlayHostLease.register(
@@ -462,6 +502,8 @@ class EdgeOverlayHost(
         OverlayPerformanceMonitorBinding.onOverlayHidden(context)
         settingsJob?.cancel()
         settingsJob = null
+        capsuleLongPressSettingsJob?.cancel()
+        capsuleLongPressSettingsJob = null
         appsJob?.cancel()
         appsJob = null
         freezerRefreshJob?.cancel()

@@ -7092,4 +7092,15 @@ RAM</string>
     <string name="dock_media_empty">暂无播放中的媒体</string>
     <string name="dock_media_playing_fallback">正在播放媒体</string>
     <string name="search_panel_show_engines">搜索引擎</string>
+    <string name="link_capsule_long_press">长按文本触发</string>
+    <string name="link_capsule_long_press_summary">长按任意文字即按规则匹配弹出胶囊（走 Shizuku 触摸流，与全局长按拖拽共用）</string>
+    <string name="link_capsule_long_press_ms">长按判定时长</string>
+    <string name="link_capsule_stagger_value">%1$d 毫秒</string>
+    <string name="link_edit_write_clipboard_long_press">长按触发时写入剪贴板</string>
+    <string name="link_edit_write_clipboard_long_press_desc">执行动作前把命中的文字写入剪贴板，方便 Shell 命令读取；这次写入不会再触发规则匹配。</string>
+    <string name="link_edit_clipboard_content">写入内容</string>
+    <string name="link_edit_clipboard_content_hint">留空则写入命中的链接本身（{url}）。支持 {url} / {1} / {2} / {text} / {date} / {time}。</string>
+    <string name="link_edit_clipboard_var_text">命中原文</string>
+    <string name="link_edit_clipboard_var_date">日期</string>
+    <string name="link_edit_clipboard_var_time">时间</string>
 </resources>
