@@ -48,6 +48,7 @@ internal class CircleToSearchModuleHooker {
     private var csmsContextualSearchPackageId = 0
     private var enforcePermission: Method? = null
     private var getContextualSearchPackageName: Method? = null
+    private var isContextualSearchAvailable: Method? = null
 
     private var homeContextField: Field? = null
     private var homeKeyCodeField: Field? = null
@@ -114,12 +115,15 @@ internal class CircleToSearchModuleHooker {
             "com.android.server.voiceinteraction.VoiceInteractionManagerService\$VoiceInteractionManagerServiceStub",
         )
         val rString = classLoader.loadClass("com.android.internal.R\$string")
-        vimsContextualSearchKeyId = rString
-            .getField("config_defaultContextualSearchKey")
-            .getInt(null)
-        vimsContextualSearchPackageId = rString
-            .getField("config_defaultContextualSearchPackageName")
-            .getInt(null)
+        // 国行 ROM 上这些 string 资源可能为空或缺失，缺失时保持 0 并跳过对应改写。
+        vimsContextualSearchKeyId = runCatching {
+            rString.getField("config_defaultContextualSearchKey").getInt(null)
+        }.onFailure { XposedLog.e(TAG, "config_defaultContextualSearchKey unavailable", it) }
+            .getOrDefault(0)
+        vimsContextualSearchPackageId = runCatching {
+            rString.getField("config_defaultContextualSearchPackageName").getInt(null)
+        }.onFailure { XposedLog.e(TAG, "config_defaultContextualSearchPackageName unavailable", it) }
+            .getOrDefault(0)
         val method = vimsStub.getDeclaredMethod(
             "showSessionFromSession",
             IBinder::class.java,
@@ -182,11 +186,30 @@ internal class CircleToSearchModuleHooker {
         }.onFailure { error ->
             XposedLog.e(TAG, "install Resources.getString hook failed", error)
         }.getOrNull()
-        return try {
+        val result = try {
             chain.proceed()
         } finally {
             runCatching { getStringHook?.unhook() }
         }
+        // 国行澎湃无活跃 VoiceInteractionService 时 showSessionFromSession 返回 false；
+        // 此时回落到 CSService 通道，避免配置为 VIS 却完全无响应。
+        if (result == false &&
+            CircleToSearchTriggerService.CS_SERVICE in CircleToSearchTriggerService.supported()
+        ) {
+            val fallback = runCatching {
+                Binder.clearCallingIdentity()
+                startContextualSearch(
+                    bundle.getInt(
+                        CircleToSearchProtocol.ENTRY_POINT_KEY,
+                        CircleToSearchProtocol.DEFAULT_ENTRY_POINT,
+                    ),
+                )
+            }.onFailure { error ->
+                XposedLog.e(TAG, "VIS fallback to CSService failed", error)
+            }
+            if (fallback.getOrDefault(false)) return true
+        }
+        return result
     }
 
     // ---- system_server: ContextualSearchManagerService (CSService) ----
@@ -196,11 +219,13 @@ internal class CircleToSearchModuleHooker {
         classLoader: ClassLoader,
     ): List<XposedInterface.HookHandle> {
         val rString = classLoader.loadClass("com.android.internal.R\$string")
-        csmsContextualSearchPackageId = rString
-            .getField("config_defaultContextualSearchPackageName")
-            .getInt(null)
+        csmsContextualSearchPackageId = runCatching {
+            rString.getField("config_defaultContextualSearchPackageName").getInt(null)
+        }.onFailure { XposedLog.e(TAG, "config_defaultContextualSearchPackageName unavailable", it) }
+            .getOrDefault(0)
         val systemServer = classLoader.loadClass("com.android.server.SystemServer")
-        val deviceHasConfigString = systemServer.getDeclaredMethod(
+        val deviceHasConfigString = LibXposedReflect.findMethodExactIfExists(
+            systemServer,
             "deviceHasConfigString",
             Context::class.java,
             Int::class.javaPrimitiveType,
@@ -208,10 +233,23 @@ internal class CircleToSearchModuleHooker {
         val csms = classLoader.loadClass(
             "com.android.server.contextualsearch.ContextualSearchManagerService",
         )
-        enforcePermission = csms.getDeclaredMethod("enforcePermission", String::class.java)
-        getContextualSearchPackageName = csms.getDeclaredMethod("getContextualSearchPackageName")
-        return listOf(
-            xposed.hookMethod(
+        enforcePermission = LibXposedReflect.findMethodExactIfExists(
+            csms, "enforcePermission", String::class.java,
+        )
+        getContextualSearchPackageName = LibXposedReflect.findMethodExactIfExists(
+            csms, "getContextualSearchPackageName",
+        )
+        val csmsStub = runCatching {
+            classLoader.loadClass(
+                "com.android.server.contextualsearch.ContextualSearchManagerService\$ContextualSearchManagerStub",
+            )
+        }.getOrNull()
+        isContextualSearchAvailable = csmsStub?.let {
+            LibXposedReflect.findMethodExactIfExists(it, "isContextualSearchAvailable")
+        }
+        val handles = mutableListOf<XposedInterface.HookHandle>()
+        if (deviceHasConfigString != null) {
+            handles += xposed.hookMethod(
                 deviceHasConfigString,
                 object : XposedInterface.Hooker {
                     override fun intercept(chain: XposedInterface.Chain): Any? {
@@ -222,31 +260,40 @@ internal class CircleToSearchModuleHooker {
                         }
                     }
                 },
-            ),
-        )
+            )
+        }
+        return handles
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun startContextualSearch(entryPoint: Int): Boolean {
         val hooks = mutableListOf<XposedInterface.HookHandle>()
         return runCatching {
             val module = xposed ?: error("xposed unavailable")
-            val permissionMethod = enforcePermission ?: error("enforcePermission unavailable")
-            val packageMethod = getContextualSearchPackageName
-                ?: error("getContextualSearchPackageName unavailable")
-            hooks += module.hookMethod(
-                permissionMethod,
-                object : XposedInterface.Hooker {
-                    override fun intercept(chain: XposedInterface.Chain): Any? = null
-                },
-            )
-            hooks += module.hookMethod(
-                packageMethod,
-                object : XposedInterface.Hooker {
-                    override fun intercept(chain: XposedInterface.Chain): Any? =
-                        CircleToSearchProtocol.GOOGLE_PACKAGE
-                },
-            )
+            enforcePermission?.let { method ->
+                hooks += module.hookMethod(
+                    method,
+                    object : XposedInterface.Hooker {
+                        override fun intercept(chain: XposedInterface.Chain): Any? = null
+                    },
+                )
+            }
+            getContextualSearchPackageName?.let { method ->
+                hooks += module.hookMethod(
+                    method,
+                    object : XposedInterface.Hooker {
+                        override fun intercept(chain: XposedInterface.Chain): Any? =
+                            CircleToSearchProtocol.GOOGLE_PACKAGE
+                    },
+                )
+            }
+            isContextualSearchAvailable?.let { method ->
+                hooks += module.hookMethod(
+                    method,
+                    object : XposedInterface.Hooker {
+                        override fun intercept(chain: XposedInterface.Chain): Any? = true
+                    },
+                )
+            }
             val icsmClass = Class.forName("android.app.contextualsearch.IContextualSearchManager")
             val binder = Class.forName("android.os.ServiceManager")
                 .getMethod("getService", String::class.java)
@@ -254,14 +301,67 @@ internal class CircleToSearchModuleHooker {
             val icsm = Class.forName("android.app.contextualsearch.IContextualSearchManager\$Stub")
                 .getMethod("asInterface", IBinder::class.java)
                 .invoke(null, binder)
-            icsmClass
-                .getDeclaredMethod("startContextualSearch", Int::class.javaPrimitiveType)
-                .invoke(icsm, entryPoint)
+            invokeStartContextualSearch(icsmClass, icsm, entryPoint)
         }.onFailure { error ->
             XposedLog.e(TAG, "invoke startContextualSearch failed", error)
         }.also {
             hooks.forEach { handle -> runCatching { handle.unhook() } }
         }.isSuccess
+    }
+
+    /**
+     * Android 17 起 IContextualSearchManager.startContextualSearch 变为
+     * `(int, ContextualSearchConfig)` 双参数；旧机型仍是单参数 `(int)`。
+     * 两种签名都尝试，确保新旧系统都可用。
+     */
+    private fun invokeStartContextualSearch(
+        icsmClass: Class<*>,
+        icsm: Any?,
+        entryPoint: Int,
+    ) {
+        val twoArg = runCatching {
+            Class.forName("android.app.contextualsearch.ContextualSearchConfig")
+        }.getOrNull()?.let { configClass ->
+            LibXposedReflect.findMethodExactIfExists(
+                icsmClass,
+                "startContextualSearch",
+                Int::class.javaPrimitiveType,
+                configClass,
+            )?.let { method -> method to configClass }
+        }
+        if (twoArg != null) {
+            val config = buildContextualSearchConfig(twoArg.second)
+            if (config != null) {
+                twoArg.first.invoke(icsm, entryPoint, config)
+                return
+            }
+        }
+        val legacy = LibXposedReflect.findMethodExactIfExists(
+            icsmClass,
+            "startContextualSearch",
+            Int::class.javaPrimitiveType,
+        ) ?: error("startContextualSearch signature unavailable")
+        legacy.invoke(icsm, entryPoint)
+    }
+
+    /** 优先 Builder().build()，失败时回退静态 DEFAULT_CONFIG 字段。 */
+    private fun buildContextualSearchConfig(configClass: Class<*>): Any? {
+        runCatching {
+            val builder = Class.forName(
+                "android.app.contextualsearch.ContextualSearchConfig\$Builder",
+            ).getDeclaredConstructor().newInstance()
+            val built = builder.javaClass
+                .getMethod("build")
+                .invoke(builder)
+            if (configClass.isInstance(built)) return built
+        }.onFailure { error ->
+            XposedLog.e(TAG, "build ContextualSearchConfig via Builder failed", error)
+        }
+        return runCatching {
+            configClass.getField("DEFAULT_CONFIG").apply { isAccessible = true }.get(null)
+        }.onFailure { error ->
+            XposedLog.e(TAG, "read ContextualSearchConfig.DEFAULT_CONFIG failed", error)
+        }.getOrNull()
     }
 
     // ---- Xiaomi / Meizu platform entry points ----
@@ -271,43 +371,71 @@ internal class CircleToSearchModuleHooker {
         classLoader: ClassLoader,
     ): List<XposedInterface.HookHandle> {
         val ruleClass = classLoader.loadClass("com.android.server.policy.MiuiSingleKeyRule")
-        homeContextField = ruleClass.getDeclaredField("mContext").apply { isAccessible = true }
-        homeKeyCodeField = ruleClass.getDeclaredField("mKeyCode").apply { isAccessible = true }
+        homeContextField = runCatching {
+            ruleClass.getDeclaredField("mContext").apply { isAccessible = true }
+        }.onFailure { XposedLog.e(TAG, "MiuiSingleKeyRule.mContext unavailable", it) }.getOrNull()
+        homeKeyCodeField = runCatching {
+            ruleClass.getDeclaredField("mKeyCode").apply { isAccessible = true }
+        }.onFailure { XposedLog.e(TAG, "MiuiSingleKeyRule.mKeyCode unavailable", it) }.getOrNull()
         val handles = mutableListOf<XposedInterface.HookHandle>()
-        handles += xposed.hookMethod(
-            ruleClass.getDeclaredMethod("onLongPress", Long::class.javaPrimitiveType),
-            object : LibXposedMethodHook() {
-                override fun beforeHookedMethod(param: HookParam) {
-                    val target = param.thisObject ?: return
-                    val keyCode = runCatching { homeKeyCodeField?.getInt(target) }
-                        .getOrNull() ?: return
-                    if (keyCode != HOME_KEY_CODE) return
-                    val snapshotPolicy = policy() ?: return
-                    if (!snapshotPolicy.triggerByLongPressHome) return
-                    val context = runCatching {
-                        homeContextField?.get(target) as? Context
-                    }.getOrNull()
-                    invokeTrigger(1, context, snapshotPolicy)
-                    param.returnEarly = true
-                    param.result = null
-                }
-            },
-        )
-        handles += xposed.hookMethod(
-            ruleClass.getDeclaredMethod("supportLongPress"),
-            object : LibXposedMethodHook() {
-                override fun beforeHookedMethod(param: HookParam) {
-                    val target = param.thisObject ?: return
-                    val keyCode = runCatching { homeKeyCodeField?.getInt(target) }
-                        .getOrNull() ?: return
-                    if (keyCode != HOME_KEY_CODE) return
-                    val snapshotPolicy = policy() ?: return
-                    if (!snapshotPolicy.triggerByLongPressHome) return
-                    param.returnEarly = true
-                    param.result = true
-                }
-            },
-        )
+
+        // Android 17 澎湃OS 将 onLongPress(long) 改为 onMiuiLongPress(Object, long)。
+        // 逐一按候选签名查找，任一不存在都不中断其余 Hook 的安装。
+        val longPressHooker = object : LibXposedMethodHook() {
+            override fun beforeHookedMethod(param: HookParam) {
+                val target = param.thisObject ?: return
+                val keyCode = runCatching { homeKeyCodeField?.getInt(target) }
+                    .getOrNull() ?: return
+                if (keyCode != HOME_KEY_CODE) return
+                val snapshotPolicy = policy() ?: return
+                if (!snapshotPolicy.triggerByLongPressHome) return
+                val context = runCatching {
+                    homeContextField?.get(target) as? Context
+                }.getOrNull()
+                invokeTrigger(1, context, snapshotPolicy)
+                param.returnEarly = true
+                param.result = null
+            }
+        }
+        val longPressMethods = listOfNotNull(
+            LibXposedReflect.findMethodExactIfExists(
+                ruleClass, "onLongPress", Long::class.javaPrimitiveType,
+            ),
+            LibXposedReflect.findMethodExactIfExists(
+                ruleClass, "onMiuiLongPress", Any::class.java, Long::class.javaPrimitiveType,
+            ),
+        ).distinctBy { it.name }
+        if (longPressMethods.isEmpty()) {
+            XposedLog.e(TAG, "MiuiSingleKeyRule long-press method unavailable")
+        }
+        longPressMethods.forEach { method ->
+            runCatching { handles += xposed.hookMethod(method, longPressHooker) }
+                .onFailure { XposedLog.e(TAG, "hook ${method.name} failed", it) }
+        }
+
+        val supportHooker = object : LibXposedMethodHook() {
+            override fun beforeHookedMethod(param: HookParam) {
+                val target = param.thisObject ?: return
+                val keyCode = runCatching { homeKeyCodeField?.getInt(target) }
+                    .getOrNull() ?: return
+                if (keyCode != HOME_KEY_CODE) return
+                val snapshotPolicy = policy() ?: return
+                if (!snapshotPolicy.triggerByLongPressHome) return
+                param.returnEarly = true
+                param.result = true
+            }
+        }
+        val supportMethods = listOfNotNull(
+            LibXposedReflect.findMethodExactIfExists(ruleClass, "supportLongPress"),
+            LibXposedReflect.findMethodExactIfExists(ruleClass, "miuiSupportLongPress"),
+        ).distinctBy { it.name }
+        if (supportMethods.isEmpty()) {
+            XposedLog.e(TAG, "MiuiSingleKeyRule support method unavailable")
+        }
+        supportMethods.forEach { method ->
+            runCatching { handles += xposed.hookMethod(method, supportHooker) }
+                .onFailure { XposedLog.e(TAG, "hook ${method.name} failed", it) }
+        }
         return handles
     }
 
@@ -538,7 +666,101 @@ internal class CircleToSearchModuleHooker {
 
     private fun setBuildField(buildClass: Class<*>, name: String, value: String) {
         val field = buildClass.getDeclaredField(name).apply { isAccessible = true }
-        field.set(null, value)
+        val direct = runCatching { field.set(null, value) }
+        if (direct.isSuccess) return
+        // Android 17 ART 禁止 Field.set 修改 Build 静态常量；改走 Unsafe 直接写内存。
+        XposedLog.e(
+            TAG,
+            "direct set Build.$name failed (${direct.exceptionOrNull()?.javaClass?.simpleName}), " +
+                "falling back to Unsafe",
+        )
+        if (!setBuildFieldViaUnsafe(field, value)) {
+            throw direct.exceptionOrNull()
+                ?: IllegalAccessException("cannot set Build.$name")
+        }
+    }
+
+    /** 仅在反射直写失败时调用；优先 jdk.internal.misc.Unsafe，再回退 sun.misc.Unsafe。 */
+    private fun setBuildFieldViaUnsafe(field: Field, value: String): Boolean {
+        val candidates = unsafeInstances()
+        if (candidates.isEmpty()) {
+            XposedLog.e(TAG, "no Unsafe instance available")
+            return false
+        }
+        candidates.forEach { unsafe ->
+            val written = runCatching { writeStaticFieldViaUnsafe(unsafe, field, value) }
+            if (written.isSuccess) return true
+            XposedLog.e(TAG, "Unsafe write via ${unsafe.javaClass.name} failed", written.exceptionOrNull())
+        }
+        return false
+    }
+
+    private fun writeStaticFieldViaUnsafe(unsafe: Any, field: Field, value: String) {
+        val target = unsafe.javaClass
+        val offset = (findUnsafeMethod(target, "staticFieldOffset", Field::class.java)
+            ?: error("staticFieldOffset unavailable"))
+            .invoke(unsafe, field) as Long
+        val base = (findUnsafeMethod(target, "staticFieldBase", Field::class.java)
+            ?: error("staticFieldBase unavailable"))
+            .invoke(unsafe, field)
+        val longType = Long::class.javaPrimitiveType ?: error("long primitive unavailable")
+        val put = findUnsafeMethod(
+            target,
+            "putReferenceVolatile",
+            Any::class.java,
+            longType,
+            Any::class.java,
+        ) ?: findUnsafeMethod(
+            target,
+            "putObjectVolatile",
+            Any::class.java,
+            longType,
+            Any::class.java,
+        ) ?: error("putReferenceVolatile/putObjectVolatile unavailable")
+        put.invoke(unsafe, base, offset, value)
+    }
+
+    /** 收集可用的 Unsafe 实例：theUnsafe → theInternalUnsafe → jdk.internal.misc.Unsafe。 */
+    private fun unsafeInstances(): List<Any> {
+        val instances = mutableListOf<Any>()
+        runCatching {
+            val sunClass = Class.forName("sun.misc.Unsafe")
+            val theUnsafe = sunClass.getDeclaredField("theUnsafe").apply { isAccessible = true }
+                .get(null)
+            if (theUnsafe != null) {
+                instances += theUnsafe
+                runCatching {
+                    val internal = sunClass.getDeclaredField("theInternalUnsafe")
+                        .apply { isAccessible = true }
+                    internal.get(theUnsafe)?.let { instances += it }
+                    internal.get(null)?.let { instances += it }
+                }.onFailure { XposedLog.e(TAG, "theInternalUnsafe unavailable", it) }
+            }
+        }.onFailure { XposedLog.e(TAG, "sun.misc.Unsafe unavailable", it) }
+        runCatching {
+            val jdkClass = Class.forName("jdk.internal.misc.Unsafe")
+            listOf("theUnsafe", "THE_UNSAFE").forEach { name ->
+                runCatching {
+                    jdkClass.getDeclaredField(name).apply { isAccessible = true }
+                        .get(null)?.let { instances += it }
+                }
+            }
+        }
+        return instances.distinct()
+    }
+
+    private fun findUnsafeMethod(
+        clazz: Class<*>,
+        name: String,
+        vararg parameterTypes: Class<*>,
+    ): Method? {
+        var current: Class<*>? = clazz
+        while (current != null) {
+            val found = runCatching { current.getDeclaredMethod(name, *parameterTypes) }.getOrNull()
+            if (found != null) return found.apply { isAccessible = true }
+            current = current.superclass
+        }
+        return null
     }
 
     private companion object {
