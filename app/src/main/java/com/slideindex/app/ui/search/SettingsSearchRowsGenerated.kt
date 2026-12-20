@@ -609,6 +609,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.otp_auto_input_delay_title,
         R.string.otp_auto_input_interval_title,
         R.string.otp_lsposed_inject_title,
+        R.string.otp_lsposed_sms_title,
     ),
     AppNavKey.OtpExtraction to listOf(
         R.string.otp_code_notification_title,

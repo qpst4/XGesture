@@ -12,7 +12,6 @@ import com.slideindex.app.otp.OtpOfficialRulesLoader
 import com.slideindex.app.otp.OtpRecordFillStatus
 import com.slideindex.app.otp.OtpRecordCategory
 import com.slideindex.app.otp.OtpRecordsRepository
-import com.slideindex.app.otp.OtpSmsSourcePackages
 import com.slideindex.app.otp.VerificationCodeExtractor
 import com.slideindex.app.settings.SettingsRepository
 import javax.inject.Inject
@@ -84,9 +83,9 @@ class NotificationHistoryRecorder @Inject constructor(
         val settings = settingsRepository.readSnapshot()
         val officialRules = otpOfficialRulesLoader.getRules()
         val blockedApp = sbn.packageName in settings.otpBlockedPackages
-        val skipOtpFromSmsNotification = settings.otpLsposedSmsCaptureEnabled &&
-            OtpSmsSourcePackages.isSystemSmsPackage(sbn.packageName)
-        val extraction = if (blockedApp || skipOtpFromSmsNotification) {
+        // 短信 Hook 可能尚未激活、漏勾作用域或暂时不可用，不能因为用户打开了短信捕获就
+        // 让通知侧静默失效。两条路径都提取，真正的重复由 OtpCaptureDeduplicator 在副作用前拦掉。
+        val extraction = if (blockedApp) {
             OtpExtractionResult(code = null, attempted = false)
         } else {
             VerificationCodeExtractor.extract(

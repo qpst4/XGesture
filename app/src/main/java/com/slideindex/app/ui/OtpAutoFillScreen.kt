@@ -14,7 +14,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import kotlin.math.roundToInt
 
-/** 验证码自动填充：开关、自动回车、输入延迟与间隔、系统注入。 */
+/** 验证码自动填充：开关、自动回车、输入延迟与间隔、系统注入与短信捕获。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 @android.annotation.SuppressLint("LocalContextGetResourceValueCall")
@@ -28,6 +28,7 @@ fun OtpAutoFillScreen(
     onDelayChange: (Int) -> Unit,
     onIntervalChange: (Int) -> Unit,
     onLsposedSystemInjectChange: (Boolean) -> Unit,
+    onLsposedSmsCaptureChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     // 资源读取要跟随配置变化（切语言/改字号/转屏）：用配置感知的派生 Context。
@@ -103,6 +104,16 @@ fun OtpAutoFillScreen(
                 checked = settings.otpLsposedSystemInjectEnabled,
                 enabled = enabled,
                 onCheckedChange = onLsposedSystemInjectChange,
+            )
+        },
+        settingsCardScopeItem("lsposed-sms-capture") {
+            SettingSwitchRow(
+                title = stringResource(R.string.otp_lsposed_sms_title),
+                subtitle = stringResource(R.string.otp_lsposed_sms_desc_short),
+                checked = settings.otpLsposedSmsCaptureEnabled,
+                // 短信捕获不依赖无障碍或自动填充总开关，不能复用上面的 enabled。
+                enabled = true,
+                onCheckedChange = onLsposedSmsCaptureChange,
             )
         },
     )
