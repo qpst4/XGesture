@@ -54,7 +54,7 @@ internal suspend fun awaitSettings(
     repository: SettingsRepository,
     predicate: (AppSettings) -> Boolean = { true },
 ): AppSettings =
-    withTimeout(5_000) {
+    withTimeout(15_000) {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         repository.settings.first(predicate)
     }

@@ -70,8 +70,10 @@ enum class CircleToSearchTriggerService(val displayName: String) {
     CS_SERVICE("CSService"),
     ;
 
+    fun isSupported(): Boolean = this in supportedServices
+
     @SuppressLint("DiscouragedApi")
-    fun isSupported(): Boolean = when (this) {
+    private fun detectSupported(): Boolean = when (this) {
         VIS -> true
         CS_HELPER -> runCatching {
             Resources.getSystem().getIdentifier(
@@ -87,7 +89,12 @@ enum class CircleToSearchTriggerService(val displayName: String) {
     }
 
     companion object {
-        fun supported(): List<CircleToSearchTriggerService> = entries.filter { it.isSupported() }
+        /** 设备能力在一次进程生命周期内不变；设置快照每次解析都会读，避免反复查资源/类。 */
+        private val supportedServices: List<CircleToSearchTriggerService> by lazy {
+            entries.filter { it.detectSupported() }
+        }
+
+        fun supported(): List<CircleToSearchTriggerService> = supportedServices
 
         fun default(): CircleToSearchTriggerService = supported().lastOrNull() ?: VIS
 

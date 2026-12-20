@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -27,7 +27,7 @@ internal fun circleToSearchAppSettingsCardItems(
     settings: CircleToSearchSettings,
     onChange: ((CircleToSearchSettings) -> Unit)?,
 ): List<CardItem> {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     return buildList {
         add(
             settingsCardScopeItem("circle-to-search-default-delay") {
@@ -39,12 +39,12 @@ internal fun circleToSearchAppSettingsCardItems(
                         CircleToSearchSettings.TRIGGER_DELAY_MAX_MS.toFloat(),
                     steps = 39,
                     enabled = onChange != null,
-                    label = context.getString(
+                    label = resources.getString(
                         R.string.circle_to_search_delay_value,
                         settings.defaultTriggerDelayMs,
                     ),
                     formatLabel = { value ->
-                        context.getString(
+                        resources.getString(
                             R.string.circle_to_search_delay_value,
                             value.roundToLong(),
                         )
@@ -69,12 +69,12 @@ internal fun circleToSearchAppSettingsCardItems(
                         CircleToSearchSettings.TRIGGER_DELAY_MAX_MS.toFloat(),
                     steps = 39,
                     enabled = onChange != null,
-                    label = context.getString(
+                    label = resources.getString(
                         R.string.circle_to_search_delay_value,
                         settings.tileTriggerDelayMs,
                     ),
                     formatLabel = { value ->
-                        context.getString(
+                        resources.getString(
                             R.string.circle_to_search_delay_value,
                             value.roundToLong(),
                         )
