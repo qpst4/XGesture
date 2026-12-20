@@ -1,3 +1,9 @@
+/*
+ * Portions derived from MiCTS (https://github.com/parallelcc/MiCTS)
+ * Copyright parallelcc and contributors. Licensed under GPL-3.0.
+ * Modified for com.slideindex.app.
+ */
+
 package com.slideindex.app.ui
 
 import androidx.compose.ui.graphics.Color
@@ -10,7 +16,7 @@ import androidx.compose.ui.unit.dp
 /**
  * 「即圈即搜」动作图标。
  *
- * 白色闭环取自 MiCTS 的启动图标前景（https://github.com/parallelcc/MiCTS，GPL-3.0）。
+ * 闭环轮廓取自 MiCTS 的启动图标前景（https://github.com/parallelcc/MiCTS，GPL-3.0）。
  * 上游是 108dp 的非方形 viewport（639×360）加两层 group 变换；这里折算成单个统一的
  * 24×24 viewport 变换，使 Compose Icon 与 GestureActionIconBitmap 两条渲染路径都保持同形。
  * 这里只提供单色形状：填充用黑色作为源色，实际显示跟随 XGesture 现有 Icon tint / 主题，

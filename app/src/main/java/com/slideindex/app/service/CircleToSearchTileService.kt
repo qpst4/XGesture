@@ -1,3 +1,9 @@
+/*
+ * Portions derived from MiCTS (https://github.com/parallelcc/MiCTS)
+ * Copyright parallelcc and contributors. Licensed under GPL-3.0.
+ * Modified for com.slideindex.app.
+ */
+
 package com.slideindex.app.service
 
 import android.service.quicksettings.TileService

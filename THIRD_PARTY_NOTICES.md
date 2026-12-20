@@ -240,6 +240,16 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## Taskbar Android / Floating Dock（仅参考资料）
+
+- **Copyright:** alkisstam and contributors
+- **Source:** https://github.com/alkisstam/taskbarandroid
+- **Used in:** Dock 栏的交互与布局思路；「快速分享」「系统扫码」动作的外部入口候选清单（`QuickShareActionLauncher` / `QrScanActionLauncher`）
+- **Modifications:** 以本项目 Kotlin 结构与 Compose 实现独立重写；仅参考行为、交互和外部 action 入口顺序，未复制其源码
+- **Note:** 该仓库没有项目级 `LICENSE` / `COPYING`（GitHub API 返回 `license: null`），`LICENSES.md` 仅列出 AndroidX、Compose 等第三方库的 Apache-2.0 声明。**不能把该项目当作 GPL / Apache 授权代码；后续若需移植其源码，必须先取得作者明确许可。**
+
+---
+
 ## 许可证全文
 
 - [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)

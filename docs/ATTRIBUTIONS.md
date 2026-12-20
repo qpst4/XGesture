@@ -96,6 +96,9 @@
 | `app/.../quickmenu/TextToolkit.kt` | 同上 | 行为规格参考（无代码移植） | 同上 |
 | `app/.../overlay/quickmenu/QuickMenuScanActivity.kt` | 同上 | 交互对齐（取景框/手电筒/放大/对焦） | 同上 |
 | `app/.../overlay/quickmenu/QuickMenuToolScreens.kt` | 同上 | 交互对齐（扫码页布局、密码页动作摆位） | 同上 |
+| `feature/overlay-panels/.../overlay/dock/*` | [Taskbar Android / Floating Dock](https://github.com/alkisstam/taskbarandroid) | 行为与交互布局参考；按本项目结构独立实现，无源码复制 | 未声明项目许可证（仅参考，不得复制源码） |
+| `app/.../quickaction/QuickShareActionLauncher.kt` | 同上 | 仅参考快速分享的外部入口候选顺序，独立重写 | 同上 |
+| `app/.../quickaction/QrScanActionLauncher.kt` | 同上 | 仅参考系统扫码的外部入口候选清单，独立重写 | 同上 |
 | `app/.../xposed/hook/SmsHandlerHook.kt` | [XposedSmsCode](https://github.com/tianma8023/XposedSmsCode) | 改编 | GPL-3.0 |
 | `app/.../xposed/hook/SmsProviderHook.kt` | 同上 | 补充（Telephony Provider 捕获） | GPL-3.0 |
 | `app/.../xposed/hook/SmsCaptureForwarder.kt` | 同上 | 衍生 | GPL-3.0 |
@@ -111,6 +114,9 @@
 | `app/.../xposed/circle/CircleToSearchModuleHooker.kt` | 同上 | 移植并接入现有 LibXposed 模块（VIMS / CSMS / 小米 / 魅族 / Google 伪装） | GPL-3.0 |
 | `app/.../xposed/bridge/ModuleHookCircleToSearchPolicy.kt`、`feature/settings/.../CircleToSearchSettings.kt` | 同上 | 设置模型与快照映射（对应 MiCTS AppConfig / XposedConfig） | GPL-3.0 |
 | `core/design/.../CircleToSearchActionIcon.kt` | 同上 | 图标矢量取自 `ic_launcher_foreground.xml`，视口折算为 24×24 单色前景（颜色交给现有图标 tint） | GPL-3.0 |
+| `app/.../service/CircleToSearchTileService.kt` | 同上 | 参考 `LaunchTileService`，按 XGesture TileService 结构重写 | GPL-3.0 |
+| `app/.../ui/CircleToSearchActionSettings.kt` | 同上 | 设置项对应 MiCTS 设置页，布局改用 XGesture Miuix 组件重写 | GPL-3.0 |
+| `app/.../circle/CircleToSearchProtocol.kt` | 同上 | 隐藏调用协议常量（Bundle key、入口点） | GPL-3.0 |
 | `app/.../stash/*` | — | 本项目自有 | AGPL-3.0 |
 | `app/.../clipboard/monitor/*` | [ClipboardListener](https://github.com/aa2013/ClipboardListener) | 移植+改编 | MIT |
 | `app/src/main/aidl/.../monitor/IClipboardListenerService.aidl` | 同上 | 移植 | MIT |
