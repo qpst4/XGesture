@@ -211,6 +211,8 @@ private fun hotNewsCardPalette(
  * - 顶栏：源图标 + 名称 + 类型/排序徽标 + 副标题（相对时间 · N 条）+ 旋转刷新 & 排序菜单；
  * - 中部：独立圆角半透明卡片 + `HorizontalPager`（支持左右横滑切源），行尾独立收藏心形按钮，行长按把该行 1:1 快照拖出（系统 `DRAG_FLAG_GLOBAL`）；
  * - 底部：独立圆角胶囊数据源栏（横向可滚源 Tab + 竖线分隔固定「收藏」入口）。
+ *
+ * 单击一条热点只回报 [onOpenItem]：打开方式（内置详情页 / 浏览器）与收起宿主都由宿主决定。
  */
 @Composable
 fun HotNewsCard(
@@ -219,7 +221,7 @@ fun HotNewsCard(
     topExtraPadding: Dp = 0.dp,
     bottomExtraPadding: Dp = 0.dp,
     hasWindowBlur: Boolean = false,
-    onOpen: (String) -> Unit,
+    onOpenItem: (HotItem) -> Unit,
     onOpenFloat: () -> Unit = {},
     onDragStarted: () -> Unit = {},
 ) {
@@ -349,14 +351,6 @@ fun HotNewsCard(
         materialOpacityFactor = materialOpacityFactor,
     )
     val useDiffuse = widgetStyle == HotNewsPrefs.WIDGET_STYLE_DIFFUSE
-
-    val openItem: (HotItem) -> Unit = { item ->
-        if (HotNewsPrefs.openInApp(context)) {
-            runCatching { context.startActivity(HotNewsDetailActivity.intent(context, item)) }
-        } else {
-            onOpen(item.url)
-        }
-    }
 
     val toggleFavorite: (HotItem) -> Unit = { item ->
         HotNewsPrefs.toggleFavorite(context, item)
@@ -668,7 +662,7 @@ fun HotNewsCard(
                         items = favorites,
                         listState = favListState,
                         palette = palette,
-                        onOpen = openItem,
+                        onOpen = onOpenItem,
                         onLongPress = startDragOut,
                         onToggleFavorite = toggleFavorite,
                     )
@@ -713,7 +707,7 @@ fun HotNewsCard(
                                         showDivider = idx != sortedItems.lastIndex,
                                         accentColor = pageAccent,
                                         palette = palette,
-                                        onOpen = { openItem(item) },
+                                        onOpen = { onOpenItem(item) },
                                         onLongPress = { snapshot -> startDragOut(item, snapshot) },
                                         onToggleFavorite = { toggleFavorite(item) },
                                     )

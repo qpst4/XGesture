@@ -1,8 +1,8 @@
 package com.slideindex.app.widget.component
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 object HotNewsFloatOverlayWindow {
 
     private const val COMPONENT_TYPE = BuiltinComponentCatalog.TYPE_HOT_NEWS
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     val isShowing: Boolean get() = ComponentFloatOverlayWindow.isComponentShowing(COMPONENT_TYPE)
 
@@ -29,12 +30,13 @@ object HotNewsFloatOverlayWindow {
                 topExtraPadding = ComponentFloatOverlayWindow.CHROME_TOP_HEIGHT,
                 bottomExtraPadding = 6.dp,
                 hasWindowBlur = LocalComponentFloatWindowBlur.current,
-                onOpen = { url ->
-                    runCatching {
-                        hostContext.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
+                onOpenItem = { item ->
+                    if (openHotNewsItem(hostContext, item)) {
+                        // 点击回调仍在 Compose 手势分发栈内；关闭会拆掉当前 ComposeView，
+                        // 延后一拍再 dismiss，避免手势协程被重入（Already resumed）。
+                        mainHandler.post {
+                            if (isShowing) dismiss()
+                        }
                     }
                 },
             )

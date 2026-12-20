@@ -1,7 +1,5 @@
 package com.slideindex.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -53,6 +51,7 @@ import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.widget.component.BuiltinComponentSpec
 import com.slideindex.app.widget.component.ClipboardCard
 import com.slideindex.app.widget.component.HotNewsCard
+import com.slideindex.app.widget.component.openHotNewsItem
 import com.slideindex.app.widget.component.NotificationCenterCard
 import com.slideindex.app.widget.component.RunningStatusCard
 import com.slideindex.app.widget.component.aitranslate.AiTranslationCard
@@ -108,15 +107,8 @@ fun BuiltinComponentLiveContent(
             else -> HotNewsCard(
                 componentType = componentType,
                 modifier = Modifier.fillMaxSize(),
-                onOpen = { url ->
-                    if (!isPreview) {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    }
+                onOpenItem = { item ->
+                    if (!isPreview) openHotNewsItem(context, item)
                 },
                 onOpenFloat = onOpenFloat,
             )

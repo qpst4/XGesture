@@ -8,6 +8,7 @@ import com.slideindex.app.widget.component.NOTIFICATION_CENTER_COMPONENT_TYPE
 import com.slideindex.app.widget.component.NotificationCenterCard
 import com.slideindex.app.widget.component.WIDGET_SCROLL_PROBE_TAG
 import com.slideindex.app.widget.component.WidgetScrollProbe
+import com.slideindex.app.widget.component.openHotNewsItem
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
@@ -562,17 +563,12 @@ class WidgetCardContainer(
             // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），
             // 在 pointer 分发栈里同步拆会让 Compose 对已 resume 的手势协程再 resume 一次
             // （"Already resumed"）。
-            onOpen = { url ->
+            onOpenItem = { item ->
               postComponentCallback {
-                runCatching {
-                  context.startActivity(
-                    android.content.Intent(
-                      android.content.Intent.ACTION_VIEW,
-                      android.net.Uri.parse(url),
-                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                  )
+                // 内置详情页与浏览器都走同一条启动入口；发送成功后才收起面板。
+                if (openHotNewsItem(context, item)) {
+                  com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
                 }
-                com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
               }
             },
             onOpenFloat = {
