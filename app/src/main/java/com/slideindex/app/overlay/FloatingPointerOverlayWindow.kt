@@ -67,6 +67,11 @@ object FloatingPointerOverlayWindow {
     internal var pendingCleanupRunnable: Runnable? = null
     /** When true, [onPointerTapComplete] dismisses after the in-flight tap finishes. */
     internal var dismissAfterPointerTap = false
+    /** Failed attempts for the current one-shot tap; reset after success/exhaustion. */
+    internal var pointerTapRetryCount = 0
+    internal var pointerTapAttemptRunnable: Runnable? = null
+    /** Invalidates late GestureResultCallbacks from a previous tap/session. */
+    internal var pointerTapAttemptToken = 0
     /** Instantly hides display/touch hosts so system screenshots omit joystick/pointer chrome. */
     internal var captureSuppressed = false
 
@@ -122,16 +127,6 @@ object FloatingPointerOverlayWindow {
         session?.screenshotCaptureInProgress?.value = false
         if (displayView == null) return
         reattachChromeWindows()
-    }
-
-    /** Hide chrome immediately for one-shot click-dismiss (no presence animation). */
-    fun hideChromeForOneShotDismiss() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { hideChromeForOneShotDismiss() }
-            return
-        }
-        session?.closeRadialMenu()
-        detachChromeWindows()
     }
 
     fun dismissImmediate() {
@@ -561,17 +556,20 @@ object FloatingPointerOverlayWindow {
             dismissImmediate()
             return
         }
-        // Detach before tap so radial/presence never flash while waiting for injection.
-        hideChromeForOneShotDismiss()
+        // Do not detach chrome in the same main-thread turn that hoverSelectController.reset()
+        // disarms PickTouchGuard. InputDispatcher can still route the injected tap to the
+        // removed XG:pick-guard window (no connection -> event dropped). Keep the pointer alive
+        // until GestureResultCallback confirms completion; retry after the window transition if
+        // the gesture is cancelled or rejected.
         pendingPointerTaps.clear()
         if (isPointerTapInFlight) {
             dismissAfterPointerTap = true
             pendingPointerTaps.addLast(PendingPointerTap(rawX, rawY))
             return
         }
-        startPointerTap(rawX, rawY)
-        // Tear down immediately — tap injection uses a11y, not overlay windows.
-        dismissImmediate()
+        dismissAfterPointerTap = true
+        pointerTapRetryCount = 0
+        startPointerTap(rawX, rawY, ONE_SHOT_POINTER_TAP_SETTLE_DELAY_MS)
     }
 
     private fun enqueuePointerSwipe(startX: Float, startY: Float, config: PointerSwipeConfig) {
@@ -615,14 +613,45 @@ object FloatingPointerOverlayWindow {
         startPointerTap(rawX, rawY)
     }
 
-    private fun startPointerTap(rawX: Float, rawY: Float) {
+    private fun startPointerTap(
+        rawX: Float,
+        rawY: Float,
+        delayMs: Long = 0L
+    ) {
+        cancelPointerTapAttempt()
+        val attemptToken = ++pointerTapAttemptToken
         isPointerTapInFlight = true
         pointerTapEchoGuard.arm(rawX, rawY, injectEchoSlopPx())
         markPointerTapOutsideSuppress()
-        injectPointerTap(rawX, rawY)
+        if (delayMs <= 0L) {
+            injectPointerTap(rawX, rawY, attemptToken)
+        } else {
+            schedulePointerTapAttempt(rawX, rawY, delayMs, attemptToken)
+        }
     }
 
-    private fun injectPointerTap(rawX: Float, rawY: Float) {
+    private fun schedulePointerTapAttempt(
+        rawX: Float,
+        rawY: Float,
+        delayMs: Long,
+        attemptToken: Int
+    ) {
+        val runnable = Runnable {
+            pointerTapAttemptRunnable = null
+            if (attemptToken == pointerTapAttemptToken) {
+                injectPointerTap(rawX, rawY, attemptToken)
+            }
+        }
+        pointerTapAttemptRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun cancelPointerTapAttempt() {
+        pointerTapAttemptRunnable?.let { mainHandler.removeCallbacks(it) }
+        pointerTapAttemptRunnable = null
+    }
+
+    private fun injectPointerTap(rawX: Float, rawY: Float, attemptToken: Int) {
         val insideTouchOverlay = windowLifecycle.isInjectPointInsideTouchOverlay(rawX, rawY)
         if (insideTouchOverlay) {
             windowLifecycle.setPassthroughForInjectAt(rawX, rawY)
@@ -631,10 +660,48 @@ object FloatingPointerOverlayWindow {
             rawX = rawX,
             rawY = rawY,
             preferNodeClick = insideTouchOverlay,
-            onFinished = { _ ->
-                onPointerTapComplete(insideTouchOverlay)
+            onFinished = { succeeded ->
+                onPointerTapAttemptFinished(rawX, rawY, insideTouchOverlay, succeeded, attemptToken)
             }
         )
+    }
+
+    private fun onPointerTapAttemptFinished(
+        rawX: Float,
+        rawY: Float,
+        clearInjectPassthrough: Boolean,
+        succeeded: Boolean,
+        attemptToken: Int
+    ) {
+        if (attemptToken != pointerTapAttemptToken) return
+        if (!succeeded && dismissAfterPointerTap &&
+            pendingPointerTaps.isEmpty() &&
+            pointerTapRetryCount < ONE_SHOT_POINTER_TAP_MAX_ATTEMPTS - 1
+        ) {
+            pointerTapRetryCount++
+            Log.w(
+                TAG,
+                "pointer tap failed; retry ${pointerTapRetryCount + 1}/" +
+                    "$ONE_SHOT_POINTER_TAP_MAX_ATTEMPTS at ($rawX, $rawY)"
+            )
+            pointerTapEchoGuard.arm(rawX, rawY, injectEchoSlopPx())
+            markPointerTapOutsideSuppress()
+            schedulePointerTapAttempt(rawX, rawY, ONE_SHOT_POINTER_TAP_RETRY_DELAY_MS, attemptToken)
+            return
+        }
+        if (!succeeded && dismissAfterPointerTap) {
+            Log.w(
+                TAG,
+                "pointer tap failed after $ONE_SHOT_POINTER_TAP_MAX_ATTEMPTS attempts; " +
+                    "keeping pointer visible"
+            )
+            // Keep the pointer usable for a manual retry instead of silently closing without
+            // clicking. Clear the one-shot state so the next gesture is not trapped as "continued".
+            dismissAfterPointerTap = false
+            session?.continuedEdgeSessionActive?.value = false
+        }
+        pointerTapRetryCount = 0
+        onPointerTapComplete(clearInjectPassthrough)
     }
 
     private fun onPointerTapComplete(clearInjectPassthrough: Boolean = false) {
@@ -642,9 +709,11 @@ object FloatingPointerOverlayWindow {
         if (next != null) {
             markPointerTapOutsideSuppress()
             pointerTapEchoGuard.arm(next.rawX, next.rawY, injectEchoSlopPx())
-            mainHandler.postDelayed(
-                { injectPointerTap(next.rawX, next.rawY) },
-                SlideIndexAccessibilityService.POINTER_TAP_CHAIN_GAP_MS
+            schedulePointerTapAttempt(
+                next.rawX,
+                next.rawY,
+                SlideIndexAccessibilityService.POINTER_TAP_CHAIN_GAP_MS,
+                pointerTapAttemptToken
             )
             return
         }
@@ -691,5 +760,13 @@ object FloatingPointerOverlayWindow {
     private const val POINTER_TAP_OUTSIDE_SUPPRESS_MS = 500L
     /** ACTION_OUTSIDE can arrive after dispatchGesture/onFinished returns. */
     private const val POINTER_TAP_OUTSIDE_ECHO_AFTER_COMPLETE_MS = 350L
+    /**
+     * `removeViewImmediate` only returns after WindowManager removes the window; the input-window
+     * update reaches InputDispatcher asynchronously (observed ~14 ms after PickTouchGuard.cancel).
+     * Leave several frames for that transition before injecting. Cancellation still retries below.
+     */
+    private const val ONE_SHOT_POINTER_TAP_SETTLE_DELAY_MS = 48L
+    private const val ONE_SHOT_POINTER_TAP_RETRY_DELAY_MS = 48L
+    private const val ONE_SHOT_POINTER_TAP_MAX_ATTEMPTS = 3
     private const val RADIAL_ACTION_INJECT_DELAY_MS = 120L
 }

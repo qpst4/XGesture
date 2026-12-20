@@ -411,6 +411,10 @@ internal class FloatingPointerWindowLifecycle(
         window.pendingPointerSwipeRunnable?.let { mainHandler.removeCallbacks(it) }
         window.pendingPointerSwipeRunnable = null
         window.isPointerSwipeInFlight = false
+        window.pointerTapAttemptRunnable?.let { mainHandler.removeCallbacks(it) }
+        window.pointerTapAttemptRunnable = null
+        window.pointerTapRetryCount = 0
+        window.pointerTapAttemptToken++
         window.continuedGestureActive = false
         EdgeContinuedOverlayHandoff.clearIfInactive()
     }
@@ -562,6 +566,8 @@ internal class FloatingPointerWindowLifecycle(
 
     fun setTouchOverlayPassthrough(passthrough: Boolean) {
         val view = window.touchHost ?: return
+        // GestureResultCallback can arrive after the overlay has already been torn down.
+        if (!view.isAttachedToWindow) return
         val wm = window.windowManager ?: return
         val params = window.touchLayoutParams ?: return
         if (passthrough) {

@@ -239,14 +239,53 @@ internal object SlideIndexAccessibilityGestureInjector {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, POINTER_TAP_DURATION_MS))
             .build()
-        // QC-style: fire-and-forget when accepted — no wait for onCompleted.
-        val accepted = service.dispatchGesture(gesture, null, null)
-        if (accepted) {
-            onFinished(true)
-            return
+        // dispatchGesture() returning true only means the system accepted the request. The
+        // accessibility injector reports onCompleted after sending the stroke through its input
+        // filter; it cannot confirm which window received it. Still, use the completion callback
+        // rather than accepted so the caller holds its one-shot state long enough and can react
+        // to rejection/cancellation without dismissing itself silently.
+        var settled = false
+        val timeout = Runnable {
+            if (settled) return@Runnable
+            settled = true
+            Log.w(TAG, "dispatchPointerTap($rawX, $rawY): gesture callback timeout")
+            onFinished(false)
         }
-        Log.w(TAG, "dispatchPointerTap gesture rejected at ($rawX, $rawY)")
-        onFinished(clickNodeAt(service, rawX, rawY))
+        val callback = object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                if (settled) return
+                settled = true
+                mainHandler.removeCallbacks(timeout)
+                Log.i(TAG, "dispatchPointerTap($rawX, $rawY): gesture completed")
+                onFinished(true)
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                if (settled) return
+                settled = true
+                mainHandler.removeCallbacks(timeout)
+                Log.w(TAG, "dispatchPointerTap($rawX, $rawY): gesture cancelled; trying node click")
+                val nodeOk = clickNodeAt(service, rawX, rawY)
+                if (nodeOk) {
+                    Log.i(TAG, "dispatchPointerTap($rawX, $rawY): node click fallback succeeded")
+                }
+                onFinished(nodeOk)
+            }
+        }
+        mainHandler.postDelayed(timeout, POINTER_TAP_CALLBACK_TIMEOUT_MS)
+        val accepted = runCatching { service.dispatchGesture(gesture, callback, null) }
+            .onFailure { Log.w(TAG, "dispatchPointerTap dispatchGesture threw at ($rawX, $rawY)", it) }
+            .getOrDefault(false)
+        if (!accepted && !settled) {
+            settled = true
+            mainHandler.removeCallbacks(timeout)
+            Log.w(TAG, "dispatchPointerTap gesture rejected at ($rawX, $rawY)")
+            val nodeOk = clickNodeAt(service, rawX, rawY)
+            if (nodeOk) {
+                Log.i(TAG, "dispatchPointerTap($rawX, $rawY): node click fallback succeeded")
+            }
+            onFinished(nodeOk)
+        }
     }
 
     fun dispatchTap(
@@ -910,6 +949,8 @@ internal object SlideIndexAccessibilityGestureInjector {
 
     const val TAP_DURATION_MS = 35L
     const val POINTER_TAP_DURATION_MS = 5L
+    /** Main-thread safety net for a lost GestureResultCallback (the tap itself is 5 ms). */
+    private const val POINTER_TAP_CALLBACK_TIMEOUT_MS = 500L
     const val POINTER_TAP_CHAIN_GAP_MS = 12L
     const val DEFAULT_SWIPE_MAX_DURATION_MS = 800L
     const val MAX_HOLD_DURATION_MS = 5_000L
