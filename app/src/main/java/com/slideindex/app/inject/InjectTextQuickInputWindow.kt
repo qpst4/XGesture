@@ -1,0 +1,479 @@
+package com.slideindex.app.inject
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.Gravity
+import android.view.WindowManager
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.slideindex.app.R
+import com.slideindex.app.overlay.MessageOverlayHost
+import com.slideindex.app.overlay.OverlayCompose
+import com.slideindex.app.overlay.OverlayComposeOwner
+import com.slideindex.app.overlay.OverlayScreenMetrics
+import com.slideindex.app.overlay.OverlayWindowTypes
+import com.slideindex.app.overlay.WindowAttachment
+import androidx.compose.material3.darkColorScheme
+
+/**
+ * 「快速输入悬浮窗」：无障碍监听到任意应用输入框内容命中某条目的触发词（正则）时，
+ * 在输入框上方弹出一个列出全部匹配条目的悬浮窗。
+ *
+ * - 条目第一行 = 条目名称，第二行 = 注入内容（字号稍小，可在设置里调）；
+ * - 长按窗体拖动，松手后记录与输入框的相对位置，下次沿用；
+ * - 右下角手柄长按拖动缩放尺寸（缩放倍数持久化）；
+ * - 点击条目走注入文本原有的注入链路；输入内容不再命中 / 切换应用时自动收起。
+ */
+object InjectTextQuickInputWindow {
+    private const val TAG = "InjectQuickInput"
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val attachment = WindowAttachment("inject-quick-input")
+    private var composeView: androidx.compose.ui.platform.ComposeView? = null
+    private var composeOwner: OverlayComposeOwner? = null
+    private var windowManager: WindowManager? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private var appContext: Context? = null
+    private val itemsState = androidx.compose.runtime.mutableStateOf<List<InjectTextEntry>>(emptyList())
+    private val panelState = androidx.compose.runtime.mutableStateOf(InjectTextPanelSettings())
+    private var anchorRect: Rect? = null
+    private var anchorPackage: String? = null
+    private var pendingCheck: Runnable? = null
+    /** 排队中的文本变化来自哪个应用：窗口还没弹出时靠它判断切应用要不要取消。 */
+    private var pendingPackage: String? = null
+
+    val isShowing: Boolean get() = composeView != null
+
+    /** 无障碍服务收到输入框文本变化时调用。 */
+    fun onTextChanged(context: Context, packageName: String?, text: String, fieldRect: Rect?) {
+        if (packageName == null) return
+        if (packageName == context.packageName) return
+        val app = context.applicationContext
+        pendingCheck?.let { mainHandler.removeCallbacks(it) }
+        pendingPackage = packageName
+        val runnable = Runnable {
+            pendingPackage = null
+            // 关闭快速输入时先返回，不再跑任何正则匹配/读取（省电，也避免无谓的触发词处理）。
+            val settings = InjectTextStore.loadPanelSettings(app)
+            if (!settings.quickInputEnabled) {
+                dismiss()
+                return@Runnable
+            }
+            val entries = InjectTextStore.loadEntries(app)
+            val matches = InjectTextTrigger.matchingEntries(entries, text)
+            if (matches.isEmpty()) {
+                dismiss()
+                return@Runnable
+            }
+            panelState.value = settings
+            itemsState.value = matches
+            if (composeView == null) {
+                if (fieldRect != null) show(app, fieldRect, packageName)
+            } else {
+                if (fieldRect != null) {
+                    anchorRect = Rect(fieldRect)
+                    anchorPackage = packageName
+                }
+                applyAnchorPosition()
+            }
+        }
+        pendingCheck = runnable
+        // 每次按键都会触发文本变化事件：去抖后再匹配 + 显示。
+        mainHandler.postDelayed(runnable, 70L)
+    }
+
+    /** 窗口变化（切换应用等）时：不是当前输入框所在应用就收起。 */
+    fun onWindowStateChanged(packageName: String?) {
+        val pkg = packageName ?: return
+        val app = appContext
+        // 候选窗自己（以及本应用其他浮层）的窗口变化不是"切换应用"。
+        if (app != null && pkg == app.packageName) return
+        // 输入法窗口出现/收起也不算切换应用。
+        val imePkg = runCatching {
+            android.provider.Settings.Secure.getString(
+                app?.contentResolver,
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+            )?.substringBefore('/')
+        }.getOrNull()
+        if (pkg == imePkg) return
+        val anchor = anchorPackage
+        if (anchor == null) {
+            // 窗口还没显示：切到别的应用时取消排队中的匹配，防止旧应用文本延迟到新应用弹出。
+            if (pendingPackage != null && pkg != pendingPackage) {
+                pendingCheck?.let { mainHandler.removeCallbacks(it) }
+                pendingCheck = null
+                pendingPackage = null
+            }
+            return
+        }
+        if (pkg != anchor) dismiss()
+    }
+
+    fun onServiceDestroyed() {
+        dismiss()
+    }
+
+    private fun show(app: Context, fieldRect: Rect, packageName: String) {
+        val host = MessageOverlayHost.resolveHostContext(app) ?: return
+        val wm = host.getSystemService(WindowManager::class.java) ?: return
+        val owner = OverlayComposeOwner()
+        val view = OverlayCompose.createComposeView(host, owner).apply {
+            isClickable = true
+            isFocusable = false
+            setContent {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    QuickInputContent(
+                        items = itemsState.value,
+                        settings = panelState.value,
+                        onClick = { entry ->
+                            appContext?.let { ctx ->
+                                dismiss()
+                                InjectTextOverlayWindow.runEntryById(ctx, entry.id)
+                            }
+                        },
+                        onMove = { dx, dy -> moveBy(dx, dy) },
+                        onMoveEnd = { persistOffset() },
+                        onResize = { dx, dy -> resizeBy(dx, dy) },
+                        onResizeEnd = { persistSize() },
+                        onHeightDrag = { dy -> resizeHeightBy(dy) },
+                        onHeightDragEnd = { persistSize() },
+                    )
+                }
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            OverlayWindowTypes.contentPanelWindowType(host),
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
+            x = fieldRect.left
+            y = fieldRect.top
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            OverlayWindowTypes.ensureNoBrightnessOverride(this)
+        }
+        if (!attachment.attach(WindowAttachment.fromWindowManager(wm), view, params)) {
+            OverlayCompose.disposeComposeView(view)
+            owner.destroy()
+            return
+        }
+        appContext = app
+        anchorRect = Rect(fieldRect)
+        anchorPackage = packageName
+        windowManager = wm
+        composeView = view
+        composeOwner = owner
+        layoutParams = params
+        // 首次布局后按「输入框相对位置」重新摆正（含记住的偏移与屏幕边界收拢）。
+        view.post { applyAnchorPosition() }
+    }
+
+    private fun applyAnchorPosition() {
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        val app = appContext ?: return
+        val anchor = anchorRect ?: return
+        val (savedFx, savedFy) = InjectTextStore.quickWindowOffsetFraction(app)
+        val density = view.resources.displayMetrics.density
+        val margin = (8 * density).toInt()
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        val x = if (savedFx.isFinite()) anchor.left + (savedFx * screenW).toInt()
+        else anchor.left
+        val y = if (savedFy.isFinite()) anchor.top + (savedFy * screenH).toInt()
+        else anchor.top - h - margin
+        params.x = x.coerceIn(0, (screenW - w).coerceAtLeast(0))
+        params.y = y.coerceIn(0, (screenH - h).coerceAtLeast(0))
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    private fun moveBy(dx: Float, dy: Float) {
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        val screen = OverlayScreenMetrics.sizePx(view.context)
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        params.x = (params.x + dx.toInt()).coerceIn(0, (screen.first - w).coerceAtLeast(0))
+        params.y = (params.y + dy.toInt()).coerceIn(0, (screen.second - h).coerceAtLeast(0))
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    /** 记录悬浮窗相对输入框的位置（dx = 窗左边 - 输入框左边），下次弹出一致。 */
+    private fun persistOffset() {
+        val app = appContext ?: return
+        val anchor = anchorRect ?: return
+        val params = layoutParams ?: return
+        val view = composeView ?: return
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        if (screenW <= 0 || screenH <= 0) return
+        InjectTextStore.setQuickWindowOffsetFraction(
+            app,
+            (params.x - anchor.left).toFloat() / screenW,
+            (params.y - anchor.top).toFloat() / screenH,
+        )
+    }
+
+    /** 右下角自由拖拽：宽度、高度分别按拖动量改变（无上限，仅保证为正数）。 */
+    private fun resizeBy(dx: Float, dy: Float) {
+        val view = composeView ?: return
+        val density = view.resources.displayMetrics.density.coerceAtLeast(0.1f)
+        val current = panelState.value
+        val startWidthDp = if (current.quickWidthDp > 0f) {
+            current.quickWidthDp
+        } else {
+            view.width / density
+        }
+        val startHeightDp = if (current.quickWindowHeightDp > 0f) {
+            current.quickWindowHeightDp
+        } else {
+            view.height / density
+        }
+        val nextWidth = (startWidthDp + dx / density).coerceAtLeast(1f)
+        val nextHeight = (startHeightDp + dy / density).coerceAtLeast(1f)
+        if (nextWidth == current.quickWidthDp && nextHeight == current.quickWindowHeightDp) return
+        panelState.value = current.copy(
+            quickWidthDp = nextWidth,
+            quickWindowHeightDp = nextHeight,
+        )
+        mainHandler.post { composeView?.post { applyAnchorPosition() } }
+    }
+
+    /** 底边拖拽：只改高度（无上限）。 */
+    private fun resizeHeightBy(dy: Float) {
+        val view = composeView ?: return
+        val density = view.resources.displayMetrics.density.coerceAtLeast(0.1f)
+        val current = panelState.value
+        val startHeightDp = if (current.quickWindowHeightDp > 0f) {
+            current.quickWindowHeightDp
+        } else {
+            view.height / density
+        }
+        val next = (startHeightDp + dy / density).coerceAtLeast(1f)
+        if (next == current.quickWindowHeightDp) return
+        panelState.value = current.copy(quickWindowHeightDp = next)
+    }
+
+    private fun persistSize() {
+        val app = appContext ?: return
+        val settings = InjectTextStore.loadPanelSettings(app)
+        InjectTextStore.savePanelSettings(
+            app,
+            settings.copy(
+                quickWidthDp = panelState.value.quickWidthDp,
+                quickWindowHeightDp = panelState.value.quickWindowHeightDp,
+            ),
+        )
+    }
+
+    fun dismiss() {
+        pendingPackage = null
+        pendingCheck?.let { mainHandler.removeCallbacks(it) }
+        pendingCheck = null
+        val view = composeView ?: return
+        val owner = composeOwner
+        composeView = null
+        composeOwner = null
+        layoutParams = null
+        windowManager = null
+        anchorRect = null
+        anchorPackage = null
+        runCatching { attachment.detach() }
+        runCatching { OverlayCompose.disposeComposeView(view) }
+        runCatching { owner?.destroy() }
+    }
+}
+
+@Composable
+private fun QuickInputContent(
+    items: List<InjectTextEntry>,
+    settings: InjectTextPanelSettings,
+    onClick: (InjectTextEntry) -> Unit,
+    onMove: (Float, Float) -> Unit,
+    onMoveEnd: () -> Unit,
+    onResize: (Float, Float) -> Unit,
+    onResizeEnd: () -> Unit,
+    onHeightDrag: (Float) -> Unit,
+    onHeightDragEnd: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val tint = Color(settings.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
+    val contentColor = if (tint.luminance() > 0.55f) Color(0xFF141414) else Color.White
+    val mutedColor = contentColor.copy(alpha = 0.78f)
+    // 外层 Box 只负责窗体背景/拖动；缩放柄绝对叠在右下角（不在 Column 里占行高）。
+    Box(
+        modifier = Modifier
+            .width(settings.quickWidthDp.coerceAtLeast(1f).dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(tint.copy(alpha = settings.opacity))
+            .pointerInput(Unit) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        onMove(dragAmount.x, dragAmount.y)
+                    },
+                    onDragEnd = { onMoveEnd() },
+                    onDragCancel = { onMoveEnd() },
+                )
+            },
+    ) {
+        // 内容区：条目高度/字号不变，宽度跟随窗体；列表超高时可滑动。
+        // 内边距固定 8dp：条目外缘到窗体边缘的距离不随缩放变化。
+        val listModifier = if (settings.quickWindowHeightDp > 0f) {
+            Modifier
+                .fillMaxWidth()
+                .height(settings.quickWindowHeightDp.coerceAtLeast(1f).dp)
+        } else {
+            // 未手动调过高度：自适应内容，但不超过屏幕可用高度的 62%，超出可滑动；
+            // 手动拖过之后（>0）按用户设定高度显示，不受屏幕高度限制。
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.62f)
+        }
+        LazyColumn(
+            modifier = listModifier,
+            contentPadding = PaddingValues(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items(items, key = { it.id }) { entry ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(settings.quickEntryHeightDp.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(contentColor.copy(alpha = 0.08f))
+                        .clickable { onClick(entry) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = InjectTextPlaceholders.expand(context, entry.name)
+                            .ifBlank { entry.content.take(24) },
+                        color = contentColor,
+                        // 缩放只改窗体/条目宽度，文字字号保持设置值不变。
+                        fontSize = settings.quickNameSizeSp.sp,
+                        lineHeight = (settings.quickNameSizeSp * 1.2f).sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = InjectTextPlaceholders.expand(context, entry.content),
+                        color = mutedColor,
+                        fontSize = settings.quickContentSizeSp.sp,
+                        lineHeight = (settings.quickContentSizeSp * 1.2f).sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        // 底边：向下拖拉增加窗体高度（避开右下角弧线区域）。
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(end = 44.dp)
+                .height(14.dp)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onHeightDrag(dragAmount.y)
+                        },
+                        onDragEnd = { onHeightDragEnd() },
+                        onDragCancel = { onHeightDragEnd() },
+                    )
+                },
+        )
+        // 右下边缘：一小段高亮白弧线作为缩放柄（长按后拖动调窗口尺寸），不占布局高度。
+        Canvas(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(44.dp)
+                .pointerInput(Unit) {
+                    // 白弧线直接拖动：宽度、高度各自跟随拖动量自由改变。
+                    detectDragGestures(
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onResize(dragAmount.x, dragAmount.y)
+                        },
+                        onDragEnd = { onResizeEnd() },
+                        onDragCancel = { onResizeEnd() },
+                    )
+                },
+        ) {
+            // 圆角半径 16dp（与窗体 clip 一致）：圆心在右下角内侧 (W-16, H-16)，
+            // 弧半径 14dp 完全落在圆角裁剪区域里，不会被裁掉导致难点中。
+            val unit = 1.dp.toPx()
+            val centerX = size.width - 16f * unit
+            val centerY = size.height - 16f * unit
+            val r = 14f * unit
+            drawArc(
+                // 细白弧：1dp 描边，浅一些，只是一条提示线。
+                color = Color.White.copy(alpha = 0.6f),
+                startAngle = 0f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(centerX - r, centerY - r),
+                size = androidx.compose.ui.geometry.Size(2 * r, 2 * r),
+                style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+    }
+}

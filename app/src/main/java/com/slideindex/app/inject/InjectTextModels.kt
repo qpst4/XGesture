@@ -27,6 +27,10 @@ data class InjectTextEntry(
     val content: String = "",
     /** 仅 Shell 用：超时秒数（到点就放弃注入，避免把面板卡住）。 */
     val timeoutSeconds: Int = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+    /** 触发词（每行一个正则）：任意应用输入框内容命中时弹出「快速输入悬浮窗」。空 = 不触发。 */
+    val triggerWords: String = "",
+    /** 所属标签 id：null = 直接属于分组；非空 = 第一层或第二层标签。 */
+    val tagId: String? = null,
     /** 组内顺序（长按拖动排序后重排）。 */
     val order: Int = 0,
 )
@@ -38,6 +42,20 @@ data class InjectTextGroup(
     val order: Int = 0,
     /** false = 不在悬浮面板里显示（设置页仍然列出来，方便重新打开）。 */
     val visible: Boolean = true,
+)
+
+/**
+ * 分组内的两层标签（面板顶部）：
+ * - `parentId == null` → 第一层标签；
+ * - `parentId != null` → 第二层标签，指向所属的第一层标签 id；
+ * - [order] 只在同层级（同分组、同 parentId）内比较。
+ */
+data class InjectTextTag(
+    val id: String,
+    val groupId: String,
+    val parentId: String? = null,
+    val name: String,
+    val order: Int = 0,
 )
 
 /** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
@@ -61,12 +79,30 @@ data class InjectTextPanelSettings(
     val entryHeightDp: Float = 84f,
     /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
     val entryNameSizeSp: Float = 13f,
+    /** 注入方式开关：开启后才参与注入链路（默认只开无障碍方式）。 */
+    val injectMethodAccessibility: Boolean = true,
+    val injectMethodShellInput: Boolean = false,
+    val injectMethodKeyEvents: Boolean = false,
+    val injectMethodClipboard: Boolean = false,
     /** 注入失败/超时后自动把内容复制到剪贴板（用户可手动粘贴）。 */
     val fallbackToClipboard: Boolean = true,
     /** 注入等待上限（秒）：超过就判定失败，走 [fallbackToClipboard]。 */
     val injectTimeoutSeconds: Int = 3,
     /** 注入后不关面板：可以连着点好几条，拼完再关。 */
     val keepOpenAfterInject: Boolean = false,
+    /** 是否启用快速输入悬浮窗（触发词命中时弹出）。 */
+    val quickInputEnabled: Boolean = true,
+    /** 快速输入悬浮窗：条目名称 / 注入内容的字号（sp）。 */
+    val quickNameSizeSp: Float = 14f,
+    val quickContentSizeSp: Float = 12f,
+    /** 快速输入悬浮窗的缩放倍数（旧版按比例缩放，现由 width/height 自由尺寸取代）。 */
+    val quickScale: Float = 1f,
+    /** 快速输入悬浮窗宽度（dp），由右下角拖动自由调整。 */
+    val quickWidthDp: Float = 260f,
+    /** 快速输入悬浮窗内条目的统一高度（dp）。 */
+    val quickEntryHeightDp: Float = 44f,
+    /** 快速输入悬浮窗高度（dp）：0 = 自适应内容，>0 = 用户向下拖拉固定高度。 */
+    val quickWindowHeightDp: Float = 0f,
 )
 
 object InjectTextPanelLimits {

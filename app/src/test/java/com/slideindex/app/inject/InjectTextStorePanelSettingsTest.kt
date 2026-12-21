@@ -75,4 +75,68 @@ class InjectTextStorePanelSettingsTest {
 
         assertEquals(saved, loaded)
     }
+
+    @Test
+    fun injectMethodTogglesRoundTrip() {
+        val saved = InjectTextPanelSettings(
+            injectMethodAccessibility = false,
+            injectMethodShellInput = true,
+            injectMethodKeyEvents = true,
+            injectMethodClipboard = true,
+        )
+        InjectTextStore.savePanelSettings(context, saved)
+        val loaded = InjectTextStore.loadPanelSettings(context)
+        assertEquals(false, loaded.injectMethodAccessibility)
+        assertEquals(true, loaded.injectMethodShellInput)
+        assertEquals(true, loaded.injectMethodKeyEvents)
+        assertEquals(true, loaded.injectMethodClipboard)
+    }
+
+    @Test
+    fun quickWindowOffsetIsScreenRelativeAndOldPixelKeysIgnored() {
+        prefs.edit()
+            .putFloat("quick_offset_dx", 123f)
+            .putFloat("quick_offset_dy", 456f)
+            .commit()
+        val old = InjectTextStore.quickWindowOffsetFraction(context)
+        assertTrue(old.first.isNaN() && old.second.isNaN())
+
+        InjectTextStore.setQuickWindowOffsetFraction(context, 0.25f, -0.5f)
+        val loaded = InjectTextStore.quickWindowOffsetFraction(context)
+        assertEquals(0.25f, loaded.first, 0f)
+        assertEquals(-0.5f, loaded.second, 0f)
+        assertFalse(prefs.contains("quick_offset_dx"))
+    }
+
+    @Test
+    fun deleteTagCascadesChildrenAndClearsEntryTag() {
+        val gid = "g-test"
+        InjectTextStore.upsertGroup(context, InjectTextGroup(id = gid, name = "G"))
+        InjectTextStore.upsertTag(context, InjectTextTag(id = "t1", groupId = gid, name = "L1", order = 0))
+        InjectTextStore.upsertTag(
+            context,
+            InjectTextTag(id = "t2", groupId = gid, parentId = "t1", name = "L2", order = 0),
+        )
+        InjectTextStore.upsertEntry(
+            context,
+            InjectTextEntry(id = "e1", groupId = gid, name = "E", tagId = "t2"),
+        )
+        InjectTextStore.deleteTag(context, "t1")
+        assertTrue(InjectTextStore.tagsOfGroup(context, gid).isEmpty())
+        assertEquals(null, InjectTextStore.entryById(context, "e1")?.tagId)
+    }
+
+    @Test
+    fun reorderEntriesPersistsOrderWithinGroup() {
+        val gid = "g-order"
+        InjectTextStore.upsertGroup(context, InjectTextGroup(id = gid, name = "G"))
+        InjectTextStore.upsertEntry(context, InjectTextEntry(id = "e1", groupId = gid, name = "1"))
+        InjectTextStore.upsertEntry(context, InjectTextEntry(id = "e2", groupId = gid, name = "2"))
+        InjectTextStore.upsertEntry(context, InjectTextEntry(id = "e3", groupId = gid, name = "3"))
+        InjectTextStore.reorderEntries(context, gid, listOf("e3", "e1", "e2"))
+        assertEquals(
+            listOf("e3", "e1", "e2"),
+            InjectTextStore.entriesOf(context, gid).sortedBy { it.order }.map { it.id },
+        )
+    }
 }

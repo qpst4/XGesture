@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,14 +45,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyRowState
 
 /**
  * 「注入文本」面板内容：分组标签 + 条目网格。
@@ -50,6 +71,7 @@ import com.slideindex.app.R
  * - 预览放在设置页的 LazyColumn item 里，嵌套可滚动组件会被测量成无限高度（直接崩），
  *   所以预览走"按行铺开"的非懒加载版本，但每个格子仍是同一套 [InjectTextEntryTile]。
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun InjectTextPanelContent(
     groups: List<InjectTextGroup>,
@@ -61,6 +83,24 @@ fun InjectTextPanelContent(
     onSelectGroup: (String) -> Unit = {},
     onAddGroup: () -> Unit = {},
     onEditGroup: (InjectTextGroup) -> Unit = {},
+    /** 分组拖动排序：拖动中先改本地顺序，松手落盘。 */
+    onReorderGroups: (List<String>) -> Unit = {},
+    onReorderGroupsDone: (List<String>) -> Unit = {},
+    /** 当前分组的全部标签（两层都在这一个列表里，用 parentId 区分）。 */
+    tags: List<InjectTextTag> = emptyList(),
+    /** 第一层选中的标签 id；null = 「全部」。 */
+    selectedTag1Id: String? = null,
+    /** 第二层选中的标签 id；null = 「全部」。 */
+    selectedTag2Id: String? = null,
+    onSelectTag1: (String?) -> Unit = {},
+    onSelectTag2: (String?) -> Unit = {},
+    onAddTag1: () -> Unit = {},
+    onAddTag2: () -> Unit = {},
+    onEditTag: (InjectTextTag) -> Unit = {},
+    /** 标签拖动过程中：先只改本地顺序（不落盘）。 */
+    onReorderTags: (parentId: String?, orderedIds: List<String>) -> Unit = { _, _ -> },
+    /** 松手：落盘当前顺序。 */
+    onReorderTagsDone: (parentId: String?, orderedIds: List<String>) -> Unit = { _, _ -> },
     onAddEntry: () -> Unit = {},
     onEditEntry: (InjectTextEntry) -> Unit = {},
     onRunEntry: (InjectTextEntry) -> Unit = {},
@@ -130,61 +170,65 @@ fun InjectTextPanelContent(
             modifier = Modifier.padding(top = 2.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        // 分组标签：固定最多显示「分组行数」行，其余列可横向滑动，任何分组都不会被裁掉不可达。
-        val groupRows = panel.groupRows.coerceIn(
-            InjectTextPanelLimits.MIN_GROUP_ROWS,
-            InjectTextPanelLimits.MAX_GROUP_ROWS,
+        // 分组标签：先把第一行排满再换行（FlowRow 自然流式），最多显示「分组行数」行；
+        // 超出宽度的部分仍可横向滑动。
+        InjectTextGroupChipsRow(
+            groups = groups,
+            selectedGroupId = selectedGroupId,
+            groupRows = panel.groupRows.coerceIn(
+                InjectTextPanelLimits.MIN_GROUP_ROWS,
+                InjectTextPanelLimits.MAX_GROUP_ROWS,
+            ),
+            hoveredGroupId = hoveredGroupId,
+            contentColor = contentColor,
+            mutedColor = mutedColor,
+            interactive = interactive,
+            editLabel = stringResource(R.string.inject_text_tag_edit_action),
+            onSelectGroup = onSelectGroup,
+            onAddGroup = onAddGroup,
+            onEditGroup = onEditGroup,
+            onReorderGroups = onReorderGroups,
+            onReorderGroupsDone = onReorderGroupsDone,
+            onRegisterHit = onRegisterHit,
         )
-        // LazyHorizontalGrid 需要确定高度；按实际字体度量算出一行标签的精确高度（随系统字号缩放）。
-        val density = LocalDensity.current
-        val textMeasurer = rememberTextMeasurer()
-        val chipHeightDp = with(density) {
-            textMeasurer.measure(
-                text = AnnotatedString("字国Ag"), // i18n-ignore
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-            ).size.height.toDp()
-        } + 12.dp
-        val groupGridHeight = chipHeightDp * groupRows + 6.dp * (groupRows - 1)
-        LazyHorizontalGrid(
-            rows = GridCells.Fixed(groupRows),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(groupGridHeight),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(groups, key = { "group_${it.id}" }) { group ->
-                Box(
-                    modifier = Modifier.onGloballyPositioned { coords ->
-                        onRegisterHit(
-                            "g:${group.id}",
-                            coords.boundsInWindow(),
-                        )
-                    },
-                ) {
-                    InjectTextGroupChip(
-                        name = group.name,
-                        selected = group.id == selectedGroupId,
-                        hovered = group.id == hoveredGroupId,
-                        contentColor = contentColor,
-                        mutedColor = mutedColor,
-                        onClick = { if (interactive) onSelectGroup(group.id) },
-                        onLongClick = if (interactive) ({ onEditGroup(group) }) else null,
-                    )
-                }
-            }
-            // 新建分组：只有一个「+」，不再占一整条文字的宽度。
-            item(key = "group_add") {
-                InjectTextGroupChip(
-                    name = "+",
-                    selected = false,
-                    contentColor = contentColor,
-                    mutedColor = mutedColor,
-                    onClick = { if (interactive) onAddGroup() },
-                    onLongClick = null,
-                )
-            }
+        Spacer(modifier = Modifier.height(8.dp))
+        // ---- 分组内的两层标签：上区 = 第一层，下区 = 第二层（当前第一层标签的子标签）----
+        val level1Tags = injectTextTopLevelTags(tags, selectedGroupId)
+        val activeLevel1 = level1Tags.firstOrNull { it.id == selectedTag1Id }
+        val level2Tags = injectTextChildTags(tags, activeLevel1?.id)
+        val activeLevel2 = level2Tags.firstOrNull { it.id == selectedTag2Id }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            InjectTextTagRow(
+                tags = level1Tags,
+                selectedTag = activeLevel1,
+                allLabel = stringResource(R.string.inject_text_tag_all),
+                editLabel = stringResource(R.string.inject_text_tag_edit_action),
+                contentColor = contentColor,
+                mutedColor = mutedColor,
+                interactive = interactive,
+                canAdd = true,
+                onSelect = onSelectTag1,
+                onAdd = onAddTag1,
+                onEdit = onEditTag,
+                onReorder = { ids -> onReorderTags(null, ids) },
+                onReorderDone = { ids -> onReorderTagsDone(null, ids) },
+            )
+            InjectTextTagRow(
+                tags = level2Tags,
+                selectedTag = activeLevel2,
+                allLabel = stringResource(R.string.inject_text_tag_all),
+                editLabel = stringResource(R.string.inject_text_tag_edit_action),
+                contentColor = contentColor,
+                mutedColor = mutedColor,
+                interactive = interactive,
+                // 第二层必须有选中的第一层标签才能新增（「全部」时不能新建子标签）。
+                canAdd = activeLevel1 != null,
+                onSelect = onSelectTag2,
+                onAdd = onAddTag2,
+                onEdit = onEditTag,
+                onReorder = { ids -> onReorderTags(activeLevel1?.id, ids) },
+                onReorderDone = { ids -> onReorderTagsDone(activeLevel1?.id, ids) },
+            )
         }
         Spacer(modifier = Modifier.height(10.dp))
         // 分组区 / 条目区分隔：只有交互面板才画，预览态保持紧凑。
@@ -282,7 +326,141 @@ fun InjectTextPanelContent(
 }
 
 @Composable
-private fun InjectTextGroupChip(
+internal fun InjectTextGroupChipsRow(
+    groups: List<InjectTextGroup>,
+    selectedGroupId: String?,
+    contentColor: Color,
+    mutedColor: Color,
+    interactive: Boolean,
+    groupRows: Int = 2,
+    editLabel: String = "",
+    hoveredGroupId: String? = null,
+    onSelectGroup: (String) -> Unit = {},
+    onAddGroup: (() -> Unit)? = null,
+    onEditGroup: ((InjectTextGroup) -> Unit)? = null,
+    onReorderGroups: (List<String>) -> Unit = {},
+    onReorderGroupsDone: (List<String>) -> Unit = {},
+    /** 设置页：分组名前显示可点击的眼睛（悬浮窗不显示）。 */
+    showVisibilityToggle: Boolean = false,
+    onVisibilityChange: ((InjectTextGroup, Boolean) -> Unit)? = null,
+    onRegisterHit: ((String, androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    val listState = rememberLazyGridState()
+    val dragOrder = remember { mutableStateListOf<String>() }
+    LaunchedEffect(groups) {
+        dragOrder.clear()
+        dragOrder.addAll(groups.map { it.id })
+    }
+    val reorderState = rememberReorderableLazyGridState(listState) { from, to ->
+        if (!interactive) return@rememberReorderableLazyGridState
+        val fromIndex = dragOrder.indexOf(from.key as? String)
+        val toIndex = dragOrder.indexOf(to.key as? String)
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            dragOrder.add(toIndex, dragOrder.removeAt(fromIndex))
+            onReorderGroups(dragOrder.toList())
+        }
+    }
+    val rows = groupRows.coerceIn(
+        InjectTextPanelLimits.MIN_GROUP_ROWS,
+        InjectTextPanelLimits.MAX_GROUP_ROWS,
+    )
+    // LazyHorizontalGrid 需要确定高度；按实际字体度量算一行标签精确高度（随系统字号缩放）。
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val chipHeightDp = with(density) {
+        textMeasurer.measure(
+            text = AnnotatedString("字国Ag"), // i18n-ignore
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        ).size.height.toDp()
+    } + 12.dp
+    val gridHeight = chipHeightDp * rows + 6.dp * (rows - 1)
+    val selectedGroup = groups.firstOrNull { it.id == selectedGroupId }
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(rows),
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gridHeight),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items(groups, key = { it.id }) { group ->
+            ReorderableItem(state = reorderState, key = group.id) {
+                val dragModifier = if (interactive) {
+                    Modifier.longPressDraggableHandle(
+                        onDragStarted = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDragStopped = { onReorderGroupsDone(dragOrder.toList()) },
+                    )
+                } else {
+                    Modifier
+                }
+                val chipContent: @Composable () -> Unit = {
+                    InjectTextGroupChip(
+                        name = group.name,
+                        selected = group.id == selectedGroupId,
+                        hovered = group.id == hoveredGroupId,
+                        contentColor = contentColor,
+                        mutedColor = mutedColor,
+                        onClick = { if (interactive) onSelectGroup(group.id) },
+                        onLongClick = null,
+                        modifier = dragModifier,
+                        visibleIcon = if (showVisibilityToggle) group.visible else null,
+                        onToggleVisible = if (
+                            showVisibilityToggle && interactive && onVisibilityChange != null
+                        ) {
+                            { onVisibilityChange(group, !group.visible) }
+                        } else {
+                            null
+                        },
+                        dimmed = showVisibilityToggle && !group.visible,
+                    )
+                }
+                if (onRegisterHit != null) {
+                    Box(
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            onRegisterHit("g:${group.id}", coords.boundsInWindow())
+                        },
+                    ) { chipContent() }
+                } else {
+                    chipContent()
+                }
+            }
+        }
+        if (interactive && selectedGroup != null && onEditGroup != null && editLabel.isNotEmpty()) {
+            item(key = "group_edit") {
+                InjectTextGroupChip(
+                    name = editLabel,
+                    selected = false,
+                    hovered = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { onEditGroup(selectedGroup) },
+                    onLongClick = null,
+                )
+            }
+        }
+        if (onAddGroup != null) {
+            item(key = "group_add") {
+                InjectTextGroupChip(
+                    name = "+",
+                    selected = false,
+                    hovered = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { if (interactive) onAddGroup() },
+                    onLongClick = null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun InjectTextGroupChip(
     name: String,
     selected: Boolean,
     hovered: Boolean = false,
@@ -290,20 +468,28 @@ private fun InjectTextGroupChip(
     mutedColor: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** null = 不显示眼睛；true/false = 当前是否在悬浮窗可见（设置页）。 */
+    visibleIcon: Boolean? = null,
+    onToggleVisible: (() -> Unit)? = null,
+    dimmed: Boolean = false,
 ) {
     val shape = RoundedCornerShape(50)
     Box(
         modifier = Modifier
+            .then(modifier)
             .clip(shape)
             .background(
                 when {
-                    selected -> contentColor.copy(alpha = 0.24f)
-                    hovered -> contentColor.copy(alpha = 0.18f)
-                    else -> contentColor.copy(alpha = 0.10f)
+                    !enabled -> contentColor.copy(alpha = 0.04f)
+                    selected -> contentColor.copy(alpha = if (dimmed) 0.10f else 0.24f)
+                    hovered -> contentColor.copy(alpha = if (dimmed) 0.08f else 0.18f)
+                    else -> contentColor.copy(alpha = if (dimmed) 0.04f else 0.10f)
                 },
             )
             .then(
-                if (hovered && !selected) {
+                if (hovered && !selected && enabled) {
                     Modifier.border(
                         width = 1.dp,
                         color = contentColor.copy(alpha = 0.55f),
@@ -313,16 +499,152 @@ private fun InjectTextGroupChip(
                     Modifier
                 },
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected || hovered) contentColor else mutedColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (visibleIcon != null) {
+                Icon(
+                    imageVector = if (visibleIcon) {
+                        Icons.Outlined.Visibility
+                    } else {
+                        Icons.Outlined.VisibilityOff
+                    },
+                    contentDescription = stringResource(R.string.inject_text_group_visible),
+                    tint = if (visibleIcon && !dimmed) contentColor else mutedColor.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clickable(enabled = enabled && onToggleVisible != null) {
+                            onToggleVisible?.invoke()
+                        },
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+            }
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelLarge,
+                color = when {
+                    !enabled -> mutedColor.copy(alpha = 0.45f)
+                    dimmed -> mutedColor.copy(alpha = 0.55f)
+                    selected || hovered -> contentColor
+                    else -> mutedColor
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * 一行标签：固定「全部」在左，标签可横向滚动，长按拖动只在同一层内排序（同 parentId），
+ * 最后是当前选中标签的「编辑」入口（重命名 / 删除）与「+」新增按钮。
+ */
+@Composable
+internal fun InjectTextTagRow(
+    tags: List<InjectTextTag>,
+    selectedTag: InjectTextTag?,
+    allLabel: String,
+    editLabel: String,
+    contentColor: Color,
+    mutedColor: Color,
+    interactive: Boolean,
+    canAdd: Boolean,
+    onSelect: (String?) -> Unit,
+    onAdd: () -> Unit,
+    onEdit: (InjectTextTag) -> Unit,
+    onReorder: (List<String>) -> Unit,
+    onReorderDone: (List<String>) -> Unit,
+    /** 编辑条目的选择器里隐藏「编辑」「+」按钮（只用来选标签）。 */
+    showAdd: Boolean = true,
+    showEdit: Boolean = true,
+) {
+    val haptic = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    // 拖动过程中的本地顺序：onMove 连续触发时以它为准，松手也按它落盘
+    // （不用外部 tags 的最新闭包，避免最后一帧顺序丢步）。
+    val dragOrder = remember { mutableStateListOf<String>() }
+    LaunchedEffect(tags) {
+        dragOrder.clear()
+        dragOrder.addAll(tags.map { it.id })
+    }
+    val reorderState = rememberReorderableLazyRowState(listState) { from, to ->
+        if (!interactive) return@rememberReorderableLazyRowState
+        val fromIndex = dragOrder.indexOf(from.key as? String)
+        val toIndex = dragOrder.indexOf(to.key as? String)
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            dragOrder.add(toIndex, dragOrder.removeAt(fromIndex))
+            onReorder(dragOrder.toList())
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        InjectTextGroupChip(
+            name = allLabel,
+            selected = selectedTag == null,
+            hovered = false,
+            contentColor = contentColor,
+            mutedColor = mutedColor,
+            onClick = { if (interactive) onSelect(null) },
+            onLongClick = null,
         )
+        LazyRow(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(tags, key = { it.id }) { tag ->
+                ReorderableItem(state = reorderState, key = tag.id) {
+                    val dragModifier = if (interactive) {
+                        Modifier.longPressDraggableHandle(
+                            onDragStarted = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDragStopped = { onReorderDone(dragOrder.toList()) },
+                        )
+                    } else {
+                        Modifier
+                    }
+                    InjectTextGroupChip(
+                        name = tag.name,
+                        selected = tag.id == selectedTag?.id,
+                        hovered = false,
+                        contentColor = contentColor,
+                        mutedColor = mutedColor,
+                        onClick = { if (interactive) onSelect(tag.id) },
+                        onLongClick = null,
+                        modifier = dragModifier,
+                    )
+                }
+            }
+        }
+        if (showEdit && interactive && selectedTag != null) {
+            InjectTextGroupChip(
+                name = editLabel,
+                selected = false,
+                hovered = false,
+                contentColor = contentColor,
+                mutedColor = mutedColor,
+                onClick = { onEdit(selectedTag) },
+                onLongClick = null,
+            )
+        }
+        if (showAdd) {
+            InjectTextGroupChip(
+                name = "+",
+                selected = false,
+                hovered = false,
+                contentColor = contentColor,
+                mutedColor = mutedColor,
+                onClick = { if (interactive && canAdd) onAdd() },
+                onLongClick = null,
+                enabled = interactive && canAdd,
+            )
+        }
     }
 }
 
@@ -365,21 +687,10 @@ internal fun InjectTextEntryTile(
             lineHeight = (nameSizeSp * 1.2f).sp,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier
-                .align(Alignment.TopStart)
-                // 给右下角角标留位置：名字最多铺到角标左边
+                .align(Alignment.Center)
                 .fillMaxWidth(),
-        )
-        // 类型角标固定在**右下角**，用单字母（网格窄，写"纯文本 / Shell 命令"会挤成两行）。
-        Text(
-            text = if (entry.type == InjectTextEntryType.SHELL) {
-                stringResource(R.string.inject_text_type_shell_badge)
-            } else {
-                stringResource(R.string.inject_text_type_text_badge)
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = mutedColor,
-            modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
 }

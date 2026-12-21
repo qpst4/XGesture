@@ -1,6 +1,7 @@
 package com.slideindex.app.service
 
 import android.accessibilityservice.AccessibilityService
+import com.slideindex.app.inject.InjectTextQuickInputWindow
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.content.Context
@@ -164,7 +165,35 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         }
         edgeOverlayHost?.onAccessibilityEvent(event)
         when (event.eventType) {
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                // 快速输入：监听任意应用输入框文本变化，匹配触发词后弹出候选悬浮窗。
+                // 只认输入框（可编辑节点 / EditText 系）：普通 TextView 的文本变化不能当成输入内容。
+                val source = event.source
+                if (source != null) {
+                    val cls = source.className?.toString().orEmpty()
+                    val editable = source.isEditable ||
+                        cls.contains("EditText", ignoreCase = true) ||
+                        cls.contains("TextInputEditText", ignoreCase = true) ||
+                        cls.contains("AutoCompleteTextView", ignoreCase = true) ||
+                        cls.contains("SearchAutoComplete", ignoreCase = true)
+                    if (editable && !source.isPassword) {
+                        val text = source.text?.toString() ?: event.text.joinToString("")
+                        val rect = android.graphics.Rect()
+                        source.getBoundsInScreen(rect)
+                        InjectTextQuickInputWindow.onTextChanged(
+                            context = this,
+                            packageName = event.packageName?.toString(),
+                            text = text,
+                            fieldRect = rect.takeIf { it.width() > 0 && it.height() > 0 },
+                        )
+                    }
+                    source.recycle()
+                }
+            }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                InjectTextQuickInputWindow.onWindowStateChanged(
+                    event.packageName?.toString(),
+                )
                 // 打开新 app / 页内弹层 / 看大图 的必经事件。
                 // 1) 事件包名可信时直接播种缓存（零 IPC）；
                 // 2) 不可信事件（Dialog/PopupWindow/SystemUI/隐藏状态栏）在缓存仍新鲜时不主动
@@ -206,7 +235,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() {
+        InjectTextQuickInputWindow.onServiceDestroyed()
+    }
 
     /** Accumulated accessibility scroll distance; the long-screenshot engine consumes it. */
     private val pendingScrollDeltaY = java.util.concurrent.atomic.AtomicInteger(0)
@@ -1549,6 +1580,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        InjectTextQuickInputWindow.onServiceDestroyed()
         textEditing.destroy()
         mainHandler.removeCallbacks(coalescedImeWindowsChangedWork)
         mainHandler.removeCallbacks(configChangeSuppressionRunnable)

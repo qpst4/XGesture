@@ -26,6 +26,7 @@ object InjectTextStore {
     /** 上一次在面板里选中的分组：下次唤出面板直接落在这一组。 */
     private const val KEY_LAST_GROUP = "last_group"
     private const val KEY_ENTRIES = "entries"
+    private const val KEY_TAGS = "tags"
 
     @Volatile
     var revision: Int = 0
@@ -87,6 +88,27 @@ object InjectTextStore {
         )
     }
 
+    /**
+     * 快速输入悬浮窗相对输入框的偏移，存成相对屏幕宽高的比例（与设备分辨率无关，
+     * 跨设备恢复也不会把像素偏移贴到错误位置）。
+     */
+    fun quickWindowOffsetFraction(context: Context): Pair<Float, Float> {
+        val p = prefs(context)
+        val dx = p.getFloat("quick_offset_frac_dx", Float.NaN)
+        val dy = p.getFloat("quick_offset_frac_dy", Float.NaN)
+        return if (dx.isFinite() && dy.isFinite()) dx to dy else Float.NaN to Float.NaN
+    }
+
+    fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
+        prefs(context).edit()
+            .putFloat("quick_offset_frac_dx", dxFraction)
+            .putFloat("quick_offset_frac_dy", dyFraction)
+            // 丢弃旧的像素偏移键（跨设备无意义）。
+            .remove("quick_offset_dx")
+            .remove("quick_offset_dy")
+            .apply()
+    }
+
     fun lastGroupId(context: Context): String? =
         prefs(context).getString(KEY_LAST_GROUP, null)?.takeIf { it.isNotBlank() }
 
@@ -110,6 +132,7 @@ object InjectTextStore {
         val groups = loadGroups(context).filterNot { it.id == groupId }
         saveGroups(context, groups)
         saveEntries(context, loadEntries(context).filterNot { it.groupId == groupId })
+        saveTags(context, loadTags(context).filterNot { it.groupId == groupId })
     }
 
     fun upsertEntry(context: Context, entry: InjectTextEntry) {
@@ -183,8 +206,24 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP,
                     InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
                 ),
+                injectMethodAccessibility = obj.optBoolean("injectA11ySetText", true),
+                injectMethodShellInput = obj.optBoolean("injectShellInput", false),
+                injectMethodKeyEvents = obj.optBoolean("injectKeyEvents", false),
+                injectMethodClipboard = obj.optBoolean("injectClipboard", false),
                 fallbackToClipboard = obj.optBoolean("fallbackCopy", true),
                 keepOpenAfterInject = obj.optBoolean("keepOpen", false),
+                quickInputEnabled = obj.optBoolean("quickInputEnabled", true),
+                quickNameSizeSp = obj.optDouble("quickNameSize", 14.0).toFloat()
+                    .coerceIn(6f, 30f),
+                quickContentSizeSp = obj.optDouble("quickContentSize", 12.0).toFloat()
+                    .coerceIn(6f, 26f),
+                quickScale = obj.optDouble("quickScale", 1.0).toFloat().coerceIn(0.5f, 3f),
+                quickWidthDp = obj.optDouble("quickWidth", 260.0).toFloat()
+                    .coerceAtLeast(1f),
+                quickEntryHeightDp = obj.optDouble("quickEntryHeight", 44.0).toFloat()
+                    .coerceIn(24f, 120f),
+                quickWindowHeightDp = obj.optDouble("quickWindowHeight", 0.0).toFloat()
+                    .coerceAtLeast(0f),
                 injectTimeoutSeconds = obj.optInt("injectTimeout", 3).coerceIn(
                     InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS,
                     InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS,
@@ -206,11 +245,91 @@ object InjectTextStore {
             .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
             .put("entryNameSize", settings.entryNameSizeSp.toDouble())
+            .put("injectA11ySetText", settings.injectMethodAccessibility)
+            .put("injectShellInput", settings.injectMethodShellInput)
+            .put("injectKeyEvents", settings.injectMethodKeyEvents)
+            .put("injectClipboard", settings.injectMethodClipboard)
             .put("fallbackCopy", settings.fallbackToClipboard)
             .put("keepOpen", settings.keepOpenAfterInject)
             .put("injectTimeout", settings.injectTimeoutSeconds)
+            .put("quickInputEnabled", settings.quickInputEnabled)
+            .put("quickNameSize", settings.quickNameSizeSp.toDouble())
+            .put("quickContentSize", settings.quickContentSizeSp.toDouble())
+            .put("quickScale", settings.quickScale.toDouble())
+            .put("quickWidth", settings.quickWidthDp.toDouble())
+            .put("quickEntryHeight", settings.quickEntryHeightDp.toDouble())
+            .put("quickWindowHeight", settings.quickWindowHeightDp.toDouble())
         prefs(context).edit().putString(KEY_PANEL, obj.toString()).apply()
         revision++
+    }
+
+    fun loadTags(context: Context): List<InjectTextTag> {
+        val raw = prefs(context).getString(KEY_TAGS, null) ?: return emptyList()
+        return runCatching { parseTags(raw) }.getOrDefault(emptyList())
+            .sortedWith(compareBy({ it.groupId }, { it.parentId ?: "" }, { it.order }))
+    }
+
+    fun tagsOfGroup(context: Context, groupId: String): List<InjectTextTag> =
+        loadTags(context).filter { it.groupId == groupId }
+
+    /** 新建 / 改名 / 移动标签：新标签在同层级末尾追加。 */
+    fun upsertTag(context: Context, tag: InjectTextTag) {
+        val tags = loadTags(context)
+        val next = if (tags.any { it.id == tag.id }) {
+            tags.map { if (it.id == tag.id) tag else it }
+        } else {
+            val sameLevel = tags.filter {
+                it.groupId == tag.groupId && it.parentId == tag.parentId
+            }
+            tags + tag.copy(
+                order = (sameLevel.maxOfOrNull { it.order } ?: -1) + 1,
+            )
+        }
+        saveTags(context, next)
+    }
+
+    /**
+     * 删标签：连同它的子标签一起删；原来挂在这些标签下的条目回退为「直接属于分组」
+     * （条目本身保留，不跟着标签一起删）。
+     */
+    fun deleteTag(context: Context, tagId: String) {
+        val tags = loadTags(context)
+        val removed = HashSet<String>()
+        removed += tagId
+        var grew = true
+        while (grew) {
+            grew = false
+            tags.forEach { tag ->
+                if (tag.parentId != null && tag.parentId in removed && removed.add(tag.id)) {
+                    grew = true
+                }
+            }
+        }
+        saveTags(context, tags.filterNot { it.id in removed })
+        val entries = loadEntries(context)
+        if (entries.any { it.tagId != null && it.tagId in removed }) {
+            saveEntries(
+                context,
+                entries.map {
+                    if (it.tagId != null && it.tagId in removed) it.copy(tagId = null) else it
+                },
+            )
+        }
+    }
+
+    /** 长按拖动排序：同层级（同分组、同 parentId）内按传入顺序重排。 */
+    fun reorderTags(
+        context: Context,
+        groupId: String,
+        parentId: String?,
+        orderedIds: List<String>,
+    ) {
+        val tags = loadTags(context)
+        val scope = tags.filter { it.groupId == groupId && it.parentId == parentId }
+        val byId = scope.associateBy { it.id }
+        val ordered = orderedIds.mapNotNull { byId[it] } + scope.filter { it.id !in orderedIds }
+        val newOrder = ordered.mapIndexed { index, tag -> tag.copy(order = index) }.associateBy { it.id }
+        saveTags(context, tags.map { newOrder[it.id] ?: it })
     }
 
     fun entriesOf(context: Context, groupId: String): List<InjectTextEntry> =
@@ -250,6 +369,8 @@ object InjectTextStore {
                     .put("type", entry.type.storageKey)
                     .put("content", entry.content)
                     .put("timeout", entry.timeoutSeconds)
+                    .put("trigger", entry.triggerWords)
+                    .put("tagId", entry.tagId ?: "")
                     .put("order", entry.order),
             )
         }
@@ -275,6 +396,42 @@ object InjectTextStore {
         }
     }
 
+    private fun saveTags(context: Context, tags: List<InjectTextTag>) {
+        val array = JSONArray()
+        tags.forEach { tag ->
+            array.put(
+                JSONObject()
+                    .put("id", tag.id)
+                    .put("groupId", tag.groupId)
+                    .put("parentId", tag.parentId ?: "")
+                    .put("name", tag.name)
+                    .put("order", tag.order),
+            )
+        }
+        prefs(context).edit().putString(KEY_TAGS, array.toString()).apply()
+        revision++
+    }
+
+    private fun parseTags(raw: String): List<InjectTextTag> {
+        val array = JSONArray(raw)
+        return buildList {
+            for (index in 0 until array.length()) {
+                val obj = array.optJSONObject(index) ?: continue
+                val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                val groupId = obj.optString("groupId").takeIf { it.isNotBlank() } ?: continue
+                add(
+                    InjectTextTag(
+                        id = id,
+                        groupId = groupId,
+                        parentId = obj.optString("parentId").takeIf { it.isNotBlank() },
+                        name = obj.optString("name"),
+                        order = obj.optInt("order", 0),
+                    ),
+                )
+            }
+        }
+    }
+
     private fun parseEntries(raw: String): List<InjectTextEntry> {
         val array = JSONArray(raw)
         return buildList {
@@ -289,6 +446,8 @@ object InjectTextStore {
                         name = obj.optString("name"),
                         type = InjectTextEntryType.fromStorageKey(obj.optString("type")),
                         content = obj.optString("content"),
+                        triggerWords = obj.optString("trigger"),
+                        tagId = obj.optString("tagId").takeIf { it.isNotBlank() },
                         order = obj.optInt("order", 0),
                         timeoutSeconds = obj.optInt(
                             "timeout",
