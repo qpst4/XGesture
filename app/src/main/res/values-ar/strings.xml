@@ -2046,6 +2046,8 @@
     <string name="quick_launcher_show_toolbar_desc">عند الإيقاف لن تظهر أزرار + و − وتبديل اللوحة أثناء الاستخدام العادي. اضغط مطولًا على منطقة فارغة في اللوحة للدخول إلى وضع التعديل.</string>
     <string name="quick_launcher_mirror_on_right_side">عكس ترتيب اللوحة اليمنى</string>
     <string name="quick_launcher_mirror_on_right_side_desc">عند التفعيل تُرتَّب اللوحة المفتوحة من الحافة اليمنى من اليمين إلى اليسار كصورة مرآة للوحة اليسرى. عند الإيقاف تُرتَّب دائمًا من اليسار إلى اليمين مع اتجاه تقليب الصفحات نفسه.</string>
+    <string name="quick_launcher_cyclic_paging">تكرار تقليب الصفحات</string>
+    <string name="quick_launcher_cyclic_paging_desc">عند تجاوز الصفحة الأخيرة يعود التقليب إلى الأولى، وعند الرجوع من الأولى يعود إلى الأخيرة.</string>
     <string name="quick_launcher_items_section">العناصر السريعة</string>
     <string name="quick_launcher_page_indicator">الصفحة %1$d / %2$d</string>
     <string name="quick_launcher_page_previous">الصفحة السابقة</string>

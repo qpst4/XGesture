@@ -1068,16 +1068,12 @@ internal class QuickLauncherOverlayController(
     private fun quickLauncherPrewarmOrder(): List<QuickLauncherItem> {
         val pages = quickLauncherPages()
         if (pages.size <= 1) return pages.flatten()
-        val current = quickLauncherPageIndex.coerceIn(0, pages.size - 1)
-        val ordered = buildList {
-            add(pages[current])
-            pages.getOrNull(current + 1)?.let { add(it) }
-            pages.getOrNull(current - 1)?.let { add(it) }
-            pages.forEachIndexed { index, page ->
-                if (index != current && index != current + 1 && index != current - 1) add(page)
-            }
-        }
-        return ordered.flatten()
+        // 相邻页按环形取模：最后一页的下一页是第一页、第一页的上一页是最后一页，绕回时图标也已预热。
+        return QuickLauncherScrollHandler.prewarmPageOrder(
+            currentPageIndex = quickLauncherPageIndex,
+            pageCount = pages.size,
+            cyclic = host.settings().quickLauncherDisplay.cyclicPaging
+        ).map { pages[it] }.flatten()
     }
 
     fun onLayoutReady() {
@@ -1449,9 +1445,20 @@ internal class QuickLauncherOverlayController(
         val pageIdx: Int
         val xInPage: Float
         if (pagingActive && quickLauncherPageCount > 1) {
-            val relativeX = touchX - panelRect.left - offset
-            pageIdx = (relativeX / panelWidth).toInt().coerceIn(0, quickLauncherPageCount - 1)
-            xInPage = panelRect.left + relativeX - pageIdx * panelWidth
+            // 环形分页：相邻页可能是绕回来的第一页/最后一页，命中解析统一交给纯函数
+            // （层号叠加当前页号再取模，并用原始层号算页内 x），避免点到错误页或落到空白。
+            val hit = QuickLauncherScrollHandler.resolvePagedHit(
+                touchX = touchX,
+                panelLeft = panelRect.left,
+                panelWidth = panelWidth,
+                dragOffset = offset,
+                currentPageIndex = quickLauncherPageIndex,
+                pageCount = quickLauncherPageCount,
+                side = quickLauncherLayoutSide(),
+                cyclic = host.settings().quickLauncherDisplay.cyclicPaging
+            )
+            pageIdx = hit.pageIndex
+            xInPage = hit.xInPage
         } else {
             pageIdx = quickLauncherPageIndex.coerceIn(0, quickLauncherPageCount - 1)
             xInPage = touchX

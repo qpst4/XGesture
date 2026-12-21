@@ -46,6 +46,19 @@ fun quickLauncherAppearanceCardItems(
                 )
             },
         )
+        add(
+            settingsCardScopeItem("cyclic-paging") {
+                MiuixSwitchRow(
+                    title = stringResource(R.string.quick_launcher_cyclic_paging),
+                    summary = stringResource(R.string.quick_launcher_cyclic_paging_desc),
+                    checked = display.cyclicPaging,
+                    enabled = enabled,
+                    onCheckedChange = { checked ->
+                        onDisplayChange(display.copy(cyclicPaging = checked))
+                    },
+                )
+            },
+        )
         val panelShapes = listOf(
             PanelIconShape.FOLLOW_GLOBAL,
             PanelIconShape.SQUIRCLE,

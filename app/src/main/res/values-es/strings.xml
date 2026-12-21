@@ -3381,6 +3381,8 @@
     <string name="quick_launcher_show_toolbar_desc">Cuando se apaga, los botones +, − y panel-switch permanecen ocultos durante el uso normal. Presione y mantenga un punto en blanco en el panel para introducir modo de edición.</string>
     <string name="quick_launcher_mirror_on_right_side">Diseño espejo en el lado derecho</string>
     <string name="quick_launcher_mirror_on_right_side_desc">En: un panel abierto desde el borde derecho pone artículos de derecha a izquierda, reflejando el panel izquierdo. Off: cada panel pone artículos fuera de izquierda a derecha, y la vuelta de página sigue la misma dirección.</string>
+    <string name="quick_launcher_cyclic_paging">Avance circular de páginas</string>
+    <string name="quick_launcher_cyclic_paging_desc">Al pasar de la última página se vuelve a la primera, y al retroceder desde la primera se vuelve a la última.</string>
     <string name="quick_launcher_add">Añadir acceso directo</string>
     <string name="quick_launcher_shell_shortcuts_section">Atajos de panel Shell</string>
     <string name="quick_launcher_shell_shortcuts_empty">Añadir accesos directos en Extension → Panel de comando Shell primero</string>
