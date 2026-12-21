@@ -28,16 +28,34 @@ object WidgetPanelLayoutMetrics {
         panelInnerPaddingDp: Float = 4f,
         horizontalInsetDp: Float = 16f,
         leftInsetDp: Float = 0f,
+        screenHeightPx: Int = 0,
+        isPortrait: Boolean = true,
     ): Result {
         val horizontalInsetPx = (horizontalInsetDp * density).roundToInt()
         val leftInsetPx = (leftInsetDp * density).roundToInt().coerceAtLeast(0)
         val panelPaddingPx = (panelPaddingDp * density).roundToInt()
         val gridPadPx = (panelInnerPaddingDp * density).roundToInt()
         val columnCount = page.columnCount.coerceAtLeast(1)
-        val visibleRows = page.visibleRowCount.coerceAtLeast(1)
+
+        val resolved = if (screenHeightPx > 0 && page.hasLayoutPercentOverrides) {
+            WidgetPanelLayoutMath.resolveMetrics(
+                page = page,
+                screenWidthDp = screenWidthPx / density,
+                screenHeightDp = screenHeightPx / density,
+                isPortrait = isPortrait,
+                panelExtraWidthDp = (panelPaddingDp + panelInnerPaddingDp) * 2f,
+            )
+        } else {
+            null
+        }
+        val visibleRows = (resolved?.displayRowCount ?: page.visibleRowCount).coerceAtLeast(1)
 
         val maxPanelWidthPx = (screenWidthPx - horizontalInsetPx * 2 - leftInsetPx).coerceAtLeast(1)
-        val desiredCellWidthPx = if (page.cellWidthDp > 0) (page.cellWidthDp * density).roundToInt() else 0
+        val desiredCellWidthPx = when {
+            resolved != null -> (resolved.cellWidthDp * density).roundToInt()
+            page.cellWidthDp > 0 -> (page.cellWidthDp * density).roundToInt()
+            else -> 0
+        }
 
         val (panelWidthPx, gridStepPx) = if (desiredCellWidthPx > 0) {
             val step = desiredCellWidthPx
@@ -74,8 +92,25 @@ object WidgetPanelLayoutMetrics {
         horizontalInsetDp: Float = DEFAULT_HORIZONTAL_INSET_DP,
         indicatorHeightDp: Float = DEFAULT_INDICATOR_HEIGHT_DP,
         hintHeightDp: Float = DEFAULT_HINT_HEIGHT_DP,
+        screenHeightPx: Int = 0,
+        isPortrait: Boolean = true,
     ): PanelBox {
-        val leftMarginPx = (page.resolvedMarginLeftDp * density).roundToInt().coerceAtLeast(0)
+        val resolved = if (screenHeightPx > 0 && page.hasLayoutPercentOverrides) {
+            WidgetPanelLayoutMath.resolveMetrics(
+                page = page,
+                screenWidthDp = screenWidthPx / density,
+                screenHeightDp = screenHeightPx / density,
+                isPortrait = isPortrait,
+                panelExtraWidthDp = (panelPaddingDp + panelInnerPaddingDp) * 2f,
+            )
+        } else {
+            null
+        }
+        val leftMarginPx = if (resolved != null) {
+            (resolved.marginLeftDp * density).roundToInt().coerceAtLeast(0)
+        } else {
+            (page.resolvedMarginLeftDp * density).roundToInt().coerceAtLeast(0)
+        }
         val metrics = compute(
             screenWidthPx = screenWidthPx,
             page = page,
@@ -83,15 +118,22 @@ object WidgetPanelLayoutMetrics {
             panelPaddingDp = panelPaddingDp,
             panelInnerPaddingDp = panelInnerPaddingDp,
             horizontalInsetDp = horizontalInsetDp,
-            leftInsetDp = page.resolvedMarginLeftDp.toFloat(),
+            leftInsetDp = if (resolved != null) resolved.marginLeftDp else page.resolvedMarginLeftDp.toFloat(),
+            screenHeightPx = screenHeightPx,
+            isPortrait = isPortrait,
         )
         val panelPaddingPx = (panelPaddingDp * density).roundToInt() * 2
         val indicatorHeightPx = if (pageCount > 1) (indicatorHeightDp * density).roundToInt() else 0
         val hintHeightPx = if (page.items.isEmpty()) (hintHeightDp * density).roundToInt() else 0
+        val topMarginPx = if (resolved != null) {
+            (resolved.marginTopDp * density).roundToInt().coerceAtLeast(0)
+        } else {
+            (page.marginTopDp * density).roundToInt()
+        }
         return PanelBox(
             widthPx = metrics.panelWidthPx,
             heightPx = panelPaddingPx + metrics.viewportHeightPx + indicatorHeightPx + hintHeightPx,
-            topMarginPx = (page.marginTopDp * density).roundToInt(),
+            topMarginPx = topMarginPx,
             leftMarginPx = leftMarginPx,
         )
     }

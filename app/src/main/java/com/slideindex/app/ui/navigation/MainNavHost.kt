@@ -386,6 +386,23 @@ fun MainNavHost(
             onNavRouteConsumed()
             return@SideEffect
         }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX) == true) {
+            val pageId = initialNavRoute.removePrefix(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX)
+                .toLongOrNull() ?: 0L
+            val extensionTab = MainBottomNavDestination.Extension.name
+            if (savedBottomNavTab != extensionTab) {
+                savedBottomNavTab = extensionTab
+            }
+            val target = AppNavKey.WidgetPanelEdit(pageId)
+            if (extensionBackStack.lastOrNull() != target) {
+                extensionBackStack.clear()
+                extensionBackStack.add(AppNavKey.ExtensionHub)
+                extensionBackStack.add(AppNavKey.WidgetPanel)
+                extensionBackStack.add(target)
+            }
+            onNavRouteConsumed()
+            return@SideEffect
+        }
         when (initialNavRoute) {
             MainActivity.NAV_ROUTE_EXTENSION_FREEZER -> {
                 val extensionTab = MainBottomNavDestination.Extension.name

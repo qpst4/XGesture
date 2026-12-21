@@ -28,9 +28,27 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       if (!value) {
         touchHandler.resetTouchInteractionState()
       }
-      setWillNotDraw(!value)
+      setWillNotDraw(!value || suppressGridDots)
       refreshEditChrome()
       syncDynamicRowCount()
+      invalidate()
+    }
+
+  /** 调整布局态下由全屏 [WidgetLayoutGuideView] 负责整屏挖空点阵，画布自身停画旧点阵。 */
+  var suppressGridDots: Boolean = false
+    set(value) {
+      if (field == value) return
+      field = value
+      setWillNotDraw(!editMode || value)
+      invalidate()
+    }
+
+  /** 双指缩放过程中的无级预览单元宽度（dp）；null 表示使用页面持久化的几何。 */
+  var previewCellWidthDpOverride: Float? = null
+    set(value) {
+      if (field == value) return
+      field = value
+      requestLayout()
       invalidate()
     }
 
@@ -148,11 +166,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
 
   fun syncDynamicRowCount() {
     val page = canvasPage ?: return
-    val targetRows = if (editMode) {
-      WidgetPanelGridLogic.computeEditRowCount(page, EDIT_MODE_BUFFER_ROWS)
-    } else {
-      WidgetPanelGridLogic.computeContentRowCount(page)
-    }
+    val targetRows = maxOf(page.rowCount, page.visibleRowCount).coerceAtLeast(1)
     if (pageRowCount != targetRows) {
       pageRowCount = targetRows
       requestLayout()
@@ -410,9 +424,23 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       0
     }
 
-    val desiredCellPx = if ((canvasPage?.cellWidthDp ?: 0) > 0) {
-      (canvasPage!!.cellWidthDp * resources.displayMetrics.density).roundToInt()
-    } else 0
+    val desiredCellPx = previewCellWidthDpOverride?.let { smoothDp ->
+      (smoothDp * resources.displayMetrics.density).roundToInt()
+    } ?: canvasPage?.let { page ->
+      val dm = resources.displayMetrics
+      val isPortrait = resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
+      if (page.hasLayoutPercentOverrides && dm.heightPixels > 0) {
+        val resolved = WidgetPanelLayoutMath.resolveMetrics(
+          page = page,
+          screenWidthDp = dm.widthPixels / dm.density,
+          screenHeightDp = dm.heightPixels / dm.density,
+          isPortrait = isPortrait,
+        )
+        (resolved.cellWidthDp * dm.density).roundToInt()
+      } else if (page.cellWidthDp > 0) {
+        (page.cellWidthDp * dm.density).roundToInt()
+      } else 0
+    } ?: 0
 
     // 固定单元宽度只在放不下时按可用宽度收缩，避免最右一列被容器裁掉。
     currentGridStepPx = WidgetGridMetrics.resolveGridStepPx(
@@ -438,8 +466,16 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     }
     setMeasuredDimension(measuredW, measuredH)
 
+    val visibleRowLimit = maxOf(canvasPage?.rowCount ?: pageRowCount, canvasPage?.visibleRowCount ?: 1)
     for (i in 0 until childCount) {
       val child = getChildAt(i) as? WidgetCardContainer ?: continue
+      val visible = WidgetPanelLayoutMath.isItemVisibleInGrid(
+        item = child.item,
+        columnCount = pageColumnCount,
+        rowCount = visibleRowLimit,
+      )
+      child.visibility = if (visible) View.VISIBLE else View.GONE
+      if (!visible) continue
       val childW = child.previewLayoutWidthPx(currentGridStepPx)
       val childH = child.previewLayoutHeightPx(currentGridStepPx)
       child.measure(
@@ -452,7 +488,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     for (i in 0 until childCount) {
       val child = getChildAt(i) as? WidgetCardContainer ?: continue
-      if (child == draggingChild) continue
+      if (child == draggingChild || child.visibility == View.GONE) continue
       val item = child.item
       val left = paddingLeft + item.x * currentGridStepPx
       val top = paddingTop + item.y * currentGridStepPx
@@ -484,6 +520,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    if (suppressGridDots) return
     if (currentGridStepPx <= 0) return
     val step = currentGridStepPx.toFloat()
     val radiusPx = (if (editMode) 2.5f else 2f) * resources.displayMetrics.density

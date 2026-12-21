@@ -5,9 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.platform.LocalDensity
+import com.slideindex.app.widget.WidgetPanelLayoutMath
 import com.slideindex.app.widget.WidgetPanelLayoutMetrics
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,10 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -33,13 +40,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.service.WidgetPickerTrampoline
 import com.slideindex.app.settings.AppSettings
@@ -50,9 +61,15 @@ import com.slideindex.app.widget.WidgetPanelGridLogic
 import com.slideindex.app.widget.WidgetPanelMutator
 import com.slideindex.app.widget.WidgetPanelPage
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixTabRowWithContourInCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.settings.components.MiuixNavigationRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
 import com.slideindex.app.ui.settings.components.SettingsCardSegmentContent
@@ -132,7 +149,6 @@ fun WidgetPanelSettingsScreen(
   onWidthFractionChange: (Float) -> Unit,
 ) {
   val pages = WidgetPanelDefaults.effectivePages(settings.widgetPanelPages)
-    .map { WidgetPanelGridLogic.fitPageToGrid(it) }
   var selectedPageIndex by remember { mutableIntStateOf(0) }
   val safeIndex = selectedPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
   val uiState = WidgetPanelUiState(
@@ -181,56 +197,42 @@ fun WidgetPanelSettingsContent(
   val settingsDesc = stringResource(R.string.widget_panel_settings_desc)
   val showLabelsTitle = stringResource(R.string.widget_panel_show_labels)
   val showLabelsDesc = stringResource(R.string.widget_panel_show_labels_desc)
-  val previewTitle = stringResource(R.string.widget_panel_preview_title)
-  val previewDesc = stringResource(R.string.widget_panel_preview_desc)
 
   SettingsLazyScreenScaffold(
     title = stringResource(R.string.widget_panel_settings_title),
     onBack = onBack,
     modifier = Modifier.fillMaxSize(),
     userScrollEnabled = !uiState.isGridInteractionActive,
+    bottomBar = {
+      WidgetPanelGlassBottomBar(
+        onPreview = onPreviewWidget,
+        onDone = onBack,
+      )
+    },
   ) {
     settingsLazyTipCard(
       key = "widget-panel-desc",
       text = settingsDesc,
     )
-    // 编辑器进程渲染不了真身（AppWidgetHostView 只在 :overlay），所以预览做成一个显式入口：
-    // 点它让 :overlay 把小组件面板浮出来。卡片本身不再挂任何预览按钮，避免抢拖拽/缩放手势。
     groupedCardItems(
-      keyPrefix = "widget-panel-preview",
-      items = listOf(
-        settingsCardScopeItem("widget-panel-preview") {
-          // 无前导图标：这枚图标与上一页入口行是同一个 Widgets 字形，放在页内不再承担区分作用。
-          MiuixNavigationRow(
-            title = previewTitle,
-            summary = previewDesc,
-            onClick = onPreviewWidget,
-          )
-        },
-      ),
-    )
-    groupedCardItems(
-      keyPrefix = "widget-panel-labels",
+      keyPrefix = "widget-panel-options",
       items = listOf(
         settingsCardScopeItem("widget-panel-show-labels") {
           SettingSwitchRow(
             title = showLabelsTitle,
-            subtitle = showLabelsDesc,
+            subtitle = showLabelsDesc.substringBefore('；').substringBefore(';'),
             checked = uiState.showLabels,
             enabled = true,
             onCheckedChange = onShowLabelsChange,
           )
         },
-      ),
-    )
-    groupedCardItems(
-      keyPrefix = "widget-panel-material",
-      items = listOf(
         settingsCardScopeItem("widget-panel-follow-global") {
-          // 关掉「跟随全局」后才需要自定义项：四行跟着开关展开/收起。
+          // 关掉「跟随全局」后才需要自定义项：三行跟着开关展开/收起。
           SettingExpandableSwitchRow(
             title = stringResource(R.string.widget_panel_follow_global_title),
-            subtitle = stringResource(R.string.widget_panel_follow_global_desc),
+            subtitle = stringResource(R.string.widget_panel_follow_global_desc)
+              .substringBefore('；')
+              .substringBefore(';'),
             checked = uiState.followGlobalMaterial,
             enabled = true,
             onCheckedChange = onFollowGlobalMaterialChange,
@@ -333,7 +335,25 @@ private fun WidgetPanelGridEditor(
 ) {
   val context = LocalContext.current
   val density = LocalDensity.current
+  val windowSize = LocalWindowInfo.current.containerSize
   val latestPages by rememberUpdatedState(allPages)
+  var selectedOrientation by remember { mutableIntStateOf(0) } // 0 = 竖屏, 1 = 横屏
+  val isPortraitTab = selectedOrientation == 0
+
+  val rawScreenW = with(density) { windowSize.width.toDp().value }.coerceAtLeast(320f)
+  val rawScreenH = with(density) { windowSize.height.toDp().value }.coerceAtLeast(640f)
+  val portraitW = minOf(rawScreenW, rawScreenH)
+  val portraitH = maxOf(rawScreenW, rawScreenH)
+  val tabScreenW = if (isPortraitTab) portraitW else portraitH
+  val tabScreenH = if (isPortraitTab) portraitH else portraitW
+  val minDimDp = minOf(portraitW, portraitH).coerceAtLeast(1f)
+
+  val resolvedMetrics = WidgetPanelLayoutMath.resolveMetrics(
+    page = page,
+    screenWidthDp = tabScreenW,
+    screenHeightDp = tabScreenH,
+    isPortrait = isPortraitTab,
+  )
 
   fun updatePage(newPage: WidgetPanelPage) {
     onPagesChange(
@@ -400,70 +420,162 @@ private fun WidgetPanelGridEditor(
     )
   }
 
-  val pageSettingsCard = settingsCardItems(page) {
-    SettingsSliderRow(
-      title = stringResource(R.string.widget_panel_columns_title, page.columnCount),
-      value = page.columnCount.toFloat(),
-      valueRange = 2f..20f,
-      steps = 17,
-      enabled = true,
-      label = page.columnCount.toString(),
-      onValueChange = { count ->
-        updatePage(
-          WidgetPanelGridLogic.fitPageToGrid(
-            latestPages[pageIndex].copy(columnCount = count.toInt()),
-          ),
-        )
-      },
-    )
-    SettingsSliderRow(
-      title = stringResource(R.string.widget_panel_visible_rows_title, page.visibleRowCount),
-      value = page.visibleRowCount.toFloat(),
-      valueRange = 1f..40f,
-      steps = 38,
-      enabled = true,
-      label = page.visibleRowCount.toString(),
-      onValueChange = { count ->
-        updatePage(latestPages[pageIndex].copy(visibleRowCount = count.toInt()))
-      },
-    )
-    SettingsSliderRow(
-      title = stringResource(R.string.widget_panel_cell_width_title, page.cellWidthDp),
-      value = page.cellWidthDp.toFloat(),
-      valueRange = 30f..120f,
-      steps = 90,
-      enabled = true,
-      label = "${page.cellWidthDp}dp",
-      onValueChange = { width ->
-        updatePage(latestPages[pageIndex].copy(cellWidthDp = width.toInt()))
-      },
-    )
-    SettingsSliderRow(
-      title = stringResource(R.string.widget_panel_margin_top_title, page.marginTopDp),
-      value = page.marginTopDp.toFloat(),
-      valueRange = 0f..500f,
-      steps = 99,
-      enabled = true,
-      label = "${page.marginTopDp}dp",
-      onValueChange = { margin ->
-        updatePage(latestPages[pageIndex].copy(marginTopDp = margin.toInt()))
-      },
-    )
-    SettingsSliderRow(
-      title = stringResource(R.string.widget_panel_margin_left_title, page.resolvedMarginLeftDp),
-      value = page.resolvedMarginLeftDp.toFloat(),
-      valueRange = 0f..500f,
-      steps = 99,
-      enabled = true,
-      label = if (page.resolvedMarginLeftDp == 0) {
-        stringResource(R.string.widget_panel_margin_left_centered)
-      } else {
-        "${page.resolvedMarginLeftDp}dp"
-      },
-      onValueChange = { margin ->
-        updatePage(latestPages[pageIndex].copy(marginLeftDp = margin.toInt()))
-      },
-    )
+  val pageSettingsCard = settingsCardItems(page, selectedOrientation, tabScreenW, tabScreenH) {
+    if (isPortraitTab) {
+      SettingsSliderRow(
+        title = "列数",
+        value = page.columnCount.toFloat().coerceIn(2f, 10f),
+        valueRange = 2f..10f,
+        steps = 7,
+        enabled = true,
+        label = page.columnCount.toString(),
+        onValueChange = { count ->
+          updatePage(latestPages[pageIndex].copy(columnCount = count.toInt()))
+        },
+      )
+      SettingsSliderRow(
+        title = "总行数",
+        value = page.rowCount.toFloat().coerceIn(2f, 60f),
+        valueRange = 2f..60f,
+        steps = 57,
+        enabled = true,
+        label = page.rowCount.toString(),
+        onValueChange = { count ->
+          val nextRows = count.toInt().coerceIn(WidgetPanelLayoutMath.MIN_ROWS, WidgetPanelLayoutMath.MAX_ROWS)
+          val cur = latestPages[pageIndex]
+          updatePage(
+            cur.copy(
+              rowCount = nextRows,
+              visibleRowCount = cur.visibleRowCount.coerceAtMost(nextRows).coerceAtLeast(1),
+            ),
+          )
+        },
+      )
+      SettingsSliderRow(
+        title = "显示行数",
+        value = resolvedMetrics.displayRowCount.toFloat().coerceIn(1f, 60f),
+        valueRange = 1f..60f,
+        steps = 58,
+        enabled = true,
+        label = resolvedMetrics.displayRowCount.toString(),
+        onValueChange = { count ->
+          val nextVisible = count.toInt()
+          val cur = latestPages[pageIndex]
+          updatePage(
+            cur.copy(
+              visibleRowCount = nextVisible,
+              rowCount = maxOf(cur.rowCount, nextVisible),
+            ),
+          )
+        },
+      )
+      SettingsSliderRow(
+        title = "单元网格宽度",
+        value = resolvedMetrics.cellWidthPercent.toFloat()
+          .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat(), WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat()),
+        valueRange = WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat()..WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat(),
+        steps = WidgetPanelLayoutMath.MAX_CELL_PERCENT - WidgetPanelLayoutMath.MIN_CELL_PERCENT - 1,
+        enabled = true,
+        label = "${resolvedMetrics.cellWidthPercent}%",
+        onValueChange = { pctFloat ->
+          val pct = pctFloat.roundToInt()
+            .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT, WidgetPanelLayoutMath.MAX_CELL_PERCENT)
+          val dp = (pct / 100f * minDimDp)
+            .coerceIn(WidgetPanelLayoutMath.MIN_CELL_DP, WidgetPanelLayoutMath.MAX_CELL_DP)
+            .roundToInt()
+          updatePage(
+            latestPages[pageIndex].copy(
+              cellWidthPercent = pct,
+              cellWidthDp = dp,
+            ),
+          )
+        },
+      )
+      SettingsSliderRow(
+        title = "上边距",
+        value = resolvedMetrics.marginTopPercent.toFloat().coerceIn(0f, 100f),
+        valueRange = 0f..100f,
+        steps = 99,
+        enabled = true,
+        label = "${resolvedMetrics.marginTopPercent}%",
+        onValueChange = { pctFloat ->
+          val pct = pctFloat.roundToInt().coerceIn(0, 100)
+          val dp = (pct / 100f * tabScreenH).roundToInt().coerceIn(0, 500)
+          updatePage(
+            latestPages[pageIndex].copy(
+              marginTopPercent = pct,
+              marginTopDp = dp,
+            ),
+          )
+        },
+      )
+      SettingsSliderRow(
+        title = "左边距",
+        value = resolvedMetrics.marginLeftPercent.toFloat().coerceIn(0f, 100f),
+        valueRange = 0f..100f,
+        steps = 99,
+        enabled = true,
+        label = "${resolvedMetrics.marginLeftPercent}%",
+        onValueChange = { pctFloat ->
+          val pct = pctFloat.roundToInt().coerceIn(0, 100)
+          val dp = (pct / 100f * tabScreenW).roundToInt().coerceIn(0, 500)
+          updatePage(
+            latestPages[pageIndex].copy(
+              marginLeftPercent = pct,
+              marginLeftDp = dp,
+            ),
+          )
+        },
+      )
+    } else {
+      SettingsSliderRow(
+        title = "显示行数",
+        value = resolvedMetrics.displayRowCount.toFloat().coerceIn(1f, 60f),
+        valueRange = 1f..60f,
+        steps = 58,
+        enabled = true,
+        label = resolvedMetrics.displayRowCount.toString(),
+        onValueChange = { count ->
+          updatePage(latestPages[pageIndex].copy(landDisplayRowCount = count.toInt().coerceIn(1, 60)))
+        },
+      )
+      SettingsSliderRow(
+        title = "单元网格宽度",
+        value = resolvedMetrics.cellWidthPercent.toFloat()
+          .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat(), WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat()),
+        valueRange = WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat()..WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat(),
+        steps = WidgetPanelLayoutMath.MAX_CELL_PERCENT - WidgetPanelLayoutMath.MIN_CELL_PERCENT - 1,
+        enabled = true,
+        label = "${resolvedMetrics.cellWidthPercent}%",
+        onValueChange = { pctFloat ->
+          val pct = pctFloat.roundToInt()
+            .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT, WidgetPanelLayoutMath.MAX_CELL_PERCENT)
+          updatePage(latestPages[pageIndex].copy(landCellWidthPercent = pct))
+        },
+      )
+      SettingsSliderRow(
+        title = "上边距",
+        value = resolvedMetrics.marginTopPercent.toFloat().coerceIn(0f, 100f),
+        valueRange = 0f..100f,
+        steps = 99,
+        enabled = true,
+        label = "${resolvedMetrics.marginTopPercent}%",
+        onValueChange = { pctFloat ->
+          updatePage(latestPages[pageIndex].copy(landMarginTopPercent = pctFloat.roundToInt().coerceIn(0, 100)))
+        },
+      )
+      SettingsSliderRow(
+        title = "左边距",
+        value = resolvedMetrics.marginLeftPercent.toFloat().coerceIn(0f, 100f),
+        valueRange = 0f..100f,
+        steps = 99,
+        enabled = true,
+        label = "${resolvedMetrics.marginLeftPercent}%",
+        onValueChange = { pctFloat ->
+          updatePage(latestPages[pageIndex].copy(landMarginLeftPercent = pctFloat.roundToInt().coerceIn(0, 100)))
+        },
+      )
+    }
   }
 
   val previewSectionTitle = stringResource(R.string.floating_pointer_preview_section)
@@ -472,12 +584,39 @@ private fun WidgetPanelGridEditor(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(0.dp),
   ) {
+    SmallTitle(
+      text = "网格布局",
+      modifier = Modifier.fillMaxWidth(),
+    )
+
     CardSegment(
       isFirst = true,
       isLast = true,
     ) {
-      SettingsCardSegmentContent {
-        pageSettingsCard.RenderRows()
+      Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+        ) {
+          MiuixTabRowWithContourInCard(
+            tabs = listOf("竖屏", "横屏"),
+            selectedTabIndex = selectedOrientation,
+            onTabSelected = { selectedOrientation = it },
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+        if (!isPortraitTab) {
+          Text(
+            text = "列数与总行数与竖屏共用",
+            style = MaterialTheme.typography.bodySmall,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+          )
+        }
+        SettingsCardSegmentContent {
+          pageSettingsCard.RenderRows()
+        }
       }
     }
 
@@ -500,6 +639,7 @@ private fun WidgetPanelGridEditor(
         contentAlignment = Alignment.TopCenter,
       ) {
       val screenWidthPx = LocalWindowInfo.current.containerSize.width
+      val screenHeightPx = LocalWindowInfo.current.containerSize.height
       val layoutMetrics = WidgetPanelLayoutMetrics.compute(
         screenWidthPx = screenWidthPx,
         page = page,
@@ -507,6 +647,8 @@ private fun WidgetPanelGridEditor(
         panelPaddingDp = 12f,
         panelInnerPaddingDp = 4f,
         horizontalInsetDp = 16f,
+        screenHeightPx = screenHeightPx,
+        isPortrait = isPortraitTab,
       )
       val panelWidthDp = with(density) { layoutMetrics.panelWidthPx.toDp() }
       val viewportHeight = with(density) {
@@ -624,4 +766,107 @@ fun SettingsCardScope.WidgetPanelEntryCard(
     enabled = enabled,
     onClick = onClick,
   )
+}
+
+/**
+ * 底部常驻 miuix 原生玻璃双按钮栏（不套双层玻璃壳，直接浮于内容之上）：
+ * - 左：「预览效果」（[GlassTopAppBarDefaults.buttonMaterial] 中性玻璃 + onSurface 文字）
+ * - 右：「完成」（[GlassFloatingActionButtonDefaults.material] 主色蓝玻璃 + onPrimary 文字）
+ */
+@Composable
+private fun WidgetPanelGlassBottomBar(
+  onPreview: () -> Unit,
+  onDone: () -> Unit,
+) {
+  val backdrop = LocalMiuixScreenBackdrop.current
+
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .navigationBarsPadding()
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .widthIn(max = 520.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      WidgetPanelMiuixGlassButton(
+        text = "预览效果",
+        icon = Icons.Outlined.Visibility,
+        isPrimary = false,
+        backdrop = backdrop,
+        onClick = onPreview,
+        modifier = Modifier.weight(1f),
+      )
+      WidgetPanelMiuixGlassButton(
+        text = "完成",
+        icon = Icons.Default.Check,
+        isPrimary = true,
+        backdrop = backdrop,
+        onClick = onDone,
+        modifier = Modifier.weight(1f),
+      )
+    }
+  }
+}
+
+@Composable
+private fun WidgetPanelMiuixGlassButton(
+  text: String,
+  icon: ImageVector,
+  isPrimary: Boolean,
+  backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val pillShape = remember { GlassShape(24.dp) }
+  val material = if (isPrimary) {
+    GlassFloatingActionButtonDefaults.material()
+  } else {
+    GlassTopAppBarDefaults.buttonMaterial()
+  }
+  val fillColor = if (isPrimary) {
+    MiuixTheme.colorScheme.primary
+  } else {
+    MiuixTheme.colorScheme.surfaceContainerHigh
+  }
+  val contentColor = if (isPrimary) {
+    MiuixTheme.colorScheme.onPrimary
+  } else {
+    MiuixTheme.colorScheme.onSurface
+  }
+
+  GlassFloatingActionButton(
+    onClick = onClick,
+    modifier = modifier.height(48.dp),
+    backdrop = backdrop,
+    material = material,
+    shape = pillShape,
+    fill = fillColor,
+  ) {
+    Row(
+      horizontalArrangement = Arrangement.Center,
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.padding(horizontal = 14.dp),
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = contentColor,
+        modifier = Modifier.size(18.dp),
+      )
+      Spacer(modifier = Modifier.width(6.dp))
+      Text(
+        text = text,
+        color = contentColor,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+      )
+    }
+  }
 }

@@ -2,8 +2,10 @@ package com.slideindex.app.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.util.Log
 import android.view.Gravity
@@ -15,6 +17,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
@@ -37,10 +41,381 @@ class WidgetPopupRootLayout(
     private val onDismissOutside: () -> Unit,
 ) : FrameLayout(context) {
 
+    private val density = resources.displayMetrics.density
+
     internal var cardView: WidgetPopupCardLayout? = null
+    internal val guideView = WidgetLayoutGuideView(context)
+    internal val topCapsuleView = WidgetEditTopCapsuleView(context)
+    internal val rowStepperView = WidgetAdjustRowStepperView(context)
+
+    private val floatingFabBar: LinearLayout
+    private val tidyFab: ImageView
+    private val addFab: ImageView
+    private val undoBar: TextView
+    private val statusToastView: TextView
+    private val hideToastRunnable = Runnable { statusToastView.visibility = View.GONE }
+
+    private val adjustController = WidgetLayoutAdjustController(this)
+    private var topInsetPx = (32f * density).roundToInt()
+    private var bottomInsetPx = (24f * density).roundToInt()
+    private var touchDelegatedToChrome = false
+    private val hitRect = Rect()
+
+    val isAdjustLayoutMode: Boolean
+        get() = cardView?.isAdjustLayoutMode == true
+
+    val isEditMode: Boolean
+        get() = cardView?.isEditMode == true
 
     init {
         setBackgroundColor(Color.TRANSPARENT)
+
+        val fabSize = (50f * density).roundToInt()
+        val tidySize = (44f * density).roundToInt()
+        val fabSpacing = (12f * density).roundToInt()
+
+        floatingFabBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+        }
+        tidyFab = createFloatingFab(
+            iconRes = R.drawable.ic_widget_tidy,
+            bgColor = 0xFF10B981.toInt(),
+            cornerRadiusDp = 22f,
+            contentDescription = context.getString(R.string.widget_panel_tidy),
+        ) { cardView?.tidyCurrentPage() }
+        floatingFabBar.addView(
+            tidyFab,
+            LinearLayout.LayoutParams(tidySize, tidySize).apply { marginEnd = fabSpacing },
+        )
+
+        addFab = createFloatingFab(
+            iconRes = R.drawable.ic_widget_add,
+            bgColor = 0xFF3B82F6.toInt(),
+            cornerRadiusDp = 16f,
+            contentDescription = context.getString(R.string.widget_panel_add_widget),
+        ) { cardView?.launchAddWidgetForCurrentPage() }
+        floatingFabBar.addView(addFab, LinearLayout.LayoutParams(fabSize, fabSize))
+
+        undoBar = TextView(context).apply {
+            text = context.getString(R.string.widget_panel_tidy_undo)
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            val hPad = (12f * density).roundToInt()
+            val vPad = (7f * density).roundToInt()
+            setPadding(hPad, vPad, hPad, vPad)
+            background = GradientDrawable().apply {
+                cornerRadius = 16f * density
+                setColor(0xD9111827.toInt())
+            }
+            elevation = 6f * density
+            visibility = View.GONE
+            isClickable = true
+            setOnClickListener { cardView?.undoLastTidy() }
+        }
+
+        statusToastView = TextView(context).apply {
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            val hPad = (14f * density).roundToInt()
+            val vPad = (7f * density).roundToInt()
+            setPadding(hPad, vPad, hPad, vPad)
+            background = GradientDrawable().apply {
+                cornerRadius = 16f * density
+                setColor(0xD9111827.toInt())
+            }
+            elevation = 10f * density
+            visibility = View.GONE
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            topInsetPx = bars.top.coerceAtLeast((24f * density).roundToInt())
+            bottomInsetPx = bars.bottom.coerceAtLeast((16f * density).roundToInt())
+            applyChromeInsets()
+            insets
+        }
+    }
+
+    private fun createFloatingFab(
+        iconRes: Int,
+        bgColor: Int,
+        cornerRadiusDp: Float,
+        contentDescription: CharSequence?,
+        onClick: () -> Unit,
+    ): ImageView = ImageView(context).apply {
+        setImageResource(iconRes)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val pad = (11f * density).roundToInt()
+        setPadding(pad, pad, pad, pad)
+        background = GradientDrawable().apply {
+            cornerRadius = cornerRadiusDp * density
+            setColor(bgColor)
+        }
+        elevation = 8f * density
+        this.contentDescription = contentDescription
+        setOnClickListener { onClick() }
+    }
+
+    /** 统一装配三层视图：guide（底）→ card（中）→ 顶栏胶囊 / 步进器 / 全局 FAB / Toast（顶）。 */
+    fun attachCard(card: WidgetPopupCardLayout, cardLp: LayoutParams) {
+        removeAllViews()
+        cardView = card
+
+        addView(guideView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(card, cardLp)
+
+        val capsuleLp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            topMargin = topInsetPx + (10f * density).roundToInt()
+            marginStart = (16f * density).roundToInt()
+            marginEnd = (16f * density).roundToInt()
+        }
+        addView(topCapsuleView, capsuleLp)
+
+        addView(
+            rowStepperView,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.TOP or Gravity.START
+            },
+        )
+
+        addView(
+            floatingFabBar,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                marginEnd = (20f * density).roundToInt()
+                bottomMargin = bottomInsetPx + (24f * density).roundToInt()
+            },
+        )
+
+        addView(
+            undoBar,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.START
+                marginStart = (20f * density).roundToInt()
+                bottomMargin = bottomInsetPx + (28f * density).roundToInt()
+            },
+        )
+
+        addView(
+            statusToastView,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                topMargin = topInsetPx + (64f * density).roundToInt()
+            },
+        )
+
+        wireCallbacks(card)
+    }
+
+    private fun applyChromeInsets() {
+        (topCapsuleView.layoutParams as? LayoutParams)?.let { lp ->
+            lp.topMargin = topInsetPx + (10f * density).roundToInt()
+            topCapsuleView.layoutParams = lp
+        }
+        (floatingFabBar.layoutParams as? LayoutParams)?.let { lp ->
+            lp.bottomMargin = bottomInsetPx + (24f * density).roundToInt()
+            floatingFabBar.layoutParams = lp
+        }
+        (undoBar.layoutParams as? LayoutParams)?.let { lp ->
+            lp.bottomMargin = bottomInsetPx + (28f * density).roundToInt()
+            undoBar.layoutParams = lp
+        }
+        (statusToastView.layoutParams as? LayoutParams)?.let { lp ->
+            lp.topMargin = topInsetPx + (64f * density).roundToInt()
+            statusToastView.layoutParams = lp
+        }
+        repositionRowStepper()
+    }
+
+    private fun wireCallbacks(card: WidgetPopupCardLayout) {
+        topCapsuleView.onEnterAdjustLayout = { card.enterAdjustLayoutMode() }
+        topCapsuleView.onResetLayout = {
+            adjustController.triggerHeavyClick()
+            card.resetAdjustDraft()
+        }
+        topCapsuleView.onDone = {
+            if (card.isAdjustLayoutMode) {
+                card.commitAdjustLayoutMode(exitEdit = true)
+            } else {
+                card.setEditMode(false)
+            }
+        }
+        topCapsuleView.onOpenSettings = {
+            card.openCurrentPageSettings()
+        }
+        topCapsuleView.onApplySync = { selection ->
+            card.applySyncSelection(selection)
+        }
+
+        rowStepperView.onRowCountStep = { delta ->
+            adjustController.triggerHeavyClick()
+            card.stepAdjustRowCount(delta)
+        }
+        rowStepperView.onScrubStateChanged = { active ->
+            topCapsuleView.setGestureActive(active)
+            guideView.updateInteractionState(
+                if (active) LayoutAdjustMode.SCRUB_ROWS else LayoutAdjustMode.NONE,
+                null,
+                null,
+            )
+        }
+        rowStepperView.onScrubRowCount = { newRows ->
+            adjustController.triggerHeavyClick()
+            card.setAdjustRowCount(newRows)
+        }
+
+        card.onUndoBarVisibilityChanged = { visible ->
+            undoBar.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        card.onShowStatusMessage = { msg ->
+            showStatusToast(msg)
+        }
+        card.onEditStateChanged = { edit, adjust, allPages, currentPageId ->
+            topCapsuleView.updateMode(edit, adjust, allPages, currentPageId)
+            floatingFabBar.visibility = if (edit && !adjust) View.VISIBLE else View.GONE
+            guideView.visibility = if (adjust) View.VISIBLE else View.GONE
+            rowStepperView.visibility = if (adjust) View.VISIBLE else View.GONE
+            if (!adjust) {
+                adjustController.reset()
+                guideView.updateInteractionState(LayoutAdjustMode.NONE, null, null)
+                topCapsuleView.setGestureActive(false)
+            } else {
+                syncGuideAndStepperFromCard(null)
+            }
+        }
+        card.onAdjustGeometryUpdated = { hudMessage ->
+            syncGuideAndStepperFromCard(hudMessage)
+        }
+
+        adjustController.callback = object : WidgetLayoutAdjustController.Callback {
+            override fun currentDraft(): WidgetPanelLayoutDraft = card.requireCurrentAdjustDraft()
+
+            override fun currentPanelRectPx(): FloatArray = floatArrayOf(
+                card.left.toFloat(),
+                card.top.toFloat(),
+                card.right.toFloat(),
+                card.bottom.toFloat(),
+            )
+
+            override fun currentCellWidthDp(): Float = card.currentResolvedCellWidthDp()
+
+            override fun topInsetDp(): Float = (topInsetPx / density) + 8f
+
+            override fun bottomInsetDp(): Float = (bottomInsetPx / density) + 8f
+
+            override fun currentHiddenCount(cols: Int, rows: Int): Int =
+                card.currentPageHiddenCount(cols, rows)
+
+            override fun onDraftPreview(
+                draft: WidgetPanelLayoutDraft,
+                mode: LayoutAdjustMode,
+                snapXRatio: Float?,
+                snapYRatio: Float?,
+                hudMessage: String?,
+                smoothCellWidthDp: Float?,
+                smoothLeftDp: Float?,
+                smoothTopDp: Float?,
+            ) {
+                card.previewAdjustDraft(
+                    draft = draft,
+                    hudMessage = hudMessage,
+                    smoothCellWidthDp = smoothCellWidthDp,
+                    smoothLeftDp = smoothLeftDp,
+                    smoothTopDp = smoothTopDp,
+                )
+                guideView.updateInteractionState(mode, snapXRatio, snapYRatio)
+            }
+
+            override fun onGestureActiveChanged(active: Boolean) {
+                topCapsuleView.setGestureActive(active)
+            }
+        }
+    }
+
+    fun showStatusToast(message: String) {
+        statusToastView.text = message
+        statusToastView.visibility = View.VISIBLE
+        statusToastView.removeCallbacks(hideToastRunnable)
+        statusToastView.postDelayed(hideToastRunnable, STATUS_TOAST_MS)
+    }
+
+    internal fun syncGuideAndStepperFromCard(hudMessage: String?) {
+        val card = cardView ?: return
+        if (!card.isAdjustLayoutMode) return
+        val draft = card.requireCurrentAdjustDraft()
+        val cellPx = card.currentResolvedCellWidthDp() * density
+        val hidden = card.currentPageHiddenCount(draft.columnCount, draft.rowCount)
+        val effectiveHud = hudMessage ?: if (hidden > 0) {
+            "拖动移位 · 拖边改行列 · 暂隐 $hidden 个组件"
+        } else {
+            null
+        }
+        rowStepperView.updateState(draft.rowCount, effectiveHud)
+        post {
+            if (!isAttachedToWindow || !card.isAdjustLayoutMode) return@post
+            guideView.updateGeometry(
+                left = card.left.toFloat(),
+                top = card.top.toFloat(),
+                right = card.right.toFloat(),
+                bottom = card.bottom.toFloat(),
+                cellStepPx = cellPx,
+                cornerRadiusPx = card.cardCornerRadiusPx,
+            )
+            repositionRowStepper()
+        }
+    }
+
+    private fun repositionRowStepper() {
+        val card = cardView ?: return
+        if (rowStepperView.visibility != View.VISIBLE || width <= 0 || height <= 0) return
+        rowStepperView.measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST),
+        )
+        val sw = rowStepperView.measuredWidth
+        val sh = rowStepperView.measuredHeight
+        val centerX = (card.left + card.right) / 2f
+        val centerY = (card.top + card.bottom) / 2f
+        val marginH = (12f * density).roundToInt()
+        val minTop = topInsetPx + (64f * density).roundToInt()
+        val maxTop = (height - bottomInsetPx - sh - marginH).coerceAtLeast(minTop)
+        val targetLeft = (centerX - sw / 2f).roundToInt().coerceIn(marginH, (width - sw - marginH).coerceAtLeast(marginH))
+        val targetTop = (centerY - sh / 2f).roundToInt().coerceIn(minTop, maxTop)
+
+        val lp = rowStepperView.layoutParams as? LayoutParams ?: return
+        if (lp.marginStart != targetLeft || lp.topMargin != targetTop) {
+            lp.marginStart = targetLeft
+            lp.topMargin = targetTop
+            rowStepperView.layoutParams = lp
+        }
+    }
+
+    private fun isPointInVisibleView(view: View, x: Float, y: Float): Boolean {
+        if (view.visibility != View.VISIBLE) return false
+        view.getHitRect(hitRect)
+        return hitRect.contains(x.roundToInt(), y.roundToInt())
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (isAdjustLayoutMode) {
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                touchDelegatedToChrome = isPointInVisibleView(topCapsuleView, ev.x, ev.y) ||
+                    isPointInVisibleView(rowStepperView, ev.x, ev.y)
+            }
+            if (touchDelegatedToChrome) {
+                if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    touchDelegatedToChrome = false
+                }
+                return false
+            }
+            return true
+        }
+        return super.onInterceptTouchEvent(ev)
     }
 
     override fun performClick(): Boolean {
@@ -49,17 +424,53 @@ class WidgetPopupRootLayout(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (isAdjustLayoutMode) {
+            return adjustController.onTouchEvent(event)
+        }
         val card = cardView ?: return super.onTouchEvent(event)
         val x = event.x
         val y = event.y
+        if (isPointInVisibleView(topCapsuleView, x, y) ||
+            isPointInVisibleView(floatingFabBar, x, y) ||
+            isPointInVisibleView(undoBar, x, y)
+        ) {
+            return super.onTouchEvent(event)
+        }
         if (x < card.left || x > card.right || y < card.top || y > card.bottom) {
             if (event.action == MotionEvent.ACTION_UP) {
-                onDismissOutside()
+                if (!isEditMode) {
+                    onDismissOutside()
+                }
                 performClick()
             }
             return true
         }
         return super.onTouchEvent(event)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val card = cardView ?: return
+        if (card.isAdjustLayoutMode) {
+            guideView.updateGeometry(
+                left = card.left.toFloat(),
+                top = card.top.toFloat(),
+                right = card.right.toFloat(),
+                bottom = card.bottom.toFloat(),
+                cellStepPx = card.currentResolvedCellWidthDp() * density,
+                cornerRadiusPx = card.cardCornerRadiusPx,
+            )
+            repositionRowStepper()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        statusToastView.removeCallbacks(hideToastRunnable)
+        super.onDetachedFromWindow()
+    }
+
+    companion object {
+        private const val STATUS_TOAST_MS = 2200L
     }
 }
 
@@ -76,11 +487,26 @@ class WidgetPopupCardLayout(
 ) : FrameLayout(context) {
 
     private var pages: MutableList<WidgetPanelPage> =
-        WidgetPanelDefaults.effectivePages(settings.widgetPanelPages)
-            .map { WidgetPanelGridLogic.fitPageToGrid(it) }
-            .toMutableList()
+        WidgetPanelDefaults.effectivePages(settings.widgetPanelPages).toMutableList()
 
     private var editMode = false
+    private var adjustLayoutMode = false
+    private var adjustInitialDraft: WidgetPanelLayoutDraft? = null
+    private var adjustCurrentDraft: WidgetPanelLayoutDraft? = null
+    private var adjustSnapshotPage: WidgetPanelPage? = null
+
+    /** 双指缩放过程中的无级预览几何（dp）；仅在 active pinch 时非空。 */
+    var smoothPinchCellWidthDp: Float? = null
+        private set
+    var smoothPinchLeftDp: Float? = null
+        private set
+    var smoothPinchTopDp: Float? = null
+        private set
+
+    val isEditMode: Boolean get() = editMode
+    val isAdjustLayoutMode: Boolean get() = adjustLayoutMode
+    val cardCornerRadiusPx: Float get() = cornerRadiusPx
+
     private var currentPageIndex = initialPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
     /**
      * 当前页 id：设置回流（[updatePages]）时按 id 重新定位。
@@ -95,11 +521,6 @@ class WidgetPopupCardLayout(
     private val recyclerView: RecyclerView
     private val adapter: WidgetPageAdapter
     private val dotsLayout: LinearLayout
-    private val fabContainer: LinearLayout
-    private val tidyFab: ImageView
-    private val addFab: ImageView
-    private val closeFab: ImageView
-    private val undoBar: TextView
     private var tidyUndoPage: WidgetPanelPage? = null
     private val hideUndoRunnable = Runnable { hideUndoBar() }
 
@@ -111,6 +532,11 @@ class WidgetPopupCardLayout(
      * 让浮窗按新页面重算整卡尺寸，避免内容宽于旧卡宽而被裁掉一列。
      */
     var onPageMetricsChanged: ((WidgetPanelPage) -> Unit)? = null
+    var onEditStateChanged: ((editMode: Boolean, adjustMode: Boolean, pages: List<WidgetPanelPage>, currentPageId: Long) -> Unit)? = null
+    var onAdjustGeometryUpdated: ((hudMessage: String?) -> Unit)? = null
+    var onUndoBarVisibilityChanged: ((Boolean) -> Unit)? = null
+    var onShowStatusMessage: ((String) -> Unit)? = null
+    var onOpenPageSettings: ((pageId: Long) -> Unit)? = null
 
     init {
         outlineProvider = object : ViewOutlineProvider() {
@@ -145,8 +571,10 @@ class WidgetPopupCardLayout(
 
         val layoutMetrics = WidgetPanelLayoutMetrics.compute(
             screenWidthPx = resources.displayMetrics.widthPixels,
-            page = pages.getOrElse(0) { WidgetPanelPage() },
+            page = pages.getOrElse(currentPageIndex) { WidgetPanelPage() },
             density = density,
+            screenHeightPx = resources.displayMetrics.heightPixels,
+            isPortrait = isPortraitOrientation(),
         )
 
         recyclerContainer = FrameLayout(context).apply {
@@ -236,7 +664,10 @@ class WidgetPopupCardLayout(
             object : RecyclerView.OnChildAttachStateChangeListener {
                 override fun onChildViewAttachedToWindow(view: View) {
                     val scroll = view as? WidgetPanelNestedScrollView ?: return
-                    (scroll.getChildAt(0) as? WidgetCanvasLayout)?.editMode = editMode
+                    (scroll.getChildAt(0) as? WidgetCanvasLayout)?.let { canvas ->
+                        canvas.suppressGridDots = adjustLayoutMode
+                        canvas.editMode = editMode && !adjustLayoutMode
+                    }
                 }
 
                 override fun onChildViewDetachedFromWindow(view: View) = Unit
@@ -262,6 +693,7 @@ class WidgetPopupCardLayout(
                         updateDots()
                         updateHeader()
                         applyPageMetrics(pages[pos])
+                        notifyEditStateChanged()
                     }
                 }
             }
@@ -275,91 +707,33 @@ class WidgetPopupCardLayout(
         }
         contentContainer.addView(dotsLayout)
 
-        fabContainer = LinearLayout(context).apply {
-            // 横排而不是竖排：竖着叠三个 44dp 的圆会挡住约 2.5 行格子，
-            // 还会压住最下面那张卡片的缩放把手；横排只占一行高度。
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
-        }
-        val fabSize = (44f * density).roundToInt()
-        val fabMargin = (8f * density).roundToInt()
-        val fabSpacing = (10f * density).roundToInt()
-
-        tidyFab = createFabButton(
-            iconRes = R.drawable.ic_widget_tidy,
-            bgColor = 0xFF10B981.toInt(),
-            contentDescription = context.getString(R.string.widget_panel_tidy),
-        ) { tidyCurrentPage() }
-        fabContainer.addView(
-            tidyFab,
-            LinearLayout.LayoutParams(fabSize, fabSize).apply { marginEnd = fabSpacing },
-        )
-
-        addFab = createFabButton(
-            iconRes = R.drawable.ic_widget_add,
-            bgColor = 0xFF3B82F6.toInt(),
-            contentDescription = context.getString(R.string.widget_panel_add_widget),
-        ) { launchWidgetPicker(currentPageIndex) }
-        fabContainer.addView(
-            addFab,
-            LinearLayout.LayoutParams(fabSize, fabSize).apply { marginEnd = fabSpacing },
-        )
-
-        closeFab = createFabButton(
-            iconRes = R.drawable.ic_widget_close,
-            bgColor = 0xFF374151.toInt(),
-            contentDescription = context.getString(R.string.widget_panel_exit_edit),
-        ) { setEditMode(false) }
-        fabContainer.addView(closeFab, LinearLayout.LayoutParams(fabSize, fabSize))
-
-        val fabContainerLp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM or Gravity.END
-            marginEnd = fabMargin
-            bottomMargin = fabMargin
-        }
-        addView(fabContainer, fabContainerLp)
-
-        undoBar = TextView(context).apply {
-            text = context.getString(R.string.widget_panel_tidy_undo)
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            val hPad = (10f * density).roundToInt()
-            val vPad = (5f * density).roundToInt()
-            setPadding(hPad, vPad, hPad, vPad)
-            background = GradientDrawable().apply {
-                cornerRadius = 12f * density
-                setColor(0xCC111827.toInt())
-            }
-            visibility = View.GONE
-            isClickable = true
-            setOnClickListener { undoLastTidy() }
-        }
-        addView(
-            undoBar,
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.BOTTOM or Gravity.START
-                marginStart = fabMargin
-                bottomMargin = fabMargin
-            },
-        )
-
         updateHeader()
         updateDots()
         applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
     }
 
+    private fun isPortraitOrientation(): Boolean =
+        resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+
     /** 同步当前页的滚动区高度，并通知浮窗按该页重算整卡尺寸。 */
     fun applyPageMetrics(page: WidgetPanelPage) {
-        val metrics = WidgetPanelLayoutMetrics.compute(
-            screenWidthPx = resources.displayMetrics.widthPixels,
-            page = page,
-            density = density,
-        )
+        val smoothCellDp = smoothPinchCellWidthDp
+        val viewportHeightPx = if (smoothCellDp != null) {
+            val cellPx = (smoothCellDp * density).roundToInt()
+            val gridPadPx = (PANEL_INNER_PADDING_DP * density).roundToInt()
+            page.visibleRowCount.coerceAtLeast(1) * cellPx + gridPadPx * 2
+        } else {
+            WidgetPanelLayoutMetrics.compute(
+                screenWidthPx = resources.displayMetrics.widthPixels,
+                page = page,
+                density = density,
+                screenHeightPx = resources.displayMetrics.heightPixels,
+                isPortrait = isPortraitOrientation(),
+            ).viewportHeightPx
+        }
         val lp = recyclerContainer.layoutParams as? LinearLayout.LayoutParams
-        if (lp != null && lp.height != metrics.viewportHeightPx) {
-            lp.height = metrics.viewportHeightPx
+        if (lp != null && lp.height != viewportHeightPx) {
+            lp.height = viewportHeightPx
             recyclerContainer.layoutParams = lp
         }
         onPageMetricsChanged?.invoke(page)
@@ -464,29 +838,11 @@ class WidgetPopupCardLayout(
         }
     }
 
-    private fun createFabButton(
-        iconRes: Int,
-        bgColor: Int,
-        contentDescription: CharSequence?,
-        onClick: () -> Unit,
-    ): ImageView {
-        val fab = ImageView(context).apply {
-            setImageResource(iconRes)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            val pad = (10f * density).roundToInt()
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(bgColor)
-            }
-            elevation = 6f * density
-            this.contentDescription = contentDescription
-            setOnClickListener { onClick() }
-        }
-        return fab
-    }
-
     fun setEditMode(enabled: Boolean) {
+        if (!enabled && adjustLayoutMode) {
+            cancelAdjustLayoutMode(exitEdit = true)
+            return
+        }
         if (editMode == enabled) return
         editMode = enabled
         if (enabled) {
@@ -495,33 +851,306 @@ class WidgetPopupCardLayout(
             hideUndoBar()
         }
         updateHeader()
-        fabContainer.visibility = if (enabled) View.VISIBLE else View.GONE
         // 就地切编辑 chrome，**不要**整页重绑：`notifyItemRangeChanged` 会让 RecyclerView 重建
         // 每一页的 ViewHolder（新的 NestedScrollView ⇒ scrollY 归零，表现为「长按后回到顶部」），
         // 还会把缓存里的 AppWidgetHostView 从旧容器摘下来重挂（集合型小组件的行点击会失效）。
         applyEditModeToCanvases()
-        // 编辑态 header 会把内容整体顶下去，卡片高度得补上这段占位（否则底部页码点会被裁掉）。
         applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
+        notifyEditStateChanged()
+    }
+
+    /** 进入「调整布局」模式：与组件编辑分离，切为整屏点阵 + 边框拖柄 + 草稿预览。 */
+    fun enterAdjustLayoutMode() {
+        if (adjustLayoutMode) return
+        if (!editMode) {
+            editMode = true
+        }
+        val page = pages.getOrNull(currentPageIndex) ?: return
+        val dm = resources.displayMetrics
+        val draft = WidgetPanelLayoutDraft.fromPage(
+            page = page,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortraitOrientation(),
+        )
+        adjustSnapshotPage = page
+        adjustInitialDraft = draft
+        adjustCurrentDraft = draft
+        adjustLayoutMode = true
+        hideUndoBar()
+        updateHeader()
+        applyEditModeToCanvases()
+        applyDraftToCardAndCanvas(draft, hudMessage = null)
+        notifyEditStateChanged()
+    }
+
+    fun requireCurrentAdjustDraft(): WidgetPanelLayoutDraft {
+        adjustCurrentDraft?.let { return it }
+        val page = pages.getOrElse(currentPageIndex) { WidgetPanelPage() }
+        val dm = resources.displayMetrics
+        return WidgetPanelLayoutDraft.fromPage(
+            page = page,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortraitOrientation(),
+        ).also { adjustCurrentDraft = it }
+    }
+
+    fun currentResolvedCellWidthDp(): Float {
+        smoothPinchCellWidthDp?.let { return it }
+        val page = previewPageForCurrentDraft() ?: pages.getOrElse(currentPageIndex) { WidgetPanelPage() }
+        val dm = resources.displayMetrics
+        return WidgetPanelLayoutMath.resolveMetrics(
+            page = page,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortraitOrientation(),
+        ).cellWidthDp
+    }
+
+    fun currentPageHiddenCount(cols: Int, rows: Int): Int {
+        val page = adjustSnapshotPage ?: pages.getOrNull(currentPageIndex) ?: return 0
+        return WidgetPanelLayoutMath.countHiddenItems(page.items, cols, rows)
+    }
+
+    fun previewAdjustDraft(
+        draft: WidgetPanelLayoutDraft,
+        hudMessage: String?,
+        smoothCellWidthDp: Float? = null,
+        smoothLeftDp: Float? = null,
+        smoothTopDp: Float? = null,
+    ) {
+        if (!adjustLayoutMode) return
+        adjustCurrentDraft = draft
+        smoothPinchCellWidthDp = smoothCellWidthDp
+        smoothPinchLeftDp = smoothLeftDp
+        smoothPinchTopDp = smoothTopDp
+        applyDraftToCardAndCanvas(draft, hudMessage)
+    }
+
+    private fun clearSmoothPinchOverrides() {
+        smoothPinchCellWidthDp = null
+        smoothPinchLeftDp = null
+        smoothPinchTopDp = null
+        currentCanvas()?.previewCellWidthDpOverride = null
+    }
+
+    fun stepAdjustRowCount(delta: Int) {
+        if (!adjustLayoutMode) return
+        val current = requireCurrentAdjustDraft()
+        val nextRows = (current.rowCount + delta).coerceIn(
+            WidgetPanelLayoutMath.MIN_ROWS,
+            WidgetPanelLayoutMath.MAX_ROWS,
+        )
+        if (nextRows == current.rowCount) return
+        setAdjustRowCount(nextRows)
+    }
+
+    fun setAdjustRowCount(newRowCount: Int) {
+        if (!adjustLayoutMode) return
+        val current = requireCurrentAdjustDraft()
+        val clamped = newRowCount.coerceIn(WidgetPanelLayoutMath.MIN_ROWS, WidgetPanelLayoutMath.MAX_ROWS)
+        val nextDisplay = current.displayRowCount.coerceAtMost(clamped).coerceAtLeast(WidgetPanelLayoutMath.MIN_DISPLAY_ROWS)
+        val nextDraft = current.copy(rowCount = clamped, displayRowCount = nextDisplay)
+        val hidden = currentPageHiddenCount(nextDraft.columnCount, nextDraft.rowCount)
+        val hud = if (hidden > 0) "共 $clamped 行 · 暂隐 $hidden 个组件" else "共 $clamped 行"
+        previewAdjustDraft(nextDraft, hud)
+    }
+
+    /** 重置当前草稿到进入调整态时的初始快照，并留在调整态（对齐报告 6.2）。 */
+    fun resetAdjustDraft() {
+        if (!adjustLayoutMode) return
+        clearSmoothPinchOverrides()
+        val initial = adjustInitialDraft ?: return
+        adjustCurrentDraft = initial
+        applyDraftToCardAndCanvas(initial, hudMessage = null)
+        onShowStatusMessage?.invoke("已还原至初始状态")
+    }
+
+    /** 取消调整态并还原快照（用于系统返回键）。 */
+    fun cancelAdjustLayoutMode(exitEdit: Boolean = false) {
+        if (!adjustLayoutMode) return
+        clearSmoothPinchOverrides()
+        val snapshot = adjustSnapshotPage
+        adjustLayoutMode = false
+        adjustInitialDraft = null
+        adjustCurrentDraft = null
+        adjustSnapshotPage = null
+        if (exitEdit) {
+            editMode = false
+        }
+        if (snapshot != null && currentPageIndex in pages.indices) {
+            pages[currentPageIndex] = snapshot
+            currentCanvas()?.let { WidgetCanvasLayoutGeometry.applyPageGeometry(it, snapshot) }
+            applyPageMetrics(snapshot)
+        }
+        applyEditModeToCanvases()
+        updateHeader()
+        notifyEditStateChanged()
+    }
+
+    /** 提交调整态草稿（对齐报告 6.1）。 */
+    fun commitAdjustLayoutMode(exitEdit: Boolean) {
+        if (!adjustLayoutMode) {
+            if (exitEdit) setEditMode(false)
+            return
+        }
+        clearSmoothPinchOverrides()
+        val original = adjustSnapshotPage ?: pages.getOrNull(currentPageIndex)
+        val draft = adjustCurrentDraft
+        adjustLayoutMode = false
+        adjustInitialDraft = null
+        adjustCurrentDraft = null
+        adjustSnapshotPage = null
+
+        if (original != null && draft != null && currentPageIndex in pages.indices) {
+            val dm = resources.displayMetrics
+            val isPortrait = isPortraitOrientation()
+            val newPage = draft.applyTo(
+                page = original,
+                screenWidthDp = dm.widthPixels / density,
+                screenHeightDp = dm.heightPixels / density,
+                isPortrait = isPortrait,
+            )
+            val hiddenBefore = WidgetPanelLayoutMath.countHiddenItems(original.items, original.columnCount, original.rowCount)
+            val hiddenAfter = WidgetPanelLayoutMath.countHiddenItems(newPage.items, newPage.columnCount, newPage.rowCount)
+
+            if (newPage != original) {
+                val updatedPages = pages.toMutableList().also { it[currentPageIndex] = newPage }
+                persist(updatedPages)
+                currentCanvas()?.let { WidgetCanvasLayoutGeometry.applyPageGeometry(it, newPage) }
+            }
+            val msg = when {
+                hiddenAfter > 0 -> "已保存布局，并暂时隐藏 $hiddenAfter 个超出组件"
+                hiddenBefore > 0 && hiddenAfter == 0 -> "已保存布局，超出组件已全部恢复"
+                else -> "布局已保存"
+            }
+            onShowStatusMessage?.invoke(msg)
+        }
+
+        if (exitEdit) {
+            editMode = false
+        }
+        applyEditModeToCanvases()
+        updateHeader()
+        applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
+        notifyEditStateChanged()
+    }
+
+    /** 同步当前布局草稿到选中的其他面板（对齐报告 6.3）。 */
+    fun applySyncSelection(selection: WidgetEditTopCapsuleView.SyncSelection) {
+        if (!adjustLayoutMode || selection.targetPageIds.isEmpty()) return
+        if (!selection.syncPositionAndSize && !selection.syncRowsAndColumns) return
+        val original = adjustSnapshotPage ?: pages.getOrNull(currentPageIndex) ?: return
+        val draft = requireCurrentAdjustDraft()
+        val dm = resources.displayMetrics
+        val isPortrait = isPortraitOrientation()
+        val savedSource = draft.applyTo(
+            page = original,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortrait,
+        )
+
+        var syncedCount = 0
+        var totalHidden = 0
+        val updatedPages = pages.mapIndexed { idx, page ->
+            when {
+                idx == currentPageIndex -> savedSource
+                selection.targetPageIds.contains(page.id) -> {
+                    val next = WidgetPanelLayoutMath.syncLayoutToTarget(
+                        source = savedSource,
+                        target = page,
+                        syncPositionAndSize = selection.syncPositionAndSize,
+                        syncRowsAndColumns = selection.syncRowsAndColumns,
+                        isPortrait = isPortrait,
+                    )
+                    if (next != page) {
+                        syncedCount++
+                    }
+                    totalHidden += WidgetPanelLayoutMath.countHiddenItems(next.items, next.columnCount, next.rowCount)
+                    next
+                }
+                else -> page
+            }
+        }
+
+        adjustSnapshotPage = savedSource
+        adjustInitialDraft = draft
+        persist(updatedPages)
+        currentCanvas()?.let { WidgetCanvasLayoutGeometry.applyPageGeometry(it, savedSource) }
+
+        val effectiveCount = syncedCount.coerceAtLeast(selection.targetPageIds.size)
+        val msg = if (totalHidden > 0) {
+            "已保存并同步到 $effectiveCount 个面板（共暂隐 $totalHidden 个超出组件）"
+        } else {
+            "已保存并同步到 $effectiveCount 个面板"
+        }
+        onShowStatusMessage?.invoke(msg)
+    }
+
+    /** 顶栏齿轮：若在调整态先保存并退出调整态，再打开当前面板设置页（对齐报告 4.1）。 */
+    fun openCurrentPageSettings() {
+        val pageId = pages.getOrNull(currentPageIndex)?.id ?: return
+        if (adjustLayoutMode) {
+            commitAdjustLayoutMode(exitEdit = false)
+        }
+        onOpenPageSettings?.invoke(pageId)
+    }
+
+    fun launchAddWidgetForCurrentPage() {
+        launchWidgetPicker(currentPageIndex)
+    }
+
+    private fun previewPageForCurrentDraft(): WidgetPanelPage? {
+        val base = adjustSnapshotPage ?: pages.getOrNull(currentPageIndex) ?: return null
+        val draft = adjustCurrentDraft ?: return base
+        val dm = resources.displayMetrics
+        return draft.applyTo(
+            page = base,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortraitOrientation(),
+        )
+    }
+
+    private fun applyDraftToCardAndCanvas(draft: WidgetPanelLayoutDraft, hudMessage: String?) {
+        val base = adjustSnapshotPage ?: pages.getOrNull(currentPageIndex) ?: return
+        val dm = resources.displayMetrics
+        val previewPage = draft.applyTo(
+            page = base,
+            screenWidthDp = dm.widthPixels / density,
+            screenHeightDp = dm.heightPixels / density,
+            isPortrait = isPortraitOrientation(),
+        )
+        currentCanvas()?.let { canvas ->
+            canvas.previewCellWidthDpOverride = smoothPinchCellWidthDp
+            WidgetCanvasLayoutGeometry.applyPageGeometry(canvas, previewPage)
+        }
+        applyPageMetrics(previewPage)
+        onAdjustGeometryUpdated?.invoke(hudMessage)
+    }
+
+    private fun notifyEditStateChanged() {
+        val pageId = pages.getOrNull(currentPageIndex)?.id ?: 0L
+        onEditStateChanged?.invoke(editMode, adjustLayoutMode, pages.toList(), pageId)
     }
 
     /** 把当前编辑态同步到 RecyclerView 里已经挂着的页。 */
     private fun applyEditModeToCanvases() {
+        val canvasEdit = editMode && !adjustLayoutMode
         for (i in 0 until recyclerView.childCount) {
             val scroll = recyclerView.getChildAt(i) as? WidgetPanelNestedScrollView ?: continue
-            (scroll.getChildAt(0) as? WidgetCanvasLayout)?.editMode = editMode
+            (scroll.getChildAt(0) as? WidgetCanvasLayout)?.let { canvas ->
+                canvas.suppressGridDots = adjustLayoutMode
+                canvas.editMode = canvasEdit
+            }
         }
     }
 
-    /**
-     * 编辑态顶部 header（「编辑模式」）额外占用的高度；浮窗外层据此把卡片高度补上。
-     *
-     * `WidgetPanelLayoutMetrics.computePanelBox` 只按 viewport + 页码点算高度，编辑态把
-     * header 由 GONE 变 VISIBLE 之后，内容会比卡片高出一行文字 —— 不补就会把页码点挤出卡片被裁掉。
-     */
+    /** 编辑态顶部 header 已移至全屏胶囊，此处仅在空态提示显示时返回额外高度。 */
     fun editHeaderExtraHeightPx(): Int {
-        if (!editMode) return 0
-        if (headerTextView.text.isNullOrEmpty()) return 0
-        // header 永远是单行：用 UNSPECIFIED 量出来的高度与 LinearLayout 里 wrap_content 一致。
+        if (headerTextView.visibility != View.VISIBLE || headerTextView.text.isNullOrEmpty()) return 0
         headerTextView.measure(
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -539,14 +1168,9 @@ class WidgetPopupCardLayout(
 
     /**
      * 「整理」：把当前页按阅读顺序往上聚拢，消掉删删拖拖留下的空洞。
-     *
-     * 只改条目的 x / y，不动跨度；没有条目需要移动时什么也不写（[WidgetPanelGridLogic.compactPage]
-     * 返回同一个实例）。提交走 `commitPageChange`，**不走** `adapter.notifyItemChanged` —— 后者会
-     * 重绑整页，整理完等于把页面又滚回顶部一次。
      */
-    private fun tidyCurrentPage() {
+    internal fun tidyCurrentPage() {
         val canvas = currentCanvas() ?: return
-        // 拖动中 / 缩放预览中提交几何会和手势状态打架，直接忽略这一次点击。
         if (canvas.draggingChild != null ||
             canvas.canvasInteractionActive ||
             canvas.anyChildPreviewingResize()
@@ -556,7 +1180,6 @@ class WidgetPopupCardLayout(
         val page = canvas.canvasPage ?: pages.getOrNull(currentPageIndex) ?: return
         val compacted = WidgetPanelGridLogic.compactPage(page)
         if (compacted === page) {
-            // 本来就已经聚拢：给一次轻反馈，别让按钮看起来是坏的，也不产生一次落盘。
             performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             return
         }
@@ -568,22 +1191,21 @@ class WidgetPopupCardLayout(
     }
 
     private fun showUndoBar() {
-        undoBar.visibility = View.VISIBLE
-        undoBar.removeCallbacks(hideUndoRunnable)
-        undoBar.postDelayed(hideUndoRunnable, UNDO_TIMEOUT_MS)
+        onUndoBarVisibilityChanged?.invoke(true)
+        removeCallbacks(hideUndoRunnable)
+        postDelayed(hideUndoRunnable, UNDO_TIMEOUT_MS)
     }
 
     private fun hideUndoBar() {
-        undoBar.removeCallbacks(hideUndoRunnable)
-        undoBar.visibility = View.GONE
+        removeCallbacks(hideUndoRunnable)
+        onUndoBarVisibilityChanged?.invoke(false)
         tidyUndoPage = null
     }
 
     /** 撤销上一次「整理」：把整理前的页面原样提交回去（同样走 commit，不重绑）。 */
-    private fun undoLastTidy() {
+    internal fun undoLastTidy() {
         val page = tidyUndoPage ?: return
         val canvas = currentCanvas() ?: return
-        // 快照和当前画布必须是同一页：`commitPageChange` 会整页覆盖，跨页提交会写坏别的页。
         if (page.id != canvas.canvasPage?.id) {
             hideUndoBar()
             return
@@ -620,11 +1242,7 @@ class WidgetPopupCardLayout(
     private fun updateHeader() {
         val page = pages.getOrElse(currentPageIndex) { WidgetPanelPage() }
         when {
-            editMode -> {
-                headerTextView.text = context.getString(R.string.widget_panel_edit_mode)
-                headerTextView.visibility = View.VISIBLE
-            }
-            page.items.isEmpty() -> {
+            !editMode && !adjustLayoutMode && page.items.isEmpty() -> {
                 headerTextView.text = context.getString(R.string.widget_panel_edit_hint)
                 headerTextView.visibility = View.VISIBLE
             }
@@ -662,11 +1280,9 @@ class WidgetPopupCardLayout(
     }
 
     fun updatePages(updated: List<WidgetPanelPage>) {
+        if (adjustLayoutMode) return
         val next = WidgetPanelDefaults.effectivePages(updated)
-            .map { WidgetPanelGridLogic.fitPageToGrid(it) }
         if (next == pages) {
-            // 内容未变（典型是 show 之后 settings 流的首次回灌）：只刷新指示器与背景，
-            // 否则刚绑好的卡片会立刻把所有系统小组件/应用图标重做一遍，首帧白等几百毫秒。
             updateDots()
             updateHeader()
             applyCardBackground()
@@ -674,10 +1290,8 @@ class WidgetPopupCardLayout(
         }
         val previousSize = pages.size
         val previousIndex = currentPageIndex
-        // 外部（设置页/别的入口）改了这一页的内容：之前那份整理快照已经过期，撤销必须作废。
         hideUndoBar()
         pages = next.toMutableList()
-        // 按页 id 重新定位：前面删了一页时，index 会指到别的页上。
         val relocated = currentPageId
             ?.let { id -> next.indexOfFirst { it.id.toString() == id } }
             ?: -1
@@ -695,17 +1309,16 @@ class WidgetPopupCardLayout(
         updateHeader()
         applyCardBackground()
         applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
+        notifyEditStateChanged()
     }
 
     private fun persist(updated: List<WidgetPanelPage>) {
-        // 与 updatePages 用同一套归一化：设置回流时 updatePages 才能判定"内容没变"而跳过整页重建。
-        pages = WidgetPanelDefaults.effectivePages(updated)
-            .map { WidgetPanelGridLogic.fitPageToGrid(it) }
-            .toMutableList()
-        onSavePages(updated)
+        pages = WidgetPanelDefaults.effectivePages(updated).toMutableList()
+        onSavePages(pages.toList())
         updateDots()
         updateHeader()
         applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
+        notifyEditStateChanged()
     }
 
     private fun launchWidgetPicker(pageIndex: Int) {
@@ -826,7 +1439,8 @@ class WidgetPopupCardLayout(
             }
             canvas.onAddWidgetRequested = { launchWidgetPicker(position) }
             canvas.appLabelsVisible = showLabels
-            canvas.editMode = editMode
+            canvas.suppressGridDots = adjustLayoutMode
+            canvas.editMode = editMode && !adjustLayoutMode
             canvas.bind(page, hostContext)
         }
     }

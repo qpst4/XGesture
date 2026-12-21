@@ -51,7 +51,6 @@ class WidgetPanelEditorViewModel @Inject constructor(
         _isGridInteractionActive,
     ) { currentSettings, selectedIndex, gridActive ->
         val pages = WidgetPanelDefaults.effectivePages(currentSettings.widgetPanelPages)
-            .map { WidgetPanelGridLogic.fitPageToGrid(it) }
         val safeIndex = selectedIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
         WidgetPanelUiState(
             pages = pages,

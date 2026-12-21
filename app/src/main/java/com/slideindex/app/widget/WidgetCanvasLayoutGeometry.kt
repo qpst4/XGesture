@@ -84,19 +84,24 @@ internal object WidgetCanvasLayoutGeometry {
             return incoming
         }
         // 同一批小组件：canvas 可能比 Compose 状态更早（刚提交的拖拽/缩放），条目以本地为准；
-        // 但几何（列数/行数/单元宽度/边距）永远以传入页面为准，否则设置页的滑条会被静默丢弃。
-        // 列数变窄时本地条目要跟着收敛，避免留下超出网格的宽卡片。
-        return WidgetPanelGridLogic.fitPageToGrid(
-            local.copy(
-                columnCount = incoming.columnCount,
-                rowCount = incoming.rowCount,
-                visibleRowCount = incoming.visibleRowCount,
-                cellWidthDp = incoming.cellWidthDp,
-                marginLeftDp = incoming.marginLeftDp,
-                marginTopDp = incoming.marginTopDp,
-                overlayAlpha = incoming.overlayAlpha,
-                blurEnabled = incoming.blurEnabled,
-            ),
+        // 几何（列数/行数/单元宽度/边距/百分比与横屏覆盖）永远以传入页面为准，且不强行重排，
+        // 缩小网格时由画布暂隐超出组件、放大后可原位恢复。
+        return local.copy(
+            columnCount = incoming.columnCount,
+            rowCount = incoming.rowCount,
+            visibleRowCount = incoming.visibleRowCount,
+            cellWidthDp = incoming.cellWidthDp,
+            marginLeftDp = incoming.marginLeftDp,
+            marginTopDp = incoming.marginTopDp,
+            overlayAlpha = incoming.overlayAlpha,
+            blurEnabled = incoming.blurEnabled,
+            cellWidthPercent = incoming.cellWidthPercent,
+            marginLeftPercent = incoming.marginLeftPercent,
+            marginTopPercent = incoming.marginTopPercent,
+            landDisplayRowCount = incoming.landDisplayRowCount,
+            landCellWidthPercent = incoming.landCellWidthPercent,
+            landMarginLeftPercent = incoming.landMarginLeftPercent,
+            landMarginTopPercent = incoming.landMarginTopPercent,
         )
     }
 
