@@ -1109,6 +1109,10 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             instance?.edgeOverlayHost?.onKeyboardImeChanged(visibilityChanged)
         }
 
+        fun recreateDockForLocaleChange() {
+            instance?.edgeOverlayHost?.recreateDockForLocaleChange()
+        }
+
         fun refreshTriggerVisuals() {
             instance?.edgeOverlayHost?.refreshTriggerVisuals()
         }

@@ -221,6 +221,23 @@ internal class DockOverlayManager(
         }
     }
 
+    /**
+     * 应用内语言切换后重建全部 Dock Compose 窗口。
+     *
+     * Dock 主窗与工具栏只在挂载时取一次 themedContext；旧 ComposeView 会继续持有切换前的
+     * Configuration，导致长按菜单等资源仍显示旧语言。这里摘掉整组窗口，激活态下再用新
+     * context 重挂，保留折叠/展开态。
+     */
+    fun recreateForLocaleChange() {
+        if (!windowsAttached) return
+        val wasActive = overlayActive
+        hide(removeWindow = true, animated = false)
+        renderState.appMenuState = null
+        appMenuActionBounds = emptyMap()
+        appMenuEverHovered = false
+        if (wasActive) show(animated = false)
+    }
+
     fun show(animated: Boolean = true) {
         hideTimerJob?.cancel()
         hideTimerJob = null

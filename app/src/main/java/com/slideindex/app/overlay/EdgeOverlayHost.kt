@@ -655,6 +655,10 @@ class EdgeOverlayHost(
         dockController?.handleGlobalToggleDock()
     }
 
+    fun recreateDockForLocaleChange() {
+        dockController?.recreateForLocaleChange()
+    }
+
     fun onConfigurationChanged() {
         floatBallController?.onConfigurationChanged()
         dockController?.onConfigurationChanged()

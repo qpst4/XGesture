@@ -7,6 +7,7 @@ import android.util.Log
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.overlay.searchpanel.SearchPanelOverlayWindow
 import com.slideindex.app.service.HistoryFloatLifecycle
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.util.PermissionHelper
 
 /**
@@ -25,6 +26,7 @@ object OverlayLocaleCoordinator {
         val appContext = context.applicationContext
         GlobalOverlayDismissHelper.dismissAllPanels()
         OverlayCompose.clearWindowContextCache()
+        SlideIndexAccessibilityService.recreateDockForLocaleChange()
         FloatBallPickResultPanel.releaseWarmUpForLocale()
         FloatBallStashPanel.releaseWarmUpForLocale()
         SearchPanelOverlayWindow.releaseWarmUp()

@@ -153,6 +153,12 @@ class DockController(
         evaluateVisibility()
     }
 
+    /** 应用内语言切换后重建 Dock 的 Compose 窗口，使常驻浮窗立即换用新语言。 */
+    fun recreateForLocaleChange() {
+        if (!started) return
+        manager.recreateForLocaleChange()
+    }
+
     /** 当前前台 App 的「按应用禁用 → Dock 栏」命中结果，由宿主按统一口径算好传入。 */
     fun setForegroundAppSuppressed(suppressed: Boolean) {
         if (foregroundAppSuppressed == suppressed) return
