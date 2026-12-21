@@ -3615,6 +3615,7 @@
     <string name="activity_shortcut_error_intent_empty">至少填一条 Intent URI</string>
     <string name="activity_shortcut_error_intent_line">第 %1$d 行 URI 无法解析</string>
     <string name="activity_shortcut_error_host">无法从 URI 推断宿主包名，请手动填写</string>
+    <string name="activity_shortcut_error_image_copy">无法保存图片副本，请重新选择图片</string>
     <string name="activity_shortcut_warning_activity_missing">找不到该 Activity，仍可保存</string>
     <string name="activity_shortcut_warning_package_missing">应用未安装</string>
     <string name="activity_shortcut_warning_shortcut_missing">找不到该快捷方式，仍可保存</string>

@@ -53,17 +53,18 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.activity.ActivityShortcutImageSupport
+import com.slideindex.app.activity.ActivityShortcutImageStorage
 import com.slideindex.app.activity.ImageShortcutConfig
 import com.slideindex.app.activity.ImageSourceType
 import com.slideindex.app.activity.ShortcutIconStorage
 import com.slideindex.app.activity.ShortcutImagePreviewActivity
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.MiuixConfirmDialog
+import com.slideindex.app.ui.miuix.MiuixFormDialog
+import com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixListSettingsCard
 import com.slideindex.app.ui.miuix.MiuixPickerDialog
-import com.slideindex.app.ui.miuix.MiuixRadioSelectDialog
 import com.slideindex.app.ui.miuix.MiuixSwitchRow
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -93,6 +94,9 @@ fun ActivityShortcutEditImageScreen(
     val initialConfig = remember(initialShortcut?.id) {
         initialShortcut?.let { ActivityShortcutImageSupport.configFrom(it) } ?: ImageShortcutConfig(uri = "")
     }
+    val shortcutId = rememberSaveable(initialShortcut?.id) {
+        initialShortcut?.id ?: java.util.UUID.randomUUID().toString()
+    }
 
     val defaultLabel = stringResource(R.string.activity_shortcut_default_name)
 
@@ -109,11 +113,11 @@ fun ActivityShortcutEditImageScreen(
 
     var showSourceTypePicker by remember { mutableStateOf(false) }
     var showUrlInputDialog by remember { mutableStateOf(false) }
-    var showOrientationDialog by remember { mutableStateOf(false) }
     var inputUrlText by remember { mutableStateOf("") }
 
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var loadingPreview by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(imageUri) {
         if (imageUri.isBlank()) {
@@ -132,6 +136,9 @@ fun ActivityShortcutEditImageScreen(
                         conn.inputStream.use { input ->
                             BitmapFactory.decodeStream(input)
                         }?.let { ImageDecodeGuard.fitForDisplay(it, 512) }
+                    }
+                    ActivityShortcutImageSupport.isStoredImageUri(imageUri) -> {
+                        ActivityShortcutImageStorage.loadBitmap(context, imageUri, 512)
                     }
                     imageUri.startsWith("content://") -> {
                         ImageDecodeGuard.decodeUri(context, Uri.parse(imageUri), 512)
@@ -204,24 +211,63 @@ fun ActivityShortcutEditImageScreen(
         }
     }
 
-    val onSaveClick: () -> Unit = {
+    val onSaveClick: () -> Unit = saveClick@{
+        if (saving) return@saveClick
         if (label.isBlank()) {
             Toast.makeText(context, R.string.activity_shortcut_error_name, Toast.LENGTH_SHORT).show()
         } else if (imageUri.isBlank()) {
             Toast.makeText(context, R.string.activity_shortcut_pick_image_hint, Toast.LENGTH_SHORT).show()
         } else {
-            val shortcut = ActivityShortcutImageSupport.toShortcut(
-                label = label.trim(),
-                config = currentConfig,
-                iconPath = iconPath,
-                id = initialShortcut?.id ?: java.util.UUID.randomUUID().toString(),
-            )
-            val updatedList = if (initialShortcut != null) {
-                allShortcuts.map { if (it.id == initialShortcut.id) shortcut else it }
-            } else {
-                allShortcuts + shortcut
+            saving = true
+            val configToSave = currentConfig
+            val labelToSave = label.trim()
+            val iconPathToSave = iconPath
+            val shortcutIdToSave = shortcutId
+            val previousShortcuts = allShortcuts
+            val replacingId = initialShortcut?.id
+            scope.launch {
+                val resolvedConfig = try {
+                    withContext(Dispatchers.IO) {
+                        when {
+                            ActivityShortcutImageSupport.isStoredImageUri(configToSave.uri) -> {
+                                if (ActivityShortcutImageStorage.resolveFile(context, configToSave.uri)?.isFile == true) {
+                                    configToSave
+                                } else {
+                                    null
+                                }
+                            }
+                            configToSave.sourceType == ImageSourceType.URL -> configToSave
+                            else -> ActivityShortcutImageStorage.importFromUri(
+                                context = context,
+                                sourceUri = Uri.parse(configToSave.uri),
+                                shortcutId = shortcutIdToSave,
+                            )?.let { configToSave.copy(uri = it) }
+                        }
+                    }
+                } finally {
+                    saving = false
+                }
+                if (resolvedConfig == null) {
+                    Toast.makeText(
+                        context,
+                        R.string.activity_shortcut_error_image_copy,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    return@launch
+                }
+                val shortcut = ActivityShortcutImageSupport.toShortcut(
+                    label = labelToSave,
+                    config = resolvedConfig,
+                    iconPath = iconPathToSave,
+                    id = shortcutIdToSave,
+                )
+                val updatedList = if (replacingId != null) {
+                    previousShortcuts.map { if (it.id == replacingId) shortcut else it }
+                } else {
+                    previousShortcuts + shortcut
+                }
+                onSave(updatedList)
             }
-            onSave(updatedList)
         }
     }
 
@@ -242,12 +288,12 @@ fun ActivityShortcutEditImageScreen(
                 MiuixTextButton(
                     text = stringResource(R.string.activity_shortcut_test),
                     onClick = onTestClick,
-                    enabled = imageUri.isNotBlank(),
+                    enabled = imageUri.isNotBlank() && !saving,
                     modifier = Modifier.weight(1f),
                 )
                 MiuixButton(
                     onClick = onSaveClick,
-                    enabled = label.isNotBlank() && imageUri.isNotBlank(),
+                    enabled = label.isNotBlank() && imageUri.isNotBlank() && !saving,
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier.weight(1f),
                 ) {
@@ -391,15 +437,19 @@ fun ActivityShortcutEditImageScreen(
                     )
                 },
                 CardItem("orientation") {
-                    val orientationText = when (orientation) {
-                        1 -> stringResource(R.string.activity_shortcut_orientation_portrait)
-                        2 -> stringResource(R.string.activity_shortcut_orientation_landscape)
-                        else -> stringResource(R.string.activity_shortcut_orientation_default)
+                    val orientationOptions = listOf(0, 1, 2)
+                    val orientationLabels = orientationOptions.map { option ->
+                        when (option) {
+                            1 -> stringResource(R.string.activity_shortcut_orientation_portrait)
+                            2 -> stringResource(R.string.activity_shortcut_orientation_landscape)
+                            else -> stringResource(R.string.activity_shortcut_orientation_default)
+                        }
                     }
-                    ArrowPreference(
+                    MiuixGlassDropdownPreference(
                         title = stringResource(R.string.activity_shortcut_orientation),
-                        summary = orientationText,
-                        onClick = { showOrientationDialog = true },
+                        items = orientationLabels,
+                        selectedIndex = orientationOptions.indexOf(orientation).coerceAtLeast(0),
+                        onSelectedIndexChange = { orientation = orientationOptions[it] },
                     )
                 },
                 CardItem("long-press") {
@@ -444,44 +494,23 @@ fun ActivityShortcutEditImageScreen(
     }
 
     // URL 输入弹窗
-    MiuixConfirmDialog(
+    val trimmedUrlInput = inputUrlText.trim()
+    MiuixFormDialog(
         show = showUrlInputDialog,
         title = stringResource(R.string.activity_shortcut_image_url_dialog_title),
         onDismissRequest = { showUrlInputDialog = false },
+        confirmEnabled = trimmedUrlInput.isNotBlank(),
         onConfirm = {
-            imageUri = inputUrlText.trim()
+            imageUri = trimmedUrlInput
             sourceType = ImageSourceType.URL
             showUrlInputDialog = false
         },
-        text = {
-            MiuixLabeledTextField(
-                value = inputUrlText,
-                onValueChange = { inputUrlText = it },
-                label = "https://...",
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        },
-    )
-
-    // 横竖屏单选弹窗：常驻组合、只传 show（以前包在 `if (showOrientationDialog)` 里，
-    // 关闭瞬间弹窗直接离开组合，退场动画播不出来）。
-    val orientationOptions = listOf(0, 1, 2)
-    MiuixRadioSelectDialog(
-        show = showOrientationDialog,
-        title = stringResource(R.string.activity_shortcut_orientation),
-        options = orientationOptions,
-        selected = orientation,
-        optionLabel = { opt ->
-            when (opt) {
-                1 -> stringResource(R.string.activity_shortcut_orientation_portrait)
-                2 -> stringResource(R.string.activity_shortcut_orientation_landscape)
-                else -> stringResource(R.string.activity_shortcut_orientation_default)
-            }
-        },
-        onDismissRequest = { showOrientationDialog = false },
-        onSelect = {
-            orientation = it
-            showOrientationDialog = false
-        },
-    )
+    ) {
+        MiuixLabeledTextField(
+            value = inputUrlText,
+            onValueChange = { inputUrlText = it },
+            label = "https://...",
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

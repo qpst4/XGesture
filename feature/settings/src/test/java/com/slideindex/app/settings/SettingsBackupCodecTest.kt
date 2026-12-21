@@ -126,6 +126,25 @@ class SettingsBackupCodecTest {
     }
 
     @Test
+    fun exportImport_includesShortcutImageCopiesDirectory() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val imageDir = File(context.filesDir, "shortcut_images").apply { mkdirs() }
+        val image = File(imageDir, "stable-image.img").apply { writeBytes(byteArrayOf(10, 11, 12)) }
+
+        val outStream = ByteArrayOutputStream()
+        repository.exportSettings("1.2.0", null, outStream).getOrThrow()
+
+        imageDir.deleteRecursively()
+
+        val inStream = ByteArrayInputStream(outStream.toByteArray())
+        repository.importSettings(inStream).getOrThrow()
+
+        val restored = File(imageDir, "stable-image.img")
+        assertTrue(restored.exists())
+        assertTrue(restored.readBytes().contentEquals(byteArrayOf(10, 11, 12)))
+    }
+
+    @Test
     fun exportImport_preservesSearchPanelHistoryJson() = runBlocking {
         val historyJson = """[{"query":"test query","createdAtEpochMs":1234567890}]"""
         val sections = SensitiveBackupSections(searchPanelHistoryJson = historyJson)

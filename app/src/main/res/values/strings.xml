@@ -3798,6 +3798,7 @@
     <string name="activity_shortcut_error_intent_empty">Add at least one Intent URI</string>
     <string name="activity_shortcut_error_intent_line">Line %1$d is not a valid URI</string>
     <string name="activity_shortcut_error_host">Cannot infer the host package from the URI; enter it manually</string>
+    <string name="activity_shortcut_error_image_copy">Couldn\'t save a local copy of the image. Please select it again.</string>
     <string name="activity_shortcut_warning_activity_missing">Activity not found; you can still save</string>
     <string name="activity_shortcut_warning_package_missing">Package not installed</string>
     <string name="activity_shortcut_warning_shortcut_missing">Shortcut not found; you can still save</string>

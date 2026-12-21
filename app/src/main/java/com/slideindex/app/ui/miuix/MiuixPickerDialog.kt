@@ -17,12 +17,7 @@ import com.slideindex.app.ui.miuix.MiuixDialogActionButton
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.R
-import com.slideindex.app.ui.Md3PickerListRow
-import com.slideindex.app.ui.PickerTrailingMode
-import com.slideindex.app.ui.pickerSegmentCount
-import com.slideindex.app.ui.pickerSegmentIndex
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun MiuixPickerDialog(
@@ -55,47 +50,6 @@ fun MiuixPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun <T> MiuixRadioSelectDialog(
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    title: String,
-    options: List<T>,
-    selected: T,
-    areOptionsEqual: (T, T) -> Boolean = { a, b -> a == b },
-    optionLabel: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    dismissOnSelect: Boolean = true,
-    dismissText: String = stringResource(R.string.cancel),
-    showDismissButton: Boolean = true,
-    optionLeading: @Composable (T) -> Unit = {},
-) {
-    MiuixPickerDialog(
-        show = show,
-        onDismissRequest = onDismissRequest,
-        title = title,
-        dismissText = dismissText,
-        showDismissButton = showDismissButton,
-    ) {
-        options.forEachIndexed { index, option ->
-            Md3PickerListRow(
-                segmentIndex = pickerSegmentIndex(index, options.size),
-                segmentCount = pickerSegmentCount(options.size),
-                title = optionLabel(option),
-                selected = areOptionsEqual(option, selected),
-                onClick = {
-                    onSelect(option)
-                    if (dismissOnSelect) {
-                        onDismissRequest()
-                    }
-                },
-                leadingContent = { optionLeading(option) },
-                trailingMode = PickerTrailingMode.Radio,
-            )
         }
     }
 }

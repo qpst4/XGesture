@@ -3559,6 +3559,7 @@
     <string name="activity_shortcut_error_intent_empty">Añadir por lo menos una URI Intent</string>
     <string name="activity_shortcut_error_intent_line">La línea %1$d no es una URI válida</string>
     <string name="activity_shortcut_error_host">No puede inferir el paquete host de la URI; introducirlo manualmente</string>
+    <string name="activity_shortcut_error_image_copy">No se pudo guardar una copia local de la imagen. Vuelve a seleccionarla.</string>
     <string name="activity_shortcut_warning_activity_missing">Actividad no encontrada; todavía se puede salvar</string>
     <string name="activity_shortcut_warning_package_missing">Paquete no instalado</string>
     <string name="activity_shortcut_warning_shortcut_missing">Atajo no encontrado; todavía se puede salvar</string>

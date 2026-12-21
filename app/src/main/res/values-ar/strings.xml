@@ -3261,6 +3261,7 @@
     <string name="activity_shortcut_error_intent_empty">أضف عنوان Intent URI واحدًا على الأقل</string>
     <string name="activity_shortcut_error_intent_line">تعذّر تحليل URI في السطر %1$d</string>
     <string name="activity_shortcut_error_host">تعذّر استنتاج حزمة المضيف من URI؛ أدخلها يدويًا</string>
+    <string name="activity_shortcut_error_image_copy">تعذّر حفظ نسخة من الصورة، يرجى اختيار الصورة مرة أخرى.</string>
     <string name="activity_shortcut_warning_activity_missing">لم يتم العثور على Activity؛ يمكنك الحفظ على أي حال</string>
     <string name="activity_shortcut_warning_package_missing">التطبيق غير مثبّت</string>
     <string name="activity_shortcut_warning_shortcut_missing">لم يتم العثور على الاختصار؛ يمكنك الحفظ على أي حال</string>

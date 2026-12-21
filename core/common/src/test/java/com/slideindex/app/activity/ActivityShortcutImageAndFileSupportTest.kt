@@ -55,6 +55,25 @@ class ActivityShortcutImageAndFileSupportTest {
     }
 
     @Test
+    fun imageSupport_storedUriIsRecognizedAndRoundTrips() {
+        val storedUri = ActivityShortcutImageSupport.storedImageUri("abc123")
+        assertTrue(ActivityShortcutImageSupport.isStoredImageUri(storedUri))
+        assertFalse(ActivityShortcutImageSupport.isStoredImageUri("content://media/example/1"))
+        assertEquals("abc123", ActivityShortcutImageSupport.storedImageToken(storedUri))
+
+        val config = ImageShortcutConfig(
+            uri = storedUri,
+            sourceType = ImageSourceType.LOCAL,
+        )
+        val decoded = ActivityShortcutImageSupport.decodeConfig(
+            ActivityShortcutImageSupport.encodeUri(config),
+        )
+        assertNotNull(decoded)
+        assertEquals(storedUri, decoded!!.uri)
+        assertTrue(ActivityShortcutImageSupport.isStoredImageUri(decoded.uri))
+    }
+
+    @Test
     fun fileSupport_encodeAndDecode() {
         val config = FileShortcutConfig(
             fileUri = "content://com.android.providers.downloads.documents/document/123",

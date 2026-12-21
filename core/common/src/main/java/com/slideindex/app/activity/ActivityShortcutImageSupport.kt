@@ -22,11 +22,20 @@ data class ImageShortcutConfig(
 object ActivityShortcutImageSupport {
     const val HOST_PACKAGE = "com.slideindex.app.image"
     private const val URI_PREFIX = "cebianimage:"
+    private const val STORED_URI_PREFIX = "cebianlocal:"
 
     fun isImageShortcut(shortcut: ActivityShortcut): Boolean =
         shortcut.packageName == HOST_PACKAGE || shortcut.intentUris.any { isImageUri(it) }
 
     fun isImageUri(uri: String): Boolean = uri.startsWith(URI_PREFIX)
+
+    /** 指向应用私有目录中图片副本的内部 URI；与外部 content/file/http URI 区分。 */
+    fun isStoredImageUri(uri: String): Boolean = uri.startsWith(STORED_URI_PREFIX)
+
+    fun storedImageToken(uri: String): String? =
+        uri.takeIf { isStoredImageUri(it) }?.removePrefix(STORED_URI_PREFIX)
+
+    fun storedImageUri(token: String): String = "$STORED_URI_PREFIX$token"
 
     fun encodeUri(config: ImageShortcutConfig): String {
         val encodedUri = URLEncoder.encode(config.uri, StandardCharsets.UTF_8.name())

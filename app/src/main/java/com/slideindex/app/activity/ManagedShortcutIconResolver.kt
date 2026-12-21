@@ -102,15 +102,21 @@ object ManagedShortcutIconResolver {
         }
         if (ActivityShortcutImageSupport.isImageShortcut(shortcut)) {
             ActivityShortcutImageSupport.configFrom(shortcut)?.let { config ->
-                if (config.sourceType != ImageSourceType.URL && config.uri.startsWith("content://")) {
-                    runCatching {
-                        com.slideindex.app.util.ImageDecodeGuard.decodeUri(
-                            context = context,
-                            uri = android.net.Uri.parse(config.uri),
-                            maxSidePx = 128,
-                        )?.toDrawable(context.resources)
-                    }.getOrNull()?.let { return it }
+                val image = when {
+                    ActivityShortcutImageSupport.isStoredImageUri(config.uri) ->
+                        ActivityShortcutImageStorage.loadBitmap(context, config.uri, 128)
+                    config.sourceType != ImageSourceType.URL && config.uri.startsWith("content://") -> {
+                        runCatching {
+                            com.slideindex.app.util.ImageDecodeGuard.decodeUri(
+                                context = context,
+                                uri = android.net.Uri.parse(config.uri),
+                                maxSidePx = 128,
+                            )
+                        }.getOrNull()
+                    }
+                    else -> null
                 }
+                image?.toDrawable(context.resources)?.let { return it }
             }
         }
         // 全局图标覆盖优先（扩展 → 图标库 → 应用图标）：

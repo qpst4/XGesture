@@ -56,6 +56,7 @@ class SettingsModuleRegistryTest {
         assertEquals(SettingsModule.SEARCH, SettingsModuleRegistry.moduleOfDirectory("search_icons"))
         assertEquals(SettingsModule.SHELL, SettingsModuleRegistry.moduleOfDirectory("shell_icons"))
         assertEquals(SettingsModule.ACTIVITY_SHORTCUTS, SettingsModuleRegistry.moduleOfDirectory("shortcut_icons"))
+        assertEquals(SettingsModule.ACTIVITY_SHORTCUTS, SettingsModuleRegistry.moduleOfDirectory("shortcut_images"))
         assertEquals(SettingsModule.FLOAT_BALL, SettingsModuleRegistry.moduleOfDirectory("float_ball_assets"))
         assertEquals(SettingsModule.FLOAT_BALL, SettingsModuleRegistry.moduleOfDirectory("fooView"))
         assertEquals(SettingsModule.THEME_UI, SettingsModuleRegistry.moduleOfDirectory("action_icons"))

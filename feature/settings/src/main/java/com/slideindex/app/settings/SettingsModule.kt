@@ -238,6 +238,7 @@ object SettingsModuleRegistry {
         "search_icons" to SettingsModule.SEARCH,
         "shell_icons" to SettingsModule.SHELL,
         "shortcut_icons" to SettingsModule.ACTIVITY_SHORTCUTS,
+        "shortcut_images" to SettingsModule.ACTIVITY_SHORTCUTS,
         "float_ball_assets" to SettingsModule.FLOAT_BALL,
         "fooView" to SettingsModule.FLOAT_BALL,
         "action_icons" to SettingsModule.THEME_UI,

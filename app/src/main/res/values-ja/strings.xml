@@ -3254,6 +3254,7 @@
     <string name="activity_shortcut_error_intent_empty">Intent URI を 1 つ以上入力してください</string>
     <string name="activity_shortcut_error_intent_line">%1$d 行目の URI を解析できません</string>
     <string name="activity_shortcut_error_host">URI からホストパッケージ名を特定できません。手動で入力してください</string>
+    <string name="activity_shortcut_error_image_copy">画像のローカルコピーを保存できませんでした。もう一度画像を選択してください。</string>
     <string name="activity_shortcut_warning_activity_missing">Activity が見つかりません（保存は可能）</string>
     <string name="activity_shortcut_warning_package_missing">アプリがインストールされていません</string>
     <string name="activity_shortcut_warning_shortcut_missing">ショートカットが見つかりません（保存は可能）</string>

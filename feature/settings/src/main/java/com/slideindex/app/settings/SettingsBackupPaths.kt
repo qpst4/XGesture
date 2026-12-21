@@ -7,6 +7,7 @@ internal object SettingsBackupPaths {
         "search_icons",
         "shell_icons",
         "shortcut_icons",
+        "shortcut_images",
         "float_ball_assets",
         "stash",
         // 悬浮球「自定义手势」：GestureStore 二进制 + 元数据 JSON。

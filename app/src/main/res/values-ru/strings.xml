@@ -3659,6 +3659,7 @@
     <string name="activity_shortcut_error_intent_empty">Добавьте хотя бы один Intent URI</string>
     <string name="activity_shortcut_error_intent_line">Строка %1$d: не удалось разобрать URI</string>
     <string name="activity_shortcut_error_host">Не удалось определить пакет-источник из URI; укажите его вручную</string>
+    <string name="activity_shortcut_error_image_copy">Не удалось сохранить локальную копию изображения. Выберите изображение ещё раз.</string>
     <string name="activity_shortcut_warning_activity_missing">Activity не найдена; сохранить всё равно можно</string>
     <string name="activity_shortcut_warning_package_missing">Приложение не установлено</string>
     <string name="activity_shortcut_warning_shortcut_missing">Ярлык не найден; сохранить всё равно можно</string>

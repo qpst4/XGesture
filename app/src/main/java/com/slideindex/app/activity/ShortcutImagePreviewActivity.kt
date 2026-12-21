@@ -137,6 +137,13 @@ private fun ShortcutImagePreviewScreen(
                             BitmapFactory.decodeStream(input)
                         }?.let { ImageDecodeGuard.fitForDisplay(it) }
                     }
+                    ActivityShortcutImageSupport.isStoredImageUri(uriString) -> {
+                        ActivityShortcutImageStorage.loadBitmap(
+                            context = context,
+                            uri = uriString,
+                            maxSidePx = ImageDecodeGuard.MAX_DISPLAY_SIDE_PX,
+                        )
+                    }
                     uriString.startsWith("content://") -> {
                         val uri = Uri.parse(uriString)
                         ImageDecodeGuard.decodeUri(

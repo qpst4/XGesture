@@ -1023,9 +1023,14 @@ class OverlaySettingsMutator @Inject constructor(
         prefs[SettingsPreferenceKeys.SHELL_COMMANDS] = ShellCommandCodec.encodeAll(items)
     }
 
-    suspend fun setActivityShortcuts(items: List<com.slideindex.app.activity.ActivityShortcut>) = editor.edit { prefs ->
-        prefs[SettingsPreferenceKeys.ACTIVITY_SHORTCUTS] = ActivityShortcutCodec.encodeAll(items)
-    }
+    suspend fun setActivityShortcuts(items: List<com.slideindex.app.activity.ActivityShortcut>) =
+        editor.edit { prefs ->
+            val previous = ActivityShortcutCodec.decodeAll(
+                prefs[SettingsPreferenceKeys.ACTIVITY_SHORTCUTS] ?: emptySet(),
+            )
+            prefs[SettingsPreferenceKeys.ACTIVITY_SHORTCUTS] = ActivityShortcutCodec.encodeAll(items)
+            syncQuickLauncherImageUris(prefs, previous, items)
+        }
 
     suspend fun setWidgetPanelPages(
         pages: List<com.slideindex.app.widget.WidgetPanelPage>,
