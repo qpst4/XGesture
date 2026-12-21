@@ -3602,7 +3602,7 @@
     <string name="quick_launcher_show_labels">Show icon labels</string>
     <string name="quick_launcher_show_labels_desc">When off, the panel shows icons only; names are still read by screen readers.</string>
     <string name="quick_launcher_show_toolbar">Show top panel switcher</string>
-    <string name="quick_launcher_show_toolbar_desc">Shows a panel capsule at the top when multiple panels exist. When off, pure icons are displayed.</string>
+    <string name="quick_launcher_show_toolbar_desc">Shows the panel name (switch capsule when multiple panels exist) and pin button at the top. When off, pure icons are displayed.</string>
     <string name="quick_launcher_mirror_on_right_side">Mirror layout on right side</string>
     <string name="quick_launcher_mirror_on_right_side_desc">Mirror layout from right to left when opened from the right side.</string>
     <string name="quick_launcher_cyclic_paging">Loop pages</string>

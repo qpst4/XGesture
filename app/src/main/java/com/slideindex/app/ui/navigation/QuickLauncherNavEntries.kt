@@ -1,6 +1,5 @@
 package com.slideindex.app.ui.navigation
 
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,7 +17,6 @@ import com.slideindex.app.settings.toMinimalAppSettings
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
 import com.slideindex.app.ui.GestureOpenLinkScreen
 import com.slideindex.app.ui.GestureSimulateKeyEventScreen
-import com.slideindex.app.ui.GlobalIconStore
 import com.slideindex.app.ui.QuickLauncherEditorScreen
 import com.slideindex.app.ui.displayLabelForExecuteShellCommand
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
@@ -31,28 +29,10 @@ import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 import com.slideindex.app.ui.viewmodel.QuickLauncherEditorViewModel
 
 /**
- * 刚从列表页新建、还没被改过的面板（返回列表时若仍未改动就回收）。
- *
- * 新建是先落盘再进编辑器（编辑器 / 添加页都按 id 读面板），所以只能事后判断：
- * 名称、条目、行列都和创建时一模一样，且没设过自定义图标，就当作没建过。
+ * 刚从列表页新建的面板首帧占位：写盘还没回灌到设置流时先给编辑器当初始值，
+ * 避免打开瞬间闪出空白或默认面板；消费后即清空，不做任何自动删除。
  */
-private var provisionalNewPanel: QuickLauncherPanel? = null
-
-private fun discardProvisionalPanelIfUntouched(
-    currentPanels: List<QuickLauncherPanel>,
-    panelId: String,
-    writer: ExtensionSettingsViewModel,
-    /** 只设过自定义图标也算“动过”：图标在 GlobalIconStore，不在面板数据里。 */
-    hasCustomIcon: Boolean,
-) {
-    val snapshot = provisionalNewPanel ?: return
-    if (snapshot.id != panelId) return
-    provisionalNewPanel = null
-    val current = currentPanels.firstOrNull { it.id == panelId }
-    if (current == snapshot && !hasCustomIcon) {
-        writer.setQuickLauncherPanels(currentPanels.filterNot { it.id == panelId })
-    }
-}
+private var pendingCreatedPanel: QuickLauncherPanel? = null
 
 fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.QuickLauncher> {
@@ -60,17 +40,6 @@ fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
         val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
         val settings = gestureSettings.toMinimalAppSettings()
         val panels = QuickLauncherPanelDefaults.effectivePanels(settings.quickLauncherPanels)
-        // 系统返回 / 侧滑可能绕过编辑页的 onBack：回到列表时再兜一次底。
-        LaunchedEffect(Unit) {
-            val snapshot = provisionalNewPanel ?: return@LaunchedEffect
-            if (ctx.backStack.currentAppNavKey() != AppNavKey.QuickLauncher) return@LaunchedEffect
-            discardProvisionalPanelIfUntouched(
-                currentPanels = panels,
-                panelId = snapshot.id,
-                writer = viewModel,
-                hasCustomIcon = GlobalIconStore.panelIcon(ctx.activity, snapshot.id) != null,
-            )
-        }
         com.slideindex.app.ui.quicklauncher.QuickLauncherListScreen(
             panels = panels,
             onBack = { ctx.navigateBack() },
@@ -82,15 +51,14 @@ fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
                 )
                 val newPanel = updated?.lastOrNull()
                 if (newPanel != null) {
-                    // 记下新建时的内容：原样返回就回收，改过（条目/名称/行列/图标）才留下。
-                    provisionalNewPanel = newPanel
-                    // 写盘照常后台进行，不挡导航；编辑页用刚建的面板占位，所以能立刻打开。
+                    // 写盘照常后台进行，不挡导航；暂存首帧占位让编辑页能立刻打开。
+                    pendingCreatedPanel = newPanel
                     viewModel.setQuickLauncherPanels(updated)
                     ctx.navigate(AppNavKey.QuickLauncherEdit(newPanel.id))
                 }
             },
             onOpen = { panelId ->
-                provisionalNewPanel = null
+                pendingCreatedPanel = null
                 ctx.navigate(AppNavKey.QuickLauncherEdit(panelId))
             },
             // 拖动排序：松手一次写回整份顺序。
@@ -108,26 +76,9 @@ fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.QuickLauncherEdit> { key ->
         val viewModel: QuickLauncherEditorViewModel = hiltViewModel()
-        // 回收写盘用 activity 级 VM：编辑页 entry 的 VM 会随出栈销毁，写盘可能被取消。
-        val listViewModel: ExtensionSettingsViewModel = hiltViewModel(ctx.activity)
-
-        fun discardIfUntouched() {
-            // 从 activity 级设置读当前面板：编辑页 VM 可能已经/即将被销毁。
-            discardProvisionalPanelIfUntouched(
-                currentPanels = listViewModel.settings.value.quickLauncherPanels,
-                panelId = key.panelId,
-                writer = listViewModel,
-                hasCustomIcon = GlobalIconStore.panelIcon(ctx.activity, key.panelId) != null,
-            )
-        }
-
-        DisposableEffect(key.panelId) {
-            onDispose {
-                // 只有在编辑页真的出栈时才回收：前进到添加页时它还在栈里，不能误删。
-                val stillInStack = ctx.backStack.any {
-                    it == AppNavKey.QuickLauncherEdit(key.panelId)
-                }
-                if (!stillInStack) discardIfUntouched()
+        val initialPanel = remember(key.panelId) {
+            pendingCreatedPanel?.takeIf { it.id == key.panelId }?.also {
+                pendingCreatedPanel = null
             }
         }
 
@@ -135,12 +86,8 @@ fun NavEntryBuilder.quickLauncherNavEntries(ctx: MainNavContext) {
             viewModel = viewModel,
             panelId = key.panelId,
             // 刚新建的面板先当初值：写盘还没回灌也能立刻渲染，不用等设置流。
-            initialPanel = provisionalNewPanel?.takeIf { it.id == key.panelId },
-            onBack = {
-                // 新建后没做任何修改就返回：别在列表里留下一个没动过的空面板。
-                discardIfUntouched()
-                ctx.backStack.removeLastOrNull()
-            },
+            initialPanel = initialPanel,
+            onBack = { ctx.backStack.removeLastOrNull() },
             onAdd = { panelId, folderIndex ->
                 ctx.navigate(AppNavKey.QuickLauncherAdd(panelId, folderIndex))
             },

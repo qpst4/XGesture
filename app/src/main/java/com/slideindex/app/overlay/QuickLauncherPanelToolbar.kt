@@ -245,7 +245,7 @@ internal class QuickLauncherPanelToolbar(
      */
     fun shouldShowToolbar(): Boolean =
         host.isPanelReady() &&
-            (controller.editMode || (host.settings().quickLauncherDisplay.showToolbar && host.hasMultiplePanels()))
+            (controller.editMode || host.settings().quickLauncherDisplay.showToolbar)
 
     fun toolbarLayoutMetrics(): ToolbarLayoutMetrics = ToolbarLayoutMetrics(
         toolbarHeight = host.dp(44f),
@@ -394,25 +394,30 @@ internal class QuickLauncherPanelToolbar(
                 closeButtonRect.setEmpty()
             }
 
-            if (currentMultiple) {
-                toolbarIconPaint.textSize = host.sp(12.5f)
-                val name = currentName
-                val label = "$name ▾"
-                val textW = toolbarIconPaint.measureText(label)
-                val desiredCapsuleW = (textW + host.dp(22f)).coerceIn(host.dp(64f), host.dp(160f))
-                val maxAllowedW = panelRect.width() - (sidePadding + btnSize + gap) * 2f
-                val capsuleW = minOf(desiredCapsuleW, maxAllowedW)
+            toolbarIconPaint.textSize = host.sp(12.5f)
+            val name = currentName
+            val suffix = if (currentMultiple) " ▾" else ""
+            val label = "$name$suffix"
+            val textW = toolbarIconPaint.measureText(label)
+            val maxAllowedW = (panelRect.width() - (sidePadding + btnSize + gap) * 2f).coerceAtLeast(0f)
+            if (maxAllowedW >= host.dp(24f)) {
+                val desiredW = if (currentMultiple) {
+                    (textW + host.dp(22f)).coerceIn(host.dp(64f), host.dp(160f))
+                } else {
+                    (textW + host.dp(8f)).coerceAtMost(host.dp(180f))
+                }
+                val capsuleW = minOf(desiredW, maxAllowedW)
                 val cx = panelRect.centerX()
                 switchButtonRect.set(cx - capsuleW / 2f, buttonTop, cx + capsuleW / 2f, buttonBottom)
 
-                val maxTextWidth = capsuleW - host.dp(12f)
+                val maxTextWidth = capsuleW - if (currentMultiple) host.dp(12f) else 0f
                 cachedDisplayLabel = if (textW <= maxTextWidth) {
                     label
                 } else {
                     var end = name.length
-                    val suffix = "… ▾"
-                    while (end > 1 && toolbarIconPaint.measureText(name.substring(0, end) + suffix) > maxTextWidth) end--
-                    name.substring(0, end.coerceAtLeast(1)) + suffix
+                    val ellipsisSuffix = if (currentMultiple) "… ▾" else "…"
+                    while (end > 1 && toolbarIconPaint.measureText(name.substring(0, end) + ellipsisSuffix) > maxTextWidth) end--
+                    name.substring(0, end.coerceAtLeast(1)) + ellipsisSuffix
                 }
             } else {
                 switchButtonRect.setEmpty()
@@ -554,21 +559,24 @@ internal class QuickLauncherPanelToolbar(
         isDark: Boolean,
     ) {
         if (rect.isEmpty) return
-        val buttonCorner = rect.height() / 2f
-        toolbarButtonPaint.color = when {
-            active -> Color.argb(140, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
-            isDark -> Color.argb(40, 255, 255, 255)
-            else -> Color.argb(22, 0, 0, 0)
-        }
-        canvas.drawRoundRect(rect, buttonCorner, buttonCorner, toolbarButtonPaint)
+        val drawCapsule = !(action == ToolbarAction.SWITCH && !cachedHasMultiplePanels)
+        if (drawCapsule) {
+            val buttonCorner = rect.height() / 2f
+            toolbarButtonPaint.color = when {
+                active -> Color.argb(140, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+                isDark -> Color.argb(40, 255, 255, 255)
+                else -> Color.argb(22, 0, 0, 0)
+            }
+            canvas.drawRoundRect(rect, buttonCorner, buttonCorner, toolbarButtonPaint)
 
-        toolbarBorderPaint.color = when {
-            active -> Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
-            isDark -> Color.argb(35, 255, 255, 255)
-            else -> Color.argb(16, 0, 0, 0)
+            toolbarBorderPaint.color = when {
+                active -> Color.argb(120, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+                isDark -> Color.argb(35, 255, 255, 255)
+                else -> Color.argb(16, 0, 0, 0)
+            }
+            toolbarBorderPaint.strokeWidth = host.dp(0.75f)
+            canvas.drawRoundRect(rect, buttonCorner, buttonCorner, toolbarBorderPaint)
         }
-        toolbarBorderPaint.strokeWidth = host.dp(0.75f)
-        canvas.drawRoundRect(rect, buttonCorner, buttonCorner, toolbarBorderPaint)
 
         val textColor = when {
             active -> Color.WHITE
@@ -770,8 +778,13 @@ internal class QuickLauncherPanelToolbar(
             )
         }
         if (!switchButtonRect.isEmpty) {
+            val desc = if (cachedHasMultiplePanels) {
+                context.getString(R.string.quick_launcher_panel_switch)
+            } else {
+                cachedDisplayLabel
+            }
             nodes += OverlayVirtualNode(
-                description = context.getString(R.string.quick_launcher_panel_switch),
+                description = desc,
                 boundsInParent = RectF(switchButtonRect)
             )
         }

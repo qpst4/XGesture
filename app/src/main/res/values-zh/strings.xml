@@ -2273,7 +2273,7 @@
     <string name="quick_launcher_show_labels">显示图标名称</string>
     <string name="quick_launcher_show_labels_desc">关闭后面板上只显示图标；应用名称仍用于无障碍朗读</string>
     <string name="quick_launcher_show_toolbar">显示顶部面板切换栏</string>
-    <string name="quick_launcher_show_toolbar_desc">多面板时在顶部显示切换胶囊，关闭后沉浸呈现纯图标</string>
+    <string name="quick_launcher_show_toolbar_desc">在顶部显示面板名称（多面板时为切换胶囊）与钉住按钮，关闭后沉浸呈现纯图标</string>
     <string name="quick_launcher_mirror_on_right_side">镜像右侧面板</string>
     <string name="quick_launcher_mirror_on_right_side_desc">右侧呼出时从右向左镜像排列</string>
     <string name="quick_launcher_cyclic_paging">循环翻页</string>
