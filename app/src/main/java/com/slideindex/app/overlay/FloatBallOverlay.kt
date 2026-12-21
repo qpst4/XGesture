@@ -1087,6 +1087,7 @@ object FloatBallOverlay : PickGuardSession {
             }
 
             fun onStart(touchDownX: Float, touchDownY: Float, fingerX: Float, fingerY: Float) {
+                if (isDragging && dragOriginatedFromLine) return
                 if (slopPhaseBallFollowActive && slopPhaseFromLineStrip) {
                     cancelSlopPhaseBallFollow()
                 }
@@ -1108,7 +1109,7 @@ object FloatBallOverlay : PickGuardSession {
             }
 
             fun onDrag(fingerX: Float, fingerY: Float) {
-                onFingerDrag(fingerX, fingerY)
+                onFingerDrag(fingerX, fingerY, fromLineStrip = false)
                 onDragMoved()
             }
 
@@ -1246,10 +1247,11 @@ object FloatBallOverlay : PickGuardSession {
                     prepareLineDrag(touchDownX, touchDownY, fingerX, fingerY)
                 },
                 onDrag = { fingerX, fingerY ->
-                    onFingerDrag(fingerX, fingerY)
+                    onFingerDrag(fingerX, fingerY, fromLineStrip = true)
                     onDragMoved()
                 },
                 onDragEnd = {
+                    if (isDragging && !dragOriginatedFromLine) return@bindDragCallbacks
                     // 与球侧一致：换边在 finishDrag 里于取词提交之后执行。
                     completeDragGesture()
                 },
@@ -2600,8 +2602,8 @@ object FloatBallOverlay : PickGuardSession {
     internal fun restoreDockPosition(settings: AppSettings) =
         FloatBallDragFinish.restoreDockPosition(settings)
 
-    internal fun onFingerDrag(fingerX: Float, fingerY: Float) =
-        FloatBallDragFinish.onFingerDrag(fingerX, fingerY)
+    internal fun onFingerDrag(fingerX: Float, fingerY: Float, fromLineStrip: Boolean = false) =
+        FloatBallDragFinish.onFingerDrag(fingerX, fingerY, fromLineStrip)
 
     internal fun finishDrag(settings: AppSettings) =
         FloatBallDragFinish.finishDrag(settings)
@@ -2733,6 +2735,7 @@ object FloatBallOverlay : PickGuardSession {
     ) {
         val view = displayView ?: return
         val settings = settingsState?.value ?: return
+        if (isDragging && dragOriginatedFromLine != fromLineStrip) return
         if (slopPhaseBallFollowActive && slopPhaseFromLineStrip != fromLineStrip) {
             cancelSlopPhaseBallFollow()
         }

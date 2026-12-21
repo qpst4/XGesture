@@ -70,8 +70,10 @@ internal class FloatBallDragSession {
     pickReleaseCorrection = 0f
     dragFingerX = fingerX
     dragFingerY = fingerY
-    dragFingerAnchorX = fingerX
-    dragFingerAnchorY = fingerY
+    // 与球心偏移保持同一个起算点（ACTION_DOWN）：卡顿时首帧 MOVE 才到达时，
+    // 若这里用 fingerX/Y 会把加号留在边缘而球已跳到手指处，两者相对距离瞬间撕开。
+    dragFingerAnchorX = touchDownX
+    dragFingerAnchorY = touchDownY
     dragJoystickOffsetX = ballCenterX - touchDownX
     dragJoystickOffsetY = ballCenterY - touchDownY
     pointerModeActive = false

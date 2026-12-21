@@ -39,6 +39,7 @@ internal object FloatBallDragFinish {
         fingerX: Float,
         fingerY: Float
     ) {
+        if (FloatBallOverlay.isDraggingNow() && !FloatBallOverlay.dragOriginatedFromLine) return
         val settings = FloatBallOverlay.settingsState?.value ?: return
         val dockedSide = FloatBallLayout.resolvedActiveSide(settings)
         val bothEdges = FloatBallLayout.usesEdgeLines(settings)
@@ -139,8 +140,9 @@ internal object FloatBallDragFinish {
         FloatBallOverlay.applyAllLayouts(settings)
     }
 
-    fun onFingerDrag(fingerX: Float, fingerY: Float) {
+    fun onFingerDrag(fingerX: Float, fingerY: Float, fromLineStrip: Boolean = false) {
         if (!FloatBallOverlay.isDraggingNow()) return
+        if (FloatBallOverlay.dragOriginatedFromLine != fromLineStrip) return
         FloatBallOverlay.dragSession.updateFingerPosition(fingerX, fingerY)
         FloatBallOverlay.updatePickAndBallFromFinger(moveBallWindow = true)
     }
@@ -370,6 +372,7 @@ internal object FloatBallDragFinish {
     }
 
     fun prepareLineDragStateForSlop(touchDownX: Float? = null) {
+        if (FloatBallOverlay.isDraggingNow() && !FloatBallOverlay.dragOriginatedFromLine) return
         val settings = FloatBallOverlay.settingsState?.value ?: return
         val dockedSide = FloatBallLayout.resolvedActiveSide(settings)
         val bothEdges = FloatBallLayout.usesEdgeLines(settings)
