@@ -6,6 +6,7 @@ import android.graphics.Path
 import android.graphics.Point
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import kotlin.math.abs
 import kotlin.math.max
@@ -45,6 +46,8 @@ class FloatingPointerScrollGesture(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var active = true
     private var dispatchInFlight = false
+    private var consecutiveErrors = 0
+    private var lastSwipeEndedAtMs = 0L
     private var dirX = 0
     private var dirY = 0
     private var pushPx = 0f
@@ -104,8 +107,19 @@ class FloatingPointerScrollGesture(
         }
         onState(lockedAxis, if (lockedAxis == AXIS_VERTICAL) dirY else dirX, pushPx)
         if (!dispatchInFlight) {
+            val now = SystemClock.uptimeMillis()
+            val cooldown = if (consecutiveErrors > 0) RETRY_DELAY_MS else SWIPE_DELAY_MS
+            val remaining = if (lastSwipeEndedAtMs == 0L) {
+                0L
+            } else {
+                (lastSwipeEndedAtMs + cooldown - now).coerceAtLeast(0L)
+            }
             mainHandler.removeCallbacks(nextSwipe)
-            mainHandler.post(nextSwipe)
+            if (remaining == 0L) {
+                mainHandler.post(nextSwipe)
+            } else {
+                mainHandler.postDelayed(nextSwipe, remaining)
+            }
         }
     }
 
@@ -135,6 +149,8 @@ class FloatingPointerScrollGesture(
             service.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
                     dispatchInFlight = false
+                    consecutiveErrors = 0
+                    lastSwipeEndedAtMs = SystemClock.uptimeMillis()
                     if (!active) {
                         onFinished()
                         return
@@ -145,19 +161,32 @@ class FloatingPointerScrollGesture(
 
                 override fun onCancelled(gestureDescription: GestureDescription?) {
                     dispatchInFlight = false
+                    lastSwipeEndedAtMs = SystemClock.uptimeMillis()
                     if (!active) {
                         onFinished()
                     } else {
-                        Log.w(TAG, "swipe cancelled")
-                        onError()
+                        handleSwipeFailure("swipe cancelled")
                     }
                 }
             }, null)
         }.getOrDefault(false)
         if (!accepted) {
             dispatchInFlight = false
-            Log.e(TAG, "dispatchGesture rejected")
+            lastSwipeEndedAtMs = SystemClock.uptimeMillis()
+            handleSwipeFailure("dispatchGesture rejected")
+        }
+    }
+
+    private fun handleSwipeFailure(reason: String) {
+        consecutiveErrors++
+        Log.w(TAG, "$reason (consecutiveErrors=$consecutiveErrors)")
+        if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
             onError()
+            return
+        }
+        if (active && (dirX != 0 || dirY != 0) && pushPx >= deadzonePx) {
+            mainHandler.removeCallbacks(nextSwipe)
+            mainHandler.postDelayed(nextSwipe, RETRY_DELAY_MS)
         }
     }
 
@@ -167,5 +196,7 @@ class FloatingPointerScrollGesture(
         private const val AXIS_HORIZONTAL = 2
         private const val SWIPE_DURATION_MS = 150L
         private const val SWIPE_DELAY_MS = 400L
+        private const val RETRY_DELAY_MS = 120L
+        private const val MAX_CONSECUTIVE_ERRORS = 4
     }
 }

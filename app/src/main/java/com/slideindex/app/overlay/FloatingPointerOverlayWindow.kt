@@ -444,7 +444,15 @@ object FloatingPointerOverlayWindow {
         }
         Log.i(TAG, "startRealtimeGesture at ($pointerX, $pointerY)")
         suppressOutsideDismissForInjectedGesture()
-        if (kind != KIND_PINCH) {
+        if (kind == KIND_PINCH || kind == KIND_SCROLL) {
+            // 实时缩放/滚动期间不能把 touchHost 扩成全屏：全屏窗既会拦截光标处的无障碍注入，
+            // 又会触发 syncPassthroughForPointerPosition 误设 FLAG_NOT_TOUCHABLE 导致 ACTION_CANCEL。
+            windowLifecycle.collapseTouchCapture(
+                pointerSession.joystickCenterX.floatValue,
+                pointerSession.joystickCenterY.floatValue,
+                forceCollapse = true
+            )
+        } else {
             windowLifecycle.expandTouchCapture()
         }
         val endRealtimeCapture = {

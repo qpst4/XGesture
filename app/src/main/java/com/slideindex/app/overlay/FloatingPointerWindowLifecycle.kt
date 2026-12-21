@@ -570,11 +570,13 @@ internal class FloatingPointerWindowLifecycle(
         if (!view.isAttachedToWindow) return
         val wm = window.windowManager ?: return
         val params = window.touchLayoutParams ?: return
-        if (passthrough) {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val newFlags = if (passthrough) {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         } else {
-            params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         }
+        if (newFlags == params.flags) return
+        params.flags = newFlags
         runCatching { wm.updateViewLayout(view, params) }
             .onFailure { Log.w(TAG, "setTouchOverlayPassthrough failed", it) }
     }
@@ -611,6 +613,11 @@ internal class FloatingPointerWindowLifecycle(
             return
         }
         val session = window.session
+        if (session != null && session.scrollGesture != null) {
+            // 实时滚动期间手指持续按在 touchHost 上，切 FLAG_NOT_TOUCHABLE 会立刻触发 ACTION_CANCEL 中断滚动。
+            setTouchOverlayPassthrough(false)
+            return
+        }
         if (session != null &&
             session.joystickActive.value &&
             session.activeTouchPhase.isDragging() &&
