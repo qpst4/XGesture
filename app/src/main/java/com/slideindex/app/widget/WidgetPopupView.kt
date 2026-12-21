@@ -16,9 +16,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.PagerSnapHelper
-import androidx.recyclerview.widget.RecyclerView
 import com.slideindex.app.R
 import com.slideindex.app.di.OverlayDependencies
 import com.slideindex.app.service.WidgetConfigureTrampolineActivity
@@ -91,9 +88,14 @@ class WidgetPopupCardLayout(
     private var showLabels = settings.widgetPanelShowLabels
 
     private val headerTextView: TextView
-    private val recyclerContainer: FrameLayout
-    private val recyclerView: RecyclerView
-    private val adapter: WidgetPageAdapter
+    private val pagerContainer: FrameLayout
+    /**
+     * 单实例分页容器：每个逻辑页只有一份页面视图，环形循环只移动视图位置，
+     * 系统小组件的宿主视图创建后不搬家（见 [WidgetPanelPager]）。
+     */
+    private val pager = WidgetPanelPager(context)
+    /** 页 id → 页面视图，结构变化时按 id 复用，避免重建画布导致宿主视图搬家。 */
+    private val pageViews = mutableMapOf<String, WidgetPanelNestedScrollView>()
     private val dotsLayout: LinearLayout
     private val fabContainer: LinearLayout
     private val tidyFab: ImageView
@@ -149,7 +151,7 @@ class WidgetPopupCardLayout(
             density = density,
         )
 
-        recyclerContainer = FrameLayout(context).apply {
+        pagerContainer = FrameLayout(context).apply {
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(v: View, outline: Outline) {
                     outline.setRoundRect(0, 0, v.width, v.height, 12f * density)
@@ -158,114 +160,21 @@ class WidgetPopupCardLayout(
             clipToOutline = true
         }
         contentContainer.addView(
-            recyclerContainer,
+            pagerContainer,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 layoutMetrics.viewportHeightPx,
             ),
         )
 
-        val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
-        recyclerView = object : RecyclerView(context) {
-            private var downX = 0f
-            private var downY = 0f
-            private var targetPage: WidgetPanelNestedScrollView? = null
-            private var targetCard: WidgetCardContainer? = null
-            private var yieldedToWidget = false
-
-            override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downX = e.x
-                        downY = e.y
-                        yieldedToWidget = false
-                        val pageView = findChildViewUnder(e.x, e.y) as? WidgetPanelNestedScrollView
-                        targetPage = pageView
-                        targetCard = if (scrollState == SCROLL_STATE_IDLE && pageView != null) {
-                            pageView.findCardAtPoint(e.x - pageView.left, e.y - pageView.top)
-                        } else {
-                            null
-                        }
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        if (yieldedToWidget) return false
-                        val card = targetCard
-                        val page = targetPage
-                        if (card != null && page != null) {
-                            val dx = e.x - downX
-                            val dy = e.y - downY
-                            if (kotlin.math.abs(dx) > touchSlop &&
-                                kotlin.math.abs(dx) > kotlin.math.abs(dy)
-                            ) {
-                                val canvas = page.getChildAt(0)
-                                val canvasX = (e.x - page.left) + page.scrollX - (canvas?.left ?: 0)
-                                val canvasY = (e.y - page.top) + page.scrollY - (canvas?.top ?: 0)
-                                val cardX = canvasX - card.left - card.translationX
-                                val cardY = canvasY - card.top - card.translationY
-                                if (card.canContentScrollAtPoint(cardX, cardY, 1, dx)) {
-                                    yieldedToWidget = true
-                                    return false
-                                }
-                            }
-                        }
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        targetPage = null
-                        targetCard = null
-                        yieldedToWidget = false
-                    }
-                }
-                return super.onInterceptTouchEvent(e)
-            }
-        }.apply {
-            layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-            PagerSnapHelper().attachToRecyclerView(this)
-            overScrollMode = OVER_SCROLL_NEVER
-            setHasFixedSize(true)
-        }
-        recyclerContainer.addView(
-            recyclerView,
+        pagerContainer.addView(
+            pager,
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
         )
-
-        adapter = WidgetPageAdapter()
-        recyclerView.adapter = adapter
-        // 页从 RecyclerView 缓存里回来时不会重新 onBind：编辑态必须在这里补一次，
-        // 否则「进编辑态 → 滑到别的页 → 再滑回来」那一页没有编辑 chrome，点空白还会把面板关掉。
-        recyclerView.addOnChildAttachStateChangeListener(
-            object : RecyclerView.OnChildAttachStateChangeListener {
-                override fun onChildViewAttachedToWindow(view: View) {
-                    val scroll = view as? WidgetPanelNestedScrollView ?: return
-                    (scroll.getChildAt(0) as? WidgetCanvasLayout)?.editMode = editMode
-                }
-
-                override fun onChildViewDetachedFromWindow(view: View) = Unit
-            },
-        )
-        // 动作指定了「打开第 N 页」时，第一帧就定位过去（否则会先画第 0 页再跳）。
-        if (currentPageIndex > 0) {
-            recyclerView.scrollToPosition(currentPageIndex)
-        }
-
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                    val pos = lm.findFirstCompletelyVisibleItemPosition()
-                    if (pos >= 0 && pos < pages.size) {
-                        if (pos != currentPageIndex) {
-                            // 撤销气泡只对「刚整理的那一页」有效：翻了页它指向的页就不是当前页了。
-                            hideUndoBar()
-                        }
-                        currentPageIndex = pos
-                        currentPageId = pages[pos].id.toString()
-                        updateDots()
-                        updateHeader()
-                        applyPageMetrics(pages[pos])
-                    }
-                }
-            }
-        })
+        pager.onPageChanged = { onPagerPageChanged(it) }
+        // 先按页创建页面视图并绑定画布，再定位到指定页（第一帧就落在正确页上）。
+        attachPageViews()
+        pager.setCurrentPageIndex(currentPageIndex, notify = false)
 
         dotsLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -357,10 +266,10 @@ class WidgetPopupCardLayout(
             page = page,
             density = density,
         )
-        val lp = recyclerContainer.layoutParams as? LinearLayout.LayoutParams
+        val lp = pagerContainer.layoutParams as? LinearLayout.LayoutParams
         if (lp != null && lp.height != metrics.viewportHeightPx) {
             lp.height = metrics.viewportHeightPx
-            recyclerContainer.layoutParams = lp
+            pagerContainer.layoutParams = lp
         }
         onPageMetricsChanged?.invoke(page)
     }
@@ -456,12 +365,9 @@ class WidgetPopupCardLayout(
         applyCardBackground()
     }
 
-    /** 全局开关切换后同步已绑定的页（RecyclerView 只复用当前可见的几页）。 */
+    /** 全局开关切换后同步已绑定的页。 */
     private fun applyShowLabelsToCanvases() {
-        for (i in 0 until recyclerView.childCount) {
-            val scroll = recyclerView.getChildAt(i) as? WidgetPanelNestedScrollView ?: continue
-            (scroll.getChildAt(0) as? WidgetCanvasLayout)?.appLabelsVisible = showLabels
-        }
+        pager.setAppLabelsVisibleToAll(showLabels)
     }
 
     private fun createFabButton(
@@ -496,20 +402,106 @@ class WidgetPopupCardLayout(
         }
         updateHeader()
         fabContainer.visibility = if (enabled) View.VISIBLE else View.GONE
-        // 就地切编辑 chrome，**不要**整页重绑：`notifyItemRangeChanged` 会让 RecyclerView 重建
-        // 每一页的 ViewHolder（新的 NestedScrollView ⇒ scrollY 归零，表现为「长按后回到顶部」），
-        // 还会把缓存里的 AppWidgetHostView 从旧容器摘下来重挂（集合型小组件的行点击会失效）。
+        // 就地切编辑 chrome，**不要**重建页面视图：重建会让 AppWidgetHostView 搬家，
+        // 集合型小组件（日程/邮件）的行点击会失效。
         applyEditModeToCanvases()
         // 编辑态 header 会把内容整体顶下去，卡片高度得补上这段占位（否则底部页码点会被裁掉）。
         applyPageMetrics(pages.getOrElse(currentPageIndex) { WidgetPanelPage() })
     }
 
-    /** 把当前编辑态同步到 RecyclerView 里已经挂着的页。 */
+    /** 把当前编辑态同步到所有页面视图。 */
     private fun applyEditModeToCanvases() {
-        for (i in 0 until recyclerView.childCount) {
-            val scroll = recyclerView.getChildAt(i) as? WidgetPanelNestedScrollView ?: continue
-            (scroll.getChildAt(0) as? WidgetCanvasLayout)?.editMode = editMode
+        pager.setEditModeToAll(editMode)
+    }
+
+    /**
+     * 创建/复用页面视图并绑定画布。
+     *
+     * 按页 id 复用：结构变化（增删页）时已绑定的画布原地保留，系统小组件的宿主视图
+     * 一直留在自己的画布里，不搬家、不重建。
+     */
+    private fun attachPageViews() {
+        for (page in pages) {
+            val id = page.id.toString()
+            val existing = pageViews[id]
+            if (existing != null) continue
+            val scrollView = WidgetPanelNestedScrollView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                isFillViewport = true
+                overScrollMode = View.OVER_SCROLL_NEVER
+            }
+            val canvasLayout = WidgetCanvasLayout(context).apply {
+                val pad = (PANEL_INNER_PADDING_DP * density).roundToInt()
+                setPadding(pad, pad, pad, pad)
+                setPageCallbacks(page.id.toString())
+                // 创建即绑定：原 RecyclerView 版本在 onBindViewHolder 里完成绑定，
+                // 换自定义容器后没有这个时机，必须在这里显式 bind，否则页面空白。
+                bind(page, hostContext)
+            }
+            scrollView.addView(
+                canvasLayout,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            pageViews[id] = scrollView
+            pager.addPageView(scrollView, rebuild = false)
         }
+        // 全部补建完再统一重建基准并重排，避免逐页添加时反复重建。
+        pager.rebuildBases()
+    }
+
+    /** 当前页已布局的画布；没有则返回 null（切页动画中/尚未布局）。 */
+    private fun currentCanvas(): WidgetCanvasLayout? {
+        val scroll = pager.currentPageView() ?: return null
+        return scroll.getChildAt(0) as? WidgetCanvasLayout
+    }
+
+    /** 分页容器提交翻页后的回调：同步页号与指示器。 */
+    private fun onPagerPageChanged(newIndex: Int) {
+        if (newIndex == currentPageIndex) return
+        // 撤销气泡只对「刚整理的那一页」有效：翻了页它指向的页就不是当前页了。
+        hideUndoBar()
+        currentPageIndex = newIndex
+        currentPageId = pages.getOrNull(newIndex)?.id?.toString()
+        updateDots()
+        updateHeader()
+        applyPageMetrics(pages.getOrElse(newIndex) { WidgetPanelPage() })
+    }
+
+    /** 给指定页的画布下发回调（绑定时调用，闭包里用页的固定位置或由调用方传入）。 */
+    private fun WidgetCanvasLayout.setPageCallbacks(pageId: String) {
+        onLongPressBlank = { setEditMode(true) }
+        onTapBlank = { if (!editMode) onDismiss() }
+        onPageCommitted = { committedPage ->
+            // 提交的是画布当前页：按 pageId 找到它在 pages 中的位置再落盘。
+            val pageIndex = pages.indexOfFirst { it.id.toString() == pageId }
+            if (pageIndex >= 0) {
+                persist(WidgetPanelMutator.replacePage(pages, pageIndex, committedPage))
+            }
+        }
+        onItemRemoved = { widgetId ->
+            // 画布自己已经把被删的那张卡摘掉了，这里只需要持久化。
+            val pageIndex = pages.indexOfFirst { it.id.toString() == pageId }
+            if (pageIndex >= 0) {
+                persist(WidgetPanelMutator.removeWidgetFromPage(hostContext, pages, pageIndex, widgetId))
+            }
+        }
+        onConfigureWidget = { widgetId ->
+            val intent = WidgetConfigureTrampolineActivity.createIntent(hostContext, widgetId)
+            runCatching { hostContext.startActivity(intent) }
+            onDismiss()
+        }
+        onAddWidgetRequested = {
+            val pageIndex = pages.indexOfFirst { it.id.toString() == pageId }
+            if (pageIndex >= 0) launchWidgetPicker(pageIndex)
+        }
+        appLabelsVisible = showLabels
+        editMode = editMode
     }
 
     /**
@@ -529,20 +521,11 @@ class WidgetPopupCardLayout(
         return headerTextView.measuredHeight
     }
 
-    /** 当前页已布局的画布；没有则返回 null（切页动画中/尚未布局）。 */
-    private fun currentCanvas(): WidgetCanvasLayout? {
-        val itemView = recyclerView.findViewHolderForLayoutPosition(currentPageIndex)?.itemView
-            ?: return null
-        val scroll = itemView as? WidgetPanelNestedScrollView ?: return null
-        return scroll.getChildAt(0) as? WidgetCanvasLayout
-    }
-
     /**
      * 「整理」：把当前页按阅读顺序往上聚拢，消掉删删拖拖留下的空洞。
      *
      * 只改条目的 x / y，不动跨度；没有条目需要移动时什么也不写（[WidgetPanelGridLogic.compactPage]
-     * 返回同一个实例）。提交走 `commitPageChange`，**不走** `adapter.notifyItemChanged` —— 后者会
-     * 重绑整页，整理完等于把页面又滚回顶部一次。
+     * 返回同一个实例）。提交走 `commitPageChange`，不重建页面视图（重建会让宿主视图搬家）。
      */
     private fun tidyCurrentPage() {
         val canvas = currentCanvas() ?: return
@@ -593,27 +576,64 @@ class WidgetPopupCardLayout(
         performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    private fun notifyAllPagesChanged() {
-        if (pages.isEmpty()) return
-        adapter.notifyItemRangeChanged(0, pages.size)
+    /**
+     * 内容变化时按页增量同步：只对指定页的画布重绑，其余页原样保留。
+     *
+     * 与旧的 `adapter.notifyItemChanged` 不同，这里的重绑不会重建页面视图，
+     * 系统小组件的宿主视图始终留在原画布里，不搬家。
+     */
+    private fun rebindPageCanvas(pageIndex: Int) {
+        val page = pages.getOrNull(pageIndex) ?: return
+        val scroll = pageViews[page.id.toString()] ?: return
+        val canvas = scroll.getChildAt(0) as? WidgetCanvasLayout ?: return
+        canvas.bind(page, hostContext)
     }
 
-    private fun notifyPageStructureChanged(previousSize: Int) {
+    private fun notifyAllPagesChanged() {
+        for (page in pages) {
+            rebindPageCanvas(pages.indexOf(page))
+        }
+    }
+
+    private fun notifyPageStructureChanged(previousPages: List<WidgetPanelPage>) {
+        val previousSize = previousPages.size
         val newSize = pages.size
-        when {
-            previousSize == newSize -> notifyAllPagesChanged()
-            newSize > previousSize -> {
-                if (previousSize > 0) {
-                    adapter.notifyItemRangeChanged(0, previousSize)
-                }
-                adapter.notifyItemRangeInserted(previousSize, newSize - previousSize)
+        if (newSize == previousSize) {
+            // 页数没变：只重绑内容确实变了的页（按 id 匹配，页面视图原样保留）。
+            for (page in pages) {
+                val prev = previousPages.find { it.id == page.id } ?: continue
+                if (prev != page) rebindPageCanvas(pages.indexOf(page))
             }
-            else -> {
-                adapter.notifyItemRangeRemoved(newSize, previousSize - newSize)
-                if (newSize > 0) {
-                    adapter.notifyItemRangeChanged(0, newSize)
-                }
+            return
+        }
+        if (newSize > previousSize) {
+            // 新增页：先同步已有页内容，再创建新页的页面视图。
+            for (page in pages) {
+                val prev = previousPages.find { it.id == page.id } ?: continue
+                if (prev != page) rebindPageCanvas(pages.indexOf(page))
             }
+        }
+        // 同步页视图集合：移除已删页的视图，补建新增页的视图。
+        syncPageViewsWithPages()
+    }
+
+    /** 按当前 [pages] 增删页面视图：已存在视图按 id 保留（宿主视图不搬家），缺失的补建，多余的移除。 */
+    private fun syncPageViewsWithPages() {
+        // 移除：pages 里已不存在但视图还在的页。
+        val keptIds = pages.map { it.id.toString() }
+        for ((id, view) in pageViews.toList()) {
+            if (id in keptIds) continue
+            val position = pager.indexOfPageView(view)
+            if (position >= 0) pager.removePageViewAt(position)
+            pageViews.remove(id)
+        }
+        // 补建：pages 里有但视图还缺的页。
+        attachPageViews()
+        // 对齐顺序：页面视图的下标必须与 pages 的逻辑下标一致（基准偏移按下标分配）。
+        val ordered = pages.map { it.id.toString() }.mapNotNull { pageViews[it] }
+        if (ordered.isNotEmpty()) {
+            pager.reorderPageViews(ordered)
+            pager.setCurrentPageIndex(currentPageIndex, notify = false)
         }
     }
 
@@ -672,7 +692,7 @@ class WidgetPopupCardLayout(
             applyCardBackground()
             return
         }
-        val previousSize = pages.size
+        val previousPages = pages
         val previousIndex = currentPageIndex
         // 外部（设置页/别的入口）改了这一页的内容：之前那份整理快照已经过期，撤销必须作废。
         hideUndoBar()
@@ -687,9 +707,9 @@ class WidgetPopupCardLayout(
             previousIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
         }
         currentPageId = pages.getOrNull(currentPageIndex)?.id?.toString()
-        notifyPageStructureChanged(previousSize)
+        notifyPageStructureChanged(previousPages)
         if (currentPageIndex != previousIndex) {
-            recyclerView.scrollToPosition(currentPageIndex)
+            pager.setCurrentPageIndex(currentPageIndex)
         }
         updateDots()
         updateHeader()
@@ -722,7 +742,7 @@ class WidgetPopupCardLayout(
                 )
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    rebindPageCanvas(pageIndex)
                 }
             },
             onAppAdded = { packageName, className, label, cloneUserId ->
@@ -737,7 +757,7 @@ class WidgetPopupCardLayout(
                 )
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    rebindPageCanvas(pageIndex)
                 }
             },
             onShortcutAdded = { packageName, shortcutId, label, intentUri ->
@@ -752,7 +772,7 @@ class WidgetPopupCardLayout(
                 )
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    rebindPageCanvas(pageIndex)
                 }
             },
             onActionAdded = { actionPayload, label ->
@@ -765,76 +785,17 @@ class WidgetPopupCardLayout(
                 )
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    rebindPageCanvas(pageIndex)
                 }
             },
             onPagesChanged = { updatedPages ->
-                val previousSize = pages.size
+                val previousPages = pages
                 this.pages = updatedPages.toMutableList()
                 persist(updatedPages)
-                notifyPageStructureChanged(previousSize)
+                notifyPageStructureChanged(previousPages)
             },
         )
     }
-
-    private inner class WidgetPageAdapter : RecyclerView.Adapter<WidgetPageViewHolder>() {
-
-        override fun getItemCount(): Int = pages.size
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): WidgetPageViewHolder {
-            val scrollView = WidgetPanelNestedScrollView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                )
-                isFillViewport = true
-                overScrollMode = View.OVER_SCROLL_NEVER
-            }
-            val canvasLayout = WidgetCanvasLayout(context).apply {
-                val pad = (PANEL_INNER_PADDING_DP * density).roundToInt()
-                setPadding(pad, pad, pad, pad)
-            }
-            scrollView.addView(
-                canvasLayout,
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-            return WidgetPageViewHolder(scrollView, canvasLayout)
-        }
-
-        override fun onBindViewHolder(holder: WidgetPageViewHolder, position: Int) {
-            val page = pages[position]
-            val canvas = holder.canvasLayout
-
-            canvas.onLongPressBlank = { setEditMode(true) }
-            canvas.onTapBlank = { if (!editMode) onDismiss() }
-            canvas.onPageCommitted = { committedPage ->
-                persist(WidgetPanelMutator.replacePage(pages, position, committedPage))
-            }
-            canvas.onItemRemoved = { widgetId ->
-                // 画布自己已经把被删的那张卡摘掉了，这里只需要持久化；
-                // 再 notifyItemChanged 会让整页重新 bind（removeAllViews + 重建所有卡），
-                // 表现为"其他小组件先消失再浮现"。
-                persist(WidgetPanelMutator.removeWidgetFromPage(hostContext, pages, position, widgetId))
-            }
-            canvas.onConfigureWidget = { widgetId ->
-                val intent = WidgetConfigureTrampolineActivity.createIntent(hostContext, widgetId)
-                runCatching { hostContext.startActivity(intent) }
-                onDismiss()
-            }
-            canvas.onAddWidgetRequested = { launchWidgetPicker(position) }
-            canvas.appLabelsVisible = showLabels
-            canvas.editMode = editMode
-            canvas.bind(page, hostContext)
-        }
-    }
-
-    private class WidgetPageViewHolder(
-        val scrollView: NestedScrollView,
-        val canvasLayout: WidgetCanvasLayout,
-    ) : RecyclerView.ViewHolder(scrollView)
 
     companion object {
         private const val PANEL_PADDING_DP = 12f
