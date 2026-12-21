@@ -880,9 +880,10 @@ class RingLauncherOverlayView(
 
         when {
             toolbarButton == FvToolbarButton.PIN -> {
+                val wasEdit = sessionMode == SessionMode.EDIT
                 prepareForToolbarAction()
                 pinPanel()
-                enterEditMode()
+                if (wasEdit) exitEditMode() else enterEditMode()
                 return true
             }
             toolbarButton == FvToolbarButton.MOVE -> {
@@ -1006,6 +1007,17 @@ class RingLauncherOverlayView(
         cancelSlotLongPress()
         cancelEditDrag()
         onEditModeChanged(true)
+        invalidate()
+    }
+
+    private fun exitEditMode() {
+        panelPinned = true
+        sessionMode = SessionMode.NORMAL
+        highlightedSlot = -1
+        lastHapticHighlightedSlot = -1
+        cancelSlotLongPress()
+        cancelEditDrag()
+        onEditModeChanged(false)
         invalidate()
     }
 

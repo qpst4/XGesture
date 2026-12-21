@@ -4,14 +4,17 @@ import android.content.Context
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.core.content.ContextCompat
 import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
@@ -27,6 +30,7 @@ import com.slideindex.app.overlay.layout.FvCircleLayoutEngine
 import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.FvPanelLayout
 import com.slideindex.app.overlay.layout.FvToolbarButton
+import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.settings.FvRingLauncherSlotIconOverride
 import com.slideindex.app.shell.ShellCommand
 import kotlin.math.min
@@ -36,12 +40,19 @@ object RingLauncherRenderer {
     private const val ICON_SHADOW = 0x55000000
     private const val HIGHLIGHT_RING = 0xFFFFFFFF.toInt()
     private const val MATCH_RING = 0xFFFF3B5C.toInt()
-    private const val EMPTY_FILL = 0xEEFFFFFF.toInt()
-    private const val EMPTY_FILL_HIGHLIGHT = 0xFFFFFFFF.toInt()
-    private const val EMPTY_STROKE = 0xCCFFFFFF.toInt()
-    private const val EMPTY_STROKE_HIGHLIGHT = 0xFFFFFFFF.toInt()
-    private const val PLUS_COLOR = 0xEEFFFFFF.toInt()
-    private const val PLUS_COLOR_HIGHLIGHT = 0xFFFFFFFF.toInt()
+    private const val EMPTY_FILL_DARK = 0x521E2328
+    private const val EMPTY_FILL_DARK_HIGHLIGHT = 0x80323940.toInt()
+    private const val EMPTY_STROKE_DARK = 0x73FFFFFF
+    private const val EMPTY_STROKE_DARK_HIGHLIGHT = 0xE6FFFFFF.toInt()
+    private const val PLUS_COLOR_DARK = 0xB8FFFFFF.toInt()
+    private const val PLUS_COLOR_DARK_HIGHLIGHT = 0xFFFFFFFF.toInt()
+    private const val EMPTY_FILL_LIGHT = 0x66FFFFFF
+    private const val EMPTY_FILL_LIGHT_HIGHLIGHT = 0xB8FFFFFF.toInt()
+    private const val EMPTY_STROKE_LIGHT = 0x661F2937
+    private const val EMPTY_STROKE_LIGHT_HIGHLIGHT = 0xCC0F766E.toInt()
+    private const val PLUS_COLOR_LIGHT = 0xB31F2937.toInt()
+    private const val PLUS_COLOR_LIGHT_HIGHLIGHT = 0xFF0F766E.toInt()
+    private const val TOOLBAR_ACCENT_LIGHT = 0xFF0F766E.toInt()
     private const val TOOLBAR_FILL = 0xF22B3137.toInt()
     private const val TOOLBAR_FILL_HIGHLIGHT = 0xFF3A4249.toInt()
     private const val TOOLBAR_GLYPH = 0xFFFFFFFF.toInt()
@@ -289,14 +300,16 @@ private const val CENTER_ICON_SCALE = 2.4f
             FvToolbarButton.entries.forEach { button ->
                 val (cx, cy) = layout.toolbarButtonCenters.getOrNull(button.ordinal) ?: return@forEach
                 drawToolbarButton(
+                    context = context,
                     canvas = canvas,
                     centerX = cx,
                     centerY = cy,
                     radius = layout.toolbarButtonRadiusPx,
                     highlighted = button == highlightedToolbarButton,
+                    active = button == FvToolbarButton.PIN && editMode,
+                    editMode = editMode,
                     density = density,
                     fillPaint = fillPaint,
-                    glyphPaint = plusPaint,
                     button = button,
                 )
             }
@@ -391,6 +404,29 @@ private const val CENTER_ICON_SCALE = 2.4f
     private val hintRingRect = RectF()
     private val iconPlatePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconClipPath = Path()
+    private val emptyPlusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val toolbarShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E000000 }
+    private val toolbarBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val toolbarIconCache = mutableMapOf<Int, Drawable?>()
+    private var cachedDashDensity = -1f
+    private var cachedEmptyDashEffect: DashPathEffect? = null
+
+    private fun emptyDashEffect(density: Float): DashPathEffect {
+        val current = cachedEmptyDashEffect
+        if (current != null && cachedDashDensity == density) return current
+        return DashPathEffect(floatArrayOf(3.5f * density, 2.5f * density), 0f).also {
+            cachedDashDensity = density
+            cachedEmptyDashEffect = it
+        }
+    }
+
+    private fun toolbarIconDrawable(context: Context, resId: Int): Drawable? =
+        toolbarIconCache.getOrPut(resId) {
+            ContextCompat.getDrawable(context.applicationContext, resId)?.mutate()
+        }
 
     private fun drawAppIcon(
         canvas: Canvas,
@@ -483,83 +519,103 @@ private const val CENTER_ICON_SCALE = 2.4f
         plusPaint: Paint,
         iconShape: FvIconShape = FvIconShape.ROUNDED_RECT,
     ) {
-        val shadowOffset = 2f * density * progress
+        val isDark = com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateCurrentDark?.invoke() == true
         val diameter = radius * 2f
-        val left = centerX - radius
-        val top = centerY - radius
-        val right = left + diameter
-        val bottom = top + diameter
+        val inset = 0.75f * density
+        val left = centerX - radius + inset
+        val top = centerY - radius + inset
+        val right = left + diameter - inset * 2f
+        val bottom = top + diameter - inset * 2f
+        val alphaScale = progress.coerceIn(0f, 1f)
 
-        fillPaint.color = if (highlighted) EMPTY_FILL_HIGHLIGHT else EMPTY_FILL
+        fillPaint.color = when {
+            highlighted -> if (isDark) EMPTY_FILL_DARK_HIGHLIGHT else EMPTY_FILL_LIGHT_HIGHLIGHT
+            else -> if (isDark) EMPTY_FILL_DARK else EMPTY_FILL_LIGHT
+        }
+        fillPaint.alpha = (Color.alpha(fillPaint.color) * alphaScale).toInt().coerceIn(0, 255)
+
         strokePaint.style = Paint.Style.STROKE
-        strokePaint.pathEffect = null
-        strokePaint.color = if (highlighted) EMPTY_STROKE_HIGHLIGHT else EMPTY_STROKE
-        strokePaint.strokeWidth = 1.75f * density
-
-        iconShadowRect.set(left, top + shadowOffset, right, bottom + shadowOffset)
-        iconClipPath.reset()
-        QuickLauncherIconMask.outlinePathFor(iconShape, iconShadowRect, iconClipPath)
-        canvas.drawPath(iconClipPath, shadowPaint)
+        strokePaint.pathEffect = if (highlighted) null else emptyDashEffect(density)
+        strokePaint.color = when {
+            highlighted -> if (isDark) EMPTY_STROKE_DARK_HIGHLIGHT else EMPTY_STROKE_LIGHT_HIGHLIGHT
+            else -> if (isDark) EMPTY_STROKE_DARK else EMPTY_STROKE_LIGHT
+        }
+        strokePaint.alpha = (Color.alpha(strokePaint.color) * alphaScale).toInt().coerceIn(0, 255)
+        strokePaint.strokeWidth = (if (highlighted) 1.6f else 1.25f) * density
 
         iconDstRect.set(left, top, right, bottom)
         iconClipPath.reset()
         QuickLauncherIconMask.outlinePathFor(iconShape, iconDstRect, iconClipPath)
         canvas.drawPath(iconClipPath, fillPaint)
         canvas.drawPath(iconClipPath, strokePaint)
+        strokePaint.pathEffect = null
 
-        plusPaint.color = if (highlighted) PLUS_COLOR_HIGHLIGHT else PLUS_COLOR
-        plusPaint.textSize = radius * 0.82f
-        val textY = centerY - (plusPaint.descent() + plusPaint.ascent()) / 2f
-        canvas.drawText("+", centerX, textY, plusPaint)
+        val plusArm = radius * 0.34f
+        emptyPlusPaint.color = when {
+            highlighted -> if (isDark) PLUS_COLOR_DARK_HIGHLIGHT else PLUS_COLOR_LIGHT_HIGHLIGHT
+            else -> if (isDark) PLUS_COLOR_DARK else PLUS_COLOR_LIGHT
+        }
+        emptyPlusPaint.alpha = (Color.alpha(emptyPlusPaint.color) * alphaScale).toInt().coerceIn(0, 255)
+        emptyPlusPaint.strokeWidth = (if (highlighted) 2.1f else 1.8f) * density
+        canvas.drawLine(centerX - plusArm, centerY, centerX + plusArm, centerY, emptyPlusPaint)
+        canvas.drawLine(centerX, centerY - plusArm, centerX, centerY + plusArm, emptyPlusPaint)
     }
 
     private fun drawToolbarButton(
+        context: Context,
         canvas: Canvas,
         centerX: Float,
         centerY: Float,
         radius: Float,
         highlighted: Boolean,
+        active: Boolean,
+        editMode: Boolean,
         density: Float,
         fillPaint: Paint,
-        glyphPaint: Paint,
         button: FvToolbarButton,
     ) {
         val isDark = com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconPlateCurrentDark?.invoke() == true
         val drawRadius = if (highlighted) radius * 1.12f else radius
+        val emphasized = highlighted || active
 
         // 柔和微阴影
-        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E000000 }
-        canvas.drawCircle(centerX, centerY + 1.5f * density, drawRadius * 1.02f, shadowPaint)
+        canvas.drawCircle(centerX, centerY + 1.5f * density, drawRadius * 1.02f, toolbarShadowPaint)
 
         // 现代微透半透明毛玻璃胶囊底板
         fillPaint.color = when {
-            highlighted -> if (isDark) 0x99424242.toInt() else 0xE6FFFFFF.toInt()
+            highlighted -> if (isDark) 0xA6424242.toInt() else 0xF0FFFFFF.toInt()
+            active -> if (isDark) 0x8C3A4249.toInt() else 0xE6F0FDFA.toInt()
             else -> if (isDark) 0x59212121.toInt() else 0x99FFFFFF.toInt()
         }
         canvas.drawCircle(centerX, centerY, drawRadius, fillPaint)
 
         // 边缘细微轮廓线（毛玻璃边缘高光）
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = if (highlighted) HIGHLIGHT_RING else (if (isDark) 0x33FFFFFF.toInt() else 0x26000000)
-            strokeWidth = if (highlighted) 2f * density else 0.8f * density
+        toolbarBorderPaint.color = when {
+            highlighted -> if (isDark) HIGHLIGHT_RING else TOOLBAR_ACCENT_LIGHT
+            active -> if (isDark) 0xB3FFFFFF.toInt() else 0x990F766E.toInt()
+            else -> if (isDark) 0x33FFFFFF else 0x26000000
         }
-        canvas.drawCircle(centerX, centerY, drawRadius, borderPaint)
+        toolbarBorderPaint.strokeWidth = (if (emphasized) 1.6f else 0.8f) * density
+        canvas.drawCircle(centerX, centerY, drawRadius, toolbarBorderPaint)
 
-        glyphPaint.color = if (highlighted) {
-            if (isDark) Color.WHITE else 0xFF0F766E.toInt()
+        val iconTint = if (emphasized) {
+            if (isDark) Color.WHITE else TOOLBAR_ACCENT_LIGHT
         } else {
             if (isDark) 0xEEFFFFFF.toInt() else 0xFF374151.toInt()
         }
-        glyphPaint.textSize = drawRadius * 0.95f
-        val glyph = when (button) {
-            FvToolbarButton.MOVE -> "↕"
-            FvToolbarButton.PIN -> "✎"
-            FvToolbarButton.SETTINGS -> "⚙"
-            FvToolbarButton.KEYBOARD -> "⌨"
+        val iconRes = when (button) {
+            FvToolbarButton.MOVE -> R.drawable.ic_ring_toolbar_move
+            FvToolbarButton.PIN -> if (editMode) R.drawable.ic_ring_toolbar_done else R.drawable.ic_ring_toolbar_edit
+            FvToolbarButton.SETTINGS -> R.drawable.ic_ring_toolbar_settings
+            FvToolbarButton.KEYBOARD -> R.drawable.ic_ring_toolbar_keyboard
         }
-        val textY = centerY - (glyphPaint.descent() + glyphPaint.ascent()) / 2f
-        canvas.drawText(glyph, centerX, textY, glyphPaint)
+        val drawable = toolbarIconDrawable(context, iconRes) ?: return
+        val halfIcon = (drawRadius * 0.54f).toInt().coerceAtLeast(1)
+        val cx = centerX.toInt()
+        val cy = centerY.toInt()
+        drawable.setTint(iconTint)
+        drawable.setBounds(cx - halfIcon, cy - halfIcon, cx + halfIcon, cy + halfIcon)
+        drawable.draw(canvas)
     }
 
     private fun drawSelectionPreview(
