@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -83,6 +84,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
+import com.slideindex.app.widget.component.WidgetScrollProbe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -298,9 +301,58 @@ fun PhotoCollageCard(
         template = availableTemplates.first()
     }
 
+    val ratioScrollState = rememberScrollState()
+    val templateScrollState = rememberScrollState()
+    var cardCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var viewportBounds by remember { mutableStateOf<Rect?>(null) }
+    var ratioRowBounds by remember { mutableStateOf<Rect?>(null) }
+    var templateRowBounds by remember { mutableStateOf<Rect?>(null) }
+    var gapSliderBounds by remember { mutableStateOf<Rect?>(null) }
+    var cornerSliderBounds by remember { mutableStateOf<Rect?>(null) }
+
+    if (!isPreview) {
+        RegisterWidgetScrollProbe(mode) {
+            object : WidgetScrollProbe {
+                override fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean {
+                    if (delta == 0f) return false
+                    val pt = Offset(x, y)
+                    // 仅在有图且命中预览视口时接管拖动/捏合；空预览区与空白背景交还面板滚动/翻页。
+                    if (images.isNotEmpty() && viewportBounds?.contains(pt) == true) {
+                        return true
+                    }
+                    if (axis != 0) {
+                        if (gapSliderBounds?.contains(pt) == true ||
+                            cornerSliderBounds?.contains(pt) == true
+                        ) {
+                            return true
+                        }
+                        if (mode == CollageMode.LAYOUT) {
+                            if (ratioRowBounds?.contains(pt) == true) {
+                                return if (delta < 0f) {
+                                    ratioScrollState.canScrollForward
+                                } else {
+                                    ratioScrollState.canScrollBackward
+                                }
+                            }
+                            if (templateRowBounds?.contains(pt) == true) {
+                                return if (delta < 0f) {
+                                    templateScrollState.canScrollForward
+                                } else {
+                                    templateScrollState.canScrollBackward
+                                }
+                            }
+                        }
+                    }
+                    return false
+                }
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { cardCoords = it }
             .clip(RoundedCornerShape(18.dp))
             .background(surface)
             .border(1.dp, border, RoundedCornerShape(18.dp))
@@ -345,6 +397,9 @@ fun PhotoCollageCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .onGloballyPositioned { coords ->
+                    viewportBounds = cardCoords?.let { localRectInCard(it, coords) }
+                }
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(background))
                 .then(
@@ -542,7 +597,10 @@ fun PhotoCollageCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .onGloballyPositioned { coords ->
+                        ratioRowBounds = cardCoords?.let { localRectInCard(it, coords) }
+                    }
+                    .horizontalScroll(ratioScrollState),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -565,7 +623,10 @@ fun PhotoCollageCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .onGloballyPositioned { coords ->
+                        templateRowBounds = cardCoords?.let { localRectInCard(it, coords) }
+                    }
+                    .horizontalScroll(templateScrollState),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -587,22 +648,38 @@ fun PhotoCollageCard(
             }
         }
 
-        CompactSliderRow(
-            label = stringResource(R.string.photo_collage_gap),
-            value = gapDp,
-            valueText = gapDp.toInt().toString(),
-            range = 0f..24f,
-            textColor = primaryText,
-            secondaryText = secondaryText,
-        ) { gapDp = it }
-        CompactSliderRow(
-            label = stringResource(R.string.photo_collage_corner),
-            value = cornerDp,
-            valueText = cornerDp.toInt().toString(),
-            range = 0f..48f,
-            textColor = primaryText,
-            secondaryText = secondaryText,
-        ) { cornerDp = it }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    gapSliderBounds = cardCoords?.let { localRectInCard(it, coords) }
+                },
+        ) {
+            CompactSliderRow(
+                label = stringResource(R.string.photo_collage_gap),
+                value = gapDp,
+                valueText = gapDp.toInt().toString(),
+                range = 0f..24f,
+                textColor = primaryText,
+                secondaryText = secondaryText,
+            ) { gapDp = it }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    cornerSliderBounds = cardCoords?.let { localRectInCard(it, coords) }
+                },
+        ) {
+            CompactSliderRow(
+                label = stringResource(R.string.photo_collage_corner),
+                value = cornerDp,
+                valueText = cornerDp.toInt().toString(),
+                range = 0f..48f,
+                textColor = primaryText,
+                secondaryText = secondaryText,
+            ) { cornerDp = it }
+        }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -1392,4 +1469,15 @@ private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
             origHeight = if (swapped) bounds.outWidth else bounds.outHeight,
         )
     }.getOrNull()
+}
+
+private fun localRectInCard(parent: LayoutCoordinates, child: LayoutCoordinates): Rect? {
+    if (!parent.isAttached || !child.isAttached) return null
+    val topLeft = parent.localPositionOf(child, Offset.Zero)
+    return Rect(
+        left = topLeft.x,
+        top = topLeft.y,
+        right = topLeft.x + child.size.width,
+        bottom = topLeft.y + child.size.height,
+    )
 }

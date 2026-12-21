@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -486,6 +487,17 @@ class ActionExecutor(
                             onShowHostAfterPicker = {
                                 com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
                             },
+                        )
+                    }
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_BRIGHTNESS_VOLUME ->
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_BRIGHTNESS_VOLUME,
+                        windowBlur = true,
+                    ) {
+                        com.slideindex.app.widget.component.brightnessvolume.BrightnessVolumeCard(
+                            topExtraPadding = com.slideindex.app.widget.component.ComponentFloatOverlayWindow.CHROME_TOP_HEIGHT,
+                            bottomExtraPadding = 6.dp,
                         )
                     }
                 else ->
