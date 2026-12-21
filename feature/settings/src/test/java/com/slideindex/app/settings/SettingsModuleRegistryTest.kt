@@ -195,7 +195,8 @@ class SettingsModuleRegistryTest {
         //        网格列数/列上限、自动追踪、入场动画、过渡区/时长、默认展开），全部落 DRAG_DROP。
         // 852 = 851 + 1：悬浮窗材质「阴影显示开关」`overlay_shadow_enabled`（无匹配前缀，落 GENERAL）。
         // 864 = 852 + 12：「即圈即搜」动作的 MiCTS 设置项（全部无专用前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 864
+        // 865 = 864 + 1：快速启动器「循环翻页」`quick_launcher_cyclic_paging`（QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 865
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -204,7 +205,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FLOAT_BALL to 83,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 111,
+            SettingsModule.QUICK_LAUNCHER to 112,
             SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
