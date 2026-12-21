@@ -30,6 +30,21 @@ class KeyboardTriggerBoundsAdjusterTest {
     }
 
     @Test
+    fun moveUp_keepsMovingWhenTopMayLeaveScreen() {
+        val rect = rect(0, 200, 80, 1800)
+        val adjusted = KeyboardTriggerBoundsAdjuster.adjustRect(
+            rect = rect,
+            behavior = KeyboardTriggerBehavior.MOVE_UP,
+            imeTop = 800,
+            density = 3f,
+        )
+        // 整体上移：不改高度、不把 top 夹回 0，底边必须仍在键盘上方。
+        assertTrue(adjusted.top < 0)
+        assertEquals(rect.bottom - rect.top, adjusted.bottom - adjusted.top)
+        assertTrue(adjusted.bottom <= 800 - (8f * 3f).toInt())
+    }
+
+    @Test
     fun narrow_reducesFloatBallLineWidth() {
         val rect = rect(0, 1800, 160, 2200)
         val adjusted = KeyboardTriggerBoundsAdjuster.adjustRect(

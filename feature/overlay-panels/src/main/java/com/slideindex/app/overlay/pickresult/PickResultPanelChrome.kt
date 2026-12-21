@@ -2005,6 +2005,7 @@ fun PickResultSegmentedTabHeader(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     pagerProgress: Float = selectedTab.toFloat(),
+    plain: Boolean = false,
 ) {
     val isDark = LocalAppDarkTheme.current
     // 深色模式跟随主题；浅色保持原有配色，避免把浅色也一起改掉。
@@ -2032,20 +2033,24 @@ fun PickResultSegmentedTabHeader(
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier
-                .background(containerBg, CircleShape)
-                .border(
-                    width = 0.5.dp,
-                    color = if (isDark) {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-                    } else {
-                        androidx.compose.ui.graphics.Color(0x18000000)
-                    },
-                    shape = CircleShape
-                )
-                .padding(3.dp)
+            modifier = if (plain) {
+                Modifier
+            } else {
+                Modifier
+                    .background(containerBg, CircleShape)
+                    .border(
+                        width = 0.5.dp,
+                        color = if (isDark) {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                        } else {
+                            androidx.compose.ui.graphics.Color(0x18000000)
+                        },
+                        shape = CircleShape
+                    )
+                    .padding(3.dp)
+            }
         ) {
-            if (tab0WidthPx > 0 && tabHeightPx > 0) {
+            if (!plain && tab0WidthPx > 0 && tabHeightPx > 0) {
                 val thumbWidthPx = tab0WidthPx + (tab1WidthPx - tab0WidthPx) * progress
                 val thumbOffsetPx = (tab0WidthPx + tabSpacingPx) * progress
                 Box(

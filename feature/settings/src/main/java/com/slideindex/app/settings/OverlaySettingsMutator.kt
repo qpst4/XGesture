@@ -54,6 +54,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE] = IconFillScaleLimits.normalize(scale)
     }
 
+    suspend fun setHideShortcutBadge(hidden: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.HIDE_SHORTCUT_BADGE] = hidden
+    }
+
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_ICON_SHAPE] = shape.name
     }
@@ -1365,6 +1369,16 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOAT_BALL_PICK_SOURCE_CHIP_STYLE] = style.storageKey
     }
 
+    suspend fun setFloatBallPickTabHeaderPlain(plain: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_PICK_TAB_HEADER_PLAIN] = plain
+    }
+
+    suspend fun setFloatBallPickTextSourcePreference(
+        preference: PickResultTextSourcePreference,
+    ) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_PICK_TEXT_SOURCE_PREFERENCE] = preference.storageKey
+    }
+
     suspend fun setFloatBallPickPanelPlacement(placement: PickResultPanelPlacement) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_PLACEMENT] = placement.storageKey
     }
@@ -1982,6 +1996,10 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setExpandPanelBlurModeId(modeId: Int) = editor.edit {
         it[SettingsPreferenceKeys.EXPAND_PANEL_BLUR_MODE_ID] = modeId
+    }
+
+    suspend fun setExpandPanelCentered(centered: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.EXPAND_PANEL_CENTERED] = centered
     }
 
     suspend fun setStashPanelBlurModeId(modeId: Int) = editor.edit {

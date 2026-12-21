@@ -269,10 +269,10 @@ private fun VolumePanelOverlayRoot(
     // 面板固定在屏幕底部，键盘弹起会把下半截（搜索框 / 槽位列表）盖住：
     // 这里整体抬起 IME 的高度，列表那一层再按同一数值收短（见 ExpandPanelSlotPicker 的 listHeight）。
     val imeBottom = rememberOverlayImeBottomHeight()
+    val centered = com.slideindex.app.overlay.rememberOverlayMaterialSpec().expandPanelCentered
 
     Box(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visibleState = visibilityState,
@@ -291,24 +291,31 @@ private fun VolumePanelOverlayRoot(
                     ),
             )
         }
-        AnimatedVisibility(
-            visibleState = visibilityState,
-            enter = fadeIn(scrimAnimSpec) + slideInVertically(panelSlideSpringSpec) { it },
-            exit = fadeOut(scrimAnimSpec) + slideOutVertically(panelSlideSpringSpec) { it },
-            modifier = Modifier.fillMaxWidth(),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (centered) Modifier.padding(bottom = imeBottom) else Modifier),
+            contentAlignment = if (centered) Alignment.Center else Alignment.BottomCenter,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 8.dp + imeBottom)
-                    .clickable(
-                        interactionSource = panelInteraction,
-                        indication = null,
-                        onClick = {},
-                    ),
+            AnimatedVisibility(
+                visibleState = visibilityState,
+                enter = fadeIn(scrimAnimSpec) + slideInVertically(panelSlideSpringSpec) { it },
+                exit = fadeOut(scrimAnimSpec) + slideOutVertically(panelSlideSpringSpec) { it },
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                VolumePanelContent(onDismiss = onDismiss, imeBottom = imeBottom)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = if (centered) 8.dp else 8.dp + imeBottom)
+                        .clickable(
+                            interactionSource = panelInteraction,
+                            indication = null,
+                            onClick = {},
+                        ),
+                ) {
+                    VolumePanelContent(onDismiss = onDismiss, imeBottom = imeBottom)
+                }
             }
         }
     }

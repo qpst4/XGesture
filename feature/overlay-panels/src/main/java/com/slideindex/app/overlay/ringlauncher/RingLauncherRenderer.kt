@@ -20,6 +20,7 @@ import com.slideindex.app.overlay.IconMaskDraw
 import com.slideindex.app.overlay.ShellCommandBadgeRenderer
 import com.slideindex.app.overlay.HintRingRenderer
 import com.slideindex.app.overlay.MacroBadgeRenderer
+import com.slideindex.app.overlay.OverlayMaterialSpec
 import com.slideindex.app.overlay.QuickLauncherIconMask
 import com.slideindex.app.overlay.ShortcutBadgeRenderer
 import com.slideindex.app.overlay.layout.FvRingLauncherSide
@@ -123,6 +124,7 @@ private const val CENTER_ICON_SCALE = 2.4f
     ) {
         val progress = revealProgress.coerceIn(0f, 1f)
         if (progress <= 0.01f) return
+        val hideShortcutBadge = OverlayMaterialSpec.fromContext(context).hideShortcutBadge
 
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ICON_SHADOW }
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -203,7 +205,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                         matched = matched,
                     )
                     val drawSize = min(bitmap.width.toFloat(), radius * 2f)
-                    if (target.isShortcut) {
+                    if (target.isShortcut && !hideShortcutBadge) {
                         ShortcutBadgeRenderer.draw(canvas, centerX, centerY, drawSize, progress, density)
                     }
                     if (target.isShellCommandBadge) {
@@ -370,7 +372,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                 )
                 if (previewBadgeInfo != null) {
                     val (badgeCx, badgeCy, badgeSize) = previewBadgeInfo
-                    if (target.isShortcut) {
+                    if (target.isShortcut && !hideShortcutBadge) {
                         ShortcutBadgeRenderer.draw(canvas, badgeCx, badgeCy, badgeSize, progress, density)
                     }
                     if (target.isShellCommandBadge) {

@@ -108,6 +108,8 @@ data class AppSettings(
     val iconPlateModeId: Int = IconPlateMode.SYSTEM_DARK.id,
     val globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
     val globalIconFillScale: Float = IconFillScaleLimits.DEFAULT_SCALE,
+    /** 全局隐藏所有快捷方式图标右下角的蓝白闪电角标（不是 Shell/宏角标）。 */
+    val hideShortcutBadge: Boolean = false,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
     val themePaletteStyleId: Int = ThemePaletteStyle.TONAL_SPOT.id,
     val themeModeId: Int = AppThemeMode.SYSTEM.id,
@@ -464,6 +466,8 @@ data class AppSettings(
     val floatBallPickTextFirstPanel get() = floatBall.floatBallPickTextFirstPanel
     val floatBallPickPanelStyle get() = floatBall.floatBallPickPanelStyle
     val floatBallPickSourceChipStyle get() = floatBall.floatBallPickSourceChipStyle
+    val floatBallPickTabHeaderPlain get() = floatBall.floatBallPickTabHeaderPlain
+    val floatBallPickTextSourcePreference get() = floatBall.floatBallPickTextSourcePreference
     val floatBallPickPanelPlacement get() = floatBall.floatBallPickPanelPlacement
     val floatBallPickPanelCustomBottomInsetDp get() = floatBall.floatBallPickPanelCustomBottomInsetDp
     val floatBallPickSearchGridDefaultState get() = floatBall.floatBallPickSearchGridDefaultState
@@ -633,6 +637,7 @@ data class AppSettings(
     val searchPanelBlurMode get() = OverlayBlurMode.fromId(overlayBlur.searchPanelBlurModeId)
     val expandPanelBlurModeId get() = overlayBlur.expandPanelBlurModeId
     val expandPanelBlurMode get() = OverlayBlurMode.fromId(overlayBlur.expandPanelBlurModeId)
+    val expandPanelCentered get() = overlayBlur.expandPanelCentered
     val pickResultBlurModeId get() = overlayBlur.pickResultBlurModeId
     val pickResultBlurMode get() = OverlayBlurMode.fromId(overlayBlur.pickResultBlurModeId)
     val widgetPanelBlurModeId get() = overlayBlur.widgetPanelBlurModeId

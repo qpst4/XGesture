@@ -68,31 +68,41 @@ fun ActionIconSlot(
     }
 
     val loadedMacroIcon = macroIcon
-    if (override != null) {
-        ActionIconView(action = action, iconKey = override, sizeDp = sizeDp, modifier = modifier, showBackground = false)
-    } else if (loadedMacroIcon != null) {
-        Image(
-            bitmap = loadedMacroIcon,
-            contentDescription = null,
-            modifier = modifier.size(sizeDp.dp),
-        )
-    } else {
-        Box(
-            modifier = modifier.size(sizeDp.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val imageVector = if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
-                // 动作列表沿用底栏「晃动」tab 的图标，避免同一个功能出现两套图形。
-                ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
-            } else {
-                gestureActionIcon(action, outlined = true)
-            }
-            Icon(
-                imageVector = imageVector,
+    Box(
+        modifier = modifier.size(sizeDp.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            override != null -> ActionIconView(
+                action = action,
+                iconKey = override,
+                sizeDp = sizeDp,
+                modifier = Modifier,
+                showBackground = false,
+            )
+            loadedMacroIcon != null -> Image(
+                bitmap = loadedMacroIcon,
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(sizeDp.dp),
             )
+            else -> {
+                val imageVector = if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
+                    // 动作列表沿用底栏「晃动」tab 的图标，避免同一个功能出现两套图形。
+                    ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
+                } else {
+                    gestureActionIcon(action, outlined = true)
+                }
+                Icon(
+                    imageVector = imageVector,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(sizeDp.dp),
+                )
+            }
         }
+        ToggleStateBadge(
+            action = action,
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
     }
 }

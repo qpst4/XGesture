@@ -440,6 +440,7 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
     constructor(view: View) : this({ view })
     private var blurDrawable: Drawable? = null
     private var lastViewRootImpl: Any? = null
+    private var lastBlurTraceKey: String? = null
     private val innerBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
@@ -466,18 +467,33 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
     /** 提前获取并向当前宿主 ViewRootImpl 注册系统 BackgroundBlurDrawable，未调用 draw 前保持 alpha = 0。 */
     fun warmup(): Boolean = ensureDrawable() != null
 
+    /** 只在状态切换时写持久化诊断，避免每帧 draw 把日志刷满。 */
+    private fun traceBlur(key: String, detail: String = "") {
+        if (lastBlurTraceKey == key) return
+        lastBlurTraceKey = key
+        val context = viewProvider()?.context ?: return
+        com.slideindex.app.diagnostic.BlurTrace.record(context, "$key $detail")
+    }
+
     // 反射取 ViewRootImpl：拿系统私有字段做模糊背景，失败已用 runCatching 兜住。
     @android.annotation.SuppressLint("PrivateApi")
     private fun ensureDrawable(): Drawable? {
         val view = viewProvider() ?: return null
-        if (!view.isAttachedToWindow) return null
+        if (!view.isAttachedToWindow) {
+            traceBlur("NO_ATTACHED_WINDOW")
+            return null
+        }
         val currentVri = runCatching {
             val getViewRootImplMethod = View::class.java.getDeclaredMethod("getViewRootImpl")
             getViewRootImplMethod.isAccessible = true
             getViewRootImplMethod.invoke(view)
-        }.getOrNull() ?: return null
+        }.getOrNull() ?: run {
+            traceBlur("NO_VIEW_ROOT_IMPL")
+            return null
+        }
 
         if (blurDrawable != null && lastViewRootImpl === currentVri) {
+            traceBlur("DRAWABLE_REUSED", "vri=${System.identityHashCode(currentVri)}")
             return blurDrawable
         }
 
@@ -486,6 +502,10 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
             val createMethod = currentVri.javaClass.getMethod("createBackgroundBlurDrawable")
             createMethod.invoke(currentVri) as? Drawable
         }.getOrNull()
+        traceBlur(
+            if (blurDrawable == null) "DRAWABLE_CREATE_FAILED" else "DRAWABLE_RECREATED",
+            "vri=${System.identityHashCode(currentVri)}",
+        )
         return blurDrawable
     }
 
@@ -502,9 +522,15 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
         enabled: Boolean = true
     ): Boolean {
         if (!enabled) return false
-        if (!canvas.isHardwareAccelerated) return false
+        if (!canvas.isHardwareAccelerated) {
+            traceBlur("DRAW_NO_HARDWARE")
+            return false
+        }
         if (bounds.isEmpty || alpha <= 0.001f) return false
-        val drawable = ensureDrawable() ?: return false
+        val drawable = ensureDrawable() ?: run {
+            traceBlur("DRAW_NO_DRAWABLE")
+            return false
+        }
         return runCatching {
             val setBlurRadius = drawable.javaClass.getMethod("setBlurRadius", java.lang.Integer.TYPE)
             val setCornerRadius = drawable.javaClass.getMethod("setCornerRadius", java.lang.Float.TYPE)
@@ -520,8 +546,12 @@ class LocalFrostedGlassDrawable(private val viewProvider: () -> View?) {
             )
             drawable.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
             drawable.draw(canvas)
+            traceBlur("DRAW_OK", "radius=$blurRadiusPx alpha=$alpha")
             true
-        }.getOrDefault(false)
+        }.getOrElse { error ->
+            traceBlur("DRAW_FAIL", error::class.java.simpleName)
+            false
+        }
     }
 
     fun draw(

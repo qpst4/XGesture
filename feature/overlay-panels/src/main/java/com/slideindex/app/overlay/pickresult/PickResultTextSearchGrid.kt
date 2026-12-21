@@ -358,7 +358,8 @@ fun PickResultSearchEngineItem(
         SearchEngineIcon(
             engine = engine,
             modifier = Modifier.size(iconSize),
-            alpha = if (enabled) 1f else 0.45f,
+            // 空查询只禁用点击，不改变外观透明度（反馈 #29：引擎图标/名称要一直不透明）。
+            alpha = 1f,
             iconShape = iconShape,
             globalIconShape = globalIconShape,
         )
@@ -370,7 +371,7 @@ fun PickResultSearchEngineItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.85f else 0.45f),
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }

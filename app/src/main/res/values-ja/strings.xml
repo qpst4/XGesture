@@ -7142,4 +7142,22 @@
     <string name="inject_text_trigger_words">トリガーワード（1 行に 1 つの正規表現）</string>
     <string name="inject_text_method_clipboard_desc">一時的にクリップボードへ書き込んで貼り付け（旧方式）</string>
     <string name="inject_text_section_library">グループ・タグ・項目</string>
+    <string name="app_carousel_vertical_style">Vertical card style</string>
+    <string name="app_carousel_vertical_style_desc">Arrange cards vertically: swipe up/down to pick, swipe left for split/floating/close, swipe right to cancel. Off keeps the original horizontal carousel with its upward menu.</string>
+    <string name="expand_panel_centered_desc">Off: docked to the bottom. On: vertically centered in the area above the keyboard. Position only; blur mode is unchanged.</string>
+    <string name="expand_panel_centered_title">Center extension panel</string>
+    <string name="float_ball_pick_tab_header_plain">Plain Text/Screenshot tabs</string>
+    <string name="float_ball_pick_tab_header_plain_desc">Remove the capsule background, border, shadow and sliding white selection thumb; keep only the icons and labels.</string>
+    <string name="float_ball_pick_text_source_pref_a11y">Accessibility first</string>
+    <string name="float_ball_pick_text_source_pref_auto">Auto (original rule: pick the more complete text)</string>
+    <string name="float_ball_pick_text_source_pref_ocr">OCR first</string>
+    <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
+    <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
+    <string name="hide_shortcut_badge_summary">Hide the blue lightning badge on shortcut icons across quick wheels, launchers and pickers. Shell and macro badges are unaffected.</string>
+    <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
+    <string name="image_search_engine_icon_title">Icon</string>
+    <string name="search_panel_history_delete">Delete this history entry</string>
+    <string name="toggle_state_feedback_off">%1$s: Off</string>
+    <string name="toggle_state_feedback_on">%1$s: On</string>
 </resources>

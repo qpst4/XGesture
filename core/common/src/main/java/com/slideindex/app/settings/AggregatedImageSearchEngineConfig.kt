@@ -13,7 +13,18 @@ data class AggregatedImageSearchEngineConfig(
     val showInPanel: Boolean = true,
     /** When true, search starts when the panel opens; otherwise only after the user selects the tab. */
     val preloadOnOpen: Boolean = true,
-)
+    /** 可选自定义图标；与文字搜索引擎复用同一套 iconType / path / app package / text 字段。 */
+    val iconType: SearchIconType = SearchIconType.OTHER,
+    val iconPath: String? = null,
+    val iconSourcePackage: String? = null,
+    val textIcon: String? = null,
+) {
+    fun hasCustomIcon(): Boolean =
+        iconType != SearchIconType.OTHER ||
+            !iconPath.isNullOrBlank() ||
+            !iconSourcePackage.isNullOrBlank() ||
+            !textIcon.isNullOrBlank()
+}
 
 /**
  * 面板/预加载筛选是纯投影，与存储编解码无关，因此放在模型旁边，

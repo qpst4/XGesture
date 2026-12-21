@@ -935,7 +935,7 @@ internal class QuickLauncherRenderer(
                 cellInitialPaint
             )
         }
-        if (showShortcutBadge) {
+        if (showShortcutBadge && !host.settings().hideShortcutBadge) {
             ShortcutBadgeRenderer.draw(
                 canvas,
                 iconCenterX,

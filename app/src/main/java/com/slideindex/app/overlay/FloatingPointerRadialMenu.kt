@@ -145,7 +145,7 @@ internal fun DrawScope.drawFloatingPointerRadialMenu(
                 shellCommands = settings.shellCommands,
             )
             when {
-                badges.showShortcut -> ShortcutBadgeRenderer.draw(
+                badges.showShortcut && !settings.hideShortcutBadge -> ShortcutBadgeRenderer.draw(
                     androidCanvas,
                     iconCenter.x,
                     iconCenter.y,

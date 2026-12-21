@@ -299,7 +299,9 @@
     <string name="float_ball_action_failed">Action failed</string>
     <string name="float_ball_screenshot_saved">Screenshot saved to gallery</string>
     <string name="float_ball_action_stash">Save to Ideas</string>
-    <string name="stash_action_pin">Pin to screen</string>
+<string name="stash_action_pin">Pin to screen</string>
+<string name="clipboard_card_action_pin_top">Pin to top</string>
+<string name="clipboard_card_action_unpin_top">Unpin from top</string>
     <string name="stash_action_open_pick">Open in pick panel</string>
     <string name="stash_action_star">Add star</string>
     <string name="stash_action_unstar">Remove star</string>
@@ -723,6 +725,7 @@
     <string name="search_panel_app_quick_action_share">Share</string>
     <string name="search_panel_app_quick_action_details">Details</string>
     <string name="search_panel_card_search_history">Search history</string>
+    <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="search_panel_card_local_apps">Local apps</string>
     <string name="search_panel_card_links">Links</string>
     <string name="search_panel_card_calculator">Calculator</string>

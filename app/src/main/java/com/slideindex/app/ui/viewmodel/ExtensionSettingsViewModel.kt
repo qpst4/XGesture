@@ -940,6 +940,16 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallPickSourceChipStyle(style)
     }
 
+    fun setFloatBallPickTabHeaderPlain(plain: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatBallPickTabHeaderPlain(plain)
+    }
+
+    fun setFloatBallPickTextSourcePreference(
+        preference: com.slideindex.app.settings.PickResultTextSourcePreference,
+    ) = launchSettingsWrite {
+        settingsRepository.setFloatBallPickTextSourcePreference(preference)
+    }
+
     fun setFloatBallPickPanelPlacement(
         placement: com.slideindex.app.settings.PickResultPanelPlacement,
     ) = launchSettingsWrite {

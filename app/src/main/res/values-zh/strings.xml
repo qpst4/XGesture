@@ -1262,6 +1262,8 @@
     <string name="gesture_open_link_label_field">显示名称（可选）</string>
     <string name="gesture_open_link_config_hint">支持 http(s)://、intent://、tel:、mailto: 及 xgesture:// 等可打开 URI</string>
     <string name="gesture_action_volume_panel">扩展面板</string>
+    <string name="expand_panel_centered_title">扩展面板居中显示</string>
+    <string name="expand_panel_centered_desc">关闭时贴在屏幕底部；开启后在键盘上方的可用区域垂直居中。只改位置，不影响模糊模式。</string>
     <string name="gesture_action_volume_panel_desc">弹出面板调节亮度、闹钟/通知/铃声/媒体音量</string>
     <string name="volume_panel_brightness">亮度</string>
     <string name="expand_panel_brightness_permission_needed">切换自动亮度需要「修改系统设置」权限</string>
@@ -1923,6 +1925,8 @@
     <string name="toggle_mode_toggle">切换</string>
     <string name="toggle_mode_on">打开</string>
     <string name="toggle_mode_off">关闭</string>
+    <string name="toggle_state_feedback_on">%1$s：开</string>
+    <string name="toggle_state_feedback_off">%1$s：关</string>
     <string name="toggle_mode_label">%1$s · %2$s</string>
     <string name="gesture_action_toggle_shake">晃动手势开关</string>
     <string name="gesture_action_toggle_shake_desc">打开或关闭「晃动」页的总开关</string>
@@ -2091,6 +2095,8 @@
     <string name="fv_icon_shape_square">微圆角方形</string>
     <string name="icon_shape_follow_global">跟随全局</string>
     <string name="global_icon_shape_title">全局图标形状</string>
+    <string name="hide_shortcut_badge_title">隐藏快捷方式角标</string>
+    <string name="hide_shortcut_badge_summary">在快捷轮盘、启动器、选择列表等所有位置隐藏快捷方式图标右下角的蓝白闪电角标；不影响 Shell 与宏角标</string>
     <string name="global_icon_shape_desc">规范 7 大面板的应用图标轮廓，默认方圆，支持面板独立覆盖</string>
     <string name="global_icon_fill_scale_title">图标放大量</string>
     <string name="global_icon_fill_scale_desc">仅圆形生效：大于 100% 把图标直边推到圆外，小于 100% 完整收进圆内；默认 110%</string>
@@ -2389,6 +2395,10 @@
 <string name="float_ball_pick_accel_zone">起步加速区（2 倍速）</string>
     <string name="float_ball_pick_offset">加号间距</string>
     <string name="float_ball_pick_text_size">取词文字大小</string>
+    <string name="float_ball_pick_text_source_pref_title">取词来源偏好</string>
+    <string name="float_ball_pick_text_source_pref_auto">自动（原规则：自动选更完整文本）</string>
+    <string name="float_ball_pick_text_source_pref_a11y">无障碍优先</string>
+    <string name="float_ball_pick_text_source_pref_ocr">OCR 优先</string>
     <string name="float_ball_text_size_value">%1$.0f sp</string>
     <string name="float_ball_pick_bottom_transition">加号贴底过渡区</string>
 <string name="float_ball_pick_bottom_transition_desc">0 = 关闭；开启后加号不进入手指下方，拖到底部时除外。</string>
@@ -2397,6 +2407,8 @@
     <string name="float_ball_pick_panel_style_integrated">同屏双卡片</string>
     <string name="float_ball_pick_panel_style_tab_paged">左右分页 Tab</string>
     <string name="float_ball_pick_source_chip_style">来源芯片样式</string>
+    <string name="float_ball_pick_tab_header_plain">文字/截图页签极简样式</string>
+    <string name="float_ball_pick_tab_header_plain_desc">开启后去掉页签外层椭圆底、边框、阴影和白色滑动选中块，只保留图标与文字</string>
     <string name="float_ball_pick_source_chip_style_pill">胶囊</string>
     <string name="float_ball_pick_source_chip_style_plain">极简</string>
     <string name="float_ball_pick_panel_placement">面板显示位置</string>
@@ -3068,6 +3080,7 @@
     <string name="image_search_engine_aggregated_hint">长按可拖动调整 Tab 顺序。点击进入详情设置显示与并行搜索</string>
     <string name="image_search_engine_aggregated_empty">当前没有可见的聚合搜索引擎，请至少开启一个</string>
     <string name="image_search_engine_show_in_panel">在搜图面板显示</string>
+    <string name="image_search_engine_icon_title">图标</string>
     <string name="image_search_engine_show_aggregated_entry">显示「聚合搜图」入口</string>
     <string name="image_search_engine_show_aggregated_entry_desc">关闭后，搜图面板的图片引擎区不再显示聚合入口</string>
     <string name="image_search_engine_preload_on_open">打开时并行搜索</string>
@@ -4490,6 +4503,7 @@
     <string name="search_panel_collapse">收起</string>
     <string name="search_panel_card_expand">展开</string>
     <string name="search_panel_card_search_history">搜索历史</string>
+    <string name="search_panel_history_delete">删除这条历史</string>
     <string name="search_panel_card_local_apps">本地应用</string>
     <string name="search_panel_card_links">链接</string>
     <string name="search_panel_card_calculator">计算器</string>
@@ -4939,7 +4953,7 @@
     <string name="clipboard_history_float_handle_width_title">竖条粗细</string>
     <string name="clipboard_history_float_handle_height_title">竖条长度</string>
     <string name="clipboard_history_float_handle_alpha_title">竖条透明度</string>
-    <string name="stash_panel_handle_open_tab_title">把手打开时显示</string>
+    <string name="stash_panel_handle_open_tab_title">侧边栏默认打开页签</string>
     <string name="stash_panel_handle_open_tab_remember">上次停留的页签</string>
     <string name="stash_panel_width_mode_title">面板宽度</string>
     <string name="stash_panel_height_mode_title">面板高度</string>
@@ -5326,6 +5340,8 @@ adb 模式应返回 uid=2000。
     <string name="app_carousel_cancel_distance_up">向上取消距离</string>
     <string name="app_carousel_cancel_distance_down">向下取消距离</string>
     <string name="app_carousel_slide_reversed">滑动方向反转</string>
+    <string name="app_carousel_vertical_style">纵向卡片样式</string>
+    <string name="app_carousel_vertical_style_desc">卡片竖向排列：上下滑动选卡，向左滑出分屏/小窗/关闭菜单，向右滑取消。关闭时为原横向轮播（左右选卡、上滑菜单）</string>
     <string name="app_carousel_slide_reversed_desc">反转水平滑动方向：朝手掌方向滑为回退</string>
     <string name="app_carousel_slide_sensitivity">滑动灵敏度</string>
     <string name="app_carousel_cancel_both_directions">上下双向取消</string>
@@ -7023,6 +7039,8 @@ RAM</string>
     <string name="ring_launcher_search_model_missing">手写模型未下载，请到 圆环启动器设置 下载</string>
     <string name="gesture_action_toggle_dock">最小化 Dock 栏</string>
     <string name="gesture_action_toggle_dock_desc">最小化为边缘胶囊，再次触发可展开</string>
+    <string name="gesture_action_toggle_dock_enabled">Dock 栏总开关</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">启用或停用 Dock 栏（与设置里的总开关一致）；不改变折叠/展开动作</string>
     <string name="gesture_action_dock_app_drawer">应用抽屉</string>
     <string name="gesture_action_dock_app_drawer_desc">打开悬浮应用抽屉网格，支持快捷搜索</string>
     <string name="dock_pinned_item_enabled">已启用</string>

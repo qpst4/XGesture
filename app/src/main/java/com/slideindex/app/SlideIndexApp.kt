@@ -316,6 +316,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         com.slideindex.app.overlay.OverlayMaterialSpec(
                             blurEnabled = it.overlayBlurEnabled,
                             shadowEnabled = it.overlayShadowEnabled,
+                            hideShortcutBadge = it.hideShortcutBadge,
+                            expandPanelCentered = it.expandPanelCentered,
                             blurRadiusDp = it.overlayBlurRadiusDp,
                             opacityPercent = it.overlayOpacityPercent,
                             cornerRadiusDp = it.overlayCornerRadiusDp,
@@ -344,6 +346,8 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 com.slideindex.app.overlay.OverlayMaterialSpec(
                     blurEnabled = settings.overlayBlurEnabled,
                     shadowEnabled = settings.overlayShadowEnabled,
+                    hideShortcutBadge = settings.hideShortcutBadge,
+                    expandPanelCentered = settings.expandPanelCentered,
                     blurRadiusDp = settings.overlayBlurRadiusDp,
                     opacityPercent = settings.overlayOpacityPercent,
                     cornerRadiusDp = settings.overlayCornerRadiusDp,
@@ -905,10 +909,20 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         }
         searchPanelDepsImpl.searchHistoryQueries = {
             com.slideindex.app.search.SearchHistoryAccess.repository?.entries
-                ?.map { entries -> entries.map { it.query } }
+                ?.map { entries ->
+                    entries.map {
+                        com.slideindex.app.overlay.searchpanel.SearchHistoryItem(
+                            query = it.query,
+                            engineId = it.engineId,
+                        )
+                    }
+                }
         }
-        searchPanelDepsImpl.recordSearchHistory = { ctx, q ->
-            com.slideindex.app.search.SearchHistoryRecorder.record(ctx, q)
+        searchPanelDepsImpl.recordSearchHistory = { ctx, q, engineId ->
+            com.slideindex.app.search.SearchHistoryRecorder.record(ctx, q, engineId)
+        }
+        searchPanelDepsImpl.deleteSearchHistory = { ctx, q ->
+            com.slideindex.app.search.SearchHistoryAccess.repository?.deleteByQueryAsync(q)
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.openUrlWithLongPress = { ctx, url, settings, longPress ->
             com.slideindex.app.overlay.FloatBallTextPick.openUrl(ctx, url, settings, longPress)

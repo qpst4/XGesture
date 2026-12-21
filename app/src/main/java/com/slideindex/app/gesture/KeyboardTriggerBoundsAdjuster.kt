@@ -61,10 +61,8 @@ object KeyboardTriggerBoundsAdjuster {
                 val overflow = copy.bottom - imeTop + marginPx
                 copy.top -= overflow
                 copy.bottom -= overflow
-                if (copy.top < 0) {
-                    copy.bottom -= copy.top
-                    copy.top = 0
-                }
+                // 产品语义是「整体上移」：顶部允许超出屏幕，绝不能因为 top < 0
+                // 又把它推回键盘上方。窗口带 FLAG_LAYOUT_NO_LIMITS，负 top 可直接交给系统裁。
             }
             KeyboardTriggerBehavior.NARROW -> {
                 val currentWidth = copy.right - copy.left

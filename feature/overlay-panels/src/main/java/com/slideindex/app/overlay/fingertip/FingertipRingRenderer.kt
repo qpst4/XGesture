@@ -39,6 +39,8 @@ internal object FingertipRingRenderer {
         if (slotCount <= 0) return
         val scale = alphaScale.coerceIn(0f, 1f)
         if (scale <= 0.01f) return
+        val hideShortcutBadge =
+            com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge
 
         val orbitRadius = FingertipRingCodec.effectiveOrbitRadiusPx(orbitRadiusPx)
         val iconSize = FingertipRingCodec.effectiveIconSizePx(iconSizePx)
@@ -97,7 +99,7 @@ internal object FingertipRingRenderer {
                         action.showsShellActivityShortcutBadge(activityShortcuts) -> {
                             ShellCommandBadgeRenderer.draw(canvas, iconX, iconY, drawDiameter, scale, density)
                         }
-                        !action.isShellActivityShortcut(activityShortcuts) -> {
+                        !hideShortcutBadge && !action.isShellActivityShortcut(activityShortcuts) -> {
                             ShortcutBadgeRenderer.draw(canvas, iconX, iconY, drawDiameter, scale, density)
                         }
                     }

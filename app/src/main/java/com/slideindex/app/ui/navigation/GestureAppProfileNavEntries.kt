@@ -23,6 +23,7 @@ import com.slideindex.app.settings.withAddedTopTriggerHandle
 import com.slideindex.app.settings.withAddedTriggerHandlePair
 import com.slideindex.app.settings.withLandscapeCopiedFromPortrait
 import com.slideindex.app.settings.withLandscapeGesturesMigratedIfNeeded
+import com.slideindex.app.settings.withGestureProfileSnapshotApplied
 import com.slideindex.app.settings.withRemovedTriggerHandle
 import com.slideindex.app.settings.withRepairedLandscapeHandleLayoutIfOverlapping
 import com.slideindex.app.settings.withUpdatedTriggerHandleEnabled
@@ -166,6 +167,30 @@ private fun GestureAppProfileDetailRoute(ctx: MainNavContext, profileId: String)
         serviceEnabled = true,
         layoutPreviewVisible = ctx.backStack.currentAppNavKey() == AppNavKey.HomeGestureAppProfileDetail(profileId),
         onLayoutPreviewEnabledChange = viewModel::setTriggerLayoutPreviewEnabled,
+        onProfileKeyboardTriggerBehaviorChange = { isLandscape, behavior ->
+            viewModel.editGestureProfile(profileId, optimistic = true) { profile ->
+                val s = profile.gestureProfileById(profileId)?.snapshot ?: return@editGestureProfile profile
+                profile.withGestureProfileSnapshotApplied(
+                    profileId,
+                    s.copy(
+                        keyboardTriggerBehaviorPortrait = if (isLandscape) s.keyboardTriggerBehaviorPortrait else behavior,
+                        keyboardTriggerBehaviorLandscape = if (isLandscape) behavior else s.keyboardTriggerBehaviorLandscape,
+                    ),
+                )
+            }
+        },
+        onProfileKeyboardTriggerNarrowPercentChange = { isLandscape, percent ->
+            viewModel.editGestureProfile(profileId, optimistic = true) { profile ->
+                val s = profile.gestureProfileById(profileId)?.snapshot ?: return@editGestureProfile profile
+                profile.withGestureProfileSnapshotApplied(
+                    profileId,
+                    s.copy(
+                        keyboardTriggerNarrowPercentPortrait = if (isLandscape) s.keyboardTriggerNarrowPercentPortrait else percent,
+                        keyboardTriggerNarrowPercentLandscape = if (isLandscape) percent else s.keyboardTriggerNarrowPercentLandscape,
+                    ),
+                )
+            }
+        },
         profileScope = baseScope.copy(
             boundAppEntries = boundEntries,
             onOpenBindApp = { ctx.navigate(AppNavKey.HomeGestureAppProfileBind(profileId)) },

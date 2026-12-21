@@ -6,7 +6,7 @@ import com.slideindex.app.overlay.panels.PanelRuntimeHooks
 
 /** Fire-and-forget search history writes from overlay / pick-panel call sites. */
 object SearchHistoryRecorder {
-    fun record(context: Context, query: String) {
+    fun record(context: Context, query: String, engineId: String? = null) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
         val repo = SearchHistoryAccess.repository ?: return
@@ -14,6 +14,6 @@ object SearchHistoryRecorder {
             ?.invoke(context)
             ?.searchPanelHistoryMaxEntries
             ?: SearchPanelHistoryCapacity.DEFAULT
-        repo.recordAsync(trimmed, maxEntries)
+        repo.recordAsync(trimmed, maxEntries, engineId)
     }
 }

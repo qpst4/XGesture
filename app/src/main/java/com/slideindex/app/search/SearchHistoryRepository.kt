@@ -21,7 +21,9 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class SearchHistoryEntry(
     val query: String,
-    val createdAtEpochMs: Long
+    val createdAtEpochMs: Long,
+    /** 实际发起这次搜索的引擎 id；旧数据、URL 打开、外部预填等没有引擎时为 null。 */
+    val engineId: String? = null,
 )
 
 @Singleton
@@ -46,22 +48,23 @@ class SearchHistoryRepository @Inject constructor(
         SearchHistoryAccess.repository = this
     }
 
-    fun recordAsync(query: String, maxEntries: Int) {
+    fun recordAsync(query: String, maxEntries: Int, engineId: String? = null) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
         scope.launch {
-            append(trimmed, maxEntries)
+            append(trimmed, maxEntries, engineId)
         }
     }
 
-    suspend fun append(query: String, maxEntries: Int) {
+    suspend fun append(query: String, maxEntries: Int, engineId: String? = null) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
         val limit = maxEntries.coerceAtLeast(1)
         mutex.withLock {
             val entry = SearchHistoryEntry(
                 query = trimmed,
-                createdAtEpochMs = System.currentTimeMillis()
+                createdAtEpochMs = System.currentTimeMillis(),
+                engineId = engineId,
             )
             val withoutDup = readFromDisk().filterNot { it.query == trimmed }
             val next = (listOf(entry) + withoutDup).take(limit)
@@ -86,6 +89,24 @@ class SearchHistoryRepository @Inject constructor(
             writeToDisk(emptyList())
             _entries.value = emptyList()
         }
+    }
+
+    /** 删除一条历史（按查询词；append 已按 query 去重，因此一个词最多一条）。 */
+    suspend fun deleteByQuery(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        mutex.withLock {
+            val current = readFromDisk()
+            val next = current.filterNot { it.query == trimmed }
+            if (next.size != current.size) {
+                writeToDisk(next)
+                _entries.value = next
+            }
+        }
+    }
+
+    fun deleteByQueryAsync(query: String) {
+        scope.launch { deleteByQuery(query) }
     }
 
     suspend fun exportRawJson(): String? = mutex.withLock {

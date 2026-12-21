@@ -11,6 +11,12 @@ import com.slideindex.app.search.shortcuts.ShortcutSearchEntry
 import com.slideindex.app.settings.AppSettings
 import kotlinx.coroutines.flow.Flow
 
+/** 搜索历史在 UI 侧的投影：查询词 + 当时实际使用的引擎 id（旧记录为 null）。 */
+data class SearchHistoryItem(
+    val query: String,
+    val engineId: String?,
+)
+
 /**
  * 搜索面板这一个子系统需要的宿主能力。
  *
@@ -27,8 +33,10 @@ class SearchPanelDependencies {
 
     // ---------------------------------------------------------------- 搜索历史
 
-    var recordSearchHistory: ((Context, String) -> Unit)? = null
-    var searchHistoryQueries: (() -> Flow<List<String>>?)? = null
+    var recordSearchHistory: ((Context, String, String?) -> Unit)? = null
+    var searchHistoryQueries: (() -> Flow<List<SearchHistoryItem>>?)? = null
+    /** 删除一条搜索历史；未接线时仍显示旧历史但不能单条删。 */
+    var deleteSearchHistory: ((Context, String) -> Unit)? = null
 
     // ---------------------------------------------------------------- 搜索数据源
 

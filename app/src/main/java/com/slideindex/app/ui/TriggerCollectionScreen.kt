@@ -53,10 +53,13 @@ import com.slideindex.app.gesture.TriggerHandle
 import com.slideindex.app.gesture.isEffective
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.KeyboardTriggerBehavior
 import com.slideindex.app.settings.actionFor
 import com.slideindex.app.settings.allTriggerHandles
 import com.slideindex.app.settings.forLandscapeEditing
 import com.slideindex.app.settings.gestureConfigSide
+import com.slideindex.app.settings.keyboardTriggerBehavior
+import com.slideindex.app.settings.keyboardTriggerNarrowPercent
 import com.slideindex.app.settings.triggerCollectionEntries
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
@@ -66,8 +69,10 @@ import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.LazySettingsItem
+import com.slideindex.app.ui.settings.components.SettingExpandableDropdownRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
+import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SwitchNavigationTrailingContent
 import com.slideindex.app.ui.settings.components.settingsCardItems
@@ -77,6 +82,7 @@ import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.trigger.TriggerSettingsLandscapeSession
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -118,6 +124,9 @@ fun TriggerCollectionScreen(
     onTriggerHandleEnabledChange: (PanelSide, String, Boolean) -> Unit,
     onLayoutPreviewEnabledChange: (Boolean) -> Unit,
     layoutPreviewVisible: Boolean,
+    /** 档内键盘触发行为（按当前展示的竖/横屏分别写该档快照）。 */
+    onProfileKeyboardTriggerBehaviorChange: (Boolean, KeyboardTriggerBehavior) -> Unit = { _, _ -> },
+    onProfileKeyboardTriggerNarrowPercentChange: (Boolean, Int) -> Unit = { _, _ -> },
 ) {
     val configuration = LocalConfiguration.current
     val systemLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -191,6 +200,13 @@ fun TriggerCollectionScreen(
     )
     // ⚠️ DSL 里的 `settingsLazySmallTitle` 不是 @Composable，文案要在组合期先取好。
     val profileBoundAppsTitle = stringResource(R.string.gesture_app_profiles_configured)
+    val profileKeyboardEntries = KeyboardTriggerBehavior.selectable
+    val profileKeyboardLabels = profileKeyboardEntries.map { keyboardTriggerBehaviorLabel(it) }
+    val profileKeyboardBehavior = displaySettings.keyboardTriggerBehavior(landscapeMode)
+    val profileKeyboardBehaviorLabel = keyboardTriggerBehaviorLabel(profileKeyboardBehavior)
+    val profileKeyboardNarrowPercent = displaySettings.keyboardTriggerNarrowPercent(landscapeMode)
+    val profileKeyboardTitle = stringResource(R.string.keyboard_trigger_behavior_title)
+    val profileKeyboardNarrowTitle = stringResource(R.string.keyboard_trigger_narrow_percent_title)
 
     if (layoutPreviewVisible) TriggerLayoutPreview(displaySettings)
     SettingsScreenScaffold(
@@ -273,6 +289,46 @@ fun TriggerCollectionScreen(
                             ),
                             onClick = { showRestoreProfileConfirm = true },
                         )
+                    },
+                ),
+            )
+            settingsLazySmallTitle(
+                key = "profile-keyboard-trigger-section",
+                title = profileKeyboardTitle,
+            )
+            groupedCardItems(
+                keyPrefix = "profile-keyboard-trigger",
+                items = listOf(
+                    settingsCardScopeItem("profile-keyboard-trigger-row") {
+                        SettingExpandableDropdownRow(
+                            title = profileKeyboardTitle,
+                            subtitle = profileKeyboardBehaviorLabel,
+                            items = profileKeyboardLabels,
+                            selectedIndex = profileKeyboardEntries.indexOf(profileKeyboardBehavior).coerceAtLeast(0),
+                            expanded = profileKeyboardBehavior == KeyboardTriggerBehavior.NARROW,
+                            enabled = true,
+                            onSelectedIndexChange = { index ->
+                                onProfileKeyboardTriggerBehaviorChange(
+                                    landscapeMode,
+                                    profileKeyboardEntries[index],
+                                )
+                            },
+                        ) {
+                            SettingsSliderRow(
+                                title = profileKeyboardNarrowTitle,
+                                value = profileKeyboardNarrowPercent.toFloat(),
+                                valueRange = 1f..99f,
+                                enabled = true,
+                                label = "$profileKeyboardNarrowPercent%",
+                                formatLabel = { "${it.roundToInt()}%" },
+                                onValueChange = { value ->
+                                    onProfileKeyboardTriggerNarrowPercentChange(
+                                        landscapeMode,
+                                        value.roundToInt(),
+                                    )
+                                },
+                            )
+                        }
                     },
                 ),
             )

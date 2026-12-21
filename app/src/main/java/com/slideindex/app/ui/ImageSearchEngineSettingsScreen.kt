@@ -242,6 +242,7 @@ fun ImageSearchEngineSettingsScreen(
                 if (engine != null) {
                     AggregatedImageSearchEngineReorderRow(
                         engine = engine,
+                        config = config,
                         subtitle = aggregatedImageSearchEngineRowSubtitle(engine, config),
                         segmentIndex = segmentIndex,
                         segmentCount = segmentCount,

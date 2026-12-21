@@ -448,10 +448,12 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
         currentTouchX = rawX
         currentTouchY = rawY
 
-        // 以手指落点 initialTouchY 为相对基准，向上为正，向下为正
-        val upDist = initialTouchY - rawY
+        // 原样式：上滑=操作菜单、下滑=取消。纵向卡片样式把这两个方向让给选卡，
+        // 操作菜单改到左滑、取消改到右滑，避免与原“上滑分屏/小窗/关闭”抢方向。
+        val verticalStyle = carouselSettings.verticalStyle
+        val upDist = if (verticalStyle) initialTouchX - rawX else initialTouchY - rawY
         upDistForOptions = upDist.coerceAtLeast(0f)
-        val downDist = rawY - initialTouchY
+        val downDist = if (verticalStyle) rawX - initialTouchX else rawY - initialTouchY
 
         val downThreshold = (carouselSettings.cancelDistanceDownPx(density) * 0.75f)
             .coerceIn(60f * density, 110f * density)
@@ -508,24 +510,29 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
             appSettings?.let { HapticHelper.appTick(this, it) }
         }
 
-        // 3. 水平滑动切换应用（方向锁定）：
+        // 3. 主方向滑动切换应用（方向锁定）：
         // 上滑到「显示距离」的一半才锁横向，避免手指稍微一抬就滑不动。
         val verticalLockDistance = carouselSettings.cancelDistanceUpPx(density) * 0.5f
         val isVerticalGestureActive = upDist >= verticalLockDistance || isCancelled
         if (!isVerticalGestureActive && items.isNotEmpty()) {
-            val deltaX = rawX - initialTouchX
+            val selectionDelta = if (verticalStyle) rawY - initialTouchY else rawX - initialTouchX
             val baseIndex = if (items.size > 2) 1 else 0
             val maxSteps = items.lastIndex - baseIndex
             val deadZone = 0.05f
 
             // 手指朝"历史应用"方向滑 = forward；反方向滑 = 回退到当前应用
             // 「滑动方向反转」开关只翻转手指方向与进度的对应关系，不影响卡片排列方向。
-            val rawForward = if (!isRightTrigger) deltaX <= 0f else deltaX >= 0f
+            val rawForward = if (verticalStyle) {
+                // 纵向：手指上滑=浏览更早的应用；slideReversed 同样只反转方向，不反转卡片排列。
+                selectionDelta <= 0f
+            } else {
+                if (!isRightTrigger) selectionDelta <= 0f else selectionDelta >= 0f
+            }
             val forward = rawForward != carouselSettings.slideReversed
             // 行程只由「滑动灵敏度」决定，与触发点离边缘多远无关
             // （之前用 initialTouchX - edgeMargin，边缘触发时会被夹到 60dp，灵敏度完全失效）。
             val availableTravel = carouselSettings.slideTravelPx(density)
-            val progress = (abs(deltaX) / availableTravel).coerceIn(0f, 1f)
+            val progress = (abs(selectionDelta) / availableTravel).coerceIn(0f, 1f)
             val active = ((progress - deadZone) / (1f - deadZone)).coerceIn(0f, 1f)
 
             // 跟手：整排位置按手指进度线性插值，拖动期间不做动画，松手才吸附。
@@ -668,12 +675,17 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
     }
 
     private fun computeScrollOffsetForIndex(index: Int): Float {
+        val itemStep = cardBaseHeight + cardSpacing
+        if (carouselSettings.verticalStyle) {
+            // 纵排：主坐标轴是 Y，让 index 的卡片中心落在屏幕中心。
+            return height / 2f - index * itemStep - cardBaseHeight / 2f
+        }
         val centerX = width / 2f
-        val itemStep = cardBaseWidth + cardSpacing
+        val itemStepH = cardBaseWidth + cardSpacing
         return if (!isRightTrigger) {
-            centerX + index * itemStep - cardBaseWidth / 2f
+            centerX + index * itemStepH - cardBaseWidth / 2f
         } else {
-            centerX - index * itemStep - cardBaseWidth / 2f
+            centerX - index * itemStepH - cardBaseWidth / 2f
         }
     }
 
@@ -694,6 +706,8 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
 
         val centerY = height / 2f
         val itemStep = cardBaseWidth + cardSpacing
+        val itemStepVertical = cardBaseHeight + cardSpacing
+        val verticalStyle = carouselSettings.verticalStyle
 
         var selectedCenterX = 0f
         var selectedTopY = 0f
@@ -702,23 +716,36 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
 
         for (i in items.indices) {
             val item = items[i]
-            val itemCenterX = if (!isRightTrigger) {
-                scrollOffset - i * itemStep + cardBaseWidth / 2f
+            val itemCenterX: Float
+            val itemCenterY: Float
+            if (verticalStyle) {
+                itemCenterX = width / 2f
+                itemCenterY = scrollOffset + i * itemStepVertical + cardBaseHeight / 2f
+                if (itemCenterY < -cardBaseHeight || itemCenterY > height + cardBaseHeight) continue
             } else {
-                scrollOffset + i * itemStep + cardBaseWidth / 2f
+                itemCenterX = if (!isRightTrigger) {
+                    scrollOffset - i * itemStep + cardBaseWidth / 2f
+                } else {
+                    scrollOffset + i * itemStep + cardBaseWidth / 2f
+                }
+                itemCenterY = centerY
+                if (itemCenterX < -cardBaseWidth || itemCenterX > width + cardBaseWidth) continue
             }
-            if (itemCenterX < -cardBaseWidth || itemCenterX > width + cardBaseWidth) continue
 
             val isSelected = i == selectedIndex && !isCancelled
             // 缩放按“距屏幕中心的距离”连续变化（0.62~1.0），对齐悬浮菜单的滑动切换观感：
             // 拖动时整排跟着手指走，靠近中心逐渐放大，而不是选中/未选中二值跳变。
-            val distanceRatio = (1f - abs(width / 2f - itemCenterX) / width).coerceIn(0f, 1f)
+            val distanceRatio = if (verticalStyle) {
+                (1f - abs(centerY - itemCenterY) / height).coerceIn(0f, 1f)
+            } else {
+                (1f - abs(width / 2f - itemCenterX) / width).coerceIn(0f, 1f)
+            }
             val distanceScale = 0.62f + 0.38f * distanceRatio
             val scale = if (isSelected) distanceScale * 1.22f else distanceScale
             val cardW = cardBaseWidth * scale
             val cardH = cardBaseHeight * scale
             val left = itemCenterX - cardW / 2f
-            val top = centerY - cardH / 2f
+            val top = itemCenterY - cardH / 2f
             val right = left + cardW
             val bottom = top + cardH
 

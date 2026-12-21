@@ -162,6 +162,15 @@ fun appCarouselSwitcherSettingsCardItems(
                 onCheckedChange = { onUpdate(local.copy(slideReversed = it)) },
             )
         },
+        settingsCardScopeItem("$keyPrefix-vertical-style") {
+            SettingSwitchRow(
+                title = stringResource(R.string.app_carousel_vertical_style),
+                subtitle = stringResource(R.string.app_carousel_vertical_style_desc),
+                checked = local.verticalStyle,
+                enabled = true,
+                onCheckedChange = { onUpdate(local.copy(verticalStyle = it)) },
+            )
+        },
         settingsCardScopeItem("$keyPrefix-down") {
             SettingsSliderRow(
                 title = stringResource(R.string.app_carousel_cancel_distance_down),

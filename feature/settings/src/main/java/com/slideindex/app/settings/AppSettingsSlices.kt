@@ -382,6 +382,11 @@ data class FloatBallSettings(
     val floatBallPickPanelStyle: PickResultPanelStyle = PickResultPanelStyle.TAB_PAGED,
     /** 取词文本工具条来源芯片：胶囊（默认）/ 极简。 */
     val floatBallPickSourceChipStyle: PickResultSourceChipStyle = PickResultSourceChipStyle.PILL,
+    /** 取词面板顶部“文本 / 截图”页签：默认胶囊底；开启后只保留图标与文字。 */
+    val floatBallPickTabHeaderPlain: Boolean = false,
+    /** 无障碍 / OCR 同时可用时的取词来源偏好。 */
+    val floatBallPickTextSourcePreference: PickResultTextSourcePreference =
+        PickResultTextSourcePreference.AUTO,
     /** 取词面板在屏幕上的落位方式：贴底（默认）、屏幕中间或自定义。 */
     val floatBallPickPanelPlacement: PickResultPanelPlacement = PickResultPanelPlacement.BOTTOM_DOCKED,
     val floatBallPickPanelCustomBottomInsetDp: Float = 0f,
@@ -804,7 +809,8 @@ data class WidgetPanelSettings(
     val widgetPanelPages: List<com.slideindex.app.widget.WidgetPanelPage> = emptyList(),
     val widgetPanelWidthFraction: Float = 0.8f,
     val widgetPanelHeightFraction: Float = 0.55f,
-    val widgetPanelTopFraction: Float = 0.15f,
+    /** 新安装默认上移更多，避免高屏设备顶部留出过大的空白；老用户已保存的值不变。 */
+    val widgetPanelTopFraction: Float = 0.10f,
     val widgetPanelBlurEnabled: Boolean = true,
     /** 是否跟随「悬浮窗材质」；关掉后面板外观完全用自己的模糊/透明度设置。 */
     val widgetPanelFollowGlobalMaterial: Boolean = true,
@@ -893,6 +899,8 @@ data class OverlayBlurSettings(
     val searchPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
     /** 扩展面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */
     val expandPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
+    /** 扩展面板垂直位置：默认贴底，开启后居中（按键盘上方可用区域居中）。 */
+    val expandPanelCentered: Boolean = false,
     /** 分词浮层模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认关闭(0)。 */
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     /** 小组件面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */

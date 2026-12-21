@@ -40,6 +40,9 @@ interface ClipboardHistoryQuery {
     /** 删除一条（`:app` 负责真正落库）。 */
     suspend fun delete(id: String) = Unit
 
+    /** 置顶 / 取消置顶（列表置顶，不是「钉在屏幕上」）。默认空实现保持旧装配兼容。 */
+    suspend fun setPinned(id: String, pinned: Boolean) = Unit
+
     /** 最近一条（用于面板首屏）。 */
     suspend fun peekLatest(): ClipboardEntry?
 }

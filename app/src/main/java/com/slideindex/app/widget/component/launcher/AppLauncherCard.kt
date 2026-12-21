@@ -745,7 +745,8 @@ fun AppLauncherCard(
                                     if (config.enableKeyboardHaptic) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
-                                    updateSearch(emptyList())
+                                    // 切底栏标签只切筛选范围，输入词跟随用户保留（反馈 #23）。
+                                    // 之前这里清空 searchTokens，T9 输入一会就“消失”，得重输。
                                     val curMod = pagerState.currentPage % tabs.size
                                     val delta = idx - curMod
                                     scope.launch {

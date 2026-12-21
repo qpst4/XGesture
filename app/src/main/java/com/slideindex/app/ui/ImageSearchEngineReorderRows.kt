@@ -58,6 +58,7 @@ fun ImageShareEngineReorderRow(
 @Composable
 fun AggregatedImageSearchEngineReorderRow(
     engine: ImageSearchEngine,
+    config: com.slideindex.app.settings.AggregatedImageSearchEngineConfig? = null,
     subtitle: String,
     segmentIndex: Int,
     segmentCount: Int,
@@ -72,6 +73,7 @@ fun AggregatedImageSearchEngineReorderRow(
         startAction = {
             AggregatedImageSearchEngineIcon(
                 engine = engine,
+                config = config,
                 modifier = Modifier.size(24.dp),
             )
         },

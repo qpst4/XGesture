@@ -409,7 +409,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                             density,
                         )
                     }
-                    !shortcut.isShellActivityShortcut(activityShortcuts) -> {
+                    !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                        !shortcut.isShellActivityShortcut(activityShortcuts) -> {
                         ShortcutBadgeRenderer.draw(
                             canvas,
                             iconCenterX,
@@ -568,7 +569,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                         density,
                     )
                 }
-                !action.isShellActivityShortcut(activityShortcuts) -> {
+                !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                    !action.isShellActivityShortcut(activityShortcuts) -> {
                     ShortcutBadgeRenderer.draw(
                         canvas,
                         iconLeft + iconSize / 2f,
@@ -694,7 +696,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                             density,
                         )
                     }
-                    !action.isShellActivityShortcut(activityShortcuts) -> {
+                    !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                        !action.isShellActivityShortcut(activityShortcuts) -> {
                         ShortcutBadgeRenderer.draw(
                             this,
                             centerX,

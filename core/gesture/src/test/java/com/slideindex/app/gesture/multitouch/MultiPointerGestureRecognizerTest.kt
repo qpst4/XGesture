@@ -90,6 +90,16 @@ class MultiPointerGestureRecognizerTest {
     }
 
     @Test
+    fun `single finger swipe up is recognized`() {
+        val frames = (0..8).map { step ->
+            listOf(TouchPointer(id = 0, x = 0.5f, y = 0.70f - step * 0.02f))
+        }
+        val result = feed(frames)
+        assertEquals(MultiPointerGesture.SWIPE_UP, result?.gesture)
+        assertEquals(1, result?.fingerCount)
+    }
+
+    @Test
     fun `rotation is recognized when fingers turn clockwise`() {
         val frames = mutableListOf(ring(4, 0.5f, 0.5f, 0.22f))
         repeat(6) { step ->

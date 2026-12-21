@@ -984,6 +984,30 @@ class SearchEngineSettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAggregatedImageSearchEngineIcon(
+        engineId: String,
+        iconType: com.slideindex.app.settings.SearchIconType,
+        iconPath: String?,
+        iconSourcePackage: String?,
+        textIcon: String?,
+    ) {
+        viewModelScope.launch {
+            val updated = settings.value.aggregatedImageSearchEngines.map { config ->
+                if (config.engineId == engineId) {
+                    config.copy(
+                        iconType = iconType,
+                        iconPath = iconPath,
+                        iconSourcePackage = iconSourcePackage,
+                        textIcon = textIcon,
+                    )
+                } else {
+                    config
+                }
+            }
+            persistAggregatedEngines(updated)
+        }
+    }
+
     private suspend fun persistAggregatedEngines(configs: List<AggregatedImageSearchEngineConfig>) {
         val merged = AggregatedImageSearchEnginePreferencesStore.mergeWithCatalog(configs)
         settingsRepository.setAggregatedImageSearchEngines(merged)

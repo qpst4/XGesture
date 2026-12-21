@@ -161,7 +161,8 @@ private val ControlsGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
         // 顺序由用户指定：输入法 → 悬浮球 → 晃动 → 全局触控。
         GestureActionType.SWITCH_INPUT_METHOD, GestureActionType.CYCLE_INPUT_METHOD,
         GestureActionType.TOGGLE_FLOAT_BALL, GestureActionType.MOVE_FLOAT_BALL,
-        GestureActionType.TOGGLE_DOCK, GestureActionType.DOCK_APP_DRAWER,
+        GestureActionType.TOGGLE_DOCK, GestureActionType.TOGGLE_DOCK_ENABLED,
+        GestureActionType.DOCK_APP_DRAWER,
         GestureActionType.TOGGLE_SHAKE_GESTURE, GestureActionType.TOGGLE_MULTI_TOUCH,
     ),
 )

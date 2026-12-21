@@ -553,13 +553,26 @@ object InspireCoordinator {
             }
         }
 
+        val sourcePreference = runCatching {
+            com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(context)
+                ?.settingsRepository
+                ?.readSnapshot()
+                ?.floatBallPickTextSourcePreference
+        }.getOrNull() ?: com.slideindex.app.settings.PickResultTextSourcePreference.AUTO
+        val hasA11yText = !a11yText.isNullOrBlank()
+        val hasOcrText = !ocrText.isNullOrBlank()
         val activeSource = when {
-            deferOcr && previewBoundsPick && !a11yText.isNullOrBlank() -> PickResultTextSource.A11Y
+            // 用户明确偏好且首选来源确实有文本时才压过原自动规则；首选不可用就回退另一种。
+            sourcePreference == com.slideindex.app.settings.PickResultTextSourcePreference.ACCESSIBILITY_FIRST &&
+                hasA11yText -> PickResultTextSource.A11Y
+            sourcePreference == com.slideindex.app.settings.PickResultTextSourcePreference.OCR_FIRST &&
+                (hasOcrText || deferOcr) -> PickResultTextSource.OCR
+            deferOcr && previewBoundsPick && hasA11yText -> PickResultTextSource.A11Y
             deferOcr && regionalRectPick -> PickResultTextSource.OCR
             deferOcr -> PickResultTextSource.OCR
-            ocrOnly && !ocrText.isNullOrBlank() -> PickResultTextSource.OCR
-            ocrText.isNullOrBlank() -> PickResultTextSource.A11Y
-            a11yText.isNullOrBlank() -> PickResultTextSource.OCR
+            ocrOnly && hasOcrText -> PickResultTextSource.OCR
+            !hasOcrText -> PickResultTextSource.A11Y
+            !hasA11yText -> PickResultTextSource.OCR
             else -> {
                 val a11yLongest = a11yText.lines().maxOfOrNull { it.trim().length } ?: 0
                 val ocrLongest = ocrText.lines().maxOfOrNull { it.trim().length } ?: 0
@@ -567,7 +580,11 @@ object InspireCoordinator {
             }
         }
 
-        val preferOcrOnDeferredComplete = deferOcr && regionalRectPick
+        val preferOcrOnDeferredComplete = deferOcr && when (sourcePreference) {
+            com.slideindex.app.settings.PickResultTextSourcePreference.ACCESSIBILITY_FIRST -> !hasA11yText
+            com.slideindex.app.settings.PickResultTextSourcePreference.OCR_FIRST -> true
+            com.slideindex.app.settings.PickResultTextSourcePreference.AUTO -> regionalRectPick
+        }
 
         return FloatBallPickResult(
             a11yText = a11yText,

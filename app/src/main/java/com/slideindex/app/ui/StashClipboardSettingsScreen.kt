@@ -472,17 +472,6 @@ fun StashPanelSettingsScreen(
                                 formatLabel = { "${(it * 100).roundToInt()}%" },
                                 onValueChange = onClipboardHistoryFloatHandleAlphaChange,
                             )
-                            // 点指示条 / 从指示条横向拉出，两条路都按这一档走（长按=就地记一条不受影响）。
-                            SettingDropdownRow(
-                                title = stringResource(R.string.stash_panel_handle_open_tab_title),
-                                items = handleOpenTabLabels,
-                                selectedIndex = handleOpenTabEntries
-                                    .indexOf(settings.stashPanelHandleOpenTab)
-                                    .coerceAtLeast(0),
-                                onSelectedIndexChange = {
-                                    onStashPanelHandleOpenTabChange(handleOpenTabEntries[it])
-                                },
-                            )
                             // 面板宽度：标准档是设计稿的 78%，窄屏上会盖掉将近四分之三的屏幕。
                             SettingDropdownRow(
                                 title = stringResource(R.string.stash_panel_width_mode_title),
@@ -518,6 +507,22 @@ fun StashPanelSettingsScreen(
                                 )
                             }
                         }
+                    },
+                )
+                // 起始页签是侧边栏/把手的通用打开行为：不再藏在“启用贴边收纳把手”的展开
+                // 子项里（反馈 #32：从动作打开侧边栏时也应按它选页签，且把手关闭也能改）。
+                add(
+                    settingsCardScopeItem("stash-panel-open-tab") {
+                        SettingDropdownRow(
+                            title = stringResource(R.string.stash_panel_handle_open_tab_title),
+                            items = handleOpenTabLabels,
+                            selectedIndex = handleOpenTabEntries
+                                .indexOf(settings.stashPanelHandleOpenTab)
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = {
+                                onStashPanelHandleOpenTabChange(handleOpenTabEntries[it])
+                            },
+                        )
                     },
                 )
             },

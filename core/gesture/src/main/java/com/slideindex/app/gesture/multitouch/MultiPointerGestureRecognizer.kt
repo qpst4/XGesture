@@ -388,7 +388,12 @@ class MultiPointerGestureRecognizer(
         }
     }
 
-    /** 各指方向分类的众数；至少 2/3 手指同向才算数。 */
+    /**
+     * 各指方向分类的众数；多指至少 2/3 手指同向才算数。
+     *
+     * 单指只有一个方向样本，不需要多数表决。这里曾统一按 `counted < 2` 拒绝，
+     * 结果 UI 允许录制的一指滑动永远触发不了（反馈：全局触控「一指」怎么滑都没反应）。
+     */
     private fun consensusSwipeDirection(pointers: List<TouchPointer>): MultiPointerGesture? {
         val counts = HashMap<MultiPointerGesture, Int>()
         var counted = 0
@@ -398,7 +403,8 @@ class MultiPointerGestureRecognizer(
             val direction = swipeDirection(pointer.x - last.x, pointer.y - last.y) ?: continue
             counts[direction] = (counts[direction] ?: 0) + 1
         }
-        if (counted < 2) return null
+        if (counted < 1) return null
+        if (pointers.size == 1) return counts.keys.firstOrNull()
         val best = counts.maxByOrNull { it.value } ?: return null
         return if (best.value * 3 >= counted * 2) best.key else null
     }

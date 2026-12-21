@@ -50,11 +50,14 @@ fun GestureActionTargetIcon(
         action is GestureAction.LaunchShortcut ||
         action is GestureAction.ExecuteShellCommand
     if (!needsBitmap) {
-        Icon(
-            imageVector = gestureActionIcon(action, outlined = true),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(size),
-        )
+        Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = gestureActionIcon(action, outlined = true),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(size),
+            )
+            ToggleStateBadge(action = action, modifier = Modifier.align(Alignment.BottomEnd))
+        }
         return
     }
 
@@ -112,5 +115,6 @@ fun GestureActionTargetIcon(
                 action.showsShellCommandBadge(shellCommands) ->
                 ShellCommandBadgeOverlay(iconSize = size)
         }
+        ToggleStateBadge(action = action, modifier = Modifier.align(Alignment.BottomEnd))
     }
 }

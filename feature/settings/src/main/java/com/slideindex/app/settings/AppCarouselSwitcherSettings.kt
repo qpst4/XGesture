@@ -10,6 +10,8 @@ data class AppCarouselSwitcherSettings(
     val slideReversed: Boolean = false,
     /** 左右切换灵敏度（1~10）：越大，需要的滑动行程越短、切换越快。 */
     val slideSensitivity: Int = DEFAULT_SLIDE_SENSITIVITY,
+    /** 纵向卡片样式：上下滑选卡、左滑唤出操作菜单、右滑取消；关闭时维持原横向轮播。 */
+    val verticalStyle: Boolean = false,
     /** 列表来源：最近任务（默认）或真实后台任务。 */
     val listSource: AppCarouselListSource = AppCarouselListSource.RECENT_APPS,
     /** 「关闭」胶囊的行为；只在后台任务模式下生效，最近任务模式固定为仅强行停止。 */
@@ -52,6 +54,7 @@ data class AppCarouselSwitcherSettings(
                 slideReversed = prefs[SettingsPreferenceKeys.APP_CAROUSEL_SLIDE_REVERSED] ?: false,
                 slideSensitivity = prefs[SettingsPreferenceKeys.APP_CAROUSEL_SLIDE_SENSITIVITY]
                     ?: DEFAULT_SLIDE_SENSITIVITY,
+                verticalStyle = prefs[SettingsPreferenceKeys.APP_CAROUSEL_VERTICAL_STYLE] ?: false,
                 listSource = prefs[SettingsPreferenceKeys.APP_CAROUSEL_LIST_SOURCE]
                     ?.let { AppCarouselListSource.fromId(it) }
                     ?: AppCarouselListSource.RECENT_APPS,
@@ -74,6 +77,7 @@ data class AppCarouselSwitcherSettings(
             prefs[SettingsPreferenceKeys.APP_CAROUSEL_SLIDE_REVERSED] = settings.slideReversed
             prefs[SettingsPreferenceKeys.APP_CAROUSEL_SLIDE_SENSITIVITY] =
                 settings.slideSensitivity.coerceIn(MIN_SLIDE_SENSITIVITY, MAX_SLIDE_SENSITIVITY)
+            prefs[SettingsPreferenceKeys.APP_CAROUSEL_VERTICAL_STYLE] = settings.verticalStyle
             prefs[SettingsPreferenceKeys.APP_CAROUSEL_LIST_SOURCE] = settings.listSource.id
             prefs[SettingsPreferenceKeys.APP_CAROUSEL_CLOSE_MODE] = settings.closeMode.id
         }

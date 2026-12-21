@@ -119,6 +119,8 @@ fun ActionDetailScreen(
     onFreeWindowSwapExistingChange: ((Boolean) -> Unit)? = null,
     circleToSearch: CircleToSearchSettings = CircleToSearchSettings(),
     onCircleToSearchChange: ((CircleToSearchSettings) -> Unit)? = null,
+    expandPanelCentered: Boolean = false,
+    onExpandPanelCenteredChange: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -803,6 +805,19 @@ fun ActionDetailScreen(
                                 },
                             )
                         }
+                    }
+                    entry.type == GestureActionType.OPEN_VOLUME_PANEL -> {
+                        add(
+                            settingsCardScopeItem("expand-panel-centered") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.expand_panel_centered_title),
+                                    subtitle = stringResource(R.string.expand_panel_centered_desc),
+                                    checked = expandPanelCentered,
+                                    enabled = onExpandPanelCenteredChange != null,
+                                    onCheckedChange = { onExpandPanelCenteredChange?.invoke(it) },
+                                )
+                            },
+                        )
                     }
                     entry.type == GestureActionType.PREVIOUS_APP -> {
                         add(

@@ -157,6 +157,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setScreenOffAnimationEnabled(enabled)
     }
 
+    fun setExpandPanelCentered(centered: Boolean) = launchSettingsWrite {
+        settingsRepository.setExpandPanelCentered(centered)
+    }
+
     fun setScreenOffAnimationStyle(style: Int) = launchSettingsWrite {
         settingsRepository.setScreenOffAnimationStyle(style)
     }

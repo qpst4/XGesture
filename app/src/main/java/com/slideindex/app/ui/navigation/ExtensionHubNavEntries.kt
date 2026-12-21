@@ -316,6 +316,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onFreeWindowSwapExistingChange = viewModel::setFreeWindowSwapExisting,
                 circleToSearch = settings.circleToSearch,
                 onCircleToSearchChange = viewModel::setCircleToSearchSettings,
+                expandPanelCentered = settings.expandPanelCentered,
+                onExpandPanelCenteredChange = viewModel::setExpandPanelCentered,
             )
         }
     }
@@ -692,18 +694,20 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
         CloudStorageConfigEditorScreen(
             initial = initial,
+            requestedConfigId = key.configId,
             isActiveTarget = cloudSettings.activeConfigId == key.configId,
             connectionTest = connectionTest,
             onTestConnection = viewModel::testConnection,
             onDismissConnectionTest = viewModel::dismissConnectionTest,
             onSave = { config, makeActive ->
-                viewModel.upsertConfig(config)
-                if (makeActive) viewModel.setActiveConfig(config.id)
-                ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                viewModel.saveConfig(config, makeActive) {
+                    ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                }
             },
             onRemove = { configId ->
-                viewModel.removeConfig(configId)
-                ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                viewModel.removeConfig(configId) {
+                    ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                }
             },
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings) },
         )

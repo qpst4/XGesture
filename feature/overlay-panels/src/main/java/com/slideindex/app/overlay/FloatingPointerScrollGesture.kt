@@ -48,6 +48,8 @@ class FloatingPointerScrollGesture(
     private var dirX = 0
     private var dirY = 0
     private var pushPx = 0f
+    private var traceDeadzone = false
+    private var traceAxis = 0
 
     /**
      * 当前轴：0 未定 / 1 垂直 / 2 水平。
@@ -65,6 +67,10 @@ class FloatingPointerScrollGesture(
             startX.roundToInt().coerceIn(marginPx.toInt(), (screenWidth - marginPx).toInt()),
             startY.roundToInt().coerceIn(marginPx.toInt(), (screenHeight - marginPx).toInt())
         )
+        com.slideindex.app.diagnostic.EdgeDiag.log(
+            TAG,
+            "start anchor=(${anchor.x},${anchor.y}) screen=${screenWidth}x${screenHeight}",
+        ) // i18n-ignore
     }
 
     /** 指针移动：更新方向/力度；还停在死区里就暂停滚动。 */
@@ -83,8 +89,19 @@ class FloatingPointerScrollGesture(
         pushPx = max(abs(dx), abs(dy))
         if (pushPx < deadzonePx) {
             mainHandler.removeCallbacks(nextSwipe)
+            if (!traceDeadzone) {
+                traceDeadzone = true
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    TAG,
+                    "deadzone push=${pushPx.roundToInt()} active=$active inFlight=$dispatchInFlight",
+                ) // i18n-ignore
+            }
             onState(lockedAxis, 0, pushPx)
             return
+        }
+        if (traceDeadzone) {
+            traceDeadzone = false
+            com.slideindex.app.diagnostic.EdgeDiag.log(TAG, "leave-deadzone push=${pushPx.roundToInt()}") // i18n-ignore
         }
         if (lockedAxis == 0) {
             lockedAxis = if (abs(dy) >= abs(dx)) AXIS_VERTICAL else AXIS_HORIZONTAL
@@ -103,6 +120,13 @@ class FloatingPointerScrollGesture(
             dirY = 0
         }
         onState(lockedAxis, if (lockedAxis == AXIS_VERTICAL) dirY else dirX, pushPx)
+        if (traceAxis != lockedAxis) {
+            traceAxis = lockedAxis
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                TAG,
+                "axis=$lockedAxis dir=($dirX,$dirY) push=${pushPx.roundToInt()}",
+            ) // i18n-ignore
+        }
         if (!dispatchInFlight) {
             mainHandler.removeCallbacks(nextSwipe)
             mainHandler.post(nextSwipe)
@@ -113,17 +137,32 @@ class FloatingPointerScrollGesture(
         if (!active) return
         active = false
         mainHandler.removeCallbacks(nextSwipe)
+        com.slideindex.app.diagnostic.EdgeDiag.log(
+            TAG,
+            "finish caller request inFlight=$dispatchInFlight dir=($dirX,$dirY) push=${pushPx.roundToInt()}",
+        ) // i18n-ignore
         if (!dispatchInFlight) onFinished()
     }
 
     private fun dispatchSwipe() {
         if (!active || dispatchInFlight) return
-        if (dirX == 0 && dirY == 0) return
+        if (dirX == 0 && dirY == 0) {
+            com.slideindex.app.diagnostic.EdgeDiag.log(TAG, "dispatch skipped: no direction") // i18n-ignore
+            return
+        }
         val progress = ((pushPx - gradualFromPx) / gradualSpanPx).coerceIn(0f, 1f)
         val distance = swipeDistancePx * (1f / 3f + 2f / 3f * progress)
         val endX = (anchor.x + dirX * distance).coerceIn(marginPx, screenWidth - marginPx)
         val endY = (anchor.y + dirY * distance).coerceIn(marginPx, screenHeight - marginPx)
-        if (abs(endX - anchor.x) + abs(endY - anchor.y) < marginPx * 0.66f) return
+        val travel = abs(endX - anchor.x) + abs(endY - anchor.y)
+        if (travel < marginPx * 0.66f) {
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                TAG,
+                "dispatch skipped: clamped travel=${travel.roundToInt()} < ${(marginPx * 0.66f).roundToInt()} " +
+                    "anchor=(${anchor.x},${anchor.y}) dir=($dirX,$dirY) push=${pushPx.roundToInt()}",
+            ) // i18n-ignore
+            return
+        }
         val path = Path().apply {
             moveTo(anchor.x.toFloat(), anchor.y.toFloat())
             lineTo(endX, endY)
@@ -131,14 +170,24 @@ class FloatingPointerScrollGesture(
         val stroke = GestureDescription.StrokeDescription(path, 0L, SWIPE_DURATION_MS, false)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
         dispatchInFlight = true
+        com.slideindex.app.diagnostic.EdgeDiag.log(
+            TAG,
+            "dispatch start anchor=(${anchor.x},${anchor.y}) end=(${endX.roundToInt()},${endY.roundToInt()}) " +
+                "dist=${distance.roundToInt()} dir=($dirX,$dirY) push=${pushPx.roundToInt()}",
+        ) // i18n-ignore
         val accepted = runCatching {
             service.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
                     dispatchInFlight = false
                     if (!active) {
+                        com.slideindex.app.diagnostic.EdgeDiag.log(TAG, "completed after finish") // i18n-ignore
                         onFinished()
                         return
                     }
+                    com.slideindex.app.diagnostic.EdgeDiag.log(
+                        TAG,
+                        "completed active=true schedule next in ${SWIPE_DELAY_MS}ms push=${pushPx.roundToInt()}",
+                    ) // i18n-ignore
                     mainHandler.removeCallbacks(nextSwipe)
                     mainHandler.postDelayed(nextSwipe, SWIPE_DELAY_MS)
                 }
@@ -146,9 +195,14 @@ class FloatingPointerScrollGesture(
                 override fun onCancelled(gestureDescription: GestureDescription?) {
                     dispatchInFlight = false
                     if (!active) {
+                        com.slideindex.app.diagnostic.EdgeDiag.log(TAG, "cancelled after finish") // i18n-ignore
                         onFinished()
                     } else {
                         Log.w(TAG, "swipe cancelled")
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            TAG,
+                            "gesture cancelled active=true onError",
+                        ) // i18n-ignore
                         onError()
                     }
                 }
@@ -157,6 +211,7 @@ class FloatingPointerScrollGesture(
         if (!accepted) {
             dispatchInFlight = false
             Log.e(TAG, "dispatchGesture rejected")
+            com.slideindex.app.diagnostic.EdgeDiag.log(TAG, "gesture rejected active=$active onError") // i18n-ignore
             onError()
         }
     }

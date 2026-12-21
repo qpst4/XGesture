@@ -437,6 +437,9 @@ private fun FloatBallImageSearchPanelContent(
     val engines = remember(aggregatedEngineConfigs) {
         aggregatedEngineConfigs.toPanelImageSearchEngines()
     }
+    val aggregatedEngineConfigById = remember(aggregatedEngineConfigs) {
+        aggregatedEngineConfigs.associateBy { it.engineId }
+    }
     val preloadEngines = remember(aggregatedEngineConfigs) {
         aggregatedEngineConfigs.toPreloadImageSearchEngines()
     }
@@ -676,6 +679,7 @@ private fun FloatBallImageSearchPanelContent(
 
                 EngineTabRow(
                     engines = engines,
+                    engineConfigs = aggregatedEngineConfigById,
                     selected = selectedEngine,
                     mountedEngines = mountedEngines,
                     preloadedUrls = preloadedUrls,
@@ -975,6 +979,7 @@ private fun FloatBallImageSearchPanelContent(
 @Composable
 private fun EngineTabRow(
     engines: List<ImageSearchEngine>,
+    engineConfigs: Map<String, com.slideindex.app.settings.AggregatedImageSearchEngineConfig> = emptyMap(),
     selected: ImageSearchEngine?,
     mountedEngines: Set<ImageSearchEngine>,
     preloadedUrls: Map<ImageSearchEngine, String>,
@@ -1031,6 +1036,13 @@ private fun EngineTabRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    engineConfigs[engine.name]?.takeIf { it.hasCustomIcon() }?.let { config ->
+                        com.slideindex.app.ui.AggregatedImageSearchEngineIcon(
+                            engine = engine,
+                            config = config,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                     Text(
                         text = engine.displayName,
                         style = MaterialTheme.typography.labelLarge,

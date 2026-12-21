@@ -394,10 +394,19 @@ object FreeWindowLauncher {
         val maxAllowedW = screenWidth.coerceAtLeast(100)
         val w = (layout.widthDp * density).toInt().coerceIn(100, maxAllowedW)
 
-        // 2. 约束高度与底部边距：确保在任何情况下窗口底部绝不侵入 20mm 安全边距
-        val bottomMargin = targetBottomMargin
+        // 2. 约束高度与底部边距：空间足够时保留 20mm(≈126dp) 安全边距；
+        //    屏幕较矮（典型是横屏）时优先保住用户配置的原高度，按 GestureEVO 的做法
+        //    把底边距缩到剩余空间。这里之前无条件硬扣 126dp 后截高度，导致横屏小窗
+        //    比预览偏矮、被再次夹到顶部（反馈 #15：GEVO 同一设备正常，就是差在这里）。
+        val availableVerticalSpace = (screenHeight - statusBarHeight).coerceAtLeast(100)
+        val rawH = (layout.heightDp * density).toInt()
+        val bottomMargin = if (availableVerticalSpace >= rawH + targetBottomMargin) {
+            targetBottomMargin
+        } else {
+            (availableVerticalSpace - rawH).coerceAtLeast(0)
+        }
         val maxAllowedH = (screenHeight - statusBarHeight - bottomMargin).coerceAtLeast(100)
-        val h = (layout.heightDp * density).toInt().coerceIn(100, maxAllowedH)
+        val h = rawH.coerceIn(100, maxAllowedH)
 
         val anchor = if (followTrigger) FreeWindowTriggerAnchor.peek() else null
         val left = resolveLeft(isPortrait, layout, density, w, screenWidth, followTrigger, anchor)
