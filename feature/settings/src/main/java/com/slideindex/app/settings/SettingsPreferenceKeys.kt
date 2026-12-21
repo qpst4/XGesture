@@ -203,6 +203,8 @@ internal object SettingsPreferenceKeys {
      * 缺省 true：老用户升级后右侧面板维持原来的镜像排版。
      */
     val QUICK_LAUNCHER_MIRROR_ON_RIGHT_SIDE = booleanPreferencesKey("quick_launcher_mirror_on_right_side")
+    /** 快速启动器多页时是否首尾循环翻页（见 [QuickLauncherDisplaySettings.cyclicPaging]）。 */
+    val QUICK_LAUNCHER_CYCLIC_PAGING = booleanPreferencesKey("quick_launcher_cyclic_paging")
     val QUICK_LAUNCHER_LEFT = stringSetPreferencesKey("quick_launcher_left")
     val QUICK_LAUNCHER_RIGHT = stringSetPreferencesKey("quick_launcher_right")
     val HONEYCOMB_LAUNCHER = stringSetPreferencesKey("honeycomb_launcher")

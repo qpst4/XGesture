@@ -50,6 +50,8 @@ class QuickLauncherDisplaySettingsTest {
         assertEquals(true, defaults.showLabels)
         // 右侧镜像默认开启：维持历史设计，老用户升级后右侧面板不会突然反排。
         assertEquals(true, defaults.mirrorOnRightSide)
+        // 循环翻页默认开启；关掉后回到首尾有边界的旧翻页。
+        assertEquals(true, defaults.cyclicPaging)
     }
 
     @Test
@@ -70,6 +72,17 @@ class QuickLauncherDisplaySettingsTest {
             QuickLauncherDisplaySettings.fromPreferences(
                 preferencesOf(SettingsPreferenceKeys.QUICK_LAUNCHER_SHOW_LABELS to false),
             ).showLabels,
+        )
+    }
+
+    @Test
+    fun fromPreferences_cyclicPagingDefaultsTrueAndReadsStoredValue() {
+        assertEquals(true, QuickLauncherDisplaySettings.fromPreferences(preferencesOf()).cyclicPaging)
+        assertEquals(
+            false,
+            QuickLauncherDisplaySettings.fromPreferences(
+                preferencesOf(SettingsPreferenceKeys.QUICK_LAUNCHER_CYCLIC_PAGING to false),
+            ).cyclicPaging,
         )
     }
 }

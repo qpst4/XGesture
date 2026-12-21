@@ -365,6 +365,226 @@ class QuickLauncherScrollHandlerTest {
     }
 
     @Test
+    fun computePageCommitDelta_cyclicDisabled_keepsOldBoundariesOnBothSides() {
+        // LEFT：第一页不能往回翻，最后一页不能往后翻。
+        assertEquals(
+            0,
+            QuickLauncherScrollHandler.computePageCommitDelta(
+                offset = 50f,
+                panelWidth = 200f,
+                pageIndex = 0,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                cyclic = false,
+            ),
+        )
+        assertEquals(
+            0,
+            QuickLauncherScrollHandler.computePageCommitDelta(
+                offset = -50f,
+                panelWidth = 200f,
+                pageIndex = 2,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                cyclic = false,
+            ),
+        )
+        // RIGHT 镜像同理：第一页往后翻被拦、最后一页往前翻被拦。
+        assertEquals(
+            0,
+            QuickLauncherScrollHandler.computePageCommitDelta(
+                offset = -50f,
+                panelWidth = 200f,
+                pageIndex = 0,
+                pageCount = 3,
+                side = PanelSide.RIGHT,
+                cyclic = false,
+            ),
+        )
+        assertEquals(
+            0,
+            QuickLauncherScrollHandler.computePageCommitDelta(
+                offset = 50f,
+                panelWidth = 200f,
+                pageIndex = 2,
+                pageCount = 3,
+                side = PanelSide.RIGHT,
+                cyclic = false,
+            ),
+        )
+        // 中间页仍能正常翻到相邻页。
+        assertEquals(
+            1,
+            QuickLauncherScrollHandler.computePageCommitDelta(
+                offset = -50f,
+                panelWidth = 200f,
+                pageIndex = 1,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                cyclic = false,
+            ),
+        )
+    }
+
+    @Test
+    fun applyPageDragResistance_cyclicDisabled_dampsOnlyTowardBoundary() {
+        assertEquals(
+            28f,
+            QuickLauncherScrollHandler.applyPageDragResistance(
+                offset = 80f,
+                pageIndex = 0,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                resistance = 0.35f,
+            ),
+            0.01f,
+        )
+        assertEquals(
+            -28f,
+            QuickLauncherScrollHandler.applyPageDragResistance(
+                offset = -80f,
+                pageIndex = 2,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                resistance = 0.35f,
+            ),
+            0.01f,
+        )
+        assertEquals(
+            80f,
+            QuickLauncherScrollHandler.applyPageDragResistance(
+                offset = 80f,
+                pageIndex = 1,
+                pageCount = 3,
+                side = PanelSide.LEFT,
+                resistance = 0.35f,
+            ),
+            0.01f,
+        )
+        assertEquals(
+            -28f,
+            QuickLauncherScrollHandler.applyPageDragResistance(
+                offset = -80f,
+                pageIndex = 0,
+                pageCount = 3,
+                side = PanelSide.RIGHT,
+                resistance = 0.35f,
+            ),
+            0.01f,
+        )
+        assertEquals(
+            28f,
+            QuickLauncherScrollHandler.applyPageDragResistance(
+                offset = 80f,
+                pageIndex = 2,
+                pageCount = 3,
+                side = PanelSide.RIGHT,
+                resistance = 0.35f,
+            ),
+            0.01f,
+        )
+    }
+
+    @Test
+    fun adjacentPagesForDrag_cyclicDisabled_omitsLayersBeyondFirstAndLast() {
+        assertTrue(
+            QuickLauncherScrollHandler.adjacentPagesForDrag(
+                dragOffset = 40f,
+                currentPageIndex = 0,
+                pageCount = 3,
+                pageWidth = 200f,
+                side = PanelSide.LEFT,
+                cyclic = false,
+            ).isEmpty(),
+        )
+        assertTrue(
+            QuickLauncherScrollHandler.adjacentPagesForDrag(
+                dragOffset = -40f,
+                currentPageIndex = 2,
+                pageCount = 3,
+                pageWidth = 200f,
+                side = PanelSide.LEFT,
+                cyclic = false,
+            ).isEmpty(),
+        )
+        // 中间页的相邻页不受影响，仍然正常绘制。
+        val middle = QuickLauncherScrollHandler.adjacentPagesForDrag(
+            dragOffset = -40f,
+            currentPageIndex = 1,
+            pageCount = 3,
+            pageWidth = 200f,
+            side = PanelSide.LEFT,
+            cyclic = false,
+        )
+        assertEquals(1, middle.size)
+        assertEquals(2, middle[0].pageIndex)
+        assertEquals(160f, middle[0].translateX, 0.01f)
+    }
+
+    @Test
+    fun resolvePagedHit_cyclicDisabled_clampsAtBoundariesInsteadOfWrapping() {
+        val atFirst = QuickLauncherScrollHandler.resolvePagedHit(
+            touchX = 10f,
+            panelLeft = 0f,
+            panelWidth = 200f,
+            dragOffset = 50f,
+            currentPageIndex = 0,
+            pageCount = 3,
+            side = PanelSide.LEFT,
+            cyclic = false,
+        )
+        assertEquals(0, atFirst.pageIndex)
+        assertEquals(0f, atFirst.xInPage, 0.01f)
+
+        val atLast = QuickLauncherScrollHandler.resolvePagedHit(
+            touchX = 250f,
+            panelLeft = 0f,
+            panelWidth = 200f,
+            dragOffset = -50f,
+            currentPageIndex = 2,
+            pageCount = 3,
+            side = PanelSide.LEFT,
+            cyclic = false,
+        )
+        assertEquals(2, atLast.pageIndex)
+        assertEquals(200f, atLast.xInPage, 0.01f)
+
+        // 中间页翻到相邻页仍用邻页的页内坐标，不能被边界逻辑误伤。
+        val middleNext = QuickLauncherScrollHandler.resolvePagedHit(
+            touchX = 250f,
+            panelLeft = 0f,
+            panelWidth = 200f,
+            dragOffset = -50f,
+            currentPageIndex = 1,
+            pageCount = 3,
+            side = PanelSide.LEFT,
+            cyclic = false,
+        )
+        assertEquals(2, middleNext.pageIndex)
+        assertEquals(100f, middleNext.xInPage, 0.01f)
+    }
+
+    @Test
+    fun prewarmPageOrder_cyclicDisabled_keepsLinearNeighbours() {
+        assertEquals(
+            listOf(2, 1, 0),
+            QuickLauncherScrollHandler.prewarmPageOrder(2, 3, cyclic = false),
+        )
+        assertEquals(
+            listOf(0, 1, 2),
+            QuickLauncherScrollHandler.prewarmPageOrder(0, 3, cyclic = false),
+        )
+        assertEquals(
+            listOf(1, 2, 0),
+            QuickLauncherScrollHandler.prewarmPageOrder(1, 3, cyclic = false),
+        )
+        assertEquals(
+            listOf(1, 0),
+            QuickLauncherScrollHandler.prewarmPageOrder(1, 2, cyclic = false),
+        )
+    }
+
+    @Test
     fun computeEdgePageZone_leftPanel_outerEdgeIsPreviousPage() {
         val panel = RectF(0f, 0f, 100f, 100f)
 

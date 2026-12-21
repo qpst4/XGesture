@@ -168,7 +168,8 @@ internal class QuickLauncherRenderer(
                     currentPageIndex = ctrl.quickLauncherPageIndex,
                     pageCount = ctrl.quickLauncherPageCount,
                     pageWidth = panelWidth,
-                    side = ctrl.quickLauncherLayoutSide()
+                    side = ctrl.quickLauncherLayoutSide(),
+                    cyclic = quickLauncherDisplay.cyclicPaging
                 ).forEach { layer ->
                     drawQuickLauncherPageCells(
                         canvas = this,
@@ -1091,7 +1092,8 @@ internal class QuickLauncherRenderer(
                     currentPageIndex = folderHandler.pageIndex,
                     pageCount = folderHandler.pageCount,
                     pageWidth = folderWidth,
-                    side = ctrl.quickLauncherLayoutSide()
+                    side = ctrl.quickLauncherLayoutSide(),
+                    cyclic = quickLauncherDisplay.cyclicPaging
                 ).forEach { layer ->
                     drawFolderPageCells(
                         canvas = this,

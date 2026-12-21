@@ -976,6 +976,7 @@ class OverlaySettingsMutator @Inject constructor(
         prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_SHOW_TOOLBAR] = settings.showToolbar
         prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_SHOW_LABELS] = settings.showLabels
         prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_MIRROR_ON_RIGHT_SIDE] = settings.mirrorOnRightSide
+        prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_CYCLIC_PAGING] = settings.cyclicPaging
     }
 
     suspend fun setAppCarouselSwitcherSettings(settings: AppCarouselSwitcherSettings) = editor.edit { prefs ->

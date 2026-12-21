@@ -3605,6 +3605,8 @@
     <string name="quick_launcher_show_toolbar_desc">Shows a panel capsule at the top when multiple panels exist. When off, pure icons are displayed.</string>
     <string name="quick_launcher_mirror_on_right_side">Mirror layout on right side</string>
     <string name="quick_launcher_mirror_on_right_side_desc">Mirror layout from right to left when opened from the right side.</string>
+    <string name="quick_launcher_cyclic_paging">Loop pages</string>
+    <string name="quick_launcher_cyclic_paging_desc">Flip past the last page to return to the first, and past the first to return to the last.</string>
     <string name="quick_launcher_add">Add shortcut</string>
     <string name="quick_launcher_shell_shortcuts_section">Shell panel shortcuts</string>
     <string name="quick_launcher_shell_shortcuts_empty">Add shortcuts in Extension → Shell command panel first</string>

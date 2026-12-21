@@ -34,6 +34,13 @@ data class QuickLauncherDisplaySettings(
      * 注意：这里只影响「内容排版」；面板落在屏幕哪一边、从哪边滑出来仍由触发侧决定。
      */
     val mirrorOnRightSide: Boolean = true,
+    /**
+     * 多页时是否首尾相接循环翻页。
+     *
+     * 默认开启；关掉后恢复边界行为：第一页/最后一页继续向边界外拖会带边缘阻尼，
+     * 松手也不会绕回另一端。
+     */
+    val cyclicPaging: Boolean = true,
 ) {
     companion object {
         const val MIN_BACKGROUND_OPACITY_PERCENT = 0
@@ -98,6 +105,7 @@ data class QuickLauncherDisplaySettings(
                     .coerceIn(MIN_BLUR_RADIUS_DP, MAX_BLUR_RADIUS_DP),
                 showToolbar = prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_SHOW_TOOLBAR] ?: true,
                 mirrorOnRightSide = prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_MIRROR_ON_RIGHT_SIDE] ?: true,
+                cyclicPaging = prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_CYCLIC_PAGING] ?: true,
             )
         }
     }

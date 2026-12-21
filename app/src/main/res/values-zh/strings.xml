@@ -2276,6 +2276,8 @@
     <string name="quick_launcher_show_toolbar_desc">多面板时在顶部显示切换胶囊，关闭后沉浸呈现纯图标</string>
     <string name="quick_launcher_mirror_on_right_side">镜像右侧面板</string>
     <string name="quick_launcher_mirror_on_right_side_desc">右侧呼出时从右向左镜像排列</string>
+    <string name="quick_launcher_cyclic_paging">循环翻页</string>
+    <string name="quick_launcher_cyclic_paging_desc">翻到最后一页后继续翻会回到第一页；从第一页往回翻会绕到最后一页</string>
     <string name="quick_launcher_items_section">快捷项</string>
     <string name="quick_launcher_page_indicator">第 %1$d / %2$d 页</string>
     <string name="quick_launcher_page_previous">上一页</string>

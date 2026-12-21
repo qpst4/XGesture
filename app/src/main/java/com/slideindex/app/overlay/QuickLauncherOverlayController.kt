@@ -1071,7 +1071,8 @@ internal class QuickLauncherOverlayController(
         // 相邻页按环形取模：最后一页的下一页是第一页、第一页的上一页是最后一页，绕回时图标也已预热。
         return QuickLauncherScrollHandler.prewarmPageOrder(
             currentPageIndex = quickLauncherPageIndex,
-            pageCount = pages.size
+            pageCount = pages.size,
+            cyclic = host.settings().quickLauncherDisplay.cyclicPaging
         ).map { pages[it] }.flatten()
     }
 
@@ -1453,7 +1454,8 @@ internal class QuickLauncherOverlayController(
                 dragOffset = offset,
                 currentPageIndex = quickLauncherPageIndex,
                 pageCount = quickLauncherPageCount,
-                side = quickLauncherLayoutSide()
+                side = quickLauncherLayoutSide(),
+                cyclic = host.settings().quickLauncherDisplay.cyclicPaging
             )
             pageIdx = hit.pageIndex
             xInPage = hit.xInPage

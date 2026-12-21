@@ -508,6 +508,16 @@ class SettingsMutatorsTest {
         assertEquals(0.25f, stored.floatBallCustomCenterXFraction, 0.0001f)
         assertEquals(0.4f, stored.floatBallPositionYFraction, 0.0001f)
     }
+
+    @Test
+    fun quickLauncherDisplaySettings_roundTripsCyclicPaging() = runBlocking {
+        repository.setQuickLauncherDisplaySettings(
+            QuickLauncherDisplaySettings().copy(cyclicPaging = false),
+        )
+
+        val stored = awaitSettings { !it.quickLauncherDisplay.cyclicPaging }
+        assertEquals(false, stored.quickLauncherDisplay.cyclicPaging)
+    }
 }
 
 private val testSettingsLock = Any()
