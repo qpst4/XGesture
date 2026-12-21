@@ -24,6 +24,15 @@ internal object FloatBallDragFinish {
 
     private const val REGIONAL_RECT_MIN_SIDE_DP = 3f
 
+    private fun resolveLineSideFromTouchX(touchDownX: Float?, fallbackSide: FloatBallSide): FloatBallSide {
+        val view = FloatBallOverlay.displayView ?: return fallbackSide
+        val x = touchDownX ?: return fallbackSide
+        val screenWidth = FloatBallOverlay.dragScreenBounds?.width
+            ?: FloatBallScreenMetrics.bounds(view.context, FloatBallOverlay.windowManager).width
+        if (screenWidth <= 0f) return fallbackSide
+        return if (x < screenWidth / 2f) FloatBallSide.LEFT else FloatBallSide.RIGHT
+    }
+
     fun prepareLineDrag(
         touchDownX: Float,
         touchDownY: Float,
@@ -33,15 +42,16 @@ internal object FloatBallDragFinish {
         val settings = FloatBallOverlay.settingsState?.value ?: return
         val dockedSide = FloatBallLayout.resolvedActiveSide(settings)
         val bothEdges = FloatBallLayout.usesEdgeLines(settings)
+        val lineSide = resolveLineSideFromTouchX(touchDownX, FloatBallSide.opposite(dockedSide))
+        // 若残留的是球侧 slop 会话，先清掉避免沿用对侧锚点。
+        if (FloatBallOverlay.slopPhaseBallFollowActive && !FloatBallOverlay.slopPhaseFromLineStrip) {
+            FloatBallOverlay.cancelSlopPhaseBallFollow()
+        }
         FloatBallOverlay.activeSideAtDragStart = if (bothEdges) dockedSide else null
         FloatBallOverlay.lineDragEndedWithGesture = false
         if (!FloatBallOverlay.slopPhaseBallFollowActive) {
             FloatBallOverlay.dragOriginatedFromLine = bothEdges
-            FloatBallOverlay.dragActiveSideOverride = if (bothEdges) {
-                FloatBallSide.opposite(dockedSide)
-            } else {
-                null
-            }
+            FloatBallOverlay.dragActiveSideOverride = if (bothEdges) lineSide else null
         }
         FloatBallOverlay.expandLineTouchCapture()
         FloatBallOverlay.showCursorAtScreenTouch(
@@ -61,7 +71,7 @@ internal object FloatBallDragFinish {
         val fromSide = FloatBallOverlay.activeSideAtDragStart ?: return
         val settings = FloatBallOverlay.settingsState?.value ?: return
         if (!FloatBallLayout.usesEdgeLines(settings)) return
-        val targetSide = FloatBallSide.opposite(fromSide)
+        val targetSide = FloatBallOverlay.dragActiveSideOverride ?: FloatBallSide.opposite(fromSide)
         if (FloatBallLayout.resolvedActiveSide(settings) != targetSide) {
             FloatBallOverlay.applyActiveSide(targetSide)
         }
@@ -154,6 +164,7 @@ internal object FloatBallDragFinish {
                 FloatBallOverlay.ensurePreviewBoundsForPick()
             }
             FloatBallOverlay.handlePickOnRelease(settings)
+            FloatBallOverlay.commitLineDragSideSwap()
         } else {
             val anchor = FloatBallOverlay.currentPickAnchor()
             val density = FloatBallOverlay.displayView?.resources?.displayMetrics?.density ?: 1f
@@ -358,14 +369,15 @@ internal object FloatBallDragFinish {
         // 有意留空。
     }
 
-    fun prepareLineDragStateForSlop() {
+    fun prepareLineDragStateForSlop(touchDownX: Float? = null) {
         val settings = FloatBallOverlay.settingsState?.value ?: return
         val dockedSide = FloatBallLayout.resolvedActiveSide(settings)
         val bothEdges = FloatBallLayout.usesEdgeLines(settings)
         if (!bothEdges) return
         FloatBallOverlay.dragOriginatedFromLine = true
         FloatBallOverlay.slopPhaseFromLineStrip = true
-        FloatBallOverlay.dragActiveSideOverride = FloatBallSide.opposite(dockedSide)
+        FloatBallOverlay.dragActiveSideOverride =
+            resolveLineSideFromTouchX(touchDownX, FloatBallSide.opposite(dockedSide))
     }
 
 }
