@@ -196,17 +196,19 @@ class WidgetPanelPager(context: Context) : ViewGroup(context) {
                 val dy = event.y - downY
                 if (abs(dx) <= touchSlop) return false
                 if (abs(dx) <= abs(dy)) return false
-                val card = targetCard ?: return false
                 val page = targetPage ?: return false
-                val canvas = page.getChildAt(0) as? WidgetCanvasLayout ?: return false
-                val canvasX = (event.x - page.left) + page.scrollX - (canvas.left)
-                val canvasY = (event.y - page.top) + page.scrollY - (canvas.top)
-                val cardX = canvasX - card.left - card.translationX
-                val cardY = canvasY - card.top - card.translationY
-                if (card.canContentScrollAtPoint(cardX, cardY, 1, dx)) return false
+                val canvas = page.getChildAt(0) as? WidgetCanvasLayout
+                val card = targetCard
+                if (card != null && canvas != null) {
+                    val canvasX = (event.x - page.left) + page.scrollX - (canvas.left)
+                    val canvasY = (event.y - page.top) + page.scrollY - (canvas.top)
+                    val cardX = canvasX - card.left - card.translationX
+                    val cardY = canvasY - card.top - card.translationY
+                    if (card.canContentScrollAtPoint(cardX, cardY, 1, dx)) return false
+                }
                 // 编辑态下：画布正在准备/进行卡片拖动（长按计时中或已拖起）时让位；
                 // 其余横向滑动仍走翻页（与原 RecyclerView 版本行为一致）。
-                if (canvas.editMode &&
+                if (canvas?.editMode == true &&
                     (canvas.draggingChild != null ||
                         canvas.pendingDragChild != null ||
                         canvas.pendingDragLongPress != null)
@@ -214,7 +216,8 @@ class WidgetPanelPager(context: Context) : ViewGroup(context) {
                     return false
                 }
                 // 拦截前先给被按压的卡片补一次取消，停掉其内部长按/按压状态。
-                card.cancelPressedContent()
+                // 空白区域（card == null）没有可按压内容，直接拦截翻页。
+                card?.cancelPressedContent()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP -> {
