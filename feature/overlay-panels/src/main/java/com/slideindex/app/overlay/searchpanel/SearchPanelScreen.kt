@@ -876,8 +876,14 @@ fun SearchPanelScreen(
         }
     }
 
+    // 新窗口首次组合时 targetState 本来就是 false，不能把它当成「显示后关闭」来清理图片：
+    // pendingImage 的接收 Effect 可能已经先消费掉图片并把 mode 设为 IMAGE。只有真正经历
+    // true -> false 才清掉旧图，避免刚推入的图片被这里的隐藏态清理改回文字模式。
+    var wasVisible by remember { mutableStateOf(false) }
     LaunchedEffect(visibilityState.targetState, settings.searchPanelInputBehavior, settingsReady) {
         val visible = visibilityState.targetState
+        val wasVisibleBefore = wasVisible
+        wasVisible = visible
         if (!visible) {
             clearPreviewState()
             inputBehaviorApplied = false
@@ -894,7 +900,7 @@ fun SearchPanelScreen(
             clipboardExpanded = false
             historyExpanded = false
             autoSelectedAllOnOpen = false
-            if (pendingImage == null && mode == SearchMode.IMAGE) {
+            if (wasVisibleBefore && pendingImage == null && mode == SearchMode.IMAGE) {
                 mode = SearchMode.TEXT
                 imageUri = null
                 imageBitmap = null
