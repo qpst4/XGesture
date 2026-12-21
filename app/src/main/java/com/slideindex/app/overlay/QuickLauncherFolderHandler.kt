@@ -546,14 +546,8 @@ internal class QuickLauncherFolderHandler(
     private fun updatePageDragOffset(deltaX: Float, folderLayout: FolderLayout) {
         pageSnapMotion.cancel()
         val folderWidth = folderLayout.folderWidth.coerceAtLeast(1f)
-        val offset = QuickLauncherScrollHandler.applyPageDragResistance(
-            offset = deltaX,
-            pageIndex = pageIndex,
-            pageCount = pageCount,
-            side = ctrl.quickLauncherLayoutSide(),
-            resistance = PAGE_EDGE_RESISTANCE
-        )
-        pageDragOffset = offset.coerceIn(-folderWidth, folderWidth)
+        // 环形分页：不再有边缘阻尼，拖动偏移原样生效。
+        pageDragOffset = deltaX.coerceIn(-folderWidth, folderWidth)
     }
 
     private fun finishPageDrag(folderLayout: FolderLayout) {
@@ -566,7 +560,7 @@ internal class QuickLauncherFolderHandler(
             side = ctrl.quickLauncherLayoutSide()
         )
         if (delta != 0) {
-            pageIndex += delta
+            pageIndex = QuickLauncherScrollHandler.wrapPageIndex(pageIndex + delta, pageCount)
             pageChangedThisGesture = true
             pageDragOffset += QuickLauncherScrollHandler.pageCommitOffsetCompensation(
                 delta = delta,
@@ -626,8 +620,8 @@ internal class QuickLauncherFolderHandler(
         edgePageZone = zone
         if (zone == 0 || zone == prevZone) return
         val delta = when (zone) {
-            -1 -> if (pageIndex > 0) -1 else 0
-            1 -> if (pageIndex < pageCount - 1) 1 else 0
+            -1 -> -1
+            1 -> 1
             else -> 0
         }
         if (delta == 0) return
@@ -638,7 +632,7 @@ internal class QuickLauncherFolderHandler(
         if (delta == 0 || pageSnapMotion.isRunning) return
         pageSnapMotion.cancel()
         val folderWidth = folderLayout.folderWidth.coerceAtLeast(1f)
-        pageIndex = (pageIndex + delta).coerceIn(0, pageCount - 1)
+        pageIndex = QuickLauncherScrollHandler.wrapPageIndex(pageIndex + delta, pageCount)
         pageChangedThisGesture = true
         pageDragOffset += QuickLauncherScrollHandler.pageCommitOffsetCompensation(
             delta = delta,
@@ -653,7 +647,6 @@ internal class QuickLauncherFolderHandler(
 
     companion object {
         private const val PAGE_SWIPE_DIRECTION_LOCK_DP = 8f
-        private const val PAGE_EDGE_RESISTANCE = 0.35f
         private const val EDGE_AUTO_PAGE_THRESHOLD_DP = 14f
     }
 }

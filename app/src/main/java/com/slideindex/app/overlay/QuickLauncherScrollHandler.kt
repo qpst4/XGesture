@@ -89,7 +89,10 @@ internal class QuickLauncherScrollHandler(
             side = ctrl.quickLauncherLayoutSide()
         )
         if (delta != 0) {
-            ctrl.quickLauncherPageIndex += delta
+            ctrl.quickLauncherPageIndex = wrapPageIndex(
+                ctrl.quickLauncherPageIndex + delta,
+                ctrl.quickLauncherPageCount
+            )
             ctrl.quickLauncherPageChangedThisGesture = true
             ctrl.quickLauncherPageDragOffset += pageCommitOffsetCompensation(
                 delta = delta,
@@ -108,14 +111,8 @@ internal class QuickLauncherScrollHandler(
     private fun updatePageDragOffset(deltaX: Float) {
         cancelPageSnapAnimation()
         val panelWidth = ctrl.quickLauncherPanelWidthForPaging()
-        val offset = applyPageDragResistance(
-            offset = deltaX,
-            pageIndex = ctrl.quickLauncherPageIndex,
-            pageCount = ctrl.quickLauncherPageCount,
-            side = ctrl.quickLauncherLayoutSide(),
-            resistance = PAGE_EDGE_RESISTANCE
-        )
-        ctrl.quickLauncherPageDragOffset = offset.coerceIn(-panelWidth, panelWidth)
+        // 环形分页：任何一页都有相邻页可露出来，不再有边缘阻尼，拖动偏移原样生效。
+        ctrl.quickLauncherPageDragOffset = deltaX.coerceIn(-panelWidth, panelWidth)
         ctrl.invalidateQuickLauncherPanel()
     }
 
@@ -148,9 +145,10 @@ internal class QuickLauncherScrollHandler(
         ctrl.quickLauncherEdgePageZone = zone
         if (zone == 0 || zone == prevZone) return false
 
+        // 环形分页：首尾相接，边缘不设防，任何一侧都能继续翻。
         val delta = when (zone) {
-            -1 -> if (ctrl.quickLauncherPageIndex > 0) -1 else 0
-            1 -> if (ctrl.quickLauncherPageIndex < ctrl.quickLauncherPageCount - 1) 1 else 0
+            -1 -> -1
+            1 -> 1
             else -> 0
         }
         if (delta == 0) return false
@@ -164,8 +162,10 @@ internal class QuickLauncherScrollHandler(
         if (pageSnapMotion.isRunning) return
         cancelPageSnapAnimation()
         val panelWidth = ctrl.quickLauncherPanelWidthForPaging()
-        ctrl.quickLauncherPageIndex = (ctrl.quickLauncherPageIndex + delta)
-            .coerceIn(0, ctrl.quickLauncherPageCount - 1)
+        ctrl.quickLauncherPageIndex = wrapPageIndex(
+            ctrl.quickLauncherPageIndex + delta,
+            ctrl.quickLauncherPageCount
+        )
         syncPageOffsetForDrag()
         ctrl.quickLauncherPageChangedThisGesture = true
         ctrl.quickLauncherPageDragOffset += pageCommitOffsetCompensation(
@@ -197,12 +197,17 @@ internal class QuickLauncherScrollHandler(
     companion object {
         private const val PAGE_SWIPE_DIRECTION_LOCK_DP = 8f
         private const val PAGE_COMMIT_FRACTION = 0.22f
-        private const val PAGE_EDGE_RESISTANCE = 0.35f
         internal const val EDGE_AUTO_PAGE_THRESHOLD_DP = 14f
 
         internal data class AdjacentPageLayer(
             val pageIndex: Int,
             val translateX: Float
+        )
+
+        /** 分页命中结果：逻辑页号 + 该页坐标系下的 x（与 [panelRect].left 同一参考系）。 */
+        internal data class PagedHit(
+            val pageIndex: Int,
+            val xInPage: Float
         )
 
         internal fun pageCommitOffsetCompensation(
@@ -217,6 +222,12 @@ internal class QuickLauncherScrollHandler(
             }
         }
 
+        /** 环形页码：越界时绕回另一端（首尾相接循环翻页）。 */
+        internal fun wrapPageIndex(index: Int, pageCount: Int): Int {
+            if (pageCount <= 0) return 0
+            return ((index % pageCount) + pageCount) % pageCount
+        }
+
         internal fun computePageCommitDelta(
             offset: Float,
             panelWidth: Float,
@@ -224,42 +235,76 @@ internal class QuickLauncherScrollHandler(
             pageCount: Int,
             side: PanelSide = PanelSide.LEFT
         ): Int {
+            // 环形分页：首尾相接后不存在"到头了"的边界，超过阈值就翻页并绕回另一端。
+            if (pageCount <= 1) return 0
             val threshold = panelWidth * PAGE_COMMIT_FRACTION
             return when (side) {
                 PanelSide.RIGHT -> when {
-                    offset >= threshold && pageIndex < pageCount - 1 -> 1
-                    offset <= -threshold && pageIndex > 0 -> -1
+                    offset >= threshold -> 1
+                    offset <= -threshold -> -1
                     else -> 0
                 }
                 else -> when {
-                    offset <= -threshold && pageIndex < pageCount - 1 -> 1
-                    offset >= threshold && pageIndex > 0 -> -1
+                    offset <= -threshold -> 1
+                    offset >= threshold -> -1
                     else -> 0
                 }
             }
         }
 
-        internal fun applyPageDragResistance(
-            offset: Float,
-            pageIndex: Int,
+        /**
+         * 分页进行中的命中解析：把屏幕 x 映射成 (逻辑页号, 页内 x)。
+         *
+         * 绘制时当前页平移 [dragOffset]，相邻页再相对当前页偏移 ±[panelWidth]，
+         * 所以触摸点相对当前页的层号 raw = floor((touchX - panelLeft - dragOffset) / panelWidth)，
+         * 层号 0 是当前页、-1 是左侧层、+1 是右侧层。
+         *
+         * 页号换算必须同时考虑环形取模和排版侧别（与 [adjacentPagesForDrag] 的绘制方向保持一致）：
+         * - LEFT 排版：层号 +1（右侧）是下一页，-1（左侧）是上一页 → 页号 = current + raw；
+         * - RIGHT 排版（镜像）：层号 +1（右侧）是上一页，-1（左侧）是下一页 → 页号 = current - raw。
+         * 最后再按 pageCount 取模绕回。
+         */
+        internal fun resolvePagedHit(
+            touchX: Float,
+            panelLeft: Float,
+            panelWidth: Float,
+            dragOffset: Float,
+            currentPageIndex: Int,
             pageCount: Int,
-            side: PanelSide,
-            resistance: Float
-        ): Float {
-            var adjusted = offset
-            val atStart = pageIndex <= 0
-            val atEnd = pageIndex >= pageCount - 1
-            when (side) {
-                PanelSide.RIGHT -> {
-                    if (atStart && adjusted < 0f) adjusted *= resistance
-                    if (atEnd && adjusted > 0f) adjusted *= resistance
-                }
-                else -> {
-                    if (atStart && adjusted > 0f) adjusted *= resistance
-                    if (atEnd && adjusted < 0f) adjusted *= resistance
+            side: PanelSide = PanelSide.LEFT
+        ): PagedHit {
+            val safeWidth = panelWidth.coerceAtLeast(1f)
+            val relativeX = touchX - panelLeft - dragOffset
+            val rawPageIdx = kotlin.math.floor((relativeX / safeWidth).toDouble()).toInt()
+            val pageDelta = when (side) {
+                PanelSide.RIGHT -> -rawPageIdx
+                else -> rawPageIdx
+            }
+            return PagedHit(
+                pageIndex = wrapPageIndex(currentPageIndex + pageDelta, pageCount),
+                xInPage = panelLeft + relativeX - rawPageIdx * safeWidth
+            )
+        }
+
+        /**
+         * 后台取图顺序：当前页 → 下一页 → 上一页 → 其余。
+         * 相邻页按环形取模：最后一页的下一页是第一页，第一页的上一页是最后一页。
+         */
+        internal fun prewarmPageOrder(currentPageIndex: Int, pageCount: Int): List<Int> {
+            if (pageCount <= 0) return emptyList()
+            val current = wrapPageIndex(currentPageIndex, pageCount)
+            if (pageCount == 1) return listOf(current)
+            val next = wrapPageIndex(current + 1, pageCount)
+            val prev = wrapPageIndex(current - 1, pageCount)
+            val ordered = buildList {
+                add(current)
+                add(next)
+                if (prev != next) add(prev)
+                for (i in 0 until pageCount) {
+                    if (i != current && i != next && i != prev) add(i)
                 }
             }
-            return adjusted
+            return ordered
         }
 
         internal fun adjacentPagesForDrag(
@@ -270,21 +315,24 @@ internal class QuickLauncherScrollHandler(
             side: PanelSide
         ): List<AdjacentPageLayer> {
             if (pageCount <= 1) return emptyList()
+            // 环形分页：相邻页按首尾相接取模，最后一页的下一页是第一页，第一页的上一页是最后一页。
+            val nextPage = wrapPageIndex(currentPageIndex + 1, pageCount)
+            val prevPage = wrapPageIndex(currentPageIndex - 1, pageCount)
             return when (side) {
                 PanelSide.RIGHT -> buildList {
-                    if (dragOffset > 0f && currentPageIndex < pageCount - 1) {
-                        add(AdjacentPageLayer(currentPageIndex + 1, dragOffset - pageWidth))
+                    if (dragOffset > 0f) {
+                        add(AdjacentPageLayer(nextPage, dragOffset - pageWidth))
                     }
-                    if (dragOffset < 0f && currentPageIndex > 0) {
-                        add(AdjacentPageLayer(currentPageIndex - 1, dragOffset + pageWidth))
+                    if (dragOffset < 0f) {
+                        add(AdjacentPageLayer(prevPage, dragOffset + pageWidth))
                     }
                 }
                 else -> buildList {
-                    if (dragOffset < 0f && currentPageIndex < pageCount - 1) {
-                        add(AdjacentPageLayer(currentPageIndex + 1, dragOffset + pageWidth))
+                    if (dragOffset < 0f) {
+                        add(AdjacentPageLayer(nextPage, dragOffset + pageWidth))
                     }
-                    if (dragOffset > 0f && currentPageIndex > 0) {
-                        add(AdjacentPageLayer(currentPageIndex - 1, dragOffset - pageWidth))
+                    if (dragOffset > 0f) {
+                        add(AdjacentPageLayer(prevPage, dragOffset - pageWidth))
                     }
                 }
             }
