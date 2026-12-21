@@ -132,6 +132,9 @@ internal class DockOverlayManager(
     private var startedInFolder: Boolean = false
     private var appMenuActionBounds: Map<DockAppMenuAction, androidx.compose.ui.geometry.Rect> = emptyMap()
     private var appMenuEverHovered: Boolean = false
+    private var appMenuOriginInFolder: Boolean = false
+    private var appMenuOriginBarIndex: Int = -1
+    private var appMenuOriginFolderChildIndex: Int = -1
     private var dwellAnchorX: Float = 0f
     private var dwellAnchorY: Float = 0f
     private var downRawX: Float = 0f
@@ -630,6 +633,9 @@ internal class DockOverlayManager(
     private fun dismissAppMenu() {
         appMenuActionBounds = emptyMap()
         appMenuEverHovered = false
+        appMenuOriginInFolder = false
+        appMenuOriginBarIndex = -1
+        appMenuOriginFolderChildIndex = -1
         if (renderState.appMenuVisible || renderState.appMenuState != null) {
             renderState.appMenuVisible = false
             setVisualTouchable(false)
@@ -691,6 +697,9 @@ internal class DockOverlayManager(
                     val childOuterDp = (DockGeometry.normalDistanceFromEdge(cx, cy, geom) + folderGeom.childIconPx * 0.6f) / geom.density + 6f
                     appMenuActionBounds = emptyMap()
                     appMenuEverHovered = false
+                    appMenuOriginInFolder = true
+                    appMenuOriginFolderChildIndex = childIdx
+                    appMenuOriginBarIndex = -1
                     renderState.appMenuVisible = true
                     renderState.appMenuState = DockAppMenuState(
                         packageName = pkg,
@@ -700,10 +709,16 @@ internal class DockOverlayManager(
                         anchorNormalDp = childOuterDp,
                         fromRecentSection = openFolder.group == DockFolderGroup.RECENT,
                     )
-                    clearPointerState()
+                    // 保留当前指针与文件夹悬停状态，方便用户不松手继续在图标间丝滑切换
+                    pointerActive = true
+                    hoveredFolderChildIndex = childIdx
+                    renderState.hoveredFolderChildIndex = childIdx
+                    dwellAnchorX = rawX
+                    dwellAnchorY = rawY
                     gestureState = STATE_APP_MENU_SELECT
                     setVisualTouchable(true)
                     syncToolbarWindow()
+                    ensureAnimatorRunning()
                     return@launch
                 }
             }
@@ -719,6 +734,9 @@ internal class DockOverlayManager(
                 val normalDp = DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 10f
                 appMenuActionBounds = emptyMap()
                 appMenuEverHovered = false
+                appMenuOriginInFolder = false
+                appMenuOriginBarIndex = barIdx
+                appMenuOriginFolderChildIndex = -1
                 renderState.appMenuVisible = true
                 renderState.appMenuState = DockAppMenuState(
                     packageName = pkg,
@@ -728,10 +746,15 @@ internal class DockOverlayManager(
                     anchorNormalDp = normalDp,
                     fromRecentSection = entry is DockEntry.RecentApp,
                 )
-                clearPointerState()
+                // 保留当前指针与放大镜高亮状态，方便用户不松手继续沿 Dock 栏左右滑切换
+                pointerActive = true
+                hoveredBarIndex = barIdx
+                dwellAnchorX = rawX
+                dwellAnchorY = rawY
                 gestureState = STATE_APP_MENU_SELECT
                 setVisualTouchable(true)
                 syncToolbarWindow()
+                ensureAnimatorRunning()
             } else if (allowEdgeReposition && entry is DockEntry.PinnedAction && pkg == null) {
                 // 长按非 App 固定功能按钮：进入拖动重设 Dock 贴边位置模式
                 performCrispHaptic(strong = true)
@@ -1530,10 +1553,49 @@ internal class DockOverlayManager(
                             val menu = renderState.appMenuState
                             if (menu != null) {
                                 val hit = hitTestAppMenuAction(rawX, rawY, geom)
-                                if (hit != null) appMenuEverHovered = true
-                                if (hit != menu.hoveredAction) {
-                                    renderState.appMenuState = menu.copy(hoveredAction = hit)
-                                    if (hit != null) performCrispHaptic(strong = false)
+                                if (hit != null) {
+                                    appMenuEverHovered = true
+                                    if (hit != menu.hoveredAction) {
+                                        renderState.appMenuState = menu.copy(hoveredAction = hit)
+                                        performCrispHaptic(strong = false)
+                                    }
+                                } else {
+                                    // 未命中菜单区：检查是否滑到了栏内或文件夹内的其他图标
+                                    val frame = renderState.layoutFrame
+                                    val switchedInFolder = if (appMenuOriginInFolder && folderTargetOpen) {
+                                        val fg = renderState.openFolderGeometry
+                                        val curChildIdx = if (fg != null) {
+                                            DockGeometry.hitTestFolderChildIndex(rawX, rawY, fg, 10f * geom.density)
+                                        } else {
+                                            -1
+                                        }
+                                        curChildIdx >= 0 && curChildIdx != appMenuOriginFolderChildIndex
+                                    } else {
+                                        false
+                                    }
+                                    val switchedOnBar = if (!appMenuOriginInFolder && frame != null) {
+                                        val curBarIdx = DockGeometry.hitTestBarIndex(rawX, rawY, geom, frame, -1)
+                                        curBarIdx >= 0 && curBarIdx != appMenuOriginBarIndex
+                                    } else {
+                                        false
+                                    }
+
+                                    if (switchedInFolder || switchedOnBar) {
+                                        dismissAppMenu()
+                                        gestureState = if (switchedInFolder) STATE_PRESS else STATE_MAGNIFY_PAN
+                                        pointerActive = true
+                                        pointerAway = false
+                                        updateHoverFromCoords(rawX, rawY, geom)
+                                        if (renderState.config.appLongPressMenuEnabled) {
+                                            dwellAnchorX = rawX
+                                            dwellAnchorY = rawY
+                                            scheduleLongPressOrDwell(rawX, rawY, geom, allowEdgeReposition = false)
+                                        }
+                                        syncToolbarWindow()
+                                        ensureAnimatorRunning()
+                                    } else if (menu.hoveredAction != null) {
+                                        renderState.appMenuState = menu.copy(hoveredAction = null)
+                                    }
                                 }
                             }
                         }
@@ -1680,6 +1742,7 @@ internal class DockOverlayManager(
                         } else if (menu != null) {
                             renderState.appMenuState = menu.copy(hoveredAction = null)
                         }
+                        ensureAnimatorRunning()
                         return true
                     }
 
