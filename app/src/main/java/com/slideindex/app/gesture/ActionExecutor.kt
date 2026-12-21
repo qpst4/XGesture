@@ -500,6 +500,17 @@ class ActionExecutor(
                             bottomExtraPadding = 6.dp,
                         )
                     }
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CARRIER_USAGE ->
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CARRIER_USAGE,
+                        windowBlur = true,
+                    ) {
+                        com.slideindex.app.widget.component.carrier.CarrierUsageCard(
+                            topExtraPadding = com.slideindex.app.widget.component.ComponentFloatOverlayWindow.CHROME_TOP_HEIGHT,
+                            bottomExtraPadding = 6.dp,
+                        )
+                    }
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }

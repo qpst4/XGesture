@@ -111,6 +111,11 @@ internal object SettingsSearchIndex {
             MainBottomNavDestination.Library,
             AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_BRIGHTNESS_VOLUME),
         )
+        page(
+            R.string.carrier_usage_title,
+            MainBottomNavDestination.Library,
+            AppNavKey.BuiltinComponentDetail(BuiltinComponentCatalog.TYPE_CARRIER_USAGE),
+        )
         page(R.string.multitouch_title, MainBottomNavDestination.Home, AppNavKey.ExtensionMultiTouchGesture)
         page(R.string.float_ball_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBall)
         page(R.string.float_ball_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.FloatBallAppearance, parent = AppNavKey.FloatBall)

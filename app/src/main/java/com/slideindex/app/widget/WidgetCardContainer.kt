@@ -546,6 +546,8 @@ class WidgetCardContainer(
             )
           BuiltinComponentCatalog.TYPE_BRIGHTNESS_VOLUME ->
             com.slideindex.app.widget.component.brightnessvolume.BrightnessVolumeCard()
+          BuiltinComponentCatalog.TYPE_CARRIER_USAGE ->
+            com.slideindex.app.widget.component.carrier.CarrierUsageCard()
           BuiltinComponentCatalog.TYPE_AI_TRANSLATION ->
             com.slideindex.app.widget.component.aitranslate.AiTranslationCard(
               onInputFocusChanged = { active ->

@@ -109,6 +109,11 @@ fun BuiltinComponentLiveContent(
                     modifier = Modifier.fillMaxSize(),
                     isPreview = isPreview,
                 )
+            BuiltinComponentCatalog.TYPE_CARRIER_USAGE ->
+                com.slideindex.app.widget.component.carrier.CarrierUsageCard(
+                    modifier = Modifier.fillMaxSize(),
+                    isPreview = isPreview,
+                )
             else -> HotNewsCard(
                 componentType = componentType,
                 modifier = Modifier.fillMaxSize(),

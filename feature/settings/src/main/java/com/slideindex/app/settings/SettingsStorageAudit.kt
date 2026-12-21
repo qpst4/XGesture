@@ -86,5 +86,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("diagnostic", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "剪贴板读取诊断日志，不是用户设置"),
         SettingsStorageEntry("crashes", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "崩溃日志，不是用户设置"),
         SettingsStorageEntry("download_progress", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "下载进度缓存，可重建"),
+        SettingsStorageEntry("carrier_credentials", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "运营商账号凭据使用本机 Keystore AES-GCM 加密，换机无法解密"),
+        SettingsStorageEntry("carrier", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "运营商话费流量查询缓存，可联网重建"),
     )
 }

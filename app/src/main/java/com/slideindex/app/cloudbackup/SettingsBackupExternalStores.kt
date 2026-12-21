@@ -128,6 +128,8 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(com.slideindex.app.widget.component.RunningStatusPrefs.PREFS_NAME)
         SettingsBackupExternalStore.BRIGHTNESS_VOLUME ->
             prefs(com.slideindex.app.widget.component.brightnessvolume.BrightnessVolumePrefs.PREFS_NAME)
+        SettingsBackupExternalStore.CARRIER_USAGE ->
+            prefs(com.slideindex.app.widget.component.carrier.CarrierPrefs.PREFS_NAME)
         SettingsBackupExternalStore.AI_TRANSLATE ->
             com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.exportJson(context)
         SettingsBackupExternalStore.DOCK_SETTINGS ->
@@ -215,6 +217,14 @@ class SettingsBackupExternalStores @Inject constructor(
                     raw,
                 )
                 com.slideindex.app.widget.component.brightnessvolume.BrightnessVolumePrefs.refreshAfterImport(context)
+            }
+            SettingsBackupExternalStore.CARRIER_USAGE -> {
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.widget.component.carrier.CarrierPrefs.PREFS_NAME,
+                    raw,
+                )
+                com.slideindex.app.widget.component.carrier.CarrierPrefs.refreshAfterImport(context)
             }
             SettingsBackupExternalStore.FV_GESTURE ->
                 SharedPreferencesBackupCodec.import(context, FvGesturePrefs.PREFS_NAME, raw)

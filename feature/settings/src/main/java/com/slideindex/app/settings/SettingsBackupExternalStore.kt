@@ -176,6 +176,9 @@ enum class SettingsBackupExternalStore(
     /** 亮度音量微件配置（横竖排布）；`brightness_volume_prefs`。 */
     BRIGHTNESS_VOLUME("brightness_volume", SettingsModule.GENERAL, "brightness_volume_prefs"),
 
+    /** 话费流量微件非敏感配置（隐藏手机号）；`carrier_usage_prefs`。 */
+    CARRIER_USAGE("carrier_usage", SettingsModule.GENERAL, "carrier_usage_prefs"),
+
     /** AI 翻译微件与屏幕翻译共用的语言对、偏好及悬浮球坐标；`ai_translate_prefs`。 */
     AI_TRANSLATE("ai_translate", SettingsModule.GENERAL, "ai_translate_prefs"),
 
