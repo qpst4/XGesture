@@ -81,7 +81,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 「注入文本」面板：分组 + 网格条目，点一条就把内容注入当前输入框。
@@ -830,7 +829,9 @@ object InjectTextOverlayWindow {
             return
         }
         val app = context.applicationContext
-        val settings = panelSettingsState.value
+        // 直接读 Store：快捷输入、手势绑定单条动作都走 runEntryById，不经过 show() 刷新
+        // panelSettingsState，用旧状态会忽略用户刚改的注入方式/超时设置。
+        val settings = InjectTextStore.loadPanelSettings(app)
         val service = SlideIndexAccessibilityService.accessibilityInstance()
         // 「注入后保持面板」：连点几条拼一段话时用；面板不获焦，目标输入框仍有焦点。
         if (!settings.keepOpenAfterInject) dismiss()
@@ -840,41 +841,41 @@ object InjectTextOverlayWindow {
                 InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS,
             ) * 1000L
             ioScope.launch {
-                // —— 优先：不污染剪贴板的策略 ——
-                val injected = withTimeoutOrNull(timeoutMs) {
-                    withContext(Dispatchers.Default) {
-                        runCatching { injectWithoutClipboard(app, service, text, settings) }
-                            .getOrDefault(false)
-                    }
-                } ?: false
+                val deadline = android.os.SystemClock.uptimeMillis() + timeoutMs
+                // 所有策略都在这里同步跑完再决定是否兜底：不再用协程超时强行取消阻塞中的
+                // Shell / ACTION_SET_TEXT，避免超时后后台仍在写入、兜底又写一次。
+                val injected = withContext(Dispatchers.Default) {
+                    runCatching {
+                        injectWithoutClipboard(app, service, text, settings, deadline)
+                    }.getOrDefault(false)
+                }
                 if (injected) return@launch
 
-                if (!settings.injectMethodClipboard) {
-                    // 剪贴板方式被关闭：不再动剪贴板，直接走失败兜底。
-                    if (settings.fallbackToClipboard) {
-                        copyToClipboard(app, text)
-                        toastOnMain(app, R.string.inject_text_copied_fallback)
-                    } else if (service == null) {
-                        toastOnMain(app, R.string.inject_text_requires_accessibility)
-                    } else {
-                        toastOnMain(app, R.string.inject_text_failed)
-                    }
+                val nowBeforeClipboard = android.os.SystemClock.uptimeMillis()
+                if (!InjectTextInjectionPolicy.canContinue(nowBeforeClipboard, deadline)) {
+                    // 已到超时：不再启动新的写入尝试，按失败兜底（复制/提示）。
+                    handleInjectFailure(app, service, text, settings)
+                    return@launch
+                }
+                if (!InjectTextInjectionPolicy.shouldAttemptClipboard(
+                        settings = settings,
+                        serviceAvailable = service != null,
+                        nowUptimeMs = nowBeforeClipboard,
+                        deadlineUptimeMs = deadline,
+                    )
+                ) {
+                    // 剪贴板方式被关闭或无障碍不可用：直接走失败兜底。
+                    handleInjectFailure(app, service, text, settings)
                     return@launch
                 }
 
-                if (service == null) {
-                    // 无障碍没连上：Shell 策略也已失败，只能走复制兜底。
-                    if (settings.fallbackToClipboard) {
-                        copyToClipboard(app, text)
-                        toastOnMain(app, R.string.inject_text_copied_fallback)
-                    } else {
-                        toastOnMain(app, R.string.inject_text_requires_accessibility)
-                    }
+                val activeService = service
+                if (activeService == null) {
+                    handleInjectFailure(app, service, text, settings)
                     return@launch
                 }
-
                 // —— 最后的兜底：原来的剪贴板粘贴（成功一次就会把剪贴板换成注入内容，
-                // 所以先记下原内容，粘贴完成后还原）——
+                // 所以先记下原内容，粘贴完成后还原）；同样等它同步返回后再决定结果。——
                 val previousClip = readClipboardSnapshot(app)
                 val entry = ClipboardEntry(
                     id = "inject-${System.currentTimeMillis()}",
@@ -882,30 +883,40 @@ object InjectTextOverlayWindow {
                     text = text,
                     createdAtEpochMs = System.currentTimeMillis(),
                 )
-                val pasted = withTimeoutOrNull(timeoutMs) {
-                    withContext(Dispatchers.Default) {
-                        runCatching {
-                            ClipboardPasteHelper.pasteEntryToFocusedField(
-                                service = service,
-                                context = app,
-                                entry = entry,
-                            )
-                        }.getOrNull() is PasteResult.Success
-                    }
-                } ?: false
+                val pasted = withContext(Dispatchers.Default) {
+                    runCatching {
+                        ClipboardPasteHelper.pasteEntryToFocusedField(
+                            service = activeService,
+                            context = app,
+                            entry = entry,
+                        )
+                    }.getOrNull() is PasteResult.Success
+                }
                 if (pasted) {
                     // 等目标应用真正消费完粘贴再还原（ACTION_PASTE 是异步队列）。
                     mainHandler.postDelayed({ restoreClipboard(app, previousClip) }, 260L)
                     return@launch
                 }
-                if (settings.fallbackToClipboard) {
-                    copyToClipboard(app, text)
-                    toastOnMain(app, R.string.inject_text_copied_fallback)
-                } else {
-                    toastOnMain(app, R.string.inject_text_failed)
-                }
+                handleInjectFailure(app, service, text, settings)
             }
         }, INJECT_FOCUS_DELAY_MS)
+    }
+
+    /** 注入彻底失败后的统一兜底：按设置复制到剪贴板，或给出对应提示。 */
+    private fun handleInjectFailure(
+        app: Context,
+        service: AccessibilityService?,
+        text: String,
+        settings: InjectTextPanelSettings,
+    ) {
+        if (settings.fallbackToClipboard) {
+            copyToClipboard(app, text)
+            toastOnMain(app, R.string.inject_text_copied_fallback)
+        } else if (service == null) {
+            toastOnMain(app, R.string.inject_text_requires_accessibility)
+        } else {
+            toastOnMain(app, R.string.inject_text_failed)
+        }
     }
 
     /** 不写剪贴板的三层策略：ACTION_SET_TEXT → Shell input text → Shell 模拟按键。 */
@@ -914,22 +925,26 @@ object InjectTextOverlayWindow {
         service: AccessibilityService?,
         text: String,
         settings: InjectTextPanelSettings,
+        deadlineUptimeMs: Long,
     ): Boolean {
-        // 策略 1：无障碍 ACTION_SET_TEXT（在选区处插入，写入后由节点文本验证）。
-        if (settings.injectMethodAccessibility && service != null) {
+        for (method in InjectTextInjectionPolicy.nonClipboardMethods(settings)) {
+            if (!InjectTextInjectionPolicy.canContinue(
+                    android.os.SystemClock.uptimeMillis(),
+                    deadlineUptimeMs,
+                )
+            ) return false
             val ok = runCatching {
-                ClipboardPasteHelper.setTextIntoFocusedField(service, text)
+                when (method) {
+                    InjectTextInjectionPolicy.Method.ACCESSIBILITY_SET_TEXT ->
+                        service?.let { ClipboardPasteHelper.setTextIntoFocusedField(it, text) } ?: false
+                    InjectTextInjectionPolicy.Method.SHELL_INPUT_TEXT ->
+                        shellInputText(context, service, text, deadlineUptimeMs)
+                    InjectTextInjectionPolicy.Method.SHELL_KEY_EVENTS ->
+                        shellKeyEvents(context, service, text, deadlineUptimeMs)
+                }
             }.getOrDefault(false)
             if (ok) return true
         }
-        // 策略 2：Shell input text（需要 Shizuku / root 的 shell 通道）。
-        if (settings.injectMethodShellInput &&
-            runCatching { shellInputText(context, service, text) }.getOrDefault(false)
-        ) return true
-        // 策略 3：Shell input keyevent 模拟键盘事件（仅支持常见 ASCII 字符）。
-        if (settings.injectMethodKeyEvents &&
-            runCatching { shellKeyEvents(context, service, text) }.getOrDefault(false)
-        ) return true
         return false
     }
 
@@ -968,10 +983,12 @@ object InjectTextOverlayWindow {
         context: Context,
         service: AccessibilityService?,
         text: String,
+        deadlineUptimeMs: Long,
     ): Boolean {
         val before = focusedFieldText(service)
         val lines = text.split('\n')
         lines.forEachIndexed { index, line ->
+            if (android.os.SystemClock.uptimeMillis() >= deadlineUptimeMs) return false
             if (line.isNotEmpty()) {
                 // input text 用 %s 表示空格；单引号做 shell 转义。
                 val arg = line.replace(" ", "%s").replace("'", "'\\''")
@@ -990,6 +1007,7 @@ object InjectTextOverlayWindow {
         context: Context,
         service: AccessibilityService?,
         text: String,
+        deadlineUptimeMs: Long,
     ): Boolean {
         val codes = ArrayList<String>(text.length)
         for (ch in text) {
@@ -1000,6 +1018,7 @@ object InjectTextOverlayWindow {
         val before = focusedFieldText(service)
         // input keyevent 支持一次多个键码：分块发送，减少 shell 启动次数。
         codes.chunked(24).forEach { chunk ->
+            if (android.os.SystemClock.uptimeMillis() >= deadlineUptimeMs) return false
             if (!runInjectShell(context, "input keyevent " + chunk.joinToString(" "))) {
                 return false
             }

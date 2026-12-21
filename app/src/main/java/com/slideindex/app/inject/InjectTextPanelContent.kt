@@ -21,8 +21,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,14 +46,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyRowState
 
 /**
@@ -169,6 +175,10 @@ fun InjectTextPanelContent(
         InjectTextGroupChipsRow(
             groups = groups,
             selectedGroupId = selectedGroupId,
+            groupRows = panel.groupRows.coerceIn(
+                InjectTextPanelLimits.MIN_GROUP_ROWS,
+                InjectTextPanelLimits.MAX_GROUP_ROWS,
+            ),
             hoveredGroupId = hoveredGroupId,
             contentColor = contentColor,
             mutedColor = mutedColor,
@@ -322,6 +332,7 @@ internal fun InjectTextGroupChipsRow(
     contentColor: Color,
     mutedColor: Color,
     interactive: Boolean,
+    groupRows: Int = 2,
     editLabel: String = "",
     hoveredGroupId: String? = null,
     onSelectGroup: (String) -> Unit = {},
@@ -335,14 +346,14 @@ internal fun InjectTextGroupChipsRow(
     onRegisterHit: ((String, androidx.compose.ui.geometry.Rect) -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
     val dragOrder = remember { mutableStateListOf<String>() }
     LaunchedEffect(groups) {
         dragOrder.clear()
         dragOrder.addAll(groups.map { it.id })
     }
-    val reorderState = rememberReorderableLazyRowState(listState) { from, to ->
-        if (!interactive) return@rememberReorderableLazyRowState
+    val reorderState = rememberReorderableLazyGridState(listState) { from, to ->
+        if (!interactive) return@rememberReorderableLazyGridState
         val fromIndex = dragOrder.indexOf(from.key as? String)
         val toIndex = dragOrder.indexOf(to.key as? String)
         if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
@@ -350,84 +361,100 @@ internal fun InjectTextGroupChipsRow(
             onReorderGroups(dragOrder.toList())
         }
     }
+    val rows = groupRows.coerceIn(
+        InjectTextPanelLimits.MIN_GROUP_ROWS,
+        InjectTextPanelLimits.MAX_GROUP_ROWS,
+    )
+    // LazyHorizontalGrid 需要确定高度；按实际字体度量算一行标签精确高度（随系统字号缩放）。
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val chipHeightDp = with(density) {
+        textMeasurer.measure(
+            text = AnnotatedString("字国Ag"), // i18n-ignore
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        ).size.height.toDp()
+    } + 12.dp
+    val gridHeight = chipHeightDp * rows + 6.dp * (rows - 1)
     val selectedGroup = groups.firstOrNull { it.id == selectedGroupId }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(rows),
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gridHeight),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items(groups, key = { it.id }) { group ->
-                ReorderableItem(state = reorderState, key = group.id) {
-                    val dragModifier = if (interactive) {
-                        Modifier.longPressDraggableHandle(
-                            onDragStarted = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            onDragStopped = { onReorderGroupsDone(dragOrder.toList()) },
-                        )
-                    } else {
-                        Modifier
-                    }
-                    val chipContent: @Composable () -> Unit = {
-                        InjectTextGroupChip(
-                            name = group.name,
-                            selected = group.id == selectedGroupId,
-                            hovered = group.id == hoveredGroupId,
-                            contentColor = contentColor,
-                            mutedColor = mutedColor,
-                            onClick = { if (interactive) onSelectGroup(group.id) },
-                            onLongClick = null,
-                            modifier = dragModifier,
-                            visibleIcon = if (showVisibilityToggle) group.visible else null,
-                            onToggleVisible = if (
-                                showVisibilityToggle && interactive && onVisibilityChange != null
-                            ) {
-                                { onVisibilityChange(group, !group.visible) }
-                            } else {
-                                null
-                            },
-                            dimmed = showVisibilityToggle && !group.visible,
-                        )
-                    }
-                    if (onRegisterHit != null) {
-                        Box(
-                            modifier = Modifier.onGloballyPositioned { coords ->
-                                onRegisterHit("g:${group.id}", coords.boundsInWindow())
-                            },
-                        ) { chipContent() }
-                    } else {
-                        chipContent()
-                    }
+        items(groups, key = { it.id }) { group ->
+            ReorderableItem(state = reorderState, key = group.id) {
+                val dragModifier = if (interactive) {
+                    Modifier.longPressDraggableHandle(
+                        onDragStarted = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDragStopped = { onReorderGroupsDone(dragOrder.toList()) },
+                    )
+                } else {
+                    Modifier
+                }
+                val chipContent: @Composable () -> Unit = {
+                    InjectTextGroupChip(
+                        name = group.name,
+                        selected = group.id == selectedGroupId,
+                        hovered = group.id == hoveredGroupId,
+                        contentColor = contentColor,
+                        mutedColor = mutedColor,
+                        onClick = { if (interactive) onSelectGroup(group.id) },
+                        onLongClick = null,
+                        modifier = dragModifier,
+                        visibleIcon = if (showVisibilityToggle) group.visible else null,
+                        onToggleVisible = if (
+                            showVisibilityToggle && interactive && onVisibilityChange != null
+                        ) {
+                            { onVisibilityChange(group, !group.visible) }
+                        } else {
+                            null
+                        },
+                        dimmed = showVisibilityToggle && !group.visible,
+                    )
+                }
+                if (onRegisterHit != null) {
+                    Box(
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            onRegisterHit("g:${group.id}", coords.boundsInWindow())
+                        },
+                    ) { chipContent() }
+                } else {
+                    chipContent()
                 }
             }
         }
         if (interactive && selectedGroup != null && onEditGroup != null && editLabel.isNotEmpty()) {
-            InjectTextGroupChip(
-                name = editLabel,
-                selected = false,
-                hovered = false,
-                contentColor = contentColor,
-                mutedColor = mutedColor,
-                onClick = { onEditGroup(selectedGroup) },
-                onLongClick = null,
-            )
+            item(key = "group_edit") {
+                InjectTextGroupChip(
+                    name = editLabel,
+                    selected = false,
+                    hovered = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { onEditGroup(selectedGroup) },
+                    onLongClick = null,
+                )
+            }
         }
         if (onAddGroup != null) {
-            InjectTextGroupChip(
-                name = "+",
-                selected = false,
-                hovered = false,
-                contentColor = contentColor,
-                mutedColor = mutedColor,
-                onClick = { if (interactive) onAddGroup() },
-                onLongClick = null,
-            )
+            item(key = "group_add") {
+                InjectTextGroupChip(
+                    name = "+",
+                    selected = false,
+                    hovered = false,
+                    contentColor = contentColor,
+                    mutedColor = mutedColor,
+                    onClick = { if (interactive) onAddGroup() },
+                    onLongClick = null,
+                )
+            }
         }
     }
 }

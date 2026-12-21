@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +64,8 @@ import com.slideindex.app.inject.injectTextEntriesForTag
 import com.slideindex.app.inject.injectTextTopLevelTags
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
+import com.slideindex.app.ui.miuix.MiuixDialogAction
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -162,6 +163,7 @@ fun InjectTextSettingsScreen(
     val sectionQuickTitle = stringResource(R.string.inject_text_section_quick_input)
     val tagAllLabel = stringResource(R.string.inject_text_tag_all)
     val tagEditLabel = stringResource(R.string.inject_text_tag_edit_action)
+    val tagL2Hint = stringResource(R.string.inject_text_tag_l2_hint)
 
     SettingsScreenScaffold(
         listState = listState,
@@ -637,6 +639,10 @@ fun InjectTextSettingsScreen(
                                 InjectTextGroupChipsRow(
                                     groups = groups,
                                     selectedGroupId = selectedGroupId,
+                                    groupRows = panel.groupRows.coerceIn(
+                                        InjectTextPanelLimits.MIN_GROUP_ROWS,
+                                        InjectTextPanelLimits.MAX_GROUP_ROWS,
+                                    ),
                                     contentColor = MaterialTheme.colorScheme.onSurface,
                                     mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     interactive = true,
@@ -725,7 +731,7 @@ fun InjectTextSettingsScreen(
                                             if (parent == null) {
                                                 Toast.makeText(
                                                     context,
-                                                    context.getString(R.string.inject_text_tag_l2_hint),
+                                                    tagL2Hint,
                                                     Toast.LENGTH_SHORT,
                                                 ).show()
                                             } else {
@@ -841,6 +847,19 @@ fun InjectTextSettingsScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp),
+                                    )
+                                }
+                                // 旧的分组条目页保留为「排序/管理」入口：长按拖动条目排序。
+                                val manageGroupId = selectedGroupId
+                                if (manageGroupId != null) {
+                                    BasicComponent(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        title = stringResource(R.string.inject_text_section_entries),
+                                        summary = stringResource(
+                                            R.string.inject_text_group_entries_count,
+                                            groupEntries.size,
+                                        ),
+                                        onClick = { onOpenGroup(manageGroupId) },
                                     )
                                 }
                             }
@@ -968,12 +987,173 @@ fun InjectTextSettingsScreen(
  * 兼容旧导航入口：分组条目页已合并进设置主页（分组、标签、条目都在一页），
  * 这里直接显示同一个设置页。
  */
+/** 某个分组内部的条目列表：点击编辑，长按拖动排序（旧路由保留，groupId 真正生效）。 */
 @Composable
 fun InjectTextGroupEntriesScreen(
-    @Suppress("UNUSED_PARAMETER") groupId: String,
+    groupId: String,
     onBack: () -> Unit,
 ) {
-    InjectTextSettingsScreen(onBack = onBack, onOpenGroup = {})
+    val context = LocalContext.current
+    var groups by remember { mutableStateOf(InjectTextStore.loadGroups(context)) }
+    var entries by remember { mutableStateOf(InjectTextStore.entriesOf(context, groupId)) }
+    var entryEditor by remember { mutableStateOf<EntryEditor?>(null) }
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        val fromId = (from.key as? String)?.removePrefix("entry-")
+        val toId = (to.key as? String)?.removePrefix("entry-")
+        val fromIndex = entries.indexOfFirst { it.id == fromId }
+        val toIndex = entries.indexOfFirst { it.id == toId }
+        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+            entries = entries.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        }
+    }
+
+    LifecycleResumeEffect(Unit) {
+        groups = InjectTextStore.loadGroups(context)
+        entries = InjectTextStore.entriesOf(context, groupId)
+        onPauseOrDispose { }
+    }
+
+    val reload = {
+        groups = InjectTextStore.loadGroups(context)
+        entries = InjectTextStore.entriesOf(context, groupId)
+    }
+    val groupName = groups.firstOrNull { it.id == groupId }?.name.orEmpty()
+
+    SettingsScreenScaffold(
+        listState = listState,
+        title = groupName.ifBlank { stringResource(R.string.inject_text_section_entries) },
+        subtitle = stringResource(R.string.inject_text_group_entries_count, entries.size),
+        onBack = onBack,
+    ) {
+        groupedCardItems(
+            keyPrefix = "inject-text-entry-add",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("entry-add") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Add", contentDescription = label) },
+                            title = stringResource(R.string.inject_text_entry_new),
+                            subtitle = stringResource(R.string.inject_text_entry_new_desc),
+                            onClick = {
+                                entryEditor = EntryEditor(
+                                    entry = null,
+                                    groupId = groupId,
+                                    name = "",
+                                    type = InjectTextEntryType.TEXT,
+                                    content = "",
+                                    timeoutSeconds = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        item(key = "inject-text-entries-gap") { Spacer(modifier = Modifier.height(12.dp)) }
+        entries.forEachIndexed { index, entry ->
+            val itemKey = "entry-${entry.id}"
+            item(key = itemKey) {
+                ReorderableItem(state = reorderState, key = itemKey) { _ ->
+                    val haptic = LocalHapticFeedback.current
+                    BasicComponent(
+                        modifier = Modifier
+                            .miuixGroupedCardItem(index, entries.size)
+                            .longPressDraggableHandle(
+                                onDragStarted = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    InjectTextStore.reorderEntries(
+                                        context = context,
+                                        groupId = groupId,
+                                        orderedIds = entries.map { it.id },
+                                    )
+                                },
+                            ),
+                        title = entry.name.ifBlank {
+                            entry.content.lineSequence().firstOrNull().orEmpty()
+                                .take(InjectTextLimits.MAX_NAME_LENGTH)
+                        },
+                        summary = if (entry.type == InjectTextEntryType.SHELL) {
+                            stringResource(
+                                R.string.inject_text_entry_shell_summary,
+                                entry.timeoutSeconds,
+                            )
+                        } else {
+                            stringResource(R.string.inject_text_type_text)
+                        },
+                        onClick = {
+                            entryEditor = EntryEditor(
+                                entry = entry,
+                                groupId = entry.groupId,
+                                name = entry.name,
+                                type = entry.type,
+                                content = entry.content,
+                                timeoutSeconds = entry.timeoutSeconds,
+                                tagId = entry.tagId,
+                                triggerWords = entry.triggerWords,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        item(key = "inject-text-entries-gap-end") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+        if (entries.isEmpty()) {
+            item(key = "inject-text-entries-empty") {
+                Text(
+                    text = stringResource(R.string.inject_text_empty_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+                )
+            }
+        }
+    }
+
+    EntryEditorDialog(
+        show = entryEditor != null,
+        state = entryEditor,
+        tags = entryEditor?.groupId?.let { InjectTextStore.tagsOfGroup(context, it) }.orEmpty(),
+        onChange = { entryEditor = it },
+        onDismiss = { entryEditor = null },
+        onSave = {
+            entryEditor?.let { state ->
+                val name = state.name.trim().take(InjectTextLimits.MAX_NAME_LENGTH)
+                val entry = (state.entry ?: InjectTextEntry(
+                    id = InjectTextStore.newId(),
+                    groupId = state.groupId,
+                    name = "",
+                )).copy(
+                    groupId = state.groupId,
+                    name = name.ifBlank {
+                        state.content.trim().lineSequence().firstOrNull().orEmpty()
+                            .take(InjectTextLimits.MAX_NAME_LENGTH)
+                    },
+                    type = state.type,
+                    content = state.content,
+                    timeoutSeconds = state.timeoutSeconds.coerceIn(
+                        InjectTextLimits.MIN_TIMEOUT_SECONDS,
+                        InjectTextLimits.MAX_TIMEOUT_SECONDS,
+                    ),
+                    tagId = state.tagId,
+                    triggerWords = state.triggerWords,
+                )
+                InjectTextStore.upsertEntry(context, entry)
+                reload()
+            }
+            entryEditor = null
+        },
+        onDelete = {
+            entryEditor?.entry?.let { InjectTextStore.deleteEntry(context, it.id) }
+            reload()
+            entryEditor = null
+        },
+        onDismissFinished = { entryEditor = null },
+    )
 }
 
 /** 设置页编辑标签：重命名 / 删除；新建时 parentId 决定层级。 */
@@ -1021,26 +1201,15 @@ private fun TagPromptDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (current.tag != null) {
-                            TextButton(onClick = onDelete) {
-                                Text(
-                                    text = stringResource(R.string.inject_text_delete),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
+                    MiuixDialogActionsRow(
+                        actions = buildList {
+                            if (current.tag != null) {
+                                add(MiuixDialogAction(stringResource(R.string.inject_text_delete), onDelete, destructive = true))
                             }
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.inject_text_cancel))
-                        }
-                        Button(onClick = onSave) {
-                            Text(stringResource(R.string.inject_text_save))
-                        }
-                    }
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_cancel), onDismiss))
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_save), onSave, primary = true))
+                        },
+                    )
                 }
             }
         },
@@ -1339,26 +1508,15 @@ private fun GroupPromptDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (current.group != null) {
-                            TextButton(onClick = onDelete) {
-                                Text(
-                                    text = stringResource(R.string.inject_text_delete),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
+                    MiuixDialogActionsRow(
+                        actions = buildList {
+                            if (current.group != null) {
+                                add(MiuixDialogAction(stringResource(R.string.inject_text_delete), onDelete, destructive = true))
                             }
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.inject_text_cancel))
-                        }
-                        Button(onClick = onSave) {
-                            Text(stringResource(R.string.inject_text_save))
-                        }
-                    }
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_cancel), onDismiss))
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_save), onSave, primary = true))
+                        },
+                    )
                 }
             }
         },
@@ -1626,26 +1784,15 @@ private fun EntryEditorDialog(
                         )
                     }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (current.entry != null) {
-                            TextButton(onClick = onDelete) {
-                                Text(
-                                    text = stringResource(R.string.inject_text_delete),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
+                    MiuixDialogActionsRow(
+                        actions = buildList {
+                            if (current.entry != null) {
+                                add(MiuixDialogAction(stringResource(R.string.inject_text_delete), onDelete, destructive = true))
                             }
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.inject_text_cancel))
-                        }
-                        Button(onClick = onSave) {
-                            Text(stringResource(R.string.inject_text_save))
-                        }
-                    }
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_cancel), onDismiss))
+                            add(MiuixDialogAction(stringResource(R.string.inject_text_save), onSave, primary = true))
+                        },
+                    )
                 }
             }
         },

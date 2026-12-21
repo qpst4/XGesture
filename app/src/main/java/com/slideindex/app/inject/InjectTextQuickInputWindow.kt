@@ -82,6 +82,8 @@ object InjectTextQuickInputWindow {
     private var anchorRect: Rect? = null
     private var anchorPackage: String? = null
     private var pendingCheck: Runnable? = null
+    /** 排队中的文本变化来自哪个应用：窗口还没弹出时靠它判断切应用要不要取消。 */
+    private var pendingPackage: String? = null
 
     val isShowing: Boolean get() = composeView != null
 
@@ -91,15 +93,18 @@ object InjectTextQuickInputWindow {
         if (packageName == context.packageName) return
         val app = context.applicationContext
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
+        pendingPackage = packageName
         val runnable = Runnable {
-            val entries = InjectTextStore.loadEntries(app)
-            val matches = InjectTextTrigger.matchingEntries(entries, text)
-            if (matches.isEmpty()) {
+            pendingPackage = null
+            // 关闭快速输入时先返回，不再跑任何正则匹配/读取（省电，也避免无谓的触发词处理）。
+            val settings = InjectTextStore.loadPanelSettings(app)
+            if (!settings.quickInputEnabled) {
                 dismiss()
                 return@Runnable
             }
-            val settings = InjectTextStore.loadPanelSettings(app)
-            if (!settings.quickInputEnabled) {
+            val entries = InjectTextStore.loadEntries(app)
+            val matches = InjectTextTrigger.matchingEntries(entries, text)
+            if (matches.isEmpty()) {
                 dismiss()
                 return@Runnable
             }
@@ -122,7 +127,6 @@ object InjectTextQuickInputWindow {
 
     /** 窗口变化（切换应用等）时：不是当前输入框所在应用就收起。 */
     fun onWindowStateChanged(packageName: String?) {
-        val anchor = anchorPackage ?: return
         val pkg = packageName ?: return
         val app = appContext
         // 候选窗自己（以及本应用其他浮层）的窗口变化不是"切换应用"。
@@ -135,6 +139,16 @@ object InjectTextQuickInputWindow {
             )?.substringBefore('/')
         }.getOrNull()
         if (pkg == imePkg) return
+        val anchor = anchorPackage
+        if (anchor == null) {
+            // 窗口还没显示：切到别的应用时取消排队中的匹配，防止旧应用文本延迟到新应用弹出。
+            if (pendingPackage != null && pkg != pendingPackage) {
+                pendingCheck?.let { mainHandler.removeCallbacks(it) }
+                pendingCheck = null
+                pendingPackage = null
+            }
+            return
+        }
         if (pkg != anchor) dismiss()
     }
 
@@ -210,15 +224,15 @@ object InjectTextQuickInputWindow {
         val params = layoutParams ?: return
         val app = appContext ?: return
         val anchor = anchorRect ?: return
-        val (savedDx, savedDy) = InjectTextStore.quickWindowOffset(app)
+        val (savedFx, savedFy) = InjectTextStore.quickWindowOffsetFraction(app)
         val density = view.resources.displayMetrics.density
         val margin = (8 * density).toInt()
         val w = view.width.coerceAtLeast(1)
         val h = view.height.coerceAtLeast(1)
         val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
-        val x = if (savedDx.isFinite()) anchor.left + savedDx.toInt()
+        val x = if (savedFx.isFinite()) anchor.left + (savedFx * screenW).toInt()
         else anchor.left
-        val y = if (savedDy.isFinite()) anchor.top + savedDy.toInt()
+        val y = if (savedFy.isFinite()) anchor.top + (savedFy * screenH).toInt()
         else anchor.top - h - margin
         params.x = x.coerceIn(0, (screenW - w).coerceAtLeast(0))
         params.y = y.coerceIn(0, (screenH - h).coerceAtLeast(0))
@@ -242,10 +256,13 @@ object InjectTextQuickInputWindow {
         val app = appContext ?: return
         val anchor = anchorRect ?: return
         val params = layoutParams ?: return
-        InjectTextStore.setQuickWindowOffset(
+        val view = composeView ?: return
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        if (screenW <= 0 || screenH <= 0) return
+        InjectTextStore.setQuickWindowOffsetFraction(
             app,
-            (params.x - anchor.left).toFloat(),
-            (params.y - anchor.top).toFloat(),
+            (params.x - anchor.left).toFloat() / screenW,
+            (params.y - anchor.top).toFloat() / screenH,
         )
     }
 
@@ -302,6 +319,7 @@ object InjectTextQuickInputWindow {
     }
 
     fun dismiss() {
+        pendingPackage = null
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingCheck = null
         val view = composeView ?: return

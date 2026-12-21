@@ -88,18 +88,24 @@ object InjectTextStore {
         )
     }
 
-    /** 快速输入悬浮窗相对输入框的偏移（px，设备本地状态）。 */
-    fun quickWindowOffset(context: Context): Pair<Float, Float> {
+    /**
+     * 快速输入悬浮窗相对输入框的偏移，存成相对屏幕宽高的比例（与设备分辨率无关，
+     * 跨设备恢复也不会把像素偏移贴到错误位置）。
+     */
+    fun quickWindowOffsetFraction(context: Context): Pair<Float, Float> {
         val p = prefs(context)
-        val dx = p.getFloat("quick_offset_dx", Float.NaN)
-        val dy = p.getFloat("quick_offset_dy", Float.NaN)
+        val dx = p.getFloat("quick_offset_frac_dx", Float.NaN)
+        val dy = p.getFloat("quick_offset_frac_dy", Float.NaN)
         return if (dx.isFinite() && dy.isFinite()) dx to dy else Float.NaN to Float.NaN
     }
 
-    fun setQuickWindowOffset(context: Context, dx: Float, dy: Float) {
+    fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
         prefs(context).edit()
-            .putFloat("quick_offset_dx", dx)
-            .putFloat("quick_offset_dy", dy)
+            .putFloat("quick_offset_frac_dx", dxFraction)
+            .putFloat("quick_offset_frac_dy", dyFraction)
+            // 丢弃旧的像素偏移键（跨设备无意义）。
+            .remove("quick_offset_dx")
+            .remove("quick_offset_dy")
             .apply()
     }
 
@@ -150,14 +156,21 @@ object InjectTextStore {
         val raw = prefs(context).getString(KEY_PANEL, null) ?: return InjectTextPanelSettings()
         return runCatching {
             val obj = JSONObject(raw)
+            val legacyTint = obj.optLong("tint", 0xFF202124L)
             InjectTextPanelSettings(
                 widthPercent = obj.optDouble("width", 0.94).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_WIDTH_PERCENT,
                         InjectTextPanelLimits.MAX_WIDTH_PERCENT,
                     ),
-                tintArgb = obj.optLong("tint", 0xFF202124),
-                followSystemTheme = obj.optBoolean("followSystemTheme", true),
+                tintArgb = legacyTint,
+                // 旧 JSON 没有 followSystemTheme：旧版默认深色视为"没选过颜色"，继续用新版默认的跟随系统；
+                // 用户改过的手选色则保留，不能因为新字段默认 true 被悄悄忽略。
+                followSystemTheme = if (obj.has("followSystemTheme")) {
+                    obj.optBoolean("followSystemTheme", true)
+                } else {
+                    legacyTint == 0xFF202124L
+                },
                 opacity = obj.optDouble("opacity", 1.0).toFloat()
                     .coerceIn(
                         InjectTextPanelLimits.MIN_OPACITY,
@@ -176,11 +189,8 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_GRID_COLUMNS,
                     InjectTextPanelLimits.MAX_GRID_COLUMNS,
                 ),
-                // 「距屏幕底部」改成「距屏幕顶部」：新键优先，旧键兜底做迁移。
-                topMarginPercent = obj.optDouble(
-                    "topMarginPercent",
-                    obj.optDouble("bottomMarginPercent", 0.0),
-                ).toFloat().coerceIn(
+                // 旧版是「距屏幕底部」，与「距顶部」含义相反，旧值不能原样沿用；丢弃旧值，按新默认贴顶。
+                topMarginPercent = obj.optDouble("topMarginPercent", 0.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT,
                     InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
                 ),

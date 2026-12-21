@@ -176,7 +176,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                         cls.contains("TextInputEditText", ignoreCase = true) ||
                         cls.contains("AutoCompleteTextView", ignoreCase = true) ||
                         cls.contains("SearchAutoComplete", ignoreCase = true)
-                    if (editable) {
+                    if (editable && !source.isPassword) {
                         val text = source.text?.toString() ?: event.text.joinToString("")
                         val rect = android.graphics.Rect()
                         source.getBoundsInScreen(rect)
