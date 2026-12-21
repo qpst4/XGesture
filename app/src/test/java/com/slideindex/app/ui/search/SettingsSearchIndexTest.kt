@@ -108,7 +108,8 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 766, total)
+        // 2026-12-21：注入文本设置页新增注入方式开关（4）、快速输入悬浮窗设置（4），Extension +8。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 774, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -148,7 +149,7 @@ class SettingsSearchIndexTest {
                 MainBottomNavDestination.Home to 404,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 228,
+                MainBottomNavDestination.Extension to 236,
             ),
             byTab,
         )
