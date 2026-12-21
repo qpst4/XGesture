@@ -2,6 +2,7 @@ package com.slideindex.app.widget.component.aitranslate
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.translate.AiTranslationLanguage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +44,7 @@ object AiTranslatePrefs {
             synchronized(this) {
                 if (!loaded) {
                     val prefs = prefs(context)
+                    migrateLegacyTargetIfNeeded(context, prefs)
                     _state.value = readFrom(prefs)
                     loaded = true
                 }
@@ -124,6 +126,25 @@ object AiTranslatePrefs {
             .apply()
         _state.value = AiTranslateSettingsState(source, target, pref, bx, by)
         loaded = true
+    }
+
+    /**
+     * 新 AI 翻译上线时没有带走旧的译文语言设置。只在新偏好从未落盘时迁移一次：
+     * 显式选过的支持语种直接迁移；旧版默认「跟随应用语言」仅在当前解析为阿拉伯语时迁移，
+     * 其余语言保留新版 AUTO/AUTO 的默认行为。
+     */
+    private fun migrateLegacyTargetIfNeeded(context: Context, prefs: SharedPreferences) {
+        if (prefs.contains(KEY_SOURCE) || prefs.contains(KEY_TARGET)) return
+        val settings = runCatching {
+            OverlayDependencyAccess.overlayDependencies(context)?.settingsRepository?.readSnapshot()
+        }.getOrNull() ?: return
+        val appLocale = context.resources.configuration.locales[0]
+        val migrated = AiTranslationLanguage.fromLegacyTarget(
+            storedTarget = settings.floatBallTranslateTargetLang,
+            appUiLanguageTag = settings.appUiLanguageTag,
+            locale = appLocale,
+        ) ?: return
+        prefs.edit().putString(KEY_TARGET, migrated.id).apply()
     }
 
     private fun readFrom(prefs: SharedPreferences): AiTranslateSettingsState = AiTranslateSettingsState(

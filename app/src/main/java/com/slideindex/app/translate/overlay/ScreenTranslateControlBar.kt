@@ -223,7 +223,7 @@ internal fun ScreenTranslateControlBarContent(
 }
 
 /**
- * 点击控制条顶部语言胶囊后弹出的「原文 / 目标」5 语种选择面板。
+ * 点击控制条顶部语言胶囊后弹出的「原文 / 目标」多语种选择面板。
  */
 @Composable
 internal fun ScreenTranslateLanguagePickerPanel(
@@ -366,6 +366,7 @@ internal fun AiTranslationLanguage.labelRes(): Int = when (this) {
     AiTranslationLanguage.EN -> R.string.ai_lang_en
     AiTranslationLanguage.JA -> R.string.ai_lang_ja
     AiTranslationLanguage.KO -> R.string.ai_lang_ko
+    AiTranslationLanguage.AR -> R.string.ai_lang_ar
 }
 
 @androidx.annotation.StringRes
@@ -375,6 +376,7 @@ internal fun AiTranslationLanguage.shortLabelRes(): Int = when (this) {
     AiTranslationLanguage.EN -> R.string.ai_lang_en_short
     AiTranslationLanguage.JA -> R.string.ai_lang_ja_short
     AiTranslationLanguage.KO -> R.string.ai_lang_ko_short
+    AiTranslationLanguage.AR -> R.string.ai_lang_ar_short
 }
 
 @androidx.annotation.StringRes

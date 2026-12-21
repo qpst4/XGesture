@@ -6508,10 +6508,12 @@ RAM</string>
     <string name="ai_lang_en">Английский</string>
     <string name="ai_lang_ja">Японский</string>
     <string name="ai_lang_ko">Корейский</string>
+    <string name="ai_lang_ar">Арабский</string>
     <string name="ai_lang_zh_short">ZH</string>
     <string name="ai_lang_en_short">EN</string>
     <string name="ai_lang_ja_short">JA</string>
     <string name="ai_lang_ko_short">KO</string>
+    <string name="ai_lang_ar_short">AR</string>
     <string name="link_extract_test">Проверить извлечение</string>
     <string name="link_extract_reset_defaults">Восстановить правила по умолчанию</string>
     <string name="link_extract_add_rule">Добавить правило извлечения</string>

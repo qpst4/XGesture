@@ -13,7 +13,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.Choreographer
-import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
@@ -440,17 +439,19 @@ internal class DockOverlayManager(
         val owner = OverlayComposeOwner()
         val composeView = OverlayCompose.createComposeView(themedCtx, owner).apply {
             setContent {
-                DockOverlayContent(
-                    state = renderState,
-                    onDismissAppMenu = { dismissAppMenu() },
-                    onAppMenuExitComplete = {
-                        if (!renderState.appMenuVisible) {
-                            renderState.appMenuState = null
-                        }
-                    },
-                    onAppMenuAction = { menu, action -> handleAppMenuAction(menu, action) },
-                    onAppMenuBoundsChanged = { appMenuActionBounds = it },
-                )
+                DockPhysicalLayout {
+                    DockOverlayContent(
+                        state = renderState,
+                        onDismissAppMenu = { dismissAppMenu() },
+                        onAppMenuExitComplete = {
+                            if (!renderState.appMenuVisible) {
+                                renderState.appMenuState = null
+                            }
+                        },
+                        onAppMenuAction = { menu, action -> handleAppMenuAction(menu, action) },
+                        onAppMenuBoundsChanged = { appMenuActionBounds = it },
+                    )
+                }
             }
         }
         val root = FrameLayout(themedCtx).apply {
@@ -547,7 +548,7 @@ internal class DockOverlayManager(
             baseFlags,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
+            gravity = DockWindowGravity.TOP_LEFT
             windowAnimations = 0
             setTitle(title)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

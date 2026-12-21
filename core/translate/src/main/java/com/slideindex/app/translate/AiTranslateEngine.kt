@@ -2,6 +2,7 @@ package com.slideindex.app.translate
 
 import android.util.Log
 import com.slideindex.app.common.llm.VlmModelCatalog
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,12 +43,51 @@ enum class AiTranslationLanguage(
     EN("en", "英文", "en"), // i18n-ignore
     JA("ja", "日文", "ja"), // i18n-ignore
     KO("ko", "韩文", "ko"), // i18n-ignore
+    AR("ar", "阿拉伯语", "ar"), // i18n-ignore
     ;
 
     companion object {
         fun fromId(id: String?): AiTranslationLanguage =
             entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: AUTO
+
+        /**
+         * 把旧屏幕翻译的「译文语言」设置映射到新 AI 翻译语种。
+         *
+         * 旧版默认「跟随应用语言」且支持全部语言目录；新版默认 AUTO/AUTO，不能把其他语言的默认行为
+         * 一并改回旧语义。因此显式选过的支持语种才迁移；跟随应用语言只在解析为阿拉伯语时迁移，
+         * 修复阿拉伯语界面升级后仍默认翻成中文的问题。
+         */
+        fun fromLegacyTarget(
+            storedTarget: String?,
+            appUiLanguageTag: String?,
+            locale: Locale = Locale.getDefault(),
+        ): AiTranslationLanguage? {
+            val raw = storedTarget?.trim().orEmpty()
+            val explicitlySelected = !TranslateTargetLanguages.isFollowApp(raw)
+            val resolved = TranslateTargetResolver.resolve(raw, appUiLanguageTag, locale)
+            if (!explicitlySelected && resolved != "ar") return null
+            return when (resolved.lowercase(Locale.ROOT)) {
+                "zh-cn" -> ZH
+                "en" -> EN
+                "ja" -> JA
+                "ko" -> KO
+                "ar" -> AR
+                else -> null
+            }
+        }
     }
+}
+
+/** 阿拉伯文字母（含补充区、扩展区及展示形式）；只统计字母，避免把数字/标点当成已翻译。 */
+private fun Char.isArabicScriptLetter(): Boolean {
+    if (!isLetter()) return false
+    return code in 0x0600..0x06FF ||
+        code in 0x0750..0x077F ||
+        code in 0x0870..0x089F ||
+        code in 0x08A0..0x08FF ||
+        code in 0x1EE00..0x1EEFF ||
+        code in 0xFB50..0xFDFF ||
+        code in 0xFE70..0xFEFF
 }
 
 /**
@@ -64,17 +104,20 @@ object AiTranslatePrompts {
         var cjk = 0
         var kana = 0
         var hangul = 0
+        var arabic = 0
         for (ch in text) {
             when (ch.code) {
                 in 0x3040..0x30FF -> kana++
                 in 0xAC00..0xD7AF -> hangul++
                 in 0x4E00..0x9FFF, in 0x3400..0x4DBF -> cjk++
             }
+            if (ch.isArabicScriptLetter()) arabic++
         }
         return when {
             kana > 0 -> AiTranslationLanguage.JA
             hangul > 0 -> AiTranslationLanguage.KO
             cjk > 0 -> AiTranslationLanguage.ZH
+            arabic > 0 -> AiTranslationLanguage.AR
             else -> AiTranslationLanguage.EN
         }
     }
@@ -86,8 +129,14 @@ object AiTranslatePrompts {
         var kana = 0
         var hangul = 0
         var latin = 0
+        var arabic = 0
         var letters = 0
         for (ch in trimmed) {
+            if (ch.isArabicScriptLetter()) {
+                arabic++
+                letters++
+                continue
+            }
             when (ch.code) {
                 in 0x3040..0x30FF -> {
                     kana++
@@ -112,7 +161,8 @@ object AiTranslatePrompts {
             AiTranslationLanguage.ZH -> cjk > 0 && kana == 0 && hangul == 0 && cjk >= latin
             AiTranslationLanguage.JA -> kana > 0
             AiTranslationLanguage.KO -> hangul > 0
-            AiTranslationLanguage.EN -> latin > 0 && cjk == 0 && kana == 0 && hangul == 0
+            AiTranslationLanguage.EN -> latin > 0 && cjk == 0 && kana == 0 && hangul == 0 && arabic == 0
+            AiTranslationLanguage.AR -> arabic > 0
             AiTranslationLanguage.AUTO -> false
         }
     }

@@ -6518,10 +6518,12 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="ai_lang_en">English</string>
     <string name="ai_lang_ja">Japanese</string>
     <string name="ai_lang_ko">Korean</string>
+    <string name="ai_lang_ar">Arabic</string>
     <string name="ai_lang_zh_short">ZH</string>
     <string name="ai_lang_en_short">EN</string>
     <string name="ai_lang_ja_short">JA</string>
     <string name="ai_lang_ko_short">KO</string>
+    <string name="ai_lang_ar_short">AR</string>
     <string name="link_extract_test">Test extraction</string>
     <string name="link_extract_reset_defaults">Restore default extraction rules</string>
     <string name="link_extract_add_rule">Add extraction rule</string>

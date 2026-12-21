@@ -6487,10 +6487,12 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="ai_lang_en">Inglés</string>
     <string name="ai_lang_ja">Japonés</string>
     <string name="ai_lang_ko">Coreano</string>
+    <string name="ai_lang_ar">Árabe</string>
     <string name="ai_lang_zh_short">ZH</string>
     <string name="ai_lang_en_short">EN</string>
     <string name="ai_lang_ja_short">JA</string>
     <string name="ai_lang_ko_short">KO</string>
+    <string name="ai_lang_ar_short">AR</string>
     <string name="link_extract_test">Probar extracción</string>
     <string name="link_extract_reset_defaults">Restaurar reglas de extracción predeterminadas</string>
     <string name="link_extract_add_rule">Añadir regla de extracción</string>

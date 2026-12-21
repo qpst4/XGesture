@@ -754,30 +754,32 @@ internal class DockToolbarWindow(
         val newOwner = OverlayComposeOwner()
         val cv = com.slideindex.app.overlay.OverlayCompose.createComposeView(themedCtx, newOwner).apply {
             setContent {
-                if (visibleState) {
-                    DockQuickToolbarHostContent(
-                        palette = paletteState,
-                        mode = toolbarModeState,
-                        dockWidthPx = dockWidthPxState,
-                        targetVisible = targetVisibleState,
-                        hapticEnabled = hapticEnabledState,
-                        onToggleControls = {
-                            val next = if (toolbarModeState == 1) 0 else 1
-                            updateBarWindowWidth(next == 1)
-                            toolbarModeState = next
-                            syncPopupWindow()
-                        },
-                        onToggleMedia = {
-                            val next = if (toolbarModeState == 2) 0 else 2
-                            updateBarWindowWidth(false)
-                            toolbarModeState = next
-                            syncPopupWindow()
-                        },
-                        onExitComplete = {
-                            if (!targetVisibleState) hideWindow()
-                        },
-                        onExecuteAction = onExecuteAction,
-                    )
+                DockPhysicalLayout {
+                    if (visibleState) {
+                        DockQuickToolbarHostContent(
+                            palette = paletteState,
+                            mode = toolbarModeState,
+                            dockWidthPx = dockWidthPxState,
+                            targetVisible = targetVisibleState,
+                            hapticEnabled = hapticEnabledState,
+                            onToggleControls = {
+                                val next = if (toolbarModeState == 1) 0 else 1
+                                updateBarWindowWidth(next == 1)
+                                toolbarModeState = next
+                                syncPopupWindow()
+                            },
+                            onToggleMedia = {
+                                val next = if (toolbarModeState == 2) 0 else 2
+                                updateBarWindowWidth(false)
+                                toolbarModeState = next
+                                syncPopupWindow()
+                            },
+                            onExitComplete = {
+                                if (!targetVisibleState) hideWindow()
+                            },
+                            onExecuteAction = onExecuteAction,
+                        )
+                    }
                 }
             }
         }
@@ -795,7 +797,7 @@ internal class DockToolbarWindow(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
+            gravity = DockWindowGravity.BOTTOM_LEFT
             x = dockLeftPx
             y = bottomAnchorPx
             setTitle("XGestureDock:Toolbar")
@@ -853,16 +855,18 @@ internal class DockToolbarWindow(
         val newOwner = OverlayComposeOwner()
         val cv = com.slideindex.app.overlay.OverlayCompose.createComposeView(themedCtx, newOwner).apply {
             setContent {
-                if (popupVisibleState) {
-                    DockToolbarPopupContent(
-                        palette = paletteState,
-                        mode = toolbarModeState,
-                        targetVisible = popupTargetVisibleState,
-                        brightnessBridge = brightnessBridge,
-                        onExitComplete = {
-                            if (!popupTargetVisibleState) hidePopupWindow()
-                        },
-                    )
+                DockPhysicalLayout {
+                    if (popupVisibleState) {
+                        DockToolbarPopupContent(
+                            palette = paletteState,
+                            mode = toolbarModeState,
+                            targetVisible = popupTargetVisibleState,
+                            brightnessBridge = brightnessBridge,
+                            onExitComplete = {
+                                if (!popupTargetVisibleState) hidePopupWindow()
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -880,7 +884,7 @@ internal class DockToolbarWindow(
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
+            gravity = DockWindowGravity.BOTTOM_LEFT
             x = currentDockLeftPx
             y = popupY
             setTitle("XGestureDock:ToolbarPopup")

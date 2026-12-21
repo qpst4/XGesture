@@ -6475,10 +6475,12 @@
     <string name="ai_lang_en">英語</string>
     <string name="ai_lang_ja">日本語</string>
     <string name="ai_lang_ko">韓国語</string>
+    <string name="ai_lang_ar">アラビア語</string>
     <string name="ai_lang_zh_short">中</string>
     <string name="ai_lang_en_short">英</string>
     <string name="ai_lang_ja_short">日</string>
     <string name="ai_lang_ko_short">韓</string>
+    <string name="ai_lang_ar_short">ア</string>
     <string name="link_extract_test">リンク抽出をテスト</string>
     <string name="link_extract_reset_defaults">既定の抽出ルールに戻す</string>
     <string name="link_extract_add_rule">抽出ルールを追加</string>

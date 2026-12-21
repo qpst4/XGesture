@@ -6480,10 +6480,12 @@ RAM</string>
     <string name="ai_lang_en">الإنجليزية</string>
     <string name="ai_lang_ja">اليابانية</string>
     <string name="ai_lang_ko">الكورية</string>
+    <string name="ai_lang_ar">العربية</string>
     <string name="ai_lang_zh_short">ص</string>
     <string name="ai_lang_en_short">إن</string>
     <string name="ai_lang_ja_short">يا</string>
     <string name="ai_lang_ko_short">كو</string>
+    <string name="ai_lang_ar_short">عر</string>
     <string name="link_extract_test">اختبار الاستخراج</string>
     <string name="link_extract_reset_defaults">استعادة قواعد الاستخراج الافتراضية</string>
     <string name="link_extract_add_rule">إضافة قاعدة استخراج</string>

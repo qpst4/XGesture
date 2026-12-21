@@ -6504,10 +6504,12 @@ RAM</string>
     <string name="ai_lang_en">英文</string>
     <string name="ai_lang_ja">日文</string>
     <string name="ai_lang_ko">韩文</string>
+    <string name="ai_lang_ar">阿拉伯语</string>
     <string name="ai_lang_zh_short">中</string>
     <string name="ai_lang_en_short">英</string>
     <string name="ai_lang_ja_short">日</string>
     <string name="ai_lang_ko_short">韩</string>
+    <string name="ai_lang_ar_short">阿</string>
     <string name="link_extract_test">测试链接提取</string>
     <string name="link_extract_reset_defaults">恢复默认提取规则</string>
     <string name="link_extract_add_rule">添加提取规则</string>
