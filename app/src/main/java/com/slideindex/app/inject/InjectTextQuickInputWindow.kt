@@ -84,6 +84,13 @@ object InjectTextQuickInputWindow {
     private var pendingCheck: Runnable? = null
     /** 排队中的文本变化来自哪个应用：窗口还没弹出时靠它判断切应用要不要取消。 */
     private var pendingPackage: String? = null
+    /** 文本变化的代次：新的一次变化或切应用后，旧的匹配结果不能再弹窗。 */
+    @Volatile
+    private var checkGeneration = 0L
+    /** 单线程跑触发词匹配：用户配置的正则若发生回溯，不能卡住无障碍主线程。 */
+    private val matchExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "inject-text-trigger-match").apply { isDaemon = true }
+    }
 
     val isShowing: Boolean get() = composeView != null
 
@@ -92,32 +99,41 @@ object InjectTextQuickInputWindow {
         if (packageName == null) return
         if (packageName == context.packageName) return
         val app = context.applicationContext
+        // 首次弹窗之前 appContext 还是 null；提前记下来，切应用/IME 的窗口事件才判断得了包名。
+        appContext = app
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingPackage = packageName
+        val generation = ++checkGeneration
         val runnable = Runnable {
-            pendingPackage = null
             // 关闭快速输入时先返回，不再跑任何正则匹配/读取（省电，也避免无谓的触发词处理）。
             val settings = InjectTextStore.loadPanelSettings(app)
             if (!settings.quickInputEnabled) {
                 dismiss()
                 return@Runnable
             }
-            val entries = InjectTextStore.loadEntries(app)
-            val matches = InjectTextTrigger.matchingEntries(entries, text)
-            if (matches.isEmpty()) {
-                dismiss()
-                return@Runnable
-            }
-            panelState.value = settings
-            itemsState.value = matches
-            if (composeView == null) {
-                if (fieldRect != null) show(app, fieldRect, packageName)
-            } else {
-                if (fieldRect != null) {
-                    anchorRect = Rect(fieldRect)
-                    anchorPackage = packageName
+            if (generation != checkGeneration) return@Runnable
+            matchExecutor.execute {
+                val entries = InjectTextStore.loadEntries(app)
+                val matches = InjectTextTrigger.matchingEntries(entries, text)
+                mainHandler.post {
+                    if (generation != checkGeneration) return@post
+                    pendingPackage = null
+                    if (matches.isEmpty()) {
+                        dismiss()
+                        return@post
+                    }
+                    panelState.value = settings
+                    itemsState.value = matches
+                    if (composeView == null) {
+                        if (fieldRect != null) show(app, fieldRect, packageName)
+                    } else {
+                        if (fieldRect != null) {
+                            anchorRect = Rect(fieldRect)
+                            anchorPackage = packageName
+                        }
+                        applyAnchorPosition()
+                    }
                 }
-                applyAnchorPosition()
             }
         }
         pendingCheck = runnable
@@ -146,6 +162,7 @@ object InjectTextQuickInputWindow {
                 pendingCheck?.let { mainHandler.removeCallbacks(it) }
                 pendingCheck = null
                 pendingPackage = null
+                checkGeneration++
             }
             return
         }
@@ -319,6 +336,7 @@ object InjectTextQuickInputWindow {
     }
 
     fun dismiss() {
+        checkGeneration++
         pendingPackage = null
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingCheck = null

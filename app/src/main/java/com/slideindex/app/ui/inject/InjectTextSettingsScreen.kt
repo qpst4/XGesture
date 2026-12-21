@@ -852,10 +852,12 @@ fun InjectTextSettingsScreen(
                                 // 旧的分组条目页保留为「排序/管理」入口：长按拖动条目排序。
                                 val manageGroupId = selectedGroupId
                                 if (manageGroupId != null) {
-                                    BasicComponent(
-                                        modifier = Modifier.fillMaxWidth(),
+                                    SettingNavigationRow(
+                                        icon = { label ->
+                                            SymbolsIcon("Edit", contentDescription = label)
+                                        },
                                         title = stringResource(R.string.inject_text_section_entries),
-                                        summary = stringResource(
+                                        subtitle = stringResource(
                                             R.string.inject_text_group_entries_count,
                                             groupEntries.size,
                                         ),
@@ -983,10 +985,6 @@ fun InjectTextSettingsScreen(
     )
 }
 
-/**
- * 兼容旧导航入口：分组条目页已合并进设置主页（分组、标签、条目都在一页），
- * 这里直接显示同一个设置页。
- */
 /** 某个分组内部的条目列表：点击编辑，长按拖动排序（旧路由保留，groupId 真正生效）。 */
 @Composable
 fun InjectTextGroupEntriesScreen(

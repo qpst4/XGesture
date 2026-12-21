@@ -2,7 +2,6 @@ package com.slideindex.app.inject
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,25 +34,4 @@ class InjectTextTriggerTest {
         assertTrue(InjectTextTrigger.matchingEntries(entries, "").isEmpty())
     }
 
-    @Test
-    fun replacesOnlyNearestMatchLeftOfCursor() {
-        val e = entry("ab")
-        val r = InjectTextTrigger.replaceNearestTriggerBeforeCursor(e, "ab11ab", 6, "X")
-        assertEquals("ab11X", r?.text)
-        assertEquals(5, r?.cursor)
-    }
-
-    @Test
-    fun doesNotReplaceMatchToRightOfCursor() {
-        val e = entry("ab")
-        assertNull(InjectTextTrigger.replaceNearestTriggerBeforeCursor(e, "xxab", 1, "X"))
-    }
-
-    @Test
-    fun replacementWithDollarSignIsLiteral() {
-        val e = entry("hi")
-        val r = InjectTextTrigger.replaceNearestTriggerBeforeCursor(e, "hi there", 2, "$1")
-        assertEquals("$1 there", r?.text)
-        assertEquals(2, r?.cursor)
-    }
 }

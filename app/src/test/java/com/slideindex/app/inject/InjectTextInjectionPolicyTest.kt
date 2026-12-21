@@ -37,6 +37,17 @@ class InjectTextInjectionPolicyTest {
         assertTrue(InjectTextInjectionPolicy.canContinue(nowUptimeMs = 100, deadlineUptimeMs = 200))
         assertFalse(InjectTextInjectionPolicy.canContinue(nowUptimeMs = 200, deadlineUptimeMs = 200))
         assertFalse(InjectTextInjectionPolicy.canContinue(nowUptimeMs = 201, deadlineUptimeMs = 200))
+        assertEquals(100L, InjectTextInjectionPolicy.remainingMillis(100, 200))
+        assertEquals(0L, InjectTextInjectionPolicy.remainingMillis(201, 200))
+    }
+
+    @Test
+    fun shellResultNeedsReadableBeforeAndAfterTextThatActuallyChanged() {
+        assertTrue(InjectTextInjectionPolicy.shellTextChanged("", "x"))
+        assertFalse(InjectTextInjectionPolicy.shellTextChanged("x", "x"))
+        assertFalse(InjectTextInjectionPolicy.shellTextChanged(null, "x"))
+        assertFalse(InjectTextInjectionPolicy.shellTextChanged("x", null))
+        assertFalse(InjectTextInjectionPolicy.shellTextChanged(null, null))
     }
 
     @Test

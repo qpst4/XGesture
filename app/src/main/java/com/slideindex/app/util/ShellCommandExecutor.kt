@@ -10,6 +10,7 @@ object ShellCommandExecutor {
     fun execute(
         command: ShellCommand,
         templateContext: ShellTemplateContext? = null,
+        timeoutMs: Long = 35_000L,
     ): TaskManagerUtil.ShellCommandResult {
         // 没有显式执行方式的命令（旧数据、动作现场填的文本）跟随全局权限模式，
         // 不再写死 Shizuku，也不再因为「未设置」直接拒绝执行。
@@ -20,6 +21,7 @@ object ShellCommandExecutor {
         return TaskManagerUtil.runShellCommandLineExplicit(
             command = expanded,
             mode = mode,
+            timeoutMs = timeoutMs,
         )
     }
 

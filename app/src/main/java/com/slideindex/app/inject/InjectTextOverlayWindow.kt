@@ -948,8 +948,13 @@ object InjectTextOverlayWindow {
         return false
     }
 
-    /** 执行一条注入用的 shell 命令；退出码 0 视为命令执行成功。 */
-    private fun runInjectShell(context: Context, command: String): Boolean {
+    /** 执行一条注入用的 shell 命令；退出码 0 视为命令执行成功，等待时间不超过注入剩余预算。 */
+    private fun runInjectShell(context: Context, command: String, deadlineUptimeMs: Long): Boolean {
+        val remainingMs = InjectTextInjectionPolicy.remainingMillis(
+            android.os.SystemClock.uptimeMillis(),
+            deadlineUptimeMs,
+        )
+        if (remainingMs <= 0L) return false
         // 直接用 ShellCommandExecutor 而不是 ShellCommandRunner：
         // 后者会把命令写进 Shell 输出历史，注入的文本会被存下来（隐私问题）。
         val outcome = ShellCommandExecutor.execute(
@@ -959,6 +964,7 @@ object InjectTextOverlayWindow {
                 executionMode = ShellCommandModeResolver.currentDefault(),
                 resultDisplay = com.slideindex.app.shell.ShellResultDisplay.NONE,
             ),
+            timeoutMs = remainingMs,
         )
         return outcome.exitCode == 0
     }
@@ -968,14 +974,14 @@ object InjectTextOverlayWindow {
         return runCatching { ClipboardPasteHelper.focusedEditableText(service) }.getOrNull()
     }
 
-    /** Shell / 按键注入后的校验：有焦点节点时比对前后文本，变了才算成功。 */
+    /** Shell / 按键注入后的校验：必须读得到聚焦节点的前后文本，且变了才算成功。 */
     private fun verifyShellInjection(
         service: AccessibilityService?,
         before: String?,
     ): Boolean {
-        if (service == null) return true
+        if (service == null) return false
         val after = focusedFieldText(service) ?: return false
-        return after != before
+        return InjectTextInjectionPolicy.shellTextChanged(before, after)
     }
 
     /** 策略 2：`input text`（换行拆成多次，并配 `input keyevent KEYCODE_ENTER`）。 */
@@ -992,10 +998,10 @@ object InjectTextOverlayWindow {
             if (line.isNotEmpty()) {
                 // input text 用 %s 表示空格；单引号做 shell 转义。
                 val arg = line.replace(" ", "%s").replace("'", "'\\''")
-                if (!runInjectShell(context, "input text '$arg'")) return false
+                if (!runInjectShell(context, "input text '$arg'", deadlineUptimeMs)) return false
             }
             if (index < lines.lastIndex) {
-                if (!runInjectShell(context, "input keyevent KEYCODE_ENTER")) return false
+                if (!runInjectShell(context, "input keyevent KEYCODE_ENTER", deadlineUptimeMs)) return false
             }
         }
         if (service != null) android.os.SystemClock.sleep(60L)
@@ -1019,7 +1025,7 @@ object InjectTextOverlayWindow {
         // input keyevent 支持一次多个键码：分块发送，减少 shell 启动次数。
         codes.chunked(24).forEach { chunk ->
             if (android.os.SystemClock.uptimeMillis() >= deadlineUptimeMs) return false
-            if (!runInjectShell(context, "input keyevent " + chunk.joinToString(" "))) {
+            if (!runInjectShell(context, "input keyevent " + chunk.joinToString(" "), deadlineUptimeMs)) {
                 return false
             }
         }
