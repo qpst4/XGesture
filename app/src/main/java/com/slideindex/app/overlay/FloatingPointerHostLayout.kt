@@ -20,7 +20,7 @@ internal class FloatingPointerHostLayout(
     private val fingerTrackingMove: (fingerRawX: Float, fingerRawY: Float, fingerLocalX: Float, fingerLocalY: Float) -> Unit,
     private val pointerPositionChanged: (pointerX: Float, pointerY: Float) -> Unit,
     private val gestureEnd: (centerX: Float, centerY: Float, isTap: Boolean) -> Unit,
-    private val pointerClick: (rawX: Float, rawY: Float) -> Unit,
+    private val pointerClick: (rawX: Float, rawY: Float, delayMs: Long) -> Unit,
     private val pointerClickAndDismiss: (rawX: Float, rawY: Float) -> Unit,
     private val outsideDismissPrepare: () -> Unit,
     private val quickSwipeDismiss: () -> Unit,
@@ -78,7 +78,8 @@ internal class FloatingPointerHostLayout(
     override fun onGestureEnd(centerX: Float, centerY: Float, isTap: Boolean) =
         gestureEnd(centerX, centerY, isTap)
 
-    override fun onPointerClick(rawX: Float, rawY: Float) = pointerClick(rawX, rawY)
+    override fun onPointerClick(rawX: Float, rawY: Float, delayMs: Long) =
+        pointerClick(rawX, rawY, delayMs)
 
     override fun onPointerClickAndDismiss(rawX: Float, rawY: Float) =
         pointerClickAndDismiss(rawX, rawY)

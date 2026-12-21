@@ -181,7 +181,7 @@ internal class FloatingPointerWindowLifecycle(
                     collapseTouchCapture(centerX, centerY, forceCollapse = true)
                 }
             },
-            pointerClick = { rawX, rawY -> window.runPointerTap(rawX, rawY) },
+            pointerClick = { rawX, rawY, delayMs -> window.runPointerTap(rawX, rawY, delayMs) },
             pointerClickAndDismiss = { rawX, rawY -> window.runPointerTapThenDismiss(rawX, rawY) },
             outsideDismissPrepare = { window.runOutsideDismissPrepare() },
             quickSwipeDismiss = { window.runQuickSwipeDismiss() },

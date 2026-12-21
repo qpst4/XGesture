@@ -530,9 +530,9 @@ object FloatingPointerOverlayWindow {
         windowLifecycle.scheduleDismissCleanup()
     }
 
-    internal fun runPointerTap(rawX: Float, rawY: Float) {
+    internal fun runPointerTap(rawX: Float, rawY: Float, delayMs: Long = 0L) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { runPointerTap(rawX, rawY) }
+            mainHandler.post { runPointerTap(rawX, rawY, delayMs) }
             return
         }
         val pointerRadius = ((settingsState?.value?.floatingPointerPointerDiameterPx ?: 48f) / 2f)
@@ -541,7 +541,7 @@ object FloatingPointerOverlayWindow {
             dismiss()
             return
         }
-        enqueuePointerInjection(rawX, rawY)
+        enqueuePointerInjection(rawX, rawY, delayMs)
     }
 
     /** Inject a pointer tap, then dismiss once the gesture finishes (continued one-shot). */
@@ -569,7 +569,7 @@ object FloatingPointerOverlayWindow {
         }
         dismissAfterPointerTap = true
         pointerTapRetryCount = 0
-        startPointerTap(rawX, rawY, ONE_SHOT_POINTER_TAP_SETTLE_DELAY_MS)
+        startPointerTap(rawX, rawY, POINTER_TAP_AFTER_HANDOFF_SETTLE_DELAY_MS)
     }
 
     private fun enqueuePointerSwipe(startX: Float, startY: Float, config: PointerSwipeConfig) {
@@ -605,12 +605,12 @@ object FloatingPointerOverlayWindow {
         displayView?.let { HapticHelper.appTick(it, settings) }
     }
 
-    private fun enqueuePointerInjection(rawX: Float, rawY: Float) {
+    private fun enqueuePointerInjection(rawX: Float, rawY: Float, delayMs: Long = 0L) {
         if (isPointerTapInFlight) {
             pendingPointerTaps.addLast(PendingPointerTap(rawX, rawY))
             return
         }
-        startPointerTap(rawX, rawY)
+        startPointerTap(rawX, rawY, delayMs)
     }
 
     private fun startPointerTap(
@@ -765,7 +765,7 @@ object FloatingPointerOverlayWindow {
      * update reaches InputDispatcher asynchronously (observed ~14 ms after PickTouchGuard.cancel).
      * Leave several frames for that transition before injecting. Cancellation still retries below.
      */
-    private const val ONE_SHOT_POINTER_TAP_SETTLE_DELAY_MS = 48L
+    internal const val POINTER_TAP_AFTER_HANDOFF_SETTLE_DELAY_MS = 48L
     private const val ONE_SHOT_POINTER_TAP_RETRY_DELAY_MS = 48L
     private const val ONE_SHOT_POINTER_TAP_MAX_ATTEMPTS = 3
     private const val RADIAL_ACTION_INJECT_DELAY_MS = 120L

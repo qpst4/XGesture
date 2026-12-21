@@ -26,7 +26,7 @@ internal class FloatingPointerInputHandler(
         )
         fun onPointerPositionChanged(pointerX: Float, pointerY: Float)
         fun onGestureEnd(centerX: Float, centerY: Float, isTap: Boolean)
-        fun onPointerClick(rawX: Float, rawY: Float)
+        fun onPointerClick(rawX: Float, rawY: Float, delayMs: Long = 0L)
         fun onPointerClickAndDismiss(rawX: Float, rawY: Float)
         fun onOutsideDismissPrepare()
         fun onQuickSwipeDismiss()
@@ -797,7 +797,11 @@ internal class FloatingPointerInputHandler(
 
         if (settings.floatingPointerReleaseClickKeepJoystick) {
             // 边缘交接路径同样：点一下、保留摇杆，下一次按下继续拖。
-            performPointerClick()
+            // 此时上面的 hoverSelectController.cancel() 刚拆掉 PickTouchGuard；输入分发器
+            // 可能还没清掉它的窗口记录，立即注入会命中残影窗口并偶发丢点击（后续复用摇杆
+            // 时不经过该挡层，所以正常）。等窗口过渡传到 InputDispatcher 后再点，与
+            // runPointerTapThenDismiss 同一套时序。
+            performPointerClick(FloatingPointerOverlayWindow.POINTER_TAP_AFTER_HANDOFF_SETTLE_DELAY_MS)
             session.continuedEdgeSessionActive.value = true
             session.joystickActive.value = true
             session.pointerVisible.value = true
@@ -822,7 +826,7 @@ internal class FloatingPointerInputHandler(
         host.onTouchCycleComplete()
     }
 
-    private fun performPointerClick() {
+    private fun performPointerClick(edgeHandoffSettleDelayMs: Long = 0L) {
         cancelLongPressJob()
         val clickX = session.pointerX.floatValue
         val clickY = session.pointerY.floatValue
@@ -834,8 +838,7 @@ internal class FloatingPointerInputHandler(
             session.triggerRipple(clickX, clickY)
         }
         session.triggerPointerClick()
-        // Inject synchronously so touch-overlay passthrough stays enabled through onTouchCycleComplete.
-        host.onPointerClick(clickX, clickY)
+        host.onPointerClick(clickX, clickY, edgeHandoffSettleDelayMs)
     }
 
     private fun performPointerClickAndDismiss() {
