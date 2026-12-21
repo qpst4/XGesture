@@ -80,6 +80,12 @@ object ToggleActionState {
                 is GestureAction.ToggleNfc -> NfcAdapter.getDefaultAdapter(appContext)?.isEnabled
                 is GestureAction.ToggleShakeGesture -> settings?.shakeGestureSettings?.enabled
                 is GestureAction.ToggleFloatBall -> settings?.floatBallEnabled
+                // 全局触控设置有自己的 DataStore 外 SharedPreferences（:app store 不在本模块依赖里）。
+                // 只读展示状态，不写；读不到时返回 false 会误报，所以先判 contains。
+                is GestureAction.ToggleMultiTouch -> appContext
+                    .getSharedPreferences("multitouch_gesture_settings", Context.MODE_PRIVATE)
+                    .takeIf { it.contains("enabled") }
+                    ?.getBoolean("enabled", false)
                 is GestureAction.ToggleDockEnabled -> com.slideindex.app.settings.DockSettingsStore.read(appContext).enabled
                 is GestureAction.ToggleDock -> null
                 else -> null
