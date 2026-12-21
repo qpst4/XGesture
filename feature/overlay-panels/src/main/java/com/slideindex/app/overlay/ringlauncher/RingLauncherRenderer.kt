@@ -1,5 +1,8 @@
 package com.slideindex.app.overlay.ringlauncher
 
+import com.slideindex.app.overlay.ToggleActionState
+import com.slideindex.app.overlay.drawToggleStateDot
+
 import android.content.Context
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -214,6 +217,13 @@ private const val CENTER_ICON_SCALE = 2.4f
                     if (target.isMacroBadge) {
                         MacroBadgeRenderer.draw(canvas, centerX, centerY, drawSize, progress, density)
                     }
+                    val toggleAction = com.slideindex.app.launcher.QuickLauncherItemCodec
+                        .parseActionPayload(target.item.payload)
+                    if (toggleAction != null && ToggleActionState.isStateful(toggleAction)) {
+                        ToggleActionState.read(context, toggleAction)?.let { on ->
+                            drawToggleStateDot(canvas, centerX, centerY, drawSize, on, density, progress)
+                        }
+                    }
                 }
             }
         }
@@ -380,6 +390,13 @@ private const val CENTER_ICON_SCALE = 2.4f
                     }
                     if (target.isMacroBadge) {
                         MacroBadgeRenderer.draw(canvas, badgeCx, badgeCy, badgeSize, progress, density)
+                    }
+                    val toggleAction = com.slideindex.app.launcher.QuickLauncherItemCodec
+                        .parseActionPayload(target.item.payload)
+                    if (toggleAction != null && ToggleActionState.isStateful(toggleAction)) {
+                        ToggleActionState.read(context, toggleAction)?.let { on ->
+                            drawToggleStateDot(canvas, badgeCx, badgeCy, badgeSize, on, density, progress)
+                        }
                     }
                 }
             }

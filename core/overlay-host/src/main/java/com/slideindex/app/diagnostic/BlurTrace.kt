@@ -65,7 +65,7 @@ object BlurTrace {
             if (!EdgeDiag.enabled) {
                 appendLine("⚠️ 正式包未开启埋点；需使用诊断构建复现") // i18n-ignore
             } else if (body.isBlank()) {
-                appendLine("（尚未记录到模糊状态变化）")
+                appendLine("（尚未记录到模糊状态变化）") // i18n-ignore
             } else {
                 appendLine("```text")
                 append(body)

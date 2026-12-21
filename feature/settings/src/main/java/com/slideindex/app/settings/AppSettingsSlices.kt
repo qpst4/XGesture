@@ -133,6 +133,10 @@ data class LauncherSettings(
     val launcherShortcutMenuOrder: List<String> = emptyList(),
     /** 桌面图标长按菜单里被关闭的条目。 */
     val launcherShortcutMenuDisabled: Set<String> = emptySet(),
+    /** JSON: IndexCustomization（应用索引自定义项目/应用改名改图标）。 */
+    val customIndexJson: String = "",
+    /** 「自定义组件」显示的快捷启动器面板 id；空 = 第一个面板。 */
+    val customWidgetPanelId: String = "",
 )
 
 /** 边缘手势接力指针：指针、摇杆、轮盘与边缘动作。 */

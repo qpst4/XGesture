@@ -25,6 +25,8 @@ object BuiltinComponentCatalog {
 
     /** 拼图工具：多图拼版 / 长图拼接（移植 combine-images 的能力）。 */
     const val TYPE_PHOTO_COLLAGE = "photo_collage"
+    /** 自定义组件：把某个快捷启动器面板作为可悬浮的网格组件展示。 */
+    const val TYPE_CUSTOM_WIDGET = "custom_widget_component"
 
     val ALL: List<BuiltinComponentSpec> = listOf(
         BuiltinComponentSpec(
@@ -67,6 +69,11 @@ object BuiltinComponentCatalog {
             titleRes = R.string.builtin_component_photo_collage_title,
             subtitleRes = R.string.builtin_component_photo_collage_desc,
         ),
+        BuiltinComponentSpec(
+            type = TYPE_CUSTOM_WIDGET,
+            titleRes = R.string.builtin_component_custom_widget_title,
+            subtitleRes = R.string.builtin_component_custom_widget_desc,
+        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -78,6 +85,7 @@ object BuiltinComponentCatalog {
         TYPE_AI_TRANSLATION -> 4 to 3
         // 拼图需要一片预览区 + 版式/滑条/底色，给 4×4。
         TYPE_PHOTO_COLLAGE -> 4 to 4
+        TYPE_CUSTOM_WIDGET -> 4 to 4
         else -> 4 to 2
     }
 

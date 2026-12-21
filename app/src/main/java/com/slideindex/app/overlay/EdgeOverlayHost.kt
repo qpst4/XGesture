@@ -467,6 +467,8 @@ class EdgeOverlayHost(
                     }
                     ensureStarted()
                     applySettingsToHosts(settings)
+                    // 应用索引自定义（#3）存在设置里；变更后要重算索引，而不是等下次重启。
+                    overlayManager?.refreshIndexApps()
                 }
             }
         }

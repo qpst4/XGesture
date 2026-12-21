@@ -496,6 +496,8 @@ class ActionExecutor(
                             },
                         )
                     }
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+                    com.slideindex.app.widget.component.CustomWidgetComponentFloatOverlayWindow.show(context, settings)
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }

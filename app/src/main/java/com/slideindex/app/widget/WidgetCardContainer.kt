@@ -558,6 +558,11 @@ class WidgetCardContainer(
                 }
               },
             )
+          BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+            com.slideindex.app.widget.component.CustomWidgetComponentCard(
+              settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(context)
+                ?: com.slideindex.app.settings.AppSettings(),
+            )
           else -> HotNewsCard(
             componentType = item.componentType,
             // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），

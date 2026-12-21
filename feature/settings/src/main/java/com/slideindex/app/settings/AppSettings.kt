@@ -573,6 +573,8 @@ data class AppSettings(
     val clipboardFloatAutoDimWhenUnfocused get() = clipboard.clipboardFloatAutoDimWhenUnfocused
     val clipboardFloatAutoCloseSeconds get() = clipboard.clipboardFloatAutoCloseSeconds
     val stashPanelHandleOpenTab get() = clipboard.stashPanelHandleOpenTab
+    val customIndexJson get() = launcher.customIndexJson
+    val customWidgetPanelId get() = launcher.customWidgetPanelId
     val stashPanelWidthMode get() = clipboard.stashPanelWidthMode
     val stashPanelHeightMode get() = clipboard.stashPanelHeightMode
     val stashPanelCustomWidthFraction get() = clipboard.stashPanelCustomWidthFraction

@@ -347,6 +347,16 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
+    hiltEntry<AppNavKey.CustomWidgetComponentSettings> {
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.CustomWidgetComponentSettingsScreen(
+            settings = settings,
+            onSelect = viewModel::setCustomWidgetPanelId,
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
     // 热榜页在扩展也注册一份（hub 入口跳它）；首页那份保留，悬浮球流程不受影响。
     // HotNewsSettings 同注册：热榜页右上角「设置」按钮在扩展栈里也要跳得动。
     hiltEntry<AppNavKey.HotNews> {
@@ -758,6 +768,8 @@ internal fun actionDetailSettingsRoute(
         AppNavKey.RunningStatusSettings
     componentType == BuiltinComponentCatalog.TYPE_CLIPBOARD ->
         AppNavKey.ClipboardFloatSettings
+    componentType == BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+        AppNavKey.CustomWidgetComponentSettings
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

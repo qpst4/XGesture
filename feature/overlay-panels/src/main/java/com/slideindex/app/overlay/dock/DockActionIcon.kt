@@ -1,5 +1,8 @@
 package com.slideindex.app.overlay.dock
 
+import com.slideindex.app.overlay.ToggleActionState
+import com.slideindex.app.overlay.ToggleStateDotOverlay
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -170,28 +173,36 @@ internal fun DockPinnedActionIcon(
     tint: Color,
     cornerRadiusDp: Float,
 ) {
-    when {
-        action.type == GestureActionType.TOGGLE_DOCK -> {
-            DockTogglePanelIcon(
-                edge = edge,
-                tint = tint,
-                sizeDp = (iconSizeDp * 0.74f).dp,
-            )
+    Box(contentAlignment = Alignment.Center) {
+        when {
+            action.type == GestureActionType.TOGGLE_DOCK -> {
+                DockTogglePanelIcon(
+                    edge = edge,
+                    tint = tint,
+                    sizeDp = (iconSizeDp * 0.74f).dp,
+                )
+            }
+            action is GestureAction.LaunchApp && action.packageName.isNotBlank() -> {
+                DockAppIconImage(
+                    packageName = action.packageName,
+                    sizeDp = (iconSizeDp * 0.88f).dp,
+                    cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
+                    isClone = action.cloneUserId > 0,
+                )
+            }
+            else -> {
+                Icon(
+                    imageVector = gestureActionTypeOutlinedIcon(action.type),
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size((iconSizeDp * 0.74f).dp),
+                )
+            }
         }
-        action is GestureAction.LaunchApp && action.packageName.isNotBlank() -> {
-            DockAppIconImage(
-                packageName = action.packageName,
-                sizeDp = (iconSizeDp * 0.88f).dp,
-                cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
-                isClone = action.cloneUserId > 0,
-            )
-        }
-        else -> {
-            Icon(
-                imageVector = gestureActionTypeOutlinedIcon(action.type),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size((iconSizeDp * 0.74f).dp),
+        if (ToggleActionState.isStateful(action)) {
+            ToggleStateDotOverlay(
+                action = action,
+                modifier = Modifier.align(Alignment.TopEnd),
             )
         }
     }

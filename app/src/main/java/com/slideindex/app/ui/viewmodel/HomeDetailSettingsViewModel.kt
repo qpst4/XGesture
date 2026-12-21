@@ -129,6 +129,23 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setAppsPerRow(value)
     }
 
+    /** 应用索引自定义项目 / 应用改名改图标：单次读改写同一 JSON，避免两个编辑互相覆盖。 */
+    fun updateIndexCustomization(
+        transform: (com.slideindex.app.settings.IndexCustomization) -> com.slideindex.app.settings.IndexCustomization,
+    ) = launchSettingsWrite {
+        val current = settingsRepository.settings.first().customIndexJson
+        val next = transform(
+            com.slideindex.app.settings.IndexCustomizationCodec.decode(current),
+        )
+        settingsRepository.setCustomIndexJson(
+            com.slideindex.app.settings.IndexCustomizationCodec.encode(next),
+        )
+    }
+
+    fun setCustomWidgetPanelId(panelId: String) = launchSettingsWrite {
+        settingsRepository.setCustomWidgetPanelId(panelId)
+    }
+
     fun setPanelOpacity(value: Float) = launchSettingsWrite {
         settingsRepository.setPanelOpacity(value)
     }

@@ -784,6 +784,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.ExtensionExternalInvocations to listOf(
         R.string.launcher_shortcut_menu_entry_title,
+        R.string.external_invocation_generate_link_title,
     ),
     AppNavKey.ExtensionFreezerSettings to listOf(
         R.string.freezer_action_freeze,
@@ -818,6 +819,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.index_vertical_position,
         R.string.apps_per_row,
         R.string.panel_opacity,
+        R.string.index_customization_entry_title,
         R.string.hidden_apps_entry_title,
     ),
     AppNavKey.HoneycombDisplaySettings to listOf(

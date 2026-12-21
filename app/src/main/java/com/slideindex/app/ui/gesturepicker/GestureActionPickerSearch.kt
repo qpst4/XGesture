@@ -330,7 +330,13 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "minimize",
     )
     GestureActionType.TOGGLE_DOCK_ENABLED -> listOf(
-        "dock", "Dock 栏", "启用", "开关", "enable", "disable", "toggle",
+        "dock",
+        "Dock 栏", // i18n-ignore
+        "启用", // i18n-ignore
+        "开关", // i18n-ignore
+        "enable",
+        "disable",
+        "toggle",
     )
     GestureActionType.DOCK_APP_DRAWER -> listOf(
         "drawer",

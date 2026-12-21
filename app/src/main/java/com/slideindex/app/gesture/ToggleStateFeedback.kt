@@ -83,6 +83,18 @@ internal object ToggleStateFeedback {
             is GestureAction.ToggleDockEnabled -> Feedback(R.string.gesture_action_toggle_dock_enabled) {
                 com.slideindex.app.settings.DockSettingsStore.read(it).enabled
             }
+            is GestureAction.ToggleShakeGesture -> Feedback(R.string.gesture_action_toggle_shake) {
+                com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(it)
+                    ?.settingsRepository?.readSnapshot()?.shakeGestureSettings?.enabled
+            }
+            is GestureAction.ToggleFloatBall -> Feedback(R.string.gesture_action_toggle_float_ball) {
+                com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(it)
+                    ?.settingsRepository?.readSnapshot()?.floatBallEnabled
+            }
+            is GestureAction.ToggleMultiTouch -> Feedback(R.string.gesture_action_toggle_multi_touch) {
+                com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(it)
+                    ?.multiTouchGestureSettingsStore?.state?.value?.enabled
+            }
             else -> null
         }
 }

@@ -986,6 +986,14 @@ class OverlaySettingsMutator @Inject constructor(
         AppCarouselSwitcherSettings.writeToPreferences(settings, prefs)
     }
 
+    suspend fun setCustomIndexJson(json: String) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.CUSTOM_INDEX_JSON] = json
+    }
+
+    suspend fun setCustomWidgetPanelId(panelId: String) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.CUSTOM_WIDGET_PANEL_ID] = panelId
+    }
+
     suspend fun setHoneycombDisplaySettings(settings: HoneycombDisplaySettings) = editor.edit { prefs ->
         prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SIZE_DP] =
             settings.iconSizeDp.coerceIn(HoneycombDisplaySettings.MIN_ICON_SIZE_DP, HoneycombDisplaySettings.MAX_ICON_SIZE_DP)

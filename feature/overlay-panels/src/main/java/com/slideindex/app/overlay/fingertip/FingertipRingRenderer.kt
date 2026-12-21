@@ -1,5 +1,8 @@
 package com.slideindex.app.overlay.fingertip
 
+import com.slideindex.app.overlay.ToggleActionState
+import com.slideindex.app.overlay.drawToggleStateDot
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -106,6 +109,11 @@ internal object FingertipRingRenderer {
                 }
                 action.showsShellCommandBadge(shellCommands) -> {
                     ShellCommandBadgeRenderer.draw(canvas, iconX, iconY, drawDiameter, scale, density)
+                }
+            }
+            if (ToggleActionState.isStateful(action)) {
+                ToggleActionState.read(context, action)?.let { on ->
+                    drawToggleStateDot(canvas, iconX, iconY, drawDiameter, on, density, scale)
                 }
             }
         }

@@ -1977,6 +1977,7 @@ fun NavEntryBuilder.layoutSettingsNavEntries(ctx: MainNavContext) {
             onPanelOpacityChange = viewModel::setPanelOpacity,
             onHideEmptyIndexLettersChange = viewModel::setHideEmptyIndexLetters,
             onOpenHiddenAppsSettings = { ctx.navigate(AppNavKey.HomeHiddenApps) },
+            onOpenIndexCustomization = { ctx.navigate(AppNavKey.HomeIndexCustomization) },
             onLayoutPreviewStart = {
                 ctx.startLayoutPreview(LayoutPreviewContent.INDEX_ONLY)
             },
@@ -2002,6 +2003,16 @@ fun NavEntryBuilder.layoutSettingsNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBackTo(AppNavKey.HomeLayout) },
             onHideApp = viewModel::addHiddenApp,
             onUnhideApp = viewModel::removeHiddenApp,
+        )
+    }
+
+    hiltEntry<AppNavKey.HomeIndexCustomization> {
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.IndexCustomizationScreen(
+            settings = settings,
+            onUpdate = viewModel::updateIndexCustomization,
+            onBack = { ctx.navigateBackTo(AppNavKey.HomeLayout) },
         )
     }
 }

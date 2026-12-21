@@ -1,5 +1,8 @@
 package com.slideindex.app.overlay.corner
 
+import com.slideindex.app.overlay.ToggleActionState
+import com.slideindex.app.overlay.drawToggleStateDot
+
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -422,6 +425,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     }
                 }
             }
+            if (ToggleActionState.isStateful(shortcut)) {
+                ToggleActionState.read(context, shortcut)?.let { on ->
+                    drawToggleStateDot(
+                        canvas, iconCenterX, iconCenterY, iconSize,
+                        on, density, itemAlpha / 255f,
+                    )
+                }
+            }
 
             val label = actionLabel(context, shortcut, shellCommands)
             val textStart = drawRect.left + iconContentWidth
@@ -600,6 +611,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 density,
             )
         }
+        if (ToggleActionState.isStateful(action)) {
+            ToggleActionState.read(context, action)?.let { on ->
+                drawToggleStateDot(
+                    canvas, iconLeft + iconSize / 2f, centerY, iconSize,
+                    on, density, progress,
+                )
+            }
+        }
 
         val metrics = namePaint.fontMetrics
         val baseline = centerY - (metrics.ascent + metrics.descent) / 2f
@@ -726,6 +745,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     badgeProgress,
                     density,
                 )
+            }
+            if (ToggleActionState.isStateful(action)) {
+                ToggleActionState.read(context, action)?.let { on ->
+                    drawToggleStateDot(
+                        this, centerX, centerY, drawSize,
+                        on, density, badgeProgress,
+                    )
+                }
             }
 
             // 分身黄点画在形状裁剪之外，圆形槽位也不会被裁（烘焙版会掉一半）

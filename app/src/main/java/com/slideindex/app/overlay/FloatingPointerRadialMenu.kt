@@ -180,6 +180,19 @@ internal fun DrawScope.drawFloatingPointerRadialMenu(
                     circular = false,
                 )
             }
+            if (com.slideindex.app.overlay.ToggleActionState.isStateful(action)) {
+                com.slideindex.app.overlay.ToggleActionState.read(context, action)?.let { on ->
+                    com.slideindex.app.overlay.drawToggleStateDot(
+                        canvas = androidCanvas,
+                        centerX = iconCenter.x,
+                        centerY = iconCenter.y,
+                        iconSize = iconDiameter,
+                        on = on,
+                        density = density,
+                        alpha = alphaScale,
+                    )
+                }
+            }
         }
     }
 }

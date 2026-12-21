@@ -386,6 +386,8 @@ internal object SettingsSnapshotReader {
             activityShortcuts = ActivityShortcutCodec.decodeAll(
                 prefs[SettingsPreferenceKeys.ACTIVITY_SHORTCUTS] ?: emptySet(),
             ),
+            customIndexJson = prefs[SettingsPreferenceKeys.CUSTOM_INDEX_JSON] ?: "",
+            customWidgetPanelId = prefs[SettingsPreferenceKeys.CUSTOM_WIDGET_PANEL_ID] ?: "",
             launcherShortcutMenuOrder = LauncherShortcutMenuCodec.decode(
                 prefs[SettingsPreferenceKeys.LAUNCHER_SHORTCUT_MENU_ORDER],
             ),

@@ -234,6 +234,8 @@ internal object SettingsPreferenceKeys {
     val APP_CAROUSEL_CANCEL_BOTH_DIRECTIONS = booleanPreferencesKey("app_carousel_cancel_both_directions")
     val APP_CAROUSEL_SLIDE_REVERSED = booleanPreferencesKey("app_carousel_slide_reversed")
     val APP_CAROUSEL_VERTICAL_STYLE = booleanPreferencesKey("app_carousel_vertical_style")
+    val CUSTOM_INDEX_JSON = stringPreferencesKey("custom_index_json")
+    val CUSTOM_WIDGET_PANEL_ID = stringPreferencesKey("custom_widget_panel_id")
     val APP_CAROUSEL_SLIDE_SENSITIVITY = intPreferencesKey("app_carousel_slide_sensitivity")
     val APP_CAROUSEL_LIST_SOURCE = intPreferencesKey("app_carousel_list_source")
     val APP_CAROUSEL_CLOSE_MODE = intPreferencesKey("app_carousel_close_mode")
