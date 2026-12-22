@@ -1594,9 +1594,6 @@ class WidgetCardContainer(
         }
         MotionEvent.ACTION_MOVE -> {
           val rawDy = event.rawY - startRawY
-          val rawH = (startHeightPx + rawDy).roundToInt().coerceAtLeast(step)
-          val candidateSpanYRaw = ((rawH + step - 1) / step).coerceAtLeast(1)
-          parent.ensureBufferRowsBelow(item.y + candidateSpanYRaw)
           val maxSpanX = parent.pageColumnCount - item.x
           val maxSpanY = (parent.pageRowCount - item.y).coerceAtLeast(1)
           val maxW = maxSpanX * step

@@ -88,12 +88,15 @@ object BuiltinComponentCatalog {
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
 
     fun defaultSpan(type: String): Pair<Int, Int> = when (type) {
-        TYPE_APP_LAUNCHER -> 4 to 4
-        TYPE_RUNNING_STATUS -> 4 to 4
+        TYPE_APP_LAUNCHER -> 4 to 7
+        TYPE_HOT_NEWS -> 4 to 8
+        TYPE_NOTIFICATION_CENTER -> 4 to 5
+        TYPE_CLIPBOARD -> 5 to 5
+        TYPE_RUNNING_STATUS -> 4 to 5
         TYPE_IMAGE_SEARCH -> 4 to 4
-        TYPE_AI_TRANSLATION -> 4 to 3
-        // 拼图需要一片预览区 + 版式/滑条/底色，给 4×4。
-        TYPE_PHOTO_COLLAGE -> 4 to 4
+        TYPE_AI_TRANSLATION -> 4 to 4
+        // 拼图需要一片预览区 + 版式/滑条/底色，给 5×5。
+        TYPE_PHOTO_COLLAGE -> 5 to 5
         TYPE_BRIGHTNESS_VOLUME -> 4 to 2
         TYPE_CARRIER_USAGE -> 4 to 2
         else -> 4 to 2

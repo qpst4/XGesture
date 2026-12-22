@@ -777,8 +777,27 @@ class WidgetPopupCardLayout(
                 return super.onInterceptTouchEvent(e)
             }
         }.apply {
-            layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-            PagerSnapHelper().attachToRecyclerView(this)
+            val circularLm = WidgetCircularPagerLayoutManager().apply {
+                onPageSettled = { pos ->
+                    if (pos in pages.indices) {
+                        if (pos != currentPageIndex) {
+                            // 撤销气泡只对「刚整理的那一页」有效：翻了页它指向的页就不是当前页了。
+                            hideUndoBar()
+                        }
+                        currentPageIndex = pos
+                        currentPageId = pages[pos].id.toString()
+                        updateDots()
+                        updateHeader()
+                        applyPageMetrics(pages[pos])
+                        notifyEditStateChanged()
+                    }
+                }
+            }
+            layoutManager = circularLm
+            onFlingListener = object : RecyclerView.OnFlingListener() {
+                override fun onFling(velocityX: Int, velocityY: Int): Boolean =
+                    circularLm.handleFling(velocityX)
+            }
             overScrollMode = OVER_SCROLL_NEVER
             setHasFixedSize(true)
         }
@@ -808,27 +827,6 @@ class WidgetPopupCardLayout(
         if (currentPageIndex > 0) {
             recyclerView.scrollToPosition(currentPageIndex)
         }
-
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                    val pos = lm.findFirstCompletelyVisibleItemPosition()
-                    if (pos >= 0 && pos < pages.size) {
-                        if (pos != currentPageIndex) {
-                            // 撤销气泡只对「刚整理的那一页」有效：翻了页它指向的页就不是当前页了。
-                            hideUndoBar()
-                        }
-                        currentPageIndex = pos
-                        currentPageId = pages[pos].id.toString()
-                        updateDots()
-                        updateHeader()
-                        applyPageMetrics(pages[pos])
-                        notifyEditStateChanged()
-                    }
-                }
-            }
-        })
 
         dotsLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL

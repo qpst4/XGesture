@@ -519,13 +519,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       requestLayout()
       return
     }
-    val rawUpdatedPage = WidgetPanelGridLogic.upsertItem(page, item)
-    val neededRowCount = rawUpdatedPage.items.maxOfOrNull { it.y + it.spanY } ?: rawUpdatedPage.rowCount
-    val updatedPage = if (neededRowCount > rawUpdatedPage.rowCount) {
-      rawUpdatedPage.copy(rowCount = neededRowCount)
-    } else {
-      rawUpdatedPage
-    }
+    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
     canvasPage = updatedPage
     lastBindKey = WidgetCanvasLayoutGeometry.bindKeyFor(updatedPage)
     findChildByWidgetId(item.appWidgetId)?.let { child ->
@@ -580,11 +574,16 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       }
       lastLiveTargetTranslations[child.item.appWidgetId] = targetTransX to targetTransY
 
+      val distPx = kotlin.math.hypot(
+        (targetTransX - child.translationX).toDouble(),
+        (targetTransY - child.translationY).toDouble(),
+      )
+      val adaptiveDuration = (distPx / 2.2).toLong().coerceIn(280L, 480L)
       child.animate().cancel()
       child.animate()
         .translationX(targetTransX)
         .translationY(targetTransY)
-        .setDuration(320)
+        .setDuration(adaptiveDuration)
         .setInterpolator(android.view.animation.PathInterpolator(0.35f, 0f, 0.25f, 1f))
         .start()
     }
@@ -934,21 +933,26 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       } else {
         hoverCellX
       }
+      val rowLimit = maxOf(page.rowCount, page.visibleRowCount).coerceAtLeast(1)
       val previewTopCell = if (unionBounds != null) {
-        (hoverCellY - (item.y - unionBounds.top)).coerceAtLeast(0)
+        (hoverCellY - (item.y - unionBounds.top)).coerceIn(0, (rowLimit - previewSpanY).coerceAtLeast(0))
       } else {
-        hoverCellY
+        hoverCellY.coerceIn(0, (rowLimit - previewSpanY).coerceAtLeast(0))
       }
-      val isFree = WidgetPanelGridLogic.isAreaFree(
+      val directlyFree = WidgetPanelGridLogic.isAreaFree(
         page = page,
         x = previewLeftCell,
         y = previewTopCell,
         spanX = previewSpanX,
         spanY = previewSpanY,
         ignoreWidgetId = item.appWidgetId,
+        maxRowLimit = rowLimit,
         ignoreStackId = item.stackId.takeIf { it.isNotBlank() },
       )
-      dragPreviewPaint.color = if (isFree) 0x664CAF50 else 0x66F44336
+      val canDrop = directlyFree ||
+        (previewLeftCell == (unionBounds?.left ?: item.x) && previewTopCell == (unionBounds?.top ?: item.y)) ||
+        WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, item, hoverCellX, hoverCellY) != page
+      dragPreviewPaint.color = if (canDrop) 0x664CAF50 else 0x66F44336
       val left = paddingLeft + previewLeftCell * step
       val top = paddingTop + previewTopCell * step
       val right = left + previewSpanX * step

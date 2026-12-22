@@ -949,7 +949,7 @@ internal class WidgetCanvasTouchHandler(
         /** [WidgetCardContainer.canContentScrollAtPoint] 的轴参数：0 = 纵向，非 0 = 横向。 */
         const val HORIZONTAL_AXIS = 1
         /** 拖动停留超过该时长才触发普通让位预览，避免拖向目标卡片准备叠放时对方瞬间逃跑。 */
-        const val LIVE_REORDER_DWELL_MS = 180L
+        const val LIVE_REORDER_DWELL_MS = 80L
         const val EDGE_AUTO_SCROLL_INTERVAL_MS = 16L
         /** 编辑态下铅笔按钮短按判定上限，避免长按接近阈值松手时误开配置页。 */
         const val EDIT_TAP_MAX_MS = 280L

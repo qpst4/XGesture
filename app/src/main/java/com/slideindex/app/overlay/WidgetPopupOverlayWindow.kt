@@ -550,7 +550,8 @@ object WidgetPopupOverlayWindow {
     if (!isVisible) return
     deactivateBackHandling()
     updateOverlayTouchable(false)
-    root.alpha = 0f
+    // 不能用 root.alpha = 0f：SurfaceFlinger 合成的 BackgroundBlurDrawable 不认父 View.alpha，会留一层雾。
+    root.visibility = View.INVISIBLE
     root.setOnDragListener { _, event ->
       if (event.action == android.view.DragEvent.ACTION_DRAG_ENDED) {
         root.setOnDragListener(null)
@@ -559,7 +560,7 @@ object WidgetPopupOverlayWindow {
       true
     }
     mainHandler.postDelayed({
-      if (rootLayout === root && root.alpha == 0f && isVisible) {
+      if (rootLayout === root && root.visibility == View.INVISIBLE && isVisible) {
         root.setOnDragListener(null)
         dismiss()
       }

@@ -36,15 +36,26 @@ object WidgetPanelGridLogic {
         return true
     }
 
-    fun findFirstFreeSlot(page: WidgetPanelPage, spanX: Int, spanY: Int): Pair<Int, Int>? {
+    fun findFirstFreeSlot(
+        page: WidgetPanelPage,
+        spanX: Int,
+        spanY: Int,
+        maxRowLimit: Int? = null,
+    ): Pair<Int, Int>? {
         if (spanX > page.columnCount) return null
+        if (maxRowLimit != null && spanY > maxRowLimit) return null
         val contentBottom = page.items.maxOfOrNull { it.y + it.spanY } ?: 0
-        for (y in 0 until contentBottom) {
+        val searchEndExclusive = if (maxRowLimit != null) {
+            (maxRowLimit - spanY + 1).coerceAtLeast(0)
+        } else {
+            contentBottom
+        }
+        for (y in 0 until searchEndExclusive) {
             for (x in 0..(page.columnCount - spanX)) {
-                if (isAreaFree(page, x, y, spanX, spanY)) return x to y
+                if (isAreaFree(page, x, y, spanX, spanY, maxRowLimit = maxRowLimit)) return x to y
             }
         }
-        return 0 to contentBottom
+        return if (maxRowLimit != null) null else 0 to contentBottom
     }
 
     fun removeItem(page: WidgetPanelPage, appWidgetId: Int): WidgetPanelPage {
@@ -55,8 +66,7 @@ object WidgetPanelGridLogic {
 
     fun upsertItem(page: WidgetPanelPage, item: WidgetPanelItem): WidgetPanelPage {
         val without = page.items.filterNot { it.appWidgetId == item.appWidgetId }
-        val updated = page.copy(items = without + item)
-        return updated.copy(rowCount = computeContentRowCount(updated))
+        return page.copy(items = without + item)
     }
 
     /**
@@ -261,8 +271,9 @@ object WidgetPanelGridLogic {
         val originTop = unionBounds?.top ?: targetItem.y
         val offsetFromLeft = targetItem.x - originLeft
         val offsetFromTop = targetItem.y - originTop
+        val rowLimit = maxOf(page.rowCount, page.visibleRowCount).coerceAtLeast(1)
         val clampedLeft = (targetX - offsetFromLeft).coerceIn(0, (page.columnCount - moveSpanX).coerceAtLeast(0))
-        val clampedTop = (targetY - offsetFromTop).coerceAtLeast(0)
+        val clampedTop = (targetY - offsetFromTop).coerceIn(0, (rowLimit - moveSpanY).coerceAtLeast(0))
         val dx = clampedLeft - originLeft
         val dy = clampedTop - originTop
         val clampedX = targetItem.x + dx
@@ -277,6 +288,7 @@ object WidgetPanelGridLogic {
                 spanX = moveSpanX,
                 spanY = moveSpanY,
                 ignoreWidgetId = targetItem.appWidgetId,
+                maxRowLimit = rowLimit,
                 ignoreStackId = ignoreStackId,
             )
         ) {
@@ -336,7 +348,7 @@ object WidgetPanelGridLogic {
                         (overlap.isStacked && it.stackId == overlap.stackId)
                 },
             )
-            val freeSlot = findFirstFreeSlot(pageWithoutOverlap, oSpanX, oSpanY)
+            val freeSlot = findFirstFreeSlot(pageWithoutOverlap, oSpanX, oSpanY, maxRowLimit = rowLimit)
             if (freeSlot != null) {
                 val nextList = if (overlap.isStacked) {
                     translateStack(remainingItems, overlap.stackId, freeSlot.first - oLeft, freeSlot.second - oTop)

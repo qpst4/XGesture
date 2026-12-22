@@ -4,10 +4,27 @@ import android.content.Context
 import com.slideindex.app.R
 
 object WidgetPanelMutator {
+  private fun upsertWithAutoExpandRows(
+    page: WidgetPanelPage,
+    item: WidgetPanelItem,
+  ): WidgetPanelPage {
+    val updated = WidgetPanelGridLogic.upsertItem(page, item)
+    val neededRows = updated.items.maxOfOrNull { it.y + it.spanY } ?: page.rowCount
+    return if (neededRows > page.rowCount) updated.copy(rowCount = neededRows) else updated
+  }
+
   fun addPage(pages: List<WidgetPanelPage>): List<WidgetPanelPage> {
     val effective = WidgetPanelDefaults.effectivePages(pages).toMutableList()
     val newId = (effective.maxOfOrNull { it.id } ?: 0L) + 1L
-    effective.add(WidgetPanelPage(id = newId))
+    effective.add(
+      WidgetPanelPage(
+        id = newId,
+        columnCount = 5,
+        rowCount = 20,
+        visibleRowCount = 7,
+        cellWidthPercent = 18,
+      ),
+    )
     return effective
   }
 
@@ -68,7 +85,7 @@ object WidgetPanelMutator {
       spanY = spanY,
       label = label,
     )
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
@@ -103,7 +120,7 @@ object WidgetPanelMutator {
       className = className,
       cloneUserId = cloneUserId,
     )
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
@@ -136,7 +153,7 @@ object WidgetPanelMutator {
       shortcutId = shortcutId,
       intentUri = intentUri,
     )
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
@@ -165,7 +182,7 @@ object WidgetPanelMutator {
       itemType = ITEM_TYPE_ACTION,
       intentUri = actionPayload,
     )
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
@@ -201,7 +218,7 @@ object WidgetPanelMutator {
       itemType = ITEM_TYPE_COMPONENT,
       componentType = componentType,
     )
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }
   }
 
