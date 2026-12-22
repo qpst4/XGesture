@@ -156,4 +156,44 @@ class WidgetPanelStackLogicTest {
         assertEquals(2, group.first { it.appWidgetId == 1 }.spanX)
         assertEquals(1, group.first { it.appWidgetId == 2 }.spanX)
     }
+
+    @Test
+    fun `dragging to occupied bottom row pushes bottom widget up inside rowCount`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            items = listOf(
+                item(1, 0, 0, spanX = 4, spanY = 2),
+                item(2, 0, 2, spanX = 4, spanY = 2),
+                item(3, 0, 4, spanX = 4, spanY = 2),
+            ),
+        )
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, page.items[0], targetX = 0, targetY = 4)
+        val a = moved.items.first { it.appWidgetId == 1 }
+        val b = moved.items.first { it.appWidgetId == 2 }
+        val c = moved.items.first { it.appWidgetId == 3 }
+        assertEquals(4, a.y)
+        assertTrue(moved.items.all { it.y >= 0 && it.y + it.spanY <= 6 })
+        assertTrue(b.y + b.spanY <= c.y || c.y + c.spanY <= b.y)
+    }
+
+    @Test
+    fun `dragging between two vertical widgets cascades cleanly`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 8,
+            items = listOf(
+                item(1, 0, 0, spanX = 4, spanY = 2),
+                item(2, 0, 2, spanX = 4, spanY = 2),
+                item(3, 0, 4, spanX = 4, spanY = 2),
+            ),
+        )
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, page.items[2], targetX = 0, targetY = 1)
+        val a = moved.items.first { it.appWidgetId == 1 }
+        val b = moved.items.first { it.appWidgetId == 2 }
+        val c = moved.items.first { it.appWidgetId == 3 }
+        assertEquals(1, c.y)
+        assertTrue(moved.items.all { it.y >= 0 && it.y + it.spanY <= 8 })
+        assertTrue(a.y != c.y && b.y != c.y)
+    }
 }
