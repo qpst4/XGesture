@@ -60,11 +60,13 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   var onConfigureWidget: ((Int) -> Unit)? = null
   var onItemEditRequested: ((WidgetPanelItem) -> Unit)? = null
   var onStackManageRequested: ((stackId: String) -> Unit)? = null
+  var onStackRemoveRequested: ((stackId: String, item: WidgetPanelItem, count: Int) -> Unit)? = null
   var onStackHintChanged: ((String?) -> Unit)? = null
   var onAddWidgetRequested: (() -> Unit)? = null
   var onInteractionActiveChange: ((Boolean) -> Unit)? = null
   private val activeStackIndexMap = mutableMapOf<String, Int>()
   private val animatingStackViews = mutableSetOf<Int>()
+  private val lastLiveTargetTranslations = mutableMapOf<Int, Pair<Float, Float>>()
   internal var dragStackTargetId: Int? = null
 
   var pageColumnCount: Int = 4
@@ -462,9 +464,18 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     } else null
     val container = WidgetCardContainer(context, item, hostView).apply {
       onDelete = {
-        val widgetId = this.item.appWidgetId
-        removeWidgetCard(widgetId)
-        onItemRemoved?.invoke(widgetId)
+        val current = this.item
+        val page = canvasPage
+        val stackCount = if (current.isStacked && page != null) {
+          WidgetPanelStackLogic.stackItems(page, current.stackId).size
+        } else 0
+        if (stackCount > 1 && onStackRemoveRequested != null) {
+          onStackRemoveRequested?.invoke(current.stackId, current, stackCount)
+        } else {
+          val widgetId = current.appWidgetId
+          removeWidgetCard(widgetId)
+          onItemRemoved?.invoke(widgetId)
+        }
       }
       onConfigure = { onConfigureWidget?.invoke(item.appWidgetId) }
       onEditItem = { onItemEditRequested?.invoke(this.item) }
@@ -563,17 +574,49 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       val targetTop = paddingTop + targetItem.y * step
       val targetTransX = (targetLeft - child.left).toFloat()
       val targetTransY = (targetTop - child.top).toFloat()
+      val prev = lastLiveTargetTranslations[child.item.appWidgetId]
+      if (prev != null && kotlin.math.abs(prev.first - targetTransX) < 0.5f && kotlin.math.abs(prev.second - targetTransY) < 0.5f) {
+        continue
+      }
+      lastLiveTargetTranslations[child.item.appWidgetId] = targetTransX to targetTransY
 
+      child.animate().cancel()
       child.animate()
         .translationX(targetTransX)
         .translationY(targetTransY)
-        .setDuration(160)
-        .setInterpolator(android.view.animation.DecelerateInterpolator())
+        .setDuration(320)
+        .setInterpolator(android.view.animation.PathInterpolator(0.35f, 0f, 0.25f, 1f))
+        .start()
+    }
+  }
+
+  /** 松手时把其余卡片平滑过渡到最终目标页的格位，避免先硬切归零再跳位。 */
+  fun animateAllChildrenToPage(
+    targetPage: WidgetPanelPage,
+    excluded: WidgetCardContainer,
+    durationMs: Long,
+  ) {
+    val step = currentGridStepPx
+    if (step <= 0) return
+    val interp = android.view.animation.PathInterpolator(0.35f, 0f, 0.25f, 1f)
+    for (i in 0 until childCount) {
+      val child = getChildAt(i) as? WidgetCardContainer ?: continue
+      if (child == excluded) continue
+      val targetItem = targetPage.items.find { it.appWidgetId == child.item.appWidgetId } ?: child.item
+      val targetTransX = (paddingLeft + targetItem.x * step - child.left).toFloat()
+      val targetTransY = (paddingTop + targetItem.y * step - child.top).toFloat()
+      child.animate().cancel()
+      child.animate()
+        .translationX(targetTransX)
+        .translationY(targetTransY)
+        .setDuration(durationMs)
+        .setInterpolator(interp)
         .start()
     }
   }
 
   fun resetAllChildrenLiveTranslations() {
+    lastLiveTargetTranslations.clear()
     for (i in 0 until childCount) {
       val child = getChildAt(i) as? WidgetCardContainer ?: continue
       if (child != draggingChild) {

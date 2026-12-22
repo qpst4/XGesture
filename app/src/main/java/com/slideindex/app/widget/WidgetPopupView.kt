@@ -55,6 +55,7 @@ class WidgetPopupRootLayout(
     private val statusToastView: TextView
     private val hideToastRunnable = Runnable { statusToastView.visibility = View.GONE }
     private var stackManageSheet: WidgetStackManageSheet? = null
+    private var stackRemoveSheet: WidgetStackRemoveSheet? = null
 
     private val adjustController = WidgetLayoutAdjustController(this)
     private var topInsetPx = (32f * density).roundToInt()
@@ -231,6 +232,7 @@ class WidgetPopupRootLayout(
             statusToastView.layoutParams = lp
         }
         stackManageSheet?.applyBottomInset(bottomInsetPx)
+        stackRemoveSheet?.applyBottomInset(bottomInsetPx)
         repositionRowStepper()
     }
 
@@ -279,6 +281,9 @@ class WidgetPopupRootLayout(
         }
         card.onStackManageRequested = { canvas, stackId, pageIndex ->
             showStackManageSheet(card, canvas, stackId, pageIndex)
+        }
+        card.onStackRemoveRequested = { canvas, stackId, item, count ->
+            showStackRemoveSheet(canvas, stackId, item, count)
         }
         card.onEditStateChanged = { edit, adjust, allPages, currentPageId ->
             topCapsuleView.updateMode(edit, adjust, allPages, currentPageId)
@@ -387,6 +392,44 @@ class WidgetPopupRootLayout(
         sheet.playEnterAnimation()
     }
 
+    private fun showStackRemoveSheet(
+        canvas: WidgetCanvasLayout,
+        stackId: String,
+        item: WidgetPanelItem,
+        count: Int,
+    ) {
+        dismissStackManageSheetImmediate()
+        dismissStackRemoveSheetImmediate()
+        val title = item.label.ifBlank {
+            when (item.itemType) {
+                ITEM_TYPE_COMPONENT -> "内置组件"
+                ITEM_TYPE_WIDGET -> "系统小组件"
+                ITEM_TYPE_ACTION -> "动作"
+                ITEM_TYPE_SHORTCUT -> "快捷方式"
+                else -> item.packageName.ifBlank { "组件" }
+            }
+        }
+        val sheet = WidgetStackRemoveSheet(
+            context = context,
+            itemTitle = title,
+            stackCount = count,
+            onRemoveCurrent = { canvas.removeStackSingleItemAndCommit(stackId, item.appWidgetId) },
+            onDissolveStack = { canvas.dissolveStackAndCommit(stackId) },
+            onDeleteAll = { canvas.deleteStackAndCommit(stackId) },
+            onDismiss = { dismissStackRemoveSheetImmediate() },
+        )
+        sheet.applyBottomInset(bottomInsetPx)
+        stackRemoveSheet = sheet
+        addView(sheet, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        sheet.playEnterAnimation()
+    }
+
+    private fun dismissStackRemoveSheetImmediate() {
+        val sheet = stackRemoveSheet ?: return
+        stackRemoveSheet = null
+        removeView(sheet)
+    }
+
     private fun dismissStackManageSheetImmediate() {
         val sheet = stackManageSheet ?: return
         stackManageSheet = null
@@ -457,7 +500,7 @@ class WidgetPopupRootLayout(
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (stackManageSheet != null) {
+        if (stackManageSheet != null || stackRemoveSheet != null) {
             return false
         }
         if (isAdjustLayoutMode) {
@@ -482,7 +525,7 @@ class WidgetPopupRootLayout(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (stackManageSheet != null) {
+        if (stackManageSheet != null || stackRemoveSheet != null) {
             return super.onTouchEvent(event)
         }
         if (isAdjustLayoutMode) {
@@ -592,6 +635,7 @@ class WidgetPopupCardLayout(
     var onShowStatusMessage: ((String) -> Unit)? = null
     var onOpenPageSettings: ((pageId: Long) -> Unit)? = null
     var onStackManageRequested: ((canvas: WidgetCanvasLayout, stackId: String, pageIndex: Int) -> Unit)? = null
+    var onStackRemoveRequested: ((canvas: WidgetCanvasLayout, stackId: String, item: WidgetPanelItem, count: Int) -> Unit)? = null
 
     internal fun sheetHostContext(): Context = hostContext
 
@@ -713,8 +757,8 @@ class WidgetPopupCardLayout(
                                 kotlin.math.abs(dx) > kotlin.math.abs(dy)
                             ) {
                                 val canvas = page.getChildAt(0)
-                                val canvasX = (e.x - page.left) + page.scrollX - (canvas?.left ?: 0)
-                                val canvasY = (e.y - page.top) + page.scrollY - (canvas?.top ?: 0)
+                                val canvasX = (downX - page.left) + page.scrollX - (canvas?.left ?: 0)
+                                val canvasY = (downY - page.top) + page.scrollY - (canvas?.top ?: 0)
                                 val cardX = canvasX - card.left - card.translationX
                                 val cardY = canvasY - card.top - card.translationY
                                 if (card.canContentScrollAtPoint(cardX, cardY, 1, dx)) {
@@ -1577,6 +1621,9 @@ class WidgetPopupCardLayout(
             }
             canvas.onStackManageRequested = { stackId ->
                 this@WidgetPopupCardLayout.onStackManageRequested?.invoke(canvas, stackId, position)
+            }
+            canvas.onStackRemoveRequested = { stackId, removedItem, count ->
+                this@WidgetPopupCardLayout.onStackRemoveRequested?.invoke(canvas, stackId, removedItem, count)
             }
             canvas.onItemEditRequested = { editedItem ->
                 openItemEditor(position, editedItem)

@@ -240,26 +240,24 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   val appRepository = rememberAppRepository()
 
   LaunchedEffect(Unit) {
-    if (groups.isEmpty() || installedApps.isEmpty()) {
+    if (groups.isEmpty() && installedApps.isEmpty()) {
       loading = true
     }
     withContext(Dispatchers.IO) {
       val loadedGroups = WidgetCatalog.loadGroups(context)
-      // force：缓存里可能是上一版「按包名去重」的结果（没有分身），必须重新枚举一次。
-      val loadedApps = WidgetCatalog.loadInstalledApps(context, force = true)
-      // 先落地「小组件 + 应用」两页的数据：后面 `loadApps` 是另一次全量枚举，
-      // 面板被关掉/重建时协程会在那个挂起点被取消——如果赋值放在它后面，
-      // 这一屏就永远停在旧缓存上（旧缓存没有分身）。
       groups = loadedGroups
+      val loadedApps = WidgetCatalog.loadInstalledApps(context, force = false)
       installedApps = loadedApps
       android.util.Log.i(
         "WidgetPicker",
         "installed=${loadedApps.size} clones=${loadedApps.count { it.cloneUserId > 0 }}",
       )
+    }
+    loading = false
+    withContext(Dispatchers.IO) {
       val loadedAll = appRepository.loadApps(force = false)
       allApps = loadedAll
     }
-    loading = false
   }
 
   val activityResultRegistryOwner = LocalActivityResultRegistryOwner.current
@@ -613,8 +611,20 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       }
     }
     when {
-      loading -> {
-        item(key = "widget_loading") {
+      selectedTab == 0 && loading && groups.isEmpty() -> {
+        item(key = "widget_loading_groups") {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(240.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            CircularProgressIndicator()
+          }
+        }
+      }
+      selectedTab == 1 && loading && installedApps.isEmpty() -> {
+        item(key = "widget_loading_apps") {
           Box(
             modifier = Modifier
               .fillMaxWidth()

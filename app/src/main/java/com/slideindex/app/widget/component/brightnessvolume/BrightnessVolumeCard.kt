@@ -251,6 +251,7 @@ fun BrightnessVolumeCard(
 
     val onBrightnessDrag: (Float, Boolean) -> Unit = { fraction, isFinal ->
         if (!isPreview) {
+            view.parent?.requestDisallowInterceptTouchEvent(!isFinal)
             val prevPct = (brightnessFraction * 100f).toInt()
             val nextPct = (fraction * 100f).toInt()
             draggingBrightness = !isFinal
@@ -302,6 +303,7 @@ fun BrightnessVolumeCard(
 
     val onVolumeDrag: (Float, Boolean) -> Unit = { fraction, isFinal ->
         if (!isPreview) {
+            view.parent?.requestDisallowInterceptTouchEvent(!isFinal)
             val prevPct = (volumeFraction * 100f).toInt()
             val nextPct = (fraction * 100f).toInt()
             draggingVolume = !isFinal
@@ -374,15 +376,24 @@ fun BrightnessVolumeCard(
     var rootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var brightnessBounds by remember { mutableStateOf<Rect?>(null) }
     var volumeBounds by remember { mutableStateOf<Rect?>(null) }
+    var brightnessIconBounds by remember { mutableStateOf<Rect?>(null) }
+    var volumeIconBounds by remember { mutableStateOf<Rect?>(null) }
+    var brightnessAuthBounds by remember { mutableStateOf<Rect?>(null) }
 
     if (!isPreview) {
         RegisterWidgetScrollProbe(vertical) {
             object : WidgetScrollProbe {
                 override fun canScroll(x: Float, y: Float, axis: Int, delta: Float): Boolean {
                     val isHorizontal = axis != 0
-                    // 仅在滑条主轴方向且命中胶囊时接管；垂直于滑条的滑动交给面板滚动/翻页。
+                    // 仅在滑条主轴方向且命中胶囊滑动区时接管；按钮热区与垂直方向交还给面板/堆叠切换。
                     if (isHorizontal == vertical) return false
                     val pt = Offset(x, y)
+                    if (brightnessIconBounds?.contains(pt) == true ||
+                        volumeIconBounds?.contains(pt) == true ||
+                        brightnessAuthBounds?.contains(pt) == true
+                    ) {
+                        return false
+                    }
                     return (brightnessBounds?.contains(pt) == true) ||
                         (volumeBounds?.contains(pt) == true)
                 }
@@ -427,6 +438,12 @@ fun BrightnessVolumeCard(
                 onIconClick = onBrightnessIconClick,
                 onAuthClick = { if (!isPreview) openWriteSettingsPage(context) },
                 onDrag = onBrightnessDrag,
+                onIconCoords = { coords ->
+                    brightnessIconBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
+                onAuthCoords = { coords ->
+                    brightnessAuthBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
             )
             CapsuleControl(
                 modifier = Modifier
@@ -450,6 +467,9 @@ fun BrightnessVolumeCard(
                 onIconClick = onVolumeIconClick,
                 onAuthClick = {},
                 onDrag = onVolumeDrag,
+                onIconCoords = { coords ->
+                    volumeIconBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
             )
         }
     } else {
@@ -479,6 +499,12 @@ fun BrightnessVolumeCard(
                 onIconClick = onBrightnessIconClick,
                 onAuthClick = { if (!isPreview) openWriteSettingsPage(context) },
                 onDrag = onBrightnessDrag,
+                onIconCoords = { coords ->
+                    brightnessIconBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
+                onAuthCoords = { coords ->
+                    brightnessAuthBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
             )
             CapsuleControl(
                 modifier = Modifier
@@ -502,6 +528,9 @@ fun BrightnessVolumeCard(
                 onIconClick = onVolumeIconClick,
                 onAuthClick = {},
                 onDrag = onVolumeDrag,
+                onIconCoords = { coords ->
+                    volumeIconBounds = rootCoords?.let { localRectIn(it, coords) }
+                },
             )
         }
     }
@@ -525,8 +554,11 @@ private fun CapsuleControl(
     onIconClick: () -> Unit,
     onAuthClick: () -> Unit,
     onDrag: (Float, Boolean) -> Unit,
+    onIconCoords: ((LayoutCoordinates) -> Unit)? = null,
+    onAuthCoords: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val clamped = fraction.coerceIn(0f, 1f)
+    val latestClamped by androidx.compose.runtime.rememberUpdatedState(clamped)
     val animatedScale by animateFloatAsState(
         targetValue = iconScale,
         animationSpec = tween(durationMillis = 160),
@@ -548,25 +580,34 @@ private fun CapsuleControl(
                 ) {
                     return@awaitEachGesture
                 }
-                val compute: (Float, Float) -> Float = { x, y ->
-                    if (vertical) {
-                        val h = size.height.toFloat().coerceAtLeast(1f)
-                        (1f - y / h).coerceIn(0f, 1f)
-                    } else {
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        (x / w).coerceIn(0f, 1f)
-                    }
-                }
-                var latest = compute(down.position.x, down.position.y)
-                onDrag(latest, false)
+                val startFraction = latestClamped
+                val startPos = down.position
+                var latest = startFraction
+                var dragged = false
+                val touchSlop = viewConfiguration.touchSlop
                 while (true) {
                     val event = awaitPointerEvent()
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!change.pressed) {
-                        onDrag(latest, true)
+                        if (dragged) {
+                            onDrag(latest, true)
+                        }
                         break
                     }
-                    latest = compute(change.position.x, change.position.y)
+                    val dx = change.position.x - startPos.x
+                    val dy = change.position.y - startPos.y
+                    if (!dragged) {
+                        val moved = if (vertical) kotlin.math.abs(dy) else kotlin.math.abs(dx)
+                        if (moved < touchSlop) continue
+                        dragged = true
+                    }
+                    latest = if (vertical) {
+                        val h = size.height.toFloat().coerceAtLeast(1f)
+                        (startFraction - dy / h).coerceIn(0f, 1f)
+                    } else {
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        (startFraction + dx / w).coerceIn(0f, 1f)
+                    }
                     change.consume()
                     onDrag(latest, false)
                 }
@@ -660,6 +701,7 @@ private fun CapsuleControl(
                             onClick = onAuthClick,
                             modifier = Modifier.onGloballyPositioned { coords ->
                                 authBounds = capsuleCoords?.let { localRectIn(it, coords) }
+                                onAuthCoords?.invoke(coords)
                             },
                         )
                     }
@@ -669,6 +711,7 @@ private fun CapsuleControl(
                         .size(ICON_TOUCH_SIZE)
                         .onGloballyPositioned { coords ->
                             iconBounds = capsuleCoords?.let { localRectIn(it, coords) }
+                            onIconCoords?.invoke(coords)
                         }
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(
@@ -706,6 +749,7 @@ private fun CapsuleControl(
                         .size(ICON_TOUCH_SIZE)
                         .onGloballyPositioned { coords ->
                             iconBounds = capsuleCoords?.let { localRectIn(it, coords) }
+                            onIconCoords?.invoke(coords)
                         }
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(
@@ -741,6 +785,7 @@ private fun CapsuleControl(
                             onClick = onAuthClick,
                             modifier = Modifier.onGloballyPositioned { coords ->
                                 authBounds = capsuleCoords?.let { localRectIn(it, coords) }
+                                onAuthCoords?.invoke(coords)
                             },
                         )
                     }

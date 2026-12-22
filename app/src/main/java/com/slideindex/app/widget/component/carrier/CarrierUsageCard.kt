@@ -200,7 +200,8 @@ fun CarrierUsageCard(
                 }
                 is CarrierRefreshResult.CachedFallback -> {
                     snapshotsById[account.id] = res.snapshot
-                    statusTip = res.message
+                    // 自动刷新命中本地 10s 节流时静默展示缓存，只在手动刷新或真实报错时提示。
+                    statusTip = if (!manual && res.error == CarrierError.SERVER_BUSY) null else res.message
                 }
                 is CarrierRefreshResult.AuthExpired -> {
                     needReauthById = needReauthById + (account.id to true)

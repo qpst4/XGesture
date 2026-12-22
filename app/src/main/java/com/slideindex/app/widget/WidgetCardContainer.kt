@@ -1099,6 +1099,8 @@ class WidgetCardContainer(
   }
 
   fun isTouchOnChrome(localX: Float, localY: Float): Boolean {
+    // 1×1 格子里中央铅笔钮可能与右上删除/右下缩放的热区重叠；命中铅笔钮时优先走编辑/长按拖动。
+    if (isTouchOnEditPencil(localX, localY)) return false
     if (deleteButton.isVisible && isPointInView(deleteButton, localX, localY)) return true
     if (resizeHandle.isVisible && isPointInView(resizeHandle, localX, localY)) return true
     if (configureButton.isVisible && isPointInView(configureButton, localX, localY)) return true
