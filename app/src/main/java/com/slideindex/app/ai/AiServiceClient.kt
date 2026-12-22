@@ -1,0 +1,432 @@
+package com.slideindex.app.ai
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.TimeUnit
+
+sealed interface AiServiceResult<out T> {
+    data class Success<T>(val value: T) : AiServiceResult<T>
+    data class Failure(val message: String) : AiServiceResult<Nothing>
+}
+
+/** 新「AI 服务」使用的 OpenAI 兼容接口客户端（连接、模型列表、识别测试）。 */
+object AiServiceClient {
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+
+    private fun normalize(baseUrl: String): String {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        if (trimmed.isBlank()) return trimmed
+        return if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            trimmed
+        } else {
+            "https://$trimmed"
+        }
+    }
+
+    private fun modelsEndpoint(baseUrl: String): String {
+        val base = normalize(baseUrl)
+        return when {
+            base.endsWith("/models", ignoreCase = true) -> base
+            Regex("/(v\\d+[a-zA-Z0-9]*)$").containsMatchIn(base) -> "$base/models"
+            else -> "$base/v1/models"
+        }
+    }
+
+    private fun chatEndpoint(baseUrl: String): String {
+        val base = normalize(baseUrl)
+        return when {
+            base.endsWith("/chat/completions", ignoreCase = true) -> base
+            Regex("/(v\\d+[a-zA-Z0-9]*)$").containsMatchIn(base) -> "$base/chat/completions"
+            else -> "$base/v1/chat/completions"
+        }
+    }
+
+    fun fetchModels(baseUrl: String, apiKey: String): AiServiceResult<List<String>> {
+        if (baseUrl.isBlank()) return AiServiceResult.Failure("缺少接口地址") // i18n-ignore
+        if (apiKey.isBlank()) return AiServiceResult.Failure("缺少 API Key") // i18n-ignore
+        return runCatching {
+            val request = Request.Builder()
+                .url(modelsEndpoint(baseUrl))
+                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return AiServiceResult.Failure("HTTP ${response.code}")
+                }
+                val array = JSONObject(body).optJSONArray("data")
+                    ?: return AiServiceResult.Failure("返回格式不支持") // i18n-ignore
+                val ids = buildList {
+                    for (i in 0 until array.length()) {
+                        val item = array.optJSONObject(i) ?: continue
+                        val id = item.optString("id").trim()
+                        if (id.isNotBlank()) add(id)
+                    }
+                }.distinct().sorted()
+                if (ids.isEmpty()) AiServiceResult.Failure("模型列表为空") // i18n-ignore
+                else AiServiceResult.Success(ids)
+            }
+        }.getOrElse { AiServiceResult.Failure(it.message ?: "网络错误") } // i18n-ignore
+    }
+
+    fun testConnection(
+        baseUrl: String,
+        apiKey: String,
+        model: String? = null,
+    ): AiServiceResult<String> {
+        return when (val result = fetchModels(baseUrl, apiKey)) {
+            is AiServiceResult.Failure -> result
+            is AiServiceResult.Success -> {
+                val target = model?.trim().orEmpty()
+                if (target.isNotBlank() && target !in result.value) {
+                    AiServiceResult.Failure("模型列表中找不到 $target") // i18n-ignore
+                } else {
+                    AiServiceResult.Success("连接成功，共 ${result.value.size} 个模型") // i18n-ignore
+                }
+            }
+        }
+    }
+
+    /** 将选中的测试图片压缩后转成 OpenAI 兼容的 data URL。 */
+    fun imageDataUrl(context: Context, uri: Uri): String? {
+        return runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return null
+            val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            val maxSide = 1600
+            val scale = minOf(1f, maxSide.toFloat() / maxOf(source.width, source.height).coerceAtLeast(1))
+            val bitmap = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    source,
+                    (source.width * scale).toInt().coerceAtLeast(1),
+                    (source.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+            } else {
+                source
+            }
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            if (bitmap !== source) bitmap.recycle()
+            source.recycle()
+            "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }.getOrNull()
+    }
+
+
+    /** 合并多个启用场景的提示词，用于一次识别请求（而不是向模型发多轮测试）。 */
+    private fun buildCombinedPrompt(scenes: List<AiScene>): String = buildString {
+        append("请根据以下识别场景对输入内容进行结构化提取，只返回 JSON 数组，不要输出 Markdown 代码块或解释。\n") // i18n-ignore
+        scenes.forEach { scene ->
+            append("\n【").append(scene.name).append("】\n") // i18n-ignore
+            append(scene.extractionPrompt.trim())
+            if (scene.typeNames.isNotBlank()) {
+                append("\n类型名称：").append(scene.typeNames.trim()) // i18n-ignore
+            }
+        }
+        append("\n\n每个结果必须包含 title 和 type；不要编造输入中不存在的信息。") // i18n-ignore
+    }
+
+    /**
+     * 流式识别：OpenAI 兼容 `/chat/completions` 的 `stream=true` SSE 响应。
+     * 有图片时只发送图片，不再附加待测文本；否则只发送待测文本。
+     * 每收到一段增量就回调 [onDelta]，最后返回累计的完整内容。
+     */
+    suspend fun recognizeStream(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        scenes: List<AiScene>,
+        input: String,
+        imageDataUrl: String?,
+        onDelta: suspend (String) -> Unit,
+    ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
+        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
+        if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
+        if (scenes.isEmpty()) return@withContext AiServiceResult.Failure("没有启用的识别场景") // i18n-ignore
+        val systemPrompt = buildCombinedPrompt(scenes)
+        val userContent: Any = if (!imageDataUrl.isNullOrBlank()) {
+            JSONArray().put(
+                JSONObject()
+                    .put("type", "image_url")
+                    .put("image_url", JSONObject().put("url", imageDataUrl)),
+            )
+        } else {
+            input
+        }
+        val payload = JSONObject()
+            .put("model", model)
+            .put(
+                "messages",
+                JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", systemPrompt))
+                    .put(JSONObject().put("role", "user").put("content", userContent)),
+            )
+            .put("temperature", 0.1)
+            .put("stream", true)
+        try {
+            val request = Request.Builder()
+                .url(chatEndpoint(baseUrl))
+                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext AiServiceResult.Failure("HTTP ${response.code}")
+                }
+                val source = response.body?.source()
+                    ?: return@withContext AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                val accumulated = StringBuilder()
+                var sawSse = false
+                val plainBody = StringBuilder()
+                while (true) {
+                    val rawLine = source.readUtf8Line() ?: break
+                    val line = rawLine.trim()
+                    if (line.isEmpty()) continue
+                    if (line.startsWith("data:")) {
+                        sawSse = true
+                        val data = line.removePrefix("data:").trim()
+                        if (data == "[DONE]") break
+                        val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                        val delta = obj.optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("delta")
+                            ?.optString("content")
+                            .orEmpty()
+                        if (delta.isNotEmpty()) {
+                            accumulated.append(delta)
+                            onDelta(delta)
+                        }
+                    } else if (!sawSse) {
+                        plainBody.append(line)
+                    }
+                }
+                if (!sawSse && plainBody.isNotEmpty()) {
+                    val content = runCatching {
+                        JSONObject(plainBody.toString())
+                            .optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("message")
+                            ?.optString("content")
+                            .orEmpty()
+                    }.getOrDefault("")
+                    if (content.isNotBlank()) {
+                        accumulated.append(content)
+                        onDelta(content)
+                    }
+                }
+                if (accumulated.isEmpty()) {
+                    AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                } else {
+                    AiServiceResult.Success(accumulated.toString())
+                }
+            }
+        } catch (error: Exception) {
+            AiServiceResult.Failure(error.message ?: "网络错误") // i18n-ignore
+        }
+    }
+
+    /** 给注入文本的 AI 条目调用：普通聊天补全（非流式），返回完整回答。 */
+    suspend fun chatText(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        prompt: String,
+    ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
+        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
+        if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
+        val payload = JSONObject()
+            .put("model", model)
+            .put(
+                "messages",
+                JSONArray().put(JSONObject().put("role", "user").put("content", prompt)),
+            )
+        try {
+            val request = Request.Builder()
+                .url(chatEndpoint(baseUrl))
+                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext AiServiceResult.Failure("HTTP ${response.code}")
+                }
+                val content = JSONObject(response.body?.string().orEmpty())
+                    .optJSONArray("choices")
+                    ?.optJSONObject(0)
+                    ?.optJSONObject("message")
+                    ?.optString("content")
+                    .orEmpty()
+                if (content.isBlank()) {
+                    AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                } else {
+                    AiServiceResult.Success(content)
+                }
+            }
+        } catch (error: Exception) {
+            AiServiceResult.Failure(error.message ?: "网络错误") // i18n-ignore
+        }
+    }
+
+    /** 给注入文本的 AI 条目调用：流式聊天补全，逐段回调增量。 */
+    suspend fun chatTextStream(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        prompt: String,
+        onDelta: suspend (String) -> Unit,
+    ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
+        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
+        if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
+        val payload = JSONObject()
+            .put("model", model)
+            .put(
+                "messages",
+                JSONArray().put(JSONObject().put("role", "user").put("content", prompt)),
+            )
+            .put("stream", true)
+        try {
+            val request = Request.Builder()
+                .url(chatEndpoint(baseUrl))
+                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext AiServiceResult.Failure("HTTP ${response.code}")
+                }
+                val source = response.body?.source()
+                    ?: return@withContext AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                val accumulated = StringBuilder()
+                var sawSse = false
+                val plainBody = StringBuilder()
+                while (true) {
+                    val rawLine = source.readUtf8Line() ?: break
+                    val line = rawLine.trim()
+                    if (line.isEmpty()) continue
+                    if (line.startsWith("data:")) {
+                        sawSse = true
+                        val data = line.removePrefix("data:").trim()
+                        if (data == "[DONE]") break
+                        val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                        val delta = obj.optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("delta")
+                            ?.optString("content")
+                            .orEmpty()
+                        if (delta.isNotEmpty()) {
+                            accumulated.append(delta)
+                            onDelta(delta)
+                        }
+                    } else if (!sawSse) {
+                        plainBody.append(line)
+                    }
+                }
+                if (!sawSse && plainBody.isNotEmpty()) {
+                    val content = runCatching {
+                        JSONObject(plainBody.toString())
+                            .optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("message")
+                            ?.optString("content")
+                            .orEmpty()
+                    }.getOrDefault("")
+                    if (content.isNotBlank()) {
+                        accumulated.append(content)
+                        onDelta(content)
+                    }
+                }
+                if (accumulated.isEmpty()) {
+                    AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                } else {
+                    AiServiceResult.Success(accumulated.toString())
+                }
+            }
+        } catch (error: Exception) {
+            AiServiceResult.Failure(error.message ?: "网络错误") // i18n-ignore
+        }
+    }
+
+    fun recognize(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        scene: AiScene,
+        input: String,
+        imageDataUrl: String?,
+    ): AiServiceResult<String> {
+        if (baseUrl.isBlank()) return AiServiceResult.Failure("缺少接口地址") // i18n-ignore
+        if (apiKey.isBlank()) return AiServiceResult.Failure("缺少 API Key") // i18n-ignore
+        if (model.isBlank()) return AiServiceResult.Failure("请选择模型") // i18n-ignore
+        val systemPrompt = buildString {
+            append(scene.extractionPrompt.trim())
+            if (scene.typeNames.isNotBlank()) {
+                append("\n\n类型名称：").append(scene.typeNames.trim()) // i18n-ignore
+            }
+            append("\n\n请只返回 JSON 数组，不要输出 Markdown 代码块或解释。") // i18n-ignore
+        }
+        val userContent: Any = if (!imageDataUrl.isNullOrBlank()) {
+            JSONArray()
+                .put(JSONObject().put("type", "text").put("text", input))
+                .put(
+                    JSONObject()
+                        .put("type", "image_url")
+                        .put("image_url", JSONObject().put("url", imageDataUrl)),
+                )
+        } else {
+            input
+        }
+        val payload = JSONObject()
+            .put("model", model)
+            .put(
+                "messages",
+                JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", systemPrompt))
+                    .put(JSONObject().put("role", "user").put("content", userContent)),
+            )
+            .put("temperature", 0.1)
+        return runCatching {
+            val request = Request.Builder()
+                .url(chatEndpoint(baseUrl))
+                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return AiServiceResult.Failure("HTTP ${response.code}")
+                }
+                val content = JSONObject(body)
+                    .optJSONArray("choices")
+                    ?.optJSONObject(0)
+                    ?.optJSONObject("message")
+                    ?.optString("content")
+                    .orEmpty()
+                if (content.isBlank()) AiServiceResult.Failure("返回内容为空") // i18n-ignore
+                else AiServiceResult.Success(content)
+            }
+        }.getOrElse { AiServiceResult.Failure(it.message ?: "网络错误") } // i18n-ignore
+    }
+}

@@ -131,6 +131,7 @@
     <application
         android:name=".SlideIndexApp"
         tools:targetApi="33"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:description="@string/xposed_module_description"

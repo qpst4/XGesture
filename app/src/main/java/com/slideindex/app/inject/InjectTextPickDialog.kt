@@ -120,10 +120,10 @@ fun InjectTextPickDialog(
                                     )
                                     Text(
                                         text = stringResource(
-                                            if (entry.type == InjectTextEntryType.SHELL) {
-                                                R.string.inject_text_type_shell
-                                            } else {
-                                                R.string.inject_text_type_text
+                                            when (entry.type) {
+                                                InjectTextEntryType.SHELL -> R.string.inject_text_type_shell
+                                                InjectTextEntryType.AI -> R.string.inject_text_type_ai
+                                                else -> R.string.inject_text_type_text
                                             },
                                         ),
                                         style = MaterialTheme.typography.labelSmall,

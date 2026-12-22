@@ -369,6 +369,7 @@ object InjectTextStore {
                     .put("type", entry.type.storageKey)
                     .put("content", entry.content)
                     .put("timeout", entry.timeoutSeconds)
+                    .put("streamInjection", entry.streamInjection)
                     .put("trigger", entry.triggerWords)
                     .put("tagId", entry.tagId ?: "")
                     .put("order", entry.order),
@@ -446,6 +447,7 @@ object InjectTextStore {
                         name = obj.optString("name"),
                         type = InjectTextEntryType.fromStorageKey(obj.optString("type")),
                         content = obj.optString("content"),
+                        streamInjection = obj.optBoolean("streamInjection", false),
                         triggerWords = obj.optString("trigger"),
                         tagId = obj.optString("tagId").takeIf { it.isNotBlank() },
                         order = obj.optInt("order", 0),

@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiServiceClient
+import com.slideindex.app.ai.AiServiceResult
+import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboardfloat.ClipboardPasteHelper
@@ -79,6 +83,7 @@ import com.slideindex.app.util.ShellCommandExecutor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -157,6 +162,8 @@ object InjectTextOverlayWindow {
         val tagId: String? = null,
         /** 触发词（每行一个正则）。 */
         val triggerWords: String = "",
+        /** AI 条目：模型回答是否流式写入输入框。 */
+        val streamInjection: Boolean = false,
     )
 
     /** 分组名输入 / 重命名确认。 */
@@ -484,6 +491,7 @@ object InjectTextOverlayWindow {
                                 timeoutSeconds = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
                                 groupId = groupId,
                                 tagId = currentTagId,
+                                streamInjection = false,
                             )
                             setImeMode(true)
                             // 记住要加到哪个组：编辑器只编辑内容，组由当前标签决定。
@@ -504,6 +512,7 @@ object InjectTextOverlayWindow {
                                 groupId = entry.groupId,
                                 tagId = entry.tagId,
                                 triggerWords = entry.triggerWords,
+                                streamInjection = entry.streamInjection,
                             )
                         },
                         onEditorChange = { state -> editorState.value = state },
@@ -529,6 +538,7 @@ object InjectTextOverlayWindow {
                                 ),
                                 tagId = state.tagId,
                                 triggerWords = state.triggerWords,
+                                streamInjection = state.streamInjection,
                             )
                             InjectTextStore.upsertEntry(context, entry)
                             reload(context)
@@ -785,6 +795,67 @@ object InjectTextOverlayWindow {
                         return@launch
                     }
                     inject(context, output)
+                }
+            }
+            InjectTextEntryType.AI -> runAiEntry(context, entry)
+        }
+    }
+
+    /** AI 条目：问题内容发给 AI 服务，回答注入当前输入框；开启流式时逐段写入。 */
+    private fun runAiEntry(context: Context, entry: InjectTextEntry) {
+        val app = context.applicationContext
+        val recognition = AiServiceStore.loadRecognitionSettings(app)
+        val connection = recognition.connectionId?.let { AiServiceStore.connectionById(app, it) }
+        if (connection == null || connection.apiKey.isBlank() || recognition.model.isBlank()) {
+            toast(app, R.string.inject_text_ai_not_configured)
+            return
+        }
+        val prompt = InjectTextPlaceholders.expand(app, entry.content).trim()
+        if (prompt.isEmpty()) {
+            toast(app, R.string.inject_text_ai_empty)
+            return
+        }
+        val settings = InjectTextStore.loadPanelSettings(app)
+        if (!settings.keepOpenAfterInject) dismiss()
+        if (entry.streamInjection) {
+            ioScope.launch {
+                delay(INJECT_FOCUS_DELAY_MS)
+                var receivedAny = false
+                var streamedAny = false
+                val outcome = AiServiceClient.chatTextStream(
+                    baseUrl = connection.baseUrl,
+                    apiKey = connection.apiKey,
+                    model = recognition.model,
+                    prompt = prompt,
+                    onDelta = { delta ->
+                        receivedAny = true
+                        val service = SlideIndexAccessibilityService.accessibilityInstance()
+                        if (service != null && settings.injectMethodAccessibility) {
+                            val ok = runCatching {
+                                ClipboardPasteHelper.setTextIntoFocusedField(service, delta)
+                            }.getOrDefault(false)
+                            if (ok) streamedAny = true
+                        }
+                    },
+                )
+                when (outcome) {
+                    is AiServiceResult.Success -> {
+                        if (!receivedAny || !streamedAny) inject(app, outcome.value)
+                    }
+                    is AiServiceResult.Failure -> toastOnMain(app, R.string.inject_text_ai_failed)
+                }
+            }
+        } else {
+            ioScope.launch {
+                delay(INJECT_FOCUS_DELAY_MS)
+                when (val outcome = AiServiceClient.chatText(
+                    baseUrl = connection.baseUrl,
+                    apiKey = connection.apiKey,
+                    model = recognition.model,
+                    prompt = prompt,
+                )) {
+                    is AiServiceResult.Success -> inject(app, outcome.value)
+                    is AiServiceResult.Failure -> toastOnMain(app, R.string.inject_text_ai_failed)
                 }
             }
         }
@@ -1401,6 +1472,11 @@ private fun EntryEditorOverlay(
                     selected = state.type == InjectTextEntryType.SHELL,
                     onClick = { onChange(state.copy(type = InjectTextEntryType.SHELL)) },
                 )
+                TypeChip(
+                    text = stringResource(R.string.inject_text_type_ai),
+                    selected = state.type == InjectTextEntryType.AI,
+                    onClick = { onChange(state.copy(type = InjectTextEntryType.AI)) },
+                )
             }
             // 所属分组：与设置页一致的分组芯片行（只用来选，不在这里增删）。
             Text(
@@ -1464,16 +1540,38 @@ private fun EntryEditorOverlay(
                 showAdd = false,
                 showEdit = false,
             )
+            if (state.type == InjectTextEntryType.AI) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.inject_text_ai_stream),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(R.string.inject_text_ai_stream_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = mutedColor,
+                        )
+                    }
+                    Switch(
+                        checked = state.streamInjection,
+                        onCheckedChange = { onChange(state.copy(streamInjection = it)) },
+                    )
+                }
+            }
             OutlinedTextField(
                 value = state.content,
                 onValueChange = { onChange(state.copy(content = it)) },
                 label = {
                     Text(
                         stringResource(
-                            if (state.type == InjectTextEntryType.SHELL) {
-                                R.string.inject_text_content_shell
-                            } else {
-                                R.string.inject_text_content_text
+                            when (state.type) {
+                                InjectTextEntryType.SHELL -> R.string.inject_text_content_shell
+                                InjectTextEntryType.AI -> R.string.inject_text_content_ai
+                                else -> R.string.inject_text_content_text
                             },
                         ),
                     )

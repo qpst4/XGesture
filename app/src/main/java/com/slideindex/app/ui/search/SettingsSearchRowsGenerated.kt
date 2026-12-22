@@ -384,6 +384,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.HomeMain to listOf(
         R.string.gesture_switch,
+        R.string.ai_service_models_title,
+        R.string.ai_service_recognition_title,
+        R.string.ai_service_ocr_rules_title,
         R.string.trigger_collection_title,
         R.string.gesture_app_profiles_title,
         R.string.corner_wheel_home_title,
@@ -456,6 +459,13 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.OcrModels to listOf(
         R.string.ocr_download_wifi_only,
+    ),
+    AppNavKey.AiServiceRecognition to listOf(
+        R.string.ai_recognition_switch_title,
+        R.string.ai_recognition_provider,
+        R.string.ai_recognition_model,
+        R.string.ai_recognition_scenes,
+        R.string.ai_recognition_pick_image,
     ),
     AppNavKey.PhysicalKeySettings to listOf(
         R.string.physical_key_enable_title,

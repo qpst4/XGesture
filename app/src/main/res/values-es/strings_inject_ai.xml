@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inject_text_type_ai">AI service</string>
+    <string name="inject_text_content_ai">Question for AI</string>
+    <string name="inject_text_ai_stream">Streaming injection</string>
+    <string name="inject_text_ai_stream_hint">Write the model response into the input field as it arrives</string>
+    <string name="inject_text_ai_not_configured">Configure a model connection and recognition model in AI Services first</string>
+    <string name="inject_text_ai_empty">Please enter a question for AI</string>
+    <string name="inject_text_ai_failed">AI service request failed</string>
+    <string name="inject_text_ai_running">AI is generating…</string>
+    <string name="inject_text_type_ai_badge">AI</string>
+</resources>

@@ -45,6 +45,9 @@ import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -70,6 +73,9 @@ fun MainScreen(
     onRequestBatteryOptimization: () -> Unit = {},
     onGestureEnabledChange: (Boolean) -> Unit,
     onOpenBackgroundPermissions: () -> Unit,
+    onOpenAiServiceModels: () -> Unit = {},
+    onOpenAiRecognition: () -> Unit = {},
+    onOpenAiOcrRules: () -> Unit = {},
     onOpenFloatBallSettings: () -> Unit,
     onOpenPickSettings: () -> Unit,
     pickOcrFallbackEnabled: Boolean,
@@ -180,6 +186,13 @@ fun MainScreen(
     }
 
     val serviceSectionTitle = stringResource(R.string.settings_section_service)
+    val aiServiceSectionTitle = stringResource(R.string.ai_service_section_title)
+    val aiModelsTitle = stringResource(R.string.ai_service_models_title)
+    val aiModelsSubtitle = stringResource(R.string.ai_service_models_subtitle)
+    val aiRecognitionTitle = stringResource(R.string.ai_service_recognition_title)
+    val aiRecognitionSubtitle = stringResource(R.string.ai_service_recognition_subtitle)
+    val aiOcrRulesTitle = stringResource(R.string.ai_service_ocr_rules_title)
+    val aiOcrRulesSubtitle = stringResource(R.string.ai_service_ocr_rules_subtitle)
     val featuresSectionTitle = stringResource(R.string.settings_section_features)
     val gesturesSectionTitle = stringResource(R.string.settings_section_gestures)
     val appsSectionTitle = stringResource(R.string.settings_section_apps)
@@ -276,6 +289,64 @@ fun MainScreen(
                                 accessibilityKeepAliveEnabled = settings.accessibilityKeepAliveEnabled,
                                 outlinedLeadingIcons = true,
                                 onClick = onOpenBackgroundPermissions,
+                            )
+                        }
+                    },
+                )
+            },
+        )
+
+        settingsLazySmallTitle(key = "ai_service_section", title = aiServiceSectionTitle)
+        groupedCardItems(
+            keyPrefix = "main_ai_service",
+            items = buildList {
+                add(
+                    settingsCardItem("ai-service-models") {
+                        SettingsCardScopeContent {
+                            SettingNavigationRow(
+                                icon = { label ->
+                                    MiuixSymbolIcon(
+                                        icon = MiuixIcons.Symbol.Settings.at(305f),
+                                        contentDescription = label,
+                                    )
+                                },
+                                title = aiModelsTitle,
+                                subtitle = aiModelsSubtitle,
+                                onClick = onOpenAiServiceModels,
+                            )
+                        }
+                    },
+                )
+                add(
+                    settingsCardItem("ai-service-recognition") {
+                        SettingsCardScopeContent {
+                            SettingNavigationRow(
+                                icon = { label ->
+                                    MiuixSymbolIcon(
+                                        icon = MiuixIcons.Symbol.Image.at(305f),
+                                        contentDescription = label,
+                                    )
+                                },
+                                title = aiRecognitionTitle,
+                                subtitle = aiRecognitionSubtitle,
+                                onClick = onOpenAiRecognition,
+                            )
+                        }
+                    },
+                )
+                add(
+                    settingsCardItem("ai-service-ocr-rules") {
+                        SettingsCardScopeContent {
+                            SettingNavigationRow(
+                                icon = { label ->
+                                    MiuixSymbolIcon(
+                                        icon = MiuixIcons.Symbol.File.at(305f),
+                                        contentDescription = label,
+                                    )
+                                },
+                                title = aiOcrRulesTitle,
+                                subtitle = aiOcrRulesSubtitle,
+                                onClick = onOpenAiOcrRules,
                             )
                         }
                     },
