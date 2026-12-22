@@ -87,12 +87,7 @@ fun ActionIconSlot(
                 modifier = Modifier.size(sizeDp.dp),
             )
             else -> {
-                val explicitOff = com.slideindex.app.overlay.ToggleActionState.isExplicitOff(action)
-                val imageVector = if (explicitOff) {
-                    ToggleSymbolIcons.vectorFor(action.type, isOn = false)
-                } else {
-                    null
-                } ?: if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
+                val imageVector = if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
                     // 动作列表沿用底栏「晃动」tab 的图标，避免同一个功能出现两套图形。
                     ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
                 } else {

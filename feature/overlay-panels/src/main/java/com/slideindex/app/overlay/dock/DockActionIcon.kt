@@ -1,7 +1,7 @@
 package com.slideindex.app.overlay.dock
 
 import com.slideindex.app.overlay.ToggleActionState
-import com.slideindex.app.ui.ToggleSymbolIcons
+import com.slideindex.app.ui.gestureActionImageVector
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -191,14 +191,8 @@ internal fun DockPinnedActionIcon(
                 )
             }
             else -> {
-                val explicitOff = ToggleActionState.isExplicitOff(action)
-                val resolvedVector = if (explicitOff) {
-                    ToggleSymbolIcons.vectorFor(action.type, isOn = false)
-                } else {
-                    null
-                } ?: gestureActionTypeOutlinedIcon(action.type)
                 Icon(
-                    imageVector = resolvedVector,
+                    imageVector = gestureActionImageVector(action, outlined = true),
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size((iconSizeDp * 0.74f).dp),

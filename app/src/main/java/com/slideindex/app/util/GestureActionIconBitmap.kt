@@ -41,8 +41,8 @@ enum class GestureActionPlateShape(val cornerRadiusRatio: Float) {
 }
 
 object GestureActionIconBitmap {
-    /** 42：「面板图标底板」新增「雾」，底板绘制与线条颜色都变了，缓存必须整体失效。 */
-    private const val CACHE_VERSION = 42
+    /** 43：13 个系统开关在 ToggleMode.OFF 时切换为对应 off 图标，缓存整体失效。 */
+    private const val CACHE_VERSION = 43
 
     /** 保持与 Filled 面板内边距一致的比例（无底板时） */
     private const val CONTENT_SCALE_BARE = 0.75f

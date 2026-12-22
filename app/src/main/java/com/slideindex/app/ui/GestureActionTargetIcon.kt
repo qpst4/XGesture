@@ -50,15 +50,9 @@ fun GestureActionTargetIcon(
         action is GestureAction.LaunchShortcut ||
         action is GestureAction.ExecuteShellCommand
     if (!needsBitmap) {
-        val explicitOff = com.slideindex.app.overlay.ToggleActionState.isExplicitOff(action)
-        val imageVector = if (explicitOff) {
-            ToggleSymbolIcons.vectorFor(action.type, isOn = false)
-        } else {
-            null
-        } ?: gestureActionIcon(action, outlined = true)
         Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = imageVector,
+                imageVector = gestureActionIcon(action, outlined = true),
                 contentDescription = contentDescription,
                 modifier = Modifier.size(size),
             )

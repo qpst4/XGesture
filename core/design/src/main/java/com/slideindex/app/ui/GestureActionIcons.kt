@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.gesture.RingerMode
+import com.slideindex.app.gesture.ToggleCapable
+import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.overlay.PanelSide
 
 fun panelSideSwipeIcon(side: PanelSide, outlined: Boolean = false): ImageVector =
@@ -20,8 +22,13 @@ fun panelSideSwipeIcon(side: PanelSide, outlined: Boolean = false): ImageVector 
         PanelSide.BOTTOM -> Icons.Default.SwipeDown
     }
 
-fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): ImageVector =
-    when (action) {
+fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): ImageVector {
+    // 13 个系统开关动作在配置为「关闭」(ToggleMode.OFF) 时，统一在单源入口切到对应的 off 图标，
+    // Compose 与全部 Canvas 启动器（快速启动器、边角轮盘、圆环、指尖环、悬浮指针轮盘等）一次生效。
+    if (action is ToggleCapable && action.mode == ToggleMode.OFF) {
+        ToggleSymbolIcons.vectorFor(action.type, isOn = false)?.let { return it }
+    }
+    return when (action) {
         is GestureAction.LaunchApp -> ThinActionIcons.Apps
         is GestureAction.LaunchShortcut -> ThinActionIcons.Shortcut
         is GestureAction.SimulatePointerSwipe ->
@@ -61,6 +68,7 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
                 gestureActionTypeIcon(action.type)
             }
     }
+}
 
 fun pointerSwipeDirectionThinIcon(
     direction: com.slideindex.app.gesture.PointerSwipeDirection
