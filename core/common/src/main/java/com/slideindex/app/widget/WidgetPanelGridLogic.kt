@@ -18,6 +18,7 @@ object WidgetPanelGridLogic {
         spanY: Int,
         ignoreWidgetId: Int? = null,
         maxRowLimit: Int? = null,
+        ignoreStackId: String? = null,
     ): Boolean {
         if (x < 0 || y < 0 || x + spanX > page.columnCount) {
             return false
@@ -27,6 +28,7 @@ object WidgetPanelGridLogic {
         }
         for (item in page.items) {
             if (item.appWidgetId == ignoreWidgetId) continue
+            if (!ignoreStackId.isNullOrBlank() && item.stackId == ignoreStackId) continue
             if (rectsOverlap(x, y, spanX, spanY, item.x, item.y, item.spanX, item.spanY)) {
                 return false
             }
@@ -151,16 +153,18 @@ object WidgetPanelGridLogic {
                 true
             } else {
                 (0 until index).any { other ->
-                    rectsOverlap(
-                        item.x,
-                        item.y,
-                        item.spanX,
-                        item.spanY,
-                        items[other].x,
-                        items[other].y,
-                        items[other].spanX,
-                        items[other].spanY,
-                    )
+                    val otherItem = items[other]
+                    !(item.isStacked && otherItem.stackId == item.stackId) &&
+                        rectsOverlap(
+                            item.x,
+                            item.y,
+                            item.spanX,
+                            item.spanY,
+                            otherItem.x,
+                            otherItem.y,
+                            otherItem.spanX,
+                            otherItem.spanY,
+                        )
                 }
             }
         }
@@ -176,16 +180,17 @@ object WidgetPanelGridLogic {
             val item = items[index]
             val keepsSlot = item.x >= 0 && item.x + item.spanX <= columns &&
                 placed.none { other ->
-                    rectsOverlap(
-                        item.x,
-                        item.y,
-                        item.spanX,
-                        item.spanY,
-                        other.x,
-                        other.y,
-                        other.spanX,
-                        other.spanY,
-                    )
+                    !(item.isStacked && other.stackId == item.stackId) &&
+                        rectsOverlap(
+                            item.x,
+                            item.y,
+                            item.spanX,
+                            item.spanY,
+                            other.x,
+                            other.y,
+                            other.spanX,
+                            other.spanY,
+                        )
                 }
             val target = if (keepsSlot) {
                 item
@@ -226,47 +231,126 @@ object WidgetPanelGridLogic {
         return null
     }
 
+    private fun translateStack(
+        items: List<WidgetPanelItem>,
+        stackId: String,
+        dx: Int,
+        dy: Int,
+    ): List<WidgetPanelItem> {
+        if (stackId.isBlank() || (dx == 0 && dy == 0)) return items
+        return items.map { item ->
+            if (item.stackId == stackId) item.copy(x = item.x + dx, y = item.y + dy) else item
+        }
+    }
+
     fun moveItemWithAutoSwapOrShift(
         page: WidgetPanelPage,
         targetItem: WidgetPanelItem,
         targetX: Int,
         targetY: Int,
     ): WidgetPanelPage {
-        val clampedX = targetX.coerceIn(0, (page.columnCount - targetItem.spanX).coerceAtLeast(0))
-        val clampedY = targetY.coerceAtLeast(0)
-
-        if (isAreaFree(page, clampedX, clampedY, targetItem.spanX, targetItem.spanY, targetItem.appWidgetId)) {
-            return upsertItem(page, targetItem.copy(x = clampedX, y = clampedY))
+        val ignoreStackId = targetItem.stackId.takeIf { it.isNotBlank() }
+        val unionBounds = if (targetItem.isStacked) {
+            WidgetPanelStackLogic.stackBounds(page, targetItem.stackId)
+        } else {
+            null
         }
+        val moveSpanX = unionBounds?.spanX ?: targetItem.spanX
+        val moveSpanY = unionBounds?.spanY ?: targetItem.spanY
+        val originLeft = unionBounds?.left ?: targetItem.x
+        val originTop = unionBounds?.top ?: targetItem.y
+        val offsetFromLeft = targetItem.x - originLeft
+        val offsetFromTop = targetItem.y - originTop
+        val clampedLeft = (targetX - offsetFromLeft).coerceIn(0, (page.columnCount - moveSpanX).coerceAtLeast(0))
+        val clampedTop = (targetY - offsetFromTop).coerceAtLeast(0)
+        val dx = clampedLeft - originLeft
+        val dy = clampedTop - originTop
+        val clampedX = targetItem.x + dx
+        val clampedY = targetItem.y + dy
 
-        // Find overlapping items
-        val overlapping = page.items.filter {
-            it.appWidgetId != targetItem.appWidgetId &&
-            rectsOverlap(clampedX, clampedY, targetItem.spanX, targetItem.spanY, it.x, it.y, it.spanX, it.spanY)
-        }
+        if (dx == 0 && dy == 0) return page
 
-        // 1-to-1 exact swap if single overlap matches span
-        if (overlapping.size == 1) {
-            val other = overlapping.first()
-            if (other.spanX == targetItem.spanX && other.spanY == targetItem.spanY) {
-                val newTarget = targetItem.copy(x = clampedX, y = clampedY)
-                val newOther = other.copy(x = targetItem.x, y = targetItem.y)
-                val others = page.items.filterNot { it.appWidgetId == targetItem.appWidgetId || it.appWidgetId == other.appWidgetId }
-                return page.copy(items = others + newTarget + newOther)
+        if (isAreaFree(
+                page = page,
+                x = clampedLeft,
+                y = clampedTop,
+                spanX = moveSpanX,
+                spanY = moveSpanY,
+                ignoreWidgetId = targetItem.appWidgetId,
+                ignoreStackId = ignoreStackId,
+            )
+        ) {
+            return if (targetItem.isStacked) {
+                page.copy(items = translateStack(page.items, targetItem.stackId, dx, dy))
+            } else {
+                upsertItem(page, targetItem.copy(x = clampedX, y = clampedY))
             }
         }
 
-        // General push / shift to next free slot
-        val newTarget = targetItem.copy(x = clampedX, y = clampedY)
-        var tempPage = page.copy(items = page.items.filterNot { it.appWidgetId == targetItem.appWidgetId } + newTarget)
+        // Find overlapping items (excluding own stack siblings)
+        val overlapping = page.items.filter {
+            it.appWidgetId != targetItem.appWidgetId &&
+                !(targetItem.isStacked && it.stackId == targetItem.stackId) &&
+                rectsOverlap(clampedLeft, clampedTop, moveSpanX, moveSpanY, it.x, it.y, it.spanX, it.spanY)
+        }
+
+        // 1-to-1 exact swap if single overlap matches span and neither side is a multi-item stack
+        if (!targetItem.isStacked && overlapping.size == 1) {
+            val other = overlapping.first()
+            if (!other.isStacked && other.spanX == targetItem.spanX && other.spanY == targetItem.spanY) {
+                val updatedItems = page.items.map { item ->
+                    when (item.appWidgetId) {
+                        targetItem.appWidgetId -> item.copy(x = clampedX, y = clampedY)
+                        other.appWidgetId -> item.copy(x = targetItem.x, y = targetItem.y)
+                        else -> item
+                    }
+                }
+                return page.copy(items = updatedItems)
+            }
+        }
+
+        // General push / shift to next free slot using uniform delta for stacks
+        val baseItems = if (targetItem.isStacked) {
+            translateStack(page.items, targetItem.stackId, dx, dy)
+        } else {
+            page.items.filterNot { it.appWidgetId == targetItem.appWidgetId } +
+                targetItem.copy(x = clampedX, y = clampedY)
+        }
+        var tempPage = page.copy(items = baseItems)
         val remainingItems = tempPage.items.toMutableList()
+        val shiftedStackIds = mutableSetOf<String>()
         for (overlap in overlapping) {
-            val pageWithoutOverlap = tempPage.copy(items = remainingItems.filterNot { it.appWidgetId == overlap.appWidgetId })
-            val freeSlot = findFirstFreeSlot(pageWithoutOverlap, overlap.spanX, overlap.spanY)
+            if (overlap.isStacked && !shiftedStackIds.add(overlap.stackId)) continue
+            val overlapBounds = if (overlap.isStacked) {
+                WidgetPanelStackLogic.stackBounds(tempPage, overlap.stackId)
+            } else {
+                null
+            }
+            val oSpanX = overlapBounds?.spanX ?: overlap.spanX
+            val oSpanY = overlapBounds?.spanY ?: overlap.spanY
+            val oLeft = overlapBounds?.left ?: overlap.x
+            val oTop = overlapBounds?.top ?: overlap.y
+            val pageWithoutOverlap = tempPage.copy(
+                items = remainingItems.filterNot {
+                    it.appWidgetId == overlap.appWidgetId ||
+                        (overlap.isStacked && it.stackId == overlap.stackId)
+                },
+            )
+            val freeSlot = findFirstFreeSlot(pageWithoutOverlap, oSpanX, oSpanY)
             if (freeSlot != null) {
-                val shifted = overlap.copy(x = freeSlot.first, y = freeSlot.second)
-                remainingItems.removeAll { it.appWidgetId == overlap.appWidgetId }
-                remainingItems.add(shifted)
+                val nextList = if (overlap.isStacked) {
+                    translateStack(remainingItems, overlap.stackId, freeSlot.first - oLeft, freeSlot.second - oTop)
+                } else {
+                    remainingItems.map { item ->
+                        if (item.appWidgetId == overlap.appWidgetId) {
+                            item.copy(x = freeSlot.first, y = freeSlot.second)
+                        } else {
+                            item
+                        }
+                    }
+                }
+                remainingItems.clear()
+                remainingItems.addAll(nextList)
                 tempPage = tempPage.copy(items = remainingItems)
             } else {
                 return page

@@ -97,4 +97,63 @@ class WidgetPanelStackLogicTest {
         assertEquals(WidgetPanelItem.LAUNCH_MODE_FULLSCREEN, item.clickLaunchMode)
         assertEquals(WidgetPanelItem.LAUNCH_MODE_FREEFORM, item.longPressLaunchMode)
     }
+
+    @Test
+    fun `ejectFromStack moves item out and normalizes remaining single item`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            items = listOf(item(1, 0, 0), item(2, 1, 0)),
+        )
+        val stacked = WidgetPanelStackLogic.stackOnto(page, sourceId = 2, targetId = 1) { "stk_eject" }
+        val ejected = WidgetPanelStackLogic.ejectFromStack(stacked, "stk_eject", appWidgetId = 2)
+        assertTrue(ejected.items.none { it.isStacked })
+        val first = ejected.items.first { it.appWidgetId == 1 }
+        val second = ejected.items.first { it.appWidgetId == 2 }
+        assertTrue(first.x != second.x || first.y != second.y)
+    }
+
+    @Test
+    fun `reorderStack updates stackOrder`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            items = listOf(item(1, 0, 0), item(2, 1, 0), item(3, 2, 0)),
+        )
+        val s1 = WidgetPanelStackLogic.stackOnto(page, sourceId = 2, targetId = 1) { "stk_ord" }
+        val s2 = WidgetPanelStackLogic.stackOnto(s1, sourceId = 3, targetId = 1) { "stk_ord" }
+        val reordered = WidgetPanelStackLogic.reorderStack(s2, "stk_ord", listOf(3, 1, 2))
+        assertEquals(listOf(3, 1, 2), WidgetPanelStackLogic.stackItems(reordered, "stk_ord").map { it.appWidgetId })
+    }
+
+    @Test
+    fun `stackOnto preserves own span and stackBounds computes union box`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            items = listOf(item(1, 0, 0, spanX = 2, spanY = 2), item(2, 2, 0, spanX = 1, spanY = 1)),
+        )
+        val stacked = WidgetPanelStackLogic.stackOnto(page, sourceId = 2, targetId = 1) { "stk_size" }
+        val group = WidgetPanelStackLogic.stackItems(stacked, "stk_size")
+        assertEquals(2, group.first { it.appWidgetId == 1 }.spanX)
+        assertEquals(1, group.first { it.appWidgetId == 2 }.spanX)
+        assertEquals(WidgetPanelStackLogic.GridRect(0, 0, 2, 2), WidgetPanelStackLogic.stackBounds(stacked, "stk_size"))
+    }
+
+    @Test
+    fun `moveItemWithAutoSwapOrShift translates whole stack by uniform delta`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            items = listOf(
+                item(1, 0, 0, spanX = 2, spanY = 2, stackId = "stk_mv", order = 0),
+                item(2, 0, 0, spanX = 1, spanY = 1, stackId = "stk_mv", order = 1),
+            ),
+        )
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, page.items[0], targetX = 1, targetY = 2)
+        val group = WidgetPanelStackLogic.stackItems(moved, "stk_mv")
+        assertTrue(group.all { it.x == 1 && it.y == 2 })
+        assertEquals(2, group.first { it.appWidgetId == 1 }.spanX)
+        assertEquals(1, group.first { it.appWidgetId == 2 }.spanX)
+    }
 }

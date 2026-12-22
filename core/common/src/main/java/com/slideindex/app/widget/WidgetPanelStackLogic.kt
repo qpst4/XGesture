@@ -54,6 +54,29 @@ object WidgetPanelStackLogic {
         return if (ratio >= MIN_OVERLAP_RATIO) ratio else null
     }
 
+    /** 网格整数包围框（左闭右开）。 */
+    data class GridRect(
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+    ) {
+        val spanX: Int get() = max(0, right - left)
+        val spanY: Int get() = max(0, bottom - top)
+    }
+
+    /** 计算同 `stackId` 成员矩形的并集包围框（每次实时重算，不缓存旧 max）。 */
+    fun stackBounds(page: WidgetPanelPage, stackId: String): GridRect? {
+        val group = stackItems(page, stackId)
+        if (group.isEmpty()) return null
+        return GridRect(
+            left = group.minOf { it.x },
+            top = group.minOf { it.y },
+            right = group.maxOf { it.x + it.spanX },
+            bottom = group.maxOf { it.y + it.spanY },
+        )
+    }
+
     /** 同堆叠条目按 [WidgetPanelItem.stackOrder] 排序。 */
     fun stackItems(page: WidgetPanelPage, stackId: String): List<WidgetPanelItem> {
         if (stackId.isBlank()) return emptyList()
@@ -105,8 +128,6 @@ object WidgetPanelStackLogic {
                 sourceId -> item.copy(
                     x = target.x,
                     y = target.y,
-                    spanX = target.spanX,
-                    spanY = target.spanY,
                     stackId = sid,
                     stackOrder = sourceNextOrder,
                     stackLoopDisabled = target.stackLoopDisabled,
@@ -179,6 +200,50 @@ object WidgetPanelStackLogic {
                 if (item.stackId == stackId) item.copy(stackLoopDisabled = disabled) else item
             },
         )
+
+    /** 将指定条目从堆叠中移出到空闲格位；若原堆叠仅剩 1 项则自动取消堆叠。 */
+    fun ejectFromStack(page: WidgetPanelPage, stackId: String, appWidgetId: Int): WidgetPanelPage {
+        val target = page.items.firstOrNull { it.appWidgetId == appWidgetId && it.stackId == stackId }
+            ?: return page
+        var working = page.copy(
+            items = page.items.map { item ->
+                if (item.appWidgetId == appWidgetId) {
+                    item.copy(stackId = "", stackOrder = 0, stackLoopDisabled = false)
+                } else {
+                    item
+                }
+            },
+        )
+        val slot = findFreeSlot(
+            page = working,
+            spanX = target.spanX,
+            spanY = target.spanY,
+            excludeId = target.appWidgetId,
+        )
+        working = working.copy(
+            items = working.items.map { item ->
+                if (item.appWidgetId == appWidgetId) item.copy(x = slot.first, y = slot.second) else item
+            },
+            rowCount = max(working.rowCount, slot.second + target.spanY),
+        )
+        return normalizeSingleItemStacks(working)
+    }
+
+    /** 按新顺序重写同堆叠条目的 `stackOrder`。 */
+    fun reorderStack(page: WidgetPanelPage, stackId: String, orderedIds: List<Int>): WidgetPanelPage {
+        if (stackId.isBlank() || orderedIds.isEmpty()) return page
+        val orderMap = orderedIds.withIndex().associate { (index, id) -> id to index }
+        return page.copy(
+            items = page.items.map { item ->
+                if (item.stackId == stackId) {
+                    val newOrder = orderMap[item.appWidgetId] ?: orderedIds.size
+                    item.copy(stackOrder = newOrder)
+                } else {
+                    item
+                }
+            },
+        )
+    }
 
     private fun findFreeSlot(
         page: WidgetPanelPage,

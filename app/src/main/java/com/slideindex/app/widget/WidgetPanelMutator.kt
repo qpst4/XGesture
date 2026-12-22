@@ -303,7 +303,16 @@ object WidgetPanelMutator {
     val effective = WidgetPanelDefaults.effectivePages(pages).toMutableList()
     val index = pageIndex.coerceIn(0, effective.lastIndex)
     val page = effective[index]
-    if (!WidgetPanelGridLogic.isAreaFree(page, item.x, item.y, item.spanX, item.spanY, item.appWidgetId)) {
+    if (!WidgetPanelGridLogic.isAreaFree(
+        page = page,
+        x = item.x,
+        y = item.y,
+        spanX = item.spanX,
+        spanY = item.spanY,
+        ignoreWidgetId = item.appWidgetId,
+        ignoreStackId = item.stackId.takeIf { it.isNotBlank() },
+      )
+    ) {
       return null
     }
     effective[index] = WidgetPanelGridLogic.upsertItem(page, item)

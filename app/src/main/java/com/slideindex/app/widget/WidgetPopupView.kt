@@ -54,6 +54,7 @@ class WidgetPopupRootLayout(
     private val undoBar: TextView
     private val statusToastView: TextView
     private val hideToastRunnable = Runnable { statusToastView.visibility = View.GONE }
+    private var stackManageSheet: WidgetStackManageSheet? = null
 
     private val adjustController = WidgetLayoutAdjustController(this)
     private var topInsetPx = (32f * density).roundToInt()
@@ -229,6 +230,7 @@ class WidgetPopupRootLayout(
             lp.topMargin = topInsetPx + (64f * density).roundToInt()
             statusToastView.layoutParams = lp
         }
+        stackManageSheet?.applyBottomInset(bottomInsetPx)
         repositionRowStepper()
     }
 
@@ -274,6 +276,9 @@ class WidgetPopupRootLayout(
         }
         card.onShowStatusMessage = { msg ->
             showStatusToast(msg)
+        }
+        card.onStackManageRequested = { canvas, stackId, pageIndex ->
+            showStackManageSheet(card, canvas, stackId, pageIndex)
         }
         card.onEditStateChanged = { edit, adjust, allPages, currentPageId ->
             topCapsuleView.updateMode(edit, adjust, allPages, currentPageId)
@@ -344,6 +349,50 @@ class WidgetPopupRootLayout(
         statusToastView.postDelayed(hideToastRunnable, STATUS_TOAST_MS)
     }
 
+    private fun showStackManageSheet(
+        card: WidgetPopupCardLayout,
+        canvas: WidgetCanvasLayout,
+        stackId: String,
+        pageIndex: Int,
+    ) {
+        dismissStackManageSheetImmediate()
+        val sheet = WidgetStackManageSheet(
+            context = context,
+            hostContext = card.sheetHostContext(),
+            stackId = stackId,
+            itemsProvider = {
+                val page = canvas.canvasPage
+                page?.let { WidgetPanelStackLogic.stackItems(it, stackId) }.orEmpty()
+            },
+            activeIndexProvider = { canvas.activeStackIndex(stackId) },
+            onSelectIndex = { index -> canvas.setActiveStackIndex(stackId, index) },
+            onReorder = { orderedIds -> canvas.reorderStackAndCommit(stackId, orderedIds) },
+            onAddItem = { card.launchAddWidgetForPage(pageIndex, stackId) },
+            onEditItem = { editedItem ->
+                if (editedItem.itemType == ITEM_TYPE_WIDGET) {
+                    card.openWidgetConfigure(editedItem.appWidgetId)
+                } else {
+                    card.openItemEditor(pageIndex, editedItem)
+                }
+            },
+            onEjectItem = { widgetId -> canvas.ejectStackItemAndCommit(stackId, widgetId) },
+            onDeleteItem = { widgetId -> canvas.removeStackSingleItemAndCommit(stackId, widgetId) },
+            onToggleLoop = { canvas.toggleStackLoopAndCommit(stackId) },
+            onDissolve = { canvas.dissolveStackAndCommit(stackId) },
+            onDismiss = { dismissStackManageSheetImmediate() },
+        )
+        sheet.applyBottomInset(bottomInsetPx)
+        stackManageSheet = sheet
+        addView(sheet, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        sheet.playEnterAnimation()
+    }
+
+    private fun dismissStackManageSheetImmediate() {
+        val sheet = stackManageSheet ?: return
+        stackManageSheet = null
+        removeView(sheet)
+    }
+
     internal fun syncGuideAndStepperFromCard(hudMessage: String?) {
         val card = cardView ?: return
         if (!card.isAdjustLayoutMode) return
@@ -408,6 +457,9 @@ class WidgetPopupRootLayout(
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (stackManageSheet != null) {
+            return false
+        }
         if (isAdjustLayoutMode) {
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                 touchDelegatedToChrome = isPointInVisibleView(topCapsuleView, ev.x, ev.y) ||
@@ -430,6 +482,9 @@ class WidgetPopupRootLayout(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (stackManageSheet != null) {
+            return super.onTouchEvent(event)
+        }
         if (isAdjustLayoutMode) {
             return adjustController.onTouchEvent(event)
         }
@@ -536,6 +591,35 @@ class WidgetPopupCardLayout(
     var onUndoBarVisibilityChanged: ((Boolean) -> Unit)? = null
     var onShowStatusMessage: ((String) -> Unit)? = null
     var onOpenPageSettings: ((pageId: Long) -> Unit)? = null
+    var onStackManageRequested: ((canvas: WidgetCanvasLayout, stackId: String, pageIndex: Int) -> Unit)? = null
+
+    internal fun sheetHostContext(): Context = hostContext
+
+    internal fun launchAddWidgetForPage(pageIndex: Int, targetStackId: String? = null) {
+        launchWidgetPicker(pageIndex, targetStackId)
+    }
+
+    internal fun openItemEditor(pageIndex: Int, editedItem: WidgetPanelItem) {
+        val page = pages.getOrNull(pageIndex) ?: return
+        val intent = android.content.Intent(
+            hostContext,
+            com.slideindex.app.MainActivity::class.java,
+        ).apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(
+                com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE,
+                "${com.slideindex.app.MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX}${page.id}:${editedItem.appWidgetId}",
+            )
+        }
+        runCatching { hostContext.startActivity(intent) }
+        onDismiss()
+    }
+
+    internal fun openWidgetConfigure(widgetId: Int) {
+        val intent = WidgetConfigureTrampolineActivity.createIntent(hostContext, widgetId)
+        runCatching { hostContext.startActivity(intent) }
+        onDismiss()
+    }
 
     init {
         outlineProvider = object : ViewOutlineProvider() {
@@ -1345,61 +1429,85 @@ class WidgetPopupCardLayout(
         notifyEditStateChanged()
     }
 
-    private fun launchWidgetPicker(pageIndex: Int) {
+    private fun mergeNewItemIntoStackIfNeeded(
+        beforePages: List<WidgetPanelPage>,
+        afterPages: List<WidgetPanelPage>,
+        pageIndex: Int,
+        targetStackId: String?,
+    ): List<WidgetPanelPage> {
+        if (targetStackId.isNullOrBlank()) return afterPages
+        val afterPage = afterPages.getOrNull(pageIndex) ?: return afterPages
+        val beforeIds = beforePages.getOrNull(pageIndex)?.items?.mapTo(mutableSetOf()) { it.appWidgetId }.orEmpty()
+        val newItem = afterPage.items.lastOrNull { it.appWidgetId !in beforeIds } ?: return afterPages
+        val existingTarget = WidgetPanelStackLogic.stackItems(afterPage, targetStackId).firstOrNull()
+            ?: return afterPages
+        val mergedPage = WidgetPanelStackLogic.stackOnto(
+            page = afterPage,
+            sourceId = newItem.appWidgetId,
+            targetId = existingTarget.appWidgetId,
+        )
+        return WidgetPanelMutator.replacePage(afterPages, pageIndex, mergedPage)
+    }
+
+    private fun launchWidgetPicker(pageIndex: Int, targetStackId: String? = null) {
         WidgetPickerTrampoline.launch(
             context = hostContext,
             pageIndex = pageIndex,
             pagesProvider = { pages },
             onAdded = { appWidgetId ->
+                val before = pages
                 val updated = WidgetPanelMutator.addWidgetToPage(
                     hostContext,
-                    pages,
+                    before,
                     pageIndex,
                     appWidgetId,
-                )
+                )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
                     adapter.notifyItemChanged(pageIndex)
                 }
             },
             onAppAdded = { packageName, className, label, cloneUserId ->
+                val before = pages
                 val updated = WidgetPanelMutator.addAppToPage(
                     hostContext,
-                    pages,
+                    before,
                     pageIndex,
                     packageName,
                     className,
                     label,
                     cloneUserId,
-                )
+                )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
                     adapter.notifyItemChanged(pageIndex)
                 }
             },
             onShortcutAdded = { packageName, shortcutId, label, intentUri ->
+                val before = pages
                 val updated = WidgetPanelMutator.addShortcutToPage(
                     hostContext,
-                    pages,
+                    before,
                     pageIndex,
                     packageName,
                     shortcutId,
                     label,
                     intentUri,
-                )
+                )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
                     adapter.notifyItemChanged(pageIndex)
                 }
             },
             onActionAdded = { actionPayload, label ->
+                val before = pages
                 val updated = WidgetPanelMutator.addActionToPage(
                     hostContext,
-                    pages,
+                    before,
                     pageIndex,
                     actionPayload,
                     label,
-                )
+                )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
                     adapter.notifyItemChanged(pageIndex)
@@ -1468,46 +1576,13 @@ class WidgetPopupCardLayout(
                 if (hint != null) onShowStatusMessage?.invoke(hint)
             }
             canvas.onStackManageRequested = { stackId ->
-                val page = canvas.currentPage
-                val group = page?.let { WidgetPanelStackLogic.stackItems(it, stackId) }.orEmpty()
-                if (group.isNotEmpty()) {
-                    val loopDisabled = group.first().stackLoopDisabled
-                    val popup = android.widget.PopupMenu(context, canvas)
-                    popup.menu.add(0, 1, 0, "解散堆叠到网格（${group.size}）")
-                    popup.menu.add(0, 2, 1, if (loopDisabled) "开启循环翻页" else "关闭循环翻页")
-                    popup.menu.add(0, 3, 2, "删除整个堆叠")
-                    popup.setOnMenuItemClickListener { menuItem ->
-                        when (menuItem.itemId) {
-                            1 -> canvas.dissolveStackAndCommit(stackId)
-                            2 -> canvas.toggleStackLoopAndCommit(stackId)
-                            3 -> canvas.deleteStackAndCommit(stackId)
-                        }
-                        true
-                    }
-                    popup.show()
-                }
+                this@WidgetPopupCardLayout.onStackManageRequested?.invoke(canvas, stackId, position)
             }
             canvas.onItemEditRequested = { editedItem ->
-                val page = pages.getOrNull(position)
-                if (page != null) {
-                    val intent = android.content.Intent(
-                        hostContext,
-                        com.slideindex.app.MainActivity::class.java,
-                    ).apply {
-                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        putExtra(
-                            com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE,
-                            "${com.slideindex.app.MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX}${page.id}:${editedItem.appWidgetId}",
-                        )
-                    }
-                    runCatching { hostContext.startActivity(intent) }
-                    onDismiss()
-                }
+                openItemEditor(position, editedItem)
             }
             canvas.onConfigureWidget = { widgetId ->
-                val intent = WidgetConfigureTrampolineActivity.createIntent(hostContext, widgetId)
-                runCatching { hostContext.startActivity(intent) }
-                onDismiss()
+                openWidgetConfigure(widgetId)
             }
             canvas.onAddWidgetRequested = { launchWidgetPicker(position) }
             canvas.appLabelsVisible = showLabels
