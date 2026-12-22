@@ -165,12 +165,22 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             pickedAction = ctx.consumePendingCompositeAction()
             onPauseOrDispose { }
         }
+        // 草稿跨编辑器 entry 重建存活：从子页（选择操作/shell/按键）返回时 steps 不丢。
+        val draft = ctx.compositeDraftFor(
+            presetId = preset?.id,
+            fallbackName = preset?.name.orEmpty(),
+            fallbackActions = preset?.actions.orEmpty(),
+        )
         com.slideindex.app.ui.composite.CompositePresetEditorScreen(
             initial = preset,
+            draft = draft,
             pickedAction = pickedAction,
             onPickedActionConsumed = { pickedAction = null },
             onAddAction = { ctx.navigate(AppNavKey.CompositePresetActionPick(preset?.id)) },
-            onBack = { ctx.navigateBack() },
+            onBack = {
+                ctx.clearCompositeDraft()
+                ctx.navigateBack()
+            },
             onSave = { name, actions ->
                 val id = preset?.id ?: com.slideindex.app.ui.composite.CompositeActionPresetStore.newId()
                 com.slideindex.app.ui.composite.CompositeActionPresetStore.upsert(
@@ -181,6 +191,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                         actions = actions,
                     ),
                 )
+                ctx.clearCompositeDraft()
                 ctx.navigateBack()
             },
         )

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
@@ -97,6 +98,42 @@ class MainNavContext(
 
     /** 组合动作编辑页与“选择操作类型”页之间的单次选择结果，避免把页面结果塞进对话框。 */
     private var pendingCompositeAction: GestureAction? = null
+
+    /**
+     * 组合动作编辑草稿，跨编辑器 entry 重建保留未保存内容。
+     *
+     * 编辑器每次从「选择操作类型 / shell 命令 / 模拟按键」子页返回都会重新进入，
+     * 若 name/steps 只存在编辑器的 remember 里，新建组合（还没有 presetId）时重建
+     * 会用空 initial 重置，之前加的步骤全丢（表现：加第 2 条动作后第 1 条消失）。
+     * 草稿提升到此处，按 presetId 区分，编辑器进入时恢复、变化时同步。
+     */
+    class CompositeDraft(
+        val presetId: String?,
+        name: String,
+        actions: List<GestureAction>,
+    ) {
+        var name by mutableStateOf(name)
+        val actions = androidx.compose.runtime.snapshots.SnapshotStateList<GestureAction>().apply {
+            addAll(actions)
+        }
+    }
+
+    private var compositeDraft: CompositeDraft? = null
+
+    fun compositeDraftFor(
+        presetId: String?,
+        fallbackName: String,
+        fallbackActions: List<GestureAction>,
+    ): CompositeDraft {
+        val existing = compositeDraft
+        if (existing != null && existing.presetId == presetId) return existing
+        return CompositeDraft(presetId, fallbackName, fallbackActions)
+            .also { compositeDraft = it }
+    }
+
+    fun clearCompositeDraft() {
+        compositeDraft = null
+    }
 
     fun setPendingCompositeAction(action: GestureAction) {
         pendingCompositeAction = action

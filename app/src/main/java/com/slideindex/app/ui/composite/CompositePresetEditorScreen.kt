@@ -56,6 +56,7 @@ private data class CompositeEditorStep(
 @Composable
 fun CompositePresetEditorScreen(
     initial: CompositeActionPreset?,
+    draft: com.slideindex.app.ui.navigation.MainNavContext.CompositeDraft,
     pickedAction: GestureAction?,
     onPickedActionConsumed: () -> Unit,
     onAddAction: () -> Unit,
@@ -63,16 +64,24 @@ fun CompositePresetEditorScreen(
     onSave: (name: String, actions: List<GestureAction>) -> Unit,
 ) {
     val isNew = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    val initialSteps = remember(initial) {
-        initial?.actions.orEmpty().mapIndexed { index, action ->
-            CompositeEditorStep(index.toLong(), action)
-        }
+    // name 与 steps 以 MainNavContext 里的草稿为准：编辑器每次从子页返回都会重建，
+    // 状态若只在 remember 里，新建组合时会被空 initial 重置（加第 2 条动作丢第 1 条）。
+    val name = draft.name
+    val initialSteps = draft.actions.mapIndexed { index, action ->
+        CompositeEditorStep(index.toLong(), action)
     }
     var steps by remember { mutableStateOf(initialSteps) }
     var nextStepId by remember { mutableLongStateOf(initialSteps.size.toLong()) }
     var delayDialogVisible by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    // steps 每次变化同步回草稿，重建后据此恢复。
+    LaunchedEffect(steps) {
+        val actions = steps.map { it.action }
+        if (draft.actions.toList() != actions) {
+            draft.actions.clear()
+            draft.actions.addAll(actions)
+        }
+    }
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromId = (from.key as? String)?.removePrefix("composite-step-")?.toLongOrNull()
         val toId = (to.key as? String)?.removePrefix("composite-step-")?.toLongOrNull()
@@ -137,7 +146,7 @@ fun CompositePresetEditorScreen(
             addDelaySubtitle = addDelaySubtitle,
             steps = steps,
             reorderState = reorderState,
-            onNameChange = { name = it },
+            onNameChange = { draft.name = it },
             onRemoveStep = { id -> steps = steps.filterNot { it.id == id } },
             onPickStep = onAddAction,
             onAddDelay = { delayDialogVisible = true },
