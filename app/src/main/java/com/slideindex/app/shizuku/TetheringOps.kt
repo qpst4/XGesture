@@ -49,7 +49,7 @@ internal object TetheringOps {
     private const val STATE_TIMEOUT_MS = 2_500L
 
     /** 刚开/关过就沿用缓存，避免切换动作连点两次都去问系统。 */
-    private const val STATE_CACHE_TTL_MS = 15_000L
+    private const val STATE_CACHE_TTL_MS = 1_500L
 
     private val lock = Any()
 
@@ -115,11 +115,11 @@ internal object TetheringOps {
                 setField(request, "connectivityScope", CONNECTIVITY_SCOPE_GLOBAL)
 
                 connector.startTethering(request, callerPackage, null, null)
-                cache(TETHERED)
+                cache(UNKNOWN)
                 Log.i(TAG, "setTethering(true)")
             } else {
                 connector.stopTethering(TETHERING_WIFI, callerPackage, null, null)
-                cache(NOT_TETHERED)
+                cache(UNKNOWN)
                 Log.i(TAG, "setTethering(false)")
             }
             true

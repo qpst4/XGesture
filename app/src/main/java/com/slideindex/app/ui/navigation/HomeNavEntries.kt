@@ -278,6 +278,8 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onHideShortcutBadgeChange = viewModel::setHideShortcutBadge,
             showToggleStateDots = com.slideindex.app.overlay.rememberOverlayMaterialSpec().showToggleStateDots,
             onShowToggleStateDotsChange = viewModel::setShowToggleStateDots,
+            showToggleStateToast = com.slideindex.app.overlay.rememberOverlayMaterialSpec().showToggleStateToast,
+            onShowToggleStateToastChange = viewModel::setShowToggleStateToast,
             iconPlateMode = com.slideindex.app.settings.IconPlateMode.fromId(settings.iconPlateModeId),
             onOpenHapticSettings = { ctx.navigate(AppNavKey.HomeHapticSettings) },
             onSwipeDismissEnabledChange = viewModel::setSwipeDismissEnabled,

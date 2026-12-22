@@ -3,8 +3,14 @@ package com.slideindex.app.gesture
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.ui.graphics.Color
 import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayToastWindow
+import com.slideindex.app.ui.ToggleSymbolIcons
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * 开关动作执行后在底部轻提示“当前实际状态”。
@@ -14,6 +20,7 @@ import com.slideindex.app.overlay.OverlayToastWindow
  */
 internal object ToggleStateFeedback {
     private val handler = Handler(Looper.getMainLooper())
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private data class Feedback(
         val labelRes: Int,
@@ -23,16 +30,28 @@ internal object ToggleStateFeedback {
     fun afterExecute(context: Context, action: GestureAction) {
         val feedback = feedbackFor(action) ?: return
         val appContext = context.applicationContext
+        val enabled = runCatching {
+            com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(appContext)
+                ?.settingsRepository?.readSnapshot()?.showToggleStateToast
+        }.getOrNull() ?: true
+        if (!enabled) return
         // Root 通道是异步的；等它落盘/广播后再读实际值。普通通道稍晚读也无害。
         handler.postDelayed({
-            val state = runCatching { feedback.reader(appContext) }.getOrNull() ?: return@postDelayed
-            OverlayToastWindow.show(
-                appContext,
-                appContext.getString(
-                    if (state) R.string.toggle_state_feedback_on else R.string.toggle_state_feedback_off,
-                    appContext.getString(feedback.labelRes),
-                ),
-            )
+            // 状态读取（含特权 binder / 网卡探测）必须离开主线程，否则特权读取在主线程上会直接返回未知。
+            ioScope.launch {
+                val state = runCatching { feedback.reader(appContext) }.getOrNull() ?: return@launch
+                val icon = ToggleSymbolIcons.vectorFor(action.type, state)
+                val tint = if (state) Color(0xFF34A853) else Color(0xFFFB8C00)
+                OverlayToastWindow.show(
+                    context = appContext,
+                    message = appContext.getString(
+                        if (state) R.string.toggle_state_feedback_on else R.string.toggle_state_feedback_off,
+                        appContext.getString(feedback.labelRes),
+                    ),
+                    icon = icon,
+                    iconTint = tint,
+                )
+            }
         }, 500L)
     }
 

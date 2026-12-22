@@ -9,15 +9,17 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,57 +31,79 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /**
  * 覆盖层提示条：用独立悬浮窗显示一句提示。
  *
- * 为什么需要它：本应用的很多面板是**全屏浮窗**（冰箱面板就是 `MATCH_PARENT` 的
- * `TYPE_APPLICATION_OVERLAY`），在面板里调 `Toast` 会被面板自己盖住，用户看不到。
+ * 窗口挂在无障碍服务那层（`TYPE_ACCESSIBILITY_OVERLAY`），避免被应用层全屏浮窗遮挡。
  *
- * 窗口挂点（**踩过两次坑，别改回去**）：必须挂到**无障碍服务那层**
- * （`OverlayHostRuntime.accessibilityHostContext`，`TYPE_ACCESSIBILITY_OVERLAY`，`mBaseLayer` 311000），
- * 和悬浮球/触钮/侧栏同层。挂在应用层（`TYPE_APPLICATION_OVERLAY`）时，无论 `addView` 顺序如何
- * 都会被面板盖住 —— 真机 `dumpsys window` 已确认两层的层级差。
- *
- * 另外**不要**用 `PermissionHelper.canDrawOverlays()` 当闸门：Flyme 上它可能在应用确实有权限时
- * 返回 false，于是窗口压根不建、悄悄退回系统 Toast（现象与「提示看不见」一模一样）。
+ * 动画约定（进退对称，避免“斜着跑”）：
+ * - 窗口为 `WRAP_CONTENT` 且**生命周期内尺寸恒定**：胶囊始终在组合里，进退场只改
+ *   `graphicsLayer` 的 translationY / scale / alpha，不再用 AnimatedVisibility 去撑大/收缩窗口
+ *   （窗口尺寸变化会让 WindowManager 重新居中，叠加竖向滑动就变成斜向）。
+ * - 窗口内部预留透明的上下/左右缓冲区，保证竖向上浮与横向划出不被窗口边界裁掉。
  */
 object OverlayToastWindow {
     private const val TAG = "OverlayToastWindow"
-
-    /** 自动消失时长：对齐取词面板当年那条（`FloatBallPickResultContent` 的 2000ms）。 */
     private const val AUTO_HIDE_MS = 2_000L
+    private const val EXIT_DETACH_DELAY_MS = 200L
     private const val BOTTOM_MARGIN_DP = 96
+
+    /** 窗口内部透明缓冲：底部给上浮留位，左右给划出留位。 */
+    internal const val BUFFER_BOTTOM_DP = 24
+    internal const val BUFFER_HORIZONTAL_DP = 32
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val messageState: MutableState<String?> = mutableStateOf(null)
+    private val iconState: MutableState<ImageVector?> = mutableStateOf(Icons.Default.Check)
+    private val iconTintState: MutableState<Color?> = mutableStateOf(null)
     private val visibleState: MutableState<Boolean> = mutableStateOf(false)
+    private val showIdState: MutableState<Int> = mutableStateOf(0)
 
     private var windowManager: WindowManager? = null
     private var composeView: ComposeView? = null
     private var owner: OverlayComposeOwner? = null
     private var hideToken = 0
 
-    fun show(context: Context, message: String) {
+    fun show(
+        context: Context,
+        message: String,
+        icon: ImageVector? = Icons.Default.Check,
+        iconTint: Color? = null,
+    ) {
         if (message.isBlank()) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(context, message) }
+            mainHandler.post { show(context, message, icon, iconTint) }
             return
         }
         Log.i(TAG, "show: $message")
         if (!attach(context)) {
-            // 没有悬浮窗权限时退回系统 Toast：能显示就显示，不能显示也不静默。
             runCatching { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
             return
         }
         messageState.value = message
+        iconState.value = icon
+        iconTintState.value = iconTint
+        showIdState.value = showIdState.value + 1
+        // 新窗口内进度从 0 起步，LaunchedEffect 首次组合后才驱动进场，不会丢首帧。
         visibleState.value = true
         val token = ++hideToken
         mainHandler.postDelayed({
@@ -87,26 +111,26 @@ object OverlayToastWindow {
         }, AUTO_HIDE_MS)
     }
 
-    fun hide() {
+    fun hide(immediateDetach: Boolean = false) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { hide() }
+            mainHandler.post { hide(immediateDetach) }
             return
         }
         ++hideToken
         visibleState.value = false
+        if (immediateDetach) {
+            detach()
+            return
+        }
         mainHandler.postDelayed({
             if (visibleState.value) return@postDelayed
             detach()
-        }, 260)
+        }, EXIT_DETACH_DELAY_MS)
     }
 
     private fun attach(context: Context): Boolean {
         if (composeView != null) return true
         val appContext = context.applicationContext
-        // ⚠️ 关键：窗口要挂在**无障碍服务那层**（`TYPE_ACCESSIBILITY_OVERLAY`，mBaseLayer 311000），
-        // 项目自己的悬浮球/触钮/侧栏都在那一层。冰箱面板是应用层的 `TYPE_APPLICATION_OVERLAY`
-        // （mBaseLayer 明显更低），挂在应用层就会被面板盖住 —— 这正是前两版「提示看不见」的原因。
-        // 拿不到无障碍宿主时才退回应用层，那时至少还有系统 Toast 兜底。
         val a11yHost = OverlayHostRuntime.accessibilityHostContext?.invoke()
         val host = a11yHost ?: appContext
         val wm = host.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: run {
@@ -121,7 +145,14 @@ object OverlayToastWindow {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setContent {
                 val content: @Composable () -> Unit = {
-                    OverlayToastContent(visibleState = visibleState, messageState = messageState)
+                    OverlayToastContent(
+                        visibleState = visibleState,
+                        messageState = messageState,
+                        iconState = iconState,
+                        iconTintState = iconTintState,
+                        showIdState = showIdState,
+                        onSwipeDismiss = { hide(immediateDetach = true) },
+                    )
                 }
                 val wrapper = OverlayHostRuntime.themeWrapper
                 if (wrapper != null) wrapper.wrap(content) else content()
@@ -134,26 +165,20 @@ object OverlayToastWindow {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            PixelFormat.TRANSLUCENT
+            PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.BOTTOM
-            y = (BOTTOM_MARGIN_DP * density).toInt()
-            // 显式写 1.0：部分 ROM（实测 ColorOS）会把「2038 + NOT_TOUCHABLE + alpha>0.8」的窗口
-            // 自动降到 0.8，显式声明可以少一次意外。
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            // 窗口内部已预留底部缓冲，整体下移同等距离，胶囊视觉位置保持不变。
+            y = ((BOTTOM_MARGIN_DP - BUFFER_BOTTOM_DP) * density).toInt()
             alpha = 1.0f
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
         }
-        // ⚠️ 不要用 `PermissionHelper.canDrawOverlays()` 当闸门：魅族 Flyme 上它可能在应用确实
-        // 有悬浮窗权限时仍返回 false，于是窗口压根不建、直接退回系统 Toast —— 那又会被面板挡住，
-        // 现象和「提示看不见」一模一样（本模块的第一版就是这么踩进去的）。这里直接尝试 addView，
-        // 真没权限它会抛异常，那时再回退。
         val added = runCatching {
             wm.addView(view, params)
             true
@@ -189,56 +214,125 @@ object OverlayToastWindow {
 private fun OverlayToastContent(
     visibleState: MutableState<Boolean>,
     messageState: MutableState<String?>,
+    iconState: MutableState<ImageVector?>,
+    iconTintState: MutableState<Color?>,
+    showIdState: MutableState<Int>,
+    onSwipeDismiss: () -> Unit,
 ) {
-    // 样式取自取词面板当年那套「面板内提示」（`git show 3f114f6d^` 的
-    // `FloatBallPickResultContent.kt`）：Material3 `inverseSurface` 深底 + Check 图标 +
-    // 24dp 圆角 + 6dp tonal / 8dp 阴影，底部居中、24dp 下边距，
-    // `fadeIn() + slideInVertically { it / 2 }` 进出。
-    //
-    // 为什么改成它：冰箱面板那条玻璃底提示（照闪念面板 toast 抄的 glassFill）对比度太弱，
-    // 反馈偏淡；当年取词那条深底 + 勾的观感更醒目，是用户点名要的样式。
-    //
-    // ⚠️ 刻意**不引用** `overlay/history` 那几个 internal token：本组件是全局提示，
-    // 不该绑死闪念面板的内部设计（那边改版会连累这里）。
-    val enter = fadeIn()
-    val exit = fadeOut()
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 48.dp.toPx() }
+    val flyOutPx = with(density) { (OverlayToastWindow.BUFFER_HORIZONTAL_DP * 3).dp.toPx() }
+    val riseDistancePx = with(density) { 20.dp.toPx() }
+
+    // 进退场共用同一个进度（0 = 隐藏，1 = 显示），同一轴、同一距离，曲线对称：
+    // 进场弹簧上浮（带一点点回弹），退场短促收回（比进场略快）。
+    val progress = remember { Animatable(0f) }
+    val visible = visibleState.value
+    LaunchedEffect(visible) {
+        if (visible) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = 0.8f,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
+        } else {
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 140, easing = FastOutLinearInEasing),
+            )
+        }
+    }
+
+    var dragOffsetX by remember(showIdState.value) { mutableFloatStateOf(0f) }
+    var swipingOut by remember(showIdState.value) { mutableStateOf(false) }
+    val animatedOffsetX by animateFloatAsState(
+        targetValue = dragOffsetX,
+        animationSpec = tween(
+            durationMillis = if (swipingOut) 160 else 90,
+            easing = FastOutLinearInEasing,
+        ),
+        label = "toastDragX",
+    )
+    val dragAlpha = (1f - abs(animatedOffsetX) / (flyOutPx * 0.75f)).coerceIn(0f, 1f)
+
+    LaunchedEffect(swipingOut) {
+        if (swipingOut) {
+            kotlinx.coroutines.delay(160L)
+            onSwipeDismiss()
+        }
+    }
+
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.padding(
+            PaddingValues(
+                start = OverlayToastWindow.BUFFER_HORIZONTAL_DP.dp,
+                end = OverlayToastWindow.BUFFER_HORIZONTAL_DP.dp,
+                bottom = OverlayToastWindow.BUFFER_BOTTOM_DP.dp,
+            ),
+        ),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
-            visible = visibleState.value,
-            enter = enter + slideInVertically { it / 2 },
-            exit = exit + slideOutVertically { it / 2 },
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            tonalElevation = 6.dp,
+            shadowElevation = if (rememberOverlayShadowEnabled()) 8.dp else 0.dp,
+            modifier = Modifier
+                .graphicsLayer {
+                    val p = progress.value
+                    translationX = animatedOffsetX
+                    translationY = (1f - p) * riseDistancePx
+                    val s = 0.92f + 0.08f * p
+                    scaleX = s
+                    scaleY = s
+                    alpha = p.coerceIn(0f, 1f) * dragAlpha
+                }
+                .pointerInput(showIdState.value) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (abs(dragOffsetX) >= dismissThresholdPx) {
+                                // 沿手指滑动方向继续飞出并淡出。
+                                swipingOut = true
+                                dragOffsetX = if (dragOffsetX >= 0f) flyOutPx else -flyOutPx
+                            } else {
+                                dragOffsetX = 0f
+                            }
+                        },
+                        onDragCancel = {
+                            if (!swipingOut) dragOffsetX = 0f
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            if (swipingOut) return@detectHorizontalDragGestures
+                            change.consume()
+                            dragOffsetX += dragAmount
+                        },
+                    )
+                },
         ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                tonalElevation = 6.dp,
-                shadowElevation = if (rememberOverlayShadowEnabled()) 8.dp else 0.dp,
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                val icon = iconState.value
+                if (icon != null) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = messageState.value.orEmpty(),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 280.dp),
+                        tint = iconTintState.value ?: MaterialTheme.colorScheme.primary,
                     )
                 }
+                Text(
+                    text = messageState.value.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 280.dp),
+                )
             }
         }
     }

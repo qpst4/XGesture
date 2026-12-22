@@ -318,6 +318,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                             shadowEnabled = it.overlayShadowEnabled,
                             hideShortcutBadge = it.hideShortcutBadge,
                             showToggleStateDots = it.showToggleStateDots,
+                            showToggleStateToast = it.showToggleStateToast,
                             expandPanelCentered = it.expandPanelCentered,
                             expandPanelBottomMarginDp = it.expandPanelBottomMarginDp,
                             blurRadiusDp = it.overlayBlurRadiusDp,
@@ -350,6 +351,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     shadowEnabled = settings.overlayShadowEnabled,
                     hideShortcutBadge = settings.hideShortcutBadge,
                     showToggleStateDots = settings.showToggleStateDots,
+                    showToggleStateToast = settings.showToggleStateToast,
                     expandPanelCentered = settings.expandPanelCentered,
                     expandPanelBottomMarginDp = settings.expandPanelBottomMarginDp,
                     blurRadiusDp = settings.overlayBlurRadiusDp,
@@ -371,6 +373,10 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             } else {
                 com.slideindex.app.overlay.OverlayMaterialSpec.DEFAULT
             }
+        }
+        // 跨模块只读热点状态端口：让面板层也能通过特权服务（root / Shizuku）读取热点状态。
+        com.slideindex.app.overlay.HotspotStatePort.attach {
+            com.slideindex.app.util.QuickToolsHelper.readHotspotEnabled()
         }
         // 浮层内容主题包装：模块里的 OverlayToastWindow 等用它套 Miuix 主题。
         com.slideindex.app.overlay.OverlayHostRuntime.themeWrapper =

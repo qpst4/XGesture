@@ -278,6 +278,10 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setShowToggleStateDots(enabled)
     }
 
+    fun setShowToggleStateToast(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowToggleStateToast(enabled)
+    }
+
     fun setStashPanelBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {
         settingsRepository.setStashPanelBlurModeId(mode.id)
     }

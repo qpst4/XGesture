@@ -27,6 +27,8 @@ data class OverlayMaterialSpec(
     val hideShortcutBadge: Boolean = false,
     /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
     val showToggleStateDots: Boolean = false,
+    /** 开关动作触发后在底部显示状态提示（默认开）。 */
+    val showToggleStateToast: Boolean = true,
     /** 扩展面板垂直居中（默认贴底）。 */
     val expandPanelCentered: Boolean = false,
     /** 扩展面板底部边距（dp，0=贴底，仅非居中时生效）。 */

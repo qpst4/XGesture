@@ -1165,6 +1165,8 @@ class SettingsRepository @Inject constructor(
         overlay.setExpandPanelBottomMarginDp(marginDp)
     suspend fun setShowToggleStateDots(enabled: Boolean) =
         overlay.setShowToggleStateDots(enabled)
+    suspend fun setShowToggleStateToast(enabled: Boolean) =
+        overlay.setShowToggleStateToast(enabled)
 
     suspend fun setStashPanelBlurModeId(modeId: Int) =
         overlay.setStashPanelBlurModeId(modeId)

@@ -7258,4 +7258,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
     <string name="show_toggle_state_dots_title">Show toggle state dots</string>
     <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
+    <string name="show_toggle_state_toast_title">Show toggle state toast</string>
+    <string name="show_toggle_state_toast_desc">Show a swipe-dismissable state toast at the bottom after triggering a toggle action</string>
 </resources>

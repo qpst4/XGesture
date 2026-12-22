@@ -96,15 +96,19 @@ object ToggleActionState {
         }.getOrNull()
     }
 
-    private fun readHotspotEnabled(context: Context): Boolean? = runCatching {
-        val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return@runCatching null
-        val state = wm.javaClass.getMethod("getWifiApState").invoke(wm) as? Int ?: return@runCatching null
-        when (state) {
-            13 -> true // WIFI_AP_STATE_ENABLED
-            11 -> false // WIFI_AP_STATE_DISABLED
-            else -> null
-        }
-    }.getOrNull()
+    private fun readHotspotEnabled(context: Context): Boolean? {
+        // 优先走 :app 侧通过 attachPrivilegedHotspotReader 注入的特权服务（root / Shizuku）。
+        HotspotStatePort.read()?.let { return it }
+        return runCatching {
+            val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return@runCatching null
+            val state = wm.javaClass.getMethod("getWifiApState").invoke(wm) as? Int ?: return@runCatching null
+            when (state) {
+                13 -> true // WIFI_AP_STATE_ENABLED
+                11 -> false // WIFI_AP_STATE_DISABLED
+                else -> null
+            }
+        }.getOrNull()
+    }
 
     fun isStateful(action: GestureAction): Boolean = action.type in STATEFUL_TYPES
 
@@ -123,6 +127,25 @@ object ToggleActionState {
         GestureActionType.TOGGLE_NFC,
         GestureActionType.TOGGLE_HOTSPOT,
     )
+}
+
+/** 跨模块只读热点状态端口：由 :app 启动时显式 attach，退出时 detach。 */
+object HotspotStatePort {
+    fun interface Provider {
+        fun readEnabled(): Boolean?
+    }
+
+    private var provider: Provider? = null
+
+    fun attach(provider: Provider) {
+        this.provider = provider
+    }
+
+    fun detach() {
+        this.provider = null
+    }
+
+    fun read(): Boolean? = runCatching { provider?.readEnabled() }.getOrNull()
 }
 
 private const val DOT_ON_ARGB = 0xFF34A853.toInt()

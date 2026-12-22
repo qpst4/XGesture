@@ -186,6 +186,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setShowToggleStateDots(enabled)
     }
 
+    fun setShowToggleStateToast(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowToggleStateToast(enabled)
+    }
+
     fun setScreenOffAnimationStyle(style: Int) = launchSettingsWrite {
         settingsRepository.setScreenOffAnimationStyle(style)
     }

@@ -16,6 +16,8 @@ import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.gesture.resolve
 import com.slideindex.app.privilege.PrivilegeGateway
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 object QuickToolsHelper {
     private const val TAG = "QuickTools"
@@ -38,13 +40,28 @@ object QuickToolsHelper {
 
     fun toggleWifi(context: Context): Boolean? = applyWifi(context, ToggleMode.TOGGLE)
 
-    /** 热点当前状态；读不到（无特权 / 服务太旧 / 系统不支持）时返回 null。 */
-    fun readHotspotEnabled(): Boolean? =
+    /** 热点当前状态；特权读不到时退回热点网卡探测；都读不到返回 null（不猜）。 */
+    fun readHotspotEnabled(): Boolean? {
         when (TaskManagerUtil.getTetheringState()) {
-            1 -> true
-            0 -> false
-            else -> null
+            1 -> return true
+            0 -> return false
         }
+        return readHotspotByInterface()
+    }
+
+    /** 无特权兜底：枚举常见热点网卡（ap0 / swlan0 / softap0），up 且有 IPv4 即视为已开启。 */
+    private fun readHotspotByInterface(): Boolean? = runCatching {
+        val apNames = setOf("ap0", "swlan0", "softap0")
+        var sawAp = false
+        val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        for (ni in interfaces) {
+            if (ni.name !in apNames) continue
+            sawAp = true
+            val hasIpv4 = ni.inetAddresses.toList().any { it is Inet4Address && !it.isLoopbackAddress }
+            if (ni.isUp && hasIpv4) return@runCatching true
+        }
+        if (sawAp) false else null
+    }.getOrNull()
 
     /**
      * 把 Wi-Fi 热点设成 [mode] 要求的状态。

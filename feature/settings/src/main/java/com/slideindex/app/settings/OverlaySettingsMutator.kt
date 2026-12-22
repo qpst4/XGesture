@@ -2019,6 +2019,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_DOTS] = enabled
     }
 
+    suspend fun setShowToggleStateToast(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_TOAST] = enabled
+    }
+
     suspend fun setStashPanelBlurModeId(modeId: Int) = editor.edit {
         it[SettingsPreferenceKeys.STASH_PANEL_BLUR_MODE_ID] = modeId
     }

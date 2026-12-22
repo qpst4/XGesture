@@ -1437,12 +1437,16 @@ private fun DockQuickToggleChip(
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
-    var state by remember(action) {
-        mutableStateOf(com.slideindex.app.overlay.ToggleActionState.read(context, action))
-    }
-    LaunchedEffect(action, refreshTick) {
+    // 状态读取走 IO 线程：特权热点 / 网卡探测在主线程上拿不到结果。
+    val state by androidx.compose.runtime.produceState<Boolean?>(
+        initialValue = null,
+        action,
+        refreshTick,
+    ) {
         if (refreshTick > 0) delay(500L)
-        state = com.slideindex.app.overlay.ToggleActionState.read(context, action)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.slideindex.app.overlay.ToggleActionState.read(context, action)
+        }
     }
     val resolvedIcon = state?.let { on ->
         com.slideindex.app.ui.ToggleSymbolIcons.vectorFor(action.type, on)

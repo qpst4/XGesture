@@ -908,6 +908,8 @@ data class OverlayBlurSettings(
     val expandPanelBottomMarginDp: Int = 0,
     /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
     val showToggleStateDots: Boolean = false,
+    /** 开关动作触发后在底部显示状态提示（默认开）。 */
+    val showToggleStateToast: Boolean = true,
     /** 分词浮层模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认关闭(0)。 */
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     /** 小组件面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */

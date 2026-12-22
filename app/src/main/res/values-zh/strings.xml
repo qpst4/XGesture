@@ -7270,4 +7270,6 @@ RAM</string>
     <string name="expand_panel_bottom_margin_summary">距底部 %1$d dp</string>
     <string name="show_toggle_state_dots_title">开关动作显示状态点</string>
     <string name="show_toggle_state_dots_desc">在支持的系统开关图标左上角显示小圆点（绿 = 开，橙 = 关），默认关闭</string>
+    <string name="show_toggle_state_toast_title">开关动作显示状态提示</string>
+    <string name="show_toggle_state_toast_desc">触发开关动作后在屏幕底部显示可左右划掉的状态提示，默认开启</string>
 </resources>

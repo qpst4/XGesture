@@ -1098,6 +1098,7 @@ internal object SettingsPreferenceKeys {
     val EXPAND_PANEL_CENTERED = booleanPreferencesKey("expand_panel_centered")
     val EXPAND_PANEL_BOTTOM_MARGIN_DP = intPreferencesKey("expand_panel_bottom_margin_dp")
     val SHOW_TOGGLE_STATE_DOTS = booleanPreferencesKey("show_toggle_state_dots")
+    val SHOW_TOGGLE_STATE_TOAST = booleanPreferencesKey("show_toggle_state_toast")
     val PICK_RESULT_BLUR_MODE_ID = intPreferencesKey("pick_result_blur_mode_id")
     val WIDGET_PANEL_BLUR_MODE_ID = intPreferencesKey("widget_panel_blur_mode_id")
     val DEFAULT_IMAGE_VIEWER_PACKAGE = stringPreferencesKey("default_image_viewer_package")

@@ -69,6 +69,8 @@ fun InteractionAppearanceSettingsScreen(
     onHideShortcutBadgeChange: (Boolean) -> Unit = {},
     showToggleStateDots: Boolean = false,
     onShowToggleStateDotsChange: (Boolean) -> Unit = {},
+    showToggleStateToast: Boolean = true,
+    onShowToggleStateToastChange: (Boolean) -> Unit = {},
     iconPlateMode: com.slideindex.app.settings.IconPlateMode = com.slideindex.app.settings.IconPlateMode.SYSTEM_DARK,
     onOpenHapticSettings: () -> Unit,
     onSwipeDismissEnabledChange: (Boolean) -> Unit,
@@ -294,6 +296,17 @@ fun InteractionAppearanceSettingsScreen(
                             checked = showToggleStateDots,
                             enabled = true,
                             onCheckedChange = onShowToggleStateDotsChange,
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("show-toggle-state-toast") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.show_toggle_state_toast_title),
+                            subtitle = stringResource(R.string.show_toggle_state_toast_desc),
+                            checked = showToggleStateToast,
+                            enabled = true,
+                            onCheckedChange = onShowToggleStateToastChange,
                         )
                     }
                 )

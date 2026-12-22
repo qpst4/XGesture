@@ -975,6 +975,7 @@ internal object SettingsSnapshotReader {
             expandPanelCentered = prefs[SettingsPreferenceKeys.EXPAND_PANEL_CENTERED] ?: false,
             expandPanelBottomMarginDp = (prefs[SettingsPreferenceKeys.EXPAND_PANEL_BOTTOM_MARGIN_DP] ?: 0).coerceIn(0, 400),
             showToggleStateDots = prefs[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_DOTS] ?: false,
+            showToggleStateToast = prefs[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_TOAST] ?: true,
                 pickResultBlurModeId = prefs[SettingsPreferenceKeys.PICK_RESULT_BLUR_MODE_ID] ?: OverlayBlurMode.DISABLED.id,
                 stashPanelBlurModeId = prefs[SettingsPreferenceKeys.STASH_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.PANEL_ONLY.id,
                 widgetPanelBlurModeId = prefs[SettingsPreferenceKeys.WIDGET_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.BACKDROP_ONLY.id,
