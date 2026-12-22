@@ -1493,6 +1493,23 @@ class WidgetPopupCardLayout(
         return WidgetPanelMutator.replacePage(afterPages, pageIndex, mergedPage)
     }
 
+    private fun syncPageInPlace(pageIndex: Int) {
+        val page = pages.getOrNull(pageIndex) ?: return
+        val itemView = recyclerView.findViewHolderForLayoutPosition(pageIndex)?.itemView
+        val scroll = itemView as? WidgetPanelNestedScrollView
+        val canvas = scroll?.getChildAt(0) as? WidgetCanvasLayout
+        if (canvas != null) {
+            canvas.canvasPage = page
+            canvas.lastBindKey = WidgetCanvasLayoutGeometry.bindKeyFor(page)
+            WidgetCanvasLayoutGeometry.syncItemsFromPage(canvas, page)
+            canvas.syncDynamicRowCount()
+            canvas.requestLayout()
+            canvas.invalidate()
+        } else {
+            adapter.notifyItemChanged(pageIndex)
+        }
+    }
+
     private fun launchWidgetPicker(pageIndex: Int, targetStackId: String? = null) {
         WidgetPickerTrampoline.launch(
             context = hostContext,
@@ -1508,7 +1525,7 @@ class WidgetPopupCardLayout(
                 )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    syncPageInPlace(pageIndex)
                 }
             },
             onAppAdded = { packageName, className, label, cloneUserId ->
@@ -1524,7 +1541,7 @@ class WidgetPopupCardLayout(
                 )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    syncPageInPlace(pageIndex)
                 }
             },
             onShortcutAdded = { packageName, shortcutId, label, intentUri ->
@@ -1540,7 +1557,7 @@ class WidgetPopupCardLayout(
                 )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    syncPageInPlace(pageIndex)
                 }
             },
             onActionAdded = { actionPayload, label ->
@@ -1554,7 +1571,7 @@ class WidgetPopupCardLayout(
                 )?.let { mergeNewItemIntoStackIfNeeded(before, it, pageIndex, targetStackId) }
                 if (updated != null) {
                     persist(updated)
-                    adapter.notifyItemChanged(pageIndex)
+                    syncPageInPlace(pageIndex)
                 }
             },
             onPagesChanged = { updatedPages ->
