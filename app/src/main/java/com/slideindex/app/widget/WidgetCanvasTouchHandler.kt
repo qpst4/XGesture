@@ -45,18 +45,58 @@ internal class WidgetCanvasTouchHandler(
     private var gestureDownTime = 0L
     /** 画布是否已经收到过本次手势的 UP/CANCEL（长按 FIRE 守卫用）。 */
     private var gestureFinished = false
+    private var stackSwipeTarget: WidgetCardContainer? = null
+    private var stackSwipeDownX = 0f
+    private var stackSwipeDownY = 0f
+    private var stackSwipeConsumed = false
+    private var pendingPencilChild: WidgetCardContainer? = null
+    private var pendingPencilDownX = 0f
+    private var pendingPencilDownY = 0f
+    private var pendingPencilMoved = false
 
     fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             gestureFinished = false
             gestureDownTime = event.downTime
+            pendingPencilChild = null
+            pendingPencilMoved = false
+            if (layout.editMode && layout.draggingChild == null) {
+                val child = layout.findTouchTarget(event.x, event.y)
+                if (child != null) {
+                    val localX = event.x - child.left - child.translationX
+                    val localY = event.y - child.top - child.translationY
+                    if (child.isTouchOnEditPencil(localX, localY)) {
+                        pendingPencilChild = child
+                        pendingPencilDownX = event.x
+                        pendingPencilDownY = event.y
+                    }
+                }
+            }
+        } else if (action == MotionEvent.ACTION_MOVE && pendingPencilChild != null) {
+            val dx = event.x - pendingPencilDownX
+            val dy = event.y - pendingPencilDownY
+            if (dx * dx + dy * dy > layout.touchSlop * layout.touchSlop) {
+                pendingPencilMoved = true
+            }
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             gestureFinished = true
+            val shouldOpenPencil = action == MotionEvent.ACTION_UP &&
+                layout.editMode &&
+                layout.draggingChild == null &&
+                !pendingPencilMoved &&
+                pendingPencilChild != null
+            val pencilTarget = pendingPencilChild
+            pendingPencilChild = null
+            pendingPencilMoved = false
             // 无论下面是 chrome / 委托 / 画布哪条分支（它们都可能提前 return），UP/CANCEL 都必须
             // 先撤销长按计时器；否则 500ms 后它会在手势结束后 FIRE，用死手势的按下点写
             // dragTouchOffsetX/Y，下一次 MOVE 就会把卡片瞬移到手指下。
             cancelPendingDrag()
+            if (shouldOpenPencil && pencilTarget != null) {
+                pencilTarget.performEditPencilClick()
+                return true
+            }
         }
         val chromeTarget = layout.chromeTouchTarget
         if (chromeTarget != null) {
@@ -190,10 +230,12 @@ internal class WidgetCanvasTouchHandler(
                     val top = event.y - layout.dragTouchOffsetY
                     child.translationX = left - child.left
                     child.translationY = top - child.top
+                    val stackTargetId = layout.findBestStackTargetId(child)
+                    layout.updateDragStackTargetHighlight(stackTargetId)
                     val oldHoverX = layout.hoverCellX
                     val oldHoverY = layout.hoverCellY
                     WidgetCanvasLayoutGeometry.updateHoverCell(layout, event.x, event.y)
-                    if (oldHoverX != layout.hoverCellX || oldHoverY != layout.hoverCellY) {
+                    if (stackTargetId == null && (oldHoverX != layout.hoverCellX || oldHoverY != layout.hoverCellY)) {
                         layout.applyDragLiveReorderPreview()
                     }
                     layout.invalidate()
@@ -304,7 +346,9 @@ internal class WidgetCanvasTouchHandler(
             layout.deliverTouchToChild(target, cancel)
             cancel.recycle()
             layout.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            layout.onLongPressBlank?.invoke()
+            if (!target.performLongPressAction()) {
+                layout.onLongPressBlank?.invoke()
+            }
         }
         layout.postDelayed(layout.pendingBrowseLongPress!!, layout.longPressTimeout)
     }
@@ -315,7 +359,18 @@ internal class WidgetCanvasTouchHandler(
             MotionEvent.ACTION_DOWN -> {
                 // 上一次手势若在别的容器里结束，这个标记可能残留；新手势开始先清账。
                 layout.browseLongPressConsumed = false
+                stackSwipeConsumed = false
                 val child = layout.findTouchTarget(event.x, event.y)
+                stackSwipeTarget = if (child != null && child.item.isStacked) {
+                    val page = layout.canvasPage
+                    val count = page?.let { WidgetPanelStackLogic.stackItems(it, child.item.stackId).size } ?: 0
+                    if (count > 1) child else null
+                } else null
+                stackSwipeDownX = event.x
+                stackSwipeDownY = event.y
+                if (stackSwipeTarget != null) {
+                    layout.requestDisallowInterceptAllParents(true)
+                }
                 if (child != null) {
                     scheduleBrowseLongPress(child, event.x, event.y)
                 } else {
@@ -324,6 +379,27 @@ internal class WidgetCanvasTouchHandler(
                 return false
             }
             MotionEvent.ACTION_MOVE -> {
+                val target = stackSwipeTarget
+                if (target != null && !stackSwipeConsumed) {
+                    val dx = event.x - stackSwipeDownX
+                    val dy = event.y - stackSwipeDownY
+                    val density = layout.resources.displayMetrics.density
+                    val thresholdPx = 18f * density
+                    if (abs(dx) >= thresholdPx && abs(dx) > abs(dy) * 1.25f) {
+                        cancelBrowseLongPress()
+                        stackSwipeConsumed = true
+                        layout.cycleStack(target.item.stackId, if (dx < 0f) 1 else -1)
+                        val cancel = MotionEvent.obtain(event)
+                        cancel.action = MotionEvent.ACTION_CANCEL
+                        layout.superDispatchTouchEvent(cancel)
+                        cancel.recycle()
+                        return true
+                    }
+                    if (abs(dy) >= 12f * density && abs(dy) > abs(dx)) {
+                        stackSwipeTarget = null
+                        layout.requestDisallowInterceptAllParents(false)
+                    }
+                }
                 if (!layout.browseTouchTracking) return false
                 val dx = event.x - layout.browseTouchDownX
                 val dy = event.y - layout.browseTouchDownY
@@ -333,6 +409,15 @@ internal class WidgetCanvasTouchHandler(
                 return false
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (stackSwipeTarget != null) {
+                    stackSwipeTarget = null
+                    layout.requestDisallowInterceptAllParents(false)
+                }
+                if (stackSwipeConsumed) {
+                    stackSwipeConsumed = false
+                    cancelBrowseLongPress()
+                    return true
+                }
                 if (layout.browseLongPressConsumed) {
                     layout.browseLongPressConsumed = false
                     cancelBrowseLongPress()
@@ -600,7 +685,18 @@ internal class WidgetCanvasTouchHandler(
         layout.requestDisallowInterceptAllParents(false)
         layout.resetAllChildrenLiveTranslations()
 
-        if (initialPage != null && (layout.hoverCellX != item.x || layout.hoverCellY != item.y) && layout.hoverCellX >= 0 && layout.hoverCellY >= 0) {
+        val stackTargetId = layout.dragStackTargetId
+        layout.updateDragStackTargetHighlight(null)
+        if (stackTargetId != null && initialPage != null) {
+            child.translationX = 0f
+            child.translationY = 0f
+            val stackedPage = WidgetPanelStackLogic.stackOnto(initialPage, item.appWidgetId, stackTargetId)
+            if (stackedPage != initialPage) {
+                layout.commitPageChange(stackedPage)
+            } else {
+                layout.requestLayout()
+            }
+        } else if (initialPage != null && (layout.hoverCellX != item.x || layout.hoverCellY != item.y) && layout.hoverCellX >= 0 && layout.hoverCellY >= 0) {
             child.translationX = 0f
             child.translationY = 0f
             val updatedPage = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(initialPage, item, layout.hoverCellX, layout.hoverCellY)

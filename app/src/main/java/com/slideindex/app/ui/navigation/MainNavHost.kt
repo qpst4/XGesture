@@ -155,7 +155,9 @@ fun MainNavHost(
                 MainBottomNavDestination.Extension.name
             }
             initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER ||
-                initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
+                initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS ||
+                initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX) == true ||
+                initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX) == true -> {
                 MainBottomNavDestination.Extension.name
             }
             initialRulePrefill != null -> MainBottomNavDestination.Extension.name
@@ -200,6 +202,26 @@ fun MainNavHost(
                 prefillLabel = initialRulePrefill.label,
             ),
         )
+        initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX) == true -> {
+            val raw = initialNavRoute.removePrefix(MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX)
+            val parts = raw.split(':')
+            val pageId = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+            val appWidgetId = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            arrayOf(
+                AppNavKey.ExtensionHub,
+                AppNavKey.WidgetPanel,
+                AppNavKey.WidgetPanelItemEdit(pageId, appWidgetId),
+            )
+        }
+        initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX) == true -> {
+            val pageId = initialNavRoute.removePrefix(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX)
+                .toLongOrNull() ?: 0L
+            arrayOf(
+                AppNavKey.ExtensionHub,
+                AppNavKey.WidgetPanel,
+                AppNavKey.WidgetPanelEdit(pageId),
+            )
+        }
         initialNavRoute == MainActivity.NAV_ROUTE_EXTENSION_FREEZER_APPS -> {
             arrayOf(AppNavKey.ExtensionHub, AppNavKey.ExtensionFreezer, AppNavKey.ExtensionFreezerApps)
         }
@@ -385,6 +407,24 @@ fun MainNavHost(
             }
             onNavRouteConsumed()
             return@SideEffect
+        }
+        if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX) == true) {
+            val raw = initialNavRoute.removePrefix(MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX)
+            val parts = raw.split(':')
+            val pageId = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+            val appWidgetId = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            val extensionTab = MainBottomNavDestination.Extension.name
+            if (savedBottomNavTab != extensionTab) {
+                savedBottomNavTab = extensionTab
+            }
+            val target = AppNavKey.WidgetPanelItemEdit(pageId, appWidgetId)
+            if (extensionBackStack.lastOrNull() != target) {
+                extensionBackStack.clear()
+                extensionBackStack.add(AppNavKey.ExtensionHub)
+                extensionBackStack.add(AppNavKey.WidgetPanel)
+                extensionBackStack.add(target)
+            }
+            onNavRouteConsumed()
         }
         if (initialNavRoute?.startsWith(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX) == true) {
             val pageId = initialNavRoute.removePrefix(MainActivity.NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX)

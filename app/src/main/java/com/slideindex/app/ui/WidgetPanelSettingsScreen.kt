@@ -774,9 +774,13 @@ fun SettingsCardScope.WidgetPanelEntryCard(
  * - 右：「完成」（[GlassFloatingActionButtonDefaults.material] 主色蓝玻璃 + onPrimary 文字）
  */
 @Composable
-private fun WidgetPanelGlassBottomBar(
+internal fun WidgetPanelGlassBottomBar(
   onPreview: () -> Unit,
   onDone: () -> Unit,
+  leftText: String = "预览效果",
+  leftIcon: ImageVector = Icons.Outlined.Visibility,
+  rightText: String = "完成",
+  rightIcon: ImageVector = Icons.Default.Check,
 ) {
   val backdrop = LocalMiuixScreenBackdrop.current
 
@@ -795,16 +799,16 @@ private fun WidgetPanelGlassBottomBar(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       WidgetPanelMiuixGlassButton(
-        text = "预览效果",
-        icon = Icons.Outlined.Visibility,
+        text = leftText,
+        icon = leftIcon,
         isPrimary = false,
         backdrop = backdrop,
         onClick = onPreview,
         modifier = Modifier.weight(1f),
       )
       WidgetPanelMiuixGlassButton(
-        text = "完成",
-        icon = Icons.Default.Check,
+        text = rightText,
+        icon = rightIcon,
         isPrimary = true,
         backdrop = backdrop,
         onClick = onDone,

@@ -24,7 +24,29 @@ data class WidgetPanelItem(
     val cloneUserId: Int = 0,
     /** [ITEM_TYPE_COMPONENT] 的组件类型，例如 "hot_news"。旧数据为空串。 */
     val componentType: String = "",
-)
+    /** 堆叠槽位 ID（空串表示未堆叠）；同槽位条目共享同一 x/y/span 并横向轮播。 */
+    val stackId: String = "",
+    /** 堆叠内顺序（越小越靠前）。 */
+    val stackOrder: Int = 0,
+    /** 是否禁用堆叠循环翻页（默认 false = 允许循环）。 */
+    val stackLoopDisabled: Boolean = false,
+    /** 格子单击动作覆盖（空串表示使用默认目标）。 */
+    val clickActionPayload: String = "",
+    /** 格子长按动作覆盖（空串表示跟随单击动作）。 */
+    val longPressActionPayload: String = "",
+    /** 单击窗口模式：0=跟随设置，1=全屏，5=小窗。 */
+    val clickLaunchMode: Int = LAUNCH_MODE_FOLLOW_GLOBAL,
+    /** 长按窗口模式：0=跟随设置，1=全屏，5=小窗。 */
+    val longPressLaunchMode: Int = LAUNCH_MODE_FOLLOW_GLOBAL,
+) {
+    val isStacked: Boolean get() = stackId.isNotBlank()
+
+    companion object {
+        const val LAUNCH_MODE_FOLLOW_GLOBAL = 0
+        const val LAUNCH_MODE_FULLSCREEN = 1
+        const val LAUNCH_MODE_FREEFORM = 5
+    }
+}
 
 data class WidgetPanelPage(
     val id: Long = 1L,
@@ -184,6 +206,41 @@ object WidgetPanelCodec {
         )
     }
 
+    private const val PAYLOAD_ESC_PREFIX = "esc:"
+
+    private fun sanitizeField(value: String): String =
+        value
+            .replace(PAGE_SEP, "")
+            .replace(FIELD_SEP, "")
+            .replace(ITEM_SEP, "")
+            .replace(EXT_SEP, "")
+
+    /**
+     * `QuickLauncherItemCodec.encodeActionPayload` 内部使用 `\u001C..\u001F` 作为分隔符，
+     * 直接存进同分隔符的 [WidgetPanelCodec] 会被吞掉导致动作解码失败；
+     * 这里用可逆转义完整保留所有控制分隔符。
+     */
+    private fun escapeActionPayload(value: String): String {
+        if (value.isEmpty()) return ""
+        val escaped = value
+            .replace("%", "%25")
+            .replace(EXT_SEP, "%1C")
+            .replace(ITEM_SEP, "%1D")
+            .replace(FIELD_SEP, "%1E")
+            .replace(PAGE_SEP, "%1F")
+        return "$PAYLOAD_ESC_PREFIX$escaped"
+    }
+
+    private fun unescapeActionPayload(raw: String): String {
+        if (!raw.startsWith(PAYLOAD_ESC_PREFIX)) return raw
+        return raw.removePrefix(PAYLOAD_ESC_PREFIX)
+            .replace("%1F", PAGE_SEP)
+            .replace("%1E", FIELD_SEP)
+            .replace("%1D", ITEM_SEP)
+            .replace("%1C", EXT_SEP)
+            .replace("%25", "%")
+    }
+
     private fun encodeItem(item: WidgetPanelItem): String =
         listOf(
             item.appWidgetId.toString(),
@@ -191,14 +248,21 @@ object WidgetPanelCodec {
             item.y.toString(),
             item.spanX.toString(),
             item.spanY.toString(),
-            item.label,
+            sanitizeField(item.label),
             item.itemType,
-            item.packageName,
-            item.className,
-            item.intentUri,
-            item.shortcutId,
+            sanitizeField(item.packageName),
+            sanitizeField(item.className),
+            sanitizeField(item.intentUri),
+            sanitizeField(item.shortcutId),
             item.cloneUserId.toString(),
-            item.componentType,
+            sanitizeField(item.componentType),
+            sanitizeField(item.stackId),
+            item.stackOrder.toString(),
+            item.stackLoopDisabled.toString(),
+            escapeActionPayload(item.clickActionPayload),
+            escapeActionPayload(item.longPressActionPayload),
+            item.clickLaunchMode.toString(),
+            item.longPressLaunchMode.toString(),
         ).joinToString(FIELD_SEP)
 
     private fun decodeItem(raw: String): WidgetPanelItem? {
@@ -217,9 +281,17 @@ object WidgetPanelCodec {
         val shortcutId = parts.getOrNull(10).orEmpty()
         val cloneUserId = parts.getOrNull(11)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val componentType = parts.getOrNull(12).orEmpty()
+        val stackId = parts.getOrNull(13).orEmpty()
+        val stackOrder = parts.getOrNull(14)?.toIntOrNull() ?: 0
+        val stackLoopDisabled = parts.getOrNull(15)?.toBooleanStrictOrNull() ?: false
+        val clickActionPayload = unescapeActionPayload(parts.getOrNull(16).orEmpty())
+        val longPressActionPayload = unescapeActionPayload(parts.getOrNull(17).orEmpty())
+        val clickLaunchMode = parts.getOrNull(18)?.toIntOrNull() ?: WidgetPanelItem.LAUNCH_MODE_FOLLOW_GLOBAL
+        val longPressLaunchMode = parts.getOrNull(19)?.toIntOrNull() ?: WidgetPanelItem.LAUNCH_MODE_FOLLOW_GLOBAL
         return WidgetPanelItem(
             id, x, y, spanX, spanY, label, itemType, packageName, className, intentUri, shortcutId, cloneUserId,
-            componentType,
+            componentType, stackId, stackOrder, stackLoopDisabled,
+            clickActionPayload, longPressActionPayload, clickLaunchMode, longPressLaunchMode,
         )
     }
 

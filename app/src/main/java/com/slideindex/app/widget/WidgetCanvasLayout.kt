@@ -58,8 +58,13 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   var onPageCommitted: ((WidgetPanelPage) -> Unit)? = null
   var onItemRemoved: ((Int) -> Unit)? = null
   var onConfigureWidget: ((Int) -> Unit)? = null
+  var onItemEditRequested: ((WidgetPanelItem) -> Unit)? = null
+  var onStackManageRequested: ((stackId: String) -> Unit)? = null
+  var onStackHintChanged: ((String?) -> Unit)? = null
   var onAddWidgetRequested: (() -> Unit)? = null
   var onInteractionActiveChange: ((Boolean) -> Unit)? = null
+  private val activeStackIndexMap = mutableMapOf<String, Int>()
+  internal var dragStackTargetId: Int? = null
 
   var pageColumnCount: Int = 4
   var pageRowCount: Int = 26
@@ -222,6 +227,101 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     invalidate()
   }
 
+  fun cycleStack(stackId: String, delta: Int): Boolean {
+    val page = canvasPage ?: return false
+    val group = WidgetPanelStackLogic.stackItems(page, stackId)
+    if (group.size <= 1) return false
+    val current = (activeStackIndexMap[stackId] ?: 0).coerceIn(0, group.lastIndex)
+    val next = WidgetPanelStackLogic.nextIndex(
+      currentIndex = current,
+      delta = delta,
+      count = group.size,
+      loopDisabled = group.first().stackLoopDisabled,
+    )
+    if (next == current) return false
+    activeStackIndexMap[stackId] = next
+    requestLayout()
+    invalidate()
+    return true
+  }
+
+  fun updateDragStackTargetHighlight(targetId: Int?) {
+    if (dragStackTargetId == targetId) return
+    dragStackTargetId = targetId
+    for (i in 0 until childCount) {
+      val child = getChildAt(i) as? WidgetCardContainer ?: continue
+      child.setStackTargetHighlighted(targetId != null && child.item.appWidgetId == targetId)
+    }
+    val hint = if (targetId != null) {
+      val page = canvasPage
+      val target = page?.items?.firstOrNull { it.appWidgetId == targetId }
+      if (target != null && page != null) {
+        val existingCount = if (target.isStacked) WidgetPanelStackLogic.stackItems(page, target.stackId).size else 0
+        if (existingCount > 1) {
+          "松手加入堆叠 ($existingCount→${existingCount + 1})"
+        } else {
+          "松手叠放到「${target.label.ifBlank { target.componentType.ifBlank { "组件" } }}」"
+        }
+      } else null
+    } else null
+    onStackHintChanged?.invoke(hint)
+  }
+
+  internal fun findBestStackTargetId(dragging: WidgetCardContainer): Int? {
+    val moving = WidgetPanelStackLogic.RectF(
+      left = dragging.left + dragging.translationX,
+      top = dragging.top + dragging.translationY,
+      right = dragging.right + dragging.translationX,
+      bottom = dragging.bottom + dragging.translationY,
+    )
+    var bestId: Int? = null
+    var bestRatio = 0f
+    for (i in 0 until childCount) {
+      val candidate = getChildAt(i) as? WidgetCardContainer ?: continue
+      if (candidate == dragging || candidate.visibility != View.VISIBLE) continue
+      if (dragging.item.isStacked && candidate.item.stackId == dragging.item.stackId) continue
+      val targetRect = WidgetPanelStackLogic.RectF(
+        left = candidate.left.toFloat(),
+        top = candidate.top.toFloat(),
+        right = candidate.right.toFloat(),
+        bottom = candidate.bottom.toFloat(),
+      )
+      val ratio = WidgetPanelStackLogic.computeStackOverlapRatio(moving, targetRect) ?: continue
+      if (ratio > bestRatio) {
+        bestRatio = ratio
+        bestId = candidate.item.appWidgetId
+      }
+    }
+    return bestId
+  }
+
+  fun dissolveStackAndCommit(stackId: String) {
+    val page = canvasPage ?: return
+    val updated = WidgetPanelStackLogic.dissolveStack(page, stackId)
+    if (updated != page) {
+      activeStackIndexMap.remove(stackId)
+      commitPageChange(updated)
+    }
+  }
+
+  fun deleteStackAndCommit(stackId: String) {
+    val page = canvasPage ?: return
+    val updated = WidgetPanelStackLogic.deleteStack(page, stackId)
+    if (updated != page) {
+      activeStackIndexMap.remove(stackId)
+      commitPageChange(updated)
+    }
+  }
+
+  fun toggleStackLoopAndCommit(stackId: String) {
+    val page = canvasPage ?: return
+    val group = WidgetPanelStackLogic.stackItems(page, stackId)
+    if (group.isEmpty()) return
+    val nextDisabled = !group.first().stackLoopDisabled
+    val updated = WidgetPanelStackLogic.setStackLoopDisabled(page, stackId, nextDisabled)
+    commitPageChange(updated)
+  }
+
   fun addWidgetCard(hostContext: Context, item: WidgetPanelItem): WidgetCardContainer {
     val hostView = if (item.itemType == ITEM_TYPE_WIDGET) {
       WidgetPopupHost.obtainHostView(hostContext, item.appWidgetId)
@@ -233,6 +333,8 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
         onItemRemoved?.invoke(widgetId)
       }
       onConfigure = { onConfigureWidget?.invoke(item.appWidgetId) }
+      onEditItem = { onItemEditRequested?.invoke(this.item) }
+      onStackManage = { stackId -> onStackManageRequested?.invoke(stackId) }
       onResize = { spanX, spanY ->
         commitItemChange(this.item.copy(spanX = spanX, spanY = spanY))
       }
@@ -270,7 +372,13 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       requestLayout()
       return
     }
-    val updatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val rawUpdatedPage = WidgetPanelGridLogic.upsertItem(page, item)
+    val neededRowCount = rawUpdatedPage.items.maxOfOrNull { it.y + it.spanY } ?: rawUpdatedPage.rowCount
+    val updatedPage = if (neededRowCount > rawUpdatedPage.rowCount) {
+      rawUpdatedPage.copy(rowCount = neededRowCount)
+    } else {
+      rawUpdatedPage
+    }
     canvasPage = updatedPage
     lastBindKey = WidgetCanvasLayoutGeometry.bindKeyFor(updatedPage)
     findChildByWidgetId(item.appWidgetId)?.let { child ->
@@ -284,13 +392,19 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   }
 
   fun commitPageChange(updatedPage: WidgetPanelPage) {
-    canvasPage = updatedPage
-    lastBindKey = WidgetCanvasLayoutGeometry.bindKeyFor(updatedPage)
-    WidgetCanvasLayoutGeometry.syncItemsFromPage(this, updatedPage)
+    val neededRowCount = updatedPage.items.maxOfOrNull { it.y + it.spanY } ?: updatedPage.rowCount
+    val normalizedPage = if (neededRowCount > updatedPage.rowCount) {
+      updatedPage.copy(rowCount = neededRowCount)
+    } else {
+      updatedPage
+    }
+    canvasPage = normalizedPage
+    lastBindKey = WidgetCanvasLayoutGeometry.bindKeyFor(normalizedPage)
+    WidgetCanvasLayoutGeometry.syncItemsFromPage(this, normalizedPage)
     syncDynamicRowCount()
     requestLayout()
     invalidate()
-    onPageCommitted?.invoke(updatedPage)
+    onPageCommitted?.invoke(normalizedPage)
   }
 
   fun applyDragLiveReorderPreview() {
@@ -345,6 +459,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   internal fun findTouchTarget(x: Float, y: Float): WidgetCardContainer? {
     for (i in childCount - 1 downTo 0) {
       val child = getChildAt(i) as? WidgetCardContainer ?: continue
+      if (child.visibility != View.VISIBLE) continue
       val localX = x - child.left - child.translationX
       val localY = y - child.top - child.translationY
       if (child.isTouchOnChrome(localX, localY)) return child
@@ -467,13 +582,39 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     setMeasuredDimension(measuredW, measuredH)
 
     val visibleRowLimit = maxOf(canvasPage?.rowCount ?: pageRowCount, canvasPage?.visibleRowCount ?: 1)
+    val page = canvasPage
+    // 对齐 12.7：同一 stackId 只渲染当前激活那一张并下发指示点计数，其余同槽项设为 GONE。
+    val stackGroups = page?.items
+      ?.filter { it.isStacked }
+      ?.groupBy { it.stackId }
+      ?.mapValues { (_, list) ->
+        list.sortedWith(compareBy<WidgetPanelItem> { it.stackOrder }.thenBy { it.appWidgetId })
+      }
+      .orEmpty()
     for (i in 0 until childCount) {
       val child = getChildAt(i) as? WidgetCardContainer ?: continue
-      val visible = WidgetPanelLayoutMath.isItemVisibleInGrid(
+      val inGrid = WidgetPanelLayoutMath.isItemVisibleInGrid(
         item = child.item,
         columnCount = pageColumnCount,
         rowCount = visibleRowLimit,
       )
+      val stackGroup = if (child.item.isStacked) stackGroups[child.item.stackId] else null
+      val visible = if (!inGrid) {
+        false
+      } else if (stackGroup != null && stackGroup.size > 1) {
+        val activeIdx = (activeStackIndexMap[child.item.stackId] ?: 0).coerceIn(0, stackGroup.lastIndex)
+        activeStackIndexMap[child.item.stackId] = activeIdx
+        val isActive = stackGroup[activeIdx].appWidgetId == child.item.appWidgetId
+        if (isActive) {
+          child.setStackIndicator(activeIdx, stackGroup.size)
+        } else {
+          child.setStackIndicator(0, 1)
+        }
+        isActive
+      } else {
+        child.setStackIndicator(0, 1)
+        true
+      }
       child.visibility = if (visible) View.VISIBLE else View.GONE
       if (!visible) continue
       val childW = child.previewLayoutWidthPx(currentGridStepPx)

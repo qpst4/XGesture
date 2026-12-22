@@ -676,6 +676,14 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object WidgetPanel : AppNavKey
     /** 编辑指定小组件面板（列表页点进来）。 */
     @Serializable data class WidgetPanelEdit(val pageId: Long = 0L) : AppNavKey
+    /** 编辑指定格子的单击/长按双槽配置。 */
+    @Serializable data class WidgetPanelItemEdit(val pageId: Long, val appWidgetId: Int) : AppNavKey
+    /** 为格子单击/长按槽复用现有「选择操作类型」页面。 */
+    @Serializable data class WidgetPanelItemActionPicker(
+        val pageId: Long,
+        val appWidgetId: Int,
+        val isLongPress: Boolean,
+    ) : AppNavKey
     @Serializable data object FloatingPointer : AppNavKey
     @Serializable data object StashClipboard : AppNavKey
     @Serializable data object ClipboardMonitoringSettings : AppNavKey

@@ -1454,7 +1454,55 @@ class WidgetPopupCardLayout(
                 // 画布自己已经把被删的那张卡摘掉了，这里只需要持久化；
                 // 再 notifyItemChanged 会让整页重新 bind（removeAllViews + 重建所有卡），
                 // 表现为"其他小组件先消失再浮现"。
-                persist(WidgetPanelMutator.removeWidgetFromPage(hostContext, pages, position, widgetId))
+                val updated = WidgetPanelMutator.removeWidgetFromPage(hostContext, pages, position, widgetId).let { list ->
+                    val pageNow = list.getOrNull(position) ?: return@let list
+                    WidgetPanelMutator.replacePage(
+                        list,
+                        position,
+                        WidgetPanelStackLogic.normalizeSingleItemStacks(pageNow),
+                    )
+                }
+                persist(updated)
+            }
+            canvas.onStackHintChanged = { hint ->
+                if (hint != null) onShowStatusMessage?.invoke(hint)
+            }
+            canvas.onStackManageRequested = { stackId ->
+                val page = canvas.currentPage
+                val group = page?.let { WidgetPanelStackLogic.stackItems(it, stackId) }.orEmpty()
+                if (group.isNotEmpty()) {
+                    val loopDisabled = group.first().stackLoopDisabled
+                    val popup = android.widget.PopupMenu(context, canvas)
+                    popup.menu.add(0, 1, 0, "解散堆叠到网格（${group.size}）")
+                    popup.menu.add(0, 2, 1, if (loopDisabled) "开启循环翻页" else "关闭循环翻页")
+                    popup.menu.add(0, 3, 2, "删除整个堆叠")
+                    popup.setOnMenuItemClickListener { menuItem ->
+                        when (menuItem.itemId) {
+                            1 -> canvas.dissolveStackAndCommit(stackId)
+                            2 -> canvas.toggleStackLoopAndCommit(stackId)
+                            3 -> canvas.deleteStackAndCommit(stackId)
+                        }
+                        true
+                    }
+                    popup.show()
+                }
+            }
+            canvas.onItemEditRequested = { editedItem ->
+                val page = pages.getOrNull(position)
+                if (page != null) {
+                    val intent = android.content.Intent(
+                        hostContext,
+                        com.slideindex.app.MainActivity::class.java,
+                    ).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        putExtra(
+                            com.slideindex.app.MainActivity.EXTRA_NAV_ROUTE,
+                            "${com.slideindex.app.MainActivity.NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX}${page.id}:${editedItem.appWidgetId}",
+                        )
+                    }
+                    runCatching { hostContext.startActivity(intent) }
+                    onDismiss()
+                }
             }
             canvas.onConfigureWidget = { widgetId ->
                 val intent = WidgetConfigureTrampolineActivity.createIntent(hostContext, widgetId)
