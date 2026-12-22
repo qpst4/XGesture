@@ -122,6 +122,8 @@ data class ShakeGestureSettings(
 object ShakeGestureCodec {
     private const val SEP = "\u001E"
     private const val APP_SEP = "\u001F"
+    private const val PER_APP_V2_PREFIX = "v2:"
+    private const val RECORD_LEN_SEP = ':'
 
     fun encodeAction(type: ShakeGestureType, action: GestureAction): String =
         "${type.id}$SEP${QuickLauncherItemCodec.encodeActionPayload(sanitizeAction(action))}"
@@ -152,7 +154,18 @@ object ShakeGestureCodec {
 
     fun encodePerAppActions(perApp: Map<String, Map<ShakeGestureType, GestureAction>>): Set<String> =
         perApp.map { (packageName, actions) ->
-            "$packageName$APP_SEP${encodeAllActions(actions).joinToString("\u001D")}"
+            val records = ShakeGestureType.entries.mapNotNull { type ->
+                actions[type]?.let { action -> encodeAction(type, sanitizeAction(action)) }
+            }
+            // 动作正文可能含 \u001D（LaunchApp 启动形态、LaunchShortcut label、Composite 子动作等），
+            // 不能再用 \u001D 直接拼多条记录；改用长度前缀，旧数据仍走下方 legacy 分支。
+            val body = buildString {
+                append(PER_APP_V2_PREFIX)
+                records.forEach { record ->
+                    append(record.length).append(RECORD_LEN_SEP).append(record)
+                }
+            }
+            "$packageName$APP_SEP$body"
         }.toSet()
 
     fun decodePerAppActions(raw: Set<String>): Map<String, Map<ShakeGestureType, GestureAction>> =
@@ -161,10 +174,30 @@ object ShakeGestureCodec {
             if (index <= 0) return@mapNotNull null
             val packageName = entry.substring(0, index)
             val actionsRaw = entry.substring(index + 1)
-            if (actionsRaw.isEmpty()) return@mapNotNull packageName to emptyMap()
-            val actions = actionsRaw.split("\u001D").mapNotNull { decodeAction(it) }.toMap()
+            val actions = when {
+                actionsRaw.isEmpty() -> emptyMap()
+                actionsRaw.startsWith(PER_APP_V2_PREFIX) ->
+                    decodeFramedPerAppActions(actionsRaw.removePrefix(PER_APP_V2_PREFIX))
+                else -> actionsRaw.split("\u001D").mapNotNull { decodeAction(it) }.toMap()
+            }
             packageName to actions
         }.toMap()
+
+    private fun decodeFramedPerAppActions(raw: String): Map<ShakeGestureType, GestureAction> {
+        val actions = mutableMapOf<ShakeGestureType, GestureAction>()
+        var cursor = 0
+        while (cursor < raw.length) {
+            val sep = raw.indexOf(RECORD_LEN_SEP, cursor)
+            if (sep <= cursor) break
+            val length = raw.substring(cursor, sep).toIntOrNull()?.takeIf { it >= 0 } ?: break
+            val start = sep + 1
+            val end = start + length
+            if (end > raw.length) break
+            decodeAction(raw.substring(start, end))?.let { (type, action) -> actions[type] = action }
+            cursor = end
+        }
+        return actions
+    }
 
     fun encodePerDirectionSensitivity(values: Map<ShakeGestureType, Float>): Set<String> =
         values.map { (type, value) -> "${type.id}$SEP$value" }.toSet()
