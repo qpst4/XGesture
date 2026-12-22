@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,11 +43,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class CompositeEditorStep(
-    val id: Long,
-    val action: GestureAction,
-)
-
 /**
  * 组合动作编辑页：真实 Miuix 页面，卡片分组 + 正常导航。
  * 「添加动作」直接复用项目现成的选择操作类型页，不再自己维护动作列表。
@@ -56,6 +50,7 @@ private data class CompositeEditorStep(
 @Composable
 fun CompositePresetEditorScreen(
     initial: CompositeActionPreset?,
+    draft: CompositeEditorDraft,
     pickedAction: GestureAction?,
     onPickedActionConsumed: () -> Unit,
     onAddAction: () -> Unit,
@@ -63,29 +58,19 @@ fun CompositePresetEditorScreen(
     onSave: (name: String, actions: List<GestureAction>) -> Unit,
 ) {
     val isNew = initial == null
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    val initialSteps = remember(initial) {
-        initial?.actions.orEmpty().mapIndexed { index, action ->
-            CompositeEditorStep(index.toLong(), action)
-        }
-    }
-    var steps by remember { mutableStateOf(initialSteps) }
-    var nextStepId by remember { mutableLongStateOf(initialSteps.size.toLong()) }
+    // name / steps 直接以 entry 级 ViewModel 里的草稿为唯一数据源：从子页返回、entry
+    // 重建时仍取到同一份草稿，不靠 LaunchedEffect 做二次同步。
+    val name = draft.name
+    val steps = draft.steps
     var delayDialogVisible by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromId = (from.key as? String)?.removePrefix("composite-step-")?.toLongOrNull()
         val toId = (to.key as? String)?.removePrefix("composite-step-")?.toLongOrNull()
-        val fromIndex = steps.indexOfFirst { it.id == fromId }
-        val toIndex = steps.indexOfFirst { it.id == toId }
-        if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
-            steps = steps.toMutableList().apply {
-                add(toIndex, removeAt(fromIndex))
-            }
-        }
+        draft.moveStep(fromId, toId)
     }
     val addStep: (GestureAction) -> Unit = { action ->
-        steps = steps + CompositeEditorStep(nextStepId++, action)
+        draft.addStep(action)
     }
 
     LaunchedEffect(pickedAction) {
@@ -137,8 +122,8 @@ fun CompositePresetEditorScreen(
             addDelaySubtitle = addDelaySubtitle,
             steps = steps,
             reorderState = reorderState,
-            onNameChange = { name = it },
-            onRemoveStep = { id -> steps = steps.filterNot { it.id == id } },
+            onNameChange = { draft.name = it },
+            onRemoveStep = draft::removeStep,
             onPickStep = onAddAction,
             onAddDelay = { delayDialogVisible = true },
         )

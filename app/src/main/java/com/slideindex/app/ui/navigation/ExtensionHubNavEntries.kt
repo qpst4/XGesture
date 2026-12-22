@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import com.slideindex.app.R
 import com.slideindex.app.gesture.ActionInvocation
@@ -153,6 +154,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.CompositePresetEditor> { key ->
         val context = LocalContext.current
+        val draftViewModel: com.slideindex.app.ui.composite.CompositeEditorDraftViewModel = viewModel()
         val preset = remember(key.presetId) {
             key.presetId?.let { id ->
                 com.slideindex.app.ui.composite.CompositeActionPresetStore
@@ -165,8 +167,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             pickedAction = ctx.consumePendingCompositeAction()
             onPauseOrDispose { }
         }
+        val draft = draftViewModel.draftFor(preset)
         com.slideindex.app.ui.composite.CompositePresetEditorScreen(
             initial = preset,
+            draft = draft,
             pickedAction = pickedAction,
             onPickedActionConsumed = { pickedAction = null },
             onAddAction = { ctx.navigate(AppNavKey.CompositePresetActionPick(preset?.id)) },
