@@ -24,9 +24,9 @@ object WidgetPanelLayoutMetrics {
         screenWidthPx: Int,
         page: WidgetPanelPage,
         density: Float,
-        panelPaddingDp: Float = 12f,
-        panelInnerPaddingDp: Float = 4f,
-        horizontalInsetDp: Float = 16f,
+        panelPaddingDp: Float = DEFAULT_PANEL_PADDING_DP,
+        panelInnerPaddingDp: Float = DEFAULT_PANEL_INNER_PADDING_DP,
+        horizontalInsetDp: Float = DEFAULT_HORIZONTAL_INSET_DP,
         leftInsetDp: Float = 0f,
         screenHeightPx: Int = 0,
         isPortrait: Boolean = true,
@@ -138,9 +138,9 @@ object WidgetPanelLayoutMetrics {
         )
     }
 
-    const val DEFAULT_PANEL_PADDING_DP = 12f
-    const val DEFAULT_PANEL_INNER_PADDING_DP = 4f
+    const val DEFAULT_PANEL_PADDING_DP = 0f
+    const val DEFAULT_PANEL_INNER_PADDING_DP = 0f
     const val DEFAULT_HORIZONTAL_INSET_DP = 16f
-    const val DEFAULT_INDICATOR_HEIGHT_DP = 14f
-    const val DEFAULT_HINT_HEIGHT_DP = 20f
+    const val DEFAULT_INDICATOR_HEIGHT_DP = 0f
+    const val DEFAULT_HINT_HEIGHT_DP = 0f
 }

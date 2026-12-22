@@ -28,6 +28,8 @@ class WidgetLayoutGuideView(context: Context) : View(context) {
     private var panelTop = 0f
     private var panelRight = 0f
     private var panelBottom = 0f
+    private var gridOriginX = 0f
+    private var gridOriginY = 0f
     private var cellStepPx = 0f
     private var cornerRadiusPx = 28f * density
 
@@ -87,11 +89,15 @@ class WidgetLayoutGuideView(context: Context) : View(context) {
         bottom: Float,
         cellStepPx: Float,
         cornerRadiusPx: Float = 28f * density,
+        gridOriginX: Float = left,
+        gridOriginY: Float = top,
     ) {
         panelLeft = left
         panelTop = top
         panelRight = right
         panelBottom = bottom
+        this.gridOriginX = gridOriginX
+        this.gridOriginY = gridOriginY
         this.cellStepPx = cellStepPx
         this.cornerRadiusPx = cornerRadiusPx
         invalidate()
@@ -142,7 +148,8 @@ class WidgetLayoutGuideView(context: Context) : View(context) {
 
     /**
      * 对齐一墨 `lf5.smali`：
-     * 以面板左上角和格子步长为原点向全屏铺点，只跳过落在面板矩形内部（内缩 2dp）的格点。
+     * 以内部图标网格的真实左上角（[gridOriginX]/[gridOriginY]）和格子步长向全屏铺点，
+     * 挖空区域仍按面板外框矩形（内缩 2dp）跳过，保证点阵既不盖住卡片、又与图标格严格对齐。
      */
     private fun drawFullScreenGridDots(canvas: Canvas) {
         val step = cellStepPx
@@ -153,19 +160,19 @@ class WidgetLayoutGuideView(context: Context) : View(context) {
         val holeRight = panelRight - inset
         val holeBottom = panelBottom - inset
 
-        val minCol = floor(-panelLeft / step).toInt()
-        val maxCol = ceil((width - panelLeft) / step).toInt()
-        val minRow = floor(-panelTop / step).toInt()
-        val maxRow = ceil((height - panelTop) / step).toInt()
+        val minCol = floor(-gridOriginX / step).toInt()
+        val maxCol = ceil((width - gridOriginX) / step).toInt()
+        val minRow = floor(-gridOriginY / step).toInt()
+        val maxRow = ceil((height - gridOriginY) / step).toInt()
 
         dotPaint.alpha = (dotAlpha * 255f).toInt().coerceIn(0, 255)
         val dotRadius = 2f * density
 
         for (r in minRow..maxRow) {
-            val y = panelTop + r * step
+            val y = gridOriginY + r * step
             if (y < -dotRadius || y > height + dotRadius) continue
             for (c in minCol..maxCol) {
-                val x = panelLeft + c * step
+                val x = gridOriginX + c * step
                 if (x < -dotRadius || x > width + dotRadius) continue
                 if (x > holeLeft && x < holeRight && y > holeTop && y < holeBottom) {
                     continue

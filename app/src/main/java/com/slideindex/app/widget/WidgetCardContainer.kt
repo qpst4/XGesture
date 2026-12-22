@@ -368,7 +368,8 @@ class WidgetCardContainer(
             1f * density,
             if (isDark) 0x99000000.toInt() else 0x33FFFFFF.toInt()
           )
-          setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+          includeFontPadding = false
+          setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 8f)
           gravity = Gravity.CENTER
           maxLines = 1
           ellipsize = android.text.TextUtils.TruncateAt.END
@@ -662,16 +663,20 @@ class WidgetCardContainer(
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    // 必须在测量子视图之前算好：格子是正方形，图标 + 4dp 间距 + 一行 11sp 名称
-    // 需要 63~64dp；格子更小时名称会被下一行图标裁掉（用户反馈的「名字被挡住」）。
-    // 这里按实测行高缩小图标；缩到下限仍放不下就只画图标。
-    applyAppCellSizing(
-      cardWidthPx = MeasureSpec.getSize(widthMeasureSpec),
-      cardHeightPx = MeasureSpec.getSize(heightMeasureSpec),
-    )
+    // 必须在测量子视图之前算好格内尺寸与留白（对齐一墨 e62.java 10.1 / 10.3）。
+    val w = MeasureSpec.getSize(widthMeasureSpec)
+    val h = MeasureSpec.getSize(heightMeasureSpec)
+    applyAppCellSizing(cardWidthPx = w, cardHeightPx = h)
+    applyBuiltinCardPadding(cardWidthPx = w, cardHeightPx = h)
     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
   }
 
+  /**
+   * 对齐一墨 `e62.java` 10.1：
+   * 以 60dp 单元格为基准算缩放系数 `scale`：
+   * - 有标签：图标 `35×scale`、间距 `6×scale`、横向 padding `8×scale`、纵向 0、标签约 `-4×scale` 上移；
+   * - 无标签：图标 `48×scale`、四边 padding `6×scale`。
+   */
   private fun applyAppCellSizing(cardWidthPx: Int, cardHeightPx: Int) {
     val icon = appIconView ?: return
     val label = appLabelView ?: return
@@ -679,35 +684,61 @@ class WidgetCardContainer(
     if (cardWidthPx <= 0 || cardHeightPx <= 0) return
 
     val spanX = item.spanX.coerceAtLeast(1)
+    val spanY = item.spanY.coerceAtLeast(1)
     val cellWidthPx = (cardWidthPx / spanX).coerceAtLeast(1)
-    val gapPx = (4 * density).roundToInt()
-    val maxIconPx = minOf(
-      (44 * density).roundToInt(),
-      (cellWidthPx - (2 * density).roundToInt()).coerceAtLeast(1),
-    )
-    val minIconPx = (20 * density).roundToInt().coerceAtMost(maxIconPx)
+    val cellHeightPx = (cardHeightPx / spanY).coerceAtLeast(1)
+    val scale = (minOf(cellWidthPx, cellHeightPx) / (60f * density)).coerceAtLeast(0.4f)
 
+    val labelWithGapHorizontalPad = (8f * scale * density).roundToInt()
+    val maxLabelWidthPx = (cellWidthPx - labelWithGapHorizontalPad * 2).coerceAtLeast(1)
+    // 对齐一墨 e62.java:4956 k16.u(f10 * 8.0f)：标签字号按 8sp × scale 计算，必须在 measure 前更新。
+    label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 8f * scale)
     label.measure(
-      MeasureSpec.makeMeasureSpec(cellWidthPx, MeasureSpec.AT_MOST),
+      MeasureSpec.makeMeasureSpec(maxLabelWidthPx, MeasureSpec.AT_MOST),
       MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
     )
     val labelHeightPx = label.measuredHeight
     var showLabel = showAppLabels && label.text.isNotEmpty() && labelHeightPx > 0
-    var iconSizePx = maxIconPx
+    // 原先 6dp×scale 占位再 translationY=-4dp×scale 只改绘制不改占位，导致视觉整体偏上；
+    // 直接使用真实视觉间距 2dp×scale 并将 translationY 归零，保证上下对称居中。
+    val gapPx = (2f * scale * density).roundToInt()
+    val minIconPx = (20 * density).roundToInt()
+    var iconSizePx = (35f * scale * density).roundToInt().coerceAtLeast(1)
+
     if (showLabel) {
       val fitPx = cardHeightPx - gapPx - labelHeightPx
-      if (fitPx >= minIconPx) {
-        iconSizePx = minOf(fitPx, maxIconPx)
-      } else {
-        // 显示开关开着但格子确实放不下：宁可只画图标，也不让文字被裁。
+      if (fitPx < minIconPx) {
+        // 格子确实放不下标签：宁可只画图标，也不让文字被裁。
         showLabel = false
+      } else {
+        iconSizePx = minOf(iconSizePx, fitPx, maxLabelWidthPx).coerceAtLeast(1)
       }
     }
     if (!showLabel) {
-      iconSizePx = minOf(
-        maxIconPx,
-        (cardHeightPx - (4 * density).roundToInt()).coerceAtLeast(1),
-      ).coerceAtLeast(minIconPx)
+      val noLabelPad = (6f * scale * density).roundToInt()
+      val maxNoLabelIcon = minOf(
+        (cardWidthPx - noLabelPad * 2).coerceAtLeast(1),
+        (cardHeightPx - noLabelPad * 2).coerceAtLeast(1),
+      )
+      iconSizePx = minOf((48f * scale * density).roundToInt(), maxNoLabelIcon).coerceAtLeast(1)
+      if (content.paddingLeft != noLabelPad || content.paddingTop != noLabelPad ||
+        content.paddingRight != noLabelPad || content.paddingBottom != noLabelPad
+      ) {
+        content.setPadding(noLabelPad, noLabelPad, noLabelPad, noLabelPad)
+      }
+      label.translationY = 0f
+    } else {
+      if (content.paddingLeft != labelWithGapHorizontalPad || content.paddingTop != 0 ||
+        content.paddingRight != labelWithGapHorizontalPad || content.paddingBottom != 0
+      ) {
+        content.setPadding(labelWithGapHorizontalPad, 0, labelWithGapHorizontalPad, 0)
+      }
+      val labelLp = label.layoutParams as? android.widget.LinearLayout.LayoutParams
+      if (labelLp != null && labelLp.topMargin != gapPx) {
+        labelLp.topMargin = gapPx
+        label.layoutParams = labelLp
+      }
+      label.translationY = 0f
     }
 
     val params = icon.layoutParams
@@ -721,6 +752,29 @@ class WidgetCardContainer(
     // 隐藏文字后，名称改由容器朗读（否则无障碍只剩一个无名图标）。
     val description = if (showLabel) null else item.label.ifBlank { null }
     if (content.contentDescription != description) content.contentDescription = description
+  }
+
+  /**
+   * 对齐一墨 `e62.java` 10.3（内置 Compose 卡片分支）：
+   * `fMax = 8dp / max(spanX * 90dp / availW, spanY * 90dp / availH, 1)`，四边统一留白。
+   * 系统 AppWidget（`scalableFrame`）按 10.2 保持 0 内缩铺满 span。
+   */
+  private fun applyBuiltinCardPadding(cardWidthPx: Int, cardHeightPx: Int) {
+    val compose = componentComposeView ?: return
+    if (cardWidthPx <= 0 || cardHeightPx <= 0) return
+    val availWidthDp = (cardWidthPx / density).coerceAtLeast(1f)
+    val availHeightDp = (cardHeightPx / density).coerceAtLeast(1f)
+    val denom = maxOf(
+      (item.spanX.coerceAtLeast(1) * 90f) / availWidthDp,
+      (item.spanY.coerceAtLeast(1) * 90f) / availHeightDp,
+      1f,
+    )
+    val padPx = ((8f / denom) * density).roundToInt().coerceAtLeast(0)
+    if (compose.paddingLeft != padPx || compose.paddingTop != padPx ||
+      compose.paddingRight != padPx || compose.paddingBottom != padPx
+    ) {
+      compose.setPadding(padPx, padPx, padPx, padPx)
+    }
   }
 
   fun syncItem(newItem: WidgetPanelItem) {

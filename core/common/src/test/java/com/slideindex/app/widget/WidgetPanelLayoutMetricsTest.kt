@@ -37,9 +37,9 @@ class WidgetPanelLayoutMetricsTest {
         val five = WidgetPanelLayoutMetrics.computePanelBox(screenWidthPx, page(5), density, pageCount = 1)
         val four = WidgetPanelLayoutMetrics.computePanelBox(screenWidthPx, page(4), density, pageCount = 1)
 
-        // step = round(65 × 2.75) = 179；内边距 12dp×2 + 4dp×2 = 66 + 22 = 88。
-        assertEquals(179 * 5 + 88, five.widthPx)
-        assertEquals(179 * 4 + 88, four.widthPx)
+        // step = round(65 × 2.75) = 179；对齐一墨：无额外外/内边距，面板宽 = 列数 × 格宽。
+        assertEquals(179 * 5, five.widthPx)
+        assertEquals(179 * 4, four.widthPx)
         assertTrue(
             "5 列的面板必须比 4 列宽，否则切页后会裁掉最右一列",
             five.widthPx > four.widthPx,
@@ -47,9 +47,8 @@ class WidgetPanelLayoutMetricsTest {
     }
 
     @Test
-    fun `panel box height adds indicator and empty hint only when needed`() {
-        val padding = (12f * density).roundToInt() * 2
-        val viewport = 7 * 179 + (4f * density).roundToInt() * 2
+    fun `panel box height adds empty hint only when needed while indicator floats`() {
+        val viewport = 7 * 179
 
         val single = WidgetPanelLayoutMetrics.computePanelBox(screenWidthPx, page(5), density, pageCount = 1)
         val multi = WidgetPanelLayoutMetrics.computePanelBox(screenWidthPx, page(5), density, pageCount = 3)
@@ -60,9 +59,9 @@ class WidgetPanelLayoutMetricsTest {
             pageCount = 1,
         )
 
-        assertEquals(padding + viewport, single.heightPx)
-        assertEquals(padding + viewport + (14f * density).roundToInt(), multi.heightPx)
-        assertEquals(padding + viewport + (20f * density).roundToInt(), empty.heightPx)
+        assertEquals(viewport, single.heightPx)
+        assertEquals(viewport, multi.heightPx)
+        assertEquals(viewport, empty.heightPx)
     }
 
     @Test

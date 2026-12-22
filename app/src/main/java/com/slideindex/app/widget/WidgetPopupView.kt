@@ -348,7 +348,6 @@ class WidgetPopupRootLayout(
         val card = cardView ?: return
         if (!card.isAdjustLayoutMode) return
         val draft = card.requireCurrentAdjustDraft()
-        val cellPx = card.currentResolvedCellWidthDp() * density
         val hidden = card.currentPageHiddenCount(draft.columnCount, draft.rowCount)
         val effectiveHud = hudMessage ?: if (hidden > 0) {
             "拖动移位 · 拖边改行列 · 暂隐 $hidden 个组件"
@@ -358,16 +357,23 @@ class WidgetPopupRootLayout(
         rowStepperView.updateState(draft.rowCount, effectiveHud)
         post {
             if (!isAttachedToWindow || !card.isAdjustLayoutMode) return@post
-            guideView.updateGeometry(
-                left = card.left.toFloat(),
-                top = card.top.toFloat(),
-                right = card.right.toFloat(),
-                bottom = card.bottom.toFloat(),
-                cellStepPx = cellPx,
-                cornerRadiusPx = card.cardCornerRadiusPx,
-            )
+            syncGuideGeometry(card)
             repositionRowStepper()
         }
+    }
+
+    private fun syncGuideGeometry(card: WidgetPopupCardLayout) {
+        val (originX, originY, stepPx) = card.resolveGridGuideMetrics(guideView)
+        guideView.updateGeometry(
+            left = card.left.toFloat(),
+            top = card.top.toFloat(),
+            right = card.right.toFloat(),
+            bottom = card.bottom.toFloat(),
+            cellStepPx = stepPx,
+            cornerRadiusPx = card.cardCornerRadiusPx,
+            gridOriginX = originX,
+            gridOriginY = originY,
+        )
     }
 
     private fun repositionRowStepper() {
@@ -452,14 +458,7 @@ class WidgetPopupRootLayout(
         super.onLayout(changed, left, top, right, bottom)
         val card = cardView ?: return
         if (card.isAdjustLayoutMode) {
-            guideView.updateGeometry(
-                left = card.left.toFloat(),
-                top = card.top.toFloat(),
-                right = card.right.toFloat(),
-                bottom = card.bottom.toFloat(),
-                cellStepPx = card.currentResolvedCellWidthDp() * density,
-                cornerRadiusPx = card.cardCornerRadiusPx,
-            )
+            syncGuideGeometry(card)
             repositionRowStepper()
         }
     }
@@ -567,7 +566,11 @@ class WidgetPopupCardLayout(
             val bottomPad = (4f * density).roundToInt()
             setPadding(0, 0, 0, bottomPad)
         }
-        contentContainer.addView(headerTextView)
+        // 空页提示浮在卡片内居中显示，不撑高卡片高度，确保空页外框也严格贴合点阵线。
+        addView(
+            headerTextView,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER),
+        )
 
         val layoutMetrics = WidgetPanelLayoutMetrics.compute(
             screenWidthPx = resources.displayMetrics.widthPixels,
@@ -702,10 +705,14 @@ class WidgetPopupCardLayout(
         dotsLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            val topPad = (8f * density).roundToInt()
-            setPadding(0, topPad, 0, 0)
         }
-        contentContainer.addView(dotsLayout)
+        // 分页指示点浮在卡片底边内部，不撑高卡片高度，保证四条边严格贴合点阵线。
+        addView(
+            dotsLayout,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = (6f * density).roundToInt()
+            },
+        )
 
         updateHeader()
         updateDots()
@@ -1148,14 +1155,31 @@ class WidgetPopupCardLayout(
         }
     }
 
-    /** 编辑态顶部 header 已移至全屏胶囊，此处仅在空态提示显示时返回额外高度。 */
-    fun editHeaderExtraHeightPx(): Int {
-        if (headerTextView.visibility != View.VISIBLE || headerTextView.text.isNullOrEmpty()) return 0
-        headerTextView.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+    /** 编辑态顶部 header 已移至全屏胶囊，空态提示也已改为居中浮层，不再撑高卡片。 */
+    fun editHeaderExtraHeightPx(): Int = 0
+
+    /**
+     * 解析当前页内部图标网格相对于 [referenceView] 的真实原点 (originX, originY) 与实际步长 stepPx，
+     * 供全屏参考点阵与图标格严格对齐（包含 12dp 面板内边距、4dp 画布内边距、标题高度及滚动偏移）。
+     */
+    internal fun resolveGridGuideMetrics(referenceView: View): Triple<Float, Float, Float> {
+        val canvas = currentCanvas()
+        if (canvas != null && canvas.isAttachedToWindow && canvas.width > 0 && canvas.gridStepPx > 0) {
+            val canvasLoc = IntArray(2)
+            val refLoc = IntArray(2)
+            canvas.getLocationInWindow(canvasLoc)
+            referenceView.getLocationInWindow(refLoc)
+            val originX = (canvasLoc[0] - refLoc[0] + canvas.paddingLeft).toFloat()
+            val originY = (canvasLoc[1] - refLoc[1] + canvas.paddingTop).toFloat()
+            return Triple(originX, originY, canvas.gridStepPx.toFloat())
+        }
+        val insetPx = (PANEL_PADDING_DP + PANEL_INNER_PADDING_DP) * density
+        val fallbackStepPx = currentResolvedCellWidthDp() * density
+        return Triple(
+            left + insetPx,
+            top + insetPx + editHeaderExtraHeightPx(),
+            fallbackStepPx,
         )
-        return headerTextView.measuredHeight
     }
 
     /** 当前页已布局的画布；没有则返回 null（切页动画中/尚未布局）。 */
@@ -1451,8 +1475,8 @@ class WidgetPopupCardLayout(
     ) : RecyclerView.ViewHolder(scrollView)
 
     companion object {
-        private const val PANEL_PADDING_DP = 12f
-        private const val PANEL_INNER_PADDING_DP = 4f
+        private const val PANEL_PADDING_DP = 0f
+        private const val PANEL_INNER_PADDING_DP = 0f
         /** 「已整理 · 撤销」气泡停留时长。 */
         private const val UNDO_TIMEOUT_MS = 3000L
         private const val TAG = "WidgetPopupCard"

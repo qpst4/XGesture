@@ -156,8 +156,8 @@ object WidgetPanelLayoutMath {
     const val HORIZONTAL_SLACK_GUARD_DP = 8f
     const val SCRUB_ROW_STEP_DP = 14f
 
-    /** 本仓库卡片外边距（12dp*2）+ 画布内边距（4dp*2）= 32dp。 */
-    const val DEFAULT_PANEL_EXTRA_DP = 32f
+    /** 卡片与画布无额外边距（对齐一墨：面板外框即网格边界，四边紧贴点阵线）。 */
+    const val DEFAULT_PANEL_EXTRA_DP = 0f
 
     /**
      * 把 [WidgetPanelPage] 解析为当前屏幕的 dp 与百分比几何。
