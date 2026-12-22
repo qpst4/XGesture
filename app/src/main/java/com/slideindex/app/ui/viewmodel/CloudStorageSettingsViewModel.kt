@@ -70,16 +70,33 @@ class CloudStorageSettingsViewModel @Inject constructor(
         _connectionTest.value = CloudConnectionTestState()
     }
 
-    fun upsertConfig(config: CloudStorageConfig) = launchSettingsWrite {
-        configRepository.upsert(config)
+    /** 保存（并在需要时切换当前）成功后才回调，避免写入未完成就返回上一页。 */
+    fun saveConfig(
+        config: CloudStorageConfig,
+        makeActive: Boolean,
+        onSuccess: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            configRepository.saveAndSetActive(config, makeActive)
+                .onSuccess { onSuccess() }
+                .onFailure { error ->
+                    if (error !is kotlinx.coroutines.CancellationException) {
+                        userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
+                    }
+                }
+        }
     }
 
-    fun removeConfig(configId: String) = launchSettingsWrite {
-        configRepository.remove(configId)
-    }
-
-    fun setActiveConfig(configId: String) = launchSettingsWrite {
-        configRepository.setActive(configId)
+    fun removeConfig(configId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            configRepository.remove(configId)
+                .onSuccess { onSuccess() }
+                .onFailure { error ->
+                    if (error !is kotlinx.coroutines.CancellationException) {
+                        userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
+                    }
+                }
+        }
     }
 
     fun setRetentionCount(count: Int) = launchSettingsWrite {

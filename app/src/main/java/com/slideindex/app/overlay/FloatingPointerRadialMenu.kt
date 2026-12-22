@@ -145,7 +145,7 @@ internal fun DrawScope.drawFloatingPointerRadialMenu(
                 shellCommands = settings.shellCommands,
             )
             when {
-                badges.showShortcut -> ShortcutBadgeRenderer.draw(
+                badges.showShortcut && !settings.hideShortcutBadge -> ShortcutBadgeRenderer.draw(
                     androidCanvas,
                     iconCenter.x,
                     iconCenter.y,
@@ -179,6 +179,21 @@ internal fun DrawScope.drawFloatingPointerRadialMenu(
                     alphaScale,
                     circular = false,
                 )
+            }
+            if (com.slideindex.app.overlay.ToggleActionState.isDotEnabled(context) &&
+                com.slideindex.app.overlay.ToggleActionState.isStateful(action)
+            ) {
+                com.slideindex.app.overlay.ToggleActionState.read(context, action)?.let { on ->
+                    com.slideindex.app.overlay.drawToggleStateDotTopLeft(
+                        canvas = androidCanvas,
+                        centerX = iconCenter.x,
+                        centerY = iconCenter.y,
+                        iconSize = iconDiameter,
+                        on = on,
+                        density = density,
+                        alpha = alphaScale,
+                    )
+                }
             }
         }
     }

@@ -132,7 +132,7 @@ object InspireCoordinator {
                         context = context,
                         ocrModelId = ocrModelId,
                         result = result,
-                        switchToOcrOnComplete = false
+                        switchToOcrOnComplete = result.ocrPreferSwitchOnComplete
                     )
                 }
             } finally {
@@ -553,21 +553,29 @@ object InspireCoordinator {
             }
         }
 
-        val activeSource = when {
-            deferOcr && previewBoundsPick && !a11yText.isNullOrBlank() -> PickResultTextSource.A11Y
-            deferOcr && regionalRectPick -> PickResultTextSource.OCR
-            deferOcr -> PickResultTextSource.OCR
-            ocrOnly && !ocrText.isNullOrBlank() -> PickResultTextSource.OCR
-            ocrText.isNullOrBlank() -> PickResultTextSource.A11Y
-            a11yText.isNullOrBlank() -> PickResultTextSource.OCR
-            else -> {
-                val a11yLongest = a11yText.lines().maxOfOrNull { it.trim().length } ?: 0
-                val ocrLongest = ocrText.lines().maxOfOrNull { it.trim().length } ?: 0
-                if (ocrLongest > a11yLongest) PickResultTextSource.OCR else PickResultTextSource.A11Y
-            }
-        }
+        val sourcePreference = runCatching {
+            com.slideindex.app.di.OverlayDependencyAccess.overlayDependencies(context)
+                ?.settingsRepository
+                ?.readSnapshot()
+                ?.floatBallPickTextSourcePreference
+        }.getOrNull() ?: com.slideindex.app.settings.PickResultTextSourcePreference.AUTO
+        val hasA11yText = !a11yText.isNullOrBlank()
+        val hasOcrText = !ocrText.isNullOrBlank()
+        val activeSource = resolveInspireActiveTextSource(
+            sourcePreference = sourcePreference,
+            a11yText = a11yText,
+            ocrText = ocrText,
+            deferOcr = deferOcr,
+            previewBoundsPick = previewBoundsPick,
+            regionalRectPick = regionalRectPick,
+            ocrOnly = ocrOnly,
+        )
 
-        val preferOcrOnDeferredComplete = deferOcr && regionalRectPick
+        val preferOcrOnDeferredComplete = deferOcr && when (sourcePreference) {
+            com.slideindex.app.settings.PickResultTextSourcePreference.ACCESSIBILITY_FIRST -> !hasA11yText
+            com.slideindex.app.settings.PickResultTextSourcePreference.OCR_FIRST -> true
+            com.slideindex.app.settings.PickResultTextSourcePreference.AUTO -> regionalRectPick
+        }
 
         return FloatBallPickResult(
             a11yText = a11yText,
@@ -656,7 +664,7 @@ object InspireCoordinator {
                     context = context,
                     ocrModelId = ocrModelId,
                     result = enriched,
-                    switchToOcrOnComplete = false
+                    switchToOcrOnComplete = FloatBallPickResultPanel.ocrSwitchOnComplete
                 )
             }
         }

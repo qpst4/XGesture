@@ -2447,18 +2447,18 @@ private fun HistoryStashTabBody(
                                                 com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareScreenshot?.invoke(context, bitmap) { onDismissPanel() }
                                             }
                                             StashEntryType.RICH -> {
-                                                // §0.16.21：用 `exportText()` 而不是 `combinedText()` ——
-                                                // 后者是**正文**（也是搜索语料），语音块不在里面；
-                                                // 一条只录了音的闪念用 combinedText 分享出去会是空的。
-                                                val combined = entry.exportText()
-                                                if (combined.isNotBlank()) {
-                                                    com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareText?.invoke(context, combined) { onDismissPanel() }
-                                                } else {
-                                                    val fileName = entry.allImageFileNames().firstOrNull()
-                                                    val bitmap = fileName?.let { repo?.loadBitmapByFileName(it) }
-                                                        ?: return@HistoryStashEntryCard
-                                                    com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareScreenshot?.invoke(context, bitmap) { onDismissPanel() }
-                                                }
+                                                // 整条富笔记分享：图片与语音附件一并打包为 Markdown / Zip（issue #132）。
+                                                val audioFiles = entry.allAudioFileNames()
+                                                    .mapNotNull { repo?.audioFilePath(it) }
+                                                    .map { java.io.File(it) }
+                                                StashRichShare.shareAsync(
+                                                    context = context,
+                                                    text = entry.exportText(),
+                                                    imageFileNames = entry.allImageFileNames(),
+                                                    loadBitmap = { repo?.loadBitmapByFileName(it) },
+                                                    audioFiles = audioFiles,
+                                                    dismissSource = { onDismissPanel() },
+                                                )
                                             }
                                         }
                                     },
@@ -2735,6 +2735,9 @@ private fun HistoryClipboardTabBody(
                         onDelete = {
                             ClipboardThumbnailCache.evictEntry(entry)
                             scope.launch { clipboardRepo?.delete(entry.id) }
+                        },
+                        onTogglePinned = {
+                            scope.launch { clipboardRepo?.setPinned(entry.id, !entry.pinned) }
                         },
                         onEnterSelection = { onEnterSelection(entry.id) },
                     )

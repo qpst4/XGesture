@@ -54,6 +54,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE] = IconFillScaleLimits.normalize(scale)
     }
 
+    suspend fun setHideShortcutBadge(hidden: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.HIDE_SHORTCUT_BADGE] = hidden
+    }
+
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = editor.edit {
         it[SettingsPreferenceKeys.SEARCH_PANEL_ICON_SHAPE] = shape.name
     }
@@ -983,6 +987,14 @@ class OverlaySettingsMutator @Inject constructor(
         AppCarouselSwitcherSettings.writeToPreferences(settings, prefs)
     }
 
+    suspend fun setCustomIndexJson(json: String) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.CUSTOM_INDEX_JSON] = json
+    }
+
+    suspend fun setCustomWidgetPanelId(panelId: String) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.CUSTOM_WIDGET_PANEL_ID] = panelId
+    }
+
     suspend fun setHoneycombDisplaySettings(settings: HoneycombDisplaySettings) = editor.edit { prefs ->
         prefs[SettingsPreferenceKeys.HONEYCOMB_ICON_SIZE_DP] =
             settings.iconSizeDp.coerceIn(HoneycombDisplaySettings.MIN_ICON_SIZE_DP, HoneycombDisplaySettings.MAX_ICON_SIZE_DP)
@@ -1364,6 +1376,16 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setFloatBallPickSourceChipStyle(style: PickResultSourceChipStyle) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_PICK_SOURCE_CHIP_STYLE] = style.storageKey
+    }
+
+    suspend fun setFloatBallPickTabHeaderPlain(plain: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_PICK_TAB_HEADER_PLAIN] = plain
+    }
+
+    suspend fun setFloatBallPickTextSourcePreference(
+        preference: PickResultTextSourcePreference,
+    ) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_PICK_TEXT_SOURCE_PREFERENCE] = preference.storageKey
     }
 
     suspend fun setFloatBallPickPanelPlacement(placement: PickResultPanelPlacement) = editor.edit {
@@ -1983,6 +2005,18 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setExpandPanelBlurModeId(modeId: Int) = editor.edit {
         it[SettingsPreferenceKeys.EXPAND_PANEL_BLUR_MODE_ID] = modeId
+    }
+
+    suspend fun setExpandPanelCentered(centered: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.EXPAND_PANEL_CENTERED] = centered
+    }
+
+    suspend fun setExpandPanelBottomMarginDp(marginDp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.EXPAND_PANEL_BOTTOM_MARGIN_DP] = marginDp.coerceIn(0, 400)
+    }
+
+    suspend fun setShowToggleStateDots(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_DOTS] = enabled
     }
 
     suspend fun setStashPanelBlurModeId(modeId: Int) = editor.edit {

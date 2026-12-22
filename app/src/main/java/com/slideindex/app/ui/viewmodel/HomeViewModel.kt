@@ -184,6 +184,11 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setGlobalIconFillScale(scale)
     }
 
+    /** 全局隐藏快捷方式蓝白闪电角标；仅影响绘制，不改动作/数据。 */
+    fun setHideShortcutBadge(hidden: Boolean) = launchSettingsWrite {
+        settingsRepository.setHideShortcutBadge(hidden)
+    }
+
     fun setThemeColorSpec(spec: AppColorSpec) = launchSettingsWrite {
         settingsRepository.setThemeColorSpec(spec)
     }
@@ -259,6 +264,18 @@ class HomeViewModel @AssistedInject constructor(
 
     fun setExpandPanelBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {
         settingsRepository.setExpandPanelBlurModeId(mode.id)
+    }
+
+    fun setExpandPanelCentered(centered: Boolean) = launchSettingsWrite {
+        settingsRepository.setExpandPanelCentered(centered)
+    }
+
+    fun setExpandPanelBottomMarginDp(marginDp: Int) = launchSettingsWrite {
+        settingsRepository.setExpandPanelBottomMarginDp(marginDp)
+    }
+
+    fun setShowToggleStateDots(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowToggleStateDots(enabled)
     }
 
     fun setStashPanelBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {

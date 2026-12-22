@@ -882,6 +882,14 @@ class EdgeGestureOverlayView(
      */
     private fun iconFor(app: AppInfo): Bitmap {
         val size = iconSizePx.toInt().coerceAtLeast(1)
+        IndexCustomizationRuntime.overrideIcon(
+            context = context,
+            app = app,
+            customization = IndexCustomizationRuntime.decode(settings),
+            sizePx = size,
+            appRepository = appRepository,
+            shape = settings.globalIconShape,
+        )?.let { return it }
         // 全局图标覆盖优先（扩展 → 图标库 → 应用图标）
         com.slideindex.app.ui.AppIconOverride.bitmap(context, app.packageName, size)?.let { return it }
         appRepository.peekLaunchIconBitmap(app.packageName, size)?.let { return it }

@@ -73,4 +73,42 @@ sealed interface ShareSheetPayload {
             return first
         }
     }
+
+    /**
+     * 一条闪念富笔记的整体分享：文字 + 全部图片一次发出去。
+     *
+     * 目标集合沿用 IMAGE 那套（能接图片的 App），支持多附件时走 ACTION_SEND_MULTIPLE。
+     * 旧实现只发送“当前选中的一张图”或“纯文字”，导致图文笔记只剩第一张图（issue #132）。
+     */
+    data class Rich(
+        val text: String,
+        val uris: List<Uri>,
+        val mimeType: String = "image/*",
+    ) : ShareSheetPayload {
+        override val kind: ShareSheetKind = ShareSheetKind.IMAGE
+
+        override fun intent(): Intent {
+            val base = if (uris.size > 1) {
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = mimeType
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                }
+            } else {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = mimeType
+                    putExtra(Intent.EXTRA_STREAM, uris.firstOrNull())
+                }
+            }
+            base.apply {
+                if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                if (uris.isNotEmpty()) {
+                    val all = ClipData.newRawUri("share", uris.first())
+                    uris.drop(1).forEach { all.addItem(ClipData.Item(it)) }
+                    clipData = all
+                }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            return base
+        }
+    }
 }

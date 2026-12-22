@@ -396,8 +396,15 @@ fun QuickWheelSlotIcon(
             )
 
             fallbackAction != null ->
-                com.slideindex.app.overlay.panels.PanelRuntimeHooks.actionIconSlot
-                    ?.content(fallbackAction, builtinDp.value.toInt())
+                // HUD 是固定深色底并传浅色 tint；普通内置动作走 ActionIconSlot，
+                // 它读的是 Miuix 主题的 onSurface。必须把主题色也钉成 tint，
+                // 否则浅色主题下图标会是深色，在深色 HUD 上等于“透明”（反馈 #33）。
+                MiuixTheme(
+                    colors = MiuixTheme.colorScheme.copy(onSurface = tint),
+                ) {
+                    com.slideindex.app.overlay.panels.PanelRuntimeHooks.actionIconSlot
+                        ?.content(fallbackAction, builtinDp.value.toInt())
+                }
 
             slot.name.isNotBlank() -> Text(
                 text = slot.name.take(1),

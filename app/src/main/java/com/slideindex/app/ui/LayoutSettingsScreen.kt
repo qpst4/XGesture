@@ -44,6 +44,7 @@ fun LayoutSettingsScreen(
     onPanelOpacityChange: (Float) -> Unit,
     onHideEmptyIndexLettersChange: (Boolean) -> Unit,
     onOpenHiddenAppsSettings: () -> Unit,
+    onOpenIndexCustomization: () -> Unit = {},
     onLayoutPreviewStart: () -> Unit,
     onLayoutPreviewStop: () -> Unit,
     onIndexHeightPreviewChange: (Float) -> Unit = {},
@@ -153,6 +154,19 @@ fun LayoutSettingsScreen(
                         //（表现为滑块拖不跟手、松手后数值还在慢慢走）。
                         commitOnFinish = true,
                         onValueChange = onPanelOpacityChange,
+                    )
+                },
+            ),
+        )
+
+        MiuixListSettingsCard(
+            keyPrefix = "layout-index-custom",
+            items = listOf(
+                CardItem("index-custom-entry") {
+                    MiuixArrowRow(
+                        title = stringResource(R.string.index_customization_entry_title),
+                        summary = stringResource(R.string.index_customization_entry_desc),
+                        onClick = onOpenIndexCustomization,
                     )
                 },
             ),

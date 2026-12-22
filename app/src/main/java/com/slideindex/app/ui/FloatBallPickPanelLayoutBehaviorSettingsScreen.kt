@@ -47,6 +47,8 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     onBack: () -> Unit,
     onPickPanelStyleChange: (com.slideindex.app.settings.PickResultPanelStyle) -> Unit,
     onPickSourceChipStyleChange: (com.slideindex.app.settings.PickResultSourceChipStyle) -> Unit,
+    onPickTabHeaderPlainChange: (Boolean) -> Unit,
+    onPickTextSourcePreferenceChange: (com.slideindex.app.settings.PickResultTextSourcePreference) -> Unit,
     onPickPanelPlacementChange: (com.slideindex.app.settings.PickResultPanelPlacement) -> Unit,
     /** 自定义落位：面板底边距屏幕底部的距离（dp）。 */
     onPickPanelCustomBottomInsetChange: (Float) -> Unit,
@@ -180,6 +182,39 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
                             onSelect = { style ->
                                 localSourceChipStyle = style
                                 onPickSourceChipStyleChange(style)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("tab-header-plain") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.float_ball_pick_tab_header_plain),
+                            subtitle = stringResource(R.string.float_ball_pick_tab_header_plain_desc),
+                            checked = settings.floatBallPickTabHeaderPlain,
+                            enabled = true,
+                            onCheckedChange = onPickTabHeaderPlainChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("pick-text-source-preference") {
+                        val entries = com.slideindex.app.settings.PickResultTextSourcePreference.entries
+                        SettingDropdownRow(
+                            title = stringResource(R.string.float_ball_pick_text_source_pref_title),
+                            items = entries.map { preference ->
+                                when (preference) {
+                                    com.slideindex.app.settings.PickResultTextSourcePreference.AUTO ->
+                                        stringResource(R.string.float_ball_pick_text_source_pref_auto)
+                                    com.slideindex.app.settings.PickResultTextSourcePreference.ACCESSIBILITY_FIRST ->
+                                        stringResource(R.string.float_ball_pick_text_source_pref_a11y)
+                                    com.slideindex.app.settings.PickResultTextSourcePreference.OCR_FIRST ->
+                                        stringResource(R.string.float_ball_pick_text_source_pref_ocr)
+                                }
+                            },
+                            selectedIndex = entries.indexOf(settings.floatBallPickTextSourcePreference).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                onPickTextSourcePreferenceChange(entries[index])
                             },
                         )
                     },

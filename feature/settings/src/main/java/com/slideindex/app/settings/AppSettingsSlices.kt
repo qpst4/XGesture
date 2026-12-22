@@ -133,6 +133,10 @@ data class LauncherSettings(
     val launcherShortcutMenuOrder: List<String> = emptyList(),
     /** 桌面图标长按菜单里被关闭的条目。 */
     val launcherShortcutMenuDisabled: Set<String> = emptySet(),
+    /** JSON: IndexCustomization（应用索引自定义项目/应用改名改图标）。 */
+    val customIndexJson: String = "",
+    /** 「自定义组件」显示的快捷启动器面板 id；空 = 第一个面板。 */
+    val customWidgetPanelId: String = "",
 )
 
 /** 边缘手势接力指针：指针、摇杆、轮盘与边缘动作。 */
@@ -382,6 +386,11 @@ data class FloatBallSettings(
     val floatBallPickPanelStyle: PickResultPanelStyle = PickResultPanelStyle.TAB_PAGED,
     /** 取词文本工具条来源芯片：胶囊（默认）/ 极简。 */
     val floatBallPickSourceChipStyle: PickResultSourceChipStyle = PickResultSourceChipStyle.PILL,
+    /** 取词面板顶部“文本 / 截图”页签：默认胶囊底；开启后只保留图标与文字。 */
+    val floatBallPickTabHeaderPlain: Boolean = false,
+    /** 无障碍 / OCR 同时可用时的取词来源偏好。 */
+    val floatBallPickTextSourcePreference: PickResultTextSourcePreference =
+        PickResultTextSourcePreference.AUTO,
     /** 取词面板在屏幕上的落位方式：贴底（默认）、屏幕中间或自定义。 */
     val floatBallPickPanelPlacement: PickResultPanelPlacement = PickResultPanelPlacement.BOTTOM_DOCKED,
     val floatBallPickPanelCustomBottomInsetDp: Float = 0f,
@@ -893,6 +902,12 @@ data class OverlayBlurSettings(
     val searchPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
     /** 扩展面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */
     val expandPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
+    /** 扩展面板垂直位置：默认贴底，开启后居中（按键盘上方可用区域居中）。 */
+    val expandPanelCentered: Boolean = false,
+    /** 扩展面板底部边距（dp，0=贴底，仅非居中时生效）。 */
+    val expandPanelBottomMarginDp: Int = 0,
+    /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
+    val showToggleStateDots: Boolean = false,
     /** 分词浮层模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认关闭(0)。 */
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     /** 小组件面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */

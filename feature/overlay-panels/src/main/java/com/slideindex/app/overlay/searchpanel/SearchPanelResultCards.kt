@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.HorizontalDivider
@@ -272,6 +273,8 @@ fun SearchPanelSearchHistoryCard(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    engineForQuery: (String) -> com.slideindex.app.settings.SearchEngineConfig? = { null },
+    onDeleteQuery: ((String) -> Unit)? = null,
 ) {
     SearchPanelQueryListCard(
         queries = queries,
@@ -282,6 +285,8 @@ fun SearchPanelSearchHistoryCard(
         onExpandedChange = onExpandedChange,
         collapseThreshold = HISTORY_INITIAL_VISIBLE_COUNT,
         modifier = modifier,
+        engineForQuery = engineForQuery,
+        onDeleteQuery = onDeleteQuery,
     )
 }
 
@@ -295,6 +300,8 @@ private fun SearchPanelQueryListCard(
     onExpandedChange: (Boolean) -> Unit,
     collapseThreshold: Int,
     modifier: Modifier = Modifier,
+    engineForQuery: (String) -> com.slideindex.app.settings.SearchEngineConfig? = { null },
+    onDeleteQuery: ((String) -> Unit)? = null,
 ) {
     if (queries.isEmpty()) return
     val displayQueries = if (expanded) queries else queries.take(collapseThreshold)
@@ -322,18 +329,26 @@ private fun SearchPanelQueryListCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            CircleShape,
-                        )
-                        .padding(6.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                val historyEngine = engineForQuery(query)
+                if (historyEngine != null) {
+                    com.slideindex.app.overlay.pickresult.SearchEngineIcon(
+                        engine = historyEngine,
+                        modifier = Modifier.size(32.dp),
+                    )
+                } else {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                CircleShape,
+                            )
+                            .padding(6.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     text = query,
                     style = MaterialTheme.typography.bodyMedium,
@@ -342,6 +357,19 @@ private fun SearchPanelQueryListCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (onDeleteQuery != null) {
+                    androidx.compose.material3.IconButton(
+                        onClick = { onDeleteQuery(query) },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.search_panel_history_delete),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             if (index < queries.lastIndex) {
                 HorizontalDivider(

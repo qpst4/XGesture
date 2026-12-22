@@ -14,6 +14,10 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object HomeHapticSettings : AppNavKey
     @Serializable data object HomeBackgroundPermissions : AppNavKey
     @Serializable data object HomeLayout : AppNavKey
+    @Serializable data object HomeIndexCustomization : AppNavKey
+    @Serializable data class HomeIndexCustomizationPickAction(val editingItemId: String? = null) : AppNavKey
+    @Serializable data object HomeIndexCustomizationPickShortcut : AppNavKey
+    @Serializable data object HomeIndexCustomizationPickApp : AppNavKey
     @Serializable data object HomeHiddenApps : AppNavKey
     @Serializable data object HomePreviousAppBlacklist : AppNavKey
     @Serializable data object HomePreviousAppBlacklistPick : AppNavKey
@@ -796,6 +800,7 @@ sealed interface AppNavKey : NavKey {
 
     /** 「库 → 微件组件 · 运行情况」的配置页。 */
     @Serializable data object RunningStatusSettings : AppNavKey
+    @Serializable data object CustomWidgetComponentSettings : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

@@ -386,6 +386,8 @@ internal object SettingsSnapshotReader {
             activityShortcuts = ActivityShortcutCodec.decodeAll(
                 prefs[SettingsPreferenceKeys.ACTIVITY_SHORTCUTS] ?: emptySet(),
             ),
+            customIndexJson = prefs[SettingsPreferenceKeys.CUSTOM_INDEX_JSON] ?: "",
+            customWidgetPanelId = prefs[SettingsPreferenceKeys.CUSTOM_WIDGET_PANEL_ID] ?: "",
             launcherShortcutMenuOrder = LauncherShortcutMenuCodec.decode(
                 prefs[SettingsPreferenceKeys.LAUNCHER_SHORTCUT_MENU_ORDER],
             ),
@@ -410,6 +412,7 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE]
                     ?: IconFillScaleLimits.DEFAULT_SCALE,
             ),
+            hideShortcutBadge = prefs[SettingsPreferenceKeys.HIDE_SHORTCUT_BADGE] ?: false,
             uiDensityScale = UiDensityScaleLimits.normalize(
                 prefs[SettingsPreferenceKeys.UI_DENSITY_SCALE] ?: UiDensityScaleLimits.DEFAULT_SCALE,
             ),
@@ -664,6 +667,11 @@ internal object SettingsSnapshotReader {
                 PickResultPanelStyle.fromStorageKey(prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_STYLE]),
             floatBallPickSourceChipStyle = PickResultSourceChipStyle.fromStorageKey(
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_SOURCE_CHIP_STYLE],
+            ),
+            floatBallPickTabHeaderPlain =
+                prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_TAB_HEADER_PLAIN] ?: false,
+            floatBallPickTextSourcePreference = PickResultTextSourcePreference.fromStorageKey(
+                prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_TEXT_SOURCE_PREFERENCE],
             ),
             floatBallPickPanelPlacement = PickResultPanelPlacement.fromStorageKey(
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_PLACEMENT],
@@ -963,7 +971,10 @@ internal object SettingsSnapshotReader {
                 backdropBlurRadiusDp = prefs[SettingsPreferenceKeys.BACKDROP_BLUR_RADIUS_DP] ?: 80,
                 backdropDimPercent = prefs[SettingsPreferenceKeys.BACKDROP_DIM_PERCENT] ?: 15,
                 searchPanelBlurModeId = prefs[SettingsPreferenceKeys.SEARCH_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.BACKDROP_ONLY.id,
-                expandPanelBlurModeId = prefs[SettingsPreferenceKeys.EXPAND_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.BACKDROP_ONLY.id,
+            expandPanelBlurModeId = prefs[SettingsPreferenceKeys.EXPAND_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.BACKDROP_ONLY.id,
+            expandPanelCentered = prefs[SettingsPreferenceKeys.EXPAND_PANEL_CENTERED] ?: false,
+            expandPanelBottomMarginDp = (prefs[SettingsPreferenceKeys.EXPAND_PANEL_BOTTOM_MARGIN_DP] ?: 0).coerceIn(0, 400),
+            showToggleStateDots = prefs[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_DOTS] ?: false,
                 pickResultBlurModeId = prefs[SettingsPreferenceKeys.PICK_RESULT_BLUR_MODE_ID] ?: OverlayBlurMode.DISABLED.id,
                 stashPanelBlurModeId = prefs[SettingsPreferenceKeys.STASH_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.PANEL_ONLY.id,
                 widgetPanelBlurModeId = prefs[SettingsPreferenceKeys.WIDGET_PANEL_BLUR_MODE_ID] ?: OverlayBlurMode.BACKDROP_ONLY.id,

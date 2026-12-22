@@ -55,7 +55,17 @@ class OverlayComposeDialogHost(
     /** 是否接收触摸与焦点；为 false 时透传所有点击/滑动给下层应用（用于只读参考框）。 */
     private val touchable: Boolean = true,
 
+    /** false 时只收触摸、不抢焦点（长截图采集态的小把手窗）。 */
+    private val focusable: Boolean = true,
+
+    /** 非全屏小窗的初始屏幕坐标偏移（px）。 */
+    initialXOffsetPx: Int = 0,
+    initialYOffsetPx: Int = 0,
+
 ) {
+
+    private var windowOffsetXPx: Int = initialXOffsetPx
+    private var windowOffsetYPx: Int = initialYOffsetPx
 
     private val appContext: android.app.Application =
         context.applicationContext as android.app.Application
@@ -184,7 +194,23 @@ class OverlayComposeDialogHost(
 
         if (!added) return
 
-        view.requestFocus()
+        if (focusable) view.requestFocus()
+    }
+
+    /** 移动非全屏小窗（不重建窗口，长截图把手跟随选区边界）。 */
+    fun setWindowPosition(xOffsetPx: Int, yOffsetPx: Int) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { setWindowPosition(xOffsetPx, yOffsetPx) }
+            return
+        }
+        windowOffsetXPx = xOffsetPx
+        windowOffsetYPx = yOffsetPx
+        val params = layoutParams ?: return
+        val view = composeView ?: return
+        val wm = windowManager() ?: return
+        params.x = xOffsetPx
+        params.y = yOffsetPx + (yOffsetDp * appContext.resources.displayMetrics.density).toInt()
+        runCatching { wm.updateViewLayout(view, params) }
     }
 
     /** 透出根 View，供需要发起系统拖拽的调用方（智能截图的「长按拖出」）使用。 */
@@ -457,7 +483,7 @@ class OverlayComposeDialogHost(
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         val flags = if (touchable) {
-            baseFlags
+            if (focusable) baseFlags else baseFlags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         } else {
             baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         }
@@ -479,6 +505,10 @@ class OverlayComposeDialogHost(
 
             if (!fullScreen && yOffsetDp != 0) {
                 y = (yOffsetDp * host.resources.displayMetrics.density).toInt()
+            }
+            if (!fullScreen) {
+                x = windowOffsetXPx
+                y = windowOffsetYPx + y
             }
 
             @Suppress("DEPRECATION")
@@ -531,5 +561,3 @@ class OverlayComposeDialogHost(
     }
 
 }
-
-

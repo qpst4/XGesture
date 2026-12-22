@@ -169,6 +169,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.TOGGLE_SHAKE_GESTURE -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_FLOAT_BALL -> ThinActionIcons.FloatBall
     GestureActionType.TOGGLE_DOCK -> ThinActionIcons.ViewCarousel
+    GestureActionType.TOGGLE_DOCK_ENABLED -> ThinActionIcons.ViewCarousel
     GestureActionType.DOCK_APP_DRAWER -> ThinActionIcons.AppsNineDots
     GestureActionType.TOGGLE_MULTI_TOUCH -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_MOBILE_DATA -> FilledActionIcons.MobileData
@@ -332,6 +333,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.TOGGLE_SHAKE_GESTURE -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_FLOAT_BALL -> ThinActionIcons.FloatBall
     GestureActionType.TOGGLE_DOCK -> ThinActionIcons.ViewCarousel
+    GestureActionType.TOGGLE_DOCK_ENABLED -> ThinActionIcons.ViewCarousel
     GestureActionType.DOCK_APP_DRAWER -> ThinActionIcons.AppsNineDots
     GestureActionType.TOGGLE_MULTI_TOUCH -> ThinActionIcons.Gesture
     GestureActionType.TOGGLE_MOBILE_DATA -> FilledActionIcons.MobileData

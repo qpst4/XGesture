@@ -1336,65 +1336,75 @@ private fun DockQuickToolbarRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.Wifi,
-                        active = false,
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleWifi(),
+                        fallbackIcon = Icons.Rounded.Wifi,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleWifi()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.Bluetooth,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleBluetooth(),
+                        fallbackIcon = Icons.Rounded.Bluetooth,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleBluetooth()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.BrightnessAuto,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleAutoBrightness(),
+                        fallbackIcon = Icons.Rounded.BrightnessAuto,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleAutoBrightness()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.ScreenRotation,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleAutoRotate(),
+                        fallbackIcon = Icons.Rounded.ScreenRotation,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleAutoRotate()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.FlashlightOn,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.Flashlight(),
+                        fallbackIcon = Icons.Rounded.FlashlightOn,
                         palette = palette,
-                    ) { onExecuteAction(GestureAction.Flashlight()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.LocationOn,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleLocation(),
+                        fallbackIcon = Icons.Rounded.LocationOn,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS, Settings.ACTION_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleLocation()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.WifiTethering,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleHotspot(),
+                        fallbackIcon = Icons.Rounded.WifiTethering,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_WIFI_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleHotspot()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.DarkMode,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleDarkMode(),
+                        fallbackIcon = Icons.Rounded.DarkMode,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleDarkMode()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.AirplanemodeActive,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleAirplane(),
+                        fallbackIcon = Icons.Rounded.AirplanemodeActive,
                         palette = palette,
                         onLongClick = { openSystemSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleAirplane()) }
-                    ToolbarChipButton(
-                        icon = Icons.Rounded.DoNotDisturbOn,
-                        active = false,
+                        onExecuteAction = onExecuteAction,
+                    )
+                    DockQuickToggleChip(
+                        action = GestureAction.ToggleDnd(),
+                        fallbackIcon = Icons.Rounded.DoNotDisturbOn,
                         palette = palette,
                         onLongClick = { openSystemSettings("android.settings.ZEN_MODE_SETTINGS", Settings.ACTION_SOUND_SETTINGS) },
-                    ) { onExecuteAction(GestureAction.ToggleDnd()) }
+                        onExecuteAction = onExecuteAction,
+                    )
                 }
             } else {
                 Text(
@@ -1414,6 +1424,37 @@ private fun DockQuickToolbarRow(
             palette = palette,
             onClick = onToggleMedia,
         )
+    }
+}
+
+@Composable
+private fun DockQuickToggleChip(
+    action: GestureAction,
+    fallbackIcon: ImageVector,
+    palette: DockPalette,
+    onLongClick: (() -> Unit)? = null,
+    onExecuteAction: (GestureAction) -> Unit,
+) {
+    val context = LocalContext.current
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var state by remember(action) {
+        mutableStateOf(com.slideindex.app.overlay.ToggleActionState.read(context, action))
+    }
+    LaunchedEffect(action, refreshTick) {
+        if (refreshTick > 0) delay(500L)
+        state = com.slideindex.app.overlay.ToggleActionState.read(context, action)
+    }
+    val resolvedIcon = state?.let { on ->
+        com.slideindex.app.ui.ToggleSymbolIcons.vectorFor(action.type, on)
+    } ?: fallbackIcon
+    ToolbarChipButton(
+        icon = resolvedIcon,
+        active = state == true,
+        palette = palette,
+        onLongClick = onLongClick,
+    ) {
+        onExecuteAction(action)
+        refreshTick++
     }
 }
 

@@ -235,6 +235,9 @@ internal object SettingsPreferenceKeys {
     val APP_CAROUSEL_CANCEL_DISTANCE_DOWN_DP = intPreferencesKey("app_carousel_cancel_distance_down_dp")
     val APP_CAROUSEL_CANCEL_BOTH_DIRECTIONS = booleanPreferencesKey("app_carousel_cancel_both_directions")
     val APP_CAROUSEL_SLIDE_REVERSED = booleanPreferencesKey("app_carousel_slide_reversed")
+    val APP_CAROUSEL_VERTICAL_STYLE = booleanPreferencesKey("app_carousel_vertical_style")
+    val CUSTOM_INDEX_JSON = stringPreferencesKey("custom_index_json")
+    val CUSTOM_WIDGET_PANEL_ID = stringPreferencesKey("custom_widget_panel_id")
     val APP_CAROUSEL_SLIDE_SENSITIVITY = intPreferencesKey("app_carousel_slide_sensitivity")
     val APP_CAROUSEL_LIST_SOURCE = intPreferencesKey("app_carousel_list_source")
     val APP_CAROUSEL_CLOSE_MODE = intPreferencesKey("app_carousel_close_mode")
@@ -836,6 +839,9 @@ internal object SettingsPreferenceKeys {
     /** 取词文本工具条来源芯片外观：pill（默认）/ plain。 */
     val FLOAT_BALL_PICK_SOURCE_CHIP_STYLE =
         stringPreferencesKey("float_ball_pick_source_chip_style")
+    val FLOAT_BALL_PICK_TAB_HEADER_PLAIN = booleanPreferencesKey("float_ball_pick_tab_header_plain")
+    val FLOAT_BALL_PICK_TEXT_SOURCE_PREFERENCE =
+        stringPreferencesKey("float_ball_pick_text_source_preference")
     /** 取词面板落位方式：贴底 / 屏幕中间 / 自定义。 */
     val FLOAT_BALL_PICK_PANEL_PLACEMENT = stringPreferencesKey("float_ball_pick_panel_placement")
     /** 自定义落位时，面板底边距屏幕底部的间距（dp）。 */
@@ -1089,6 +1095,9 @@ internal object SettingsPreferenceKeys {
     val BACKDROP_DIM_PERCENT = intPreferencesKey("backdrop_dim_percent")
     val SEARCH_PANEL_BLUR_MODE_ID = intPreferencesKey("search_panel_blur_mode_id")
     val EXPAND_PANEL_BLUR_MODE_ID = intPreferencesKey("expand_panel_blur_mode_id")
+    val EXPAND_PANEL_CENTERED = booleanPreferencesKey("expand_panel_centered")
+    val EXPAND_PANEL_BOTTOM_MARGIN_DP = intPreferencesKey("expand_panel_bottom_margin_dp")
+    val SHOW_TOGGLE_STATE_DOTS = booleanPreferencesKey("show_toggle_state_dots")
     val PICK_RESULT_BLUR_MODE_ID = intPreferencesKey("pick_result_blur_mode_id")
     val WIDGET_PANEL_BLUR_MODE_ID = intPreferencesKey("widget_panel_blur_mode_id")
     val DEFAULT_IMAGE_VIEWER_PACKAGE = stringPreferencesKey("default_image_viewer_package")
@@ -1303,6 +1312,8 @@ internal object SettingsPreferenceKeys {
     val GLOBAL_ICON_SHAPE = stringPreferencesKey("global_icon_shape")
     /** 全局图标放大量（可见内容相对遮罩的比例），默认 1.10。 */
     val GLOBAL_ICON_FILL_SCALE = floatPreferencesKey("global_icon_fill_scale")
+    /** 全局隐藏快捷方式闪电角标（不影响 Shell/宏角标）。 */
+    val HIDE_SHORTCUT_BADGE = booleanPreferencesKey("hide_shortcut_badge")
     val SEARCH_PANEL_ICON_SHAPE = stringPreferencesKey("search_panel_icon_shape")
     val QUICK_LAUNCHER_ICON_SHAPE_NAME = stringPreferencesKey("quick_launcher_icon_shape_name")
     val WIDGET_PANEL_ICON_SHAPE = stringPreferencesKey("widget_panel_icon_shape")

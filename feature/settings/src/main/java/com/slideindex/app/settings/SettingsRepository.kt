@@ -417,6 +417,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setIconPlateMode(mode: IconPlateMode) = overlay.setIconPlateMode(mode)
     suspend fun setGlobalIconShape(shape: FvIconShape) = overlay.setGlobalIconShape(shape)
     suspend fun setGlobalIconFillScale(scale: Float) = overlay.setGlobalIconFillScale(scale)
+    suspend fun setHideShortcutBadge(hidden: Boolean) = overlay.setHideShortcutBadge(hidden)
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = overlay.setSearchPanelIconShape(shape)
     suspend fun setQuickLauncherIconShape(shape: PanelIconShape) = overlay.setQuickLauncherIconShape(shape)
     suspend fun setWidgetPanelIconShape(shape: PanelIconShape) = overlay.setWidgetPanelIconShape(shape)
@@ -651,6 +652,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setAppCarouselSwitcherSettings(settings: AppCarouselSwitcherSettings) =
         overlay.setAppCarouselSwitcherSettings(settings)
+    suspend fun setCustomIndexJson(json: String) = overlay.setCustomIndexJson(json)
+    suspend fun setCustomWidgetPanelId(panelId: String) = overlay.setCustomWidgetPanelId(panelId)
 
     suspend fun setHolographicLauncherTimeoutSeconds(value: Int) =
         overlay.setHolographicLauncherTimeoutSeconds(value)
@@ -820,6 +823,10 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setFloatBallPickSourceChipStyle(style: PickResultSourceChipStyle) =
         overlay.setFloatBallPickSourceChipStyle(style)
+    suspend fun setFloatBallPickTabHeaderPlain(plain: Boolean) =
+        overlay.setFloatBallPickTabHeaderPlain(plain)
+    suspend fun setFloatBallPickTextSourcePreference(preference: PickResultTextSourcePreference) =
+        overlay.setFloatBallPickTextSourcePreference(preference)
 
     suspend fun setFloatBallPickPanelPlacement(placement: PickResultPanelPlacement) =
         overlay.setFloatBallPickPanelPlacement(placement)
@@ -1152,6 +1159,12 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setExpandPanelBlurModeId(modeId: Int) =
         overlay.setExpandPanelBlurModeId(modeId)
+    suspend fun setExpandPanelCentered(centered: Boolean) =
+        overlay.setExpandPanelCentered(centered)
+    suspend fun setExpandPanelBottomMarginDp(marginDp: Int) =
+        overlay.setExpandPanelBottomMarginDp(marginDp)
+    suspend fun setShowToggleStateDots(enabled: Boolean) =
+        overlay.setShowToggleStateDots(enabled)
 
     suspend fun setStashPanelBlurModeId(modeId: Int) =
         overlay.setStashPanelBlurModeId(modeId)

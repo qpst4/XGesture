@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import com.slideindex.app.search.AggregatedImageSearchIconLoader
 import com.slideindex.app.search.ImageSearchEngine
+import com.slideindex.app.overlay.pickresult.SearchEngineIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,8 +32,24 @@ private const val AggregatedIconCornerFraction = 0.24f
 @Composable
 fun AggregatedImageSearchEngineIcon(
     engine: ImageSearchEngine,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    config: com.slideindex.app.settings.AggregatedImageSearchEngineConfig? = null,
 ) {
+    if (config?.hasCustomIcon() == true) {
+        val preview = remember(engine, config) {
+            com.slideindex.app.settings.SearchEngineConfig(
+                id = "imgagg:${engine.name}",
+                name = engine.displayName,
+                engineType = com.slideindex.app.settings.SearchEngineType.EXTERN_JUMP_LINK,
+                iconType = config.iconType,
+                iconPath = config.iconPath,
+                iconSourcePackage = config.iconSourcePackage,
+                textIcon = config.textIcon,
+            )
+        }
+        SearchEngineIcon(engine = preview, modifier = modifier)
+        return
+    }
     val context = LocalContext.current.applicationContext
     var bitmap by remember(engine) { mutableStateOf<android.graphics.Bitmap?>(null) }
 

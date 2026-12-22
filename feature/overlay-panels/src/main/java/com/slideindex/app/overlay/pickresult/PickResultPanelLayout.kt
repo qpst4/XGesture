@@ -1362,6 +1362,7 @@ fun PickResultCollapsePanelColumn(
                 PickResultSegmentedTabHeader(
                     selectedTab = pagerState.currentPage,
                     pagerProgress = tabPagerProgress,
+                    plain = appSettings.floatBallPickTabHeaderPlain,
                     onTabSelected = { page ->
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(

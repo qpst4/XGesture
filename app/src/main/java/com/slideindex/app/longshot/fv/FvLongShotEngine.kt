@@ -175,7 +175,20 @@ object FvLongShotEngine {
         bounds: FvRegion,
     ) {
         hideChrome()
-        FvRegionOverlay.showGuide(context, config.region, config.shape, bounds)
+        var activeRegion = config.region
+        FvRegionOverlay.showGuide(context, activeRegion, config.shape, bounds)
+        // FV 采集态：主轮廓保持穿透，只留下与滚动方向垂直的两条边做小把手窗口。
+        // 竖向只调上下高度，横向只调左右宽度；每次截图都取拖动后的最新 region。
+        FvCaptureHandlesOverlay.show(
+            context = context,
+            region = activeRegion,
+            vertical = config.vertical,
+            bounds = bounds,
+            bottomToolbarClearancePx = bottomInset(context) + (88f * context.resources.displayMetrics.density).toInt(),
+        ) { changed ->
+            activeRegion = changed
+            FvRegionOverlay.updateGuideRegion(changed)
+        }
         val accessibility = service as? SlideIndexAccessibilityService
         val vertical = config.vertical
         val portrait = bounds.height >= bounds.width
@@ -186,8 +199,11 @@ object FvLongShotEngine {
             null
         }
         val storedPages = mutableListOf<StoredPage>()
-        val regionTopBarOverlapPx = (bounds.top + topInset(context) - config.region.top).coerceAtLeast(0)
-        val regionBottomBarOverlapPx = (config.region.bottom - (bounds.bottom - bottomInset(context))).coerceAtLeast(0)
+        fun regionTopBarOverlapPx(region: FvRegion): Int =
+            (bounds.top + topInset(context) - region.top).coerceAtLeast(0)
+
+        fun regionBottomBarOverlapPx(region: FvRegion): Int =
+            (region.bottom - (bounds.bottom - bottomInset(context))).coerceAtLeast(0)
         var lastInsetHeaderRows = 0
         var lastInsetTailRows = 0
         val pageEdge = FvLimits.pageEdgeLimit(
@@ -211,7 +227,8 @@ object FvLongShotEngine {
         } else {
             Bitmap.Config.ARGB_8888
         }
-        val bytesPerRow = config.region.width * if (accConfig == Bitmap.Config.RGB_565) 2 else 4
+        // 横向采集允许把左右边界拉大；内存上限用整屏宽度估保守值，不能按初始宽度。
+        val bytesPerRow = bounds.width * if (accConfig == Bitmap.Config.RGB_565) 2 else 4
         val memoryRows = if (bytesPerRow > 0) {
             ((Runtime.getRuntime().maxMemory() * 0.40) / bytesPerRow).toInt().coerceAtLeast(1)
         } else {
@@ -278,7 +295,7 @@ object FvLongShotEngine {
                     }
 
                     FvLongShotMode.SEMI_AUTO -> {
-                        scroll(config)
+                        scroll(config, activeRegion)
                         delay(SCROLL_SETTLE_MS)
                         accessibility?.consumeScrollDeltaY()
                         if (!awaitUser(context, { buildCurrentJoinedPreview() }, stitchEnabled, pageCount)) break
@@ -286,7 +303,7 @@ object FvLongShotEngine {
 
                     FvLongShotMode.FULL_AUTO -> {
                         if (finishRequested || cancelRequested) break
-                        scroll(config)
+                        scroll(config, activeRegion)
                         delay(SCROLL_SETTLE_MS)
                         accessibility?.consumeScrollDeltaY()
                     }
@@ -295,6 +312,7 @@ object FvLongShotEngine {
 
             FvCaptureBar.hideForCapture()
             FvThumbnailOverlay.hideForCapture()
+            val pageRegion = activeRegion
             FvRegionOverlay.hideGuideForCapture()
             delay(BAR_HIDE_SETTLE_MS)
             var frame = captureFrameWithRetry()
@@ -303,11 +321,11 @@ object FvLongShotEngine {
                 break
             }
             if (pageCount == 0) {
-                frame = stabiliseFirstFrame(config, frame)
+                frame = stabiliseFirstFrame(config, frame, activeRegion)
             }
 
             val page = withContext(Dispatchers.Default) {
-                FvFrame.cropRegion(frame, config.region).also { frame.recycle() }
+                FvFrame.cropRegion(frame, pageRegion).also { frame.recycle() }
             }
             if (page == null) {
                 toast(context, R.string.fv_longshot_failed)
@@ -323,7 +341,7 @@ object FvLongShotEngine {
                     // would otherwise be clipped by the smaller page bitmap.
                     val shaped = config.shape.cropAt(
                         bitmap = page,
-                        region = config.region,
+                        region = pageRegion,
                         screenWidth = bounds.width,
                         screenHeight = bounds.height,
                     )
@@ -339,9 +357,9 @@ object FvLongShotEngine {
             var currentLength = 0
             var thumbnailBitmap: Bitmap? = null
             if (stitchEnabled) {
-                val scaleY = if (config.region.height > 0) shapedPage.height.toFloat() / config.region.height else 1f
-                val insetHeaderRows = (regionTopBarOverlapPx * scaleY).toInt()
-                val insetTailRows = (regionBottomBarOverlapPx * scaleY).toInt()
+                val scaleY = if (pageRegion.height > 0) shapedPage.height.toFloat() / pageRegion.height else 1f
+                val insetHeaderRows = (regionTopBarOverlapPx(pageRegion) * scaleY).toInt()
+                val insetTailRows = (regionBottomBarOverlapPx(pageRegion) * scaleY).toInt()
                 lastInsetHeaderRows = insetHeaderRows
                 lastInsetTailRows = insetTailRows
 
@@ -524,11 +542,15 @@ object FvLongShotEngine {
      * of the selector disappearing or of an app bar collapsing, and its rows never line up
      * with page 2 (which showed up as a repeated block right below the top of the result).
      */
-    private suspend fun stabiliseFirstFrame(config: FvCaptureConfig, first: Bitmap): Bitmap {
-        val firstTop = topRows(first, config.region)
+    private suspend fun stabiliseFirstFrame(
+        config: FvCaptureConfig,
+        first: Bitmap,
+        region: FvRegion,
+    ): Bitmap {
+        val firstTop = topRows(first, region)
         delay(FIRST_FRAME_PROBE_GAP_MS)
         val second = captureFrameWithRetry() ?: return first
-        val secondTop = topRows(second, config.region)
+        val secondTop = topRows(second, region)
         val stable = firstTop != null && secondTop != null &&
             commonPrefixRows(firstTop, secondTop) >= minOf(STABILITY_PROBE_ROWS, firstTop.size) - 4
         if (stable) {
@@ -600,8 +622,7 @@ object FvLongShotEngine {
      * `center + height/5` to `center - height/5` (a vertical stitch), or the horizontal
      * equivalent, with a 150 ms drag.
      */
-    private suspend fun scroll(config: FvCaptureConfig) {
-        val region = config.region
+    private suspend fun scroll(config: FvCaptureConfig, region: FvRegion) {
         val centerX = region.left + region.width / 2f
         val centerY = region.top + region.height / 2f
         val fifthW = region.width / 5f

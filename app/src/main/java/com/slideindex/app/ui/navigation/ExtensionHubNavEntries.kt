@@ -316,6 +316,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onFreeWindowSwapExistingChange = viewModel::setFreeWindowSwapExisting,
                 circleToSearch = settings.circleToSearch,
                 onCircleToSearchChange = viewModel::setCircleToSearchSettings,
+                expandPanelCentered = settings.expandPanelCentered,
+                onExpandPanelCenteredChange = viewModel::setExpandPanelCentered,
+                expandPanelBottomMarginDp = settings.expandPanelBottomMarginDp,
+                onExpandPanelBottomMarginDpChange = viewModel::setExpandPanelBottomMarginDp,
             )
         }
     }
@@ -341,6 +345,16 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.RunningStatusSettings> {
         com.slideindex.app.ui.RunningStatusSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetComponentSettings> {
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.CustomWidgetComponentSettingsScreen(
+            settings = settings,
+            onSelect = viewModel::setCustomWidgetPanelId,
             onBack = { ctx.navigateBack() },
         )
     }
@@ -692,18 +706,20 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
 
         CloudStorageConfigEditorScreen(
             initial = initial,
+            requestedConfigId = key.configId,
             isActiveTarget = cloudSettings.activeConfigId == key.configId,
             connectionTest = connectionTest,
             onTestConnection = viewModel::testConnection,
             onDismissConnectionTest = viewModel::dismissConnectionTest,
             onSave = { config, makeActive ->
-                viewModel.upsertConfig(config)
-                if (makeActive) viewModel.setActiveConfig(config.id)
-                ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                viewModel.saveConfig(config, makeActive) {
+                    ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                }
             },
             onRemove = { configId ->
-                viewModel.removeConfig(configId)
-                ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                viewModel.removeConfig(configId) {
+                    ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
+                }
             },
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings) },
         )
@@ -754,6 +770,8 @@ internal fun actionDetailSettingsRoute(
         AppNavKey.RunningStatusSettings
     componentType == BuiltinComponentCatalog.TYPE_CLIPBOARD ->
         AppNavKey.ClipboardFloatSettings
+    componentType == BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+        AppNavKey.CustomWidgetComponentSettings
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

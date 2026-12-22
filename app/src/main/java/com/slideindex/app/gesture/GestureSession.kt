@@ -3,6 +3,7 @@ import com.slideindex.app.overlay.asGestureActionRunner
 
 import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.overlay.OverlayPanelMode
+import com.slideindex.app.overlay.IndexCustomizationRuntime
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.service.OverlayService
 import com.slideindex.app.settings.AppSettings
@@ -1120,16 +1121,24 @@ class GestureSession(
         val app = indexSession.highlightedApp
         val longPressArmed = indexSession.longPressArmed
         endSession()
-        app?.let {
+        app ?: return
+        // 应用索引的自定义项目不是真实包名：把虚拟包名映射回当时保存的动作。
+        IndexCustomizationRuntime.actionForPackage(
+            app.packageName,
+            IndexCustomizationRuntime.decode(sessionSettings),
+        )?.let { action ->
             callbacks.hapticConfirmLaunch()
-            // 主实例 / 分身走同一个动作入口：分身带 cloneUserId，长按的小窗形态和冰箱恢复
-            // 都由 ActionExecutorLaunch 统一处理。
-            actionExecutor.execute(
-                GestureAction.LaunchApp(it.packageName, cloneUserId = it.cloneUserId),
-                sessionSettings,
-                longPressArmed,
-            )
+            actionExecutor.execute(action, sessionSettings, longPressArmed)
+            return
         }
+        callbacks.hapticConfirmLaunch()
+        // 主实例 / 分身走同一个动作入口：分身带 cloneUserId，长按的小窗形态和冰箱恢复
+        // 都由 ActionExecutorLaunch 统一处理。
+        actionExecutor.execute(
+            GestureAction.LaunchApp(app.packageName, cloneUserId = app.cloneUserId),
+            sessionSettings,
+            longPressArmed,
+        )
     }
 
     /** @return true if the overlay session should end after this quick-launcher tap. */

@@ -56,6 +56,8 @@ private const val TYPE_S3_INDEX = 1
 @Composable
 fun CloudStorageConfigEditorScreen(
     initial: CloudStorageConfig?,
+    /** 路由里的目标 ID；新建为空串。加载首帧 initial 还是 null 时用它保持旧配置的 ID。 */
+    requestedConfigId: String = "",
     isActiveTarget: Boolean,
     connectionTest: CloudConnectionTestState,
     onTestConnection: (CloudStorageConfig) -> Unit,
@@ -65,8 +67,12 @@ fun CloudStorageConfigEditorScreen(
     onBack: () -> Unit,
 ) {
     val isNew = initial == null
-    // 配置 id 必须跨重组稳定：新建时在首次组合生成一次就够了
-    val configId = remember { initial?.id ?: UUID.randomUUID().toString() }
+    // 配置 id 必须跨重组稳定。已有配置在数据流首帧到达前 initial 为 null，
+    // 这里曾无条件生成新 UUID，随后回填的只是表单字段，configId 还是“新”的：
+    // 删除旧项过滤不到任何记录，保存则追加同名副本（反馈 #9/#22）。
+    val configId = remember {
+        initial?.id ?: requestedConfigId.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString()
+    }
     val initialWebDav = initial as? WebDavStorageConfig
     val initialS3 = initial as? S3StorageConfig
     // 配置来自 DataStore 流，首帧可能还没读出来（initial 为 null）：

@@ -282,14 +282,21 @@ fun SearchPanelScreen(
     val textQuery = textFieldValue.text
     var showSearchHistory by remember { mutableStateOf(false) }
     val emptySearchHistoryFlow = remember {
-        kotlinx.coroutines.flow.flowOf(emptyList<String>())
+        kotlinx.coroutines.flow.flowOf(
+            emptyList<com.slideindex.app.overlay.searchpanel.SearchHistoryItem>(),
+        )
     }
     val searchHistoryEntries by (
         com.slideindex.app.overlay.searchpanel.searchPanelDeps.searchHistoryQueries?.invoke()
             ?: emptySearchHistoryFlow
         ).collectAsState(initial = emptyList())
     val searchHistoryQueries = remember(searchHistoryEntries) {
-        searchHistoryEntries
+        searchHistoryEntries.map { it.query }
+    }
+    val searchHistoryEngineByQuery = remember(searchHistoryEntries, settings.searchEngines) {
+        searchHistoryEntries.associate { item ->
+            item.query to settings.searchEngines.firstOrNull { engine -> engine.id == item.engineId }
+        }
     }
     var debouncedQuery by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
@@ -430,6 +437,8 @@ fun SearchPanelScreen(
         if (normalized.isNotEmpty() && normalized.all { it.isWhitespace() }) {
             textFieldValue = TextFieldValue("")
             showSearchHistory = true
+            // 空格呼出历史时直接展开全部（反馈 #30）；手动收起仍可把它改回 false。
+            historyExpanded = true
             return
         }
         val aliasMatch = SearchPanelAliasResolver.detectPrefixAlias(
@@ -527,7 +536,8 @@ fun SearchPanelScreen(
         shortcutsExpanded = false
         settingsExpanded = false
         clipboardExpanded = false
-        historyExpanded = false
+        // 进入历史模式那一下不要把刚刚设好的“默认展开”重置掉。
+        if (!showSearchHistory) historyExpanded = false
     }
 
     LaunchedEffect(textQuery) {
@@ -985,7 +995,7 @@ fun SearchPanelScreen(
             )
             SearchPanelSessionState.lastTextQuery = query
             com.slideindex.app.overlay.searchpanel.searchPanelDeps.recordSearchHistory
-                ?.invoke(context, query)
+                ?.invoke(context, query, engine.id)
             showSearchHistory = false
             // 统一入口：分享到 App 的引擎由 launchText 转去系统分享，别在这里再判断一次类型。
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.launchTextSearchWithLongPress
@@ -1006,7 +1016,7 @@ fun SearchPanelScreen(
     fun openUrl(url: String, longPressTriggered: Boolean) {
         persistTextQuery()
         com.slideindex.app.overlay.searchpanel.searchPanelDeps.recordSearchHistory
-            ?.invoke(context, url)
+            ?.invoke(context, url, null)
         showSearchHistory = false
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.openUrlWithLongPress
             ?.invoke(context, url, settings, longPressTriggered)
@@ -1906,6 +1916,13 @@ fun SearchPanelScreen(
                                                 "history" -> {
                                                     SearchPanelSearchHistoryCard(
                                                         queries = filteredSearchHistoryQueries,
+                                                        engineForQuery = { query ->
+                                                            searchHistoryEngineByQuery[query]
+                                                        },
+                                                        onDeleteQuery = { query ->
+                                                            com.slideindex.app.overlay.searchpanel.searchPanelDeps
+                                                                .deleteSearchHistory?.invoke(context, query)
+                                                        },
                                                         expanded = historyExpanded,
                                                         onExpandedChange = { expanded ->
                                                             if (expanded) hideSearchKeyboard()

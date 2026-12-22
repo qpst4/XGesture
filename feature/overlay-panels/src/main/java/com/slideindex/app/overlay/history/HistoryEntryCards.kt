@@ -33,6 +33,7 @@ import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
+import com.slideindex.app.stash.allAudioFileNames
 import com.slideindex.app.clipboard.ClipboardImageLabel
 import com.slideindex.app.clipboard.ClipboardThumbnailCache
 import com.slideindex.app.clipboard.displayTypeLabelKey
@@ -82,6 +83,8 @@ fun HistoryClipboardEntryCard(
     onCopy: () -> Unit,
     onStash: () -> Unit,
     onDelete: () -> Unit,
+    /** 列表置顶/取消置顶（`ClipboardEntry.pinned`，不是钉在屏幕上）。 */
+    onTogglePinned: (() -> Unit)? = null,
     /** 内置分享面板发出去之前要先收起历史面板，否则目标 App 会被面板盖住。 */
     onDismissPanel: () -> Unit = {},
     /** 从这张卡的 ⋮ 进入多选态（预选这张卡）。 */
@@ -197,6 +200,14 @@ fun HistoryClipboardEntryCard(
                 style = HistoryPanelTypography.meta(),
                 color = MiuixTheme.colorScheme.primary,
             )
+            if (entry.pinned) {
+                MiuixIcon(
+                    imageVector = Icons.Outlined.PushPin,
+                    contentDescription = stringResource(R.string.clipboard_card_action_pin_top),
+                    modifier = Modifier.size(14.dp),
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+            }
         },
         content = {
             HistoryExpandableContentSection(
@@ -256,6 +267,18 @@ fun HistoryClipboardEntryCard(
             HistoryCardOverflowMenu(
                 contentDescription = moreLabel,
                 actions = buildList {
+                    if (onTogglePinned != null) {
+                        add(
+                            HistoryCardMenuAction(
+                                label = stringResource(
+                                    if (entry.pinned) R.string.clipboard_card_action_unpin_top
+                                    else R.string.clipboard_card_action_pin_top,
+                                ),
+                                icon = Icons.Outlined.PushPin,
+                                onClick = onTogglePinned,
+                            ),
+                        )
+                    }
                     if (onEnterSelection != null) {
                         add(
                             HistoryCardMenuAction(
@@ -465,14 +488,21 @@ fun HistoryStashEntryCard(
         com.slideindex.app.overlay.panels.PanelStashWriteHooks.openPickResultFromStash?.invoke(context, entry, imageIndex)
     }
     val shareEntry: () -> Unit = {
-        when {
-            entry.type == StashEntryType.RICH && !expanded && richHasImages && richSelectedBitmap != null -> {
-                com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareScreenshot?.invoke(context, richSelectedBitmap) { onDismissPanel() }
-            }
-            entry.type == StashEntryType.RICH && !expanded && exportText.isNotBlank() -> {
-                com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareText?.invoke(context, exportText) { onDismissPanel() }
-            }
-            else -> onShare()
+        if (entry.type == StashEntryType.RICH) {
+            // 富笔记是一整条内容：图片与语音附件一并打包导出为 Markdown / Zip（issue #132）。
+            val audioFiles = entry.allAudioFileNames()
+                .mapNotNull { repo?.audioFilePath(it) }
+                .map { java.io.File(it) }
+            StashRichShare.shareAsync(
+                context = context,
+                text = exportText,
+                imageFileNames = richImageFileNames,
+                loadBitmap = { repo?.loadBitmapByFileName(it) },
+                audioFiles = audioFiles,
+                dismissSource = { onDismissPanel() },
+            )
+        } else {
+            onShare()
         }
     }
 

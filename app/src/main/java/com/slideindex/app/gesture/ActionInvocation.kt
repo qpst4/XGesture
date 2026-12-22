@@ -2,6 +2,7 @@ package com.slideindex.app.gesture
 
 import android.content.Context
 import com.slideindex.app.di.OverlayDependencyAccess
+import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,31 @@ enum class ActionInvokeResult {
  * 调用方（透明 Activity）可以在返回后立刻 finish，不需要等。
  */
 object ActionInvocation {
+
+    /** 「自定义组件」里的快捷启动器条目也走同一套执行入口（应用/动作/快捷方式/小部件）。 */
+    fun invokeQuickItem(
+        context: Context,
+        item: QuickLauncherItem,
+        settings: AppSettings,
+    ): ActionInvokeResult {
+        val dependencies = OverlayDependencyAccess.overlayDependencies(context)
+            ?: return ActionInvokeResult.UNAVAILABLE
+        val executionContext = OverlayDependencyAccess.overlayHostContext() ?: context
+        val executor = ActionExecutor(
+            context = executionContext,
+            appRepository = dependencies.appRepository,
+            onShellCommandsPersist = { commands ->
+                CoroutineScope(Dispatchers.IO).launch {
+                    dependencies.settingsRepository.setShellCommands(commands)
+                }
+            },
+        )
+        return runCatching { executor.launchQuickItem(item, settings) }
+            .fold(
+                onSuccess = { ActionInvokeResult.EXECUTED },
+                onFailure = { ActionInvokeResult.FAILED },
+            )
+    }
 
     fun invoke(
         context: Context,

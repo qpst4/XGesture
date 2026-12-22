@@ -1,5 +1,8 @@
 package com.slideindex.app.overlay.corner
 
+import com.slideindex.app.overlay.ToggleActionState
+import com.slideindex.app.overlay.drawToggleStateDotTopLeft
+
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -409,7 +412,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                             density,
                         )
                     }
-                    !shortcut.isShellActivityShortcut(activityShortcuts) -> {
+                    !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                        !shortcut.isShellActivityShortcut(activityShortcuts) -> {
                         ShortcutBadgeRenderer.draw(
                             canvas,
                             iconCenterX,
@@ -419,6 +423,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                             density,
                         )
                     }
+                }
+            }
+            if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(shortcut)) {
+                ToggleActionState.read(context, shortcut)?.let { on ->
+                    drawToggleStateDotTopLeft(
+                        canvas, iconCenterX, iconCenterY, iconSize,
+                        on, density, itemAlpha / 255f,
+                    )
                 }
             }
 
@@ -568,7 +580,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                         density,
                     )
                 }
-                !action.isShellActivityShortcut(activityShortcuts) -> {
+                !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                    !action.isShellActivityShortcut(activityShortcuts) -> {
                     ShortcutBadgeRenderer.draw(
                         canvas,
                         iconLeft + iconSize / 2f,
@@ -597,6 +610,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 progress,
                 density,
             )
+        }
+        if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(action)) {
+            ToggleActionState.read(context, action)?.let { on ->
+                drawToggleStateDotTopLeft(
+                    canvas, iconLeft + iconSize / 2f, centerY, iconSize,
+                    on, density, progress,
+                )
+            }
         }
 
         val metrics = namePaint.fontMetrics
@@ -694,7 +715,8 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                             density,
                         )
                     }
-                    !action.isShellActivityShortcut(activityShortcuts) -> {
+                    !com.slideindex.app.overlay.OverlayMaterialSpec.fromContext(context).hideShortcutBadge &&
+                        !action.isShellActivityShortcut(activityShortcuts) -> {
                         ShortcutBadgeRenderer.draw(
                             this,
                             centerX,
@@ -723,6 +745,14 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     badgeProgress,
                     density,
                 )
+            }
+            if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(action)) {
+                ToggleActionState.read(context, action)?.let { on ->
+                    drawToggleStateDotTopLeft(
+                        this, centerX, centerY, drawSize,
+                        on, density, badgeProgress,
+                    )
+                }
             }
 
             // 分身黄点画在形状裁剪之外，圆形槽位也不会被裁（烘焙版会掉一半）

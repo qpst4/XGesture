@@ -213,7 +213,7 @@ class ActionExecutor(
             rawY = overlayAnchorY ?: anchorRawY ?: gestureTouchDownRawY,
             rawX = overlayAnchorX ?: anchorRawX ?: gestureTouchDownRawX,
         )
-        return when (action) {
+        val executed = when (action) {
             GestureAction.TextUndo,
             GestureAction.TextRedo,
             GestureAction.ClipboardPaste,
@@ -453,7 +453,15 @@ class ActionExecutor(
                     )
                 }
             }
-            is GestureAction.FloatComponent -> when (action.componentType) {
+            is GestureAction.FloatComponent -> if (
+                com.slideindex.app.widget.component.ComponentFloatOverlayWindow
+                    .isComponentShowing(action.componentType)
+            ) {
+                // 二次触发同一个微件组件 = 关闭当前微件（反馈 #2）。不同类型仍由下方 show
+                // 走原来的“关掉旧的、弹出新的”；收起胶囊也算显示中。
+                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                true
+            } else when (action.componentType) {
                 com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD -> {
                     val shown = com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
                         context,
@@ -511,6 +519,8 @@ class ActionExecutor(
                             bottomExtraPadding = 6.dp,
                         )
                     }
+                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+                    com.slideindex.app.widget.component.CustomWidgetComponentFloatOverlayWindow.show(context, settings)
                 else ->
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
             }
@@ -544,12 +554,17 @@ class ActionExecutor(
                 panelSide = resolvedSide
             )
             GestureAction.ClipboardFloat -> {
-                // 改弹内置剪贴板组件（与 FloatComponent 分支同源）。
-                com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
-                    context = context,
-                    componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD,
-                ) {
-                    com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true)
+                // 改弹内置剪贴板组件（与 FloatComponent 分支同源），同样二次触发关闭。
+                val type = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CLIPBOARD
+                if (com.slideindex.app.widget.component.ComponentFloatOverlayWindow.isComponentShowing(type)) {
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                } else {
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = type,
+                    ) {
+                        com.slideindex.app.widget.component.ClipboardCard(resetCategoryOnEnter = true)
+                    }
                 }
                 true
             }
@@ -726,6 +741,15 @@ class ActionExecutor(
                         context.getString(com.slideindex.app.R.string.dock_not_enabled),
                         android.widget.Toast.LENGTH_SHORT,
                     ).show()
+                }
+                true
+            }
+            GestureAction.ToggleDockEnabled -> {
+                // 总开关与“折叠/展开”是两件事：这里只切 DockConfig.enabled 并持久化，
+                // 现有 DockController 的 settings Flow 会自然刷新显示/隐藏。
+                val current = com.slideindex.app.settings.DockSettingsStore.read(context).enabled
+                com.slideindex.app.settings.DockSettingsStore.update(context) {
+                    it.copy(enabled = !current)
                 }
                 true
             }
@@ -1038,6 +1062,8 @@ class ActionExecutor(
                 SlideIndexAccessibilityService.performSmartScreenshot()
             }
         }
+        if (executed) ToggleStateFeedback.afterExecute(context, action)
+        return executed
     }
 
     fun launchQuickItem(

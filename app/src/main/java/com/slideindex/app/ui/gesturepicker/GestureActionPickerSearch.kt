@@ -329,6 +329,15 @@ fun gestureActionSearchAliases(context: Context, action: GestureAction): List<St
         "胶囊", // i18n-ignore
         "minimize",
     )
+    GestureActionType.TOGGLE_DOCK_ENABLED -> listOf(
+        "dock",
+        "Dock 栏", // i18n-ignore
+        "启用", // i18n-ignore
+        "开关", // i18n-ignore
+        "enable",
+        "disable",
+        "toggle",
+    )
     GestureActionType.DOCK_APP_DRAWER -> listOf(
         "drawer",
         "应用抽屉", // i18n-ignore
@@ -462,6 +471,7 @@ fun gestureActionDescriptionText(context: Context, action: GestureAction): Strin
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake_desc)
         GestureActionType.TOGGLE_FLOAT_BALL -> context.getString(R.string.gesture_action_toggle_float_ball_desc)
         GestureActionType.TOGGLE_DOCK -> context.getString(R.string.gesture_action_toggle_dock_desc)
+        GestureActionType.TOGGLE_DOCK_ENABLED -> context.getString(R.string.gesture_action_toggle_dock_enabled_desc)
         GestureActionType.DOCK_APP_DRAWER -> context.getString(R.string.gesture_action_dock_app_drawer_desc)
         GestureActionType.TOGGLE_MULTI_TOUCH -> context.getString(R.string.gesture_action_toggle_multi_touch_desc)
         GestureActionType.MOVE_FLOAT_BALL -> context.getString(R.string.gesture_action_move_float_ball_desc)
@@ -708,6 +718,7 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.TOGGLE_SHAKE_GESTURE -> context.getString(R.string.gesture_action_toggle_shake)
         GestureActionType.TOGGLE_FLOAT_BALL -> context.getString(R.string.gesture_action_toggle_float_ball)
         GestureActionType.TOGGLE_DOCK -> context.getString(R.string.gesture_action_toggle_dock)
+        GestureActionType.TOGGLE_DOCK_ENABLED -> context.getString(R.string.gesture_action_toggle_dock_enabled)
         GestureActionType.DOCK_APP_DRAWER -> context.getString(R.string.gesture_action_dock_app_drawer)
         GestureActionType.TOGGLE_MULTI_TOUCH -> context.getString(R.string.gesture_action_toggle_multi_touch)
         GestureActionType.MOVE_FLOAT_BALL -> context.getString(R.string.gesture_action_move_float_ball)
@@ -981,6 +992,7 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         GestureActionType.TOGGLE_SHAKE_GESTURE -> stringResource(R.string.gesture_action_toggle_shake)
         GestureActionType.TOGGLE_FLOAT_BALL -> stringResource(R.string.gesture_action_toggle_float_ball)
         GestureActionType.TOGGLE_DOCK -> stringResource(R.string.gesture_action_toggle_dock)
+        GestureActionType.TOGGLE_DOCK_ENABLED -> stringResource(R.string.gesture_action_toggle_dock_enabled)
         GestureActionType.DOCK_APP_DRAWER -> stringResource(R.string.gesture_action_dock_app_drawer)
         GestureActionType.TOGGLE_MULTI_TOUCH -> stringResource(R.string.gesture_action_toggle_multi_touch)
         GestureActionType.MOVE_FLOAT_BALL -> stringResource(R.string.gesture_action_move_float_ball)
@@ -1123,6 +1135,7 @@ fun gestureActionDescription(action: GestureAction): String? = when (action.type
     GestureActionType.TOGGLE_SHAKE_GESTURE -> stringResource(R.string.gesture_action_toggle_shake_desc)
     GestureActionType.TOGGLE_FLOAT_BALL -> stringResource(R.string.gesture_action_toggle_float_ball_desc)
     GestureActionType.TOGGLE_DOCK -> stringResource(R.string.gesture_action_toggle_dock_desc)
+    GestureActionType.TOGGLE_DOCK_ENABLED -> stringResource(R.string.gesture_action_toggle_dock_enabled_desc)
     GestureActionType.DOCK_APP_DRAWER -> stringResource(R.string.gesture_action_dock_app_drawer_desc)
     GestureActionType.MOVE_FLOAT_BALL -> stringResource(R.string.gesture_action_move_float_ball_desc)
     GestureActionType.LOCK_SCREEN_AND_SILENCE_RING -> stringResource(R.string.gesture_action_lock_screen_and_silence_ring_desc)

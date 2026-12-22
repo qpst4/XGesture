@@ -25,6 +25,8 @@ object BuiltinComponentCatalog {
 
     /** 拼图工具：多图拼版 / 长图拼接（移植 combine-images 的能力）。 */
     const val TYPE_PHOTO_COLLAGE = "photo_collage"
+    /** 自定义组件：把某个快捷启动器面板作为可悬浮的网格组件展示。 */
+    const val TYPE_CUSTOM_WIDGET = "custom_widget_component"
 
     /** 亮度音量：双胶囊滑条（亮度 + 媒体音量 + 自动亮度/铃声模式切换）。 */
     const val TYPE_BRIGHTNESS_VOLUME = "brightness_volume"
@@ -83,6 +85,11 @@ object BuiltinComponentCatalog {
             titleRes = R.string.carrier_usage_title,
             subtitleRes = R.string.builtin_component_carrier_usage_desc,
         ),
+        BuiltinComponentSpec(
+            type = TYPE_CUSTOM_WIDGET,
+            titleRes = R.string.builtin_component_custom_widget_title,
+            subtitleRes = R.string.builtin_component_custom_widget_desc,
+        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -99,6 +106,7 @@ object BuiltinComponentCatalog {
         TYPE_PHOTO_COLLAGE -> 5 to 5
         TYPE_BRIGHTNESS_VOLUME -> 4 to 2
         TYPE_CARRIER_USAGE -> 4 to 2
+        TYPE_CUSTOM_WIDGET -> 4 to 4
         else -> 4 to 2
     }
 

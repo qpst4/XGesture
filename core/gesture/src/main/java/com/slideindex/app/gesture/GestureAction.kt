@@ -360,6 +360,9 @@ enum class GestureActionType(val id: Int) {
     /** 「最小化 Dock 栏」：Dock 内点击收起为边缘胶囊，全局触发在展开/收起间切换。 */
     TOGGLE_DOCK(150),
 
+    /** 「Dock 栏开关」：切换 Dock 总开关（enabled），与设置页的“启用 Dock 栏”同语义。 */
+    TOGGLE_DOCK_ENABLED(171),
+
     /** 「应用抽屉」：弹出悬浮应用网格抽屉，支持搜索与小窗/全屏启动。 */
     DOCK_APP_DRAWER(151),
 
@@ -1048,6 +1051,12 @@ sealed class GestureAction {
     /** 「最小化 Dock 栏」：收起为边缘胶囊，再次全局触发可展开。 */
     data object ToggleDock : GestureAction() {
         override val type = GestureActionType.TOGGLE_DOCK
+        override val payload: String = ""
+    }
+
+    /** 「Dock 栏开关」：持久化切换 Dock 总开关，不碰折叠/展开状态。 */
+    data object ToggleDockEnabled : GestureAction() {
+        override val type = GestureActionType.TOGGLE_DOCK_ENABLED
         override val payload: String = ""
     }
 
@@ -1974,6 +1983,7 @@ sealed class GestureAction {
                 GestureActionType.EDIT_TOOLBAR -> EditToolbar
                 GestureActionType.MOVE_CURSOR -> MoveCursor(CursorMovement.entries.firstOrNull { it.name == payload } ?: CursorMovement.NEXT_CHARACTER)
                 GestureActionType.TOGGLE_DOCK -> ToggleDock
+                GestureActionType.TOGGLE_DOCK_ENABLED -> ToggleDockEnabled
                 GestureActionType.DOCK_APP_DRAWER -> DockAppDrawer
                 GestureActionType.SHAKE_MENU -> OpenShakeMenu(payload)
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)

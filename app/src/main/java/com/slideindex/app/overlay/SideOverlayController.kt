@@ -672,7 +672,9 @@ class SideOverlayController(
         // 可启动列表不含被冻结的应用；把索引里缓存的那部分并回来，避免冻结项被整份刷掉。
         val merged = mergeIndexExtras(apps)
         val filtered = merged.filter { com.slideindex.app.launcher.AppTarget.encode(it.packageName, it.cloneUserId) !in settings.hiddenAppPackages }
-        windowManager.presentationView?.setApps(filtered)
+        windowManager.presentationView?.setApps(
+            IndexCustomizationRuntime.applyToApps(filtered, settings.customIndexJson),
+        )
     }
 
     /** 冰箱冻结/解冻后强制重算索引（冻结项不由可启动列表驱动）。 */
@@ -765,7 +767,9 @@ class SideOverlayController(
             val cached = mergeIndexExtras(appRepository.getCachedApps())
                 .filter { com.slideindex.app.launcher.AppTarget.encode(it.packageName, it.cloneUserId) !in settings.hiddenAppPackages }
             if (cached.isNotEmpty()) {
-                windowManager.presentationView?.setApps(cached)
+                windowManager.presentationView?.setApps(
+                    IndexCustomizationRuntime.applyToApps(cached, settings.customIndexJson),
+                )
             }
         }
         loadJob?.cancel()
@@ -786,7 +790,9 @@ class SideOverlayController(
             indexAppsExtra = apps.filter { !it.isClone && it.packageName in settings.freezerAppPackages }
             cloneAppsExtra = apps.filter { it.isClone }
             if (windowManager.edgeOverlayDetached || windowManager.overlayLayoutSuspended()) return@launch
-            windowManager.presentationView?.setApps(apps)
+            windowManager.presentationView?.setApps(
+                IndexCustomizationRuntime.applyToApps(apps, settings.customIndexJson),
+            )
         }
     }
 

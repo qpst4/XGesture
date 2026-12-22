@@ -7196,4 +7196,57 @@ RAM</string>
     <string name="inject_text_trigger_words">كلمات التشغيل (تعبير نمطي في كل سطر)</string>
     <string name="inject_text_method_clipboard_desc">الكتابة مؤقتًا في الحافظة ثم اللصق (الطريقة القديمة)</string>
     <string name="inject_text_section_library">المجموعات والوسوم والعناصر</string>
+    <string name="app_carousel_vertical_style">Vertical card style</string>
+    <string name="app_carousel_vertical_style_desc">Arrange cards vertically: swipe up/down to pick, swipe left for split/floating/close, swipe right to cancel. Off keeps the original horizontal carousel with its upward menu.</string>
+    <string name="expand_panel_centered_desc">Off: docked to the bottom. On: vertically centered in the area above the keyboard. Position only; blur mode is unchanged.</string>
+    <string name="expand_panel_centered_title">Center extension panel</string>
+    <string name="float_ball_pick_tab_header_plain">Plain Text/Screenshot tabs</string>
+    <string name="float_ball_pick_tab_header_plain_desc">Remove the capsule background, border, shadow and sliding white selection thumb; keep only the icons and labels.</string>
+    <string name="float_ball_pick_text_source_pref_a11y">Accessibility first</string>
+    <string name="float_ball_pick_text_source_pref_auto">Auto (original rule: pick the more complete text)</string>
+    <string name="float_ball_pick_text_source_pref_ocr">OCR first</string>
+    <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
+    <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
+    <string name="hide_shortcut_badge_summary">Hide the blue lightning badge on shortcut icons across quick wheels, launchers and pickers. Shell and macro badges are unaffected.</string>
+    <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
+    <string name="image_search_engine_icon_title">Icon</string>
+    <string name="search_panel_history_delete">Delete this history entry</string>
+    <string name="toggle_state_feedback_off">%1$s: Off</string>
+    <string name="toggle_state_feedback_on">%1$s: On</string>
+<string name="about_version_format" translatable="false">v%1$s (%2$d)</string>
+<string name="clipboard_overlay_screenshot_editor" translatable="false" />
+<string name="index_custom_add_item_desc">Choose a name and icon; tapping runs any action</string>
+<string name="index_app_override_add_desc">Enter an installed package name; only the app index display changes</string>
+<string name="index_app_override_package">Package name (e.g. com.example.app)</string>
+<string name="index_app_override_title">App index override</string>
+<string name="index_custom_add_item">Add custom entry</string>
+<string name="index_customization_title">App index customization</string>
+<string name="index_customization_desc">Rename or re-icon apps in the app index, or add custom entries that run any action.</string>
+<string name="index_app_override_add">Add app rename or icon override</string>
+<string name="index_custom_delete">Delete</string>
+<string name="index_custom_items_section">Custom index entries</string>
+<string name="index_custom_item_title">Custom index entry</string>
+<string name="index_app_override_label">Index display name (leave blank to keep original)</string>
+<string name="index_custom_payload">Payload</string>
+<string name="index_customization_entry_desc">Rename apps, change their index icon, or add actions/components to the app index</string>
+<string name="index_custom_action_type">Action type (GestureActionType name)</string>
+<string name="index_custom_empty">No custom entries yet</string>
+<string name="index_custom_label">Display name</string>
+<string name="index_customization_entry_title">Index entries and icons</string>
+<string name="index_app_overrides_section">App names / icons</string>
+<string name="custom_widget_component_settings_desc">Pick a quick launcher panel to display as the Custom component floating grid.</string>
+<string name="builtin_component_custom_widget_title">Custom component</string>
+<string name="custom_widget_component_selected">In use</string>
+<string name="custom_widget_component_empty">No quick launcher panel yet. Create one under Extensions → Quick launcher and add apps or actions.</string>
+<string name="custom_widget_component_settings_title">Custom component</string>
+<string name="custom_widget_component_no_items">This panel has no apps or actions to display yet</string>
+<string name="builtin_component_custom_widget_desc">Use any quick launcher panel as a floating grid of your favorite apps and actions</string>
+<string name="custom_widget_component_panel_summary">%1$d apps/actions · %2$d×%3$d grid</string>
+<string name="custom_widget_component_panels_section">Choose a quick launcher panel</string>
+<string name="custom_widget_component_default_panel_name">Default panel</string>
+    <string name="expand_panel_bottom_margin_title">Bottom margin</string>
+    <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
+    <string name="show_toggle_state_dots_title">Show toggle state dots</string>
+    <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
 </resources>

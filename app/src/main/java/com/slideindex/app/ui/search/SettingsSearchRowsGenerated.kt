@@ -134,6 +134,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.FloatBallPickPanelLayoutBehavior to listOf(
         R.string.float_ball_pick_panel_style,
         R.string.float_ball_pick_source_chip_style,
+        R.string.float_ball_pick_tab_header_plain,
+        R.string.float_ball_pick_text_source_pref_title,
         R.string.pick_result_flat_title,
         R.string.float_ball_pick_panel_placement,
         R.string.float_ball_pick_panel_custom_bottom_inset,
@@ -377,6 +379,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.icon_plate_mode_section,
         R.string.global_icon_shape_title,
         R.string.global_icon_fill_scale_title,
+        R.string.hide_shortcut_badge_title,
+        R.string.show_toggle_state_dots_title,
         R.string.haptic_settings_title,
         R.string.settings_swipe_dismiss,
         R.string.settings_predictive_back,
@@ -668,6 +672,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.app_carousel_cancel_distance_up,
         R.string.app_carousel_slide_sensitivity,
         R.string.app_carousel_slide_reversed,
+        R.string.app_carousel_vertical_style,
         R.string.app_carousel_cancel_distance_down,
     ),
     AppNavKey.ClipboardFloatSettings to listOf(
@@ -814,6 +819,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.index_vertical_position,
         R.string.apps_per_row,
         R.string.panel_opacity,
+        R.string.index_customization_entry_title,
         R.string.hidden_apps_entry_title,
     ),
     AppNavKey.HoneycombDisplaySettings to listOf(
@@ -937,9 +943,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.clipboard_history_float_handle_width_title,
         R.string.clipboard_history_float_handle_height_title,
         R.string.clipboard_history_float_handle_alpha_title,
-        R.string.stash_panel_handle_open_tab_title,
         R.string.stash_panel_width_mode_title,
         R.string.stash_panel_height_mode_title,
         R.string.stash_panel_custom_height,
+        R.string.stash_panel_handle_open_tab_title,
     ),
 )

@@ -90,6 +90,7 @@ internal object FvRegionOverlay {
     private var host: OverlayComposeDialogHost? = null
     private var barHost: OverlayComposeDialogHost? = null
     private var guideHost: OverlayComposeDialogHost? = null
+    private var guideRegionState: androidx.compose.runtime.MutableState<FvRegion>? = null
 
     fun show(
         context: Context,
@@ -208,24 +209,35 @@ internal object FvRegionOverlay {
         dismissGuide()
         val overlayHost = OverlayComposeDialogHost(context, fullScreen = true, touchable = false)
         guideHost = overlayHost
+        val state = mutableStateOf(region)
+        guideRegionState = state
         overlayHost.show(onBackPressed = null) {
             OverlayAwareModuleTheme {
-                FvRegionGuide(region = region, shape = shape, bounds = bounds)
+                FvRegionGuide(region = state.value, shape = shape, bounds = bounds)
             }
         }
     }
 
+    /** 采集态拖动小把手后更新只读轮廓（主窗口仍保持触摸穿透）。 */
+    fun updateGuideRegion(region: FvRegion) {
+        guideRegionState?.value = region
+    }
+
     fun hideGuideForCapture() {
         runCatching { guideHost?.setContentAlpha(0f) }
+        FvCaptureHandlesOverlay.setContentAlpha(0f)
     }
 
     fun showGuideAfterCapture() {
         runCatching { guideHost?.setContentAlpha(1f) }
+        FvCaptureHandlesOverlay.setContentAlpha(1f)
     }
 
     fun dismissGuide() {
         runCatching { guideHost?.dismiss() }
         guideHost = null
+        guideRegionState = null
+        FvCaptureHandlesOverlay.dismiss()
     }
 
     @Composable

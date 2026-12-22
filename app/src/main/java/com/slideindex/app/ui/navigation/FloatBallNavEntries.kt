@@ -901,6 +901,9 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
                             SearchEngineType.DIRECT_LINK,
                             SearchEngineType.EXTERN_JUMP_LINK,
                             SearchEngineType.JUMP_TO_ACTIVITY,
+                            // 运行时 SearchEngineLauncher.launchText 本来就分派 SHARE_TO_APP；
+                            // 候选过滤漏了它，已添加的京东文字分享目标因此不进搜索组（反馈 #21）。
+                            SearchEngineType.SHARE_TO_APP,
                         )
                 }.sortedBy { it.sortOrder }
                 SearchGroupKind.IMAGE_SHARE -> all.filter {
@@ -943,6 +946,15 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
                 },
                 onPreloadChange = { enabled ->
                     viewModel.setAggregatedImageSearchEnginePreload(key.engineId, enabled)
+                },
+                onIconChange = { iconType, iconPath, iconSourcePackage, textIcon ->
+                    viewModel.setAggregatedImageSearchEngineIcon(
+                        engineId = key.engineId,
+                        iconType = iconType,
+                        iconPath = iconPath,
+                        iconSourcePackage = iconSourcePackage,
+                        textIcon = textIcon,
+                    )
                 },
             )
         }
@@ -1044,6 +1056,8 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBackTo(AppNavKey.FloatBallPick) },
             onPickPanelStyleChange = viewModel::setFloatBallPickPanelStyle,
             onPickSourceChipStyleChange = viewModel::setFloatBallPickSourceChipStyle,
+            onPickTabHeaderPlainChange = viewModel::setFloatBallPickTabHeaderPlain,
+            onPickTextSourcePreferenceChange = viewModel::setFloatBallPickTextSourcePreference,
             onPickPanelPlacementChange = viewModel::setFloatBallPickPanelPlacement,
             onPickPanelCustomBottomInsetChange = viewModel::setFloatBallPickPanelCustomBottomInsetDp,
             onPickSearchGridDefaultStateChange = viewModel::setFloatBallPickSearchGridDefaultState,

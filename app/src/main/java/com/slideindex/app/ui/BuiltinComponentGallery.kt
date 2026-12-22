@@ -114,6 +114,13 @@ fun BuiltinComponentLiveContent(
                     modifier = Modifier.fillMaxSize(),
                     isPreview = isPreview,
                 )
+            BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+                com.slideindex.app.widget.component.CustomWidgetComponentCard(
+                    settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(context)
+                        ?: com.slideindex.app.settings.AppSettings(),
+                    modifier = Modifier.fillMaxSize(),
+                    interactive = !isPreview,
+                )
             else -> HotNewsCard(
                 componentType = componentType,
                 modifier = Modifier.fillMaxSize(),
