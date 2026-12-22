@@ -69,6 +69,45 @@ class GestureActionCompositeTest {
     }
 
     @Test
+    fun composite_preservesLaunchWindowMode() {
+        // 回归：组合保存时曾用 child.payload（只有包名），小窗形态被静默丢弃，
+        // 运行时回落 FOLLOW_GLOBAL → 全局全屏策略下 app 全屏打开，配置的「小窗」失效。
+        for (mode in LaunchWindowMode.entries) {
+            val action = GestureAction.LaunchApp("com.example.app", mode)
+            val composite = GestureAction.Composite(listOf(action))
+            val decoded = GestureAction.from(composite.type, composite.payload)
+                as GestureAction.Composite
+            assertEquals("mode=$mode 应原样往返", action, decoded.actions.single())
+        }
+    }
+
+    @Test
+    fun composite_preservesLaunchWindowModeWithClone() {
+        val action = GestureAction.LaunchApp(
+            "com.example.app",
+            LaunchWindowMode.ALWAYS_FREE_WINDOW,
+            cloneUserId = 10,
+        )
+        val composite = GestureAction.Composite(listOf(action))
+        val decoded = GestureAction.from(composite.type, composite.payload)
+            as GestureAction.Composite
+        assertEquals(action, decoded.actions.single())
+    }
+
+    @Test
+    fun composite_legacyLaunchAppWithoutModeSuffix_followsGlobal() {
+        // 修复前落库的组合：子动作正文只有包名，读回仍按主实例 + 跟随全局解析。
+        // 手工拼一条旧格式 payload：typeId=LAUNCH_APP, 长度, 正文=包名。
+        val pkg = "com.example.app"
+        val body = "${GestureActionType.LAUNCH_APP.id}\u001E${pkg.length}\u001E$pkg"
+        val decoded = GestureAction.Composite.parse(body)
+        assertEquals(
+            GestureAction.LaunchApp(pkg, LaunchWindowMode.FOLLOW_GLOBAL),
+            decoded.actions.single(),
+        )
+    }
+
+    @Test
     fun compositeRef_roundTrip() {
         val ref = GestureAction.CompositeRef("preset-uuid")
         val decoded = GestureAction.from(GestureActionType.COMPOSITE_REF, ref.payload)

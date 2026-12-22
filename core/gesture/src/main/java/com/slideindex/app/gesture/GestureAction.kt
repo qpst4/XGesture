@@ -1126,7 +1126,11 @@ sealed class GestureAction {
                 actions
                     .filter { it.type != GestureActionType.NONE && it !is Composite }
                     .joinToString(CHILD_SEP.toString()) { child ->
-                        val body = child.payload
+                        // 复用 QuickLauncherItemCodec 的正文编码：LaunchApp 会把 cloneUserId 与
+                        // LaunchWindowMode 一并编进正文。直接用 child.payload 只有包名，
+                        // 小窗形态会在组合保存时被静默丢弃，运行时回落 FOLLOW_GLOBAL（全屏）。
+                        val body = com.slideindex.app.launcher.QuickLauncherItemCodec
+                            .encodeActionBody(child)
                         "${child.type.id}$FIELD_SEP${body.length}$FIELD_SEP$body"
                     }
 
@@ -1154,7 +1158,9 @@ sealed class GestureAction {
                     val childType = GestureActionType.fromStoredId(typeId)
                         ?: return@mapNotNull null
                     if (childType == GestureActionType.COMPOSITE) return@mapNotNull null
-                    from(childType, body)
+                    // 与 encodeChildren 同源：LaunchApp 的 clone/启动形态后缀在这里解析回来。
+                    com.slideindex.app.launcher.QuickLauncherItemCodec
+                        .decodeActionBody(childType, body)
                 }
                 return Composite(children)
             }
