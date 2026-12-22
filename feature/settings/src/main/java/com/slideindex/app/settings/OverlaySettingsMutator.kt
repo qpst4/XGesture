@@ -2010,6 +2010,14 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.EXPAND_PANEL_CENTERED] = centered
     }
 
+    suspend fun setExpandPanelBottomMarginDp(marginDp: Int) = editor.edit {
+        it[SettingsPreferenceKeys.EXPAND_PANEL_BOTTOM_MARGIN_DP] = marginDp.coerceIn(0, 400)
+    }
+
+    suspend fun setShowToggleStateDots(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SHOW_TOGGLE_STATE_DOTS] = enabled
+    }
+
     suspend fun setStashPanelBlurModeId(modeId: Int) = editor.edit {
         it[SettingsPreferenceKeys.STASH_PANEL_BLUR_MODE_ID] = modeId
     }

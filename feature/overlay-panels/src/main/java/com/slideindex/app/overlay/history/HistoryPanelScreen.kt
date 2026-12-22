@@ -2447,13 +2447,16 @@ private fun HistoryStashTabBody(
                                                 com.slideindex.app.overlay.panels.PanelStashWriteHooks.shareScreenshot?.invoke(context, bitmap) { onDismissPanel() }
                                             }
                                             StashEntryType.RICH -> {
-                                                // 整条富笔记分享：全部图片 + exportText（保留语音占位），
-                                                // 不再“有字只发字 / 没字只发第一张图”（issue #132）。
+                                                // 整条富笔记分享：图片与语音附件一并打包为 Markdown / Zip（issue #132）。
+                                                val audioFiles = entry.allAudioFileNames()
+                                                    .mapNotNull { repo?.audioFilePath(it) }
+                                                    .map { java.io.File(it) }
                                                 StashRichShare.shareAsync(
                                                     context = context,
                                                     text = entry.exportText(),
                                                     imageFileNames = entry.allImageFileNames(),
                                                     loadBitmap = { repo?.loadBitmapByFileName(it) },
+                                                    audioFiles = audioFiles,
                                                     dismissSource = { onDismissPanel() },
                                                 )
                                             }

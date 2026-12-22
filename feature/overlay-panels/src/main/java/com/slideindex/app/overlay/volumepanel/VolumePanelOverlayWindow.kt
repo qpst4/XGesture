@@ -269,7 +269,9 @@ private fun VolumePanelOverlayRoot(
     // 面板固定在屏幕底部，键盘弹起会把下半截（搜索框 / 槽位列表）盖住：
     // 这里整体抬起 IME 的高度，列表那一层再按同一数值收短（见 ExpandPanelSlotPicker 的 listHeight）。
     val imeBottom = rememberOverlayImeBottomHeight()
-    val centered = com.slideindex.app.overlay.rememberOverlayMaterialSpec().expandPanelCentered
+    val materialSpec = com.slideindex.app.overlay.rememberOverlayMaterialSpec()
+    val centered = materialSpec.expandPanelCentered
+    val bottomMarginDp = materialSpec.expandPanelBottomMarginDp.coerceIn(0, 400)
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -307,7 +309,7 @@ private fun VolumePanelOverlayRoot(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(bottom = if (centered) 8.dp else 8.dp + imeBottom)
+                        .padding(bottom = if (centered) 8.dp else 8.dp + bottomMarginDp.dp + imeBottom)
                         .clickable(
                             interactionSource = panelInteraction,
                             indication = null,

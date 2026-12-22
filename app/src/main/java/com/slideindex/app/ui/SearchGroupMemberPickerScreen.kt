@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.overlay.pickresult.SearchEngineIcon
 import com.slideindex.app.settings.SearchEngineConfig
+import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.SearchGroupKind
 import com.slideindex.app.ui.miuix.MiuixSettingsFab
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
@@ -50,9 +51,6 @@ fun SearchGroupMemberPickerScreen(
             }
         }
     }
-    val memberTypeLabel = stringResource(
-        if (isImage) R.string.search_group_member_type_image else R.string.search_group_member_type_text,
-    )
     val pickerEmpty = stringResource(R.string.search_group_picker_empty)
     val confirmAction = {
         if (selected.isNotEmpty()) onConfirm(selected)
@@ -94,7 +92,7 @@ fun SearchGroupMemberPickerScreen(
                     settingsCardItem("pick-${engine.id}") {
                         CheckboxPreference(
                             title = engine.name,
-                            summary = memberTypeLabel,
+                            summary = stringResource(searchEngineTypeLabelRes(engine.engineType)),
                             checked = engine.id in selected,
                             onCheckedChange = { checked ->
                                 selected = if (checked) {
@@ -116,4 +114,14 @@ fun SearchGroupMemberPickerScreen(
             )
         }
     }
+}
+
+internal fun searchEngineTypeLabelRes(type: SearchEngineType): Int = when (type) {
+    SearchEngineType.DIRECT_LINK -> R.string.search_engine_type_direct_link
+    SearchEngineType.JUMP_TO_ACTIVITY -> R.string.search_engine_type_jump_activity
+    SearchEngineType.EXTERN_JUMP_LINK -> R.string.search_engine_type_extern_jump
+    SearchEngineType.SHARE_TO_APP -> R.string.search_engine_type_share
+    SearchEngineType.SHARE_IMAGE_TO_APP -> R.string.search_engine_type_share_image
+    SearchEngineType.SHARE_FILE_TO_APP -> R.string.search_engine_type_share
+    SearchEngineType.SEARCH_GROUP -> R.string.search_group_entry_title
 }

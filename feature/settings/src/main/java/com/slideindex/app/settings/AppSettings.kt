@@ -640,6 +640,8 @@ data class AppSettings(
     val expandPanelBlurModeId get() = overlayBlur.expandPanelBlurModeId
     val expandPanelBlurMode get() = OverlayBlurMode.fromId(overlayBlur.expandPanelBlurModeId)
     val expandPanelCentered get() = overlayBlur.expandPanelCentered
+    val expandPanelBottomMarginDp get() = overlayBlur.expandPanelBottomMarginDp
+    val showToggleStateDots get() = overlayBlur.showToggleStateDots
     val pickResultBlurModeId get() = overlayBlur.pickResultBlurModeId
     val pickResultBlurMode get() = OverlayBlurMode.fromId(overlayBlur.pickResultBlurModeId)
     val widgetPanelBlurModeId get() = overlayBlur.widgetPanelBlurModeId

@@ -7165,12 +7165,6 @@ RAM</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="toggle_state_feedback_off">%1$s: Off</string>
     <string name="toggle_state_feedback_on">%1$s: On</string>
-<string name="external_invocation_generate_link_title">Generate action link</string>
-<string name="external_invocation_generate_link_desc">Enter an action type and optional payload to generate and copy an xgesture:// action link</string>
-<string name="external_invocation_action_type_label">Action type (e.g. OPEN_LINK)</string>
-<string name="external_invocation_payload_label">Payload (optional)</string>
-<string name="external_invocation_action_type_invalid">Unknown action type; use the English GestureActionType name</string>
-<string name="external_invocation_copy_link">Copy link</string>
 <string name="about_version_format" translatable="false">v%1$s (%2$d)</string>
 <string name="clipboard_overlay_screenshot_editor" translatable="false" />
 <string name="index_custom_add_item_desc">Choose a name and icon; tapping runs any action</string>
@@ -7202,4 +7196,8 @@ RAM</string>
 <string name="custom_widget_component_panel_summary">%1$d apps/actions · %2$d×%3$d grid</string>
 <string name="custom_widget_component_panels_section">Choose a quick launcher panel</string>
 <string name="custom_widget_component_default_panel_name">Default panel</string>
+    <string name="expand_panel_bottom_margin_title">Bottom margin</string>
+    <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
+    <string name="show_toggle_state_dots_title">Show toggle state dots</string>
+    <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
 </resources>

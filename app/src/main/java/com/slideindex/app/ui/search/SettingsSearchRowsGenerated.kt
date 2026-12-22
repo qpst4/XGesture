@@ -380,6 +380,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.global_icon_shape_title,
         R.string.global_icon_fill_scale_title,
         R.string.hide_shortcut_badge_title,
+        R.string.show_toggle_state_dots_title,
         R.string.haptic_settings_title,
         R.string.settings_swipe_dismiss,
         R.string.settings_predictive_back,
@@ -784,7 +785,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.ExtensionExternalInvocations to listOf(
         R.string.launcher_shortcut_menu_entry_title,
-        R.string.external_invocation_generate_link_title,
     ),
     AppNavKey.ExtensionFreezerSettings to listOf(
         R.string.freezer_action_freeze,

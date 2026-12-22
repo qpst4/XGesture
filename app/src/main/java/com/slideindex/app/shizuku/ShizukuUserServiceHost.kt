@@ -95,8 +95,11 @@ object ShizukuUserServiceHost {
      *
      * 79：全局长按强行拖拽适配 Root：root RPC 新增 120–122 号命令（临时 loopback 触摸流端口、
      *     关闭触摸流、无 Binder 回调的打断注入）。旧 root 守护进程没有这些命令，必须换进程名。
+     *
+     * 80：多指识别器修复单指滑动判定（`consensusSwipeDirection` 支持单指）；
+     *     root 守护进程重装 APK 不会自动替换，必须升版本强制重启以加载新识别器。
      */
-    const val SERVICE_BUILD = 79
+    const val SERVICE_BUILD = 80
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

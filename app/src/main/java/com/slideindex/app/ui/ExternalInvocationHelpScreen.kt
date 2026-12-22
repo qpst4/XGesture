@@ -6,33 +6,16 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Shortcut
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.external.AppLinks
 import com.slideindex.app.external.ExternalInvocationCatalog
-import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
-import com.slideindex.app.ui.miuix.MiuixDialogAction
-import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
@@ -46,7 +29,6 @@ fun ExternalInvocationHelpScreen(
     onOpenLauncherShortcutMenu: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val copiedMessage = stringResource(R.string.external_invocation_copied)
     val hintText = stringResource(R.string.external_invocation_hint)
     val queryHintText = stringResource(R.string.external_invocation_query_hint)
@@ -55,13 +37,6 @@ fun ExternalInvocationHelpScreen(
     val actionLinkHintText = stringResource(R.string.external_invocation_action_link_hint)
     val actionSectionTitle = stringResource(R.string.external_invocation_action_section)
     val actionHintText = stringResource(R.string.external_invocation_action_hint)
-    var showLinkGenerator by remember { mutableStateOf(false) }
-    var generatedTypeName by remember { mutableStateOf(GestureActionType.BACK.name) }
-    var generatedPayload by remember { mutableStateOf("") }
-    val generatedType = GestureActionType.entries.firstOrNull {
-        it.name.equals(generatedTypeName.trim(), ignoreCase = true)
-    }
-    val generatedLink = generatedType?.let { AppLinks.actionUriString(it.name, generatedPayload) }.orEmpty()
 
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.external_invocation_title),
@@ -122,27 +97,13 @@ fun ExternalInvocationHelpScreen(
         )
         groupedCardItems(
             keyPrefix = "external_invocation_action_link",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("action-link-generator") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(Icons.Outlined.Link, contentDescription = label) },
-                            title = stringResource(R.string.external_invocation_generate_link_title),
-                            subtitle = stringResource(R.string.external_invocation_generate_link_desc),
-                            onClick = { showLinkGenerator = true },
-                        )
-                    },
-                )
-                ExternalInvocationCatalog.actionLinkExamples().forEachIndexed { index, (titleRes, uri) ->
-                    add(
-                        settingsCardScopeItem("action-link-$index") {
-                            ExternalInvocationCopyRow(
-                                title = stringResource(titleRes),
-                                subtitle = uri,
-                                copyText = uri,
-                                copiedMessage = copiedMessage
-                            )
-                        },
+            items = ExternalInvocationCatalog.actionLinkExamples().mapIndexed { index, (titleRes, uri) ->
+                settingsCardScopeItem("action-link-$index") {
+                    ExternalInvocationCopyRow(
+                        title = stringResource(titleRes),
+                        subtitle = uri,
+                        copyText = uri,
+                        copiedMessage = copiedMessage
                     )
                 }
             },
@@ -167,56 +128,6 @@ fun ExternalInvocationHelpScreen(
                 }
             }
         )
-    }
-
-    MiuixAdaptiveDialog(
-        show = showLinkGenerator,
-        title = stringResource(R.string.external_invocation_generate_link_title),
-        summary = stringResource(R.string.external_invocation_generate_link_desc),
-        onDismissRequest = { showLinkGenerator = false },
-        actions = listOf(
-            MiuixDialogAction(
-                text = stringResource(R.string.cancel),
-                onClick = { showLinkGenerator = false },
-            ),
-            MiuixDialogAction(
-                text = stringResource(R.string.external_invocation_copy_link),
-                primary = true,
-                onClick = {
-                    if (generatedLink.isNotEmpty()) {
-                        copyToClipboard(context, generatedLink)
-                        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
-                    }
-                },
-            ),
-        ),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            MiuixLabeledTextField(
-                value = generatedTypeName,
-                onValueChange = { generatedTypeName = it },
-                label = stringResource(R.string.external_invocation_action_type_label),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            Spacer(Modifier.height(12.dp))
-            MiuixLabeledTextField(
-                value = generatedPayload,
-                onValueChange = { generatedPayload = it },
-                label = stringResource(R.string.external_invocation_payload_label),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = if (generatedType == null) {
-                    stringResource(R.string.external_invocation_action_type_invalid)
-                } else {
-                    generatedLink
-                },
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

@@ -967,8 +967,8 @@ internal class QuickLauncherRenderer(
                 host.dp(1f)
             )
         }
-        if (toggleState != null) {
-            com.slideindex.app.overlay.drawToggleStateDot(
+        if (toggleState != null && com.slideindex.app.overlay.ToggleActionState.isDotEnabled(host.context)) {
+            com.slideindex.app.overlay.drawToggleStateDotTopLeft(
                 canvas, iconCenterX, iconCenterY, iconSize, toggleState, host.dp(1f),
             )
         }

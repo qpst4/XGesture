@@ -894,6 +894,9 @@ object FloatBallPickResultPanel {
         PickPerf.mark("panel_showLoading", "source=$loadingSource")
     }
 
+    val ocrSwitchOnComplete: Boolean
+        get() = session.ocrSwitchOnComplete
+
     fun updateOcrText(
         ocrText: String,
         switchToOcr: Boolean = session.ocrSwitchOnComplete,
@@ -906,7 +909,7 @@ object FloatBallPickResultPanel {
         session.ocrLoadingState?.value = false
         session.ocrTextState?.value = ocrText
         session.ocrAvailableState?.value = true
-        if (switchToOcr || session.textSourceState?.value == PickResultTextSource.OCR) {
+        if (ocrText.isNotBlank() && (switchToOcr || session.textSourceState?.value == PickResultTextSource.OCR)) {
             clearTranslateState()
             session.textSourceState?.value = PickResultTextSource.OCR
             session.textState?.value = ocrText

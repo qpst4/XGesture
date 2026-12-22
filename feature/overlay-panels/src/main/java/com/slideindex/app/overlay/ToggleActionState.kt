@@ -1,5 +1,6 @@
 package com.slideindex.app.overlay
 
+import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.ContentResolver
 import android.content.Context
@@ -8,7 +9,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.location.LocationManager
-import android.app.NotificationManager
 import android.net.wifi.WifiManager
 import android.nfc.NfcAdapter
 import android.os.Build
@@ -19,25 +19,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color as ComposeColor
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
-import com.slideindex.app.overlay.panels.PanelRuntimeHooks
+import com.slideindex.app.gesture.ToggleCapable
+import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.util.FlashlightHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 /**
- * 供 Canvas 启动器与 Dock 读取的开关状态。
+ * 13 个系统开关动作的状态读取与左上角状态小圆点绘制。
  *
- * 读不到就返回 null（不画点），不根据 mode 猜状态。这里用公开 Android API 读取系统开关；
- * App 自己的设置开关直接从已绑定的全量设置快照读。
+ * - 图标本体：纯动作触发器仅在 [isExplicitOff] 为 true 时静态使用 `off` 图标；
+ *   Dock 快捷开关行等状态栏另行按实时状态切图。
+ * - 状态小圆点：受全局开关 [OverlayMaterialSpec.showToggleStateDots] 控制（默认关）；
+ *   开启后在图标左上角外沿绘制实心小点（绿 = 开，橙 = 关，未知不画）。
  */
 object ToggleActionState {
+    fun isExplicitOff(action: GestureAction): Boolean =
+        action is ToggleCapable && action.mode == ToggleMode.OFF
+
+    fun isDotEnabled(context: Context): Boolean =
+        OverlayHostRuntime.currentOverlayMaterialSpec?.invoke(context.applicationContext)
+            ?.showToggleStateDots == true
+
     fun read(context: Context, action: GestureAction): Boolean? {
         val appContext = context.applicationContext
-        val settings = PanelRuntimeHooks.settingsSnapshot?.invoke(appContext)
         return runCatching {
             when (action) {
                 is GestureAction.Flashlight -> FlashlightHelper.isOn()
@@ -78,20 +90,21 @@ object ToggleActionState {
                         filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
                 }
                 is GestureAction.ToggleNfc -> NfcAdapter.getDefaultAdapter(appContext)?.isEnabled
-                is GestureAction.ToggleShakeGesture -> settings?.shakeGestureSettings?.enabled
-                is GestureAction.ToggleFloatBall -> settings?.floatBallEnabled
-                // 全局触控设置有自己的 DataStore 外 SharedPreferences（:app store 不在本模块依赖里）。
-                // 只读展示状态，不写；读不到时返回 false 会误报，所以先判 contains。
-                is GestureAction.ToggleMultiTouch -> appContext
-                    .getSharedPreferences("multitouch_gesture_settings", Context.MODE_PRIVATE)
-                    .takeIf { it.contains("enabled") }
-                    ?.getBoolean("enabled", false)
-                is GestureAction.ToggleDockEnabled -> com.slideindex.app.settings.DockSettingsStore.read(appContext).enabled
-                is GestureAction.ToggleDock -> null
+                is GestureAction.ToggleHotspot -> readHotspotEnabled(appContext)
                 else -> null
             }
         }.getOrNull()
     }
+
+    private fun readHotspotEnabled(context: Context): Boolean? = runCatching {
+        val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return@runCatching null
+        val state = wm.javaClass.getMethod("getWifiApState").invoke(wm) as? Int ?: return@runCatching null
+        when (state) {
+            13 -> true // WIFI_AP_STATE_ENABLED
+            11 -> false // WIFI_AP_STATE_DISABLED
+            else -> null
+        }
+    }.getOrNull()
 
     fun isStateful(action: GestureAction): Boolean = action.type in STATEFUL_TYPES
 
@@ -99,29 +112,26 @@ object ToggleActionState {
         GestureActionType.FLASHLIGHT,
         GestureActionType.TOGGLE_WIFI,
         GestureActionType.TOGGLE_MOBILE_DATA,
-        GestureActionType.TOGGLE_NFC,
         GestureActionType.TOGGLE_BLUETOOTH,
-        GestureActionType.TOGGLE_SYNC,
-        GestureActionType.TOGGLE_DARK_MODE,
         GestureActionType.TOGGLE_AIRPLANE,
         GestureActionType.TOGGLE_LOCATION,
-        GestureActionType.TOGGLE_HOTSPOT,
-        GestureActionType.TOGGLE_AUTO_BRIGHTNESS,
         GestureActionType.TOGGLE_AUTO_ROTATE,
+        GestureActionType.TOGGLE_AUTO_BRIGHTNESS,
+        GestureActionType.TOGGLE_DARK_MODE,
+        GestureActionType.TOGGLE_SYNC,
         GestureActionType.TOGGLE_DND,
-        GestureActionType.TOGGLE_DOCK_ENABLED,
-        GestureActionType.TOGGLE_SHAKE_GESTURE,
-        GestureActionType.TOGGLE_FLOAT_BALL,
+        GestureActionType.TOGGLE_NFC,
+        GestureActionType.TOGGLE_HOTSPOT,
     )
 }
 
-private val dotFill = Paint(Paint.ANTI_ALIAS_FLAG)
-private val dotStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    style = Paint.Style.STROKE
-}
+private const val DOT_ON_ARGB = 0xFF34A853.toInt()
+private const val DOT_OFF_ARGB = 0xFFFB8C00.toInt()
+private val topLeftDotFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+private val topLeftDotStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
-/** 在图标右上角画状态点：实心绿=开，空心灰=关（带白描边，不依赖颜色单独传达）。 */
-fun drawToggleStateDot(
+/** 在图标左上角外沿绘制实心状态点：绿 = 开，橙 = 关。 */
+fun drawToggleStateDotTopLeft(
     canvas: Canvas,
     centerX: Float,
     centerY: Float,
@@ -130,49 +140,53 @@ fun drawToggleStateDot(
     density: Float,
     alpha: Float = 1f,
 ) {
-    val radius = max(2.6f * density, iconSize * 0.075f)
-    val cx = centerX + iconSize * 0.31f
-    val cy = centerY - iconSize * 0.31f
+    val radius = max(2.6f * density, iconSize * 0.085f)
+    val cx = centerX - iconSize * 0.34f
+    val cy = centerY - iconSize * 0.34f
     val a = alpha.coerceIn(0f, 1f)
-    dotStroke.strokeWidth = max(1.4f * density, radius * 0.28f)
-    dotStroke.color = Color.argb((255 * a).toInt(), 255, 255, 255)
-    canvas.drawCircle(cx, cy, radius + dotStroke.strokeWidth * 0.5f, dotStroke)
-    if (on) {
-        dotFill.style = Paint.Style.FILL
-        dotFill.color = Color.argb((255 * a).toInt(), 52, 168, 83)
-        canvas.drawCircle(cx, cy, radius, dotFill)
-    } else {
-        dotFill.style = Paint.Style.STROKE
-        dotFill.strokeWidth = dotStroke.strokeWidth
-        dotFill.color = Color.argb((255 * a).toInt(), 150, 156, 166)
-        canvas.drawCircle(cx, cy, radius, dotFill)
-    }
+    val strokeW = max(1.1f * density, radius * 0.32f)
+    topLeftDotStroke.strokeWidth = strokeW
+    topLeftDotStroke.color = Color.argb((230 * a).toInt(), 255, 255, 255)
+    canvas.drawCircle(cx, cy, radius + strokeW * 0.5f, topLeftDotStroke)
+    val base = if (on) DOT_ON_ARGB else DOT_OFF_ARGB
+    topLeftDotFill.color = Color.argb(
+        (255 * a).toInt(),
+        Color.red(base),
+        Color.green(base),
+        Color.blue(base),
+    )
+    canvas.drawCircle(cx, cy, radius, topLeftDotFill)
 }
 
-/** Compose 场景（Dock 图标）的状态点；读不到时不画。 */
+/** Compose 场景的左上角状态小圆点；受全局开关控制，默认关。 */
 @Composable
-internal fun ToggleStateDotOverlay(
+fun ToggleStateDotTopLeft(
     action: GestureAction,
     modifier: Modifier = Modifier,
 ) {
+    if (!ToggleActionState.isStateful(action)) return
+    val enabled = rememberOverlayMaterialSpec().showToggleStateDots
+    if (!enabled) return
     val context = LocalContext.current
     val state by produceState<Boolean?>(initialValue = null, action) {
-        value = ToggleActionState.read(context, action)
+        value = withContext(Dispatchers.Default) {
+            ToggleActionState.read(context, action)
+        }
     }
     val on = state ?: return
-    ComposeCanvas(modifier = modifier.size(12.dp)) {
-        val radius = size.minDimension * 0.34f
-        val center = this.center
-        drawCircle(color = ComposeColor.White, radius = radius + 1.5f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
-        if (on) {
-            drawCircle(color = ComposeColor(0xFF34A853), radius = radius, center = center)
-        } else {
-            drawCircle(
-                color = ComposeColor(0xFF969CA6),
-                radius = radius,
-                center = center,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f),
-            )
-        }
+    ComposeCanvas(modifier = modifier.size(8.dp)) {
+        val stroke = 1.dp.toPx()
+        val radius = (size.minDimension - stroke) / 2f
+        drawCircle(
+            color = ComposeColor.White.copy(alpha = 0.9f),
+            radius = radius + stroke * 0.5f,
+            center = center,
+            style = Stroke(width = stroke),
+        )
+        drawCircle(
+            color = if (on) ComposeColor(0xFF34A853) else ComposeColor(0xFFFB8C00),
+            radius = radius,
+            center = center,
+        )
     }
 }

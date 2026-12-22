@@ -710,6 +710,9 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
         val verticalStyle = carouselSettings.verticalStyle
 
         var selectedCenterX = 0f
+        var selectedCenterY = 0f
+        var selectedLeftX = 0f
+        var selectedRightX = 0f
         var selectedTopY = 0f
         var hasSelectedItem = false
         var selectedIsCloseAll = false
@@ -751,6 +754,9 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
 
             if (isSelected) {
                 selectedCenterX = itemCenterX
+                selectedCenterY = itemCenterY
+                selectedLeftX = left
+                selectedRightX = right
                 selectedTopY = top
                 hasSelectedItem = true
                 selectedIsCloseAll = item.isCloseAll
@@ -811,8 +817,8 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
             }
         }
 
-        // 绘制上方操作选项（Close, Floating, Split screen）
-        // 未上滑时完全不显示；随手指上滑 0~「显示距离」渐显并上浮，避免三个按钮常驻抢视线。
+        // 绘制操作选项（Close, Floating, Split screen）
+        // 横排：上方渐显并上浮；纵排：随左滑在选中卡片左侧渐显并向左展开，右侧显示取消提示。
         val optionsShowDistance = carouselSettings.cancelDistanceUpPx(density)
         val optionsAppear = (upDistForOptions / optionsShowDistance).coerceIn(0f, 1f)
         if (hasSelectedItem && !isDownCancelled && optionsAppear > 0.01f) {
@@ -823,73 +829,144 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
                 height.toFloat(),
                 (optionsAppear * 255f).roundToInt(),
             )
-            canvas.translate(0f, (1f - optionsAppear) * 12f * density)
-            if (!selectedIsCloseAll) {
-                val spacing1 = 16f * density
-                val spacingNext = 8f * density
+            if (verticalStyle) {
+                canvas.translate((1f - optionsAppear) * 16f * density, 0f)
                 val pillHNormal = 32f * density
                 val pillHSelected = 36f * density
+                val spacingNext = 10f * density
+                val sideMenuCenterX = (selectedLeftX - 78f * density).coerceAtLeast(64f * density)
+                if (!selectedIsCloseAll) {
+                    val hSplit = if (selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN) pillHSelected else pillHNormal
+                    val hFloat = if (selectedVerticalAction == CarouselVerticalAction.FLOATING) pillHSelected else pillHNormal
+                    val hClose = if (selectedVerticalAction == CarouselVerticalAction.CLOSE_APP) pillHSelected else pillHNormal
+                    val totalH = hSplit + spacingNext + hFloat + spacingNext + hClose
+                    val firstBottom = selectedCenterY - totalH / 2f + hClose
 
-                // 最下：Split screen
-                val bottom1 = selectedTopY - spacing1
-                drawOptionPill(
-                    canvas = canvas,
-                    centerX = selectedCenterX,
-                    bottomY = bottom1,
-                    label = context.getString(R.string.app_carousel_action_split_screen),
-                    action = CarouselVerticalAction.SPLIT_SCREEN,
-                    isSelected = selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN,
-                    isDimmed = isUpOvershootCancelled,
-                )
-
-                // 中间：Floating
-                val h1 = if (selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN) pillHSelected else pillHNormal
-                val bottom2 = bottom1 - h1 - spacingNext
-                drawOptionPill(
-                    canvas = canvas,
-                    centerX = selectedCenterX,
-                    bottomY = bottom2,
-                    label = context.getString(R.string.app_carousel_action_floating),
-                    action = CarouselVerticalAction.FLOATING,
-                    isSelected = selectedVerticalAction == CarouselVerticalAction.FLOATING,
-                    isDimmed = isUpOvershootCancelled,
-                )
-
-                // 最上：Close
-                val h2 = if (selectedVerticalAction == CarouselVerticalAction.FLOATING) pillHSelected else pillHNormal
-                val bottom3 = bottom2 - h2 - spacingNext
-                drawOptionPill(
-                    canvas = canvas,
-                    centerX = selectedCenterX,
-                    bottomY = bottom3,
-                    label = context.getString(R.string.app_carousel_action_close),
-                    action = CarouselVerticalAction.CLOSE_APP,
-                    isSelected = selectedVerticalAction == CarouselVerticalAction.CLOSE_APP,
-                    isDimmed = isUpOvershootCancelled,
-                )
-
-                // 如果向上滑出超过 Close 项进入取消：在最上方显示“松手取消”
-                if (isUpOvershootCancelled) {
-                    val cancelY = bottom3 - pillHNormal - 16f * density
-                    canvas.drawText(context.getString(R.string.app_carousel_cancel_overshoot_hint), width / 2f, cancelY, hintPaint)
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = sideMenuCenterX,
+                        bottomY = firstBottom,
+                        label = context.getString(R.string.app_carousel_action_close),
+                        action = CarouselVerticalAction.CLOSE_APP,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.CLOSE_APP,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+                    val secondBottom = firstBottom + spacingNext + hFloat
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = sideMenuCenterX,
+                        bottomY = secondBottom,
+                        label = context.getString(R.string.app_carousel_action_floating),
+                        action = CarouselVerticalAction.FLOATING,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.FLOATING,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+                    val thirdBottom = secondBottom + spacingNext + hSplit
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = sideMenuCenterX,
+                        bottomY = thirdBottom,
+                        label = context.getString(R.string.app_carousel_action_split_screen),
+                        action = CarouselVerticalAction.SPLIT_SCREEN,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+                    if (isUpOvershootCancelled) {
+                        val cancelX = (selectedRightX + 68f * density).coerceAtMost(width - 56f * density)
+                        canvas.drawText(
+                            context.getString(R.string.app_carousel_cancel_overshoot_hint),
+                            cancelX,
+                            selectedCenterY,
+                            hintPaint,
+                        )
+                    }
+                } else {
+                    val hintText = if (isUpOvershootCancelled) {
+                        context.getString(R.string.app_carousel_cancel_overshoot_hint)
+                    } else {
+                        context.getString(R.string.app_carousel_close_all_hint)
+                    }
+                    canvas.drawText(hintText, sideMenuCenterX, selectedCenterY, hintPaint)
                 }
             } else {
-                // 选中 Close All 时的上方提示
-                val hintY = selectedTopY - 24f * density
-                val hintText = if (isUpOvershootCancelled) {
-                    context.getString(R.string.app_carousel_cancel_overshoot_hint)
+                canvas.translate(0f, (1f - optionsAppear) * 12f * density)
+                if (!selectedIsCloseAll) {
+                    val spacing1 = 16f * density
+                    val spacingNext = 8f * density
+                    val pillHNormal = 32f * density
+                    val pillHSelected = 36f * density
+
+                    // 最下：Split screen
+                    val bottom1 = selectedTopY - spacing1
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = selectedCenterX,
+                        bottomY = bottom1,
+                        label = context.getString(R.string.app_carousel_action_split_screen),
+                        action = CarouselVerticalAction.SPLIT_SCREEN,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+
+                    // 中间：Floating
+                    val h1 = if (selectedVerticalAction == CarouselVerticalAction.SPLIT_SCREEN) pillHSelected else pillHNormal
+                    val bottom2 = bottom1 - h1 - spacingNext
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = selectedCenterX,
+                        bottomY = bottom2,
+                        label = context.getString(R.string.app_carousel_action_floating),
+                        action = CarouselVerticalAction.FLOATING,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.FLOATING,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+
+                    // 最上：Close
+                    val h2 = if (selectedVerticalAction == CarouselVerticalAction.FLOATING) pillHSelected else pillHNormal
+                    val bottom3 = bottom2 - h2 - spacingNext
+                    drawOptionPill(
+                        canvas = canvas,
+                        centerX = selectedCenterX,
+                        bottomY = bottom3,
+                        label = context.getString(R.string.app_carousel_action_close),
+                        action = CarouselVerticalAction.CLOSE_APP,
+                        isSelected = selectedVerticalAction == CarouselVerticalAction.CLOSE_APP,
+                        isDimmed = isUpOvershootCancelled,
+                    )
+
+                    // 如果向上滑出超过 Close 项进入取消：在最上方显示“松手取消”
+                    if (isUpOvershootCancelled) {
+                        val cancelY = bottom3 - pillHNormal - 16f * density
+                        canvas.drawText(context.getString(R.string.app_carousel_cancel_overshoot_hint), width / 2f, cancelY, hintPaint)
+                    }
                 } else {
-                    context.getString(R.string.app_carousel_close_all_hint)
+                    // 选中 Close All 时的上方提示
+                    val hintY = selectedTopY - 24f * density
+                    val hintText = if (isUpOvershootCancelled) {
+                        context.getString(R.string.app_carousel_cancel_overshoot_hint)
+                    } else {
+                        context.getString(R.string.app_carousel_close_all_hint)
+                    }
+                    canvas.drawText(hintText, width / 2f, hintY, hintPaint)
                 }
-                canvas.drawText(hintText, width / 2f, hintY, hintPaint)
             }
             canvas.restoreToCount(layer)
         }
 
-        // 下滑取消提示
+        // 取消提示：纵排在右侧展开，横排在下方显示
         if (isDownCancelled) {
-            val hintY = centerY + cardBaseHeight * 0.9f
-            canvas.drawText(context.getString(R.string.app_carousel_cancel_down_hint), width / 2f, hintY, hintPaint)
+            if (verticalStyle) {
+                val cancelX = if (hasSelectedItem) {
+                    (selectedRightX + 68f * density).coerceAtMost(width - 56f * density)
+                } else {
+                    width * 0.78f
+                }
+                val cancelY = if (hasSelectedItem) selectedCenterY else centerY
+                canvas.drawText(context.getString(R.string.app_carousel_cancel_down_hint), cancelX, cancelY, hintPaint)
+            } else {
+                val hintY = centerY + cardBaseHeight * 0.9f
+                canvas.drawText(context.getString(R.string.app_carousel_cancel_down_hint), width / 2f, hintY, hintPaint)
+            }
         }
     }
 

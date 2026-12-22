@@ -121,6 +121,8 @@ fun ActionDetailScreen(
     onCircleToSearchChange: ((CircleToSearchSettings) -> Unit)? = null,
     expandPanelCentered: Boolean = false,
     onExpandPanelCenteredChange: ((Boolean) -> Unit)? = null,
+    expandPanelBottomMarginDp: Int = 0,
+    onExpandPanelBottomMarginDpChange: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -806,7 +808,7 @@ fun ActionDetailScreen(
                             )
                         }
                     }
-                    entry.type == GestureActionType.OPEN_VOLUME_PANEL -> {
+                    entry.type == GestureActionType.VOLUME_PANEL -> {
                         add(
                             settingsCardScopeItem("expand-panel-centered") {
                                 SettingSwitchRow(
@@ -818,6 +820,28 @@ fun ActionDetailScreen(
                                 )
                             },
                         )
+                        if (!expandPanelCentered) {
+                            add(
+                                settingsCardScopeItem("expand-panel-bottom-margin") {
+                                    SettingsSliderRow(
+                                        title = stringResource(R.string.expand_panel_bottom_margin_title),
+                                        summary = stringResource(
+                                            R.string.expand_panel_bottom_margin_summary,
+                                            expandPanelBottomMarginDp,
+                                        ),
+                                        value = expandPanelBottomMarginDp.toFloat(),
+                                        valueRange = 0f..400f,
+                                        steps = 39,
+                                        enabled = onExpandPanelBottomMarginDpChange != null,
+                                        label = "${expandPanelBottomMarginDp} dp",
+                                        onValueChange = {
+                                            val snapped = ((it / 10f).toInt() * 10).coerceIn(0, 400)
+                                            onExpandPanelBottomMarginDpChange?.invoke(snapped)
+                                        },
+                                    )
+                                },
+                            )
+                        }
                     }
                     entry.type == GestureActionType.PREVIOUS_APP -> {
                         add(

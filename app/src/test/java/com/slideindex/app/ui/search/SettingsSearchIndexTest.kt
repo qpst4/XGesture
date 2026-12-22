@@ -147,12 +147,12 @@ class SettingsSearchIndexTest {
                 // 2026-12-20：链接悬浮胶囊新增「长按文本触发 / 长按判定时长」（Extension +2）。
                 // 2026-12-20：LSPosed 短信捕获开关新增搜索行（Extension +1）。
                 // 2026-12-21：反馈批量新增隐藏快捷方式角标、取词页签极简、取词来源偏好
-                //             （Home +3）；应用切换器纵向卡片样式、应用索引自定义入口、
-                //             动作链接生成器（Extension +3）。
-                MainBottomNavDestination.Home to 407,
+                //             （Home +3）；应用切换器纵向卡片样式、应用索引自定义入口
+                //             （Extension +2）。
+                MainBottomNavDestination.Home to 408,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 239,
+                MainBottomNavDestination.Extension to 238,
             ),
             byTab,
         )

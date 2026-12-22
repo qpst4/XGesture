@@ -178,6 +178,14 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setExpandPanelCentered(centered)
     }
 
+    fun setExpandPanelBottomMarginDp(marginDp: Int) = launchSettingsWrite {
+        settingsRepository.setExpandPanelBottomMarginDp(marginDp)
+    }
+
+    fun setShowToggleStateDots(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowToggleStateDots(enabled)
+    }
+
     fun setScreenOffAnimationStyle(style: Int) = launchSettingsWrite {
         settingsRepository.setScreenOffAnimationStyle(style)
     }

@@ -15,6 +15,9 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object HomeBackgroundPermissions : AppNavKey
     @Serializable data object HomeLayout : AppNavKey
     @Serializable data object HomeIndexCustomization : AppNavKey
+    @Serializable data class HomeIndexCustomizationPickAction(val editingItemId: String? = null) : AppNavKey
+    @Serializable data object HomeIndexCustomizationPickShortcut : AppNavKey
+    @Serializable data object HomeIndexCustomizationPickApp : AppNavKey
     @Serializable data object HomeHiddenApps : AppNavKey
     @Serializable data object HomePreviousAppBlacklist : AppNavKey
     @Serializable data object HomePreviousAppBlacklistPick : AppNavKey

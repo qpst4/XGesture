@@ -1,7 +1,7 @@
 package com.slideindex.app.overlay.corner
 
 import com.slideindex.app.overlay.ToggleActionState
-import com.slideindex.app.overlay.drawToggleStateDot
+import com.slideindex.app.overlay.drawToggleStateDotTopLeft
 
 import android.content.Context
 import android.graphics.Color
@@ -425,9 +425,9 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     }
                 }
             }
-            if (ToggleActionState.isStateful(shortcut)) {
+            if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(shortcut)) {
                 ToggleActionState.read(context, shortcut)?.let { on ->
-                    drawToggleStateDot(
+                    drawToggleStateDotTopLeft(
                         canvas, iconCenterX, iconCenterY, iconSize,
                         on, density, itemAlpha / 255f,
                     )
@@ -611,9 +611,9 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                 density,
             )
         }
-        if (ToggleActionState.isStateful(action)) {
+        if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(action)) {
             ToggleActionState.read(context, action)?.let { on ->
-                drawToggleStateDot(
+                drawToggleStateDotTopLeft(
                     canvas, iconLeft + iconSize / 2f, centerY, iconSize,
                     on, density, progress,
                 )
@@ -746,9 +746,9 @@ private const val NAME_TEXT_LIGHT = 0xFF1E293B.toInt()
                     density,
                 )
             }
-            if (ToggleActionState.isStateful(action)) {
+            if (ToggleActionState.isDotEnabled(context) && ToggleActionState.isStateful(action)) {
                 ToggleActionState.read(context, action)?.let { on ->
-                    drawToggleStateDot(
+                    drawToggleStateDotTopLeft(
                         this, centerX, centerY, drawSize,
                         on, density, badgeProgress,
                     )

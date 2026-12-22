@@ -3512,12 +3512,6 @@
     <string name="external_invocation_action_section">Intent Action（高级）</string>
     <string name="external_invocation_action_hint">点击条目复制 adb 命令。部分 Action 需指定组件；Shell 面板仅支持应用内快捷方式。</string>
     <string name="external_invocation_copied">已复制到剪贴板</string>
-    <string name="external_invocation_generate_link_title">生成动作链接</string>
-    <string name="external_invocation_generate_link_desc">填动作类型和 payload（可选），生成并复制 xgesture:// 动作链接</string>
-    <string name="external_invocation_action_type_label">动作类型（如 OPEN_LINK）</string>
-    <string name="external_invocation_payload_label">payload（可选）</string>
-    <string name="external_invocation_action_type_invalid">动作类型不存在，请填 GestureActionType 的英文名</string>
-    <string name="external_invocation_copy_link">复制链接</string>
     <string name="external_invocation_query_example">支持 %1$s</string>
     <string name="external_invocation_action_component">组件：%1$s</string>
     <string name="external_invocation_action_query_extra">可选 extra：%1$s</string>
@@ -7223,4 +7217,8 @@ RAM</string>
     <string name="custom_widget_component_panel_summary">%1$d 个应用/动作 · %2$d×%3$d 网格</string>
     <string name="custom_widget_component_panels_section">选择快捷启动器面板</string>
     <string name="custom_widget_component_default_panel_name">默认面板</string>
+    <string name="expand_panel_bottom_margin_title">底部边距</string>
+    <string name="expand_panel_bottom_margin_summary">距底部 %1$d dp</string>
+    <string name="show_toggle_state_dots_title">开关动作显示状态点</string>
+    <string name="show_toggle_state_dots_desc">在支持的系统开关图标左上角显示小圆点（绿 = 开，橙 = 关），默认关闭</string>
 </resources>

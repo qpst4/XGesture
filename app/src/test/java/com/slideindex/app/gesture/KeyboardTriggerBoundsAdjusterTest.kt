@@ -45,6 +45,38 @@ class KeyboardTriggerBoundsAdjusterTest {
     }
 
     @Test
+    fun moveUp_shiftsAllCollapsedBoundsUniformlyIncludingNonOverlappingAndVerticalEdge() {
+        val upper = CollapsedWindowBounds(widthPx = 80, heightPx = 300, yPx = 100, xPx = 0)
+        val lower = CollapsedWindowBounds(widthPx = 80, heightPx = 400, yPx = 1800, xPx = 0)
+        val adjusted = KeyboardTriggerBoundsAdjuster.adjustCollapsedBounds(
+            bounds = listOf(upper, lower),
+            side = PanelSide.LEFT,
+            behavior = KeyboardTriggerBehavior.MOVE_UP,
+            imeTop = 2000,
+            density = 3f,
+        )
+        val expectedShift = (2200 - 2000) + (8f * 3f).toInt()
+        assertEquals(upper.yPx - expectedShift, adjusted[0].yPx)
+        assertEquals(lower.yPx - expectedShift, adjusted[1].yPx)
+        assertEquals(upper.heightPx, adjusted[0].heightPx)
+        assertEquals(lower.heightPx, adjusted[1].heightPx)
+        assertTrue(adjusted[0].yPx < 0)
+
+        // 上下边触钮同样参与整体上移。
+        val bottomEdge = CollapsedWindowBounds(widthPx = 400, heightPx = 60, yPx = 2200, xPx = 300)
+        val bottomAdjusted = KeyboardTriggerBoundsAdjuster.adjustCollapsedBounds(
+            bounds = listOf(bottomEdge),
+            side = PanelSide.BOTTOM,
+            behavior = KeyboardTriggerBehavior.MOVE_UP,
+            imeTop = 2000,
+            density = 3f,
+        )
+        val bottomShift = (2260 - 2000) + (8f * 3f).toInt()
+        assertEquals(bottomEdge.yPx - bottomShift, bottomAdjusted[0].yPx)
+        assertEquals(bottomEdge.heightPx, bottomAdjusted[0].heightPx)
+    }
+
+    @Test
     fun narrow_reducesFloatBallLineWidth() {
         val rect = rect(0, 1800, 160, 2200)
         val adjusted = KeyboardTriggerBoundsAdjuster.adjustRect(

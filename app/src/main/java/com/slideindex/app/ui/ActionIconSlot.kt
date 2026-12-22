@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,7 +87,12 @@ fun ActionIconSlot(
                 modifier = Modifier.size(sizeDp.dp),
             )
             else -> {
-                val imageVector = if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
+                val explicitOff = com.slideindex.app.overlay.ToggleActionState.isExplicitOff(action)
+                val imageVector = if (explicitOff) {
+                    ToggleSymbolIcons.vectorFor(action.type, isOn = false)
+                } else {
+                    null
+                } ?: if (action.type == GestureActionType.TOGGLE_SHAKE_GESTURE) {
                     // 动作列表沿用底栏「晃动」tab 的图标，避免同一个功能出现两套图形。
                     ImageVector.vectorResource(R.drawable.ic_nav_shake_outlined)
                 } else {
@@ -100,9 +106,9 @@ fun ActionIconSlot(
                 )
             }
         }
-        ToggleStateBadge(
+        com.slideindex.app.overlay.ToggleStateDotTopLeft(
             action = action,
-            modifier = Modifier.align(Alignment.BottomEnd),
+            modifier = Modifier.align(Alignment.TopStart),
         )
     }
 }

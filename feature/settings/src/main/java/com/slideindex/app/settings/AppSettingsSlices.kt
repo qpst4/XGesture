@@ -813,8 +813,7 @@ data class WidgetPanelSettings(
     val widgetPanelPages: List<com.slideindex.app.widget.WidgetPanelPage> = emptyList(),
     val widgetPanelWidthFraction: Float = 0.8f,
     val widgetPanelHeightFraction: Float = 0.55f,
-    /** 新安装默认上移更多，避免高屏设备顶部留出过大的空白；老用户已保存的值不变。 */
-    val widgetPanelTopFraction: Float = 0.10f,
+    val widgetPanelTopFraction: Float = 0.15f,
     val widgetPanelBlurEnabled: Boolean = true,
     /** 是否跟随「悬浮窗材质」；关掉后面板外观完全用自己的模糊/透明度设置。 */
     val widgetPanelFollowGlobalMaterial: Boolean = true,
@@ -905,6 +904,10 @@ data class OverlayBlurSettings(
     val expandPanelBlurModeId: Int = OverlayBlurMode.BACKDROP_ONLY.id,
     /** 扩展面板垂直位置：默认贴底，开启后居中（按键盘上方可用区域居中）。 */
     val expandPanelCentered: Boolean = false,
+    /** 扩展面板底部边距（dp，0=贴底，仅非居中时生效）。 */
+    val expandPanelBottomMarginDp: Int = 0,
+    /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
+    val showToggleStateDots: Boolean = false,
     /** 分词浮层模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认关闭(0)。 */
     val pickResultBlurModeId: Int = OverlayBlurMode.DISABLED.id,
     /** 小组件面板模糊模式：0=关闭, 1=仅背景, 2=仅面板。默认仅背景(1)。 */

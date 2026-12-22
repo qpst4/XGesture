@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -22,12 +24,12 @@ import com.slideindex.app.overlay.OverlayComposeDialogHost
 import kotlin.math.roundToInt
 
 /**
- * FV 采集态的两条「只调整与滚动方向垂直的边界」小把手。
+ * FV 采集态的两条「只调整与滚动方向垂直的边界」内伸圆形箭头把手。
  *
  * 采集时主轮廓窗口必须触摸穿透，不能把整张 guide 改成可触摸；因此每个把手是独立的
- * 44dp 小窗，只接收自己这一小块内的触摸（不抢焦点）。窗口从边界往选区内部摆：
- * 上/下把手横向条形，左/右把手纵向条形；位置变化只更新 WindowManager layout params，
- * 不重建窗口。竖向模式只保留 TOP/BOTTOM，横向只保留 LEFT/RIGHT。
+ * 48dp 小窗，整体向选区内部缩进（避免贴在物理屏幕边缘误触系统手势），可视化主体为
+ * 明确的圆形方向箭头按钮。位置变化只更新 WindowManager layout params，不重建窗口。
+ * 竖向模式只保留 TOP/BOTTOM，横向只保留 LEFT/RIGHT。
  */
 internal object FvCaptureHandlesOverlay {
 
@@ -38,10 +40,15 @@ internal object FvCaptureHandlesOverlay {
         val host: OverlayComposeDialogHost,
     )
 
+    private const val HANDLE_SIZE_DP = 48f
+    private const val INWARD_OFFSET_DP = 18f
+    private const val DEFAULT_BOTTOM_TOOLBAR_CLEARANCE_DP = 96f
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windows: List<HandleWindow> = emptyList()
     private var currentRegion: FvRegion? = null
     private var currentBounds: FvRegion? = null
+    private var bottomToolbarClearancePx: Int = 0
     private var density: Float = 1f
     private var onRegionChange: ((FvRegion) -> Unit)? = null
 
@@ -50,16 +57,21 @@ internal object FvCaptureHandlesOverlay {
         region: FvRegion,
         vertical: Boolean,
         bounds: FvRegion,
+        bottomToolbarClearancePx: Int = 0,
         onRegionChange: (FvRegion) -> Unit,
     ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { show(context, region, vertical, bounds, onRegionChange) }
+            mainHandler.post {
+                show(context, region, vertical, bounds, bottomToolbarClearancePx, onRegionChange)
+            }
             return
         }
         dismiss()
         currentRegion = region
         currentBounds = bounds
         density = context.resources.displayMetrics.density
+        this.bottomToolbarClearancePx = bottomToolbarClearancePx.takeIf { it > 0 }
+            ?: (DEFAULT_BOTTOM_TOOLBAR_CLEARANCE_DP * density).roundToInt()
         this.onRegionChange = onRegionChange
         val sizePx = handleSizePx()
         val edges = if (vertical) listOf(Edge.TOP, Edge.BOTTOM) else listOf(Edge.LEFT, Edge.RIGHT)
@@ -91,17 +103,29 @@ internal object FvCaptureHandlesOverlay {
         onRegionChange = null
     }
 
-    private fun handleSizePx(): Int = (44f * density).roundToInt()
+    private fun handleSizePx(): Int = (HANDLE_SIZE_DP * density).roundToInt()
 
-    private fun positionFor(edge: Edge, region: FvRegion, sizePx: Int): Pair<Int, Int> =
-        when (edge) {
-            Edge.TOP -> (region.left + region.right) / 2 - sizePx / 2 to region.top
-            Edge.BOTTOM -> (region.left + region.right) / 2 - sizePx / 2 to
-                (region.bottom - sizePx).coerceAtLeast(0)
-            Edge.LEFT -> region.left to (region.top + region.bottom) / 2 - sizePx / 2
-            Edge.RIGHT -> (region.right - sizePx).coerceAtLeast(0) to
+    private fun positionFor(edge: Edge, region: FvRegion, sizePx: Int): Pair<Int, Int> {
+        val desiredInset = (INWARD_OFFSET_DP * density).roundToInt()
+        val maxVerticalInset = ((region.bottom - region.top - sizePx * 2) / 2).coerceAtLeast(0)
+        val maxHorizontalInset = ((region.right - region.left - sizePx * 2) / 2).coerceAtLeast(0)
+        val vInset = desiredInset.coerceAtMost(maxVerticalInset)
+        val hInset = desiredInset.coerceAtMost(maxHorizontalInset)
+        val maxBottomY = currentBounds?.let { b ->
+            (b.bottom - bottomToolbarClearancePx - sizePx).coerceAtLeast(region.top)
+        }
+        return when (edge) {
+            Edge.TOP -> (region.left + region.right) / 2 - sizePx / 2 to region.top + vInset
+            Edge.BOTTOM -> {
+                val rawY = (region.bottom - sizePx - vInset).coerceAtLeast(region.top)
+                val safeY = maxBottomY?.let { rawY.coerceAtMost(it) } ?: rawY
+                (region.left + region.right) / 2 - sizePx / 2 to safeY
+            }
+            Edge.LEFT -> region.left + hInset to (region.top + region.bottom) / 2 - sizePx / 2
+            Edge.RIGHT -> (region.right - sizePx - hInset).coerceAtLeast(region.left) to
                 (region.top + region.bottom) / 2 - sizePx / 2
         }
+    }
 
     private fun dragBy(edge: Edge, dx: Float, dy: Float) {
         val region = currentRegion ?: return
@@ -141,36 +165,56 @@ internal object FvCaptureHandlesOverlay {
                 },
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val thick = 6.dp.toPx()
-                val long = 28.dp.toPx()
-                val inset = 5.dp.toPx()
-                val color = Color(0xE6FFFFFF)
-                val (x, y, w, h) = when (edge) {
-                    Edge.TOP -> listOf(
-                        (this.size.width - long) / 2f, inset, long, thick,
-                    )
-                    Edge.BOTTOM -> listOf(
-                        (this.size.width - long) / 2f, this.size.height - inset - thick, long, thick,
-                    )
-                    Edge.LEFT -> listOf(
-                        inset, (this.size.height - long) / 2f, thick, long,
-                    )
-                    Edge.RIGHT -> listOf(
-                        this.size.width - inset - thick, (this.size.height - long) / 2f, thick, long,
-                    )
+                val radius = 17.dp.toPx()
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val center = Offset(cx, cy)
+
+                // 外圈暗阴影保证在浅色/白色内容上清晰可见
+                drawCircle(color = Color(0x40000000), radius = radius + 2.dp.toPx(), center = center)
+                // 主圆形按钮底色（高亮白）与细描边
+                drawCircle(color = Color(0xF5FFFFFF), radius = radius, center = center)
+                drawCircle(
+                    color = Color(0xFF1A73E8),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = 1.6.dp.toPx()),
+                )
+
+                // 双向箭头指示当前把手的可拖动轴
+                val arrowLen = 6.dp.toPx()
+                val wing = 4.dp.toPx()
+                val arrowStroke = Stroke(
+                    width = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                )
+                val arrowColor = Color(0xFF1A73E8)
+                val path = Path().apply {
+                    when (edge) {
+                        Edge.TOP, Edge.BOTTOM -> {
+                            moveTo(cx - wing, cy - arrowLen + wing)
+                            lineTo(cx, cy - arrowLen)
+                            lineTo(cx + wing, cy - arrowLen + wing)
+                            moveTo(cx, cy - arrowLen)
+                            lineTo(cx, cy + arrowLen)
+                            moveTo(cx - wing, cy + arrowLen - wing)
+                            lineTo(cx, cy + arrowLen)
+                            lineTo(cx + wing, cy + arrowLen - wing)
+                        }
+                        Edge.LEFT, Edge.RIGHT -> {
+                            moveTo(cx - arrowLen + wing, cy - wing)
+                            lineTo(cx - arrowLen, cy)
+                            lineTo(cx - arrowLen + wing, cy + wing)
+                            moveTo(cx - arrowLen, cy)
+                            lineTo(cx + arrowLen, cy)
+                            moveTo(cx + arrowLen - wing, cy - wing)
+                            lineTo(cx + arrowLen, cy)
+                            lineTo(cx + arrowLen - wing, cy + wing)
+                        }
+                    }
                 }
-                drawRoundRect(
-                    color = Color(0x80000000),
-                    topLeft = Offset(x + 1f, y + 1f),
-                    size = Size(w, h),
-                    cornerRadius = CornerRadius(thick / 2f),
-                )
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(x, y),
-                    size = Size(w, h),
-                    cornerRadius = CornerRadius(thick / 2f),
-                )
+                drawPath(path = path, color = arrowColor, style = arrowStroke)
             }
         }
     }

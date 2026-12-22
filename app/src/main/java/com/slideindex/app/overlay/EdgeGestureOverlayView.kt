@@ -888,6 +888,7 @@ class EdgeGestureOverlayView(
             customization = IndexCustomizationRuntime.decode(settings),
             sizePx = size,
             appRepository = appRepository,
+            shape = settings.globalIconShape,
         )?.let { return it }
         // 全局图标覆盖优先（扩展 → 图标库 → 应用图标）
         com.slideindex.app.ui.AppIconOverride.bitmap(context, app.packageName, size)?.let { return it }

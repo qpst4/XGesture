@@ -79,6 +79,7 @@ object IndexCustomizationRuntime {
         customization: IndexCustomization,
         sizePx: Int,
         appRepository: AppRepository?,
+        shape: com.slideindex.app.overlay.layout.FvIconShape = com.slideindex.app.overlay.layout.FvIconShape.SQUIRCLE,
     ): Bitmap? {
         if (isCustom(app)) {
             val item = itemFor(app, customization) ?: return null
@@ -92,6 +93,7 @@ object IndexCustomizationRuntime {
                     tintArgb = Color.WHITE,
                     withPlate = true,
                     action = action,
+                    fvShape = shape,
                 )?.let { return it }
             }
             return runCatching {
@@ -101,6 +103,7 @@ object IndexCustomizationRuntime {
                     sizePx = sizePx,
                     tintArgb = Color.WHITE,
                     appRepository = appRepository,
+                    shape = shape,
                     plateFallback = true,
                 )
             }.getOrNull()
@@ -114,6 +117,7 @@ object IndexCustomizationRuntime {
             tintArgb = Color.WHITE,
             withPlate = true,
             action = GestureAction.LaunchApp(app.packageName, cloneUserId = app.cloneUserId),
+            fvShape = shape,
         )
     }
 }

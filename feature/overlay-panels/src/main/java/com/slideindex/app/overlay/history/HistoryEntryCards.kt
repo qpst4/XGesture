@@ -33,6 +33,7 @@ import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.clipboard.ClipboardDragShareFallback
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
+import com.slideindex.app.stash.allAudioFileNames
 import com.slideindex.app.clipboard.ClipboardImageLabel
 import com.slideindex.app.clipboard.ClipboardThumbnailCache
 import com.slideindex.app.clipboard.displayTypeLabelKey
@@ -488,12 +489,16 @@ fun HistoryStashEntryCard(
     }
     val shareEntry: () -> Unit = {
         if (entry.type == StashEntryType.RICH) {
-            // 富笔记是一整条内容：不能按“当前选中图/纯文本”二选一（issue #132）。
+            // 富笔记是一整条内容：图片与语音附件一并打包导出为 Markdown / Zip（issue #132）。
+            val audioFiles = entry.allAudioFileNames()
+                .mapNotNull { repo?.audioFilePath(it) }
+                .map { java.io.File(it) }
             StashRichShare.shareAsync(
                 context = context,
                 text = exportText,
                 imageFileNames = richImageFileNames,
                 loadBitmap = { repo?.loadBitmapByFileName(it) },
+                audioFiles = audioFiles,
                 dismissSource = { onDismissPanel() },
             )
         } else {

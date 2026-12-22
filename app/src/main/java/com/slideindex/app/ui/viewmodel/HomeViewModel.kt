@@ -270,6 +270,14 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setExpandPanelCentered(centered)
     }
 
+    fun setExpandPanelBottomMarginDp(marginDp: Int) = launchSettingsWrite {
+        settingsRepository.setExpandPanelBottomMarginDp(marginDp)
+    }
+
+    fun setShowToggleStateDots(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowToggleStateDots(enabled)
+    }
+
     fun setStashPanelBlurMode(mode: com.slideindex.app.settings.OverlayBlurMode) = launchSettingsWrite {
         settingsRepository.setStashPanelBlurModeId(mode.id)
     }

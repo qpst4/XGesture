@@ -318,6 +318,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onCircleToSearchChange = viewModel::setCircleToSearchSettings,
                 expandPanelCentered = settings.expandPanelCentered,
                 onExpandPanelCenteredChange = viewModel::setExpandPanelCentered,
+                expandPanelBottomMarginDp = settings.expandPanelBottomMarginDp,
+                onExpandPanelBottomMarginDpChange = viewModel::setExpandPanelBottomMarginDp,
             )
         }
     }

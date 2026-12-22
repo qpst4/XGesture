@@ -180,9 +180,11 @@ internal fun DrawScope.drawFloatingPointerRadialMenu(
                     circular = false,
                 )
             }
-            if (com.slideindex.app.overlay.ToggleActionState.isStateful(action)) {
+            if (com.slideindex.app.overlay.ToggleActionState.isDotEnabled(context) &&
+                com.slideindex.app.overlay.ToggleActionState.isStateful(action)
+            ) {
                 com.slideindex.app.overlay.ToggleActionState.read(context, action)?.let { on ->
-                    com.slideindex.app.overlay.drawToggleStateDot(
+                    com.slideindex.app.overlay.drawToggleStateDotTopLeft(
                         canvas = androidCanvas,
                         centerX = iconCenter.x,
                         centerY = iconCenter.y,

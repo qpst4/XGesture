@@ -25,8 +25,12 @@ data class OverlayMaterialSpec(
     val shadowEnabled: Boolean = true,
     /** 全局隐藏快捷方式的蓝白闪电角标（仅绘制层，不改动作语义）。 */
     val hideShortcutBadge: Boolean = false,
+    /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
+    val showToggleStateDots: Boolean = false,
     /** 扩展面板垂直居中（默认贴底）。 */
     val expandPanelCentered: Boolean = false,
+    /** 扩展面板底部边距（dp，0=贴底，仅非居中时生效）。 */
+    val expandPanelBottomMarginDp: Int = 0,
     val blurRadiusDp: Int = 40,
     val opacityPercent: Int = 61,
     val cornerRadiusDp: Int = 18,

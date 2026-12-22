@@ -184,6 +184,7 @@ object FvLongShotEngine {
             region = activeRegion,
             vertical = config.vertical,
             bounds = bounds,
+            bottomToolbarClearancePx = bottomInset(context) + (88f * context.resources.displayMetrics.density).toInt(),
         ) { changed ->
             activeRegion = changed
             FvRegionOverlay.updateGuideRegion(changed)

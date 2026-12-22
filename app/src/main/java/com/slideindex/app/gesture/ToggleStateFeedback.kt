@@ -33,7 +33,7 @@ internal object ToggleStateFeedback {
                     appContext.getString(feedback.labelRes),
                 ),
             )
-        }, 700L)
+        }, 500L)
     }
 
     /** 供动作图标状态点读取；只返回能可靠读到的真实状态。 */

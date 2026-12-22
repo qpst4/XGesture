@@ -85,6 +85,8 @@ _FLOW_PAGES = (
     "HoneycombLauncherPickApp",
     "HoneycombLauncherPresetShortcuts",
     "HomeIndexCustomization",
+    "HomeIndexCustomizationPickShortcut",
+    "HomeIndexCustomizationPickApp",
     "CustomWidgetComponentSettings",
     "OtpBlockedAppsPick",
     "ShakeGestureBlacklistPick",
