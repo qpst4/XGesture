@@ -163,6 +163,23 @@ internal object SettingsSearchIndex {
         page(R.string.gesture_hint_style_wave, MainBottomNavDestination.Home, AppNavKey.HomeWaveAnimationStyle)
         page(R.string.native_engine_packs_title, MainBottomNavDestination.Home, AppNavKey.NativeEnginePacks, parent = AppNavKey.TranslateModels)
         page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick)
+        page(R.string.ai_service_models_title, MainBottomNavDestination.Home, AppNavKey.AiServiceModels)
+        page(
+            R.string.ai_service_recognition_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceRecognition,
+        )
+        page(
+            R.string.ai_scenes_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceScenes,
+            parent = AppNavKey.AiServiceRecognition,
+        )
+        page(
+            R.string.ai_service_ocr_rules_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceOcrRules,
+        )
         page(R.string.physical_key_title, MainBottomNavDestination.Home, AppNavKey.PhysicalKeySettings)
         page(R.string.search_panel_settings_title, MainBottomNavDestination.Home, AppNavKey.SearchPanel)
         page(R.string.search_panel_section_apps, MainBottomNavDestination.Home, AppNavKey.SearchPanelAppSearch, parent = AppNavKey.SearchPanel)

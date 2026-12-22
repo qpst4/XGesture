@@ -184,6 +184,9 @@ enum class SettingsBackupExternalStore(
 
     /** Dock 栏全部外观、布局、贴靠与固定功能配置；`dock_settings`。 */
     DOCK_SETTINGS("dock_settings", SettingsModule.GENERAL, "dock_settings"),
+
+    /** AI 服务：模型接入（含 API Key）、识别场景与 OCR 规则；按敏感数据保存。 */
+    AI_SERVICE("ai_service", SettingsModule.GENERAL, "ai_service_prefs", sensitive = true),
     ;
 
     companion object {

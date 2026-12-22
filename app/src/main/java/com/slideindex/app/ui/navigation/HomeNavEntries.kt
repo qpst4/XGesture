@@ -199,6 +199,9 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onRequestBatteryOptimization = { ctx.requestBatteryOptimization() },
             onGestureEnabledChange = { enabled -> viewModel.setServiceEnabled(enabled) },
             onOpenBackgroundPermissions = { ctx.navigate(AppNavKey.HomeBackgroundPermissions) },
+            onOpenAiServiceModels = { ctx.navigate(AppNavKey.AiServiceModels) },
+            onOpenAiRecognition = { ctx.navigate(AppNavKey.AiServiceRecognition) },
+            onOpenAiOcrRules = { ctx.navigate(AppNavKey.AiServiceOcrRules) },
             onOpenFloatBallSettings = { ctx.navigate(AppNavKey.FloatBall) },
             onOpenPickSettings = { ctx.navigate(AppNavKey.FloatBallPick) },
             pickOcrFallbackEnabled = appSettings.floatBallOcrFallbackEnabled,
@@ -1904,6 +1907,8 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             },
         )
     }
+
+    aiServiceNavEntries(ctx)
 }
 
 @Composable

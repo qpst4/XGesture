@@ -5,10 +5,12 @@ package com.slideindex.app.inject
  *
  * - [TEXT]：内容原样注入；
  * - [SHELL]：内容当命令跑，把**标准输出**注入（典型用途：`curl` 取一段数据再填进输入框）。
+ * - [AI]：内容是一句给 AI 的问题；调用已配置的 AI 服务，把模型回答注入（可选流式）。
  */
 enum class InjectTextEntryType(val storageKey: String) {
     TEXT("text"),
     SHELL("shell"),
+    AI("ai"),
     ;
 
     companion object {
@@ -23,10 +25,12 @@ data class InjectTextEntry(
     val groupId: String,
     val name: String,
     val type: InjectTextEntryType = InjectTextEntryType.TEXT,
-    /** 纯文本：要注入的文本；Shell：要执行的命令。 */
+    /** 纯文本：要注入的文本；Shell：要执行的命令；AI：给 AI 的问题。 */
     val content: String = "",
     /** 仅 Shell 用：超时秒数（到点就放弃注入，避免把面板卡住）。 */
     val timeoutSeconds: Int = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+    /** 仅 AI 用：true = 模型响应逐段写入当前输入框。 */
+    val streamInjection: Boolean = false,
     /** 触发词（每行一个正则）：任意应用输入框内容命中时弹出「快速输入悬浮窗」。空 = 不触发。 */
     val triggerWords: String = "",
     /** 所属标签 id：null = 直接属于分组；非空 = 第一层或第二层标签。 */

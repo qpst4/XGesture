@@ -17,6 +17,25 @@ import com.slideindex.app.ui.navigation.AppNavKey
  */
 internal object SettingsSearchRowOverrides {
     val byPage: Map<AppNavKey, List<Int>> = mapOf(
+        AppNavKey.AiServiceModels to listOf(
+            R.string.ai_models_saved_section,
+            R.string.ai_connection_new_title,
+        ),
+        AppNavKey.AiServiceRecognition to listOf(
+            R.string.ai_recognition_section_model,
+            R.string.ai_recognition_section_test,
+        ),
+        AppNavKey.AiServiceScenes to listOf(
+            R.string.ai_scenes_section,
+            R.string.ai_scenes_add,
+            R.string.ai_scene_section_basic,
+        ),
+        AppNavKey.AiServiceOcrRules to listOf(
+            R.string.ai_ocr_section,
+            R.string.ai_ocr_brands,
+            R.string.ai_ocr_keywords,
+            R.string.ai_ocr_regexes,
+        ),
         AppNavKey.ActivityShortcutPresets to listOf(
             R.string.activity_shortcut_entry_title,
         ),
