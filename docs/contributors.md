@@ -8,7 +8,7 @@
 
 | 贡献者 | 来源 | main 落地提交 | 发版处理 |
 |---|---|---|---|
-| [@fokgaho](https://github.com/fokgaho) | [PR #170](https://github.com/qpst4/XGesture/pull/170)、[PR #171](https://github.com/qpst4/XGesture/pull/171)（说明后关闭，未 merge） | `ff31882f5`、`b2a394350`、`6b3ddb750` | 下一版 `Fixed` 条目末尾写 `（感谢 @fokgaho）` / `(thanks @fokgaho)`；发布后关闭 [Issue #175](https://github.com/qpst4/XGesture/issues/175) |
+| [@fokgaho](https://github.com/fokgaho) | [PR #170](https://github.com/qpst4/XGesture/pull/170)、[PR #171](https://github.com/qpst4/XGesture/pull/171)（说明后关闭，未 merge） | `ff31882f5`、`b2a394350`、`6b3ddb750` | 下一版 `Fixed` 条目末尾写 `（感谢 @fokgaho）` / `(thanks @fokgaho)`；发布并核对 Release/`update.json` 后移入「已发布致谢」 |
 
 ### 贡献说明
 
@@ -20,4 +20,8 @@
 - [ ] 下一版 `CHANGELOG.md` 对应条目末尾包含 `（感谢 @fokgaho）`
 - [ ] 下一版 `CHANGELOG.en.md` 对应条目末尾包含 `(thanks @fokgaho)`
 - [ ] GitHub Release 正文与 `update.json` 的 `notes` / `notesEn` 包含署名
-- [ ] 关闭 [Issue #175](https://github.com/qpst4/XGesture/issues/175) 并移除此待办记录
+- [ ] 把对应的待办条目移入「已发布致谢」，完成这份待办记录
+
+## 已发布致谢
+
+（暂无）
