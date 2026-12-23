@@ -1592,16 +1592,23 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
         } else {
             totalW
         }
-        // 照悬浮菜单的做法：先把正文按最终宽度排一遍拿到行数（maxLines 已生效），
-        // 再把正文高度钉死成 lineHeight × 行数（行高不低于 16dp）。
-        // 高度钉死之后，多出来的行会被裁在固定高度里，不会露第三行，也不会裁到字。
-        val exactText = MeasureSpec.makeMeasureSpec(textW, MeasureSpec.EXACTLY)
+        // 文字最终宽度由卡片宽度减去左右固定区得到，必须用这个宽度重排正文。
+        // 只按 textW 量高、实际却按更宽的正文区换行时，字体/中英文一旦改变换行点，
+        // “量出来的高度”和“画出来的行边界”就会错开，卡片底部会露出下一行的上沿。
+        val contentWidth = (w - dp(52)).coerceAtLeast(dp(1))
+        // 先把正文按最终宽度排一遍拿到行数与真实行边界，可见行数由 maxLines 决定。
+        // 行高随字体、字号、语言变化，必须取 Layout 的真实行边界，不能用 dp 常量估算。
+        val exactText = MeasureSpec.makeMeasureSpec(contentWidth, MeasureSpec.EXACTLY)
         val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         titleView.measure(exactText, unbounded)
         contentView.measure(exactText, unbounded)
-        val lines = (contentView.layout?.lineCount ?: 1).coerceIn(1, maxLines)
-        val lineHeight = maxOf(contentView.lineHeight, dp(16))
-        val contentHeight = lines * lineHeight
+        val contentLayout = contentView.layout
+        val lines = (contentLayout?.lineCount ?: 1).coerceIn(1, maxLines)
+        val contentHeight = when {
+            contentLayout == null -> contentView.measuredHeight
+            contentLayout.lineCount <= maxLines -> contentLayout.height
+            else -> contentLayout.getLineTop(lines)
+        }
         // 只静默更新 LayoutParams 字段，不调用 contentView.layoutParams = it，避免在 onMeasure 期间触发 requestLayout() 导致反复测量震荡
         (contentView.layoutParams as? LinearLayout.LayoutParams)?.height = contentHeight
         val textHeight = maxOf(titleView.measuredHeight, senderView.measuredHeight) +
