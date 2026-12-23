@@ -5915,6 +5915,7 @@
     <string name="screen_off_style_mosaic">モザイク</string>
     <string name="screen_off_style_fire">炎の燃焼</string>
     <string name="screen_off_style_glass">ガラスの破砕</string>
+    <string name="screen_off_style_fireworks">花火</string>
     <string name="screen_off_style_random">ランダム</string>
     <string name="screen_off_style_radial">周辺から暗くなる</string>
     <string name="screen_off_style_scan">上から下へ</string>

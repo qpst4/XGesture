@@ -54,6 +54,7 @@ import com.slideindex.app.screendraw.ScreenDrawShape
 import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.CircleToSearchSettings
 import com.slideindex.app.settings.PreviousAppMode
+import com.slideindex.app.settings.ScreenOffAnimationStyles
 import com.slideindex.app.settings.TaskSwitcherCloseMode
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
@@ -737,24 +738,22 @@ fun ActionDetailScreen(
                         if (screenOffAnimationEnabled) {
                             add(
                                 settingsCardScopeItem("screen-off-animation-style") {
-                                    val styles = listOf(
-                                        stringResource(R.string.screen_off_style_radial),
-                                        stringResource(R.string.screen_off_style_scan),
-                                        stringResource(R.string.screen_off_style_curtain),
-                                        stringResource(R.string.screen_off_style_blinds),
-                                        stringResource(R.string.screen_off_style_circle),
-                                        stringResource(R.string.screen_off_style_power),
-                                        stringResource(R.string.screen_off_style_mosaic),
-                                        stringResource(R.string.screen_off_style_fire),
-                                        stringResource(R.string.screen_off_style_glass),
-                                        stringResource(R.string.screen_off_style_random),
-                                    )
+                                    val styleIds = ScreenOffAnimationStyles.pickerOrder
+                                    val styles = styleIds.map { style ->
+                                        stringResource(screenOffStyleLabelRes(style))
+                                    }
                                     SettingDropdownRow(
                                         title = stringResource(R.string.screen_off_style_title),
                                         items = styles,
-                                        selectedIndex = screenOffAnimationStyle.coerceIn(0, styles.lastIndex),
+                                        selectedIndex = styleIds
+                                            .indexOf(screenOffAnimationStyle)
+                                            .coerceAtLeast(0),
                                         enabled = onScreenOffAnimationStyleChange != null,
-                                        onSelectedIndexChange = { onScreenOffAnimationStyleChange?.invoke(it) },
+                                        onSelectedIndexChange = { index ->
+                                            styleIds.getOrNull(index)?.let { style ->
+                                                onScreenOffAnimationStyleChange?.invoke(style)
+                                            }
+                                        },
                                     )
                                 },
                             )
@@ -1458,6 +1457,22 @@ private fun RemindChip(
 
 private fun idleAlphaPercentLabel(alpha: Float): String =
     "${(alpha.coerceIn(0f, 1f) * 100f).roundToInt()}%"
+
+@StringRes
+private fun screenOffStyleLabelRes(style: Int): Int = when (style) {
+    ScreenOffAnimationStyles.RADIAL -> R.string.screen_off_style_radial
+    ScreenOffAnimationStyles.SCAN_DOWN -> R.string.screen_off_style_scan
+    ScreenOffAnimationStyles.CURTAIN -> R.string.screen_off_style_curtain
+    ScreenOffAnimationStyles.BLINDS -> R.string.screen_off_style_blinds
+    ScreenOffAnimationStyles.CIRCLE_SHRINK -> R.string.screen_off_style_circle
+    ScreenOffAnimationStyles.POWER_BUTTON_REVEAL -> R.string.screen_off_style_power
+    ScreenOffAnimationStyles.MOSAIC -> R.string.screen_off_style_mosaic
+    ScreenOffAnimationStyles.FIRE -> R.string.screen_off_style_fire
+    ScreenOffAnimationStyles.GLASS -> R.string.screen_off_style_glass
+    ScreenOffAnimationStyles.FIREWORKS -> R.string.screen_off_style_fireworks
+    ScreenOffAnimationStyles.RANDOM -> R.string.screen_off_style_random
+    else -> R.string.screen_off_style_radial
+}
 
 @get:StringRes
 private val ActionSpecialMark.hintRes: Int

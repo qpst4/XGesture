@@ -1273,6 +1273,7 @@
     <string name="screen_off_style_mosaic">马赛克</string>
     <string name="screen_off_style_fire">火焰燃烧</string>
     <string name="screen_off_style_glass">玻璃碎裂</string>
+    <string name="screen_off_style_fireworks">烟花</string>
     <string name="screen_off_style_random">随机</string>
     <string name="screen_off_duration_title">动画时长</string>
     <string name="screen_off_duration_summary">%1$.1f 秒</string>
