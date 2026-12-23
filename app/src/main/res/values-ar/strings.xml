@@ -4276,6 +4276,7 @@
     <string name="clipboard_overlay_action_open">فتح</string>
     <string name="clipboard_overlay_action_open_count">فتح %d</string>
     <string name="clipboard_overlay_pick_links_title">اختيار الروابط</string>
+    <string name="clipboard_link_picker_candidates_title">اختر مرشحًا</string>
     <string name="clipboard_overlay_pick_links_count">%d</string>
     <string name="clipboard_overlay_open_with">سيفتح باستخدام %1$s</string>
     <string name="clipboard_overlay_pick_links_cancel">إلغاء</string>
@@ -5192,7 +5193,7 @@
     <string name="clipboard_link_capsule_open_in_app">فتح في %1$s</string>
     <string name="clipboard_link_capsule_dispatch_by">توزيع بواسطة %1$s</string>
     <string name="clipboard_link_capsule_manual">اختيار يدوي</string>
-    <string name="clipboard_link_capsule_summary">اختيار الرابط</string>
+    <string name="clipboard_link_capsule_summary">المزيد</string>
     <string name="clipboard_link_capsule_notify_single_title">فتح في %1$s</string>
     <string name="clipboard_link_capsule_notify_title_fallback">تم اكتشاف رابط</string>
     <string name="clipboard_link_capsule_notify_multi_title">تم اكتشاف %1$d روابط</string>
@@ -6657,6 +6658,9 @@ RAM</string>
     <string name="link_edit_rule_hit">تمت مطابقة قاعدة</string>
     <string name="link_edit_rule_library">مكتبة القواعد</string>
     <string name="link_edit_rule_name">اسم القاعدة</string>
+    <string name="link_edit_rule_name_hint">يعرض الاسم متغيرات الإجراء الموسعة لكل تطابق: {url} و{1} و$1. ويبقى الاسم المخزّن كما هو.</string>
+    <string name="link_edit_text_multi_match">تطابقات متعددة في النص</string>
+    <string name="link_edit_text_multi_match_summary">بالنسبة للنص غير الرابط، كل تطابق للتعبير النمطي يصبح مرشح كبسولة منفصلًا (Regex فقط).</string>
     <string name="link_edit_rule_saved">تم حفظ القاعدة</string>
     <string name="link_edit_rule_test_title">اختبار القاعدة</string>
     <string name="link_edit_run_final_jump_test">تنفيذ اختبار الانتقال النهائي</string>

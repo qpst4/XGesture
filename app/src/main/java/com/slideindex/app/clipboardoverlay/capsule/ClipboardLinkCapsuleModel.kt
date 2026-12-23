@@ -20,7 +20,7 @@ internal enum class CapsuleChipKind {
     /** 命中 Shell / 分发型规则，文案「由 X 分发」。 */
     RULE,
 
-    /** 多链接汇总，文案「链接选择」+ 数量角标。 */
+    /** 候选数超过「最多同时显示」时的汇总入口，数量角标是全部候选数。 */
     SUMMARY,
 }
 
@@ -29,7 +29,7 @@ internal data class CapsuleChip(
     val label: String,
     val kind: CapsuleChipKind,
     val badge: String? = null,
-    /** 该胶囊对应的链接或命中的纯文本；汇总胶囊为 null（它代表 [CapsulePlan.urls] 的所有链接）。 */
+    /** 该胶囊对应的链接或命中的纯文本片段；汇总胶囊为 null（它代表 [CapsulePlan.candidates]）。 */
     val url: String? = null,
     val icon: ImageBitmap? = null,
     /** 正在后台解析短链：图标位显示 spinner，解析完成/超时后由 `updateChip` 清掉。 */
@@ -46,10 +46,16 @@ internal data class CapsuleChip(
     val dispatchUrl: String? = null,
 )
 
-/** 一次展示的完整规划：胶囊列表 + 原始（去重后）链接顺序。 */
+/**
+ * 一次展示的完整规划：可见胶囊 + 原始（去重后）链接顺序 + 全部候选。
+ *
+ * [chips] 超预算时末尾是 SUMMARY；[candidates] 始终保留未截断的完整候选，
+ * 「更多」面板必须从这里打开，不能只按 [urls] 重建，否则纯文本候选会丢失。
+ */
 internal data class CapsulePlan(
     val chips: List<CapsuleChip>,
     val urls: List<String>,
+    val candidates: List<CapsuleChip> = emptyList(),
 ) {
     val isEmpty: Boolean get() = chips.isEmpty()
 }
@@ -83,9 +89,8 @@ internal object ClipboardLinkCapsulePlanner {
      * 规划胶囊阵列。
      *
      * 「最多同时显示」[maxItems] 按**全部候选胶囊总数**算：链接命中多条规则、纯文本规则命中的胶囊
-     * 都各占一个名额。候选总数超过预算且存在链接时，保留前 `maxItems - 1` 条候选，末尾放汇总胶囊
-     * （角标是链接总数）；纯文本规则没有「查看所有」入口，超过预算时直接取前 `maxItems` 条。
-     * 预算为 1 且存在链接时只剩汇总胶囊。
+     * 都各占一个名额。候选总数超过预算时，保留前 `maxItems - 1` 条候选，末尾放汇总胶囊；
+     * 角标是全部候选数。预算为 1 时只剩汇总胶囊。
      *
      * @param urls 已去重、保序的链接列表（调用方负责提取与去重）。
      * @param targets 与 [urls] 一一对应；每条链接可以有**多个**目标（一条链接命中多条规则时
@@ -99,7 +104,7 @@ internal object ClipboardLinkCapsulePlanner {
         summaryLabel: String,
         /** 非链接文本规则命中的目标（不属于 [urls]，只在选中时直接按 ruleId 分发）。 */
         textRuleTargets: List<CapsuleTarget> = emptyList(),
-        /** 整段候选文本；纯文本规则胶囊的 [CapsuleChip.url] 指向它。 */
+        /** 整段候选文本；只有文本目标没有自己的 dispatchUrl 时才拿它当兜底。 */
         sourceText: String = "",
     ): CapsulePlan {
         val distinct = urls.map(String::trim).filter(String::isNotEmpty).distinct()
@@ -113,13 +118,6 @@ internal object ClipboardLinkCapsulePlanner {
             ruleId = target.ruleId,
             dispatchUrl = target.dispatchUrl,
         )
-        if (distinct.isEmpty()) {
-            if (textRuleTargets.isEmpty()) return CapsulePlan(chips = emptyList(), urls = emptyList())
-            return CapsulePlan(
-                chips = textRuleTargets.take(budget).map { chipFor(it, sourceText) },
-                urls = emptyList(),
-            )
-        }
         fun candidatesForUrl(index: Int): List<CapsuleChip> {
             val url = distinct[index]
             val perUrl = targets.getOrNull(index).orEmpty()
@@ -128,10 +126,14 @@ internal object ClipboardLinkCapsulePlanner {
             }
             return perUrl.map { chipFor(it, url) }
         }
-        val textChips = textRuleTargets.map { chipFor(it, sourceText) }
+        val textChips = textRuleTargets.map { target ->
+            val candidateText = target.dispatchUrl?.takeIf(String::isNotBlank) ?: sourceText
+            chipFor(target, candidateText)
+        }
         val candidates = distinct.indices.flatMap(::candidatesForUrl) + textChips
+        if (candidates.isEmpty()) return CapsulePlan(chips = emptyList(), urls = emptyList())
         if (candidates.size <= budget) {
-            return CapsulePlan(chips = candidates, urls = distinct)
+            return CapsulePlan(chips = candidates, urls = distinct, candidates = candidates)
         }
         val visibleCount = (budget - 1).coerceAtLeast(0)
         val chips = buildList {
@@ -140,10 +142,10 @@ internal object ClipboardLinkCapsulePlanner {
                 CapsuleChip(
                     label = summaryLabel,
                     kind = CapsuleChipKind.SUMMARY,
-                    badge = badgeFor(distinct.size),
+                    badge = badgeFor(candidates.size),
                 ),
             )
         }
-        return CapsulePlan(chips = chips, urls = distinct)
+        return CapsulePlan(chips = chips, urls = distinct, candidates = candidates)
     }
 }

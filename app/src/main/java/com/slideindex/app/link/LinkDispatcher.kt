@@ -43,6 +43,13 @@ data class LinkRouteTrace(
     val finalResult: LinkDispatchResult,
 )
 
+/** 非链接文本中的一次正则命中（[start]/[end] 为原文下标，end 不含）。 */
+data class LinkTextRuleMatch(
+    val text: String,
+    val start: Int,
+    val end: Int,
+)
+
 /**
  * 链接匹配、重写与短链追踪分发核心引擎。
  */
@@ -80,6 +87,7 @@ object LinkDispatcher {
         rule: LinkDispatchRule,
         extractGroups: List<String> = emptyList(),
         extraVariables: Map<String, String> = emptyMap(),
+        keepUnresolvedPlaceholders: Boolean = false,
     ): String {
         val template = rule.template?.takeIf { it.isNotBlank() } ?: return url
 
@@ -109,14 +117,59 @@ object LinkDispatcher {
                 return@replace rulePatternMatch?.groupValues?.getOrNull(index) ?: match.value
             }
             val key = match.groupValues[2]
-            val raw = variables[key] ?: if (key in EXTRA_TEMPLATE_KEYS) {
-                // 只有调用方显式提供时才展开，避免改变既有动作模板里字面量的行为。
-                return@replace match.value
-            } else {
+            val raw = variables[key] ?: run {
+                if (keepUnresolvedPlaceholders || key in EXTRA_TEMPLATE_KEYS) {
+                    // 动作模板里的扩展变量只有调用方显式提供时才展开；
+                    // 规则名展示则保留缺失的占位符，避免把名称吞成空串。
+                    return@replace match.value
+                }
                 return@replace ""
             }
             applyTransform(raw, match.groupValues[3].ifEmpty { null })
         }
+    }
+
+    /**
+     * 规则名按当前命中候选展开；变量与动作模板完全同源。
+     *
+     * 缺失的占位符保持原文；整个结果为空时退回原名，绝不把胶囊标签变成空串。
+     */
+    fun ruleDisplayName(
+        rule: LinkDispatchRule,
+        matchedText: String,
+        extractGroups: List<String> = emptyList(),
+    ): String {
+        val rawName = rule.name
+        if (rawName.isBlank()) return ""
+        val expanded = applyTemplate(
+            url = matchedText,
+            rule = rule.copy(template = rawName),
+            extractGroups = extractGroups,
+            keepUnresolvedPlaceholders = true,
+        )
+        return expanded.takeIf { it.isNotBlank() } ?: rawName
+    }
+
+    /**
+     * 文本多匹配规则在 [text] 里的全部非空命中。
+     *
+     * 只有显式开启 [LinkDispatchRule.textMultiMatch] 的正则规则才产生多个候选；
+     * 返回的原文下标用于和已提取 URL 的区间做重叠剔除。
+     */
+    fun findTextRuleMatches(text: String, rule: LinkDispatchRule): List<LinkTextRuleMatch> {
+        if (!rule.textMultiMatch || rule.matchType != LinkMatchType.REGEX || rule.pattern.isBlank()) {
+            return emptyList()
+        }
+        val regex = compile(rule.pattern) ?: return emptyList()
+        return regex.findAll(text).mapNotNull { match ->
+            val value = match.value
+            if (value.isBlank()) return@mapNotNull null
+            LinkTextRuleMatch(
+                text = value,
+                start = match.range.first,
+                end = match.range.last + 1,
+            )
+        }.toList()
     }
 
     private fun buildLinkVariables(
@@ -212,7 +265,7 @@ object LinkDispatcher {
         if (isExempt(normalized, "", exempts) != null) return@withContext null
         val rule = findRule(normalized, rules) ?: return@withContext null
         if (rule.resolveShortLink && rule.resolveStrategy != LinkResolveStrategy.NONE && !resolvedShortLinks.containsKey(normalized)) {
-            rule.name.ifBlank { rule.pattern }
+            ruleDisplayName(rule, normalized).ifBlank { rule.pattern }
         } else {
             null
         }
@@ -305,19 +358,19 @@ object LinkDispatcher {
             } else {
                 null
             }
-            steps.add(
-                LinkRouteStep(
-                    ruleName = rule.name.ifBlank { rule.pattern },
-                    fromUrl = target,
-                    resolvedUrl = resolved,
-                )
-            )
             val effective = resolved ?: target
             val groups = rule.extractPattern?.let { pattern ->
                 val regex = compile(pattern)
                 val match = regex?.find(effective) ?: sourceText?.let { regex?.find(it) }
                 match?.groupValues?.drop(1)
             }.orEmpty()
+            steps.add(
+                LinkRouteStep(
+                    ruleName = ruleDisplayName(rule, effective, groups).ifBlank { rule.pattern },
+                    fromUrl = target,
+                    resolvedUrl = resolved,
+                )
+            )
             val rewritten = applyTemplate(effective, rule, groups)
 
             // RE_DISPATCH：解析出短链或模板改写出新链接时，拿新链接继续匹配全库规则；

@@ -4534,6 +4534,7 @@
     <string name="clipboard_overlay_action_open">Открыть</string>
     <string name="clipboard_overlay_action_open_count">Открыть %d</string>
     <string name="clipboard_overlay_pick_links_title">Выберите ссылки</string>
+    <string name="clipboard_link_picker_candidates_title">Выберите кандидата</string>
     <string name="clipboard_overlay_pick_links_count">%d</string>
     <string name="clipboard_overlay_open_with">Открывается через %1$s</string>
     <string name="clipboard_overlay_pick_links_cancel">Отмена</string>
@@ -5254,7 +5255,7 @@
     <string name="clipboard_link_capsule_open_in_app">Открыть в %1$s</string>
     <string name="clipboard_link_capsule_dispatch_by">Распределено через %1$s</string>
     <string name="clipboard_link_capsule_manual">Выбрать вручную</string>
-    <string name="clipboard_link_capsule_summary">Выбрать ссылку</string>
+    <string name="clipboard_link_capsule_summary">Ещё</string>
     <string name="clipboard_link_capsule_notify_single_title">Открыть в %1$s</string>
     <string name="clipboard_link_capsule_notify_title_fallback">Обнаружена ссылка</string>
     <string name="clipboard_link_capsule_notify_multi_title">Обнаружено ссылок: %1$d</string>
@@ -6685,6 +6686,9 @@ RAM</string>
     <string name="link_edit_rule_hit">Правило сработало</string>
     <string name="link_edit_rule_library">Библиотека правил</string>
     <string name="link_edit_rule_name">Название правила</string>
+    <string name="link_edit_rule_name_hint">Отображаемое имя раскрывает переменные действия для каждого совпадения: {url}, {1}, $1. Сохранённое имя не меняется.</string>
+    <string name="link_edit_text_multi_match">Несколько совпадений в тексте</string>
+    <string name="link_edit_text_multi_match_summary">Для текста без ссылки каждое совпадение регулярного выражения создаёт отдельного кандидата капсулы (только Regex).</string>
     <string name="link_edit_rule_saved">Правило сохранено</string>
     <string name="link_edit_rule_test_title">Тест правила</string>
     <string name="link_edit_run_final_jump_test">Выполнить финальный переход</string>

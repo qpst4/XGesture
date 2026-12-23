@@ -8,6 +8,7 @@ import com.slideindex.app.link.LinkDispatchResult
 import com.slideindex.app.link.LinkDispatchRule
 import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
+import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkRuleAction
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.link.LinkResolveStrategy
@@ -55,9 +56,13 @@ internal object ClipboardLinkCapsuleTargets {
     }
 
     /**
-     * 纯文本 / 混合文本的整段规则匹配：只返回 [LinkDispatcher.matchRule] 命中的规则。
+     * 纯文本 / 混合文本的规则匹配。
      *
-     * 已被 URL 匹配过的规则通过 [excludeRuleIds] 排除，避免同一规则同时弹链接胶囊和文本胶囊。
+     * - 普通规则维持整段文本匹配，每条规则一个候选；
+     * - 开启 [LinkDispatchRule.textMultiMatch] 的正则规则按每个命中片段分别生成候选；
+     * - 已从文本提取出的 URL 仍优先，多匹配命中只剔除与 URL 区间重叠的那些。
+     *
+     * 输出按规则优先级分组，组内按原文出现顺序排列。
      */
     suspend fun predictTextRules(
         context: Context,
@@ -74,21 +79,46 @@ internal object ClipboardLinkCapsuleTargets {
                 runCatching { LinkDispatcher.matchRule(url, rule) }.getOrDefault(false)
             }
         }.map { it.id }.toSet()
-        val rules = enabled
-            .filter { it.id !in matchedOnUrls }
-            .filter { rule -> runCatching { LinkDispatcher.matchRule(text, rule) }.getOrDefault(false) }
-        rules.map { rule ->
-            val target = targetForRule(appContext, text, rule)
-            target.copy(
-                label = target.label?.takeIf(String::isNotBlank)
-                    ?: rule.name.takeIf(String::isNotBlank)
-                    ?: rule.pattern,
-                // 纯文本规则没有可承载的 App 目标时也必须是规则胶囊：点击要按 ruleId 执行。
-                kind = if (target.kind == CapsuleChipKind.MANUAL) CapsuleChipKind.RULE else target.kind,
-                ruleId = rule.id,
-                dispatchUrl = text,
-            )
+        val urlRanges = runCatching { PickResultUrl.findOpenableUrlRanges(text) }
+            .getOrDefault(emptyList())
+        buildList {
+            for (rule in enabled) {
+                val multi = rule.textMultiMatch && rule.matchType == LinkMatchType.REGEX
+                if (multi) {
+                    val seen = HashSet<String>()
+                    for (hit in LinkDispatcher.findTextRuleMatches(text, rule)) {
+                        val overlapsUrl = urlRanges.any { range ->
+                            hit.start < range.last + 1 && hit.end > range.first
+                        }
+                        if (overlapsUrl) continue
+                        if (!seen.add(hit.text.trim())) continue
+                        add(textRuleTarget(appContext, hit.text, rule))
+                    }
+                } else {
+                    if (rule.id in matchedOnUrls) continue
+                    if (runCatching { LinkDispatcher.matchRule(text, rule) }.getOrDefault(false)) {
+                        add(textRuleTarget(appContext, text, rule))
+                    }
+                }
+            }
         }
+    }
+
+    private fun textRuleTarget(
+        appContext: Context,
+        matchedText: String,
+        rule: LinkDispatchRule,
+    ): CapsuleTarget {
+        val target = targetForRule(appContext, matchedText, rule)
+        return target.copy(
+            label = target.label?.takeIf(String::isNotBlank)
+                ?: rule.name.takeIf(String::isNotBlank)
+                ?: rule.pattern,
+            // 纯文本规则没有可承载的 App 目标时也必须是规则胶囊：点击要按 ruleId 执行。
+            kind = if (target.kind == CapsuleChipKind.MANUAL) CapsuleChipKind.RULE else target.kind,
+            ruleId = rule.id,
+            dispatchUrl = matchedText,
+        )
     }
 
     /**
@@ -129,7 +159,7 @@ internal object ClipboardLinkCapsuleTargets {
         url: String,
         rule: LinkDispatchRule,
     ): CapsuleTarget {
-        val ruleLabel = rule.name.takeIf(String::isNotBlank)
+        val ruleLabel = LinkDispatcher.ruleDisplayName(rule, url).takeIf(String::isNotBlank)
         if (rule.action == LinkRuleAction.RUN_SHELL && rule.targetPackage.isBlank()) {
             return CapsuleTarget(
                 label = ruleLabel,
@@ -188,7 +218,8 @@ internal object ClipboardLinkCapsuleTargets {
                 // Shell / 分发型规则没有目标应用可展示：文案退回「由 <规则名> 分发」。
                 if (rule.action == LinkRuleAction.RUN_SHELL && rule.targetPackage.isBlank()) {
                     CapsuleTarget(
-                        label = rule.name.takeIf(String::isNotBlank),
+                        label = LinkDispatcher.ruleDisplayName(rule, result.inputUrl)
+                            .takeIf(String::isNotBlank),
                         kind = CapsuleChipKind.RULE,
                         icon = manualIcon(appContext),
                     )

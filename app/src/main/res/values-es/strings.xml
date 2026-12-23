@@ -4417,6 +4417,7 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="clipboard_overlay_action_open">Abrir</string>
     <string name="clipboard_overlay_action_open_count">Abrir %d</string>
     <string name="clipboard_overlay_pick_links_title">Elija enlaces</string>
+    <string name="clipboard_link_picker_candidates_title">Elegir candidato</string>
     <string name="clipboard_overlay_pick_links_count">%d</string>
     <string name="clipboard_overlay_open_with">Abre con %1$s</string>
     <string name="clipboard_overlay_pick_links_cancel">Cancelar</string>
@@ -5134,7 +5135,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="clipboard_link_capsule_open_in_app">Abrir en %1$s</string>
     <string name="clipboard_link_capsule_dispatch_by">Distribuido por %1$s</string>
     <string name="clipboard_link_capsule_manual">Elegir manualmente</string>
-    <string name="clipboard_link_capsule_summary">Elegir enlace</string>
+    <string name="clipboard_link_capsule_summary">Más</string>
     <string name="clipboard_link_capsule_notify_single_title">Abrir en %1$s</string>
     <string name="clipboard_link_capsule_notify_title_fallback">Enlace detectado</string>
     <string name="clipboard_link_capsule_notify_multi_title">%1$d enlaces detectados</string>
@@ -6664,6 +6665,9 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_edit_rule_hit">Regla aplicada</string>
     <string name="link_edit_rule_library">Biblioteca de reglas</string>
     <string name="link_edit_rule_name">Nombre de la regla</string>
+    <string name="link_edit_rule_name_hint">El nombre mostrado expande las variables de acción para cada coincidencia: {url}, {1}, $1. El nombre guardado no cambia.</string>
+    <string name="link_edit_text_multi_match">Varias coincidencias en texto</string>
+    <string name="link_edit_text_multi_match_summary">En texto sin enlace, cada coincidencia de la regex crea un candidato de cápsula independiente (solo regex).</string>
     <string name="link_edit_rule_saved">Regla guardada</string>
     <string name="link_edit_rule_test_title">Prueba de regla</string>
     <string name="link_edit_run_final_jump_test">Ejecutar prueba final de apertura</string>

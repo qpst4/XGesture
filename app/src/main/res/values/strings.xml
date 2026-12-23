@@ -4752,6 +4752,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="clipboard_overlay_action_open">Open</string>
     <string name="clipboard_overlay_action_open_count">Open %d</string>
     <string name="clipboard_overlay_pick_links_title">Choose links</string>
+    <string name="clipboard_link_picker_candidates_title">Choose a candidate</string>
     <string name="clipboard_overlay_pick_links_count">%d</string>
     <string name="clipboard_overlay_open_with">Opens with %1$s</string>
     <string name="clipboard_overlay_pick_links_cancel">Cancel</string>
@@ -5474,7 +5475,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="clipboard_link_capsule_open_in_app">Open in %1$s</string>
     <string name="clipboard_link_capsule_dispatch_by">Dispatched by %1$s</string>
     <string name="clipboard_link_capsule_manual">Select manually</string>
-    <string name="clipboard_link_capsule_summary">Choose link</string>
+    <string name="clipboard_link_capsule_summary">More</string>
     <string name="clipboard_link_capsule_notify_single_title">Open in %1$s</string>
     <string name="clipboard_link_capsule_notify_title_fallback">Link detected</string>
     <string name="clipboard_link_capsule_notify_multi_title">%1$d links detected</string>
@@ -6740,6 +6741,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_edit_rule_hit">Rule matched</string>
     <string name="link_edit_rule_library">Rule library</string>
     <string name="link_edit_rule_name">Rule name</string>
+    <string name="link_edit_rule_name_hint">Displayed rule names expand action variables for each match: {url}, {1}, $1. The stored name stays unchanged.</string>
+    <string name="link_edit_text_multi_match">Multiple matches in text</string>
+    <string name="link_edit_text_multi_match_summary">For non-link text, each regex match becomes a separate capsule candidate (regex only).</string>
     <string name="link_edit_rule_saved">Rule saved</string>
     <string name="link_edit_rule_test_title">Rule test</string>
     <string name="link_edit_run_final_jump_test">Run final jump test</string>

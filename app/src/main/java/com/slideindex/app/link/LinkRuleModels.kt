@@ -51,6 +51,7 @@ fun LinkDispatchRule.sameBehavior(other: LinkDispatchRule): Boolean =
         targetPackage == other.targetPackage &&
         component.orEmpty() == other.component.orEmpty() &&
         resolveStrategy == other.resolveStrategy &&
+        textMultiMatch == other.textMultiMatch &&
         writeClipboardOnLongPress == other.writeClipboardOnLongPress &&
         clipboardTemplate.orEmpty() == other.clipboardTemplate.orEmpty()
 
@@ -104,6 +105,12 @@ data class LinkDispatchRule(
     val clipboardTemplate: String? = null,
     /** 预热延迟（毫秒）；<=0 时执行端按 300ms 处理。 */
     val preheatDelayMillis: Long = 0L,
+    /**
+     * 文本多匹配：非链接文本按主正则的全部命中分别生成胶囊候选。
+     *
+     * 只对 [LinkMatchType.REGEX] 生效；默认关闭，保持旧规则对整段文本做一次匹配的行为。
+     */
+    val textMultiMatch: Boolean = false,
 ) {
     companion object {
         const val ICON_TYPE_DEFAULT = "default"

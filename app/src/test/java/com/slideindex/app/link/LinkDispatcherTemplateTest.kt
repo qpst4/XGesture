@@ -154,4 +154,69 @@ class LinkDispatcherTemplateTest {
         assertEquals("echo {url}", migrated.template)
         assertNull(migrated.shellCommand)
     }
+
+    @Test
+    fun textMultiMatchFindsEachRegexHitAndExpandsNamePerHit() {
+        val rule = LinkDispatchRule(
+            name = "MT打开：{3}",
+            pattern = """[^\/]*/(data|sdcard|storage|system)/.*""",
+            matchType = LinkMatchType.REGEX,
+            extractPattern = """(/(data|sdcard|storage|system)/.*/([^/]+)/?$)""",
+            textMultiMatch = true,
+        )
+        val text = "/storage/emulated/0/CSZ_File\n/storage/emulated/0/CSZ_File/工作相关/"
+
+        val hits = LinkDispatcher.findTextRuleMatches(text, rule)
+
+        assertEquals(2, hits.size)
+        assertEquals(
+            listOf(
+                "MT打开：CSZ_File",
+                "MT打开：工作相关",
+            ),
+            hits.map { LinkDispatcher.ruleDisplayName(rule, it.text) },
+        )
+        assertEquals("/storage/emulated/0/CSZ_File", hits[0].text)
+        assertEquals("\n/storage/emulated/0/CSZ_File/工作相关/", hits[1].text)
+    }
+
+    @Test
+    fun textMultiMatchRequiresExplicitSwitch() {
+        val rule = LinkDispatchRule(
+            pattern = """[^\/]*/(storage)/.*""",
+            matchType = LinkMatchType.REGEX,
+        )
+        val text = "/storage/a\n/storage/b"
+
+        assertTrue(LinkDispatcher.findTextRuleMatches(text, rule).isEmpty())
+        assertEquals(
+            2,
+            LinkDispatcher.findTextRuleMatches(text, rule.copy(textMultiMatch = true)).size,
+        )
+    }
+
+    @Test
+    fun ruleNameKeepsRawPlaceholderWhenGroupIsMissing() {
+        val rule = LinkDispatchRule(
+            name = "MT打开：{3}",
+            pattern = "abc",
+            matchType = LinkMatchType.REGEX,
+        )
+
+        assertEquals("MT打开：{3}", LinkDispatcher.ruleDisplayName(rule, "abc"))
+    }
+
+    @Test
+    fun ruleNameSharesActionTemplateVariables() {
+        val rule = LinkDispatchRule(
+            name = "{url} / {1} / $1",
+            pattern = """(\w+)-(\w+)""",
+            matchType = LinkMatchType.REGEX,
+        )
+
+        assertEquals(
+            "foo-bar / foo / foo",
+            LinkDispatcher.ruleDisplayName(rule, "foo-bar"),
+        )
+    }
 }

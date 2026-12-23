@@ -4292,6 +4292,7 @@
     <string name="clipboard_overlay_action_open">開く</string>
     <string name="clipboard_overlay_action_open_count">%d件を開く</string>
     <string name="clipboard_overlay_pick_links_title">リンクを選択</string>
+    <string name="clipboard_link_picker_candidates_title">候補を選択</string>
     <string name="clipboard_overlay_pick_links_count">%d件</string>
     <string name="clipboard_overlay_open_with">%1$s で開きます</string>
     <string name="clipboard_overlay_pick_links_cancel">キャンセル</string>
@@ -5188,7 +5189,7 @@
     <string name="clipboard_link_capsule_open_in_app">%1$s で開く</string>
     <string name="clipboard_link_capsule_dispatch_by">%1$s が振り分け</string>
     <string name="clipboard_link_capsule_manual">手動で選択</string>
-    <string name="clipboard_link_capsule_summary">リンクを選択</string>
+    <string name="clipboard_link_capsule_summary">その他</string>
     <string name="clipboard_link_capsule_notify_single_title">%1$s で開く</string>
     <string name="clipboard_link_capsule_notify_title_fallback">リンクを検出</string>
     <string name="clipboard_link_capsule_notify_multi_title">%1$d 件のリンクを検出</string>
@@ -6652,6 +6653,9 @@
     <string name="link_edit_rule_hit">ルール一致</string>
     <string name="link_edit_rule_library">ルールライブラリ</string>
     <string name="link_edit_rule_name">ルール名</string>
+    <string name="link_edit_rule_name_hint">表示されるルール名では {url}、{1}、$1 などのアクション変数を一致ごとに展開します。保存済みの名前は変わりません。</string>
+    <string name="link_edit_text_multi_match">テキストの複数一致</string>
+    <string name="link_edit_text_multi_match_summary">リンク以外のテキストでは、正規表現の一致ごとに別々のカプセル候補を作成します（正規表現のみ）。</string>
     <string name="link_edit_rule_saved">ルールを保存しました</string>
     <string name="link_edit_rule_test_title">ルールテスト</string>
     <string name="link_edit_run_final_jump_test">最終遷移テストを実行</string>

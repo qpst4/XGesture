@@ -338,7 +338,27 @@ internal object ClipboardLinkCapsuleCoordinator {
     ) {
         ClipboardLinkActivityNotification.dismiss(context)
         if (chip.kind == CapsuleChipKind.SUMMARY) {
-            ClipboardLinkPickerOverlay.show(context, plan.urls)
+            val candidates = plan.candidates
+            // 纯普通链接（未命中规则）的「更多」保留原来的多选/批量打开面板。
+            val plainLinkList = plan.urls.isNotEmpty() && candidates.all {
+                it.kind == CapsuleChipKind.MANUAL && it.ruleId == null && it.route == null
+            }
+            if (plainLinkList) {
+                ClipboardLinkPickerOverlay.show(context, plan.urls)
+            } else if (candidates.isNotEmpty()) {
+                ClipboardLinkPickerOverlay.showCandidates(context, candidates) { selected ->
+                    handleChipAction(
+                        context = context,
+                        chip = selected,
+                        plan = plan,
+                        sourceText = sourceText,
+                        reverse = false,
+                        sourcePackage = sourcePackage,
+                    )
+                }
+            } else {
+                ClipboardLinkPickerOverlay.show(context, plan.urls)
+            }
             return
         }
         val url = chip.url ?: chip.dispatchUrl ?: return

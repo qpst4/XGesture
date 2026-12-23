@@ -185,7 +185,8 @@ object LinkLauncher {
                 context = context,
                 rawUrl = rawUrl,
                 finalUrl = result.url,
-                matchedRuleName = rule.name,
+                matchedRuleName = LinkDispatcher.ruleDisplayName(rule, result.inputUrl)
+                    .ifBlank { rule.name },
                 targetPackage = rule.targetPackage,
                 isSuccess = success,
                 isReDispatch = rule.resolveStrategy == LinkResolveStrategy.REDISPATCH,

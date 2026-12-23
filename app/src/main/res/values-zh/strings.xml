@@ -4786,6 +4786,7 @@
     <string name="clipboard_overlay_action_open">打开</string>
     <string name="clipboard_overlay_action_open_count">打开 %d 条</string>
     <string name="clipboard_overlay_pick_links_title">选择链接</string>
+    <string name="clipboard_link_picker_candidates_title">选择候选</string>
     <string name="clipboard_overlay_pick_links_count">%d 条</string>
     <string name="clipboard_overlay_open_with">点击将由 %1$s 打开</string>
     <string name="clipboard_overlay_pick_links_cancel">取消</string>
@@ -4917,7 +4918,7 @@
     <string name="clipboard_link_capsule_open_in_app">在 %1$s 中打开</string>
     <string name="clipboard_link_capsule_dispatch_by">由 %1$s 分发</string>
     <string name="clipboard_link_capsule_manual">手动选择</string>
-    <string name="clipboard_link_capsule_summary">链接选择</string>
+    <string name="clipboard_link_capsule_summary">更多</string>
     <string name="clipboard_link_capsule_notify_single_title">在 %1$s 中打开</string>
     <string name="clipboard_link_capsule_notify_title_fallback">检测到链接</string>
     <string name="clipboard_link_capsule_notify_multi_title">检测到 %1$d 条链接</string>
@@ -6726,6 +6727,9 @@ RAM</string>
     <string name="link_edit_rule_hit">命中规则</string>
     <string name="link_edit_rule_library">规则库</string>
     <string name="link_edit_rule_name">规则名称</string>
+    <string name="link_edit_rule_name_hint">规则名称可用 {url}、{1}、$1 等动作变量，命中时按当前匹配片段展开；存储的原名不变。</string>
+    <string name="link_edit_text_multi_match">文本多匹配</string>
+    <string name="link_edit_text_multi_match_summary">非链接文本按正则的全部命中分别生成胶囊候选（仅正则匹配生效）。</string>
     <string name="link_edit_rule_saved">规则已保存</string>
     <string name="link_edit_rule_test_title">规则测试</string>
     <string name="link_edit_run_final_jump_test">执行最终跳转测试</string>

@@ -194,6 +194,9 @@ fun EditLinkRuleScreen(
         )
     }
     var matchType by remember(originalRule) { mutableStateOf(originalRule?.matchType ?: LinkMatchType.CONTAINS) }
+    var textMultiMatch by remember(originalRule) {
+        mutableStateOf(originalRule?.textMultiMatch == true)
+    }
     var excludeFromRecents by remember(originalRule) { mutableStateOf(originalRule?.excludeFromRecents ?: false) }
 
     val initialResolveShort = remember(originalRule) { originalRule?.resolveShortLink == true }
@@ -300,7 +303,7 @@ fun EditLinkRuleScreen(
     // 实时构造未保存的草稿规则供仿真测试使用
     val currentCandidateRule = remember(
         originalRule, name, pattern, targetPackage, component, template,
-        extractPattern, matchType, excludeFromRecents, resolveShortLink,
+        extractPattern, matchType, textMultiMatch, excludeFromRecents, resolveShortLink,
         resolveStrategy, isEnabled, iconType, iconValue, ruleAction,
         preheatEnabled, preheatDelayText, writeClipboardOnLongPress, clipboardTemplate,
     ) {
@@ -324,6 +327,7 @@ fun EditLinkRuleScreen(
             preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
             writeClipboardOnLongPress = writeClipboardOnLongPress,
             clipboardTemplate = clipboardTemplate.trim().takeIf { it.isNotEmpty() },
+            textMultiMatch = textMultiMatch,
         )
     }
 
@@ -369,6 +373,7 @@ fun EditLinkRuleScreen(
             preheatDelayMillis = preheatDelayText.toLongOrNull()?.coerceIn(0, 10_000) ?: 0L,
             writeClipboardOnLongPress = writeClipboardOnLongPress,
             clipboardTemplate = clipboardTemplate.trim().takeIf { it.isNotEmpty() },
+            textMultiMatch = textMultiMatch,
         )
         scope.launch {
             LinkRuleRepository.updateRules(context) { list ->
@@ -430,36 +435,46 @@ fun EditLinkRuleScreen(
 
         groupedCardItems(
             keyPrefix = "edit_rule_condition",
-            items = listOf(
-                CardItem("name") {
-                    Row(
+            items = buildList {
+                add(CardItem("name") {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 8.dp),
                     ) {
-                        MiuixGlassDropdownMenu(entry = iconMenuEntry) {
-                            LinkRuleIcon(
-                                iconType = iconType,
-                                iconValue = iconValue,
-                                targetPackage = targetPackage,
-                                size = 56.dp,
-                                shape = RoundedCornerShape(14.dp),
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            MiuixGlassDropdownMenu(entry = iconMenuEntry) {
+                                LinkRuleIcon(
+                                    iconType = iconType,
+                                    iconValue = iconValue,
+                                    targetPackage = targetPackage,
+                                    size = 56.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                MiuixLabeledTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    label = stringResource(R.string.link_edit_rule_name),
+                                    useLabelAsPlaceholder = false,
+                                    singleLine = true,
+                                )
+                            }
                         }
-                        Box(modifier = Modifier.weight(1f)) {
-                            MiuixLabeledTextField(
-                                value = name,
-                                onValueChange = { name = it },
-                                label = stringResource(R.string.link_edit_rule_name),
-                                useLabelAsPlaceholder = false,
-                                singleLine = true,
-                            )
-                        }
+                        MiuixText(
+                            text = stringResource(R.string.link_edit_rule_name_hint),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
-                },
-                CardItem("match_type") {
+                })
+                add(CardItem("match_type") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -484,8 +499,8 @@ fun EditLinkRuleScreen(
                             onSelect = { matchType = it },
                         )
                     }
-                },
-                CardItem("pattern") {
+                })
+                add(CardItem("pattern") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -507,8 +522,24 @@ fun EditLinkRuleScreen(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
-                },
-            ),
+                })
+                if (matchType == LinkMatchType.REGEX) {
+                    add(CardItem("text_multi_match") {
+                        BasicComponent(
+                            modifier = Modifier.fillMaxWidth(),
+                            title = stringResource(R.string.link_edit_text_multi_match),
+                            summary = stringResource(R.string.link_edit_text_multi_match_summary),
+                            onClick = { textMultiMatch = !textMultiMatch },
+                            endActions = {
+                                Switch(
+                                    checked = textMultiMatch,
+                                    onCheckedChange = { textMultiMatch = it },
+                                )
+                            },
+                        )
+                    })
+                }
+            },
         )
 
         // 2. 短链解析

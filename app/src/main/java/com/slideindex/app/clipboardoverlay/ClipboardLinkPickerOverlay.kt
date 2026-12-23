@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.slideindex.app.R
+import com.slideindex.app.clipboardoverlay.capsule.CapsuleChip
 import com.slideindex.app.di.OverlayDependencyAccess
 import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkRegion
@@ -106,6 +108,14 @@ internal data class PickerLinkEntry(
     val sourcePackage: String = "",
     val sourceText: String? = null,
     val useLinkLauncher: Boolean = false,
+    /** 候选列表用：覆盖默认的链接标题/副标题/图标。 */
+    val titleOverride: String? = null,
+    val subtitleOverride: String? = null,
+    val iconOverride: ImageBitmap? = null,
+    /** 对应 [showCandidates] 里 candidates 的下标；普通链接为 -1。 */
+    val candidateIndex: Int = -1,
+    /** 同一 URL 命中多条规则时也必须唯一，列表 key 不能只看 url。 */
+    val key: String = url,
 )
 
 internal object ClipboardLinkPickerOverlay {
@@ -155,9 +165,45 @@ internal object ClipboardLinkPickerOverlay {
         showEntries(context, entries)
     }
 
-    private fun showEntries(context: Context, entries: List<PickerLinkEntry>) {
+    /**
+     * 展示完整的胶囊候选（链接 + 纯文本命中）。
+     *
+     * 点选后回到协调器按该候选锁定的规则/片段执行；这类执行可能有 Shell 等副作用，
+     * 所以不提供批量全开。
+     */
+    fun showCandidates(
+        context: Context,
+        candidates: List<CapsuleChip>,
+        onChoose: (CapsuleChip) -> Unit,
+    ) {
+        val entries = candidates.mapIndexedNotNull { index, chip ->
+            val dispatchText = (chip.dispatchUrl ?: chip.url).orEmpty().trim()
+            if (dispatchText.isEmpty() && chip.label.isBlank()) return@mapIndexedNotNull null
+            PickerLinkEntry(
+                url = dispatchText.ifEmpty { chip.label },
+                titleOverride = chip.label.takeIf(String::isNotBlank),
+                subtitleOverride = dispatchText
+                    .replace('\n', ' ')
+                    .takeIf(String::isNotBlank),
+                iconOverride = chip.icon,
+                candidateIndex = index,
+                key = "candidate:$index",
+            )
+        }
+        if (entries.isEmpty()) return
+        showEntries(context, entries, allowBatch = false) { entry ->
+            candidates.getOrNull(entry.candidateIndex)?.let(onChoose)
+        }
+    }
+
+    private fun showEntries(
+        context: Context,
+        entries: List<PickerLinkEntry>,
+        allowBatch: Boolean = true,
+        onChoose: ((PickerLinkEntry) -> Unit)? = null,
+    ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { showEntries(context, entries) }
+            mainHandler.post { showEntries(context, entries, allowBatch, onChoose) }
             return
         }
         if (entries.isEmpty()) return
@@ -174,9 +220,12 @@ internal object ClipboardLinkPickerOverlay {
                 ClipboardLinkPickerContent(
                     visible = visibleState.value,
                     entries = entries,
+                    allowBatch = allowBatch,
                     onOpen = { entry ->
                         dismiss {
-                            if (entry.useLinkLauncher) {
+                            if (onChoose != null) {
+                                onChoose(entry)
+                            } else if (entry.useLinkLauncher) {
                                 launchScope.launch {
                                     LinkLauncher.openUrl(host, entry.url, entry.sourcePackage, entry.sourceText)
                                 }
@@ -294,6 +343,7 @@ private data class LinkHandlerInfo(
 private fun ClipboardLinkPickerContent(
     visible: Boolean,
     entries: List<PickerLinkEntry>,
+    allowBatch: Boolean,
     onOpen: (PickerLinkEntry) -> Unit,
     onOpenBatch: (List<PickerLinkEntry>) -> Unit,
     onDismiss: () -> Unit,
@@ -303,10 +353,12 @@ private fun ClipboardLinkPickerContent(
     val density = LocalDensity.current
     val isDark = LocalAppDarkTheme.current
     val handlers = remember(entries) { mutableStateMapOf<String, LinkHandlerInfo>() }
-    val selectedUrls = remember(entries) { mutableStateListOf<String>() }
+    val selectedKeys = remember(entries) { mutableStateListOf<String>() }
 
     LaunchedEffect(entries) {
         for (entry in entries) {
+            // 候选列表的标题/图标已随胶囊预算好，不能再按链接默认预览覆盖成第一条规则。
+            if (entry.candidateIndex >= 0) continue
             val predicted = try {
                 previewLinkTarget(context, entry.url, entry.sourcePackage, entry.sourceText)
             } catch (cancelled: CancellationException) {
@@ -320,9 +372,9 @@ private fun ClipboardLinkPickerContent(
                     val size = drawable.intrinsicWidth.takeIf { it > 0 } ?: 96
                     drawable.toBitmap(width = size, height = size).asImageBitmap()
                 }.getOrNull() ?: predicted.icon
-                handlers[entry.url] = LinkHandlerInfo(predicted.label, bitmap)
+                handlers[entry.key] = LinkHandlerInfo(predicted.label, bitmap)
             } else {
-                handlers[entry.url] = resolveHandler(context, entry.url)
+                handlers[entry.key] = resolveHandler(context, entry.url)
             }
         }
     }
@@ -385,13 +437,19 @@ private fun ClipboardLinkPickerContent(
                             .fillMaxWidth()
                             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
                     ) {
-                        val allSelected = selectedUrls.size == entries.size && entries.isNotEmpty()
+                        val allSelected = selectedKeys.size == entries.size && entries.isNotEmpty()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(R.string.clipboard_overlay_pick_links_title),
+                                text = stringResource(
+                                    if (allowBatch) {
+                                        R.string.clipboard_overlay_pick_links_title
+                                    } else {
+                                        R.string.clipboard_link_picker_candidates_title
+                                    },
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -403,27 +461,29 @@ private fun ClipboardLinkPickerContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(Modifier.weight(1f))
-                            Text(
-                                text = if (allSelected) {
-                                    stringResource(R.string.clipboard_link_picker_overlay_deselect_all)
-                                } else {
-                                    stringResource(R.string.clipboard_link_picker_overlay_select_all)
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        if (allSelected) {
-                                            selectedUrls.clear()
-                                        } else {
-                                            selectedUrls.clear()
-                                            selectedUrls.addAll(entries.map { it.url })
+                            if (allowBatch) {
+                                Text(
+                                    text = if (allSelected) {
+                                        stringResource(R.string.clipboard_link_picker_overlay_deselect_all)
+                                    } else {
+                                        stringResource(R.string.clipboard_link_picker_overlay_select_all)
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            if (allSelected) {
+                                                selectedKeys.clear()
+                                            } else {
+                                                selectedKeys.clear()
+                                                selectedKeys.addAll(entries.map { it.key })
+                                            }
                                         }
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         LazyColumn(
@@ -433,21 +493,33 @@ private fun ClipboardLinkPickerContent(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = 8.dp),
                         ) {
-                            items(entries, key = { it.url }) { entry ->
-                                val handler = handlers[entry.url] ?: remember(entry.url) {
-                                    resolveHandler(context, entry.url)
+                            items(entries, key = { it.key }) { entry ->
+                                val handler = if (entry.candidateIndex >= 0) {
+                                    null
+                                } else {
+                                    handlers[entry.key] ?: remember(entry.key) {
+                                        resolveHandler(context, entry.url)
+                                    }
                                 }
-                                val isChecked = entry.url in selectedUrls
+                                val isChecked = allowBatch && entry.key in selectedKeys
+                                val subtitle = entry.subtitleOverride
+                                    ?: handler?.label?.let {
+                                        stringResource(R.string.clipboard_overlay_open_with, it)
+                                    }
                                 LinkRow(
-                                    url = entry.url,
-                                    handler = handler,
-                                    checked = isChecked,
+                                    title = entry.titleOverride?.takeIf(String::isNotBlank)
+                                        ?: displayUrl(entry.url),
+                                    subtitle = subtitle,
+                                    icon = entry.iconOverride ?: handler?.icon,
+                                    checked = if (allowBatch) isChecked else null,
                                     onClick = { onOpen(entry) },
                                     onToggleCheck = {
-                                        if (isChecked) {
-                                            selectedUrls.remove(entry.url)
-                                        } else {
-                                            selectedUrls.add(entry.url)
+                                        if (allowBatch) {
+                                            if (isChecked) {
+                                                selectedKeys.remove(entry.key)
+                                            } else {
+                                                selectedKeys.add(entry.key)
+                                            }
                                         }
                                     },
                                     onLongClick = {
@@ -462,41 +534,54 @@ private fun ClipboardLinkPickerContent(
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
+                        if (allowBatch) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onDismiss,
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.primary,
+                                    ),
+                                ) {
+                                    Text(stringResource(R.string.clipboard_overlay_pick_links_cancel))
+                                }
+                                Button(
+                                    onClick = {
+                                        val targetBatch = if (selectedKeys.isNotEmpty()) {
+                                            entries.filter { it.key in selectedKeys }
+                                        } else {
+                                            entries
+                                        }
+                                        onOpenBatch(targetBatch)
+                                    },
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    shape = CircleShape,
+                                ) {
+                                    val confirmLabel = if (selectedKeys.isNotEmpty()) {
+                                        stringResource(
+                                            R.string.clipboard_link_picker_overlay_open_selected,
+                                            selectedKeys.size,
+                                        )
+                                    } else {
+                                        stringResource(R.string.clipboard_overlay_pick_links_open_all)
+                                    }
+                                    Text(confirmLabel)
+                                }
+                            }
+                        } else {
                             OutlinedButton(
                                 onClick = onDismiss,
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                                 shape = CircleShape,
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = MaterialTheme.colorScheme.primary,
                                 ),
                             ) {
                                 Text(stringResource(R.string.clipboard_overlay_pick_links_cancel))
-                            }
-                            Button(
-                                onClick = {
-                                    val targetBatch = if (selectedUrls.isNotEmpty()) {
-                                        entries.filter { it.url in selectedUrls }
-                                    } else {
-                                        entries
-                                    }
-                                    onOpenBatch(targetBatch)
-                                },
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                shape = CircleShape,
-                            ) {
-                                val confirmLabel = if (selectedUrls.isNotEmpty()) {
-                                    stringResource(
-                                        R.string.clipboard_link_picker_overlay_open_selected,
-                                        selectedUrls.size,
-                                    )
-                                } else {
-                                    stringResource(R.string.clipboard_overlay_pick_links_open_all)
-                                }
-                                Text(confirmLabel)
                             }
                         }
                     }
@@ -509,20 +594,22 @@ private fun ClipboardLinkPickerContent(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LinkRow(
-    url: String,
-    handler: LinkHandlerInfo,
-    checked: Boolean,
+    title: String,
+    subtitle: String?,
+    icon: ImageBitmap?,
+    checked: Boolean?,
     onClick: () -> Unit,
     onToggleCheck: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val isChecked = checked == true
     val shape = RoundedCornerShape(16.dp)
-    val bgColor = if (checked) {
+    val bgColor = if (isChecked) {
         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
     } else {
         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
     }
-    val borderMod = if (checked) {
+    val borderMod = if (isChecked) {
         Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f), shape)
     } else {
         Modifier
@@ -540,7 +627,6 @@ private fun LinkRow(
             .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val icon = handler.icon
         if (icon != null) {
             Image(
                 bitmap = icon,
@@ -567,14 +653,13 @@ private fun LinkRow(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             AutoScrollingUrlText(
-                text = displayUrl(url),
+                text = title,
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            val handlerLabel = handler.label
-            if (!handlerLabel.isNullOrBlank()) {
+            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = stringResource(R.string.clipboard_overlay_open_with, handlerLabel),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -582,10 +667,12 @@ private fun LinkRow(
                 )
             }
         }
-        Checkbox(
-            checked = checked,
-            onCheckedChange = { onToggleCheck() },
-        )
+        if (checked != null) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { onToggleCheck() },
+            )
+        }
     }
 }
 
