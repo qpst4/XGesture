@@ -760,11 +760,12 @@
     <string name="theme_mode_system">اتباع النظام</string>
     <string name="theme_mode_light">فاتح</string>
     <string name="theme_mode_dark">داكن</string>
+    <string name="interface_theme_title">سمة الواجهة</string>
     <string name="theme_dark_background">خلفية داكنة</string>
     <string name="theme_dark_background_quiet_blue">أزرق هادئ</string>
     <string name="theme_dark_background_deep_black">أسود عميق</string>
     <string name="theme_dark_background_amoled_black">أسود AMOLED</string>
-    <string name="theme_custom_color">لون مخصص</string>
+    <string name="theme_custom_color">ألوان Monet</string>
     <string name="theme_custom_color_desc">استخدام نمط لوحة الألوان لإنشاء ألوان متناسقة، بدلاً من اللون الأزرق الافتراضي لـ Miuix</string>
     <string name="theme_seed_color">اللون البذري</string>
     <string name="theme_seed_color_desc">انقر لاختيار اللون البذري للتلوين</string>
@@ -1875,7 +1876,7 @@
     <string name="dynamic_color_desc">اشتقاق الألوان من خلفية سطح المكتب</string>
     <string name="bottom_nav_glass_enabled">زجاج مصنف لشريط التنقل السفلي</string>
     <string name="bottom_nav_glass_enabled_desc">عند الإيقاف، يتحول الشريط السفلي إلى لون صلب، ويكون تمرير القائمة أكثر سلاسة (لن يتم أخذ عينات من محتوى الشاشة)</string>
-    <string name="top_app_bar_blur_style">نمط ضبابية الشريط العلوي</string>
+    <string name="top_app_bar_blur_style">نمط الشريط العلوي</string>
     <string name="top_app_bar_blur_style_desc">فعال فقط على Android 13+ والأجهزة التي تدعم RuntimeShader</string>
     <string name="top_app_bar_blur_style_gaussian">ضبابية غاوسية</string>
     <string name="top_app_bar_blur_style_progressive">ضبابية تدريجية</string>
@@ -4254,7 +4255,7 @@
     <string name="stash_panel_blur_mode_title">تمويه الشريط الجانبي</string>
     <string name="stash_panel_blur_mode_desc">وضع تمويه الشريط الجانبي (الملاحظات / الحافظة)</string>
     <string name="overlay_blur_enabled">ضبابية اللوحات العائمة</string>
-    <string name="overlay_blur_enabled_desc">تأثير الزجاج المصنفر خلف اللوحات العائمة. عند الإيقاف تصبح اللوحات بلون صلب: يتم تعطيل تمويه النظام العابر للنوافذ وتمويه اللوحة معاً. لا يتأثر تمويه الخلفية</string>
+    <string name="overlay_blur_enabled_desc">خلفية زجاجية ضبابية للوحات العائمة</string>
     <string name="clipboard_background_monitoring_section">المراقبة والمعاينة</string>
     <string name="clipboard_background_monitoring_title">مراقبة الحافظة في الخلفية</string>
     <string name="clipboard_background_monitoring_desc">تسجيل النسخ تلقائياً في سجل الحافظة بعد النسخ في تطبيقات أخرى (عبر امتيازات Shizuku/Root)</string>
@@ -5733,7 +5734,7 @@
     <string name="pick_result_flat_style_card">بطاقة</string>
     <string name="pick_result_flat_style_flat">مسطح</string>
 <string name="backdrop_blur_enabled">تمويه خلفية الشاشة بالكامل</string>
-<string name="backdrop_blur_enabled_desc">يموّه الشاشة خلف مشغّلات ملء الشاشة (الحلقة، العجلة، خلية النحل، المجسّم، البحث). عند إيقافه، تُعتّم الشاشة فقط</string>
+<string name="backdrop_blur_enabled_desc">تمويه الخلفية خلف الطبقات العائمة بملء الشاشة</string>
 <string name="backdrop_blur_radius_title">نصف قطر تمويه الخلفية</string>
 <string name="backdrop_dim_title">تعتيم الخلفية</string>
 <string name="expand_panel_blur_mode_desc">يضبط وضع التمويه للوحة التوسيع الجانبية</string>
@@ -5757,7 +5758,7 @@
 <string name="overlay_corner_radius_title">نصف قطر الزوايا العام</string>
 <string name="overlay_shadow_enabled_title">مفتاح عرض الظلال</string>
 <string name="overlay_shadow_enabled_desc">المفتاح الرئيسي لظلال النوافذ العائمة</string>
-<string name="overlay_material_settings_desc">اضبط تمويه الخلفية وخامات اللوحات العائمة وأوضاعها</string>
+    <string name="overlay_material_settings_desc">اضبط مظهر اللوحات العائمة والخلفية بملء الشاشة</string>
 <string name="overlay_material_settings_title">خامة النوافذ العائمة</string>
 <string name="overlay_opacity_title">عتامة اللوحة</string>
 <string name="overlay_radial_gloss_title">لمعان اتجاهي عند الزوايا</string>
@@ -7208,7 +7209,7 @@ RAM</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
     <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
     <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Hide the blue lightning badge on shortcut icons across quick wheels, launchers and pickers. Shell and macro badges are unaffected.</string>
+    <string name="hide_shortcut_badge_summary">Hide the lightning badge on shortcut icons</string>
     <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
@@ -7248,7 +7249,36 @@ RAM</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
     <string name="show_toggle_state_dots_title">Show toggle state dots</string>
-    <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
+    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
     <string name="show_toggle_state_toast_title">Show toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a swipe-dismissable state toast at the bottom after triggering a toggle action</string>
+    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="theme_color_spec_2026">Material 3 (2026)</string>
+    <string name="theme_palette_style_cmf">CMF</string>
+    <string name="theme_seed_color_red">أحمر</string>
+    <string name="theme_seed_color_pink">وردي</string>
+    <string name="theme_seed_color_purple">بنفسجي</string>
+    <string name="theme_seed_color_deep_purple">بنفسجي غامق</string>
+    <string name="theme_seed_color_indigo">أزرق نيلي</string>
+    <string name="theme_seed_color_blue">أزرق</string>
+    <string name="theme_seed_color_light_blue">أزرق فاتح</string>
+    <string name="theme_seed_color_cyan">سماوي</string>
+    <string name="theme_seed_color_teal">أزرق مخضر</string>
+    <string name="theme_seed_color_green">أخضر</string>
+    <string name="theme_seed_color_light_green">أخضر فاتح</string>
+    <string name="theme_seed_color_lime">ليموني</string>
+    <string name="theme_seed_color_yellow">أصفر</string>
+    <string name="theme_seed_color_amber">كهرماني</string>
+    <string name="theme_seed_color_orange">برتقالي</string>
+    <string name="theme_seed_color_deep_orange">برتقالي غامق</string>
+    <string name="theme_seed_color_brown">بني</string>
+    <string name="theme_seed_color_grey">رمادي</string>
+    <string name="theme_seed_color_blue_grey">أزرق رمادي</string>
+    <string name="theme_seed_color_rose">وردي</string>
+    <string name="theme_accent_title">لون التمييز</string>
+    <string name="theme_accent_desc">اتبع الخلفية افتراضيًا، أو اختر لون بذرة ثابتًا</string>
+    <string name="theme_accent_default">افتراضي (الخلفية)</string>
+    <string name="theme_accent_legacy">اللون الحالي (مخصص قديم)</string>
+    <string name="theme_cmf_seed_title">لون البذرة الثاني</string>
+    <string name="theme_cmf_seed_desc">لون البذرة الثاني المستخدم في CMF فقط</string>
+    <string name="theme_cmf_seed_default">افتراضي (أساس M3)</string>
 </resources>

@@ -32,6 +32,7 @@ enum class DarkBackgroundStyle(val id: Int) {
 enum class AppColorSpec(val id: Int) {
     SPEC_2021(0),
     SPEC_2025(1),
+    SPEC_2026(2),
     ;
 
     companion object {

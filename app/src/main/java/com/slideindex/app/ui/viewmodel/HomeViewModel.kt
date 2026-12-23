@@ -145,6 +145,10 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setThemeColor(color)
     }
 
+    fun setCmfSeedArgb(color: Int) = launchSettingsWrite {
+        settingsRepository.setCmfSeedArgb(color)
+    }
+
     fun setThemePaletteStyle(style: ThemePaletteStyle) = launchSettingsWrite {
         settingsRepository.setThemePaletteStyle(style)
     }

@@ -2,7 +2,7 @@
 <!-- 全局触控（独立资源文件，避免改动现有 strings.xml）。 -->
 <resources>
     <string name="multitouch_title">全局触控</string>
-    <string name="multitouch_home_summary">屏幕任意位置，单指/多指触控触发操作（需 root 或 Shizuku）</string>
+    <string name="multitouch_home_summary">任意位置单指/多指触控</string>
 
     <!-- 设置页：说明卡片 -->
     <string name="multitouch_tip">从屏幕任意位置用 1–5 指做手势即可触发对应动作。\n观察模式只读取触摸屏、不拦截原触摸：触发动作时应用仍会收到同一手势。\nShizuku 重启后需要重新授权；同时开启其它触控工具时会出现「有冲突」提示。</string>

@@ -79,6 +79,7 @@ import com.slideindex.app.settings.withUpdatedTriggerHandleEdgeWidth
 import com.slideindex.app.settings.withUpdatedTriggerHandleEnabled
 import com.slideindex.app.ui.HapticSettingsScreen
 import com.slideindex.app.ui.InteractionAppearanceSettingsScreen
+import com.slideindex.app.ui.InterfaceThemeSettingsScreen
 import com.slideindex.app.ui.BackgroundPermissionsScreen
 import com.slideindex.app.ui.CornerGestureInteractionScreen
 import com.slideindex.app.ui.CornerGestureSettingsScreen
@@ -272,6 +273,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                 viewModel.setKeyboardTriggerNarrowPercent(percent, isLandscape)
             },
             onBack = { ctx.navigateBackTo(AppNavKey.HomeMain) },
+            onOpenInterfaceTheme = { ctx.navigate(AppNavKey.HomeInterfaceTheme) },
             onIconPlateModeChange = viewModel::setIconPlateMode,
             onGlobalIconShapeChange = viewModel::setGlobalIconShape,
             onGlobalIconFillScaleChange = viewModel::setGlobalIconFillScale,
@@ -284,8 +286,6 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onOpenHapticSettings = { ctx.navigate(AppNavKey.HomeHapticSettings) },
             onSwipeDismissEnabledChange = viewModel::setSwipeDismissEnabled,
             onPageTransitionStyleChange = viewModel::setPageTransitionStyle,
-            settingIconPlateEnabled = settings.settingIconPlateEnabled,
-            onSettingIconPlateEnabledChange = viewModel::setSettingIconPlateEnabled,
             onPredictiveBackEnabledChange = { enabled ->
                 viewModel.setPredictiveBackEnabled(enabled)
                 // ⚠️ 这里**只写 true、绝不写 false**：flag 写成 false 会让系统退回"兼容注入 KEYCODE_BACK"，
@@ -300,22 +300,36 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                 com.slideindex.app.util.AppLocaleApplier.apply(ctx.activity, language, refreshOverlays = true)
                 ctx.activity.recreateWithoutTransition()
             },
-            onDynamicColorChange = viewModel::setDynamicColorEnabled,
-            onThemeColorChange = viewModel::setThemeColor,
-            onThemePaletteStyleChange = viewModel::setThemePaletteStyle,
+            onOpenOverlayMaterialSettings = { ctx.navigate(AppNavKey.HomeOverlayMaterial) },
+        )
+    }
+
+    hiltEntry<AppNavKey.HomeInterfaceTheme> {
+        val homeEffects = remember(ctx) { MainNavHomeEffects(ctx) }
+        val viewModel: HomeViewModel = hiltViewModel<HomeViewModel, HomeViewModel.Factory> { factory ->
+            factory.create(homeEffects)
+        }
+        val settings by viewModel.homeMainSettings.collectAsStateWithLifecycle()
+        InterfaceThemeSettingsScreen(
+            settings = settings,
+            onBack = { ctx.navigateBackTo(AppNavKey.HomeInteractionAppearance) },
             onThemeModeChange = viewModel::setThemeMode,
             onCustomColorChange = viewModel::setCustomColorEnabled,
             onDarkBackgroundStyleChange = viewModel::setDarkBackgroundStyle,
+            onDynamicColorChange = viewModel::setDynamicColorEnabled,
+            onThemeColorChange = viewModel::setThemeColor,
+            onCmfSeedColorChange = viewModel::setCmfSeedArgb,
+            onThemePaletteStyleChange = viewModel::setThemePaletteStyle,
             onThemeColorSpecChange = viewModel::setThemeColorSpec,
             onBottomNavStyleChange = viewModel::setBottomNavStyle,
             onBottomNavModeChange = viewModel::setBottomNavMode,
             onBottomNavGlassEnabledChange = viewModel::setBottomNavGlassEnabled,
+            onBottomNavBlurRadiusChange = viewModel::setBottomNavBlurRadiusDp,
             onTopAppBarBlurStyleChange = viewModel::setTopAppBarBlurStyle,
             onUiDensityScaleChange = viewModel::setUiDensityScale,
-            onBottomNavBlurRadiusChange = viewModel::setBottomNavBlurRadiusDp,
+            onSettingIconPlateEnabledChange = viewModel::setSettingIconPlateEnabled,
             onBottomNavBlurPreviewChange = ctx.onBottomNavBlurPreviewChange,
             onBottomNavBlurPreviewStop = ctx.onBottomNavBlurPreviewStop,
-            onOpenOverlayMaterialSettings = { ctx.navigate(AppNavKey.HomeOverlayMaterial) },
         )
     }
 

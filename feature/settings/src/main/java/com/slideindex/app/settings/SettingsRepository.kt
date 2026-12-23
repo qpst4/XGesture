@@ -408,6 +408,7 @@ class SettingsRepository @Inject constructor(
     ) = edge.setSlotConfig(side, trigger, action, triggerMode, handleId, landscape)
 
     suspend fun setThemeColor(argb: Int) = overlay.setThemeColor(argb)
+    suspend fun setCmfSeedArgb(argb: Int) = overlay.setCmfSeedArgb(argb)
     suspend fun setOverlayShadowEnabled(enabled: Boolean) = overlay.setOverlayShadowEnabled(enabled)
     suspend fun setDynamicColorEnabled(enabled: Boolean) = overlay.setDynamicColorEnabled(enabled)
     suspend fun setThemePaletteStyle(style: ThemePaletteStyle) = overlay.setThemePaletteStyle(style)

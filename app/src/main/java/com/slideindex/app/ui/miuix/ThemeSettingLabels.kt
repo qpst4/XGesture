@@ -33,6 +33,7 @@ fun DarkBackgroundStyle.labelRes(): Int = when (this) {
 fun AppColorSpec.labelRes(): Int = when (this) {
     AppColorSpec.SPEC_2021 -> R.string.theme_color_spec_2021
     AppColorSpec.SPEC_2025 -> R.string.theme_color_spec_2025
+    AppColorSpec.SPEC_2026 -> R.string.theme_color_spec_2026
 }
 
 @Composable
@@ -77,6 +78,7 @@ fun ThemePaletteStyle.labelRes(): Int = when (this) {
     ThemePaletteStyle.CONTENT -> R.string.theme_palette_content
     ThemePaletteStyle.RAINBOW -> R.string.theme_palette_rainbow
     ThemePaletteStyle.FRUIT_SALAD -> R.string.theme_palette_fruit_salad
+    ThemePaletteStyle.CMF -> R.string.theme_palette_style_cmf
 }
 
 @Composable

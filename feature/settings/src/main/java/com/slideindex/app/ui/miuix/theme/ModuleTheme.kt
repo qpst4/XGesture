@@ -39,12 +39,19 @@ fun ModuleTheme(
     val context = LocalContext.current
     val themeMode = AppThemeMode.fromId(settings.themeModeId)
     val darkTheme = themeMode.resolveIsDark(isSystemInDarkTheme())
-    val paletteStyle = ThemePaletteStyle.fromId(settings.themePaletteStyleId)
-    val colorSpec = AppColorSpec.fromId(settings.themeColorSpecId).let { spec ->
-        if (paletteStyle.supportsMiuixSpec2025()) spec else AppColorSpec.SPEC_2021
+    val themeSpec = settings.toThemeSpec(darkTheme)
+    val seedArgb = remember(context, themeSpec) {
+        MiuixSeedResolver.customSeed(context, themeSpec)
+    }
+    val customMiuixColors = if (settings.customColorEnabled) {
+        remember(seedArgb, themeSpec) {
+            MiuixSeedResolver.miuixColors(seedArgb, themeSpec)
+        }
+    } else {
+        null
     }
 
-    val controller = if (!settings.customColorEnabled) {
+    val controller = if (customMiuixColors == null) {
         ThemeController(
             colorSchemeMode = if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
             darkColors = darkColorsFor(DarkBackgroundStyle.fromId(settings.darkBackgroundStyleId)),
@@ -52,15 +59,14 @@ fun ModuleTheme(
         )
     } else {
         ThemeController(
-            colorSchemeMode = if (darkTheme) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
-            keyColor = Color(MiuixSeedResolver.customSeed(context, settings.toThemeSpec(darkTheme))),
-            colorSpec = colorSpec.toMiuix(),
-            paletteStyle = paletteStyle.toMiuix(),
+            colorSchemeMode = if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+            lightColors = customMiuixColors,
+            darkColors = customMiuixColors,
             isDark = darkTheme,
         )
     }
 
-    val materialScheme = resolveAppMaterialColorScheme(context, settings.toThemeSpec(darkTheme))
+    val materialScheme = resolveAppMaterialColorScheme(context, themeSpec)
 
     val currentDensity = LocalDensity.current
     val densityScale = UiDensityScaleLimits.normalize(settings.uiDensityScale)
@@ -122,6 +128,7 @@ fun ModuleTheme(
 /** 从 [OverlaySettings] 提取 ModuleTheme 所需字段。 */
 fun OverlaySettings.toModuleThemeSettings(): AppSettings = AppSettings(
     themeColorArgb = themeColorArgb,
+    cmfSeedArgb = cmfSeedArgb,
     dynamicColorEnabled = dynamicColorEnabled,
     themePaletteStyleId = themePaletteStyleId,
     themeModeId = themeModeId,
@@ -131,4 +138,3 @@ fun OverlaySettings.toModuleThemeSettings(): AppSettings = AppSettings(
     uiDensityScale = uiDensityScale,
     topAppBarBlurStyleId = topAppBarBlurStyleId,
 )
-

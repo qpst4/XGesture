@@ -395,6 +395,8 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.LAUNCHER_SHORTCUT_MENU_DISABLED] ?: emptySet(),
             ),
             themeColorArgb = prefs[SettingsPreferenceKeys.THEME_COLOR] ?: 0xFF6750A4.toInt(),
+            cmfSeedArgb = prefs[SettingsPreferenceKeys.THEME_CMF_SEED]
+                ?: AppSettings.DEFAULT_CMF_SEED_COLOR,
             themePaletteStyleId = prefs[SettingsPreferenceKeys.THEME_PALETTE_STYLE]
                 ?: ThemePaletteStyle.TONAL_SPOT.id,
             themeModeId = prefs[SettingsPreferenceKeys.THEME_MODE] ?: AppThemeMode.SYSTEM.id,

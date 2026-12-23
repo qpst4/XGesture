@@ -111,6 +111,8 @@ data class AppSettings(
     /** 全局隐藏所有快捷方式图标右下角的蓝白闪电角标（不是 Shell/宏角标）。 */
     val hideShortcutBadge: Boolean = false,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
+    /** CMF 配色风格的第二个种子色（仅 CMF 使用）。 */
+    val cmfSeedArgb: Int = DEFAULT_CMF_SEED_COLOR,
     val themePaletteStyleId: Int = ThemePaletteStyle.TONAL_SPOT.id,
     val themeModeId: Int = AppThemeMode.SYSTEM.id,
     /** 开启后使用种子色/壁纸 Monet 配色；关闭则使用 Miuix 默认蓝。 */
@@ -688,6 +690,8 @@ data class AppSettings(
     // endregion
 
     companion object {
+        const val DEFAULT_CMF_SEED_COLOR: Int = 0xFF7D5260.toInt()
+
         /**
          * 取词面板「自定义落位」的底部间距范围（dp）：0 = 等同贴底。
          *

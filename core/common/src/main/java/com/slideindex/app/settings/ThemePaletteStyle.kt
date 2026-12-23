@@ -11,6 +11,8 @@ enum class ThemePaletteStyle(val id: Int) {
     CONTENT(6),
     RAINBOW(7),
     FRUIT_SALAD(8),
+    /** Material 3 的 2026 CMF 变体，需两个种子色，固定 SPEC_2026。 */
+    CMF(9),
     ;
 
     companion object {

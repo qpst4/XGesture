@@ -1,15 +1,11 @@
 package com.slideindex.app.ui.miuix
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.settings.AppUiLanguage
 import com.slideindex.app.ui.settings.components.settingsCardItem
-import top.yukonga.miuix.kmp.basic.Icon
-import com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference
 
 @Composable
 fun appLanguageSettingsCardItems(
@@ -45,12 +41,6 @@ fun appLanguageSettingsCardItems(
                 title = stringResource(R.string.settings_app_language_title),
                 items = languageOptions,
                 selectedIndex = languageEntries.indexOf(currentLanguage).coerceAtLeast(0),
-                startAction = {
-                    Icon(
-                        imageVector = Icons.Outlined.Language,
-                        contentDescription = stringResource(R.string.settings_app_language_title),
-                    )
-                },
                 onSelectedIndexChange = { index ->
                     onAppUiLanguageChange(languageEntries[index])
                 },

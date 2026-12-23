@@ -23,6 +23,10 @@ class OverlaySettingsMutator @Inject constructor(
 ) {
     suspend fun setThemeColor(argb: Int) = editor.edit { it[SettingsPreferenceKeys.THEME_COLOR] = argb }
 
+    suspend fun setCmfSeedArgb(argb: Int) = editor.edit {
+        it[SettingsPreferenceKeys.THEME_CMF_SEED] = argb
+    }
+
     suspend fun setDynamicColorEnabled(enabled: Boolean) =
         editor.edit { it[SettingsPreferenceKeys.DYNAMIC_COLOR_ENABLED] = enabled }
 

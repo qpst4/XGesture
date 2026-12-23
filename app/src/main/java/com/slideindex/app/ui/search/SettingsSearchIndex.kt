@@ -152,6 +152,7 @@ internal object SettingsSearchIndex {
         page(R.string.gesture_app_profiles_title, MainBottomNavDestination.Home, AppNavKey.HomeGestureAppProfiles)
         page(R.string.haptic_settings_title, MainBottomNavDestination.Home, AppNavKey.HomeHapticSettings, parent = AppNavKey.HomeInteractionAppearance)
         page(R.string.interaction_appearance_settings_title, MainBottomNavDestination.Home, AppNavKey.HomeInteractionAppearance)
+        page(R.string.interface_theme_title, MainBottomNavDestination.Home, AppNavKey.HomeInterfaceTheme, parent = AppNavKey.HomeInteractionAppearance)
         page(R.string.app_name, MainBottomNavDestination.Home, AppNavKey.HomeMain)
         page(R.string.overlay_advanced_shimmer_title, MainBottomNavDestination.Home, AppNavKey.HomeOverlayAdvancedShimmer, parent = AppNavKey.HomeOverlayMaterial)
         page(R.string.overlay_material_settings_title, MainBottomNavDestination.Home, AppNavKey.HomeOverlayMaterial, parent = AppNavKey.HomeInteractionAppearance)

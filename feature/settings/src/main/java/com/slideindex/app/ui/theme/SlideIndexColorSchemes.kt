@@ -44,6 +44,8 @@ fun seedDynamicScheme(
         ThemePaletteStyle.CONTENT -> SchemeContent(hct, darkTheme, contrastLevel)
         ThemePaletteStyle.RAINBOW -> SchemeRainbow(hct, darkTheme, contrastLevel)
         ThemePaletteStyle.FRUIT_SALAD -> SchemeFruitSalad(hct, darkTheme, contrastLevel)
+        // 旧 SlideIndexTheme 路径已无调用方；CMF 只在新 ModuleTheme 管线支持，不在这里实现。
+        ThemePaletteStyle.CMF -> SchemeExpressive(hct, darkTheme, contrastLevel)
     }
 }
 

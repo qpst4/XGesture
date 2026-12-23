@@ -2468,11 +2468,12 @@
     <string name="theme_mode_system">Системная</string>
     <string name="theme_mode_light">Светлая</string>
     <string name="theme_mode_dark">Тёмная</string>
+    <string name="interface_theme_title">Тема интерфейса</string>
     <string name="theme_dark_background">Тёмный фон</string>
     <string name="theme_dark_background_quiet_blue">Спокойный синий</string>
     <string name="theme_dark_background_deep_black">Глубокий чёрный</string>
     <string name="theme_dark_background_amoled_black">AMOLED-чёрный</string>
-    <string name="theme_custom_color">Пользовательские цвета</string>
+    <string name="theme_custom_color">Цвета Monet</string>
     <string name="theme_custom_color_desc">Генерировать цвета из стиля палитры вместо синего Miuix по умолчанию</string>
     <string name="theme_seed_color">Базовый цвет</string>
     <string name="theme_seed_color_desc">Нажмите, чтобы выбрать базовый цвет для палитры</string>
@@ -3228,7 +3229,7 @@
     <string name="dynamic_color_desc">Извлекать цвета из обоев</string>
     <string name="bottom_nav_glass_enabled">Стекло нижней навигации</string>
     <string name="bottom_nav_glass_enabled_desc">Использует сплошную панель вместо семплирования экрана за ней; может улучшить плавность прокрутки</string>
-    <string name="top_app_bar_blur_style">Стиль размытия верхней панели</string>
+    <string name="top_app_bar_blur_style">Стиль верхней панели</string>
     <string name="top_app_bar_blur_style_desc">Требуется Android 13+ с поддержкой RuntimeShader</string>
     <string name="top_app_bar_blur_style_gaussian">Гауссово</string>
     <string name="top_app_bar_blur_style_progressive">Прогрессивное</string>
@@ -4512,7 +4513,7 @@
     <string name="stash_panel_blur_mode_title">Размытие боковой панели</string>
     <string name="stash_panel_blur_mode_desc">Режим размытия боковой панели (заметки / буфер обмена)</string>
     <string name="overlay_blur_enabled">Размытие панели</string>
-    <string name="overlay_blur_enabled_desc">Матовое стекло за плавающими панелями. Отключите для сплошных панелей: системное межоконное размытие и размытие внутри панели отключаются. Размытие обоев не затрагивается</string>
+    <string name="overlay_blur_enabled_desc">Матовое стекло за плавающими панелями</string>
     <string name="clipboard_background_monitoring_section">Мониторинг и предпросмотр</string>
     <string name="clipboard_background_monitoring_title">Фоновый мониторинг буфера обмена</string>
     <string name="clipboard_background_monitoring_desc">Автоматически записывать копирования из других приложений (через привилегированный слушатель Shizuku/Root)</string>
@@ -5761,7 +5762,7 @@
     <string name="pick_result_flat_style_card">Карточка</string>
     <string name="pick_result_flat_style_flat">Плоский</string>
 <string name="backdrop_blur_enabled">Размытие полноэкранного фона</string>
-<string name="backdrop_blur_enabled_desc">Размывает экран за полноэкранными панелями (кольцо, колесо, соты, голографическая панель и поиск). При отключении фон только затемняется</string>
+<string name="backdrop_blur_enabled_desc">Размывает фон за полноэкранными панелями</string>
 <string name="backdrop_blur_radius_title">Радиус размытия фона</string>
 <string name="backdrop_dim_title">Затемнение фона</string>
 <string name="expand_panel_blur_mode_desc">Настраивает режим размытия боковой выдвижной панели</string>
@@ -5785,7 +5786,7 @@
 <string name="overlay_corner_radius_title">Общий радиус скругления</string>
 <string name="overlay_shadow_enabled_title">Переключатель теней</string>
 <string name="overlay_shadow_enabled_desc">Главный переключатель теней плавающих окон</string>
-<string name="overlay_material_settings_desc">Настройка размытия фона, материалов и режимов плавающих панелей</string>
+    <string name="overlay_material_settings_desc">Настройка вида плавающих панелей и полноэкранного фона</string>
 <string name="overlay_material_settings_title">Материал плавающих окон</string>
 <string name="overlay_opacity_title">Непрозрачность панели</string>
 <string name="overlay_radial_gloss_title">Направленный блеск в углах</string>
@@ -7236,7 +7237,7 @@ RAM</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
     <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
     <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Hide the blue lightning badge on shortcut icons across quick wheels, launchers and pickers. Shell and macro badges are unaffected.</string>
+    <string name="hide_shortcut_badge_summary">Hide the lightning badge on shortcut icons</string>
     <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
@@ -7275,7 +7276,36 @@ RAM</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
     <string name="show_toggle_state_dots_title">Show toggle state dots</string>
-    <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
+    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
     <string name="show_toggle_state_toast_title">Show toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a swipe-dismissable state toast at the bottom after triggering a toggle action</string>
+    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="theme_color_spec_2026">Material 3 (2026)</string>
+    <string name="theme_palette_style_cmf">CMF</string>
+    <string name="theme_seed_color_red">Красный</string>
+    <string name="theme_seed_color_pink">Розовый</string>
+    <string name="theme_seed_color_purple">Фиолетовый</string>
+    <string name="theme_seed_color_deep_purple">Тёмно-фиолетовый</string>
+    <string name="theme_seed_color_indigo">Индиго</string>
+    <string name="theme_seed_color_blue">Синий</string>
+    <string name="theme_seed_color_light_blue">Голубой</string>
+    <string name="theme_seed_color_cyan">Циан</string>
+    <string name="theme_seed_color_teal">Бирюзовый</string>
+    <string name="theme_seed_color_green">Зелёный</string>
+    <string name="theme_seed_color_light_green">Светло-зелёный</string>
+    <string name="theme_seed_color_lime">Лаймовый</string>
+    <string name="theme_seed_color_yellow">Жёлтый</string>
+    <string name="theme_seed_color_amber">Янтарный</string>
+    <string name="theme_seed_color_orange">Оранжевый</string>
+    <string name="theme_seed_color_deep_orange">Тёмно-оранжевый</string>
+    <string name="theme_seed_color_brown">Коричневый</string>
+    <string name="theme_seed_color_grey">Серый</string>
+    <string name="theme_seed_color_blue_grey">Сине-серый</string>
+    <string name="theme_seed_color_rose">Розовый</string>
+    <string name="theme_accent_title">Акцентный цвет</string>
+    <string name="theme_accent_desc">По умолчанию следует обоям или выберите фиксированный исходный цвет</string>
+    <string name="theme_accent_default">По умолчанию (обои)</string>
+    <string name="theme_accent_legacy">Текущий цвет (старый пользовательский)</string>
+    <string name="theme_cmf_seed_title">Вторичный исходный цвет</string>
+    <string name="theme_cmf_seed_desc">Второй исходный цвет, используемый только CMF</string>
+    <string name="theme_cmf_seed_default">По умолчанию (база M3)</string>
 </resources>

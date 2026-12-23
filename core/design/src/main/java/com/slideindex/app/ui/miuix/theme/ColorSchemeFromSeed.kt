@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.SchemeContent
+import com.materialkolor.scheme.SchemeCmf
 import com.materialkolor.scheme.SchemeExpressive
 import com.materialkolor.scheme.SchemeFidelity
 import com.materialkolor.scheme.SchemeFruitSalad
@@ -34,18 +35,21 @@ internal fun colorSchemeFromSeed(
     dark: Boolean,
     paletteStyle: ThemePaletteStyle,
     colorSpec: AppColorSpec,
-): ColorScheme = dynamicSchemeFromSeed(seedArgb, dark, paletteStyle, colorSpec).toMaterialColorScheme()
+    cmfSeedArgb: Int = 0xFF7D5260.toInt(),
+): ColorScheme =
+    dynamicSchemeFromSeed(seedArgb, dark, paletteStyle, colorSpec, cmfSeedArgb).toMaterialColorScheme()
 
 private val PhonePlatform: DynamicScheme.Platform = DynamicScheme.Platform.PHONE
 
 /** HCT 中性色对比度为 0 与 material-kolor 的默认值保持一致。 */
 private const val DefaultContrastLevel: Double = 0.0
 
-private fun dynamicSchemeFromSeed(
+internal fun dynamicSchemeFromSeed(
     seedArgb: Int,
     dark: Boolean,
     paletteStyle: ThemePaletteStyle,
     colorSpec: AppColorSpec,
+    cmfSeedArgb: Int = 0xFF7D5260.toInt(),
 ): DynamicScheme {
     val source = Hct.fromInt(seedArgb)
     val spec = colorSpec.toMaterialKolor()
@@ -59,6 +63,13 @@ private fun dynamicSchemeFromSeed(
         ThemePaletteStyle.CONTENT -> SchemeContent(source, dark, DefaultContrastLevel, spec, PhonePlatform)
         ThemePaletteStyle.RAINBOW -> SchemeRainbow(source, dark, DefaultContrastLevel, spec, PhonePlatform)
         ThemePaletteStyle.FRUIT_SALAD -> SchemeFruitSalad(source, dark, DefaultContrastLevel, spec, PhonePlatform)
+        ThemePaletteStyle.CMF -> SchemeCmf(
+            listOf(source, Hct.fromInt(cmfSeedArgb)),
+            dark,
+            DefaultContrastLevel,
+            spec,
+            PhonePlatform,
+        )
     }
 }
 

@@ -106,59 +106,7 @@ fun OverlayMaterialSettingsScreen(
         pageHint = pageHint,
         onBack = onBack,
     ) {
-        // 卡片 1：全屏背景与遮罩
-        item(key = "backdrop_visual_section") {
-            SmallTitle(
-                text = backdropSectionTitle,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        MiuixListSettingsCard(
-            keyPrefix = "overlay-material-backdrop-visual",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("backdrop-blur") {
-                        SettingSwitchRow(
-                            title = backdropBlurTitle,
-                            subtitle = backdropBlurDesc,
-                            checked = backdropBlurEnabled,
-                            enabled = true,
-                            onCheckedChange = onBackdropBlurEnabledChange,
-                        )
-                    }
-                )
-                if (backdropBlurEnabled) {
-                    add(
-                        settingsCardScopeItem("backdrop-blur-radius") {
-                            SettingsSliderRow(
-                                title = backdropBlurRadiusTitle,
-                                value = backdropBlurRadiusDp.toFloat(),
-                                valueRange = 0f..100f,
-                                enabled = true,
-                                label = "${backdropBlurRadiusDp}dp",
-                                formatLabel = { "${it.roundToInt()}dp" },
-                                onValueChange = { onBackdropBlurRadiusChange(it.roundToInt()) },
-                            )
-                        }
-                    )
-                }
-                add(
-                    settingsCardScopeItem("backdrop-dim") {
-                        SettingsSliderRow(
-                            title = backdropDimTitle,
-                            value = backdropDimPercent.toFloat(),
-                            valueRange = 0f..100f,
-                            enabled = true,
-                            label = "${backdropDimPercent}%",
-                            formatLabel = { "${it.roundToInt()}%" },
-                            onValueChange = { onBackdropDimPercentChange(it.roundToInt()) },
-                        )
-                    }
-                )
-            },
-        )
-
-        // 卡片 2：悬浮面板材质
+        // 卡片 1：悬浮面板材质
         item(key = "overlay_material_section") {
             SmallTitle(
                 text = materialSectionTitle,
@@ -241,6 +189,58 @@ fun OverlayMaterialSettingsScreen(
                             checked = overlayShadowEnabled,
                             enabled = true,
                             onCheckedChange = onOverlayShadowEnabledChange,
+                        )
+                    }
+                )
+            },
+        )
+
+        // 卡片 2：全屏背景与遮罩
+        item(key = "backdrop_visual_section") {
+            SmallTitle(
+                text = backdropSectionTitle,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        MiuixListSettingsCard(
+            keyPrefix = "overlay-material-backdrop-visual",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("backdrop-blur") {
+                        SettingSwitchRow(
+                            title = backdropBlurTitle,
+                            subtitle = backdropBlurDesc,
+                            checked = backdropBlurEnabled,
+                            enabled = true,
+                            onCheckedChange = onBackdropBlurEnabledChange,
+                        )
+                    }
+                )
+                if (backdropBlurEnabled) {
+                    add(
+                        settingsCardScopeItem("backdrop-blur-radius") {
+                            SettingsSliderRow(
+                                title = backdropBlurRadiusTitle,
+                                value = backdropBlurRadiusDp.toFloat(),
+                                valueRange = 0f..100f,
+                                enabled = true,
+                                label = "${backdropBlurRadiusDp}dp",
+                                formatLabel = { "${it.roundToInt()}dp" },
+                                onValueChange = { onBackdropBlurRadiusChange(it.roundToInt()) },
+                            )
+                        }
+                    )
+                }
+                add(
+                    settingsCardScopeItem("backdrop-dim") {
+                        SettingsSliderRow(
+                            title = backdropDimTitle,
+                            value = backdropDimPercent.toFloat(),
+                            valueRange = 0f..100f,
+                            enabled = true,
+                            label = "${backdropDimPercent}%",
+                            formatLabel = { "${it.roundToInt()}%" },
+                            onValueChange = { onBackdropDimPercentChange(it.roundToInt()) },
                         )
                     }
                 )

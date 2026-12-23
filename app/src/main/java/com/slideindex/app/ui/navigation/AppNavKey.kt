@@ -9,6 +9,7 @@ sealed interface AppNavKey : NavKey {
     // Home tab
     @Serializable data object HomeMain : AppNavKey
     @Serializable data object HomeInteractionAppearance : AppNavKey
+    @Serializable data object HomeInterfaceTheme : AppNavKey
     @Serializable data object HomeOverlayMaterial : AppNavKey
     @Serializable data object HomeOverlayAdvancedShimmer : AppNavKey
     @Serializable data object HomeHapticSettings : AppNavKey

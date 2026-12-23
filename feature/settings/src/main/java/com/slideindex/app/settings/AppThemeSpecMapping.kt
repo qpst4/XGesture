@@ -11,6 +11,7 @@ import com.slideindex.app.design.AppThemeSpec
 fun AppSettings.toThemeSpec(systemDark: Boolean): AppThemeSpec = AppThemeSpec(
     customColorEnabled = customColorEnabled,
     themeColorArgb = themeColorArgb,
+    cmfSeedArgb = cmfSeedArgb,
     dynamicColorEnabled = dynamicColorEnabled,
     paletteStyleId = themePaletteStyleId,
     colorSpecId = themeColorSpecId,
@@ -26,6 +27,7 @@ fun AppSettings.toThemeSpec(systemDark: Boolean): AppThemeSpec = AppThemeSpec(
 fun OverlaySettings.toThemeSpec(systemDark: Boolean): AppThemeSpec = AppThemeSpec(
     customColorEnabled = customColorEnabled,
     themeColorArgb = themeColorArgb,
+    cmfSeedArgb = cmfSeedArgb,
     dynamicColorEnabled = dynamicColorEnabled,
     paletteStyleId = themePaletteStyleId,
     colorSpecId = themeColorSpecId,

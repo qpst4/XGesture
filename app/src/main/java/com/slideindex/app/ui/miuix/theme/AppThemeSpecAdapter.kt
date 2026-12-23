@@ -44,6 +44,7 @@ fun rememberAppAccentColor(settings: AppSettings): Color {
         context,
         settings.customColorEnabled,
         settings.themeColorArgb,
+        settings.cmfSeedArgb,
         settings.dynamicColorEnabled,
         settings.themeModeId,
         settings.darkBackgroundStyleId,

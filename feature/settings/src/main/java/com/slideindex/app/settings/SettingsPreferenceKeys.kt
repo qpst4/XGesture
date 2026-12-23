@@ -412,6 +412,7 @@ internal object SettingsPreferenceKeys {
     val HIDE_TRIGGER_LAUNCHER = booleanPreferencesKey("hide_trigger_launcher")
     val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
     val THEME_COLOR = intPreferencesKey("theme_color_argb")
+    val THEME_CMF_SEED = intPreferencesKey("theme_cmf_seed_argb")
     val THEME_PALETTE_STYLE = intPreferencesKey("theme_palette_style_id")
     val THEME_MODE = intPreferencesKey("theme_mode_id")
     val CUSTOM_COLOR_ENABLED = booleanPreferencesKey("custom_color_enabled")

@@ -2394,11 +2394,12 @@
     <string name="theme_mode_system">Sistema</string>
     <string name="theme_mode_light">Claro</string>
     <string name="theme_mode_dark">Oscuro</string>
+    <string name="interface_theme_title">Tema de la interfaz</string>
     <string name="theme_dark_background">Fondo oscuro</string>
     <string name="theme_dark_background_quiet_blue">Tranquilo azul</string>
     <string name="theme_dark_background_deep_black">Negro profundo</string>
     <string name="theme_dark_background_amoled_black">AmOLED black</string>
-    <string name="theme_custom_color">Colores personalizados</string>
+    <string name="theme_custom_color">Colores Monet</string>
     <string name="theme_custom_color_desc">Generar colores de un estilo de paleta en lugar del azul Miuix predeterminado</string>
     <string name="theme_seed_color">Color de semilla</string>
     <string name="theme_seed_color_desc">Pulse para elegir el color de semilla para la paleta</string>
@@ -3129,7 +3130,7 @@
     <string name="dynamic_color_desc">Colores derivados del papel pintado</string>
     <string name="bottom_nav_glass_enabled">Cristal de navegación inferior</string>
     <string name="bottom_nav_glass_enabled_desc">Usa una barra sólida en lugar de muestrear la pantalla detrás de ella; puede mejorar la suavidad del desplazamiento</string>
-    <string name="top_app_bar_blur_style">Top bar estilo borroso</string>
+    <string name="top_app_bar_blur_style">Estilo de la barra superior</string>
     <string name="top_app_bar_blur_style_desc">Requiere Android 13+ con soporte RuntimeShader</string>
     <string name="top_app_bar_blur_style_gaussian">Gaudí</string>
     <string name="top_app_bar_blur_style_progressive">Progresiva</string>
@@ -4395,7 +4396,7 @@ Preguntas: abrir un asunto GitHub sobre el repositorio del proyecto.</string>
     <string name="stash_panel_blur_mode_title">Desenfoque de la barra lateral</string>
     <string name="stash_panel_blur_mode_desc">Modo de desenfoque de la barra lateral (notas / portapapeles)</string>
     <string name="overlay_blur_enabled">Difunción del panel</string>
-    <string name="overlay_blur_enabled_desc">Cristal roto detrás de paneles flotantes. Apaga para usar paneles sólidos: el sistema se desdibuja de la ventana y el desenfoque en el panel están ambos deshabilitados. El borrón de papel pintado no se ve afectado</string>
+    <string name="overlay_blur_enabled_desc">Vidrio esmerilado detrás de los paneles flotantes</string>
     <string name="clipboard_background_monitoring_section">Supervisión y vista previa</string>
     <string name="clipboard_background_monitoring_title">Monitoreo de fondo de panel</string>
     <string name="clipboard_background_monitoring_desc">Grabar automáticamente copias de otras aplicaciones (via Shizuku/Root oyente privilegiado)</string>
@@ -5741,7 +5742,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="pick_result_flat_style_card">Tarjeta</string>
     <string name="pick_result_flat_style_flat">Plano</string>
 <string name="backdrop_blur_enabled">Desenfoque de fondo a pantalla completa</string>
-<string name="backdrop_blur_enabled_desc">Desenfoca la pantalla detrás de los lanzadores a pantalla completa (anillo, rueda, panal, holográfico y búsqueda). Si se desactiva, solo se oscurece</string>
+<string name="backdrop_blur_enabled_desc">Desenfoca el fondo detrás de las ventanas a pantalla completa</string>
 <string name="backdrop_blur_radius_title">Radio de desenfoque del fondo</string>
 <string name="backdrop_dim_title">Oscurecimiento del fondo</string>
 <string name="expand_panel_blur_mode_desc">Ajusta el modo de desenfoque del panel lateral desplegable</string>
@@ -5765,7 +5766,7 @@ o revocar Root permanente para Shell en APatch.</string>
 <string name="overlay_corner_radius_title">Radio global de las esquinas</string>
 <string name="overlay_shadow_enabled_title">Interruptor de sombras</string>
 <string name="overlay_shadow_enabled_desc">Interruptor principal de sombras de ventanas flotantes</string>
-<string name="overlay_material_settings_desc">Ajusta el desenfoque del fondo, los materiales y los modos de los paneles flotantes</string>
+    <string name="overlay_material_settings_desc">Ajusta la apariencia de paneles flotantes y fondos de pantalla completa</string>
 <string name="overlay_material_settings_title">Material de las ventanas flotantes</string>
 <string name="overlay_opacity_title">Opacidad del panel</string>
 <string name="overlay_radial_gloss_title">Brillo direccional de las esquinas</string>
@@ -7215,7 +7216,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
     <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
     <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Hide the blue lightning badge on shortcut icons across quick wheels, launchers and pickers. Shell and macro badges are unaffected.</string>
+    <string name="hide_shortcut_badge_summary">Hide the lightning badge on shortcut icons</string>
     <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
@@ -7255,7 +7256,36 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
     <string name="show_toggle_state_dots_title">Show toggle state dots</string>
-    <string name="show_toggle_state_dots_desc">Show a small status dot on the top-left of supported system toggle action icons (green = on, orange = off)</string>
+    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
     <string name="show_toggle_state_toast_title">Show toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a swipe-dismissable state toast at the bottom after triggering a toggle action</string>
+    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="theme_color_spec_2026">Material 3 (2026)</string>
+    <string name="theme_palette_style_cmf">CMF</string>
+    <string name="theme_seed_color_red">Rojo</string>
+    <string name="theme_seed_color_pink">Rosa</string>
+    <string name="theme_seed_color_purple">Púrpura</string>
+    <string name="theme_seed_color_deep_purple">Púrpura oscuro</string>
+    <string name="theme_seed_color_indigo">Índigo</string>
+    <string name="theme_seed_color_blue">Azul</string>
+    <string name="theme_seed_color_light_blue">Azul claro</string>
+    <string name="theme_seed_color_cyan">Cian</string>
+    <string name="theme_seed_color_teal">Verde azulado</string>
+    <string name="theme_seed_color_green">Verde</string>
+    <string name="theme_seed_color_light_green">Verde claro</string>
+    <string name="theme_seed_color_lime">Lima</string>
+    <string name="theme_seed_color_yellow">Amarillo</string>
+    <string name="theme_seed_color_amber">Ámbar</string>
+    <string name="theme_seed_color_orange">Naranja</string>
+    <string name="theme_seed_color_deep_orange">Naranja oscuro</string>
+    <string name="theme_seed_color_brown">Marrón</string>
+    <string name="theme_seed_color_grey">Gris</string>
+    <string name="theme_seed_color_blue_grey">Gris azulado</string>
+    <string name="theme_seed_color_rose">Rosa coral</string>
+    <string name="theme_accent_title">Color de acento</string>
+    <string name="theme_accent_desc">Sigue el fondo de pantalla por defecto o elige un color de semilla fijo</string>
+    <string name="theme_accent_default">Predeterminado (fondo de pantalla)</string>
+    <string name="theme_accent_legacy">Color actual (personalizado antiguo)</string>
+    <string name="theme_cmf_seed_title">Color de semilla secundario</string>
+    <string name="theme_cmf_seed_desc">Segundo color de semilla usado solo por CMF</string>
+    <string name="theme_cmf_seed_default">Predeterminado (base M3)</string>
 </resources>

@@ -374,7 +374,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.haptic_dock_title,
     ),
     AppNavKey.HomeInteractionAppearance to listOf(
-        R.string.setting_icon_plate_enabled,
+        R.string.interface_theme_title,
         R.string.overlay_material_settings_title,
         R.string.icon_plate_mode_section,
         R.string.global_icon_shape_title,
@@ -386,6 +386,10 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.settings_swipe_dismiss,
         R.string.settings_predictive_back,
         R.string.settings_page_transition,
+    ),
+    AppNavKey.HomeInterfaceTheme to listOf(
+        R.string.theme_mode_system,
+        R.string.setting_icon_plate_enabled,
     ),
     AppNavKey.HomeMain to listOf(
         R.string.gesture_switch,
@@ -405,15 +409,15 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.overlay_vertical_gloss_title,
     ),
     AppNavKey.HomeOverlayMaterial to listOf(
-        R.string.backdrop_blur_enabled,
-        R.string.backdrop_blur_radius_title,
-        R.string.backdrop_dim_title,
         R.string.overlay_blur_enabled,
         R.string.overlay_blur_radius_title,
         R.string.overlay_opacity_title,
         R.string.overlay_advanced_shimmer_toggle,
         R.string.overlay_corner_radius_title,
         R.string.overlay_shadow_enabled_title,
+        R.string.backdrop_blur_enabled,
+        R.string.backdrop_blur_radius_title,
+        R.string.backdrop_dim_title,
         R.string.search_panel_blur_mode_title,
         R.string.expand_panel_blur_mode_title,
         R.string.pick_result_blur_mode_title,

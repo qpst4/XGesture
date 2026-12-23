@@ -119,6 +119,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
     globalIconFillScale = globalIconFillScale,
     hideShortcutBadge = hideShortcutBadge,
     themeColorArgb = themeColorArgb,
+    cmfSeedArgb = cmfSeedArgb,
     dynamicColorEnabled = dynamicColorEnabled,
     themePaletteStyleId = themePaletteStyleId,
     themeModeId = themeModeId,

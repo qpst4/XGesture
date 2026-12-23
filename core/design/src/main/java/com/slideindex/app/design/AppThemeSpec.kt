@@ -12,6 +12,8 @@ package com.slideindex.app.design
 data class AppThemeSpec(
     val customColorEnabled: Boolean = false,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
+    /** CMF 配色风格的第二个种子色（仅 CMF 使用）。 */
+    val cmfSeedArgb: Int = 0xFF7D5260.toInt(),
     val dynamicColorEnabled: Boolean = false,
     /** `ThemePaletteStyle.id`。 */
     val paletteStyleId: Int = 0,
