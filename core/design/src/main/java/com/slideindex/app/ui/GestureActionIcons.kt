@@ -55,6 +55,8 @@ fun gestureActionImageVector(action: GestureAction, outlined: Boolean = false): 
             "image_search" -> ThinActionIcons.ImageSearch
             "ai_translation" -> ThinActionIcons.Translate
             "photo_collage" -> ThinActionIcons.Collage
+            "brightness_volume" -> BuiltinComponentActionIcons.BrightnessVolume
+            "carrier_usage" -> BuiltinComponentActionIcons.CarrierUsage
             else -> if (outlined) {
                 gestureActionTypeOutlinedIcon(action.type)
             } else {
