@@ -51,6 +51,9 @@
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=xgesture">
   <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="55">
 </a>
+<a href="https://shizustore.com/apps/xgesture">
+  <img src="https://raw.githubusercontent.com/timschneeb/ShizuStore/refs/heads/master/artwork/get-it-on-shizustore.png" alt="Get it on ShizuStore" height="55">
+</a>
 
 </div>
 
@@ -64,6 +67,7 @@
 
 > [!NOTE]
 > - **Orion Store**: オープンソースでトラッカーのない Material 3 アプリストア [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=xgesture) からワンタップでインストールおよび自動更新できます。
+> - **ShizuStore**: Shizuku アプリ向けの [ShizuStore](https://shizustore.com/apps/xgesture) に掲載されています。Shizuku によるサイレントインストールと自動更新チェックに対応しています。
 > - **Obtainium による自動更新**: スマートフォンに [Obtainium](https://github.com/ImranR98/Obtainium) をインストールしている場合、上記の「Obtainium」ボタンをタップするだけで追加でき、アプリストアを介さずに GitHub Releases からシームレスに自動更新できます。
 
 ---

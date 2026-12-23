@@ -51,6 +51,9 @@
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=xgesture">
   <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="55">
 </a>
+<a href="https://shizustore.com/apps/xgesture">
+  <img src="https://raw.githubusercontent.com/timschneeb/ShizuStore/refs/heads/master/artwork/get-it-on-shizustore.png" alt="Get it on ShizuStore" height="55">
+</a>
 
 </div>
 
@@ -64,6 +67,7 @@
 
 > [!NOTE]
 > - **Orion Store 应用市场**：已上架开源无追踪的 Material 3 市场 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=xgesture)，支持一键安装与静默/通知更新。
+> - **ShizuStore 应用市场**：已上架面向 Shizuku 应用的 [ShizuStore](https://shizustore.com/apps/xgesture)，支持通过 Shizuku 静默安装与自动检查更新。
 > - **Obtainium 自动更新订阅**：手机安装 [Obtainium](https://github.com/ImranR98/Obtainium) 后，点击上方「Obtainium 自动更新订阅」按钮即可一键添加，无需应用商店也能在发布新版时自动检测并无缝升级。
 
 ---

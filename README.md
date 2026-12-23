@@ -51,6 +51,9 @@ Easily trigger **50+ system actions** via customizable multi-angle screen-edge s
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=xgesture">
   <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="55">
 </a>
+<a href="https://shizustore.com/apps/xgesture">
+  <img src="https://raw.githubusercontent.com/timschneeb/ShizuStore/refs/heads/master/artwork/get-it-on-shizustore.png" alt="Get it on ShizuStore" height="55">
+</a>
 
 </div>
 
@@ -64,6 +67,7 @@ Easily trigger **50+ system actions** via customizable multi-angle screen-edge s
 
 > [!NOTE]
 > - **Orion Store**: Install and update seamlessly via [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=xgesture), an open-source Material 3 Android app store.
+> - **ShizuStore**: Listed on [ShizuStore](https://shizustore.com/apps/xgesture), a Shizuku app store that can install and update apps directly from GitHub Releases.
 > - **Auto-Update via Obtainium**: If you have [Obtainium](https://github.com/ImranR98/Obtainium) installed on your phone, click the **Get on Obtainium** button above to subscribe and receive automatic update notifications directly from GitHub Releases.
 
 ---
