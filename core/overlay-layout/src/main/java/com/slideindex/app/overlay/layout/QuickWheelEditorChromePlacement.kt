@@ -23,6 +23,17 @@ import kotlin.math.min
  */
 object QuickWheelEditorChromePlacement {
 
+    /**
+     * 当前层级需要避让的容器：
+     * 一级编辑时只看一级；编辑二级时一级仍显示（变暗），和二级容器、末尾「+」一起避让。
+     */
+    fun slotsToAvoid(
+        primarySlots: List<QuickWheelPlacedSlot>,
+        secondarySlots: List<QuickWheelPlacedSlot>,
+        editingSecondary: Boolean,
+    ): List<QuickWheelPlacedSlot> =
+        if (editingSecondary) primarySlots + secondarySlots else primarySlots
+
     fun place(
         /** 当前层级的容器（一级或二级；末尾的「+」也算一个）。 */
         slots: List<QuickWheelPlacedSlot>,

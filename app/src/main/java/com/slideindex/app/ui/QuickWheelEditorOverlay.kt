@@ -764,11 +764,11 @@ fun QuickWheelEditorOverlay(
         }
 
         // 编辑二级时把二级容器一起纳入避让：否则「空白占位 / 删除」可能压住仍显示的二级容器。
-        val chromeSlots = if (editingSecondary) {
-            layout.primarySlots + layout.secondarySlots
-        } else {
-            layout.primarySlots
-        }
+        val chromeSlots = QuickWheelEditorChromePlacement.slotsToAvoid(
+            primarySlots = layout.primarySlots,
+            secondarySlots = layout.secondarySlots,
+            editingSecondary = editingSecondary,
+        )
         val chromeVisibleWidthPx = (screenWidthPx - overlayOrigin.x).coerceAtLeast(1f)
         val chromeVisibleHeightPx = (screenHeightPx - overlayOrigin.y).coerceAtLeast(1f)
         val pillsHeightPx = pillsSize.height.toFloat().takeIf { it > 0f }

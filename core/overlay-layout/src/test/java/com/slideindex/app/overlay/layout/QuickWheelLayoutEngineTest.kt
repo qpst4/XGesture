@@ -1382,11 +1382,48 @@ class QuickWheelLayoutEngineTest {
 
     @Test
     fun buildLayout_secondaryFullCircleMirrorsWithPrimaryLeftAndRightEdges() {
+        // 只取 4+4 的旧用例在修复前本来就对称，锁不住回归。这里用修复前会失败的几何：
+        // 一级 8 槽自适应成右/左下 90°，二级 4 槽都是整圆，两侧二级顺序镜像。
         fun layout(anchorX: Float) = QuickWheelLayoutEngine.buildLayout(
-            primaryCount = 4,
+            primaryCount = 8,
             secondaryCount = 4,
-            expandedPrimaryIndex = 0,
+            expandedPrimaryIndex = 3,
             primaryShape = QuickWheelShape.CIRCLE,
+            secondaryShape = QuickWheelShape.CIRCLE,
+            primaryStyle = defaultStyle,
+            secondaryStyle = defaultStyle,
+            anchorX = anchorX,
+            anchorY = 120f,
+            density = 1f,
+            screenWidthPx = 1080f,
+            sectorMask = QuickWheelLayoutEngine.SECTOR_ALL,
+            adaptive = QuickWheelAdaptiveScreen(
+                widthPx = 1080f,
+                heightPx = 1920f,
+                marginPx = 0f,
+            ),
+        )
+
+        val left = layout(anchorX = 0f)
+        val right = layout(anchorX = 1080f)
+
+        assertEquals(4, left.secondarySlots.size)
+        assertEquals(4, right.secondarySlots.size)
+        left.secondarySlots.zip(right.secondarySlots).forEachIndexed { index, (a, b) ->
+            assertEquals("slot $index X 应关于屏幕中线镜像", 1080f - a.centerX, b.centerX, 0.01f)
+            assertEquals("slot $index Y 应一致", a.centerY, b.centerY, 0.01f)
+        }
+    }
+
+    @Test
+    fun buildLayout_rectPrimaryKeepsSecondaryCircleMirroredAcrossEdges() {
+        // RECT 一级按 rectCorner 铺网格，没有可继承的扇区镜像方向。
+        // 不能拿 RECT 一级碰巧携带的 primaryMask 覆盖二级圆形的遍历方向。
+        fun layout(anchorX: Float) = QuickWheelLayoutEngine.buildLayout(
+            primaryCount = 8,
+            secondaryCount = 4,
+            expandedPrimaryIndex = 1,
+            primaryShape = QuickWheelShape.RECT,
             secondaryShape = QuickWheelShape.CIRCLE,
             primaryStyle = defaultStyle,
             secondaryStyle = defaultStyle,
@@ -1398,16 +1435,23 @@ class QuickWheelLayoutEngineTest {
             adaptive = QuickWheelAdaptiveScreen(
                 widthPx = 1080f,
                 heightPx = 1920f,
-                marginPx = 10f,
+                marginPx = 0f,
             ),
         )
 
         val left = layout(anchorX = 0f)
         val right = layout(anchorX = 1080f)
 
+        assertEquals(left.primarySlots.size, right.primarySlots.size)
+        left.primarySlots.zip(right.primarySlots).forEachIndexed { index, (a, b) ->
+            assertEquals("一级 slot $index X 应关于屏幕中线镜像", 1080f - a.centerX, b.centerX, 0.01f)
+            assertEquals("一级 slot $index Y 应一致", a.centerY, b.centerY, 0.01f)
+        }
+        assertEquals(4, left.secondarySlots.size)
+        assertEquals(4, right.secondarySlots.size)
         left.secondarySlots.zip(right.secondarySlots).forEachIndexed { index, (a, b) ->
-            assertEquals("slot $index X 应关于屏幕中线镜像", 1080f - a.centerX, b.centerX, 0.01f)
-            assertEquals("slot $index Y 应一致", a.centerY, b.centerY, 0.01f)
+            assertEquals("二级 slot $index X 应关于屏幕中线镜像", 1080f - a.centerX, b.centerX, 0.01f)
+            assertEquals("二级 slot $index Y 应一致", a.centerY, b.centerY, 0.01f)
         }
     }
 
