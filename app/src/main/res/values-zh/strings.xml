@@ -2125,8 +2125,8 @@
     <string name="fv_icon_shape_square">微圆角方形</string>
     <string name="icon_shape_follow_global">跟随全局</string>
     <string name="global_icon_shape_title">全局图标形状</string>
-    <string name="hide_shortcut_badge_title">隐藏快捷方式角标</string>
-    <string name="hide_shortcut_badge_summary">隐藏快捷方式图标右下角的闪电角标</string>
+    <string name="hide_shortcut_badge_title">快捷方式角标</string>
+    <string name="hide_shortcut_badge_summary">显示快捷方式图标右下角的闪电角标</string>
     <string name="global_icon_shape_desc">规范 7 大面板的应用图标轮廓，默认方圆，支持面板独立覆盖</string>
     <string name="global_icon_fill_scale_title">图标放大量</string>
     <string name="global_icon_fill_scale_desc">仅圆形生效：大于 100% 把图标直边推到圆外，小于 100% 完整收进圆内；默认 110%</string>
@@ -7302,8 +7302,8 @@ RAM</string>
     <string name="custom_widget_component_default_panel_name">默认面板</string>
     <string name="expand_panel_bottom_margin_title">底部边距</string>
     <string name="expand_panel_bottom_margin_summary">距底部 %1$d dp</string>
-    <string name="show_toggle_state_dots_title">开关动作显示状态点</string>
+    <string name="show_toggle_state_dots_title">开关状态角标</string>
     <string name="show_toggle_state_dots_desc">在支持的开关图标左上角显示状态圆点</string>
-    <string name="show_toggle_state_toast_title">开关动作显示状态提示</string>
+    <string name="show_toggle_state_toast_title">开关状态提示</string>
     <string name="show_toggle_state_toast_desc">触发开关动作后在底部显示状态提示</string>
 </resources>

@@ -25,7 +25,7 @@ fun ShortcutBadgeOverlay(
 ) {
     // 全局开关（首页 → 交互与外观）在绘制层统一生效：所有 Compose 预览/选择器/启动器
     // 都调用这里，不必逐个入口传参；Canvas 渲染器读同一份 OverlayMaterialSpec。
-    if (rememberOverlayMaterialSpec().hideShortcutBadge) return
+    if (!rememberOverlayMaterialSpec().showShortcutBadge) return
     val densityScale = LocalDensity.current.density
     Box(modifier = modifier.size(iconSize)) {
         Canvas(Modifier.fillMaxSize()) {

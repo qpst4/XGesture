@@ -414,7 +414,7 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE]
                     ?: IconFillScaleLimits.DEFAULT_SCALE,
             ),
-            hideShortcutBadge = prefs[SettingsPreferenceKeys.HIDE_SHORTCUT_BADGE] ?: false,
+            showShortcutBadge = prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] ?: true,
             uiDensityScale = UiDensityScaleLimits.normalize(
                 prefs[SettingsPreferenceKeys.UI_DENSITY_SCALE] ?: UiDensityScaleLimits.DEFAULT_SCALE,
             ),

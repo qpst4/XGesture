@@ -316,7 +316,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                         com.slideindex.app.overlay.OverlayMaterialSpec(
                             blurEnabled = it.overlayBlurEnabled,
                             shadowEnabled = it.overlayShadowEnabled,
-                            hideShortcutBadge = it.hideShortcutBadge,
+                            showShortcutBadge = it.showShortcutBadge,
                             showToggleStateDots = it.showToggleStateDots,
                             showToggleStateToast = it.showToggleStateToast,
                             expandPanelCentered = it.expandPanelCentered,
@@ -349,7 +349,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                 com.slideindex.app.overlay.OverlayMaterialSpec(
                     blurEnabled = settings.overlayBlurEnabled,
                     shadowEnabled = settings.overlayShadowEnabled,
-                    hideShortcutBadge = settings.hideShortcutBadge,
+                    showShortcutBadge = settings.showShortcutBadge,
                     showToggleStateDots = settings.showToggleStateDots,
                     showToggleStateToast = settings.showToggleStateToast,
                     expandPanelCentered = settings.expandPanelCentered,

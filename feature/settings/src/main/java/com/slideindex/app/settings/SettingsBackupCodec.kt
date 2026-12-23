@@ -13,6 +13,8 @@ import kotlinx.serialization.json.Json
 internal object SettingsBackupCodec {
     const val CURRENT_FORMAT_VERSION = 3
 
+    private const val LEGACY_HIDE_SHORTCUT_BADGE_KEY = "hide_shortcut_badge"
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -27,12 +29,15 @@ internal object SettingsBackupCodec {
         SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION.name,
         // 旧「启用浮动剪贴板」总开关已废弃；新备份不带，免得旧状态被反复搬来搬去。
         SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name,
+        // 旧「隐藏快捷方式角标」已在 schema v5 反转为 show_shortcut_badge；旧键只用于导入转换。
+        LEGACY_HIDE_SHORTCUT_BADGE_KEY,
     )
 
     /** 导入时必须忽略的键：新备份已经不带了，但**旧备份文件里仍然有**。 */
     private val ignoredImportKeys = setOf(
         SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION.name,
         SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name,
+        LEGACY_HIDE_SHORTCUT_BADGE_KEY,
     )
 
     fun encode(
@@ -95,7 +100,14 @@ internal object SettingsBackupCodec {
 
     fun apply(document: SettingsBackupDocument, prefs: MutablePreferences) {
         var legacyClipboardFloatDisabled = false
+        var legacyHideShortcutBadge: Boolean? = null
         document.preferences.forEach { entry ->
+            if (entry.key == LEGACY_HIDE_SHORTCUT_BADGE_KEY) {
+                if (entry.type == TYPE_BOOLEAN) {
+                    legacyHideShortcutBadge = entry.value.toBooleanStrictOrNull()
+                }
+                return@forEach
+            }
             // 旧备份里可能带着已废弃的浮动剪贴板总开关：不写回键，但沿用旧意图。
             if (entry.key == SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED.name) {
                 if (entry.type == TYPE_BOOLEAN && entry.value == "false") {
@@ -109,6 +121,10 @@ internal object SettingsBackupCodec {
         }
         if (legacyClipboardFloatDisabled) {
             prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = false
+        }
+        val legacyHidden = legacyHideShortcutBadge
+        if (legacyHidden != null && prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] == null) {
+            prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] = !legacyHidden
         }
     }
 

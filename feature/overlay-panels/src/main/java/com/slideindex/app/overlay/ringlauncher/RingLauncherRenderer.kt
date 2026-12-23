@@ -138,7 +138,7 @@ private const val CENTER_ICON_SCALE = 2.4f
     ) {
         val progress = revealProgress.coerceIn(0f, 1f)
         if (progress <= 0.01f) return
-        val hideShortcutBadge = OverlayMaterialSpec.fromContext(context).hideShortcutBadge
+        val showShortcutBadge = OverlayMaterialSpec.fromContext(context).showShortcutBadge
 
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ICON_SHADOW }
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -219,7 +219,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                         matched = matched,
                     )
                     val drawSize = min(bitmap.width.toFloat(), radius * 2f)
-                    if (target.isShortcut && !hideShortcutBadge) {
+                    if (target.isShortcut && showShortcutBadge) {
                         ShortcutBadgeRenderer.draw(canvas, centerX, centerY, drawSize, progress, density)
                     }
                     if (target.isShellCommandBadge) {
@@ -397,7 +397,7 @@ private const val CENTER_ICON_SCALE = 2.4f
                 )
                 if (previewBadgeInfo != null) {
                     val (badgeCx, badgeCy, badgeSize) = previewBadgeInfo
-                    if (target.isShortcut && !hideShortcutBadge) {
+                    if (target.isShortcut && showShortcutBadge) {
                         ShortcutBadgeRenderer.draw(canvas, badgeCx, badgeCy, badgeSize, progress, density)
                     }
                     if (target.isShellCommandBadge) {

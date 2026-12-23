@@ -66,7 +66,7 @@ fun InteractionAppearanceSettingsScreen(
     onIconPlateModeChange: (com.slideindex.app.settings.IconPlateMode) -> Unit = {},
     onGlobalIconShapeChange: (FvIconShape) -> Unit = {},
     onGlobalIconFillScaleChange: (Float) -> Unit = {},
-    onHideShortcutBadgeChange: (Boolean) -> Unit = {},
+    onShowShortcutBadgeChange: (Boolean) -> Unit = {},
     showToggleStateDots: Boolean = false,
     onShowToggleStateDotsChange: (Boolean) -> Unit = {},
     showToggleStateToast: Boolean = true,
@@ -228,9 +228,9 @@ fun InteractionAppearanceSettingsScreen(
                     SettingSwitchRow(
                         title = stringResource(R.string.hide_shortcut_badge_title),
                         subtitle = stringResource(R.string.hide_shortcut_badge_summary),
-                        checked = settings.hideShortcutBadge,
+                        checked = settings.showShortcutBadge,
                         enabled = true,
-                        onCheckedChange = onHideShortcutBadgeChange,
+                        onCheckedChange = onShowShortcutBadgeChange,
                     )
                 },
                 settingsCardScopeItem("show-toggle-state-dots") {

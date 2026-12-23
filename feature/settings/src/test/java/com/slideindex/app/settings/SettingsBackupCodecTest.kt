@@ -1,6 +1,7 @@
 package com.slideindex.app.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.slideindex.app.shell.ShellCommand
 import kotlinx.coroutines.flow.first
@@ -343,6 +344,72 @@ class SettingsBackupCodecTest {
             2,
             prefs[SettingsPreferenceKeys.SETTINGS_SCHEMA_VERSION],
         )
+    }
+
+    // ---- 快捷方式角标由「隐藏」反转为「显示」：旧备份导入时也要取反 ----
+
+    private val legacyHideShortcutBadge = booleanPreferencesKey("hide_shortcut_badge")
+
+    @Test
+    fun export_skipsLegacyHideShortcutBadgeKey() {
+        val prefs = mutablePreferencesOf(
+            legacyHideShortcutBadge to true,
+            SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE to false,
+        )
+
+        val json = SettingsBackupCodec.encode(prefs, "1.2.3")
+
+        assertFalse(json.contains(legacyHideShortcutBadge.name))
+        assertTrue(json.contains(SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE.name))
+    }
+
+    @Test
+    fun import_legacyHiddenShortcutBadgeInvertsIntoShowShortcutBadge() {
+        val prefs = mutablePreferencesOf()
+        val legacyDocument = SettingsBackupDocument(
+            formatVersion = 1,
+            exportedAtEpochMs = 0L,
+            appVersionName = "1.99.0",
+            preferences = listOf(
+                SettingsPreferenceEntry(
+                    key = legacyHideShortcutBadge.name,
+                    type = "boolean",
+                    value = "true",
+                ),
+            ),
+        )
+
+        SettingsBackupCodec.apply(legacyDocument, prefs)
+
+        assertEquals(false, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
+    }
+
+    @Test
+    fun import_newShowShortcutBadgeWinsOverLegacyKey() {
+        val prefs = mutablePreferencesOf()
+        val document = SettingsBackupDocument(
+            formatVersion = 3,
+            exportedAtEpochMs = 0L,
+            appVersionName = "1.100.0",
+            preferences = listOf(
+                SettingsPreferenceEntry(
+                    key = legacyHideShortcutBadge.name,
+                    type = "boolean",
+                    value = "false",
+                ),
+                SettingsPreferenceEntry(
+                    key = SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE.name,
+                    type = "boolean",
+                    value = "false",
+                ),
+            ),
+        )
+
+        SettingsBackupCodec.apply(document, prefs)
+
+        assertEquals(false, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
     }
 
     // ---- 手写 JSON 分区：编解码 round-trip（不是整份 prefs 拷贝，字段漏了没人报错） ----

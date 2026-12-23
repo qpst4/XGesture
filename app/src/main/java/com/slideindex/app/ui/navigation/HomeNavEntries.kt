@@ -277,7 +277,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onIconPlateModeChange = viewModel::setIconPlateMode,
             onGlobalIconShapeChange = viewModel::setGlobalIconShape,
             onGlobalIconFillScaleChange = viewModel::setGlobalIconFillScale,
-            onHideShortcutBadgeChange = viewModel::setHideShortcutBadge,
+            onShowShortcutBadgeChange = viewModel::setShowShortcutBadge,
             showToggleStateDots = com.slideindex.app.overlay.rememberOverlayMaterialSpec().showToggleStateDots,
             onShowToggleStateDotsChange = viewModel::setShowToggleStateDots,
             showToggleStateToast = com.slideindex.app.overlay.rememberOverlayMaterialSpec().showToggleStateToast,

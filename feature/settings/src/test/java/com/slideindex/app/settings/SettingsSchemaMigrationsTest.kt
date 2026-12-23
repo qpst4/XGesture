@@ -1,6 +1,7 @@
 package com.slideindex.app.settings
 
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import org.junit.Assert.assertEquals
@@ -145,5 +146,53 @@ class SettingsSchemaMigrationsTest {
         migrate(prefs)
 
         assertNull(prefs[SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED])
+    }
+
+    // ---- 「隐藏快捷方式角标」改成正向「快捷方式角标」：旧值取反迁移 ----
+
+    private val legacyHideShortcutBadge = booleanPreferencesKey("hide_shortcut_badge")
+
+    @Test
+    fun `legacy hidden shortcut badge true migrates to show false`() {
+        val prefs = mutablePreferencesOf(legacyHideShortcutBadge to true)
+
+        migrate(prefs)
+
+        assertEquals(false, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
+    }
+
+    @Test
+    fun `legacy hidden shortcut badge false migrates to show true`() {
+        val prefs = mutablePreferencesOf(legacyHideShortcutBadge to false)
+
+        migrate(prefs)
+
+        assertEquals(true, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
+    }
+
+    @Test
+    fun `shortcut badge migration keeps existing new value and removes legacy key`() {
+        val prefs = mutablePreferencesOf(
+            legacyHideShortcutBadge to true,
+            SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE to true,
+        )
+
+        migrate(prefs)
+
+        assertEquals(true, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
+    }
+
+    @Test
+    fun `shortcut badge migration is idempotent`() {
+        val prefs = mutablePreferencesOf(legacyHideShortcutBadge to true)
+
+        migrate(prefs)
+        migrate(prefs)
+
+        assertEquals(false, prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE])
+        assertNull(prefs.asMap()[legacyHideShortcutBadge])
     }
 }

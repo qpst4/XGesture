@@ -1,6 +1,7 @@
 package com.slideindex.app.settings
 
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 
 /**
  * 设置存储的 schema 版本与迁移表。
@@ -24,7 +25,10 @@ import androidx.datastore.preferences.core.MutablePreferences
 internal object SettingsSchemaMigrations {
 
     /** 当前 schema 版本；每次新增迁移都必须同步加一。 */
-    const val CURRENT_VERSION = 4
+    const val CURRENT_VERSION = 5
+
+    /** 旧「隐藏快捷方式角标」键，只在 v5 反转迁移里读取一次。 */
+    private val legacyHideShortcutBadge = booleanPreferencesKey("hide_shortcut_badge")
 
     class Migration(
         val version: Int,
@@ -51,6 +55,16 @@ internal object SettingsSchemaMigrations {
                 prefs[SettingsPreferenceKeys.CLIPBOARD_IME_AUTO_SHOW] = false
             }
             prefs.remove(SettingsPreferenceKeys.LEGACY_CLIPBOARD_FLOAT_ENABLED)
+        },
+        Migration(5) { prefs ->
+            // 「隐藏快捷方式角标」改为正向的「快捷方式角标」：旧值取反搬进新键。
+            val hidden = prefs[legacyHideShortcutBadge]
+            if (hidden != null) {
+                if (prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] == null) {
+                    prefs[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] = !hidden
+                }
+                prefs.remove(legacyHideShortcutBadge)
+            }
         },
     )
 

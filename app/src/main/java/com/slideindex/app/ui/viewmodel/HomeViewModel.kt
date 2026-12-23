@@ -188,9 +188,9 @@ class HomeViewModel @AssistedInject constructor(
         settingsRepository.setGlobalIconFillScale(scale)
     }
 
-    /** 全局隐藏快捷方式蓝白闪电角标；仅影响绘制，不改动作/数据。 */
-    fun setHideShortcutBadge(hidden: Boolean) = launchSettingsWrite {
-        settingsRepository.setHideShortcutBadge(hidden)
+    /** 全局显示快捷方式蓝白闪电角标；仅影响绘制，不改动作/数据。 */
+    fun setShowShortcutBadge(shown: Boolean) = launchSettingsWrite {
+        settingsRepository.setShowShortcutBadge(shown)
     }
 
     fun setThemeColorSpec(spec: AppColorSpec) = launchSettingsWrite {

@@ -199,9 +199,10 @@ class SettingsModuleRegistryTest {
         //        2 个 QUICK_LAUNCHER、2 个 FLOAT_BALL 与 7 个 GENERAL 键
         //        （app_carousel_vertical_style、float_ball_pick_tab_header_plain、
         //        float_ball_pick_text_source_preference、custom_index_json、custom_widget_panel_id、
-        //        expand_panel_bottom_margin_dp、expand_panel_centered、hide_shortcut_badge、
+        //        expand_panel_bottom_margin_dp、expand_panel_centered、show_shortcut_badge、
         //        show_toggle_state_dots、show_toggle_state_toast）。
-        const val EXPECTED_TOTAL_KEYS = 875
+        // 876 = 875 + 1：补记已落库的既有 THEME_UI 键（此前快照漏计）。
+        const val EXPECTED_TOTAL_KEYS = 876
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -223,7 +224,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FREEZER to 6,
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
-            SettingsModule.THEME_UI to 22,
+            SettingsModule.THEME_UI to 23,
             SettingsModule.GENERAL to 80,
         )
     }

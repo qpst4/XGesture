@@ -7213,8 +7213,8 @@ RAM</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
     <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
     <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Hide the lightning badge on shortcut icons</string>
-    <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
+    <string name="hide_shortcut_badge_summary">Show the lightning badge on shortcut icons</string>
+    <string name="hide_shortcut_badge_title">Shortcut badges</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="toggle_state_feedback_off">%1$s: Off</string>
@@ -7252,9 +7252,9 @@ RAM</string>
 <string name="custom_widget_component_default_panel_name">Default panel</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
-    <string name="show_toggle_state_dots_title">Show toggle state dots</string>
+    <string name="show_toggle_state_dots_title">Toggle state badge</string>
     <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
-    <string name="show_toggle_state_toast_title">Show toggle state toast</string>
+    <string name="show_toggle_state_toast_title">Toggle state toast</string>
     <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
     <string name="theme_color_spec_2026">Material 3 (2026)</string>
     <string name="theme_palette_style_cmf">CMF</string>

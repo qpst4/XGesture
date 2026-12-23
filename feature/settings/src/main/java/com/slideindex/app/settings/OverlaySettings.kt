@@ -36,7 +36,7 @@ data class OverlaySettings(
     val iconPlateModeId: Int = IconPlateMode.SYSTEM_DARK.id,
     val globalIconShape: FvIconShape = FvIconShape.SQUIRCLE,
     val globalIconFillScale: Float = IconFillScaleLimits.DEFAULT_SCALE,
-    val hideShortcutBadge: Boolean = false,
+    val showShortcutBadge: Boolean = true,
     val themeColorArgb: Int = 0xFF6750A4.toInt(),
     val cmfSeedArgb: Int = AppSettings.DEFAULT_CMF_SEED_COLOR,
     val dynamicColorEnabled: Boolean = true,
@@ -385,7 +385,7 @@ data class OverlaySettings(
         fun from(settings: AppSettings): OverlaySettings = OverlaySettings(
             globalIconShape = settings.globalIconShape,
             globalIconFillScale = settings.globalIconFillScale,
-            hideShortcutBadge = settings.hideShortcutBadge,
+            showShortcutBadge = settings.showShortcutBadge,
             themeColorArgb = settings.themeColorArgb,
             cmfSeedArgb = settings.cmfSeedArgb,
             dynamicColorEnabled = settings.dynamicColorEnabled,

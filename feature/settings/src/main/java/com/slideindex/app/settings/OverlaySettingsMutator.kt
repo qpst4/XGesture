@@ -58,8 +58,8 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.GLOBAL_ICON_FILL_SCALE] = IconFillScaleLimits.normalize(scale)
     }
 
-    suspend fun setHideShortcutBadge(hidden: Boolean) = editor.edit {
-        it[SettingsPreferenceKeys.HIDE_SHORTCUT_BADGE] = hidden
+    suspend fun setShowShortcutBadge(shown: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.SHOW_SHORTCUT_BADGE] = shown
     }
 
     suspend fun setSearchPanelIconShape(shape: PanelIconShape) = editor.edit {

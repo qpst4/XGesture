@@ -23,8 +23,8 @@ data class OverlayMaterialSpec(
     val blurEnabled: Boolean = true,
     /** 浮窗阴影总开关；关闭时停止已接入的浮窗投影绘制（仍保留 shape 的裁剪）。 */
     val shadowEnabled: Boolean = true,
-    /** 全局隐藏快捷方式的蓝白闪电角标（仅绘制层，不改动作语义）。 */
-    val hideShortcutBadge: Boolean = false,
+    /** 全局显示快捷方式的蓝白闪电角标（仅绘制层，不改动作语义）。 */
+    val showShortcutBadge: Boolean = true,
     /** 全局开关动作左上角状态小圆点（默认关；开=绿，关=橙红）。 */
     val showToggleStateDots: Boolean = false,
     /** 开关动作触发后在底部显示状态提示（默认开）。 */

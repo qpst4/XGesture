@@ -3462,8 +3462,8 @@
     <string name="fv_icon_shape_square">Square</string>
     <string name="icon_shape_follow_global">Follow Global</string>
     <string name="global_icon_shape_title">Global Icon Shape</string>
-    <string name="hide_shortcut_badge_title">Hide shortcut badges</string>
-    <string name="hide_shortcut_badge_summary">Hide the lightning badge on shortcut icons</string>
+    <string name="hide_shortcut_badge_title">Shortcut badges</string>
+    <string name="hide_shortcut_badge_summary">Show the lightning badge on shortcut icons</string>
     <string name="global_icon_shape_desc">Normalize icon silhouettes across 7 launchers; squircle by default, overrides supported</string>
     <string name="global_icon_fill_scale_title">Icon fill amount</string>
     <string name="global_icon_fill_scale_desc">Circular shape only: above 100% pushes the icon\'s straight edges outside the circle; below 100% keeps them inside. Default 110%</string>
@@ -7290,8 +7290,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="custom_widget_component_default_panel_name">Default panel</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
-    <string name="show_toggle_state_dots_title">Show toggle state dots</string>
+    <string name="show_toggle_state_dots_title">Toggle state badge</string>
     <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
-    <string name="show_toggle_state_toast_title">Show toggle state toast</string>
+    <string name="show_toggle_state_toast_title">Toggle state toast</string>
     <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
 </resources>
