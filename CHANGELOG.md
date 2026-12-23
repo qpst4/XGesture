@@ -2,6 +2,12 @@
 
 All notable changes to XGesture are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- 修复组合动作中启动应用的窗口形态与分身选择在保存后丢失（感谢 @fokgaho）
+- 修复从动作选择、Shell 命令或模拟按键子页返回后，组合动作编辑器丢失未保存步骤（感谢 @fokgaho）
+
 ## [1.99.0] - 2026-12-20
 
 ### Added

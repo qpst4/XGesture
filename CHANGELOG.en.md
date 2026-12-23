@@ -8,6 +8,12 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [Unreleased]
+
+### Fixed
+- Fixed the app launch window mode and clone selection being lost when saving composite actions (thanks @fokgaho)
+- Fixed unsaved steps in the composite action editor being lost after returning from the action picker, shell command, or simulated key event subpages (thanks @fokgaho)
+
 ## [1.99.0] - 2026-12-20
 
 ### Added
