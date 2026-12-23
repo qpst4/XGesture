@@ -52,7 +52,7 @@ Easily trigger **50+ system actions** via customizable multi-angle screen-edge s
   <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="55">
 </a>
 <a href="https://shizustore.com/apps/xgesture">
-  <img src="https://raw.githubusercontent.com/timschneeb/ShizuStore/refs/heads/master/artwork/get-it-on-shizustore.png" alt="Get it on ShizuStore" height="55">
+  <img src="art/shizustore_badge.png" alt="Get it on ShizuStore" height="55">
 </a>
 
 </div>
