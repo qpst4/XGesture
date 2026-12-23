@@ -1010,6 +1010,7 @@ object QuickWheelLayoutEngine {
         sectorMask: Int = SECTOR_ALL,
         rectCorner: QuickWheelRectCorner = QuickWheelRectCorner.CENTER_TOP,
         appendAddSlot: Boolean = false,
+        reverseTraversalOverride: Boolean? = null,
     ): List<QuickWheelPlacedSlot> {
         if (slotCount <= 0 && !appendAddSlot) return emptyList()
         val safeDensity = if (density > 0f) density else 1f
@@ -1026,7 +1027,8 @@ object QuickWheelLayoutEngine {
         // 偏移的正值语义是"沿扩散方向向屏内推入"，扩散方向由扇区 / 贴角决定 → 先定符号再加。
         val (offsetMirrorX, offsetMirrorY) = offsetMirror(shape, sectorMask, rectCorner)
         // 圆形：弧段朝左 / 朝上时把扇区遍历方向倒过来（= 镜像排布），见 shouldReverseTraversal。
-        val reverseTraversal = shape == QuickWheelShape.CIRCLE && shouldReverseTraversal(sectorMask)
+        val reverseTraversal = shape == QuickWheelShape.CIRCLE &&
+            (reverseTraversalOverride ?: shouldReverseTraversal(sectorMask))
         val traversalSpanDeg = Math.toDegrees(sectorAngleRad(sectorMask)).toFloat()
 
         // 矩形：网格整体按"贴住锚点的那个角"平移（圆形不用）。
@@ -1372,6 +1374,7 @@ object QuickWheelLayoutEngine {
             primaryShape = primaryShape,
             sectorMask = primaryMask,
         )
+        val primaryReverseTraversal = shouldReverseTraversal(primaryMask)
         val primary = layoutRing(
             slotCount = primaryCount,
             shape = primaryShape,
@@ -1383,6 +1386,7 @@ object QuickWheelLayoutEngine {
             sectorMask = primaryMask,
             rectCorner = primaryCorner,
             appendAddSlot = appendPrimaryAddSlot,
+            reverseTraversalOverride = primaryReverseTraversal,
         )
         val expandedAnchor = primary.getOrNull(expandedPrimaryIndex)
         // 二级求解用的屏幕范围：真机（adaptive）与配置页预览 / 编辑层（secondaryAdaptive）共用同一套逻辑。
@@ -1437,6 +1441,11 @@ object QuickWheelLayoutEngine {
                     sectorMask = mask,
                     rectCorner = corner,
                     appendAddSlot = appendSecondaryAddSlot,
+                    reverseTraversalOverride = if (secondaryShape == QuickWheelShape.CIRCLE) {
+                        primaryReverseTraversal
+                    } else {
+                        null
+                    },
                 )
             }
 

@@ -136,4 +136,23 @@ class QuickWheelEditorChromePlacementTest {
         )
         assertEquals(1_200f + 60f + gap, result.pillsTop, 0.5f)
     }
+
+    @Test
+    fun `secondary slots also block the pill row`() {
+        // 修复点：编辑二级时，二级容器也必须参与「空白占位 / 删除」的避让。
+        val secondaryTop = 340f
+        val primaryOnly = place(
+            slots = listOf(slot(x = 540f, y = 300f)),
+            wheelCenterY = 300f,
+        )
+        val primaryAndSecondary = place(
+            slots = listOf(
+                slot(x = 540f, y = 300f),
+                slot(x = 540f, y = secondaryTop),
+            ),
+            wheelCenterY = 300f,
+        )
+        assertEquals(362f, primaryOnly.pillsTop, 0.5f)
+        assertEquals(198f, primaryAndSecondary.pillsTop, 0.5f)
+    }
 }

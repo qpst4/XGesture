@@ -763,9 +763,12 @@ fun QuickWheelEditorOverlay(
 
         }
 
-        // 挂件只按**一级容器**避让：展开二级时位置保持不变（二级容器较小，
-        // 一级的空档通常仍然适用；保持不动可以避免进出二级时药丸跳来跳去）。
-        val chromeSlots = layout.primarySlots
+        // 编辑二级时把二级容器一起纳入避让：否则「空白占位 / 删除」可能压住仍显示的二级容器。
+        val chromeSlots = if (editingSecondary) {
+            layout.primarySlots + layout.secondarySlots
+        } else {
+            layout.primarySlots
+        }
         val chromeVisibleWidthPx = (screenWidthPx - overlayOrigin.x).coerceAtLeast(1f)
         val chromeVisibleHeightPx = (screenHeightPx - overlayOrigin.y).coerceAtLeast(1f)
         val pillsHeightPx = pillsSize.height.toFloat().takeIf { it > 0f }

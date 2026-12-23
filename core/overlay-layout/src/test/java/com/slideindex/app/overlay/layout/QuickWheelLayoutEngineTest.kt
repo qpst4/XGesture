@@ -1380,6 +1380,37 @@ class QuickWheelLayoutEngineTest {
         }
     }
 
+    @Test
+    fun buildLayout_secondaryFullCircleMirrorsWithPrimaryLeftAndRightEdges() {
+        fun layout(anchorX: Float) = QuickWheelLayoutEngine.buildLayout(
+            primaryCount = 4,
+            secondaryCount = 4,
+            expandedPrimaryIndex = 0,
+            primaryShape = QuickWheelShape.CIRCLE,
+            secondaryShape = QuickWheelShape.CIRCLE,
+            primaryStyle = defaultStyle,
+            secondaryStyle = defaultStyle,
+            anchorX = anchorX,
+            anchorY = 960f,
+            density = 1f,
+            screenWidthPx = 1080f,
+            sectorMask = QuickWheelLayoutEngine.SECTOR_ALL,
+            adaptive = QuickWheelAdaptiveScreen(
+                widthPx = 1080f,
+                heightPx = 1920f,
+                marginPx = 10f,
+            ),
+        )
+
+        val left = layout(anchorX = 0f)
+        val right = layout(anchorX = 1080f)
+
+        left.secondarySlots.zip(right.secondarySlots).forEachIndexed { index, (a, b) ->
+            assertEquals("slot $index X 应关于屏幕中线镜像", 1080f - a.centerX, b.centerX, 0.01f)
+            assertEquals("slot $index Y 应一致", a.centerY, b.centerY, 0.01f)
+        }
+    }
+
     // ── 边距归零 + 形态与偏移解耦（留白交给偏移参数）────────────
 
     /** 真机样式：density 2.9625、10 个一级容器、10dp 出厂留白。 */
