@@ -863,6 +863,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setFloatBallPickClearSelectionOnCopy(enabled: Boolean) =
         overlay.setFloatBallPickClearSelectionOnCopy(enabled)
 
+    suspend fun setFloatBallPickBarcodeFirst(enabled: Boolean) =
+        overlay.setFloatBallPickBarcodeFirst(enabled)
+
     suspend fun setFloatBallPickCopyButtonPosition(position: PickResultCopyButtonPosition) =
         overlay.setFloatBallPickCopyButtonPosition(position)
 

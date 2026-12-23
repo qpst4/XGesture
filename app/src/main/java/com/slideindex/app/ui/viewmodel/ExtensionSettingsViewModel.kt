@@ -998,6 +998,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setFloatBallPickClearSelectionOnCopy(enabled)
     }
 
+    fun setFloatBallPickBarcodeFirst(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setFloatBallPickBarcodeFirst(enabled)
+    }
+
     fun setFloatBallPickCopyButtonPosition(position: com.slideindex.app.settings.PickResultCopyButtonPosition) =
         launchSettingsWrite {
             settingsRepository.setFloatBallPickCopyButtonPosition(position)

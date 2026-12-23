@@ -202,13 +202,14 @@ class SettingsModuleRegistryTest {
         //        expand_panel_bottom_margin_dp、expand_panel_centered、show_shortcut_badge、
         //        show_toggle_state_dots、show_toggle_state_toast）。
         // 876 = 875 + 1：补记已落库的既有 THEME_UI 键（此前快照漏计）。
-        const val EXPECTED_TOTAL_KEYS = 876
+        // 877 = 876 + 1：取词面板「文本区优先扫码」`float_ball_pick_barcode_first`（FLOAT_BALL +1）。
+        const val EXPECTED_TOTAL_KEYS = 877
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
-            SettingsModule.FLOAT_BALL to 85,
+            SettingsModule.FLOAT_BALL to 86,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 113,
