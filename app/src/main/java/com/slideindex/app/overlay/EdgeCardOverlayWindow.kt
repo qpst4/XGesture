@@ -70,8 +70,6 @@ object EdgeCardOverlayWindow {
     private const val PREVIEW_KEY = "__edge_card_preview__"
 
     private const val CARD_HEIGHT_DP = 42f
-    /** 每多一行正文，卡片高度增加的高度（与悬浮菜单侧边样式一致）。 */
-    private const val LINE_HEIGHT_DP = 16f
     private const val MAX_LINES = 3
     private const val EXPANDED_WIDTH_DP = 126f
     private const val WIDE_WIDTH_DP = 184f
@@ -470,10 +468,6 @@ object EdgeCardOverlayWindow {
     /** 正文行数（1..3）。 */
     internal fun lineCount(settings: MessageSettings): Int =
         settings.edgeCardMaxLines.coerceIn(1, MAX_LINES)
-
-    /** 卡片高度随行数增长：42dp 起步，每多一行 +16dp。 */
-    internal fun cardHeightDp(settings: MessageSettings): Float =
-        CARD_HEIGHT_DP + (lineCount(settings) - 1) * LINE_HEIGHT_DP
 
     fun snapshotDisplayedKeys(): Set<String> =
         entries.map { "${it.plan.data.key}|${it.plan.data.postTime}" }.toSet()
@@ -1595,7 +1589,11 @@ private class EdgeCardView(context: Context) : ViewGroup(context) {
         // 文字最终宽度由卡片宽度减去左右固定区得到，必须用这个宽度重排正文。
         // 只按 textW 量高、实际却按更宽的正文区换行时，字体/中英文一旦改变换行点，
         // “量出来的高度”和“画出来的行边界”就会错开，卡片底部会露出下一行的上沿。
-        val contentWidth = (w - dp(52)).coerceAtLeast(dp(1))
+        // 直接取文字层布局参数里的真实边距，避免 dp(44)+dp(8) 分别截断与 dp(52) 不相等
+        // （例如 density=2.8125 时 145px != 146px），否则特殊密度下仍会差 1px 的排版宽度。
+        val textLayerParams = textLayer.layoutParams as FrameLayout.LayoutParams
+        val contentWidth = (w - textLayerParams.leftMargin - textLayerParams.rightMargin)
+            .coerceAtLeast(dp(1))
         // 先把正文按最终宽度排一遍拿到行数与真实行边界，可见行数由 maxLines 决定。
         // 行高随字体、字号、语言变化，必须取 Layout 的真实行边界，不能用 dp 常量估算。
         val exactText = MeasureSpec.makeMeasureSpec(contentWidth, MeasureSpec.EXACTLY)
