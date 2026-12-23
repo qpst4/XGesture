@@ -116,7 +116,7 @@ class WidgetCanvasLayoutGeometryTest {
     }
 
     @Test
-    fun `shrinking the column count also clamps the kept local items`() {
+    fun `shrinking the column count keeps the wider local item for later restore`() {
         val layout = WidgetCanvasLayout(context)
         layout.bindIfNeeded(page(5, listOf(app(7, 0, 0, spanX = 5, spanY = 2))), context)
         assertEquals(5, layout.pageColumnCount)
@@ -124,7 +124,8 @@ class WidgetCanvasLayoutGeometryTest {
         layout.bindIfNeeded(page(4, listOf(app(7, 0, 0, spanX = 4, spanY = 2))), context)
 
         assertEquals(4, layout.pageColumnCount)
-        assertEquals(4, layout.currentPage?.items?.first()?.spanX)
+        // 列数立即生效；本地较宽的卡片只在画布里暂隐，spanX 保留 5，放大列数后可原位恢复。
+        assertEquals(5, layout.currentPage?.items?.first()?.spanX)
     }
 
     @Test

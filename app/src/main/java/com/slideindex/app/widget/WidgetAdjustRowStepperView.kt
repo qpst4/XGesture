@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayPanelTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -69,7 +70,7 @@ class WidgetAdjustRowStepperView(context: Context) : LinearLayout(context) {
         pill.addView(minusBtn, LayoutParams(btnSize, btnSize))
 
         rowCountLabel = TextView(context).apply {
-            text = "共 8 行"
+            text = context.getString(R.string.widget_adjust_row_count, 8)
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
             setTextColor(textColor)
@@ -89,7 +90,7 @@ class WidgetAdjustRowStepperView(context: Context) : LinearLayout(context) {
         addView(pill, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
 
         hudText = TextView(context).apply {
-            text = DEFAULT_HINT
+            text = context.getString(R.string.widget_adjust_default_hint)
             textSize = 12f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -170,13 +171,10 @@ class WidgetAdjustRowStepperView(context: Context) : LinearLayout(context) {
 
     fun updateState(rowCount: Int, hudMessage: String?) {
         currentRowCount = rowCount
-        rowCountLabel.text = "共 $rowCount 行"
+        rowCountLabel.text = context.getString(R.string.widget_adjust_row_count, rowCount)
         minusBtn.alpha = if (rowCount > WidgetPanelLayoutMath.MIN_ROWS) 1f else 0.35f
         plusBtn.alpha = if (rowCount < WidgetPanelLayoutMath.MAX_ROWS) 1f else 0.35f
-        hudText.text = hudMessage.takeUnless { it.isNullOrBlank() } ?: DEFAULT_HINT
-    }
-
-    companion object {
-        private const val DEFAULT_HINT = "拖动移位 · 拖边改行列 · 双指缩放"
+        hudText.text = hudMessage.takeUnless { it.isNullOrBlank() }
+            ?: context.getString(R.string.widget_adjust_default_hint)
     }
 }

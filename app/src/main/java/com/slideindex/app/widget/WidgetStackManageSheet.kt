@@ -24,6 +24,7 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
+import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.launcher.QuickLauncherItemCodec
@@ -128,7 +129,7 @@ class WidgetStackManageSheet(
             setTextColor(textPrimary)
         }
         val subtitleView = TextView(context).apply {
-            text = "拖动调整顺序 · 保留各自尺寸"
+            text = context.getString(R.string.widget_stack_reorder_subtitle)
             textSize = 12f
             setTextColor(textSecondary)
         }
@@ -145,7 +146,7 @@ class WidgetStackManageSheet(
         )
 
         val addButton = TextView(context).apply {
-            text = "+ 添加"
+            text = context.getString(R.string.widget_stack_add)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(primaryBlue)
@@ -170,7 +171,7 @@ class WidgetStackManageSheet(
         )
 
         val doneButton = TextView(context).apply {
-            text = "完成"
+            text = context.getString(R.string.widget_capsule_done)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -218,7 +219,7 @@ class WidgetStackManageSheet(
             gravity = Gravity.CENTER_VERTICAL
         }
         val loopLabel = TextView(context).apply {
-            text = "循环轮播"
+            text = context.getString(R.string.widget_stack_loop)
             textSize = 14f
             setTextColor(textPrimary)
         }
@@ -268,7 +269,7 @@ class WidgetStackManageSheet(
             )
             addView(
                 TextView(context).apply {
-                    text = "解散到网格"
+                    text = context.getString(R.string.widget_stack_dissolve)
                     textSize = 13f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(textPrimary)
@@ -351,7 +352,7 @@ class WidgetStackManageSheet(
         currentItems = group.toMutableList()
         val activeIdx = activeIndexProvider().coerceIn(0, currentItems.lastIndex)
 
-        titleView.text = "组件堆叠 (${currentItems.size})"
+        titleView.text = context.getString(R.string.widget_stack_title, currentItems.size)
         suppressSwitchCallback = true
         loopSwitch.isChecked = !currentItems.first().stackLoopDisabled
         suppressSwitchCallback = false
@@ -401,7 +402,7 @@ class WidgetStackManageSheet(
 
         // Drag handle
         val handle = DragHandleView(context, textSecondary).apply {
-            contentDescription = "拖动调整顺序"
+            contentDescription = context.getString(R.string.widget_stack_reorder_cd)
             setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         attachDragReorder(handle, row, item.appWidgetId)
@@ -458,7 +459,7 @@ class WidgetStackManageSheet(
         val subtitle = TextView(context).apply {
             val typeLabel = resolveItemTypeLabel(item)
             text = if (isActive) {
-                "当前显示 · ${item.spanX}×${item.spanY}"
+                context.getString(R.string.widget_stack_current_size, item.spanX, item.spanY)
             } else {
                 "$typeLabel · ${item.spanX}×${item.spanY}"
             }
@@ -487,7 +488,7 @@ class WidgetStackManageSheet(
                 shape = GradientDrawable.OVAL
                 setColor(buttonSurface)
             }
-            contentDescription = "编辑组件"
+            contentDescription = context.getString(R.string.widget_stack_edit_item)
             setOnClickListener {
                 dismissImmediate()
                 onEditItem(item)
@@ -502,7 +503,7 @@ class WidgetStackManageSheet(
 
         // Eject pill
         val ejectBtn = TextView(context).apply {
-            text = "移出"
+            text = context.getString(R.string.widget_stack_eject)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(textPrimary)
@@ -531,7 +532,7 @@ class WidgetStackManageSheet(
                 shape = GradientDrawable.OVAL
                 setColor(deleteBg)
             }
-            contentDescription = "删除此项"
+            contentDescription = context.getString(R.string.widget_stack_delete_item)
             setOnClickListener {
                 onDeleteItem(item.appWidgetId)
                 post { if (!dismissed) refresh() }
@@ -703,20 +704,20 @@ class WidgetStackManageSheet(
     private fun resolveItemTitle(item: WidgetPanelItem): String {
         if (item.label.isNotBlank()) return item.label
         return when (item.itemType) {
-            ITEM_TYPE_COMPONENT -> "内置组件"
-            ITEM_TYPE_WIDGET -> "系统小组件"
-            ITEM_TYPE_ACTION -> "动作"
-            ITEM_TYPE_SHORTCUT -> "快捷方式"
-            else -> item.packageName.ifBlank { "应用" }
+            ITEM_TYPE_COMPONENT -> context.getString(R.string.widget_type_builtin_component)
+            ITEM_TYPE_WIDGET -> context.getString(R.string.widget_type_system_widget)
+            ITEM_TYPE_ACTION -> context.getString(R.string.widget_type_action)
+            ITEM_TYPE_SHORTCUT -> context.getString(R.string.widget_type_shortcut)
+            else -> item.packageName.ifBlank { context.getString(R.string.widget_type_app) }
         }
     }
 
     private fun resolveItemTypeLabel(item: WidgetPanelItem): String = when (item.itemType) {
-        ITEM_TYPE_COMPONENT -> "内置组件"
-        ITEM_TYPE_WIDGET -> "系统小组件"
-        ITEM_TYPE_ACTION -> "动作"
-        ITEM_TYPE_SHORTCUT -> "快捷方式"
-        else -> "应用"
+        ITEM_TYPE_COMPONENT -> context.getString(R.string.widget_type_builtin_component)
+        ITEM_TYPE_WIDGET -> context.getString(R.string.widget_type_system_widget)
+        ITEM_TYPE_ACTION -> context.getString(R.string.widget_type_action)
+        ITEM_TYPE_SHORTCUT -> context.getString(R.string.widget_type_shortcut)
+        else -> context.getString(R.string.widget_type_app)
     }
 
     private fun dp(value: Int): Int = (value * density).roundToInt()

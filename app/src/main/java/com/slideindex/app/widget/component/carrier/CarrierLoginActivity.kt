@@ -131,6 +131,7 @@ private fun CarrierLoginScreen(
     onBack: () -> Unit,
     onSuccess: () -> Unit,
 ) {
+    val context = LocalContext.current
     var selected by remember { mutableStateOf(initialCarrier) }
     val title = when (selected) {
         CarrierType.UNICOM -> stringResource(R.string.carrier_login_unicom_title)
@@ -152,9 +153,9 @@ private fun CarrierLoginScreen(
             }
         }
         when (selected) {
-            CarrierType.UNICOM -> unicomLoginItems(onSuccess = onSuccess)
-            CarrierType.TELECOM -> telecomLoginItems(onSuccess = onSuccess)
-            CarrierType.MOBILE -> mobileLoginItems(onSuccess = onSuccess)
+            CarrierType.UNICOM -> unicomLoginItems(context, onSuccess = onSuccess)
+            CarrierType.TELECOM -> telecomLoginItems(context, onSuccess = onSuccess)
+            CarrierType.MOBILE -> mobileLoginItems(context, onSuccess = onSuccess)
         }
     }
 }
@@ -189,7 +190,7 @@ private fun MiuixCarrierTabBar(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = carrier.displayName,
+                    text = stringResource(carrier.displayNameRes()),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) activeColor else inactiveColor,
@@ -201,18 +202,19 @@ private fun MiuixCarrierTabBar(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.telecomLoginItems(
+    context: Context,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "telecom-account-title",
-        title = "中国电信账号",
+        title = context.getString(R.string.carrier_login_telecom_account_section),
     )
     item(key = "telecom-form") {
         TelecomLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "telecom-tip",
-        text = "服务密码仅保存在本机 Keystore 加密存储，用于登录中国电信官方接口查询用量。",
+        text = context.getString(R.string.carrier_login_telecom_tip),
     )
 }
 
@@ -225,7 +227,7 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
     var smsCode by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("填入电信手机号，点「获取验证码」") }
+    var status by remember { mutableStateOf(context.getString(R.string.carrier_login_telecom_fill_phone)) }
 
     var smsSession by remember { mutableStateOf<TelecomSmsSession?>(null) }
     var sliderChallenge by remember { mutableStateOf<TelecomSliderChallenge?>(null) }
@@ -246,7 +248,10 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            listOf(true to "短信验证码（推荐）", false to "服务密码").forEach { (isSms, text) ->
+            listOf(
+                true to stringResource(R.string.carrier_login_sms_recommended),
+                false to stringResource(R.string.carrier_login_service_password),
+            ).forEach { (isSms, text) ->
                 val selected = useSmsMode == isSms
                 Box(
                     modifier = Modifier
@@ -256,9 +261,9 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                         .clickable {
                             useSmsMode = isSms
                             status = if (isSms) {
-                                "填入电信手机号，点「获取验证码」"
+                                context.getString(R.string.carrier_login_telecom_fill_phone)
                             } else {
-                                "填入电信手机号与 6 位服务密码"
+                                context.getString(R.string.carrier_login_telecom_fill_phone_password)
                             }
                         }
                         .padding(vertical = 7.dp),
@@ -285,22 +290,28 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
 
         if (useSmsMode) {
             TextButton(
-                text = if (busy) "正在加载…" else if (smsSent) "重新获取验证码" else "获取验证码",
+                text = if (busy) {
+                    stringResource(R.string.carrier_common_loading)
+                } else if (smsSent) {
+                    stringResource(R.string.carrier_login_resend_code)
+                } else {
+                    stringResource(R.string.carrier_login_get_code)
+                },
                 onClick = {
                     if (busy) return@TextButton
                     busy = true
-                    status = "正在拉取电信滑块验证…"
+                    status = context.getString(R.string.carrier_login_telecom_slider_loading)
                     scope.launch {
                         val res = withContext(Dispatchers.IO) {
-                            TelecomClient.prepareSliderChallenge(phone)
+                            TelecomClient.prepareSliderChallenge(context, phone)
                         }
                         res.onSuccess { (session, challenge) ->
                             smsSession = session
                             sliderChallenge = challenge
                             smsSent = false
-                            status = "请拖动下方滑块完成验证，通过后自动发送短信"
+                            status = context.getString(R.string.carrier_login_telecom_slider_prompt)
                         }.onFailure { err ->
-                            status = err.message ?: "获取滑块失败"
+                            status = err.message ?: context.getString(R.string.carrier_login_slider_fetch_failed)
                         }
                         busy = false
                     }
@@ -319,20 +330,20 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                     onSubmit = { ratio, startMs, endMs ->
                         val session = smsSession ?: return@ManualSliderCaptchaBox
                         busy = true
-                        status = "正在校验滑块并发送短信…"
+                        status = context.getString(R.string.carrier_login_verifying_slider_sms)
                         scope.launch {
                             val verifyRes = withContext(Dispatchers.IO) {
-                                TelecomClient.verifySliderAndSendSms(session, challenge, ratio, startMs, endMs)
+                                TelecomClient.verifySliderAndSendSms(context, session, challenge, ratio, startMs, endMs)
                             }
                             verifyRes.onSuccess { updatedSession ->
                                 smsSession = updatedSession
                                 sliderChallenge = null
                                 smsSent = true
-                                status = "短信验证码已发送，请查收并填写"
+                                status = context.getString(R.string.carrier_login_code_sent)
                             }.onFailure { err ->
-                                status = err.message ?: "滑块校验失败，请重新拖动"
+                                status = err.message ?: context.getString(R.string.carrier_login_slider_failed_retry)
                                 val retry = withContext(Dispatchers.IO) {
-                                    TelecomClient.prepareSliderChallenge(phone)
+                                    TelecomClient.prepareSliderChallenge(context, phone)
                                 }
                                 retry.onSuccess { (newSess, newCh) ->
                                     smsSession = newSess
@@ -349,43 +360,60 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                 TextField(
                     value = smsCode,
                     onValueChange = { smsCode = it.filter { c -> c.isDigit() }.take(6) },
-                    label = "短信验证码",
+                    label = stringResource(R.string.carrier_login_sms_code),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 TextButton(
-                    text = if (busy) "正在登录…" else stringResource(R.string.carrier_login_save_btn),
+                    text = if (busy) {
+                        stringResource(R.string.carrier_common_signing_in)
+                    } else {
+                        stringResource(R.string.carrier_login_save_btn)
+                    },
                     onClick = {
                         val session = smsSession ?: return@TextButton
                         if (busy) return@TextButton
                         busy = true
-                        status = "正在登录中国电信…"
+                        status = context.getString(R.string.carrier_login_signing_telecom)
                         scope.launch {
                             val loginRes = withContext(Dispatchers.IO) {
-                                TelecomClient.loginWithSms(session, smsCode)
+                                TelecomClient.loginWithSms(context, session, smsCode)
                             }
                             loginRes.onSuccess { account ->
-                                val nextLabel = "卡${CarrierCredentialStore.loadAccounts(context).size + 1}"
+                                val nextLabel = context.getString(
+                                    R.string.carrier_account_label_number,
+                                    CarrierCredentialStore.loadAccounts(context).size + 1,
+                                )
                                 val savedAccount = account.copy(label = nextLabel)
                                 if (!CarrierCredentialStore.upsertAccount(context, savedAccount)) {
-                                    status = "保存失败：本机加密存储不可用"
+                                    status = context.getString(R.string.carrier_login_secure_storage_unavailable)
                                     Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                                 } else {
                                     val refreshRes = withContext(Dispatchers.IO) {
                                         CarrierCacheRepository.refresh(context, savedAccount)
                                     }
                                     val tip = when (refreshRes) {
-                                        is CarrierRefreshResult.Success -> "电信账号已保存并获取数据"
-                                        is CarrierRefreshResult.AuthExpired -> "电信已保存，但查询鉴权失败：${refreshRes.message}"
-                                        is CarrierRefreshResult.Failure -> "电信已保存，但查询失败：${refreshRes.message}"
-                                        is CarrierRefreshResult.CachedFallback -> "电信账号已保存"
+                                        is CarrierRefreshResult.Success ->
+                                            context.getString(R.string.carrier_login_telecom_saved_fetched)
+                                        is CarrierRefreshResult.AuthExpired ->
+                                            context.getString(
+                                                R.string.carrier_login_telecom_saved_auth_failed,
+                                                refreshRes.message,
+                                            )
+                                        is CarrierRefreshResult.Failure ->
+                                            context.getString(
+                                                R.string.carrier_login_telecom_saved_query_failed,
+                                                refreshRes.message,
+                                            )
+                                        is CarrierRefreshResult.CachedFallback ->
+                                            context.getString(R.string.carrier_login_telecom_saved)
                                     }
                                     Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                     onSuccess()
                                 }
                             }.onFailure { err ->
-                                status = err.message ?: "短信登录失败"
+                                status = err.message ?: context.getString(R.string.carrier_login_sms_login_failed)
                             }
                             busy = false
                         }
@@ -408,40 +436,57 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
-                text = if (busy) "正在登录…" else stringResource(R.string.carrier_login_save_btn),
+                text = if (busy) {
+                    stringResource(R.string.carrier_common_signing_in)
+                } else {
+                    stringResource(R.string.carrier_login_save_btn)
+                },
                 onClick = {
                     if (busy) return@TextButton
                     busy = true
-                    status = "正在登录中国电信…"
+                    status = context.getString(R.string.carrier_login_signing_telecom)
                     val androidId = runCatching {
                         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
                     }.getOrNull().orEmpty()
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            TelecomClient.login(phone, password, androidId)
+                            TelecomClient.login(context, phone, password, androidId)
                         }
                         result.onSuccess { account ->
-                            val nextLabel = "卡${CarrierCredentialStore.loadAccounts(context).size + 1}"
+                            val nextLabel = context.getString(
+                                R.string.carrier_account_label_number,
+                                CarrierCredentialStore.loadAccounts(context).size + 1,
+                            )
                             val savedAccount = account.copy(label = nextLabel)
                             val savedOk = CarrierCredentialStore.upsertAccount(context, savedAccount)
                             if (!savedOk) {
-                                status = "保存失败：本机加密存储不可用"
+                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                             } else {
                                 val refreshRes = withContext(Dispatchers.IO) {
                                     CarrierCacheRepository.refresh(context, savedAccount)
                                 }
                                 val tip = when (refreshRes) {
-                                    is CarrierRefreshResult.Success -> "电信账号已保存并获取数据"
-                                    is CarrierRefreshResult.AuthExpired -> "电信已保存，但查询鉴权失败：${refreshRes.message}"
-                                    is CarrierRefreshResult.Failure -> "电信已保存，但查询失败：${refreshRes.message}"
-                                    is CarrierRefreshResult.CachedFallback -> "电信账号已保存"
+                                    is CarrierRefreshResult.Success ->
+                                        context.getString(R.string.carrier_login_telecom_saved_fetched)
+                                    is CarrierRefreshResult.AuthExpired ->
+                                        context.getString(
+                                            R.string.carrier_login_telecom_saved_auth_failed,
+                                            refreshRes.message,
+                                        )
+                                    is CarrierRefreshResult.Failure ->
+                                        context.getString(
+                                            R.string.carrier_login_telecom_saved_query_failed,
+                                            refreshRes.message,
+                                        )
+                                    is CarrierRefreshResult.CachedFallback ->
+                                        context.getString(R.string.carrier_login_telecom_saved)
                                 }
                                 Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                 onSuccess()
                             }
                         }.onFailure { err ->
-                            status = err.message ?: "登录失败，请检查手机号与服务密码"
+                            status = err.message ?: context.getString(R.string.carrier_login_check_phone_password)
                         }
                         busy = false
                     }
@@ -455,7 +500,7 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
         }
 
         Text(
-            text = "当前状态：$status",
+            text = stringResource(R.string.carrier_login_current_status, status),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -541,7 +586,7 @@ private fun ManualSliderCaptchaBox(
             val thumbSize = 34.dp
             val maxThumbPx = with(density) { (maxWidth - thumbSize - 4.dp).toPx() }.coerceAtLeast(1f)
             Text(
-                text = "向右拖动滑块对齐缺口",
+        text = stringResource(R.string.carrier_login_drag_slider_gap),
                 fontSize = 11.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -562,18 +607,19 @@ private fun ManualSliderCaptchaBox(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.unicomLoginItems(
+    context: Context,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "unicom-account-title",
-        title = "中国联通账号",
+        title = context.getString(R.string.carrier_login_unicom_account_section),
     )
     item(key = "unicom-form") {
         UnicomLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "unicom-tip",
-        text = "滑块与短信验证由联通官方页面完成，本应用只接收验证结果并加密保存登录态。",
+        text = context.getString(R.string.carrier_login_unicom_tip),
     )
 }
 
@@ -588,7 +634,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
     var showCaptcha by remember { mutableStateOf(false) }
     var smsSent by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("填入联通手机号，点「获取验证码」") }
+    var status by remember { mutableStateOf(context.getString(R.string.carrier_login_unicom_fill_phone)) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     DisposableEffect(Unit) {
@@ -648,22 +694,28 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         TextButton(
-            text = if (busy) "正在准备…" else if (smsSent) "重新获取验证码" else "获取验证码",
+            text = if (busy) {
+                stringResource(R.string.carrier_login_preparing)
+            } else if (smsSent) {
+                stringResource(R.string.carrier_login_resend_code)
+            } else {
+                stringResource(R.string.carrier_login_get_code)
+            },
             onClick = {
                 if (busy) return@TextButton
                 busy = true
-                status = "正在初始化联通滑块验证…"
+                status = context.getString(R.string.carrier_login_initializing_unicom_slider)
                 scope.launch {
                     val res = withContext(Dispatchers.IO) {
-                        UnicomClient.prepareSmsSession(phone)
+                        UnicomClient.prepareSmsSession(context, phone)
                     }
                     res.onSuccess { newSession ->
                         session = newSession
                         smsSent = false
                         showCaptcha = true
-                        status = "请在下方完成官方滑块验证，通过后自动发送短信"
+                        status = context.getString(R.string.carrier_login_complete_official_slider)
                     }.onFailure { err ->
-                        status = err.message ?: "初始化联通验证失败"
+                        status = err.message ?: context.getString(R.string.carrier_login_init_unicom_verification_failed)
                     }
                     busy = false
                 }
@@ -696,16 +748,18 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                                     scope.launch {
                                         showCaptcha = false
                                         busy = true
-                                        status = "滑块通过，正在发送短信验证码…"
+                                        status = context.getString(R.string.carrier_login_slider_passed_sending_sms)
                                         val sendRes = withContext(Dispatchers.IO) {
-                                            UnicomClient.submitCaptchaAndSendSms(cur, ticket, randStr)
+                                            UnicomClient.submitCaptchaAndSendSms(context, cur, ticket, randStr)
                                         }
                                         sendRes.onSuccess { (updated, tip) ->
                                             session = updated
                                             smsSent = true
                                             status = tip
                                         }.onFailure { err ->
-                                            status = err.message ?: "滑块校验或短信发送失败"
+                                            status = err.message ?: context.getString(
+                                                R.string.carrier_login_slider_or_sms_failed,
+                                            )
                                         }
                                         busy = false
                                     }
@@ -713,12 +767,16 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
 
                                 @JavascriptInterface
                                 fun onCaptchaCancel() {
-                                    scope.launch { status = "已取消滑块验证，可重新点击验证按钮" }
+                                    scope.launch {
+                                        status = context.getString(R.string.carrier_login_slider_cancelled)
+                                    }
                                 }
 
                                 @JavascriptInterface
                                 fun onCaptchaError(msg: String) {
-                                    scope.launch { status = "滑块加载失败：$msg" }
+                                    scope.launch {
+                                        status = context.getString(R.string.carrier_login_slider_load_failed, msg)
+                                    }
                                 }
                             },
                             "XGestureUnicom",
@@ -740,43 +798,60 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
             TextField(
                 value = smsCode,
                 onValueChange = { smsCode = it.filter { c -> c.isDigit() }.take(6) },
-                label = "短信验证码",
+                label = stringResource(R.string.carrier_login_sms_code),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
-                text = if (busy) "正在登录…" else stringResource(R.string.carrier_login_save_btn),
+                text = if (busy) {
+                    stringResource(R.string.carrier_common_signing_in)
+                } else {
+                    stringResource(R.string.carrier_login_save_btn)
+                },
                 onClick = {
                     val cur = session ?: return@TextButton
                     if (busy) return@TextButton
                     busy = true
-                    status = "正在登录中国联通…"
+                    status = context.getString(R.string.carrier_login_signing_unicom)
                     scope.launch {
                         val loginRes = withContext(Dispatchers.IO) {
-                            UnicomClient.loginWithSms(cur, smsCode)
+                            UnicomClient.loginWithSms(context, cur, smsCode)
                         }
                         loginRes.onSuccess { account ->
-                            val nextLabel = "卡${CarrierCredentialStore.loadAccounts(context).size + 1}"
+                            val nextLabel = context.getString(
+                                R.string.carrier_account_label_number,
+                                CarrierCredentialStore.loadAccounts(context).size + 1,
+                            )
                             val savedAccount = account.copy(label = nextLabel)
                             if (!CarrierCredentialStore.upsertAccount(context, savedAccount)) {
-                                status = "保存失败：本机加密存储不可用"
+                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                             } else {
                                 val refreshRes = withContext(Dispatchers.IO) {
                                     CarrierCacheRepository.refresh(context, savedAccount)
                                 }
                                 val tip = when (refreshRes) {
-                                    is CarrierRefreshResult.Success -> "联通账号已保存并获取数据"
-                                    is CarrierRefreshResult.AuthExpired -> "联通已保存，但查询鉴权失败：${refreshRes.message}"
-                                    is CarrierRefreshResult.Failure -> "联通已保存，但查询失败：${refreshRes.message}"
-                                    is CarrierRefreshResult.CachedFallback -> "联通账号已保存"
+                                    is CarrierRefreshResult.Success ->
+                                        context.getString(R.string.carrier_login_unicom_saved_fetched)
+                                    is CarrierRefreshResult.AuthExpired ->
+                                        context.getString(
+                                            R.string.carrier_login_unicom_saved_auth_failed,
+                                            refreshRes.message,
+                                        )
+                                    is CarrierRefreshResult.Failure ->
+                                        context.getString(
+                                            R.string.carrier_login_unicom_saved_query_failed,
+                                            refreshRes.message,
+                                        )
+                                    is CarrierRefreshResult.CachedFallback ->
+                                        context.getString(R.string.carrier_login_unicom_saved)
                                 }
                                 Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                 onSuccess()
                             }
                         }.onFailure { err ->
-                            status = err.message ?: "联通短信登录失败"
+                            status = err.message ?: context.getString(R.string.carrier_login_unicom_sms_login_failed)
                         }
                         busy = false
                     }
@@ -790,7 +865,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
         }
 
         Text(
-            text = "当前状态：$status",
+            text = stringResource(R.string.carrier_login_current_status, status),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -799,18 +874,19 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.mobileLoginItems(
+    context: Context,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "mobile-account-title",
-        title = "中国移动账号",
+        title = context.getString(R.string.carrier_login_mobile_account_section),
     )
     item(key = "mobile-form") {
         MobileLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "mobile-tip",
-        text = "登录在中国移动官方页面完成，本应用只读取页面已返回的用量数据。",
+        text = context.getString(R.string.carrier_login_mobile_tip),
     )
 }
 
@@ -820,7 +896,9 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var label by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("在中国移动官方页面完成登录，完成后点「已完成登录，立即读取」") }
+    var status by remember {
+        mutableStateOf(context.getString(R.string.carrier_login_mobile_complete_on_page))
+    }
     var capturedMainPlan by remember { mutableStateOf<String?>(null) }
     var capturedMargin by remember { mutableStateOf<String?>(null) }
     var capturedMarginUrl by remember { mutableStateOf("") }
@@ -948,17 +1026,21 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
             },
         )
         TextButton(
-            text = if (busy) "正在读取…" else stringResource(R.string.carrier_login_read_btn),
+            text = if (busy) {
+                stringResource(R.string.carrier_login_reading)
+            } else {
+                stringResource(R.string.carrier_login_read_btn)
+            },
             onClick = {
                 if (busy) return@TextButton
                 val wv = webViewRef
                 val cookies = CookieManager.getInstance().getCookie("https://wx.10086.cn").orEmpty()
                 if (cookies.isBlank()) {
-                    status = "暂未读取到登录 Cookie，请先完成验证码登录"
+                    status = context.getString(R.string.carrier_login_missing_mobile_cookie)
                     return@TextButton
                 }
                 busy = true
-                status = "正在跳转到移动首页并捕获用量接口…"
+                status = context.getString(R.string.carrier_login_opening_mobile_page)
                 scope.launch {
                     // 若还没捕获到余量/余额接口，主动打开 newHome 并等待页面 JS 发出请求（最多 6s）
                     if (capturedMargin == null || capturedBalance == null) {
@@ -978,7 +1060,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                     }
                     val freshCookies = CookieManager.getInstance()
                         .getCookie("https://wx.10086.cn").orEmpty().ifBlank { cookies }
-                    status = "正在读取移动用量…"
+                    status = context.getString(R.string.carrier_login_reading_mobile_usage)
                     val script = """
                         (async () => {
                           try {
@@ -1010,7 +1092,10 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                                 runCatching { JSONObject(MobileClient.aesDecryptHexIfNeeded(it)) }.getOrNull()
                             }
                             val nextLabel = label.ifBlank {
-                                "卡${CarrierCredentialStore.loadAccounts(context).size + 1}"
+                                context.getString(
+                                    R.string.carrier_account_label_number,
+                                    CarrierCredentialStore.loadAccounts(context).size + 1,
+                                )
                             }
                             val account = CarrierAccount(
                                 id = "mobile_${System.currentTimeMillis()}",
@@ -1021,7 +1106,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                                 mobileBalanceUrl = capturedBalanceUrl,
                             )
                             if (!CarrierCredentialStore.upsertAccount(context, account)) {
-                                status = "保存失败：本机加密存储不可用"
+                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                                 busy = false
                                 return@launch
@@ -1032,7 +1117,10 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                             }
                             Toast.makeText(
                                 context,
-                                "移动账号已保存（已捕获：${capturedNames.size} 个接口）",
+                                context.getString(
+                                    R.string.carrier_login_mobile_saved_captured,
+                                    capturedNames.size,
+                                ),
                                 Toast.LENGTH_SHORT,
                             ).show()
                             busy = false
@@ -1049,8 +1137,17 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                 .fillMaxWidth()
                 .height(48.dp),
         )
+        val capturedText = if (capturedNames.isEmpty()) {
+            stringResource(R.string.carrier_login_no_captured_interfaces)
+        } else {
+            capturedNames.joinToString(stringResource(R.string.carrier_list_separator))
+        }
         Text(
-            text = "当前状态：$status\n已捕获接口：${if (capturedNames.isEmpty()) "暂无" else capturedNames.joinToString("、")}",
+            text = stringResource(
+                R.string.carrier_login_mobile_status_captured,
+                status,
+                capturedText,
+            ),
             fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),

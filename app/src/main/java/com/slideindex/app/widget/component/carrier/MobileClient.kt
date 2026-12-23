@@ -1,6 +1,8 @@
 package com.slideindex.app.widget.component.carrier
 
+import android.content.Context
 import android.util.Log
+import com.slideindex.app.R
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -53,10 +55,14 @@ object MobileClient {
         }.getOrDefault(text)
     }
 
-    fun fetch(account: CarrierAccount, existingCache: CarrierUsageSnapshot? = null): CarrierRefreshResult {
+    fun fetch(
+        context: Context,
+        account: CarrierAccount,
+        existingCache: CarrierUsageSnapshot? = null,
+    ): CarrierRefreshResult {
         val cookie = account.mobileCookies.trim()
         if (cookie.isBlank()) {
-            return CarrierRefreshResult.AuthExpired("缺少移动登录态，请重新登录")
+            return CarrierRefreshResult.AuthExpired(context.getString(R.string.carrier_error_mobile_missing_login))
         }
         return runCatching {
             val mainPlanJson = fetchJsonWithCookie(
@@ -84,13 +90,16 @@ object MobileClient {
             ) {
                 return CarrierRefreshResult.Failure(
                     CarrierError.PARSE,
-                    "已连接移动，但未解析到套餐字段",
+                    context.getString(R.string.carrier_error_mobile_parse),
                 )
             }
             CarrierRefreshResult.Success(merged)
         }.getOrElse {
             Log.w(TAG, "fetch failed", it)
-            CarrierRefreshResult.Failure(CarrierError.NETWORK, it.message ?: "移动查询失败")
+            CarrierRefreshResult.Failure(
+                CarrierError.NETWORK,
+                it.message ?: context.getString(R.string.carrier_error_mobile_query_failed),
+            )
         }
     }
 
@@ -289,9 +298,9 @@ object MobileClient {
     }
 
     private fun extractBalanceFromText(text: String): Double? {
-        val m1 = Regex("话费余额\\s*\\n?\\s*(\\d+\\.\\d{2})\\s*元").find(text)
+        val m1 = Regex("话费余额\\s*\\n?\\s*(\\d+\\.\\d{2})\\s*元").find(text) // i18n-ignore protocol response matcher
         if (m1 != null) return m1.groupValues[1].toDoubleOrNull()
-        val m2 = Regex("(\\d+\\.\\d{2})\\s*元\\s*\\n?\\s*话费余额").find(text)
+        val m2 = Regex("(\\d+\\.\\d{2})\\s*元\\s*\\n?\\s*话费余额").find(text) // i18n-ignore protocol response matcher
         if (m2 != null) return m2.groupValues[1].toDoubleOrNull()
         return null
     }

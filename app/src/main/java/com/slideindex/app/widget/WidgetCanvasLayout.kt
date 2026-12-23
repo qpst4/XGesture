@@ -13,6 +13,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import androidx.core.view.NestedScrollingChildHelper
 import androidx.core.view.ViewCompat
+import com.slideindex.app.R
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -363,9 +364,12 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       if (target != null && page != null) {
         val existingCount = if (target.isStacked) WidgetPanelStackLogic.stackItems(page, target.stackId).size else 0
         if (existingCount > 1) {
-          "松手加入堆叠 ($existingCount→${existingCount + 1})"
+          context.getString(R.string.widget_drag_stack_add, existingCount, existingCount + 1)
         } else {
-          "松手叠放到「${target.label.ifBlank { target.componentType.ifBlank { "组件" } }}」"
+          val targetName = target.label.ifBlank {
+            target.componentType.ifBlank { context.getString(R.string.widget_type_component) }
+          }
+          context.getString(R.string.widget_drag_stack_into, targetName)
         }
       } else null
     } else null

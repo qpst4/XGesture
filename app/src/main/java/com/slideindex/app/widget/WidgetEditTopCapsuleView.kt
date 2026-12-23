@@ -83,7 +83,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         val secondaryTextColor = if (isDark) 0xFFD1D5DB.toInt() else 0xFF374151.toInt()
 
         primaryLeftBtn = createPillTextButton(
-            text = "调整布局",
+            text = context.getString(R.string.widget_capsule_adjust_layout),
             bgColor = secondaryBgColor,
             textColor = primaryTextColor,
             minWidthDp = 92f,
@@ -98,7 +98,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         topRow.addView(primaryLeftBtn)
 
         syncToggleBtn = createPillTextButton(
-            text = "同步",
+            text = context.getString(R.string.widget_capsule_sync),
             bgColor = secondaryBgColor,
             textColor = primaryTextColor,
             minWidthDp = 58f,
@@ -131,7 +131,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             val pad = (7f * density).roundToInt()
             setPadding(pad, pad, pad, pad)
-            contentDescription = "面板设置"
+            contentDescription = context.getString(R.string.widget_capsule_panel_settings)
             setOnClickListener {
                 collapseSyncPanel()
                 onOpenSettings?.invoke()
@@ -141,7 +141,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         topRow.addView(settingsBtn, LayoutParams(iconSize, iconSize))
 
         doneBtn = createPillTextButton(
-            text = "完成",
+            text = context.getString(R.string.widget_capsule_done),
             bgColor = ACCENT_BLUE,
             textColor = Color.WHITE,
             minWidthDp = 64f,
@@ -171,7 +171,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val syncTitle = TextView(context).apply {
-            text = "同步到其他面板"
+            text = context.getString(R.string.widget_capsule_sync_other_pages)
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(primaryTextColor)
@@ -179,7 +179,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         syncHeaderRow.addView(syncTitle, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
         syncSelectAllBtn = TextView(context).apply {
-            text = "全选"
+            text = context.getString(R.string.widget_capsule_select_all)
             textSize = 12f
             setTextColor(ACCENT_BLUE)
             val pad = (6f * density).roundToInt()
@@ -208,14 +208,14 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER_VERTICAL
         }
         syncPosSizeCheck = CheckBox(context).apply {
-            text = "位置与大小"
+            text = context.getString(R.string.widget_capsule_sync_position_size)
             textSize = 12f
             setTextColor(secondaryTextColor)
             isChecked = true
             setOnCheckedChangeListener { _, _ -> updateSyncConfirmState() }
         }
         syncRowsColsCheck = CheckBox(context).apply {
-            text = "行数与列数"
+            text = context.getString(R.string.widget_capsule_sync_rows_columns)
             textSize = 12f
             setTextColor(secondaryTextColor)
             isChecked = true
@@ -236,7 +236,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         )
 
         syncConfirmBtn = createPillTextButton(
-            text = "应用同步",
+            text = context.getString(R.string.widget_capsule_apply_sync),
             bgColor = ACCENT_BLUE,
             textColor = Color.WHITE,
             minWidthDp = 96f,
@@ -299,7 +299,9 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
             return
         }
         visibility = VISIBLE
-        primaryLeftBtn.text = if (adjustMode) "重置" else "调整布局"
+        primaryLeftBtn.text = context.getString(
+            if (adjustMode) R.string.widget_capsule_reset else R.string.widget_capsule_adjust_layout,
+        )
 
         otherPages = allPages.filter { it.id != currentPageId }
         val showSync = adjustMode && otherPages.isNotEmpty()
@@ -349,7 +351,7 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
         val textColor = if (isDark) 0xFFE5E7EB.toInt() else 0xFF1F2937.toInt()
 
         otherPages.forEachIndexed { idx, page ->
-            val label = page.name.ifBlank { "面板 ${idx + 1}" }
+            val label = page.name.ifBlank { context.getString(R.string.widget_capsule_page_name, idx + 1) }
             val cb = CheckBox(context).apply {
                 text = label
                 textSize = 13f
@@ -384,7 +386,9 @@ class WidgetEditTopCapsuleView(context: Context) : LinearLayout(context) {
 
     private fun updateSyncConfirmState() {
         val allSelected = otherPages.isNotEmpty() && selectedTargetIds.size == otherPages.size
-        syncSelectAllBtn.text = if (allSelected) "全不选" else "全选"
+        syncSelectAllBtn.text = context.getString(
+            if (allSelected) R.string.widget_capsule_select_none else R.string.widget_capsule_select_all,
+        )
         val enabled = canSubmitSync()
         syncConfirmBtn.isEnabled = enabled
         syncConfirmBtn.alpha = if (enabled) 1f else 0.45f

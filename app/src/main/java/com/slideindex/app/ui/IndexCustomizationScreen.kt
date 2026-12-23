@@ -61,6 +61,8 @@ fun IndexCustomizationScreen(
         IndexCustomizationCodec.decode(settings.customIndexJson)
     }
     var itemDraft by remember { mutableStateOf<CustomIndexItemEditDraft?>(null) }
+    var lastEditingItem by remember { mutableStateOf<CustomIndexItemEditDraft?>(null) }
+    if (itemDraft != null) lastEditingItem = itemDraft
     val customItemsSectionTitle = stringResource(R.string.index_custom_items_section)
     val customEmptyText = stringResource(R.string.index_custom_empty)
 
@@ -136,7 +138,7 @@ fun IndexCustomizationScreen(
         }
     }
 
-    val editingItem = itemDraft
+    val editingItem = itemDraft ?: lastEditingItem
     if (editingItem != null) {
         val previewAction = remember(editingItem.actionType, editingItem.payload) {
             val type = GestureActionType.entries.firstOrNull {
@@ -149,10 +151,11 @@ fun IndexCustomizationScreen(
             gestureActionLabelText(context, previewAction)
         }
         MiuixAdaptiveDialog(
-            show = true,
+            show = itemDraft != null,
             title = stringResource(R.string.index_custom_item_title),
             summary = actionSummary,
             onDismissRequest = { itemDraft = null },
+            onDismissFinished = { lastEditingItem = null },
             actions = listOf(
                 MiuixDialogAction(
                     text = stringResource(R.string.index_custom_delete),

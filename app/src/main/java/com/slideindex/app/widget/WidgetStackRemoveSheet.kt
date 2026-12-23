@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.slideindex.app.R
 import com.slideindex.app.overlay.OverlayPanelTheme
 import kotlin.math.roundToInt
 
@@ -79,7 +80,7 @@ class WidgetStackRemoveSheet(
         // Title + Summary
         sheetCard.addView(
             TextView(context).apply {
-                text = "移除堆叠组件"
+                text = context.getString(R.string.widget_stack_remove_title)
                 textSize = 18f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(textPrimary)
@@ -87,7 +88,7 @@ class WidgetStackRemoveSheet(
         )
         sheetCard.addView(
             TextView(context).apply {
-                text = "当前堆叠共有 $stackCount 个组件"
+                text = context.getString(R.string.widget_stack_count, stackCount)
                 textSize = 13f
                 setTextColor(textSecondary)
             },
@@ -101,8 +102,8 @@ class WidgetStackRemoveSheet(
         sheetCard.addView(
             buildOptionRow(
                 iconType = 0,
-                title = "仅移除「$itemTitle」",
-                subtitle = "保留其余组件继续使用",
+                title = context.getString(R.string.widget_stack_remove_one, itemTitle),
+                subtitle = context.getString(R.string.widget_stack_remove_one_desc),
                 bgColor = rowBg,
                 strokeColor = null,
                 titleColor = textPrimary,
@@ -121,8 +122,8 @@ class WidgetStackRemoveSheet(
         sheetCard.addView(
             buildOptionRow(
                 iconType = 1,
-                title = "解散堆叠到网格",
-                subtitle = "全部组件移回面板空位",
+                title = context.getString(R.string.widget_stack_dissolve),
+                subtitle = context.getString(R.string.widget_stack_dissolve_desc),
                 bgColor = rowBg,
                 strokeColor = null,
                 titleColor = textPrimary,
@@ -141,8 +142,8 @@ class WidgetStackRemoveSheet(
         sheetCard.addView(
             buildOptionRow(
                 iconType = 2,
-                title = "删除整个堆叠",
-                subtitle = "一并删除全部 $stackCount 个组件",
+                title = context.getString(R.string.widget_stack_delete_title),
+                subtitle = context.getString(R.string.widget_stack_delete_desc, stackCount),
                 bgColor = dangerBg,
                 strokeColor = dangerStroke,
                 titleColor = dangerText,
@@ -159,7 +160,7 @@ class WidgetStackRemoveSheet(
 
         // Cancel button
         val cancelBtn = TextView(context).apply {
-            text = "取消"
+            text = context.getString(R.string.cancel)
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(textPrimary)

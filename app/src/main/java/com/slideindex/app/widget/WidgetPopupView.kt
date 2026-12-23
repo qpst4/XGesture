@@ -402,11 +402,11 @@ class WidgetPopupRootLayout(
         dismissStackRemoveSheetImmediate()
         val title = item.label.ifBlank {
             when (item.itemType) {
-                ITEM_TYPE_COMPONENT -> "内置组件"
-                ITEM_TYPE_WIDGET -> "系统小组件"
-                ITEM_TYPE_ACTION -> "动作"
-                ITEM_TYPE_SHORTCUT -> "快捷方式"
-                else -> item.packageName.ifBlank { "组件" }
+                ITEM_TYPE_COMPONENT -> context.getString(R.string.widget_type_builtin_component)
+                ITEM_TYPE_WIDGET -> context.getString(R.string.widget_type_system_widget)
+                ITEM_TYPE_ACTION -> context.getString(R.string.widget_type_action)
+                ITEM_TYPE_SHORTCUT -> context.getString(R.string.widget_type_shortcut)
+                else -> item.packageName.ifBlank { context.getString(R.string.widget_type_component) }
             }
         }
         val sheet = WidgetStackRemoveSheet(
@@ -442,7 +442,7 @@ class WidgetPopupRootLayout(
         val draft = card.requireCurrentAdjustDraft()
         val hidden = card.currentPageHiddenCount(draft.columnCount, draft.rowCount)
         val effectiveHud = hudMessage ?: if (hidden > 0) {
-            "拖动移位 · 拖边改行列 · 暂隐 $hidden 个组件"
+            context.getString(R.string.widget_popup_adjust_hud, hidden)
         } else {
             null
         }
@@ -1086,7 +1086,11 @@ class WidgetPopupCardLayout(
         val nextDisplay = current.displayRowCount.coerceAtMost(clamped).coerceAtLeast(WidgetPanelLayoutMath.MIN_DISPLAY_ROWS)
         val nextDraft = current.copy(rowCount = clamped, displayRowCount = nextDisplay)
         val hidden = currentPageHiddenCount(nextDraft.columnCount, nextDraft.rowCount)
-        val hud = if (hidden > 0) "共 $clamped 行 · 暂隐 $hidden 个组件" else "共 $clamped 行"
+        val hud = if (hidden > 0) {
+            context.getString(R.string.widget_popup_rows_hidden, clamped, hidden)
+        } else {
+            context.getString(R.string.widget_popup_rows, clamped)
+        }
         previewAdjustDraft(nextDraft, hud)
     }
 
@@ -1097,7 +1101,7 @@ class WidgetPopupCardLayout(
         val initial = adjustInitialDraft ?: return
         adjustCurrentDraft = initial
         applyDraftToCardAndCanvas(initial, hudMessage = null)
-        onShowStatusMessage?.invoke("已还原至初始状态")
+        onShowStatusMessage?.invoke(context.getString(R.string.widget_popup_reset_done))
     }
 
     /** 取消调整态并还原快照（用于系统返回键）。 */
@@ -1154,9 +1158,10 @@ class WidgetPopupCardLayout(
                 currentCanvas()?.let { WidgetCanvasLayoutGeometry.applyPageGeometry(it, newPage) }
             }
             val msg = when {
-                hiddenAfter > 0 -> "已保存布局，并暂时隐藏 $hiddenAfter 个超出组件"
-                hiddenBefore > 0 && hiddenAfter == 0 -> "已保存布局，超出组件已全部恢复"
-                else -> "布局已保存"
+                hiddenAfter > 0 -> context.getString(R.string.widget_popup_saved_hidden, hiddenAfter)
+                hiddenBefore > 0 && hiddenAfter == 0 ->
+                    context.getString(R.string.widget_popup_saved_restored)
+                else -> context.getString(R.string.widget_popup_saved)
             }
             onShowStatusMessage?.invoke(msg)
         }
@@ -1215,9 +1220,9 @@ class WidgetPopupCardLayout(
 
         val effectiveCount = syncedCount.coerceAtLeast(selection.targetPageIds.size)
         val msg = if (totalHidden > 0) {
-            "已保存并同步到 $effectiveCount 个面板（共暂隐 $totalHidden 个超出组件）"
+            context.getString(R.string.widget_popup_synced_hidden, effectiveCount, totalHidden)
         } else {
-            "已保存并同步到 $effectiveCount 个面板"
+            context.getString(R.string.widget_popup_synced, effectiveCount)
         }
         onShowStatusMessage?.invoke(msg)
     }

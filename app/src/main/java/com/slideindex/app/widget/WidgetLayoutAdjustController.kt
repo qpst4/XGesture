@@ -9,6 +9,7 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import com.slideindex.app.R
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -148,7 +149,11 @@ class WidgetLayoutAdjustController(
                             mode = mode,
                             snapXRatio = null,
                             snapYRatio = null,
-                            hudMessage = "格子大小 ${draft.cellWidthPercent}% · ${startCellWidthDp.roundToInt()}dp",
+                            hudMessage = hostView.context.getString(
+                                R.string.widget_adjust_hud_cell_size,
+                                draft.cellWidthPercent,
+                                startCellWidthDp.roundToInt(),
+                            ),
                             smoothCellWidthDp = startCellWidthDp,
                             smoothLeftDp = startLeftDp,
                             smoothTopDp = startTopDp,
@@ -192,7 +197,7 @@ class WidgetLayoutAdjustController(
                             mode,
                             snap.snapLineXRatio,
                             snap.snapLineYRatio,
-                            "左边距 $leftPct% · 上边距 $topPct%",
+                            hostView.context.getString(R.string.widget_adjust_hud_margins, leftPct, topPct),
                         )
                     }
 
@@ -257,7 +262,11 @@ class WidgetLayoutAdjustController(
                             mode = mode,
                             snapXRatio = null,
                             snapYRatio = null,
-                            hudMessage = "格子大小 ${preview.draft.cellWidthPercent}% · ${preview.cellWidthDp.roundToInt()}dp",
+                            hudMessage = hostView.context.getString(
+                                R.string.widget_adjust_hud_cell_size,
+                                preview.draft.cellWidthPercent,
+                                preview.cellWidthDp.roundToInt(),
+                            ),
                             smoothCellWidthDp = preview.cellWidthDp,
                             smoothLeftDp = preview.leftDp,
                             smoothTopDp = preview.topDp,
@@ -305,11 +314,28 @@ class WidgetLayoutAdjustController(
         cb: Callback,
     ): String {
         val hidden = cb.currentHiddenCount(draft.columnCount, draft.rowCount)
-        val hiddenSuffix = if (hidden > 0) " · 暂隐 $hidden 个组件" else ""
+        val hiddenSuffix = if (hidden > 0) {
+            hostView.context.getString(R.string.widget_adjust_hud_hidden_suffix, hidden)
+        } else {
+            ""
+        }
         return when (mode) {
-            LayoutAdjustMode.MOVE -> "左边距 ${draft.marginLeftPercent}% · 上边距 ${draft.marginTopPercent}%"
-            LayoutAdjustMode.PINCH_CELL -> "格子大小 ${draft.cellWidthPercent}% · ${cellDp.roundToInt()}dp"
-            else -> "${draft.columnCount} 列 · 可见 ${draft.displayRowCount} 行$hiddenSuffix"
+            LayoutAdjustMode.MOVE -> hostView.context.getString(
+                R.string.widget_adjust_hud_margins,
+                draft.marginLeftPercent,
+                draft.marginTopPercent,
+            )
+            LayoutAdjustMode.PINCH_CELL -> hostView.context.getString(
+                R.string.widget_adjust_hud_cell_size,
+                draft.cellWidthPercent,
+                cellDp.roundToInt(),
+            )
+            else -> hostView.context.getString(
+                R.string.widget_adjust_hud_grid,
+                draft.columnCount,
+                draft.displayRowCount,
+                hiddenSuffix,
+            )
         }
     }
 

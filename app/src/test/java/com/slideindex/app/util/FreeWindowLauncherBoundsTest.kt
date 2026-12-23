@@ -87,33 +87,45 @@ class FreeWindowLauncherBoundsTest {
         assertEquals((380 * density).toInt(), bounds.height())
     }
 
-    /** 配置高到会压住底部手势条 / 输入法区：高度与位置都被压回安全区之内。 */
+    /**
+     * 配置高到安全边距放不下时，优先保留配置高度，把窗口整体收在屏幕内并缩短底部留白；
+     * 不再为了 20mm 安全边距把用户配置的小窗高度硬截短。
+     */
     @Test
-    fun tallLayoutIsClampedAboveBottomSafeMargin() {
+    fun tallLayoutStaysOnScreenWhenSafeMarginCannotFit() {
+        val density = context.resources.displayMetrics.density
         val bounds = FreeWindowLauncher.launchBounds(
             context,
             settings(widthDp = 300, heightDp = 800, topDp = 200),
         )
 
+        assertEquals((800 * density).toInt(), bounds.height())
+        assertTrue("bottom=${bounds.bottom} 应不超过屏幕高($heightPx)", bounds.bottom <= heightPx)
         assertTrue(
-            "bottom=${bounds.bottom} 应不超过 屏幕高-安全边距(${heightPx - safeBottomLowerBoundPx})",
-            bounds.bottom <= heightPx - safeBottomLowerBoundPx,
+            "安全边距放不下时应缩短留白而不是继续硬扣 20mm",
+            bounds.bottom > heightPx - safeBottomLowerBoundPx,
         )
-        assertTrue(bounds.height() <= heightPx - safeBottomLowerBoundPx)
     }
 
-    /** 横屏同样受安全边距约束（横屏高度更矮，安全区占比更大）。 */
+    /** 横屏高度更矮，同样优先保留横屏预置高度，只保证窗口落在屏幕内。 */
     @Test
     @Config(sdk = [33], application = Application::class, qualifiers = "w891dp-h411dp-land-xxhdpi")
-    fun landscapeLayoutRespectsSafeMargin() {
+    fun landscapeLayoutStaysOnScreenWhenSafeMarginCannotFit() {
+        val density = context.resources.displayMetrics.density
         val bounds = FreeWindowLauncher.launchBounds(
             context,
             settings(heightDp = 400, topDp = 100),
         )
 
+        // 横屏读取独立的 freeWindowLandHeightDp（默认 300dp），不能复用竖屏的 heightDp。
+        assertEquals((300 * density).toInt(), bounds.height())
         assertTrue(
-            "bottom=${bounds.bottom} 应不超过 屏幕高-安全边距(${heightPx - safeBottomLowerBoundPx})",
-            bounds.bottom <= heightPx - safeBottomLowerBoundPx,
+            "bottom=${bounds.bottom} 应不超过屏幕高($heightPx)",
+            bounds.bottom <= heightPx,
+        )
+        assertTrue(
+            "横屏安全边距放不下时应缩短留白而不是截短窗口",
+            bounds.bottom > heightPx - safeBottomLowerBoundPx,
         )
     }
 

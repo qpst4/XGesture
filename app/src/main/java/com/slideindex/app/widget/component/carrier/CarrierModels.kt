@@ -1,17 +1,33 @@
 package com.slideindex.app.widget.component.carrier
 
+import androidx.annotation.StringRes
+import com.slideindex.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class CarrierType(val id: String, val displayName: String) {
-    UNICOM("unicom", "中国联通"),
-    TELECOM("telecom", "中国电信"),
-    MOBILE("mobile", "中国移动"),
+enum class CarrierType(val id: String) {
+    UNICOM("unicom"),
+    TELECOM("telecom"),
+    MOBILE("mobile"),
     ;
 
     companion object {
         fun fromId(id: String?): CarrierType = entries.firstOrNull { it.id == id } ?: UNICOM
     }
+}
+
+@StringRes
+fun CarrierType.displayNameRes(): Int = when (this) {
+    CarrierType.UNICOM -> R.string.carrier_type_unicom
+    CarrierType.TELECOM -> R.string.carrier_type_telecom
+    CarrierType.MOBILE -> R.string.carrier_type_mobile
+}
+
+@StringRes
+fun CarrierType.shortNameRes(): Int = when (this) {
+    CarrierType.UNICOM -> R.string.carrier_type_unicom_short
+    CarrierType.TELECOM -> R.string.carrier_type_telecom_short
+    CarrierType.MOBILE -> R.string.carrier_type_mobile_short
 }
 
 enum class CarrierError {
@@ -80,7 +96,7 @@ data class CarrierAccount(
             return CarrierAccount(
                 id = obj.optString("id", System.currentTimeMillis().toString()),
                 type = CarrierType.fromId(obj.optString("type", "unicom")),
-                label = obj.optString("label", "卡1"),
+                label = obj.optString("label", "卡1"), // i18n-ignore legacy stored data default
                 phone = obj.optString("phone", ""),
                 tokenOnline = obj.optString("tokenOnline", ""),
                 desmobile = obj.optString("desmobile", ""),

@@ -1,7 +1,9 @@
 package com.slideindex.app.widget.component.carrier
 
+import android.content.Context
 import android.util.Base64
 import android.util.Log
+import com.slideindex.app.R
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.FormBody
@@ -122,10 +124,12 @@ object UnicomClient {
         client.newBuilder().cookieJar(buildCookieJar(cookies)).build()
 
     /** 第 1~2 步：触发风控拿到 `mobileHex` + 调用 `getKey` 协商 `encrypt-key`。 */
-    fun prepareSmsSession(phone: String): Result<UnicomLoginSession> {
+    fun prepareSmsSession(context: Context, phone: String): Result<UnicomLoginSession> {
         val cleanPhone = phone.trim()
         if (cleanPhone.length != 11) {
-            return Result.failure(IllegalArgumentException("请输入 11 位联通手机号"))
+            return Result.failure(
+                IllegalArgumentException(context.getString(R.string.carrier_error_unicom_phone_invalid)),
+            )
         }
         return runCatching {
             val deviceId = UUID.randomUUID().toString().replace("-", "")
@@ -164,7 +168,9 @@ object UnicomClient {
             val j2 = http.newCall(req2).execute().use { JSONObject(it.body.string()) }
             val pub = j2.optJSONObject("data")?.optString("value").orEmpty()
             if (pub.isBlank()) {
-                throw IllegalStateException(j2.optString("desc").ifBlank { "联通密钥协商失败" })
+                throw IllegalStateException(
+                    j2.optString("desc").ifBlank { context.getString(R.string.carrier_error_unicom_key_exchange) },
+                )
             }
             val aesKey = randomAesKey16()
             val encryptKey = rsaEncryptBase64(aesKey, stripPem(pub))
@@ -182,6 +188,7 @@ object UnicomClient {
 
     /** 第 3~4 步：提交腾讯滑块 `ticket`/`randstr` 换 `resultToken` 并下发短信。 */
     fun submitCaptchaAndSendSms(
+        context: Context,
         session: UnicomLoginSession,
         ticket: String,
         randStr: String,
@@ -212,13 +219,14 @@ object UnicomClient {
             val flag = j.optJSONObject("data")?.optString("resultFlag")
             Log.d(TAG, "validateCaptcha code=$code flag=$flag")
             if (code != "0000" || flag != "y") {
-                val err = j.optString("desc").ifBlank { j.optString("message") }.ifBlank { "滑块验证未通过（$code）" }
+                val err = j.optString("desc").ifBlank { j.optString("message") }
+                    .ifBlank { context.getString(R.string.carrier_error_unicom_slider_code, code) }
                 throw IllegalStateException(err)
             }
             val resultToken = j.optJSONObject("data")?.optString("resultToken").orEmpty()
 
             // 方式 1：H5 /v1/sms/createSms
-            var tip = "短信验证码已发送"
+            var tip = context.getString(R.string.carrier_login_unicom_sms_sent_initial)
             var smsSent = false
             runCatching {
                 val smsBody = JSONObject().apply {
@@ -240,10 +248,10 @@ object UnicomClient {
                 val jSms = runCatching { JSONObject(text) }.getOrNull()
                 val smsCode = jSms?.optString("code").orEmpty()
                 if (smsCode == "0000" || smsCode == "0" ||
-                    text.contains("频繁") || text.contains("拦截") || text.contains("已发送")
+                    text.contains("频繁") || text.contains("拦截") || text.contains("已发送") // i18n-ignore protocol response matcher
                 ) {
                     smsSent = true
-                    tip = "短信验证码已下发至您的手机"
+                    tip = context.getString(R.string.carrier_login_unicom_sms_sent_fallback)
                 }
             }
 
@@ -268,7 +276,7 @@ object UnicomClient {
                         .build()
                     val text2 = http.newCall(r2).execute().use { it.body.string() }
                     Log.d(TAG, "sendRadomNum fallback resp=${text2.take(160)}")
-                    tip = "短信验证码已发送，请注意查收"
+                    tip = context.getString(R.string.carrier_login_unicom_sms_sent_fallback2)
                 }
             }
 
@@ -277,10 +285,10 @@ object UnicomClient {
     }
 
     /** 第 5 步：提交短信验证码登录 `radomLogin.htm`，并立即调 `onLine.htm` 建立会话。 */
-    fun loginWithSms(session: UnicomLoginSession, smsCode: String): Result<CarrierAccount> {
+    fun loginWithSms(context: Context, session: UnicomLoginSession, smsCode: String): Result<CarrierAccount> {
         val code = smsCode.trim()
         if (code.length < 4) {
-            return Result.failure(IllegalArgumentException("请输入短信验证码"))
+            return Result.failure(IllegalArgumentException(context.getString(R.string.carrier_error_sms_code_required)))
         }
         return runCatching {
             val cookies = LinkedHashMap(session.cookies)
@@ -315,7 +323,8 @@ object UnicomClient {
             var desmobile = j.optString("desmobile")
             Log.d(TAG, "radomLogin code=$respCode hasToken=${tokenOnline.isNotBlank()}")
             if ((respCode != "0" && respCode != "0000") || tokenOnline.isBlank()) {
-                val msg = j.optString("dsc").ifBlank { j.optString("message") }.ifBlank { "联通登录失败（$respCode）" }
+                val msg = j.optString("dsc").ifBlank { j.optString("message") }
+                    .ifBlank { context.getString(R.string.carrier_error_unicom_login_code, respCode) }
                 throw IllegalStateException(msg)
             }
 
@@ -341,7 +350,7 @@ object UnicomClient {
             CarrierAccount(
                 id = "unicom_${session.phone}",
                 type = CarrierType.UNICOM,
-                label = "联通",
+                label = context.getString(R.string.carrier_type_unicom_short),
                 phone = session.phone,
                 tokenOnline = tokenOnline,
                 desmobile = desmobile,
@@ -351,11 +360,11 @@ object UnicomClient {
         }
     }
 
-    fun fetch(account: CarrierAccount): CarrierRefreshResult {
+    fun fetch(context: Context, account: CarrierAccount): CarrierRefreshResult {
         var token = account.tokenOnline.trim()
         var desmobile = account.desmobile.trim()
         if (token.isEmpty() || desmobile.isEmpty()) {
-            return CarrierRefreshResult.AuthExpired("缺少联通登录态，请重新登录")
+            return CarrierRefreshResult.AuthExpired(context.getString(R.string.carrier_error_unicom_missing_login))
         }
         val deviceId = account.deviceId.ifBlank {
             UUID.randomUUID().toString().replace("-", "")
@@ -480,10 +489,13 @@ object UnicomClient {
         }
 
         if (!keepAliveOk && !userInfoOk) {
-            return CarrierRefreshResult.AuthExpired("联通登录态已失效，请重新登录")
+            return CarrierRefreshResult.AuthExpired(context.getString(R.string.carrier_error_unicom_session_expired))
         }
         if (!anySuccess) {
-            return CarrierRefreshResult.Failure(CarrierError.NETWORK, "联通接口暂时无响应")
+            return CarrierRefreshResult.Failure(
+                CarrierError.NETWORK,
+                context.getString(R.string.carrier_error_unicom_no_response),
+            )
         }
 
         val updatedAccount = if (token != account.tokenOnline || desmobile != account.desmobile || deviceId != account.deviceId) {

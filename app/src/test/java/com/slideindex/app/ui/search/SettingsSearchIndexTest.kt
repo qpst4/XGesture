@@ -109,7 +109,8 @@ class SettingsSearchIndexTest {
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
         // 2026-12-21：注入文本设置页新增注入方式开关（4）、快速输入悬浮窗设置（4），Extension +8。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 781, total)
+        // 2026-12-23：新增独立界面主题设置页，Home +2（主题模式、图标底板）。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 783, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -149,7 +150,7 @@ class SettingsSearchIndexTest {
                 // 2026-12-21：反馈批量新增隐藏快捷方式角标、取词页签极简、取词来源偏好
                 //             （Home +3）；应用切换器纵向卡片样式、应用索引自定义入口
                 //             （Extension +2）。
-                MainBottomNavDestination.Home to 409,
+                MainBottomNavDestination.Home to 411,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
                 MainBottomNavDestination.Extension to 238,

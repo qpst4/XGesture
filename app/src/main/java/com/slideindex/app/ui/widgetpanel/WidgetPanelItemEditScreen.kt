@@ -43,12 +43,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.launcher.QuickLauncherItemCodec
@@ -80,7 +82,11 @@ private val WINDOW_MODE_VALUES = listOf(
     WidgetPanelItem.LAUNCH_MODE_FOLLOW_GLOBAL,
 )
 
-private val WINDOW_MODE_LABELS = listOf("全屏", "小窗", "跟随设置")
+private val WINDOW_MODE_LABEL_RES = listOf(
+    R.string.widget_item_window_fullscreen,
+    R.string.widget_item_window_freeform,
+    R.string.widget_item_window_follow,
+)
 
 private data class ResolvedSlotDisplay(
     val title: String,
@@ -180,7 +186,7 @@ fun WidgetPanelItemEditScreen(
             items = targetPage.items.map { if (it.appWidgetId == appWidgetId) updatedItem else it },
         )
         viewModel.setPages(WidgetPanelMutator.replacePage(currentPages, idx, updatedPage))
-        Toast.makeText(context, "保存成功", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.widget_item_saved_toast), Toast.LENGTH_SHORT).show()
         onBack()
     }
 
@@ -191,14 +197,14 @@ fun WidgetPanelItemEditScreen(
     BackHandler { requestExit() }
 
     SettingsLazyScreenScaffold(
-        title = "格子配置",
+        title = stringResource(R.string.widget_item_title),
         onBack = ::requestExit,
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             WidgetPanelGlassBottomBar(
-                leftText = "取消",
+                leftText = stringResource(R.string.cancel),
                 leftIcon = Icons.Default.Close,
-                rightText = "保存",
+                rightText = stringResource(R.string.save),
                 onPreview = onBack,
                 onDone = ::saveAndExit,
             )
@@ -208,7 +214,7 @@ fun WidgetPanelItemEditScreen(
             item(key = "missing-item") {
                 CardSegment(isFirst = true, isLast = true) {
                     Text(
-                        text = "未找到对应的项目配置",
+                        text = stringResource(R.string.widget_item_not_found),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(16.dp),
@@ -224,9 +230,9 @@ fun WidgetPanelItemEditScreen(
 
         item(key = "click-slot-card") {
             ActionSlotCard(
-                sectionTitle = "单击动作",
+                sectionTitle = stringResource(R.string.widget_item_click_action),
                 display = clickDisplay,
-                emptyHint = "清除后使用格子自带的默认目标",
+                emptyHint = stringResource(R.string.widget_item_click_empty_hint),
                 windowMode = clickMode,
                 onPickAction = { onPickAction(false) },
                 onWindowModeChange = { clickMode = it },
@@ -243,17 +249,17 @@ fun WidgetPanelItemEditScreen(
             ) {
                 SyncActionTile(
                     icon = Icons.Rounded.ArrowDownward,
-                    label = "向下同步",
+                    label = stringResource(R.string.widget_item_sync_down),
                     modifier = Modifier.weight(1f),
                     onClick = {
                         longPressPayload = effectiveClickPayload
                         longPressMode = clickMode
-                        Toast.makeText(context, "已同步至长按", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.widget_item_synced_long), Toast.LENGTH_SHORT).show()
                     },
                 )
                 SyncActionTile(
                     icon = Icons.Rounded.SwapVert,
-                    label = "交换",
+                    label = stringResource(R.string.widget_item_swap),
                     modifier = Modifier.weight(1f),
                     onClick = {
                         val nextClickPayload = longPressPayload
@@ -264,24 +270,24 @@ fun WidgetPanelItemEditScreen(
                         longPressPayload = nextLongPayload
                         clickMode = nextClickMode
                         longPressMode = nextLongMode
-                        Toast.makeText(context, "配置已互换", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.widget_item_swapped), Toast.LENGTH_SHORT).show()
                     },
                 )
                 SyncActionTile(
                     icon = Icons.Rounded.ArrowUpward,
-                    label = "向上同步",
+                    label = stringResource(R.string.widget_item_sync_up),
                     modifier = Modifier.weight(1f),
                     onClick = {
                         clickPayload = longPressPayload
                         clickMode = longPressMode
-                        Toast.makeText(context, "已同步至单击", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.widget_item_synced_click), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
         }
         item(key = "sync-hint") {
             Text(
-                text = "向下同步将单击复制给长按 · 向上同步反过来 · 交换两者对调",
+                text = stringResource(R.string.widget_item_sync_hint),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
@@ -293,9 +299,9 @@ fun WidgetPanelItemEditScreen(
 
         item(key = "long-slot-card") {
             ActionSlotCard(
-                sectionTitle = "长按动作",
+                sectionTitle = stringResource(R.string.widget_item_long_action),
                 display = longPressDisplay,
-                emptyHint = "清除后长按跟随单击动作",
+                emptyHint = stringResource(R.string.widget_item_long_empty_hint),
                 windowMode = longPressMode,
                 onPickAction = { onPickAction(true) },
                 onWindowModeChange = { longPressMode = it },
@@ -304,34 +310,32 @@ fun WidgetPanelItemEditScreen(
         item(key = "bottom-safe-spacer") { Spacer(modifier = Modifier.height(84.dp)) }
     }
 
-    if (showExitDialog) {
-        MiuixAdaptiveDialog(
-            show = true,
-            title = "确认退出",
-            summary = "确定要退出编辑吗？未保存的更改将丢失。",
-            onDismissRequest = { showExitDialog = false },
-        ) {
-            MiuixDialogActionsRow(
-                actions = listOf(
-                    MiuixDialogAction(
-                        text = "直接退出",
-                        destructive = true,
-                        onClick = {
-                            showExitDialog = false
-                            onBack()
-                        },
-                    ),
-                    MiuixDialogAction(
-                        text = "保存并退出",
-                        primary = true,
-                        onClick = {
-                            showExitDialog = false
-                            saveAndExit()
-                        },
-                    ),
+    MiuixAdaptiveDialog(
+        show = showExitDialog,
+        title = stringResource(R.string.widget_item_exit_title),
+        summary = stringResource(R.string.widget_item_exit_message),
+        onDismissRequest = { showExitDialog = false },
+    ) {
+        MiuixDialogActionsRow(
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(R.string.widget_item_exit_discard),
+                    destructive = true,
+                    onClick = {
+                        showExitDialog = false
+                        onBack()
+                    },
                 ),
-            )
-        }
+                MiuixDialogAction(
+                    text = stringResource(R.string.widget_item_exit_save),
+                    primary = true,
+                    onClick = {
+                        showExitDialog = false
+                        saveAndExit()
+                    },
+                ),
+            ),
+        )
     }
 }
 
@@ -384,7 +388,7 @@ private fun resolveSlotDisplay(
                 (isClickSlot && item.cloneUserId > 0 && item.packageName == action.packageName)
             return ResolvedSlotDisplay(
                 title = label,
-                typeLabel = "应用 / 活动",
+                typeLabel = context.getString(R.string.widget_item_type_app),
                 appPackage = action.packageName,
                 action = action,
                 showCloneBadge = isSameDefaultClone,
@@ -402,7 +406,7 @@ private fun resolveSlotDisplay(
             }
             return ResolvedSlotDisplay(
                 title = title,
-                typeLabel = "内置动作",
+                typeLabel = context.getString(R.string.widget_item_type_builtin),
                 appPackage = null,
                 action = action,
                 showCloneBadge = false,
@@ -414,7 +418,7 @@ private fun resolveSlotDisplay(
     if (isClickSlot && item.itemType == ITEM_TYPE_APP && item.packageName.isNotBlank()) {
         return ResolvedSlotDisplay(
             title = item.label.ifBlank { item.packageName },
-            typeLabel = "应用 / 活动",
+            typeLabel = context.getString(R.string.widget_item_type_app),
             appPackage = item.packageName,
             action = null,
             showCloneBadge = item.cloneUserId > 0,
@@ -427,7 +431,7 @@ private fun resolveSlotDisplay(
         if (defaultAction != null) {
             return ResolvedSlotDisplay(
                 title = item.label.ifBlank { defaultAction.type.name },
-                typeLabel = "内置动作",
+                typeLabel = context.getString(R.string.widget_item_type_builtin),
                 appPackage = null,
                 action = defaultAction,
                 showCloneBadge = false,
@@ -439,7 +443,7 @@ private fun resolveSlotDisplay(
     if (isClickSlot && item.label.isNotBlank()) {
         return ResolvedSlotDisplay(
             title = item.label,
-            typeLabel = "默认目标",
+            typeLabel = context.getString(R.string.widget_item_type_default),
             appPackage = item.packageName.ifBlank { null },
             action = null,
             showCloneBadge = item.cloneUserId > 0,
@@ -448,8 +452,8 @@ private fun resolveSlotDisplay(
         )
     }
     return ResolvedSlotDisplay(
-        title = "无动作",
-        typeLabel = "未设置",
+        title = context.getString(R.string.widget_item_type_none),
+        typeLabel = context.getString(R.string.widget_item_type_unset),
         appPackage = null,
         action = null,
         showCloneBadge = false,
@@ -563,7 +567,7 @@ private fun ActionSlotCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "更改动作",
+                            contentDescription = stringResource(R.string.widget_item_change_action),
                             tint = Color.White,
                             modifier = Modifier.size(10.dp),
                         )
@@ -596,14 +600,14 @@ private fun ActionSlotCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "窗口模式",
+                    text = stringResource(R.string.widget_item_window_mode),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 12.sp,
                 )
                 SegmentedControl(
                     items = WINDOW_MODE_VALUES,
                     selected = windowMode,
-                    labels = WINDOW_MODE_LABELS,
+                    labels = WINDOW_MODE_LABEL_RES.map { stringResource(it) },
                     onSelect = onWindowModeChange,
                 )
             }

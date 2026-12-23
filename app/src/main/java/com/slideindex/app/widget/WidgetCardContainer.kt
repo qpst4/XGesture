@@ -12,6 +12,7 @@ import com.slideindex.app.widget.component.openHotNewsItem
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.content.Context
+import com.slideindex.app.R
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -714,7 +715,7 @@ class WidgetCardContainer(
         shape = GradientDrawable.OVAL
         setColor(0x99000000.toInt())
       }
-      contentDescription = "编辑"
+      contentDescription = context.getString(R.string.widget_card_edit)
       isClickable = false
       isFocusable = false
     }
@@ -742,7 +743,7 @@ class WidgetCardContainer(
         stackPillHorzInset,
         stackPillVertInset,
       )
-      contentDescription = "管理堆叠"
+      contentDescription = context.getString(R.string.widget_stack_manage)
       setWillNotDraw(false)
       setOnClickListener {
         if (item.isStacked) onStackManage?.invoke(item.stackId)
@@ -769,7 +770,7 @@ class WidgetCardContainer(
       typeface = android.graphics.Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
       includeFontPadding = false
-      contentDescription = "切换堆叠组件"
+      contentDescription = context.getString(R.string.widget_stack_next)
       setOnClickListener { onCycleStack?.invoke() }
     }
     addView(

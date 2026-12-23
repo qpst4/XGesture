@@ -423,7 +423,7 @@ private fun WidgetPanelGridEditor(
   val pageSettingsCard = settingsCardItems(page, selectedOrientation, tabScreenW, tabScreenH) {
     if (isPortraitTab) {
       SettingsSliderRow(
-        title = "列数",
+        title = stringResource(R.string.widget_layout_columns),
         value = page.columnCount.toFloat().coerceIn(2f, 10f),
         valueRange = 2f..10f,
         steps = 7,
@@ -434,7 +434,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "总行数",
+        title = stringResource(R.string.widget_layout_total_rows),
         value = page.rowCount.toFloat().coerceIn(2f, 60f),
         valueRange = 2f..60f,
         steps = 57,
@@ -452,7 +452,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "显示行数",
+        title = stringResource(R.string.widget_layout_visible_rows),
         value = resolvedMetrics.displayRowCount.toFloat().coerceIn(1f, 60f),
         valueRange = 1f..60f,
         steps = 58,
@@ -470,7 +470,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "单元网格宽度",
+        title = stringResource(R.string.widget_layout_cell_width),
         value = resolvedMetrics.cellWidthPercent.toFloat()
           .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat(), WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat()),
         valueRange = WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat()..WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat(),
@@ -492,7 +492,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "上边距",
+        title = stringResource(R.string.widget_layout_margin_top),
         value = resolvedMetrics.marginTopPercent.toFloat().coerceIn(0f, 100f),
         valueRange = 0f..100f,
         steps = 99,
@@ -510,7 +510,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "左边距",
+        title = stringResource(R.string.widget_layout_margin_left),
         value = resolvedMetrics.marginLeftPercent.toFloat().coerceIn(0f, 100f),
         valueRange = 0f..100f,
         steps = 99,
@@ -529,7 +529,7 @@ private fun WidgetPanelGridEditor(
       )
     } else {
       SettingsSliderRow(
-        title = "显示行数",
+        title = stringResource(R.string.widget_layout_visible_rows),
         value = resolvedMetrics.displayRowCount.toFloat().coerceIn(1f, 60f),
         valueRange = 1f..60f,
         steps = 58,
@@ -540,7 +540,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "单元网格宽度",
+        title = stringResource(R.string.widget_layout_cell_width),
         value = resolvedMetrics.cellWidthPercent.toFloat()
           .coerceIn(WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat(), WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat()),
         valueRange = WidgetPanelLayoutMath.MIN_CELL_PERCENT.toFloat()..WidgetPanelLayoutMath.MAX_CELL_PERCENT.toFloat(),
@@ -554,7 +554,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "上边距",
+        title = stringResource(R.string.widget_layout_margin_top),
         value = resolvedMetrics.marginTopPercent.toFloat().coerceIn(0f, 100f),
         valueRange = 0f..100f,
         steps = 99,
@@ -565,7 +565,7 @@ private fun WidgetPanelGridEditor(
         },
       )
       SettingsSliderRow(
-        title = "左边距",
+        title = stringResource(R.string.widget_layout_margin_left),
         value = resolvedMetrics.marginLeftPercent.toFloat().coerceIn(0f, 100f),
         valueRange = 0f..100f,
         steps = 99,
@@ -585,7 +585,7 @@ private fun WidgetPanelGridEditor(
     verticalArrangement = Arrangement.spacedBy(0.dp),
   ) {
     SmallTitle(
-      text = "网格布局",
+      text = stringResource(R.string.widget_layout_grid_title),
       modifier = Modifier.fillMaxWidth(),
     )
 
@@ -600,7 +600,10 @@ private fun WidgetPanelGridEditor(
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
         ) {
           MiuixTabRowWithContourInCard(
-            tabs = listOf("竖屏", "横屏"),
+            tabs = listOf(
+              stringResource(R.string.widget_layout_portrait),
+              stringResource(R.string.widget_layout_landscape),
+            ),
             selectedTabIndex = selectedOrientation,
             onTabSelected = { selectedOrientation = it },
             modifier = Modifier.fillMaxWidth(),
@@ -608,7 +611,7 @@ private fun WidgetPanelGridEditor(
         }
         if (!isPortraitTab) {
           Text(
-            text = "列数与总行数与竖屏共用",
+            text = stringResource(R.string.widget_layout_landscape_note),
             style = MaterialTheme.typography.bodySmall,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -777,12 +780,14 @@ fun SettingsCardScope.WidgetPanelEntryCard(
 internal fun WidgetPanelGlassBottomBar(
   onPreview: () -> Unit,
   onDone: () -> Unit,
-  leftText: String = "预览效果",
+  leftText: String? = null,
   leftIcon: ImageVector = Icons.Outlined.Visibility,
-  rightText: String = "完成",
+  rightText: String? = null,
   rightIcon: ImageVector = Icons.Default.Check,
 ) {
   val backdrop = LocalMiuixScreenBackdrop.current
+  val resolvedLeftText = leftText ?: stringResource(R.string.widget_layout_preview)
+  val resolvedRightText = rightText ?: stringResource(R.string.widget_layout_done)
 
   Box(
     modifier = Modifier
@@ -799,7 +804,7 @@ internal fun WidgetPanelGlassBottomBar(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       WidgetPanelMiuixGlassButton(
-        text = leftText,
+        text = resolvedLeftText,
         icon = leftIcon,
         isPrimary = false,
         backdrop = backdrop,
@@ -807,7 +812,7 @@ internal fun WidgetPanelGlassBottomBar(
         modifier = Modifier.weight(1f),
       )
       WidgetPanelMiuixGlassButton(
-        text = rightText,
+        text = resolvedRightText,
         icon = rightIcon,
         isPrimary = true,
         backdrop = backdrop,

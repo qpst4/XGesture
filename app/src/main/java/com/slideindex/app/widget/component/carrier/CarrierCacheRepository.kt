@@ -1,6 +1,7 @@
 package com.slideindex.app.widget.component.carrier
 
 import android.content.Context
+import com.slideindex.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -64,17 +65,18 @@ object CarrierCacheRepository {
             val now = System.currentTimeMillis()
             val last = lastFetchMs[account.id] ?: 0L
             if (!bypassThrottle && now - last < THROTTLE_MS) {
+                val throttledMessage = context.getString(R.string.carrier_error_too_frequent)
                 return@withContext if (cached != null) {
-                    CarrierRefreshResult.CachedFallback(cached, CarrierError.SERVER_BUSY, "请求过于频繁，请稍候")
+                    CarrierRefreshResult.CachedFallback(cached, CarrierError.SERVER_BUSY, throttledMessage)
                 } else {
-                    CarrierRefreshResult.Failure(CarrierError.SERVER_BUSY, "请求过于频繁，请稍候")
+                    CarrierRefreshResult.Failure(CarrierError.SERVER_BUSY, throttledMessage)
                 }
             }
             lastFetchMs[account.id] = now
             val result = when (account.type) {
-                CarrierType.UNICOM -> UnicomClient.fetch(account)
-                CarrierType.TELECOM -> TelecomClient.fetch(account)
-                CarrierType.MOBILE -> MobileClient.fetch(account, cached)
+                CarrierType.UNICOM -> UnicomClient.fetch(context, account)
+                CarrierType.TELECOM -> TelecomClient.fetch(context, account)
+                CarrierType.MOBILE -> MobileClient.fetch(context, account, cached)
             }
             when (result) {
                 is CarrierRefreshResult.Success -> {

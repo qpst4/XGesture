@@ -1,9 +1,11 @@
 package com.slideindex.app.widget.component.carrier
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
+import com.slideindex.app.R
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -144,10 +146,12 @@ object TelecomClient {
     }
 
     /** 第 1 步：初始化短信会话并拉取官方滑块图片。 */
-    fun prepareSliderChallenge(phone: String): Result<Pair<TelecomSmsSession, TelecomSliderChallenge>> {
+    fun prepareSliderChallenge(context: Context, phone: String): Result<Pair<TelecomSmsSession, TelecomSliderChallenge>> {
         val cleanPhone = phone.trim()
         if (cleanPhone.length != 11) {
-            return Result.failure(IllegalArgumentException("请输入 11 位电信手机号"))
+            return Result.failure(
+                IllegalArgumentException(context.getString(R.string.carrier_error_telecom_phone_invalid)),
+            )
         }
         return runCatching {
             val uid = md5Hex("CT_IOS_11_$cleanPhone")
@@ -176,20 +180,24 @@ object TelecomClient {
             }
             val rd2 = smsLoginPost("getSliderVerificationPicture", p2)
             val d2 = rd2.optJSONObject("data")
-                ?: throw IllegalStateException(rd2.optString("resultDesc").ifBlank { "获取滑块图片失败" })
+                ?: throw IllegalStateException(
+                    rd2.optString("resultDesc").ifBlank {
+                        context.getString(R.string.carrier_error_telecom_slider_image_failed)
+                    },
+                )
             val bgB64 = d2.optString("backgroundImg").ifBlank { d2.optString("bigImg") }
             val pieceB64 = d2.optString("sliderImg").ifBlank { d2.optString("smallImg") }
             val sliderKey = d2.optString("key")
             val extra = d2.optString("extra")
             if (bgB64.isBlank() || pieceB64.isBlank() || sliderKey.isBlank() || extra.isBlank()) {
-                throw IllegalStateException("滑块返回参数不完整")
+                throw IllegalStateException(context.getString(R.string.carrier_error_telecom_slider_params))
             }
             val bgBytes = Base64.decode(bgB64, Base64.DEFAULT)
             val pieceBytes = Base64.decode(pieceB64, Base64.DEFAULT)
             val bgBmp = BitmapFactory.decodeByteArray(bgBytes, 0, bgBytes.size)
-                ?: throw IllegalStateException("解码滑块背景图失败")
+                ?: throw IllegalStateException(context.getString(R.string.carrier_error_telecom_slider_bg_decode))
             val pieceBmp = BitmapFactory.decodeByteArray(pieceBytes, 0, pieceBytes.size)
-                ?: throw IllegalStateException("解码滑块拼图块失败")
+                ?: throw IllegalStateException(context.getString(R.string.carrier_error_telecom_slider_piece_decode))
             val session = TelecomSmsSession(
                 phone = cleanPhone,
                 uid = uid,
@@ -208,6 +216,7 @@ object TelecomClient {
 
     /** 第 2 步：提交用户手动拖动的滑块结果并下发短信验证码。 */
     fun verifySliderAndSendSms(
+        context: Context,
         session: TelecomSmsSession,
         challenge: TelecomSliderChallenge,
         distanceRatio: Float,
@@ -244,7 +253,11 @@ object TelecomClient {
                 "verifySlider code=${rd.optString("resultCode")} hasSign=${sign.isNotBlank()} desc=${rd.optString("resultDesc")}",
             )
             if (sign.isBlank()) {
-                throw IllegalStateException(rd.optString("resultDesc").ifBlank { "滑块验证未通过，请重试" })
+                throw IllegalStateException(
+                    rd.optString("resultDesc").ifBlank {
+                        context.getString(R.string.carrier_error_telecom_slider_verify)
+                    },
+                )
             }
             val p3 = JSONObject().apply {
                 put("deviceUid", session.uid)
@@ -263,9 +276,11 @@ object TelecomClient {
             val desc = rd3.optString("resultDesc")
             Log.d(TAG, "sendSms code=$code desc=$desc")
             val ok = code == "0" || code == "0000" ||
-                desc.contains("成功") || desc.contains("60s") || desc.contains("重复获取")
+                desc.contains("成功") || desc.contains("60s") || desc.contains("重复获取") // i18n-ignore protocol response matcher
             if (!ok) {
-                throw IllegalStateException(desc.ifBlank { "短信发送失败（$code）" })
+                throw IllegalStateException(
+                    desc.ifBlank { context.getString(R.string.carrier_error_telecom_sms_send, code) },
+                )
             }
             session.copy(
                 key = d3?.optString("key")?.takeIf { it.isNotBlank() } ?: session.key,
@@ -276,10 +291,10 @@ object TelecomClient {
     }
 
     /** 第 3 步：使用短信验证码完成登录并提取 token。 */
-    fun loginWithSms(session: TelecomSmsSession, smsCode: String): Result<CarrierAccount> {
+    fun loginWithSms(context: Context, session: TelecomSmsSession, smsCode: String): Result<CarrierAccount> {
         val code = smsCode.trim()
         if (code.length < 4) {
-            return Result.failure(IllegalArgumentException("请输入短信验证码"))
+            return Result.failure(IllegalArgumentException(context.getString(R.string.carrier_error_sms_code_required)))
         }
         return runCatching {
             val ts = nowTs("yyyyMMddHHmmss")
@@ -319,12 +334,16 @@ object TelecomClient {
             val token = loginResult?.optString("token").orEmpty()
             Log.d(TAG, "loginWithSms code=$resultCode hasToken=${token.isNotBlank()} desc=$resultDesc")
             if (token.isBlank()) {
-                throw IllegalStateException(resultDesc.ifBlank { "电信短信登录失败（$resultCode）" })
+                throw IllegalStateException(
+                    resultDesc.ifBlank {
+                        context.getString(R.string.carrier_error_telecom_sms_login, resultCode)
+                    },
+                )
             }
             CarrierAccount(
                 id = "telecom_${session.phone}",
                 type = CarrierType.TELECOM,
-                label = "电信",
+                label = context.getString(R.string.carrier_type_telecom_short),
                 phone = session.phone,
                 telecomToken = token,
                 provinceCode = loginResult?.optString("provinceCode").orEmpty().ifBlank { "600204" },
@@ -336,11 +355,18 @@ object TelecomClient {
     }
 
     /** 兼容模式：服务密码登录（自动传入本机 ANDROID_ID）。 */
-    fun login(phone: String, password: String, androidId: String = ""): Result<CarrierAccount> {
+    fun login(
+        context: Context,
+        phone: String,
+        password: String,
+        androidId: String = "",
+    ): Result<CarrierAccount> {
         val cleanPhone = phone.trim()
         val cleanPwd = password.trim()
         if (cleanPhone.length < 11 || cleanPwd.isEmpty()) {
-            return Result.failure(IllegalArgumentException("请输入正确的手机号和 6 位服务密码"))
+            return Result.failure(
+                IllegalArgumentException(context.getString(R.string.carrier_error_telecom_credentials)),
+            )
         }
         return runCatching {
             val uuid = Random.nextLong(1_000_000_000_000_000L, 9_999_999_999_999_999L).toString()
@@ -390,16 +416,16 @@ object TelecomClient {
             Log.d(TAG, "legacyLogin resultCode=$resultCode hasToken=${token.isNotBlank()} desc=$resultDesc")
             if (token.isBlank()) {
                 val msg = when {
-                    resultCode == "3006" -> "触发电信风控（3006），请切到「短信验证码」登录"
+                    resultCode == "3006" -> context.getString(R.string.carrier_error_telecom_risk)
                     resultDesc.isNotBlank() -> resultDesc
-                    else -> "电信登录失败（code=$resultCode）"
+                    else -> context.getString(R.string.carrier_error_telecom_login_code, resultCode)
                 }
                 throw IllegalStateException(msg)
             }
             CarrierAccount(
                 id = "telecom_$cleanPhone",
                 type = CarrierType.TELECOM,
-                label = "电信",
+                label = context.getString(R.string.carrier_type_telecom_short),
                 phone = cleanPhone,
                 servicePassword = cleanPwd,
                 telecomToken = token,
@@ -410,36 +436,42 @@ object TelecomClient {
         }
     }
 
-    fun fetch(account: CarrierAccount): CarrierRefreshResult {
+    fun fetch(context: Context, account: CarrierAccount): CarrierRefreshResult {
         var currentAccount = account
         var token = account.telecomToken
         if (token.isBlank()) {
             if (account.servicePassword.isBlank()) {
-                return CarrierRefreshResult.AuthExpired("缺少电信登录态，请重新登录")
+                return CarrierRefreshResult.AuthExpired(
+                    context.getString(R.string.carrier_error_telecom_missing_login),
+                )
             }
-            val fresh = login(account.phone, account.servicePassword).getOrElse {
-                return CarrierRefreshResult.AuthExpired(it.message ?: "电信登录失败")
+            val fresh = login(context, account.phone, account.servicePassword).getOrElse {
+                return CarrierRefreshResult.AuthExpired(
+                    it.message ?: context.getString(R.string.carrier_error_telecom_login_failed),
+                )
             }
             currentAccount = fresh.copy(id = account.id, label = account.label)
             token = fresh.telecomToken
         }
 
-        val firstTry = queryImportantData(currentAccount, token)
+        val firstTry = queryImportantData(context, currentAccount, token)
         if (firstTry is CarrierRefreshResult.Success) {
             return if (currentAccount != account) firstTry.copy(updatedAccount = currentAccount) else firstTry
         }
         if (firstTry is CarrierRefreshResult.AuthExpired && account.servicePassword.isNotBlank()) {
-            val fresh = login(account.phone, account.servicePassword).getOrElse {
-                return CarrierRefreshResult.AuthExpired("电信登录态已失效，请重新登录")
+            val fresh = login(context, account.phone, account.servicePassword).getOrElse {
+                return CarrierRefreshResult.AuthExpired(
+                    context.getString(R.string.carrier_error_telecom_session_expired),
+                )
             }
             val merged = fresh.copy(id = account.id, label = account.label)
-            val retry = queryImportantData(merged, merged.telecomToken)
+            val retry = queryImportantData(context, merged, merged.telecomToken)
             return if (retry is CarrierRefreshResult.Success) retry.copy(updatedAccount = merged) else retry
         }
         return firstTry
     }
 
-    private fun queryImportantData(account: CarrierAccount, token: String): CarrierRefreshResult {
+    private fun queryImportantData(context: Context, account: CarrierAccount, token: String): CarrierRefreshResult {
         return runCatching {
             val useSms = account.telecomUseSmsChannel
             val url = if (useSms) {
@@ -482,16 +514,24 @@ object TelecomClient {
             if (data == null) {
                 val msg = resp.optJSONObject("responseData")?.optString("resultDesc").orEmpty()
                 return if (headerCode in listOf("1001", "2001", "9999", "X201", "X110") ||
-                    resultCode.contains("9999") || msg.contains("登录") || msg.contains("失效")
+                    resultCode.contains("9999") || msg.contains("登录") || msg.contains("失效") // i18n-ignore protocol response matcher
                 ) {
-                    CarrierRefreshResult.AuthExpired(msg.ifBlank { "电信登录态已失效" })
+                    CarrierRefreshResult.AuthExpired(
+                        msg.ifBlank { context.getString(R.string.carrier_error_telecom_expired) },
+                    )
                 } else {
-                    CarrierRefreshResult.Failure(CarrierError.PARSE, msg.ifBlank { "电信数据为空" })
+                    CarrierRefreshResult.Failure(
+                        CarrierError.PARSE,
+                        msg.ifBlank { context.getString(R.string.carrier_error_telecom_empty) },
+                    )
                 }
             }
             CarrierRefreshResult.Success(parseSummary(data, account.phone))
         }.getOrElse {
-            CarrierRefreshResult.Failure(CarrierError.NETWORK, it.message ?: "电信查询失败")
+            CarrierRefreshResult.Failure(
+                CarrierError.NETWORK,
+                it.message ?: context.getString(R.string.carrier_error_telecom_query_failed),
+            )
         }
     }
 
@@ -537,7 +577,7 @@ object TelecomClient {
             for (i in 0 until flowList.length()) {
                 val item = flowList.optJSONObject(i) ?: continue
                 val title = item.optString("title")
-                if (!title.contains("流量")) continue
+                if (!title.contains("流量")) continue // i18n-ignore protocol response matcher
                 val usedGb = parseFlowGb(item.optString("leftTitleHh"))
                 val remainGb = parseFlowGb(item.optString("rightTitleHh"))
                 if (usedGb > 0.0 || remainGb > 0.0) {
