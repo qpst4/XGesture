@@ -195,16 +195,22 @@ class SettingsModuleRegistryTest {
         //        网格列数/列上限、自动追踪、入场动画、过渡区/时长、默认展开），全部落 DRAG_DROP。
         // 852 = 851 + 1：悬浮窗材质「阴影显示开关」`overlay_shadow_enabled`（无匹配前缀，落 GENERAL）。
         // 864 = 852 + 12：「即圈即搜」动作的 MiCTS 设置项（全部无专用前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 864
+        // 875 = 864 + 11：`quick_launcher_cyclic_paging`（#166，QUICK_LAUNCHER），加上后续合并新增的
+        //        2 个 QUICK_LAUNCHER、2 个 FLOAT_BALL 与 7 个 GENERAL 键
+        //        （app_carousel_vertical_style、float_ball_pick_tab_header_plain、
+        //        float_ball_pick_text_source_preference、custom_index_json、custom_widget_panel_id、
+        //        expand_panel_bottom_margin_dp、expand_panel_centered、hide_shortcut_badge、
+        //        show_toggle_state_dots、show_toggle_state_toast）。
+        const val EXPECTED_TOTAL_KEYS = 875
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
-            SettingsModule.FLOAT_BALL to 83,
+            SettingsModule.FLOAT_BALL to 85,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 111,
+            SettingsModule.QUICK_LAUNCHER to 113,
             SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
@@ -218,7 +224,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 22,
-            SettingsModule.GENERAL to 73,
+            SettingsModule.GENERAL to 80,
         )
     }
 }
