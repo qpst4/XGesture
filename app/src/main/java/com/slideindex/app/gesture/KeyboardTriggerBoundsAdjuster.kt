@@ -29,17 +29,14 @@ object KeyboardTriggerBoundsAdjuster {
         density: Float,
         narrowScale: Float = DEFAULT_NARROW_SCALE,
     ): List<CollapsedWindowBounds> {
-        if (imeTop == null || behavior == KeyboardTriggerBehavior.OVERLAY) {
+        if (imeTop == null || behavior == KeyboardTriggerBehavior.OVERLAY || side.isVerticalEdge) {
             return bounds
         }
         if (behavior == KeyboardTriggerBehavior.MOVE_UP) {
             val shiftUpPx = uniformMoveUpPx(bounds, imeTop, density)
             if (shiftUpPx <= 0) return bounds
-            // 所有触钮（含上下边）统一上移同一偏移量，允许顶部超出屏幕（窗口带 FLAG_LAYOUT_NO_LIMITS）。
+            // 同一侧的所有触钮统一上移同一偏移量，保持相对位置；允许顶部超出屏幕（窗口带 FLAG_LAYOUT_NO_LIMITS）。
             return bounds.map { bound -> bound.copy(yPx = bound.yPx - shiftUpPx) }
-        }
-        if (side.isVerticalEdge) {
-            return bounds
         }
         return bounds.map { bound ->
             adjustCollapsedBound(bound, behavior, imeTop, density, narrowScale)
