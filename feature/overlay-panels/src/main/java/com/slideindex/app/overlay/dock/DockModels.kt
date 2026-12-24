@@ -611,6 +611,35 @@ internal object DockGeometry {
         return bestIdx
     }
 
+    /**
+     * 菜单从子项向屏幕内侧弹出，法向距离更大的子项位于原图标与菜单之间。
+     * 手指滑向菜单时会先经过它，不能把这次经过误判成“滑切到另一个图标”。
+     */
+    fun isFolderChildTowardMenu(
+        folderGeom: DockFolderGeometry,
+        originIndex: Int,
+        targetIndex: Int,
+        geom: DockBarGeometry,
+    ): Boolean {
+        if (originIndex !in folderGeom.cellCenterScreenX.indices ||
+            targetIndex !in folderGeom.cellCenterScreenX.indices
+        ) {
+            return false
+        }
+        val originNormalPx = normalDistanceFromEdge(
+            folderGeom.cellCenterScreenX[originIndex],
+            folderGeom.cellCenterScreenY[originIndex],
+            geom,
+        )
+        val targetNormalPx = normalDistanceFromEdge(
+            folderGeom.cellCenterScreenX[targetIndex],
+            folderGeom.cellCenterScreenY[targetIndex],
+            geom,
+        )
+        // 同排/同列中心的法向距离应完全相等；半像素容差只吸收浮点误差。
+        return targetNormalPx > originNormalPx + 0.5f
+    }
+
     fun normalDistanceFromEdge(rawX: Float, rawY: Float, geom: DockBarGeometry): Float = when (geom.edge) {
         DockEdge.LEFT -> rawX
         DockEdge.RIGHT -> geom.screenW - rawX

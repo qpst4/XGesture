@@ -1560,16 +1560,26 @@ internal class DockOverlayManager(
                                         performCrispHaptic(strong = false)
                                     }
                                 } else {
-                                    // 未命中菜单区：检查是否滑到了栏内或文件夹内的其他图标
+                                    // 未命中菜单区：检查是否滑到了栏内或文件夹内的其他图标。
+                                    // 朝菜单方向跨到更靠内侧的一行/一列只是去菜单的必经之路，不算滑切。
                                     val frame = renderState.layoutFrame
                                     val switchedInFolder = if (appMenuOriginInFolder && folderTargetOpen) {
                                         val fg = renderState.openFolderGeometry
-                                        val curChildIdx = if (fg != null) {
-                                            DockGeometry.hitTestFolderChildIndex(rawX, rawY, fg, 10f * geom.density)
+                                        if (fg != null) {
+                                            val curChildIdx = DockGeometry.hitTestFolderChildIndex(
+                                                rawX, rawY, fg, 10f * geom.density,
+                                            )
+                                            curChildIdx >= 0 &&
+                                                curChildIdx != appMenuOriginFolderChildIndex &&
+                                                !DockGeometry.isFolderChildTowardMenu(
+                                                    folderGeom = fg,
+                                                    originIndex = appMenuOriginFolderChildIndex,
+                                                    targetIndex = curChildIdx,
+                                                    geom = geom,
+                                                )
                                         } else {
-                                            -1
+                                            false
                                         }
-                                        curChildIdx >= 0 && curChildIdx != appMenuOriginFolderChildIndex
                                     } else {
                                         false
                                     }
