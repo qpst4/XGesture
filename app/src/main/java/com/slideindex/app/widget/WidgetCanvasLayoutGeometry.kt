@@ -20,7 +20,7 @@ internal object WidgetCanvasLayoutGeometry {
         page.items
             .sortedBy { it.appWidgetId }
             .joinToString("|") {
-                "${it.appWidgetId}:${it.x},${it.y},${it.spanX},${it.spanY}"
+                "${it.appWidgetId}:${it.x},${it.y},${it.spanX},${it.spanY}:${it.clickActionPayload.hashCode()},${it.longPressActionPayload.hashCode()}"
             }
 
     fun syncItemsFromPage(layout: WidgetCanvasLayout, page: WidgetPanelPage) {
@@ -53,7 +53,8 @@ internal object WidgetCanvasLayoutGeometry {
         var structureChanged = false
         for (i in layout.childCount - 1 downTo 0) {
             val child = layout.getChildAt(i) as? WidgetCardContainer ?: continue
-            if (page.items.none { it.appWidgetId == child.item.appWidgetId }) {
+            val next = page.items.firstOrNull { it.appWidgetId == child.item.appWidgetId }
+            if (next == null || next.clickActionPayload != child.item.clickActionPayload) {
                 layout.removeViewAt(i)
                 structureChanged = true
             }

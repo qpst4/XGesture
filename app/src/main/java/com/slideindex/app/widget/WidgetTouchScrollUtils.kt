@@ -59,7 +59,7 @@ internal object WidgetTouchScrollUtils {
     // 精确交棒由卡片注册的 probe 在 WidgetCardContainer.canContentScrollAtPoint 里先行覆盖
     // （契约见 component/WidgetScrollProbe.kt，所有内置组件都要注册）。
     // 这里只剩未注册卡片的兜底：整块让位给 Compose，宁可翻不了页也不打断卡内滚动。
-    if (isComposeContent(hit)) return true
+    if (isComposeContent(hit, root)) return true
     val direction = if (delta < 0) 1 else -1
     var current: View? = hit
     while (current != null) {
@@ -79,11 +79,12 @@ internal object WidgetTouchScrollUtils {
     return false
   }
 
-  /** 命中视图是否属于 ComposeView 内容：ComposeView 自身或它的子树。 */
-  private fun isComposeContent(view: View): Boolean {
+  /** 命中视图是否属于 [root] 子树内的 ComposeView 内容；遇到 [root] 立刻停下，避免穿出内嵌画布命中外层容器。 */
+  private fun isComposeContent(view: View, root: View): Boolean {
     var current: View? = view
     while (current != null) {
       if (current is ComposeView) return true
+      if (current === root) break
       current = current.parent as? View
     }
     return false

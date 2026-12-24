@@ -801,7 +801,17 @@ sealed interface AppNavKey : NavKey {
 
     /** 「库 → 微件组件 · 运行情况」的配置页。 */
     @Serializable data object RunningStatusSettings : AppNavKey
-    @Serializable data object CustomWidgetComponentSettings : AppNavKey
+    /** 「库 → 微件组件 → 自定义组件编辑器」及应用/动作/快捷方式复用选择流。 */
+    @Serializable data class CustomWidgetEditor(val componentId: String) : AppNavKey
+    @Serializable data class CustomWidgetPickAction(val componentId: String) : AppNavKey
+    @Serializable data class CustomWidgetPickShortcut(val componentId: String) : AppNavKey
+    @Serializable data class CustomWidgetPickApp(val componentId: String) : AppNavKey
+    @Serializable data class CustomWidgetItemEdit(val componentId: String, val appWidgetId: Int) : AppNavKey
+    @Serializable data class CustomWidgetItemActionPicker(
+        val componentId: String,
+        val appWidgetId: Int,
+        val isLongPress: Boolean,
+    ) : AppNavKey
     @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey

@@ -462,9 +462,18 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     commitPageChange(removedPage)
   }
 
+  /** 为 true 时每次创建独立的 AppWidgetHostView，避免画廊预览/编辑器/浮窗互相抢占同一缓存视图。 */
+  var isolateHostViews: Boolean = false
+
+  /** 为 true 时彻底跳过 View 树触摸分发（用于画廊/添加页缩略预览，避免阻断父列表上下/左右滚动）。 */
+  var previewNoTouch: Boolean = false
+
+  /** 为 true 时作为内嵌只读画布：只放行子图标/小组件点击，不接管滑动、不阻止外层面板滚动/切页。 */
+  var embeddedInteractive: Boolean = false
+
   fun addWidgetCard(hostContext: Context, item: WidgetPanelItem): WidgetCardContainer {
     val hostView = if (item.itemType == ITEM_TYPE_WIDGET) {
-      WidgetPopupHost.obtainHostView(hostContext, item.appWidgetId)
+      WidgetPopupHost.obtainHostView(hostContext, item.appWidgetId, useCache = !isolateHostViews)
     } else null
     val container = WidgetCardContainer(context, item, hostView).apply {
       onDelete = {
@@ -696,6 +705,7 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   }
 
   internal fun requestDisallowInterceptAllParents(disallow: Boolean) {
+    if (embeddedInteractive && disallow) return
     var current: android.view.ViewParent? = parent
     while (current != null) {
       current.requestDisallowInterceptTouchEvent(disallow)
@@ -721,23 +731,28 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       0
     }
 
-    val desiredCellPx = previewCellWidthDpOverride?.let { smoothDp ->
-      (smoothDp * resources.displayMetrics.density).roundToInt()
-    } ?: canvasPage?.let { page ->
-      val dm = resources.displayMetrics
-      val isPortrait = resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
-      if (page.hasLayoutPercentOverrides && dm.heightPixels > 0) {
-        val resolved = WidgetPanelLayoutMath.resolveMetrics(
-          page = page,
-          screenWidthDp = dm.widthPixels / dm.density,
-          screenHeightDp = dm.heightPixels / dm.density,
-          isPortrait = isPortrait,
-        )
-        (resolved.cellWidthDp * dm.density).roundToInt()
-      } else if (page.cellWidthDp > 0) {
-        (page.cellWidthDp * dm.density).roundToInt()
-      } else 0
-    } ?: 0
+    val desiredCellPx = if (embeddedInteractive) {
+      // 内嵌到外层面板卡片时填满分配到的卡片宽度，避免旧 cellWidthDp 导致右侧留白/与外层点阵错位。
+      0
+    } else {
+      previewCellWidthDpOverride?.let { smoothDp ->
+        (smoothDp * resources.displayMetrics.density).roundToInt()
+      } ?: canvasPage?.let { page ->
+        val dm = resources.displayMetrics
+        val isPortrait = resources.configuration.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (page.hasLayoutPercentOverrides && dm.heightPixels > 0) {
+          val resolved = WidgetPanelLayoutMath.resolveMetrics(
+            page = page,
+            screenWidthDp = dm.widthPixels / dm.density,
+            screenHeightDp = dm.heightPixels / dm.density,
+            isPortrait = isPortrait,
+          )
+          (resolved.cellWidthDp * dm.density).roundToInt()
+        } else if (page.cellWidthDp > 0) {
+          (page.cellWidthDp * dm.density).roundToInt()
+        } else 0
+      } ?: 0
+    }
 
     // 固定单元宽度只在放不下时按可用宽度收缩，避免最右一列被容器裁掉。
     currentGridStepPx = WidgetGridMetrics.resolveGridStepPx(
@@ -825,8 +840,11 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
     }
   }
 
-  override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-    touchHandler.dispatchTouchEvent(event)
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean = when {
+    previewNoTouch -> false
+    embeddedInteractive -> superDispatchTouchEvent(event)
+    else -> touchHandler.dispatchTouchEvent(event)
+  }
 
   override fun onDetachedFromWindow() {
     // 页被重建/摘除时，长按计时器还挂在主线程上：不撤销的话，它会把重建后的新画布直接带进编辑态。
@@ -835,11 +853,11 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   }
 
   override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
-    touchHandler.onInterceptTouchEvent(event)
+    if (embeddedInteractive) false else touchHandler.onInterceptTouchEvent(event)
 
   @SuppressLint("ClickableViewAccessibility") // Canvas drag/resize surface; not a clickable control
   override fun onTouchEvent(event: MotionEvent): Boolean =
-    touchHandler.onTouchEvent(event)
+    if (embeddedInteractive) false else touchHandler.onTouchEvent(event)
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)

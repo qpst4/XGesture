@@ -142,8 +142,16 @@ class HomeDetailSettingsViewModel @Inject constructor(
         )
     }
 
-    fun setCustomWidgetPanelId(panelId: String) = launchSettingsWrite {
-        settingsRepository.setCustomWidgetPanelId(panelId)
+    fun updateCustomWidgets(
+        transform: (List<com.slideindex.app.settings.CustomWidgetConfig>) -> List<com.slideindex.app.settings.CustomWidgetConfig>,
+    ) = launchSettingsWrite {
+        val current = settingsRepository.settings.first().customWidgetsJson
+        val next = transform(
+            com.slideindex.app.settings.CustomWidgetCodec.decode(current),
+        )
+        settingsRepository.setCustomWidgetsJson(
+            com.slideindex.app.settings.CustomWidgetCodec.encode(next),
+        )
     }
 
     fun setPanelOpacity(value: Float) = launchSettingsWrite {

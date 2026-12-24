@@ -519,10 +519,15 @@ class ActionExecutor(
                             bottomExtraPadding = 6.dp,
                         )
                     }
-                com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
-                    com.slideindex.app.widget.component.CustomWidgetComponentFloatOverlayWindow.show(context, settings)
-                else ->
+                else -> if (com.slideindex.app.widget.component.BuiltinComponentCatalog.isCustomComponentType(action.componentType)) {
+                    com.slideindex.app.widget.component.CustomWidgetComponentFloatOverlayWindow.show(
+                        context = context,
+                        componentType = action.componentType,
+                        settings = settings,
+                    )
+                } else {
                     com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
+                }
             }
             is GestureAction.WidgetPopupOverlay ->
                 overlayPanels.showStandaloneOverlay(anchorRawY) { y ->

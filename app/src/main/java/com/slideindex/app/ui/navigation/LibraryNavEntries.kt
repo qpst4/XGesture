@@ -4,6 +4,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -68,12 +69,32 @@ fun NavEntryBuilder.libraryNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.LibraryBuiltinComponents> {
+        val viewModel: com.slideindex.app.ui.viewmodel.HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val customWidgets = remember(settings.customWidgetsJson) {
+            com.slideindex.app.settings.CustomWidgetCodec.decode(settings.customWidgetsJson)
+        }
         BuiltinComponentGalleryTabScreen(
             title = stringResource(R.string.builtin_component_gallery_title),
             bottomContentPadding = ctx.rootBottomContentPadding,
+            customWidgets = customWidgets,
+            settings = settings,
             onBack = { ctx.navigateBackTo(AppNavKey.LibraryHub) },
             onSelectComponent = { componentType ->
                 ctx.navigate(AppNavKey.BuiltinComponentDetail(componentType))
+            },
+            onSelectCustomWidget = { config ->
+                ctx.navigate(AppNavKey.CustomWidgetEditor(config.id))
+            },
+            onCreateCustomWidget = { name, columns, rows ->
+                val newConfig = com.slideindex.app.settings.CustomWidgetConfig(
+                    id = java.util.UUID.randomUUID().toString(),
+                    name = name,
+                    columns = columns,
+                    rows = rows,
+                )
+                viewModel.updateCustomWidgets { current -> current + newConfig }
+                ctx.navigate(AppNavKey.CustomWidgetEditor(newConfig.id))
             },
         )
     }

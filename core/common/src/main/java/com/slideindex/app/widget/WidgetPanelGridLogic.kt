@@ -60,8 +60,8 @@ object WidgetPanelGridLogic {
 
     fun removeItem(page: WidgetPanelPage, appWidgetId: Int): WidgetPanelPage {
         val without = page.items.filterNot { it.appWidgetId == appWidgetId }
-        val updated = page.copy(items = without)
-        return updated.copy(rowCount = computeContentRowCount(updated))
+        // 删除条目只移除 item，不主动收缩用户已设定的 rowCount。
+        return page.copy(items = without)
     }
 
     fun upsertItem(page: WidgetPanelPage, item: WidgetPanelItem): WidgetPanelPage {

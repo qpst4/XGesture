@@ -196,7 +196,7 @@ data class OverlaySettings(
     /** 从贴边指示条打开收纳面板时先显示哪个页签，见 [StashPanelHandleOpenTab]。 */
     val stashPanelHandleOpenTab: StashPanelHandleOpenTab = StashPanelHandleOpenTab.CLIPBOARD,
     val customIndexJson: String = "",
-    val customWidgetPanelId: String = "",
+    val customWidgetsJson: String = "",
     /** 侧拉面板宽度档位，见 [StashPanelWidthMode]。 */
     val stashPanelWidthMode: StashPanelWidthMode = StashPanelWidthMode.STANDARD,
     val stashPanelHeightMode: StashPanelHeightMode = StashPanelHeightMode.FULL,
@@ -527,7 +527,7 @@ data class OverlaySettings(
             clipboardFloatAutoCloseSeconds = settings.clipboardFloatAutoCloseSeconds,
             stashPanelHandleOpenTab = settings.stashPanelHandleOpenTab,
         customIndexJson = settings.customIndexJson,
-        customWidgetPanelId = settings.customWidgetPanelId,
+        customWidgetsJson = settings.customWidgetsJson,
             stashPanelWidthMode = settings.stashPanelWidthMode,
             stashPanelHeightMode = settings.stashPanelHeightMode,
             stashPanelCustomWidthFraction = settings.stashPanelCustomWidthFraction,

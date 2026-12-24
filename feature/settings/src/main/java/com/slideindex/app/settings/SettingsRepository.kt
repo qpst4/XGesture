@@ -654,7 +654,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setAppCarouselSwitcherSettings(settings: AppCarouselSwitcherSettings) =
         overlay.setAppCarouselSwitcherSettings(settings)
     suspend fun setCustomIndexJson(json: String) = overlay.setCustomIndexJson(json)
-    suspend fun setCustomWidgetPanelId(panelId: String) = overlay.setCustomWidgetPanelId(panelId)
+    suspend fun setCustomWidgetsJson(json: String) = overlay.setCustomWidgetsJson(json)
 
     suspend fun setHolographicLauncherTimeoutSeconds(value: Int) =
         overlay.setHolographicLauncherTimeoutSeconds(value)

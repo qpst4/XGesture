@@ -87,7 +87,6 @@ _FLOW_PAGES = (
     "HomeIndexCustomization",
     "HomeIndexCustomizationPickShortcut",
     "HomeIndexCustomizationPickApp",
-    "CustomWidgetComponentSettings",
     "OtpBlockedAppsPick",
     "ShakeGestureBlacklistPick",
     "ShakeIndependentAppPick",

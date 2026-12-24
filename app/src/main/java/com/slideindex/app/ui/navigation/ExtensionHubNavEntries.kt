@@ -353,13 +353,252 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
-    hiltEntry<AppNavKey.CustomWidgetComponentSettings> {
+    hiltEntry<AppNavKey.CustomWidgetEditor> { key ->
         val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
         val settings by viewModel.settings.collectAsStateWithLifecycle()
-        com.slideindex.app.ui.CustomWidgetComponentSettingsScreen(
+        val config = remember(settings.customWidgetsJson, key.componentId) {
+            com.slideindex.app.settings.CustomWidgetCodec.findById(
+                settings.customWidgetsJson,
+                key.componentId,
+            )
+        }
+        com.slideindex.app.ui.CustomWidgetEditorScreen(
+            config = config,
             settings = settings,
-            onSelect = viewModel::setCustomWidgetPanelId,
+            onUpdateConfig = { transform ->
+                viewModel.updateCustomWidgets { list ->
+                    list.map { if (it.id == key.componentId) transform(it) else it }
+                }
+            },
+            onDeleteComponent = {
+                viewModel.updateCustomWidgets { list ->
+                    list.filterNot { it.id == key.componentId }
+                }
+                ctx.navigateBack()
+            },
+            onPickAction = { ctx.navigate(AppNavKey.CustomWidgetPickAction(key.componentId)) },
+            onEditItem = { editedItem ->
+                ctx.navigate(AppNavKey.CustomWidgetItemEdit(key.componentId, editedItem.appWidgetId))
+            },
             onBack = { ctx.navigateBack() },
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetItemEdit> { key ->
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val config = remember(settings.customWidgetsJson, key.componentId) {
+            com.slideindex.app.settings.CustomWidgetCodec.findById(
+                settings.customWidgetsJson,
+                key.componentId,
+            )
+        }
+        val page = remember(config) { config?.toWidgetPanelPage() }
+        val item = remember(page, key.appWidgetId) {
+            page?.items?.firstOrNull { it.appWidgetId == key.appWidgetId }
+        }
+        com.slideindex.app.ui.widgetpanel.WidgetPanelItemEditScreen(
+            initialItem = item,
+            editKey = key.componentId to key.appWidgetId,
+            onSaveItem = { updatedItem ->
+                viewModel.updateCustomWidgets { list ->
+                    list.map { current ->
+                        if (current.id != key.componentId) return@map current
+                        val currentPage = current.toWidgetPanelPage()
+                        val updatedPage = currentPage.copy(
+                            items = currentPage.items.map {
+                                if (it.appWidgetId == key.appWidgetId) updatedItem else it
+                            },
+                        )
+                        current.withWidgetPanelPage(updatedPage)
+                    }
+                }
+            },
+            onPickAction = { isLongPress ->
+                ctx.navigate(
+                    AppNavKey.CustomWidgetItemActionPicker(
+                        key.componentId,
+                        key.appWidgetId,
+                        isLongPress,
+                    ),
+                )
+            },
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetItemActionPicker> { key ->
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val returnKey = AppNavKey.CustomWidgetItemEdit(key.componentId, key.appWidgetId)
+        val config = remember(settings.customWidgetsJson, key.componentId) {
+            com.slideindex.app.settings.CustomWidgetCodec.findById(
+                settings.customWidgetsJson,
+                key.componentId,
+            )
+        }
+        val page = remember(config) { config?.toWidgetPanelPage() }
+        val item = remember(page, key.appWidgetId) {
+            page?.items?.firstOrNull { it.appWidgetId == key.appWidgetId }
+        }
+        val rawPayload = if (key.isLongPress) {
+            item?.longPressActionPayload.orEmpty()
+        } else {
+            item?.clickActionPayload.orEmpty()
+        }
+        val currentAction = if (rawPayload.isNotBlank()) {
+            com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(rawPayload)
+                ?: com.slideindex.app.gesture.GestureAction.None
+        } else {
+            com.slideindex.app.gesture.GestureAction.None
+        }
+        GestureActionPickerScreen(
+            trigger = GestureTriggerType.SHORT_SINGLE_TAP,
+            current = currentAction,
+            catalogPolicy = ActionPickerCatalogPolicy.Slot(com.slideindex.app.gesture.SlotPickerKind.OverlayTap),
+            onDismiss = { ctx.navigateBackTo(returnKey) },
+            onSelect = { action ->
+                viewModel.updateCustomWidgets { list ->
+                    list.map { current ->
+                        if (current.id != key.componentId) return@map current
+                        val currentPage = current.toWidgetPanelPage()
+                        val target = currentPage.items.firstOrNull { it.appWidgetId == key.appWidgetId }
+                            ?: return@map current
+                        val encoded = if (action == com.slideindex.app.gesture.GestureAction.None) {
+                            ""
+                        } else {
+                            com.slideindex.app.launcher.QuickLauncherItemCodec.encodeActionPayload(action)
+                        }
+                        val updatedItem = if (key.isLongPress) {
+                            target.copy(longPressActionPayload = encoded)
+                        } else {
+                            target.copy(clickActionPayload = encoded)
+                        }
+                        val updatedPage = currentPage.copy(
+                            items = currentPage.items.map {
+                                if (it.appWidgetId == key.appWidgetId) updatedItem else it
+                            },
+                        )
+                        current.withWidgetPanelPage(updatedPage)
+                    }
+                }
+                ctx.navigateBackTo(returnKey)
+            },
+            onOpenMyShortcuts = {},
+            onOpenPresetShortcuts = {},
+            onOpenPickApp = {},
+            onOpenExecuteShellCommand = {},
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetPickApp> { key ->
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val context = LocalContext.current
+        val returnKey = AppNavKey.CustomWidgetEditor(key.componentId)
+        ActivityShortcutPickAppScreen(
+            onBack = { ctx.navigateBackTo(returnKey) },
+            onSelectApp = { app ->
+                viewModel.updateCustomWidgets { list ->
+                    list.map { config ->
+                        if (config.id != key.componentId) return@map config
+                        val page = config.toWidgetPanelPage().copy(
+                            rowCount = com.slideindex.app.settings.CustomWidgetConfig.MAX_ROWS,
+                        )
+                        val updated = com.slideindex.app.widget.WidgetPanelMutator.addAppToPage(
+                            context = context,
+                            pages = listOf(page),
+                            pageIndex = 0,
+                            packageName = app.packageName,
+                            className = "",
+                            label = app.label,
+                            cloneUserId = 0,
+                        )?.firstOrNull() ?: return@map config
+                        config.withWidgetPanelPage(updated)
+                    }
+                }
+                ctx.navigateBackTo(returnKey)
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetPickShortcut> { key ->
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val returnKey = AppNavKey.CustomWidgetEditor(key.componentId)
+        MyShortcutsFolderScreen(
+            activityShortcuts = settings.activityShortcuts,
+            onBack = { ctx.navigateBackTo(returnKey) },
+            onBrowseNewShortcut = { ctx.navigate(AppNavKey.CustomWidgetPickApp(key.componentId)) },
+            currentAction = GestureAction.None,
+            onSelectRadio = { action ->
+                val autoLabel = com.slideindex.app.ui.gesturepicker
+                    .gestureActionLabelText(context, action)
+                val actionPayload = com.slideindex.app.launcher.QuickLauncherItemCodec
+                    .encodeActionPayload(action)
+                viewModel.updateCustomWidgets { list ->
+                    list.map { config ->
+                        if (config.id != key.componentId) return@map config
+                        val page = config.toWidgetPanelPage().copy(
+                            rowCount = com.slideindex.app.settings.CustomWidgetConfig.MAX_ROWS,
+                        )
+                        val updated = com.slideindex.app.widget.WidgetPanelMutator.addActionToPage(
+                            context = context,
+                            pages = listOf(page),
+                            pageIndex = 0,
+                            actionPayload = actionPayload,
+                            label = autoLabel,
+                        )?.firstOrNull() ?: return@map config
+                        config.withWidgetPanelPage(updated)
+                    }
+                }
+                ctx.navigateBackTo(returnKey)
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.CustomWidgetPickAction> { key ->
+        val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
+        val context = LocalContext.current
+        val returnKey = AppNavKey.CustomWidgetEditor(key.componentId)
+        val appendAction: (GestureAction) -> Unit = { action ->
+            if (action !is GestureAction.None) {
+                val autoLabel = com.slideindex.app.ui.gesturepicker
+                    .gestureActionLabelText(context, action)
+                val actionPayload = com.slideindex.app.launcher.QuickLauncherItemCodec
+                    .encodeActionPayload(action)
+                viewModel.updateCustomWidgets { list ->
+                    list.map { config ->
+                        if (config.id != key.componentId) return@map config
+                        val page = config.toWidgetPanelPage().copy(
+                            rowCount = com.slideindex.app.settings.CustomWidgetConfig.MAX_ROWS,
+                        )
+                        val updated = com.slideindex.app.widget.WidgetPanelMutator.addActionToPage(
+                            context = context,
+                            pages = listOf(page),
+                            pageIndex = 0,
+                            actionPayload = actionPayload,
+                            label = autoLabel,
+                        )?.firstOrNull() ?: return@map config
+                        config.withWidgetPanelPage(updated)
+                    }
+                }
+            }
+            ctx.navigateBackTo(returnKey)
+        }
+        GestureActionPickerScreen(
+            trigger = com.slideindex.app.gesture.GestureTriggerType.SHORT_SWIPE_IN,
+            current = GestureAction.None,
+            catalogPolicy = ActionPickerCatalogPolicy.EdgeGesture,
+            onDismiss = { ctx.navigateBackTo(returnKey) },
+            onSelect = appendAction,
+            onOpenMyShortcuts = { ctx.navigate(AppNavKey.CustomWidgetPickShortcut(key.componentId)) },
+            onOpenPresetShortcuts = { ctx.navigateBackTo(returnKey) },
+            onOpenPickApp = { ctx.navigate(AppNavKey.CustomWidgetPickApp(key.componentId)) },
+            onOpenExecuteShellCommand = { cmd ->
+                appendAction(GestureAction.ExecuteShellCommand(cmd))
+            },
+            pinNoneAtTop = false,
         )
     }
 
@@ -774,8 +1013,10 @@ internal fun actionDetailSettingsRoute(
         AppNavKey.RunningStatusSettings
     componentType == BuiltinComponentCatalog.TYPE_CLIPBOARD ->
         AppNavKey.ClipboardFloatSettings
-    componentType == BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
-        AppNavKey.CustomWidgetComponentSettings
+    componentType != null && BuiltinComponentCatalog.extractCustomWidgetId(componentType) != null ->
+        AppNavKey.CustomWidgetEditor(
+            BuiltinComponentCatalog.extractCustomWidgetId(componentType)!!,
+        )
     componentType == null || componentType == BuiltinComponentCatalog.TYPE_HOT_NEWS ->
         actionSettingsRoute(type)
     else -> null

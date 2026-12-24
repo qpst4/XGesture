@@ -118,6 +118,34 @@ fun WidgetPanelItemEditScreen(
     val pageIndex = uiState.pages.indexOfFirst { it.id == pageId }
     val page = uiState.pages.getOrNull(pageIndex)
     val initialItem = page?.items?.firstOrNull { it.appWidgetId == appWidgetId }
+    WidgetPanelItemEditScreen(
+        initialItem = initialItem,
+        editKey = pageId to appWidgetId,
+        onSaveItem = { updatedItem ->
+            val currentPages = uiState.pages
+            val idx = currentPages.indexOfFirst { it.id == pageId }
+            val targetPage = currentPages.getOrNull(idx) ?: return@WidgetPanelItemEditScreen
+            val updatedPage = targetPage.copy(
+                items = targetPage.items.map { if (it.appWidgetId == appWidgetId) updatedItem else it },
+            )
+            viewModel.setPages(WidgetPanelMutator.replacePage(currentPages, idx, updatedPage))
+        },
+        onPickAction = onPickAction,
+        onBack = onBack,
+    )
+}
+
+@Composable
+fun WidgetPanelItemEditScreen(
+    initialItem: WidgetPanelItem?,
+    editKey: Any,
+    onSaveItem: (WidgetPanelItem) -> Unit,
+    onPickAction: (isLongPress: Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val pageId = editKey
+    val appWidgetId = initialItem?.appWidgetId ?: -1
 
     var loaded by remember(pageId, appWidgetId) { mutableStateOf(false) }
     var clickPayload by remember(pageId, appWidgetId) { mutableStateOf("") }
@@ -172,20 +200,14 @@ fun WidgetPanelItemEditScreen(
         )
 
     fun saveAndExit() {
-        val currentPages = uiState.pages
-        val idx = currentPages.indexOfFirst { it.id == pageId }
-        val targetPage = currentPages.getOrNull(idx) ?: return onBack()
-        val targetItem = targetPage.items.firstOrNull { it.appWidgetId == appWidgetId } ?: return onBack()
+        val targetItem = initialItem ?: return onBack()
         val updatedItem = targetItem.copy(
             clickActionPayload = clickPayload,
             longPressActionPayload = longPressPayload,
             clickLaunchMode = clickMode,
             longPressLaunchMode = longPressMode,
         )
-        val updatedPage = targetPage.copy(
-            items = targetPage.items.map { if (it.appWidgetId == appWidgetId) updatedItem else it },
-        )
-        viewModel.setPages(WidgetPanelMutator.replacePage(currentPages, idx, updatedPage))
+        onSaveItem(updatedItem)
         Toast.makeText(context, context.getString(R.string.widget_item_saved_toast), Toast.LENGTH_SHORT).show()
         onBack()
     }

@@ -995,8 +995,8 @@ class OverlaySettingsMutator @Inject constructor(
         prefs[SettingsPreferenceKeys.CUSTOM_INDEX_JSON] = json
     }
 
-    suspend fun setCustomWidgetPanelId(panelId: String) = editor.edit { prefs ->
-        prefs[SettingsPreferenceKeys.CUSTOM_WIDGET_PANEL_ID] = panelId
+    suspend fun setCustomWidgetsJson(json: String) = editor.edit { prefs ->
+        prefs[SettingsPreferenceKeys.CUSTOM_WIDGETS_JSON] = json
     }
 
     suspend fun setHoneycombDisplaySettings(settings: HoneycombDisplaySettings) = editor.edit { prefs ->

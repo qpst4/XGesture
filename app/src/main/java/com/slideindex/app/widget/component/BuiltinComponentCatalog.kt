@@ -25,8 +25,19 @@ object BuiltinComponentCatalog {
 
     /** 拼图工具：多图拼版 / 长图拼接（移植 combine-images 的能力）。 */
     const val TYPE_PHOTO_COLLAGE = "photo_collage"
-    /** 自定义组件：把某个快捷启动器面板作为可悬浮的网格组件展示。 */
+    /** 旧版单一自定义组件占位类型（保留常量仅作旧配置兜底）。 */
     const val TYPE_CUSTOM_WIDGET = "custom_widget_component"
+    /** 用户自建的多实例自定义微件类型前缀：`custom_widget:<id>`。 */
+    const val CUSTOM_WIDGET_TYPE_PREFIX = "custom_widget:"
+
+    fun customComponentType(id: String): String = "$CUSTOM_WIDGET_TYPE_PREFIX$id"
+
+    fun isCustomComponentType(type: String): Boolean =
+        type == TYPE_CUSTOM_WIDGET || type.startsWith(CUSTOM_WIDGET_TYPE_PREFIX)
+
+    fun extractCustomWidgetId(type: String): String? =
+        type.removePrefix(CUSTOM_WIDGET_TYPE_PREFIX)
+            .takeIf { type.startsWith(CUSTOM_WIDGET_TYPE_PREFIX) && it.isNotBlank() }
 
     /** 亮度音量：双胶囊滑条（亮度 + 媒体音量 + 自动亮度/铃声模式切换）。 */
     const val TYPE_BRIGHTNESS_VOLUME = "brightness_volume"
@@ -85,11 +96,6 @@ object BuiltinComponentCatalog {
             titleRes = R.string.carrier_usage_title,
             subtitleRes = R.string.builtin_component_carrier_usage_desc,
         ),
-        BuiltinComponentSpec(
-            type = TYPE_CUSTOM_WIDGET,
-            titleRes = R.string.builtin_component_custom_widget_title,
-            subtitleRes = R.string.builtin_component_custom_widget_desc,
-        ),
     )
 
     fun find(type: String): BuiltinComponentSpec? = ALL.firstOrNull { it.type == type }
@@ -139,6 +145,19 @@ object BuiltinComponentCatalog {
      */
     fun previewContentSizeDp(type: String): Pair<Int, Int> =
         designSizeDp(type).first to FLOAT_DEFAULT_HEIGHT_DP
+
+    fun designSizeDp(columns: Int, rows: Int): Pair<Int, Int> {
+        val spanX = columns.coerceAtLeast(1)
+        val spanY = rows.coerceAtLeast(1)
+        return (spanX * DESIGN_CELL_DP + (spanX - 1) * DESIGN_CELL_GAP_DP) to
+            (spanY * DESIGN_CELL_DP + (spanY - 1) * DESIGN_CELL_GAP_DP)
+    }
+
+    fun previewContentSizeDp(columns: Int, rows: Int): Pair<Int, Int> =
+        designSizeDp(columns, rows).first to FLOAT_DEFAULT_HEIGHT_DP
+
+    fun previewAspect(columns: Int, rows: Int): Float =
+        designSizeDp(columns, rows).first.toFloat() / FLOAT_DEFAULT_HEIGHT_DP
 
     /** 预览卡（与悬浮窗同比例）的宽高。 */
     fun previewAspect(type: String): Float =

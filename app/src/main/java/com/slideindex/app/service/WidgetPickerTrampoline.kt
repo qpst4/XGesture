@@ -29,7 +29,8 @@ object WidgetPickerTrampoline {
   private data class WidgetPanelAddContext(
     val appContext: Context,
     val pageIndex: Int,
-    val pagesProvider: () -> List<WidgetPanelPage>
+    val pagesProvider: () -> List<WidgetPanelPage>,
+    val persistToWidgetPanel: Boolean = true,
   )
 
   @Volatile
@@ -62,13 +63,15 @@ object WidgetPickerTrampoline {
     onShortcutAdded: ((packageName: String, shortcutId: String, label: String, intentUri: String) -> Unit)? = null,
     onActionAdded: ((actionPayload: String, label: String) -> Unit)? = null,
     onPagesChanged: ((List<WidgetPanelPage>) -> Unit)? = null,
+    persistToWidgetPanel: Boolean = true,
     onCancelled: () -> Unit = {}
   ) {
     Log.d(TAG, "launch")
     panelAddContext = WidgetPanelAddContext(
       appContext = context.applicationContext,
       pageIndex = pageIndex,
-      pagesProvider = pagesProvider
+      pagesProvider = pagesProvider,
+      persistToWidgetPanel = persistToWidgetPanel,
     )
     onResult = onAdded
     onAppResult = onAppAdded
@@ -340,10 +343,44 @@ object WidgetPickerTrampoline {
 
   private fun persistComponentAdd(componentType: String, label: String) {
     val ctx = panelAddContext ?: return
-    val (spanX, spanY) = com.slideindex.app.widget.component.BuiltinComponentCatalog.defaultSpan(componentType)
+    val pages = ctx.pagesProvider()
+    val page = pages.getOrNull(ctx.pageIndex)
+    val customId = com.slideindex.app.widget.component.BuiltinComponentCatalog
+      .extractCustomWidgetId(componentType)
+    val customConfig = if (customId != null) {
+      val settings = OverlayDependencyAccess.overlayDependencies(ctx.appContext)
+        ?.settingsRepository
+        ?.readSnapshot()
+      settings?.let {
+        com.slideindex.app.settings.CustomWidgetCodec.findById(it.customWidgetsJson, customId)
+      }
+    } else {
+      null
+    }
+    if (customConfig != null && page != null && customConfig.columns > page.columnCount) {
+      val message = ctx.appContext.getString(
+        com.slideindex.app.R.string.custom_widget_columns_exceed_panel,
+        customConfig.columns,
+        page.columnCount,
+      )
+      android.os.Handler(android.os.Looper.getMainLooper()).post {
+        android.widget.Toast.makeText(
+          ctx.appContext,
+          message,
+          android.widget.Toast.LENGTH_LONG,
+        ).show()
+      }
+      return
+    }
+    val (spanX, spanY) = if (customConfig != null) {
+      val maxCols = page?.columnCount?.coerceAtLeast(1) ?: customConfig.columns
+      customConfig.columns.coerceIn(1, maxCols) to customConfig.rows.coerceAtLeast(1)
+    } else {
+      com.slideindex.app.widget.component.BuiltinComponentCatalog.defaultSpan(componentType)
+    }
     val updated = WidgetPanelMutator.addComponentToPage(
       ctx.appContext,
-      ctx.pagesProvider(),
+      pages,
       ctx.pageIndex,
       componentType,
       label,
@@ -351,6 +388,7 @@ object WidgetPickerTrampoline {
       spanY = spanY,
     ) ?: return
     schedulePersist(ctx.appContext, updated)
+    onPagesChanged?.invoke(updated)
   }
 
   private fun persistWidgetAdd(appWidgetId: Int) {
@@ -362,6 +400,7 @@ object WidgetPickerTrampoline {
       appWidgetId
     ) ?: return
     schedulePersist(ctx.appContext, updated)
+    onPagesChanged?.invoke(updated)
   }
 
   private fun persistAppAdd(packageName: String, className: String, label: String, cloneUserId: Int) {
@@ -376,6 +415,7 @@ object WidgetPickerTrampoline {
       cloneUserId,
     ) ?: return
     schedulePersist(ctx.appContext, updated)
+    onPagesChanged?.invoke(updated)
   }
 
   private fun persistShortcutAdd(
@@ -395,6 +435,7 @@ object WidgetPickerTrampoline {
       intentUri
     ) ?: return
     schedulePersist(ctx.appContext, updated)
+    onPagesChanged?.invoke(updated)
   }
 
   private fun persistActionAdd(actionPayload: String, label: String) {
@@ -407,9 +448,11 @@ object WidgetPickerTrampoline {
       label
     ) ?: return
     schedulePersist(ctx.appContext, updated)
+    onPagesChanged?.invoke(updated)
   }
 
   private fun schedulePersist(context: Context, pages: List<WidgetPanelPage>) {
+    if (panelAddContext?.persistToWidgetPanel == false) return
     OverlayDependencyAccess.overlayDependencies(context)
       ?.widgetPanelPersistence
       ?.schedulePersist(pages)

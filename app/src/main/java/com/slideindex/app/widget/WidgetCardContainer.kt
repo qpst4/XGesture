@@ -134,6 +134,9 @@ class WidgetCardContainer(
     if (item.itemType == ITEM_TYPE_APP || item.itemType == ITEM_TYPE_SHORTCUT || item.itemType == ITEM_TYPE_ACTION) {
       loadingPlaceholder.visibility = GONE
       scalableFrame.visibility = GONE
+      val overrideClickAction = item.clickActionPayload
+        .takeIf { it.isNotBlank() }
+        ?.let { com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(it) }
       val appView = android.widget.LinearLayout(context).apply {
         orientation = android.widget.LinearLayout.VERTICAL
         gravity = Gravity.CENTER
@@ -151,8 +154,9 @@ class WidgetCardContainer(
             }
           }
         }.apply {
-          val icon = if (item.itemType == ITEM_TYPE_ACTION) {
-            val action = com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(item.intentUri)
+          val icon = if (item.itemType == ITEM_TYPE_ACTION || overrideClickAction != null) {
+            val action = overrideClickAction
+              ?: com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(item.intentUri)
               ?: item.intentUri.toIntOrNull()?.let { id ->
                 runCatching {
                   com.slideindex.app.gesture.GestureAction.from(
@@ -166,6 +170,17 @@ class WidgetCardContainer(
               val appSettings = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(context)
                 ?: com.slideindex.app.settings.AppSettings()
               val shape = appSettings.widgetPanelIconShape.resolve(appSettings.globalIconShape)
+              if (action is com.slideindex.app.gesture.GestureAction.LaunchApp) {
+                val appIcon = runCatching {
+                  context.packageManager.getApplicationIcon(action.packageName)
+                }.getOrNull()
+                if (appIcon != null) {
+                  val bitmap = appIcon.toBitmap(iconSizePx, iconSizePx)
+                  val normalized = com.slideindex.app.overlay.layout.IconShapeNormalizer
+                    .normalizeBitmap(bitmap, shape)
+                  return@apply setImageDrawable(normalized.toDrawable(resources))
+                }
+              }
               // 「我的直达」/图片类直达的图标在应用内直达目录里：先按目录解析，
               // 否则会按启动 Intent 的包名（我们自己的预览 Activity）取成 XGesture 图标。
               if (action is com.slideindex.app.gesture.GestureAction.LaunchShortcut) {
@@ -381,12 +396,14 @@ class WidgetCardContainer(
         val isDark = com.slideindex.app.overlay.OverlayPanelTheme.isDarkTheme(context)
         // 动作卡片的名称：组合动作的条目里只存 presetId，标签必须按 id 现查组合库。
         // 旧数据里存的是「组合动作」这种类型名，光靠 item.label 会一直是错的（也跟不上改名）。
-        val actionForLabel = if (item.itemType == ITEM_TYPE_ACTION) {
+        val actionForLabel = overrideClickAction ?: if (item.itemType == ITEM_TYPE_ACTION) {
           com.slideindex.app.launcher.QuickLauncherItemCodec.parseActionPayload(item.intentUri)
         } else {
           null
         }
         val labelText: CharSequence = when {
+          overrideClickAction != null ->
+            com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, overrideClickAction)
           actionForLabel is com.slideindex.app.gesture.GestureAction.CompositeRef ->
             com.slideindex.app.ui.gesturepicker.gestureActionLabelText(context, actionForLabel)
           else -> item.label.ifBlank {
@@ -424,6 +441,14 @@ class WidgetCardContainer(
       addView(appView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply {
         gravity = Gravity.CENTER
       })
+      appView.setOnLongClickListener {
+        val embedded = (parent as? WidgetCanvasLayout)?.embeddedInteractive == true
+        if (embedded && !editModeEnabled && item.longPressActionPayload.isNotBlank()) {
+          performLongPressAction()
+        } else {
+          false
+        }
+      }
       appView.setOnClickListener {
         if (!editModeEnabled) {
           if (item.clickActionPayload.isNotBlank() &&
@@ -612,34 +637,45 @@ class WidgetCardContainer(
                 }
               },
             )
-          BuiltinComponentCatalog.TYPE_CUSTOM_WIDGET ->
+          else -> if (BuiltinComponentCatalog.isCustomComponentType(item.componentType)) {
+            val settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks
+              .settingsSnapshot?.invoke(context) ?: com.slideindex.app.settings.AppSettings()
             com.slideindex.app.widget.component.CustomWidgetComponentCard(
-              settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks.settingsSnapshot?.invoke(context)
-                ?: com.slideindex.app.settings.AppSettings(),
+              config = com.slideindex.app.widget.component.resolveCustomWidgetConfig(
+                item.componentType,
+                settings,
+              ),
+              settings = settings,
+              // 小组件面板内一律强制透明、去掉内层竖向滚动并走嵌入模式，确保外层可正常上下滚动/左右切页。
+              scrollable = false,
+              showCardBackground = false,
+              embeddedInPanel = true,
             )
-          else -> HotNewsCard(
-            componentType = item.componentType,
-            // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），
-            // 在 pointer 分发栈里同步拆会让 Compose 对已 resume 的手势协程再 resume 一次
-            // （"Already resumed"）。
-            onOpenItem = { item ->
-              postComponentCallback {
-                // 内置详情页与浏览器都走同一条启动入口；发送成功后才收起面板。
-                if (openHotNewsItem(context, item)) {
+          } else {
+            HotNewsCard(
+              componentType = item.componentType,
+              // 组件卡片回调统一由本容器延后一拍再执行：它们会关面板（拆掉这个 ComposeView），
+              // 在 pointer 分发栈里同步拆会让 Compose 对已 resume 的手势协程再 resume 一次
+              // （"Already resumed"）。
+              onOpenItem = { item ->
+                postComponentCallback {
+                  // 内置详情页与浏览器都走同一条启动入口；发送成功后才收起面板。
+                  if (openHotNewsItem(context, item)) {
+                    com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
+                  }
+                }
+              },
+              onOpenFloat = {
+                postComponentCallback {
+                  com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
                   com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
                 }
-              }
-            },
-            onOpenFloat = {
-              postComponentCallback {
-                com.slideindex.app.widget.component.HotNewsFloatOverlayWindow.show(context)
-                com.slideindex.app.overlay.WidgetPopupOverlayWindow.dismiss()
-              }
-            },
-            onDragStarted = {
-              com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
-            },
-          )
+              },
+              onDragStarted = {
+                com.slideindex.app.overlay.WidgetPopupOverlayWindow.hideForExternalDrag()
+              },
+            )
+          }
         }
       }
       addView(composeView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))

@@ -221,9 +221,16 @@ fun rememberActionPickerFilteredActions(
             catalogPolicy = catalogPolicy,
         ).filterNot { it.type in excludeActionTypes }
     }
+    val customWidgets = remember(context) {
+        val raw = com.slideindex.app.overlay.panels.PanelRuntimeHooks
+            .settingsSnapshot?.invoke(context)?.customWidgetsJson
+        com.slideindex.app.settings.CustomWidgetCodec.decode(raw)
+    }
     // 「微件组件」必须**在过滤前**展开：这样搜「通知」也能命中「微件组件 · 通知聚合」，
     // 而不是只认占位动作自己的名字。
-    val expandedOptions = remember(actionOptions) { actionOptions.expandBuiltinComponentActions() }
+    val expandedOptions = remember(actionOptions, customWidgets) {
+        actionOptions.expandBuiltinComponentActions(customWidgets)
+    }
     return remember(
         expandedOptions,
         searchQuery,
@@ -252,11 +259,15 @@ fun rememberActionPickerFilteredActions(
  * 所有复用 [rememberActionPickerFilteredActions] 的入口（整页选择器、展开面板槽位）
  * 因此自动受益。
  */
-fun List<GestureAction>.expandBuiltinComponentActions(): List<GestureAction> {
+fun List<GestureAction>.expandBuiltinComponentActions(
+    customWidgets: List<com.slideindex.app.settings.CustomWidgetConfig> = emptyList(),
+): List<GestureAction> {
     if (none { it.type == GestureActionType.FLOAT_COMPONENT }) return this
     return flatMap { action ->
         if (action.type == GestureActionType.FLOAT_COMPONENT) {
-            BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
+            customWidgets.map {
+                GestureAction.FloatComponent(BuiltinComponentCatalog.customComponentType(it.id))
+            } + BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
         } else {
             listOf(action)
         }

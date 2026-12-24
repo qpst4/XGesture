@@ -64,13 +64,19 @@ object WidgetPopupHost {
       .onFailure { Log.w(TAG, "deleteAppWidgetId($appWidgetId) failed", it) }
   }
 
-  fun obtainHostView(context: Context, appWidgetId: Int): AppWidgetHostView? {
-    cachedHostViews[appWidgetId]?.let { cached ->
-      WidgetPanelProbe.hostViewObtained(appWidgetId, fromCache = true)
-      (cached.parent as? ViewGroup)?.removeView(cached)
-      return cached
+  fun obtainHostView(
+    context: Context,
+    appWidgetId: Int,
+    useCache: Boolean = true,
+  ): AppWidgetHostView? {
+    if (useCache) {
+      cachedHostViews[appWidgetId]?.let { cached ->
+        WidgetPanelProbe.hostViewObtained(appWidgetId, fromCache = true)
+        (cached.parent as? ViewGroup)?.removeView(cached)
+        return cached
+      }
     }
-    val created = createView(context, appWidgetId) as? AppWidgetHostView
+    val created = createView(context, appWidgetId, cache = useCache) as? AppWidgetHostView
     WidgetPanelProbe.hostViewObtained(appWidgetId, fromCache = false)
     return created
   }
@@ -94,7 +100,11 @@ object WidgetPopupHost {
   fun providerInfo(context: Context, appWidgetId: Int): AppWidgetProviderInfo? =
     runCatching { appWidgetManager(context).getAppWidgetInfo(appWidgetId) }.getOrNull()
 
-  fun createView(context: Context, appWidgetId: Int): View? {
+  fun createView(
+    context: Context,
+    appWidgetId: Int,
+    cache: Boolean = true,
+  ): View? {
     val manager = appWidgetManager(context)
     val info = manager.getAppWidgetInfo(appWidgetId)
     if (info == null) {
@@ -106,7 +116,9 @@ object WidgetPopupHost {
       .onFailure { Log.e(TAG, "createView($appWidgetId) failed", it) }
       .getOrNull()
       ?.also { view ->
-        cachedHostViews[appWidgetId] = view
+        if (cache) {
+          cachedHostViews[appWidgetId] = view
+        }
       }
   }
 

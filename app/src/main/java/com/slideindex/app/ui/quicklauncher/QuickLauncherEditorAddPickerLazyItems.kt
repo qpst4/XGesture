@@ -578,11 +578,16 @@ fun rememberQuickLauncherFilteredActions(
             catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.QuickLauncher),
         )
     }
-    val options = remember(actionOptions, pinNoneAtTop) {
+    val customWidgets = remember(context) {
+        val raw = com.slideindex.app.overlay.panels.PanelRuntimeHooks
+            .settingsSnapshot?.invoke(context)?.customWidgetsJson
+        com.slideindex.app.settings.CustomWidgetCodec.decode(raw)
+    }
+    val options = remember(actionOptions, pinNoneAtTop, customWidgets) {
         val base = if (pinNoneAtTop) actionOptions.withNonePinnedAtTop() else actionOptions
         // 必须在过滤前展开：这样搜索「通知」也能命中「微件组件 · 通知聚合」，
         // 而不是只认占位动作自己的名字。
-        base.expandBuiltinComponentActions()
+        base.expandBuiltinComponentActions(customWidgets)
     }
     return remember(options, searchQuery, context) {
         GestureActionCatalog.filter(context, options, searchQuery)
@@ -597,11 +602,15 @@ fun rememberQuickLauncherFilteredActions(
  * 展开后每格落库的是带 `componentType` 的具体动作；`actionKey` 含正文，所以勾选状态
  * 也按组件分别计算，不会「加了一个、另一个显示已选」。
  */
-private fun List<GestureAction>.expandBuiltinComponentActions(): List<GestureAction> {
+private fun List<GestureAction>.expandBuiltinComponentActions(
+    customWidgets: List<com.slideindex.app.settings.CustomWidgetConfig> = emptyList(),
+): List<GestureAction> {
     if (none { it.type == GestureActionType.FLOAT_COMPONENT }) return this
     return flatMap { action ->
         if (action.type == GestureActionType.FLOAT_COMPONENT) {
-            BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
+            customWidgets.map {
+                GestureAction.FloatComponent(BuiltinComponentCatalog.customComponentType(it.id))
+            } + BuiltinComponentCatalog.ALL.map { GestureAction.FloatComponent(it.type) }
         } else {
             listOf(action)
         }

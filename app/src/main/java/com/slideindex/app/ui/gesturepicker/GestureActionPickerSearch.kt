@@ -551,7 +551,8 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         if (spec != null) {
             context.getString(spec.titleRes)
         } else {
-            context.getString(R.string.gesture_action_float_component)
+            resolveCustomWidgetLabel(context, action.componentType)
+                ?: context.getString(R.string.gesture_action_float_component)
         }
     }
     is GestureAction.ExecuteShellCommand -> {
@@ -581,8 +582,10 @@ private fun gestureActionBaseLabelText(context: Context, action: GestureAction):
         GestureActionType.FLOAT_COMPONENT -> {
             val compType = (action as? GestureAction.FloatComponent)?.componentType.orEmpty()
             val spec = com.slideindex.app.widget.component.BuiltinComponentCatalog.find(compType)
-            if (spec != null) {
-                "${context.getString(R.string.gesture_action_float_component)} · ${context.getString(spec.titleRes)}"
+            val subLabel = spec?.let { context.getString(it.titleRes) }
+                ?: resolveCustomWidgetLabel(context, compType)
+            if (subLabel != null) {
+                "${context.getString(R.string.gesture_action_float_component)} · $subLabel"
             } else {
                 context.getString(R.string.gesture_action_float_component)
             }
@@ -848,7 +851,9 @@ private fun gestureActionBaseLabel(action: GestureAction, settings: AppSettings?
         if (spec != null) {
             stringResource(spec.titleRes)
         } else {
-            stringResource(R.string.gesture_action_float_component)
+            val context = LocalContext.current
+            resolveCustomWidgetLabel(context, action.componentType)
+                ?: stringResource(R.string.gesture_action_float_component)
         }
     }
     is GestureAction.ExecuteShellCommand -> {
@@ -1059,7 +1064,8 @@ fun gestureActionSettingSubtitle(
         if (spec != null) {
             stringResource(spec.titleRes)
         } else {
-            stringResource(R.string.gesture_action_float_component)
+            resolveCustomWidgetLabel(context, action.componentType)
+                ?: stringResource(R.string.gesture_action_float_component)
         }
     }
     is GestureAction.ExecuteShellCommand -> {
@@ -1637,4 +1643,18 @@ fun requestPermissionForAdjustAction(context: Context, action: GestureAction) {
         }
         else -> Unit
     }
+}
+
+private fun resolveCustomWidgetLabel(
+    context: Context,
+    componentType: String,
+): String? {
+    val id = com.slideindex.app.widget.component.BuiltinComponentCatalog
+        .extractCustomWidgetId(componentType) ?: return null
+    val settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks
+        .settingsSnapshot?.invoke(context) ?: return null
+    return com.slideindex.app.settings.CustomWidgetCodec
+        .findById(settings.customWidgetsJson, id)
+        ?.name
+        ?.takeIf { it.isNotBlank() }
 }

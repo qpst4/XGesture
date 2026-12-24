@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import kotlin.math.min
@@ -34,7 +36,24 @@ fun BuiltinComponentDesignCanvas(
     onDismissHost: () -> Unit = {},
     onOpenFloat: () -> Unit = {},
 ) {
-    val (designWidth, designHeight) = BuiltinComponentCatalog.previewContentSizeDp(componentType)
+    val context = LocalContext.current
+    val (designWidth, designHeight) = remember(componentType) {
+        val customId = BuiltinComponentCatalog.extractCustomWidgetId(componentType)
+        if (customId != null) {
+            val settings = com.slideindex.app.overlay.panels.PanelRuntimeHooks
+                .settingsSnapshot?.invoke(context)
+            val config = settings?.let {
+                com.slideindex.app.settings.CustomWidgetCodec.findById(it.customWidgetsJson, customId)
+            }
+            if (config != null) {
+                BuiltinComponentCatalog.previewContentSizeDp(config.columns, config.rows)
+            } else {
+                BuiltinComponentCatalog.previewContentSizeDp(componentType)
+            }
+        } else {
+            BuiltinComponentCatalog.previewContentSizeDp(componentType)
+        }
+    }
     BoxWithConstraints(
         modifier = modifier.clipToBounds(),
         contentAlignment = Alignment.Center,
