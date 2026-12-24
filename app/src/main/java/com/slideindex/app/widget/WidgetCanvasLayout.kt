@@ -377,11 +377,10 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
   }
 
   internal fun findBestStackTargetId(dragging: WidgetCardContainer): Int? {
-    val moving = WidgetPanelStackLogic.RectF(
+    val moving = dragUnitRect(
+      item = dragging.item,
       left = dragging.left + dragging.translationX,
       top = dragging.top + dragging.translationY,
-      right = dragging.right + dragging.translationX,
-      bottom = dragging.bottom + dragging.translationY,
     )
     var bestId: Int? = null
     var bestRatio = 0f
@@ -389,11 +388,10 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       val candidate = getChildAt(i) as? WidgetCardContainer ?: continue
       if (candidate == dragging || candidate.visibility != View.VISIBLE) continue
       if (dragging.item.isStacked && candidate.item.stackId == dragging.item.stackId) continue
-      val targetRect = WidgetPanelStackLogic.RectF(
+      val targetRect = dragUnitRect(
+        item = candidate.item,
         left = candidate.left + candidate.translationX,
         top = candidate.top + candidate.translationY,
-        right = candidate.right + candidate.translationX,
-        bottom = candidate.bottom + candidate.translationY,
       )
       val ratio = WidgetPanelStackLogic.computeStackOverlapRatio(moving, targetRect) ?: continue
       if (ratio > bestRatio) {
@@ -402,6 +400,39 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
       }
     }
     return bestId
+  }
+
+  /**
+   * 叠放命中判定用的矩形：堆叠按整组并集包围框，单卡就是自己的格子范围。
+   * 不能只拿堆叠当前显示的那张小卡去判定，否则大堆叠很容易被判断成没有叠到。
+   */
+  private fun dragUnitRect(
+    item: WidgetPanelItem,
+    left: Float,
+    top: Float,
+  ): WidgetPanelStackLogic.RectF {
+    val step = currentGridStepPx
+    val bounds = if (item.isStacked) {
+      canvasPage?.let { WidgetPanelStackLogic.stackBounds(it, item.stackId) }
+    } else {
+      null
+    }
+    if (bounds == null || step <= 0) {
+      return WidgetPanelStackLogic.RectF(
+        left = left,
+        top = top,
+        right = left + item.spanX * step,
+        bottom = top + item.spanY * step,
+      )
+    }
+    val unionLeft = left + (bounds.left - item.x) * step
+    val unionTop = top + (bounds.top - item.y) * step
+    return WidgetPanelStackLogic.RectF(
+      left = unionLeft,
+      top = unionTop,
+      right = unionLeft + bounds.spanX * step,
+      bottom = unionTop + bounds.spanY * step,
+    )
   }
 
   fun dissolveStackAndCommit(stackId: String) {

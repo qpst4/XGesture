@@ -258,9 +258,8 @@ internal class WidgetCanvasTouchHandler(
                     updateEdgeAutoScroll(event.y)
                     layout.invalidate()
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    endDrag(child)
-                }
+                MotionEvent.ACTION_UP -> endDrag(child)
+                MotionEvent.ACTION_CANCEL -> cancelDrag(child)
             }
             return true
         }
@@ -807,7 +806,12 @@ internal class WidgetCanvasTouchHandler(
 
         val committedPage = when {
             stackTargetId != null && initialPage != null -> {
-                val stacked = WidgetPanelStackLogic.stackOnto(initialPage, item.appWidgetId, stackTargetId)
+                val stacked = WidgetPanelStackLogic.stackOnto(
+                    page = initialPage,
+                    sourceId = item.appWidgetId,
+                    targetId = stackTargetId,
+                    wholeSourceStack = true,
+                )
                 if (stacked != initialPage) stacked else null
             }
             initialPage != null && (hoverX != item.x || hoverY != item.y) && hoverX >= 0 && hoverY >= 0 -> {
@@ -856,6 +860,63 @@ internal class WidgetCanvasTouchHandler(
                 } else {
                     layout.requestLayout()
                 }
+                layout.invalidate()
+            }
+            .start()
+        layout.invalidate()
+    }
+
+    /**
+     * 手势被取消（ACTION_CANCEL）时回原位：不提交、不保留最后悬停格的预览位置。
+     */
+    private fun cancelDrag(child: WidgetCardContainer) {
+        cancelPendingReorder()
+        child.animate().cancel()
+        layout.updateInteractionActive(false)
+        layout.requestDisallowInterceptAllParents(false)
+        layout.updateDragStackTargetHighlight(null)
+
+        val initialPage = layout.dragStartPage
+        if (initialPage != null) {
+            layout.animateAllChildrenToPage(initialPage, child, 260L)
+        } else {
+            layout.resetAllChildrenLiveTranslations()
+        }
+
+        val step = layout.currentGridStepPx
+        val targetTransX = if (step > 0) {
+            (layout.paddingLeft + child.item.x * step - child.left).toFloat()
+        } else {
+            0f
+        }
+        val targetTransY = if (step > 0) {
+            (layout.paddingTop + child.item.y * step - child.top).toFloat()
+        } else {
+            0f
+        }
+
+        layout.dragStartPage = null
+        layout.draggingChild = null
+        layout.draggingItem = null
+        layout.dragTouchOffsetX = 0f
+        layout.dragTouchOffsetY = 0f
+        layout.hoverCellX = -1
+        layout.hoverCellY = -1
+
+        child.animate()
+            .translationX(targetTransX)
+            .translationY(targetTransY)
+            .scaleX(1f)
+            .scaleY(1f)
+            .alpha(1f)
+            .setDuration(260L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.35f, 0f, 0.25f, 1f))
+            .withEndAction {
+                layout.resetAllChildrenLiveTranslations()
+                child.translationZ = 0f
+                child.translationX = 0f
+                child.translationY = 0f
+                layout.requestLayout()
                 layout.invalidate()
             }
             .start()

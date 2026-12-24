@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import com.slideindex.app.R
+import com.slideindex.app.freezer.FreezerOperations
+import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.search.NonExportedActivityLauncher
 import com.slideindex.app.settings.AppSettings
@@ -143,6 +145,7 @@ object LinkLauncher {
         val rule = result.rule.migrateLegacyShell()
         val needsShell = rule.action == LinkRuleAction.RUN_SHELL
         val needsOpen = rule.action != LinkRuleAction.RUN_SHELL
+        if (needsShell) restoreFrozenTargetIfNeeded(context, rule.targetPackage)
 
         var opened = false
         if (needsOpen) {
@@ -273,6 +276,7 @@ object LinkLauncher {
         preheatEnabled: Boolean = false,
         preheatDelayMs: Long = 0L,
     ): Boolean = withContext(Dispatchers.Main) {
+        restoreFrozenTargetIfNeeded(context, targetPackage)
         val intent = buildLaunchIntent(url, targetPackage, excludeFromRecents, component)
             ?: run {
                 Toast.makeText(context, R.string.link_dispatch_no_app, Toast.LENGTH_SHORT).show()
@@ -367,6 +371,23 @@ object LinkLauncher {
             Toast.makeText(context, R.string.link_dispatch_no_app, Toast.LENGTH_SHORT).show()
         }
         systemSuccess
+    }
+
+    /**
+     * 链接跳转前先恢复被冰箱冻结/暂停的显式目标包（对齐 LinkGo-X 的预检解冻顺序）。
+     *
+     * 仅在规则/调用方指定了目标包时才有对象可查；处于 ACTIVE 时只做一次本地状态查询，
+     * 不会触发提权。恢复失败不阻断原启动链，仍由原链提示或回退。
+     */
+    private suspend fun restoreFrozenTargetIfNeeded(context: Context, targetPackage: String) {
+        if (targetPackage.isBlank() || targetPackage == context.packageName) return
+        try {
+            FreezerOperations.restoreForLaunch(context, AppTarget(targetPackage))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 解冻失败不阻断原启动链。
+        }
     }
 
     /**

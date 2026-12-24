@@ -326,9 +326,12 @@ object WidgetPanelGridLogic {
         units.mapTo(mutableListOf()) { it.copy() }
 
     /**
-     * 经典的 `react-grid-layout` / `Gridstack` 级联推开 + 腾空自动上浮求解：
-     * 1. [preferPushUp] == false：先将冲突项向下连锁推开，再让其余项向原空位上浮填补；
-     * 2. [preferPushUp] == true：先将冲突项向上连锁推开（适合拖到底部时把底部项顶进上方空位）。
+     * 沿拖动方向把冲突项级联推开。
+     *
+     * 只移动被冲突链真正推到的组件，不做全局“自动上浮”：页面里的空洞由用户主动点
+     * 「整理」处理，拖一个组件不能把无关卡片也搬走。
+     * 1. [preferPushUp] == false：将冲突项向下连锁推开；
+     * 2. [preferPushUp] == true：将冲突项向上连锁推开（适合拖到底部时把底部项顶进上方空位）。
      */
     private fun solveCascade(
         baseUnits: List<MoveUnit>,
@@ -343,7 +346,6 @@ object WidgetPanelGridLogic {
         dragged.left = targetLeft
         dragged.top = targetTop
 
-        val resolved = mutableSetOf(dragKey)
         val queue = ArrayDeque<MoveUnit>()
         queue.add(dragged)
 
@@ -373,30 +375,18 @@ object WidgetPanelGridLogic {
                 if (other.top != nextTop) {
                     other.top = nextTop
                     queue.add(other)
-                    resolved.add(other.key)
                 }
             }
         }
-
+        // 200 轮仍没消解完是失败，不能把还带重叠的中间状态当成功方案返回。
+        if (queue.isNotEmpty()) return null
         if (units.any { it.top < 0 || it.bottom > rowLimit }) return null
-
-        // 若是向下推开方案，让非被拖组件在可行范围内向上补齐被拖组件腾出的空隙。
-        if (!preferPushUp) {
-            val others = units
-                .filter { it.key != dragKey }
-                .sortedWith(compareBy<MoveUnit> { it.top }.thenBy { it.left })
-            for (u in others) {
-                while (u.top > 0) {
-                    u.top--
-                    if (units.any { it.key != u.key && unitsOverlap(u, it) }) {
-                        u.top++
-                        break
-                    }
-                }
+        for (i in units.indices) {
+            for (j in 0 until i) {
+                if (unitsOverlap(units[i], units[j])) return null
             }
         }
-
-        return if (units.any { it.top < 0 || it.bottom > rowLimit }) null else units
+        return units
     }
 
     /** 兜底：若严格同列推开无解，在 `rowLimit` 内为冲突项逐个寻找最近可用空位。 */
@@ -475,24 +465,9 @@ object WidgetPanelGridLogic {
             return applyUnitsToPage(page, units)
         }
 
-        // 快捷路径：与单个同尺寸非堆叠组件直接 1 对 1 互换。
-        val directConflicts = units.filter {
-            it.key != dragKey &&
-                rectsOverlap(clampedLeft, clampedTop, dragged.spanX, dragged.spanY, it.left, it.top, it.spanX, it.spanY)
-        }
-        if (!dragged.isStack && directConflicts.size == 1) {
-            val other = directConflicts.first()
-            if (!other.isStack && other.spanX == dragged.spanX && other.spanY == dragged.spanY) {
-                dragged.left = clampedLeft
-                dragged.top = clampedTop
-                other.left = dragged.origLeft
-                other.top = dragged.origTop
-                return applyUnitsToPage(page, units)
-            }
-        }
-
-        // 成熟网格求解：拖向下方时优先尝试「向上推开」（可将底部组件顶进上方空位），
-        // 再尝试「向下级联推开 + 自动上浮」，最后兜底按曼哈顿距离找最近空位。
+        // 有冲突时先沿拖动方向级联推开：拖向下方先试向上顶，其它方向先试向下推；
+        // 反方向再兜底一次，最后才按曼哈顿距离给冲突项找最近空位。
+        // 不看“只压到一个同尺寸组件”就 1:1 互换 —— 那会把两张卡片放到重叠的位置。
         val movingDown = clampedTop > dragged.origTop
         val candidates = listOfNotNull(
             solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = movingDown),

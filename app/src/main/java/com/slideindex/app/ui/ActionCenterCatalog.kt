@@ -464,3 +464,18 @@ object ActionCenterCatalog {
         )
     }
 }
+
+/**
+ * 动作详情页深链里的 payload。
+ *
+ * 可内联填参数的三类动作复制当前表单值；微件组件在目录里按组件展开成多条 entry，
+ * 每条 sample 的 payload 就是 `componentType`，不带它时调度器会按空 payload 回退成
+ * 「热点资讯」。其余动作没有单条 entry 自己的参数。
+ */
+fun actionDeeplinkPayload(entry: BuiltInActionEntry, builtAction: GestureAction?): String = when {
+    entry.type == GestureActionType.FLOAT_COMPONENT -> entry.sample.payload
+    entry.testKind == ActionTestKind.OPEN_LINK ||
+        entry.testKind == ActionTestKind.SHELL ||
+        entry.testKind == ActionTestKind.KEY -> builtAction?.payload.orEmpty()
+    else -> ""
+}

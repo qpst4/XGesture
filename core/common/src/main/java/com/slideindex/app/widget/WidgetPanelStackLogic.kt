@@ -100,11 +100,14 @@ object WidgetPanelStackLogic {
      * 将 [sourceId] 叠放到 [targetId] 所在槽位：
      * - 若目标已在堆叠中，加入该堆叠并置于末尾；
      * - 若目标未堆叠，生成新的 `stackId`，目标 order=0、来源 order=1。
+     * - [wholeSourceStack] 为 true 且来源本身在堆叠里时，把来源堆叠的全部成员一起并入，
+     *   保持源组内的 `stackOrder` 先后顺序并追加到目标堆叠末尾；不能让其余成员留在原地。
      */
     fun stackOnto(
         page: WidgetPanelPage,
         sourceId: Int,
         targetId: Int,
+        wholeSourceStack: Boolean = false,
         newStackId: () -> String = { "stk_${UUID.randomUUID().toString().take(8)}" },
     ): WidgetPanelPage {
         if (sourceId == targetId) return page
@@ -116,20 +119,31 @@ object WidgetPanelStackLogic {
         val existingMaxOrder = page.items
             .filter { it.stackId == sid }
             .maxOfOrNull { it.stackOrder } ?: 0
+        val sourceMembers = if (wholeSourceStack && source.isStacked) {
+            page.items
+                .filter { it.stackId == source.stackId }
+                .sortedWith(compareBy<WidgetPanelItem> { it.stackOrder }.thenBy { it.appWidgetId })
+        } else {
+            listOf(source)
+        }
+        val sourceIds = sourceMembers.mapTo(mutableSetOf()) { it.appWidgetId }
         val sourceNextOrder = if (target.isStacked) existingMaxOrder + 1 else 1
         val targetNextOrder = if (target.isStacked) target.stackOrder else 0
+        val sourceOrders = sourceMembers
+            .withIndex()
+            .associate { (index, item) -> item.appWidgetId to sourceNextOrder + index }
 
         val updated = page.items.map { item ->
-            when (item.appWidgetId) {
-                targetId -> item.copy(
+            when {
+                item.appWidgetId == targetId -> item.copy(
                     stackId = sid,
                     stackOrder = targetNextOrder,
                 )
-                sourceId -> item.copy(
+                item.appWidgetId in sourceIds -> item.copy(
                     x = target.x,
                     y = target.y,
                     stackId = sid,
-                    stackOrder = sourceNextOrder,
+                    stackOrder = sourceOrders.getValue(item.appWidgetId),
                     stackLoopDisabled = target.stackLoopDisabled,
                 )
                 else -> item

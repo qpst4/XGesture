@@ -21,6 +21,18 @@ class WidgetPanelStackLogicTest {
             stackOrder = order,
         )
 
+    private fun assertNoOverlap(items: List<WidgetPanelItem>) {
+        for (i in items.indices) {
+            for (j in 0 until i) {
+                val a = items[i]
+                val b = items[j]
+                val overlap = a.x < b.x + b.spanX && a.x + a.spanX > b.x &&
+                    a.y < b.y + b.spanY && a.y + a.spanY > b.y
+                assertTrue("组件 ${a.appWidgetId} 与 ${b.appWidgetId} 重叠", !overlap)
+            }
+        }
+    }
+
     @Test
     fun `overlap ratio requires center inside 14 percent inset and 55 percent overlap`() {
         val target = WidgetPanelStackLogic.RectF(0f, 0f, 100f, 100f)
@@ -195,5 +207,88 @@ class WidgetPanelStackLogicTest {
         assertEquals(1, c.y)
         assertTrue(moved.items.all { it.y >= 0 && it.y + it.spanY <= 8 })
         assertTrue(a.y != c.y && b.y != c.y)
+    }
+
+    @Test
+    fun `partial overlap of same sized widgets pushes instead of swapping into an overlap`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 6,
+            visibleRowCount = 6,
+            items = listOf(
+                item(1, 0, 0, spanX = 2, spanY = 2),
+                item(2, 0, 2, spanX = 2, spanY = 2),
+            ),
+        )
+
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(
+            page,
+            page.items.first { it.appWidgetId == 1 },
+            targetX = 0,
+            targetY = 1,
+        )
+        val a = moved.items.first { it.appWidgetId == 1 }
+        val b = moved.items.first { it.appWidgetId == 2 }
+        assertEquals(1, a.y)
+        assertEquals(3, b.y)
+        assertNoOverlap(moved.items)
+    }
+
+    @Test
+    fun `dragging sideways does not compact unrelated widgets or leave gaps moved`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 20,
+            visibleRowCount = 8,
+            items = listOf(
+                item(1, 0, 0, spanX = 2, spanY = 2),
+                item(2, 2, 0),
+                item(3, 0, 10),
+            ),
+        )
+
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(
+            page,
+            page.items.first { it.appWidgetId == 1 },
+            targetX = 1,
+            targetY = 0,
+        )
+        val a = moved.items.first { it.appWidgetId == 1 }
+        val b = moved.items.first { it.appWidgetId == 2 }
+        val unrelated = moved.items.first { it.appWidgetId == 3 }
+        assertEquals(1, a.x)
+        assertEquals(0, a.y)
+        assertEquals(2, b.y)
+        assertEquals("无关组件不能被拖动自动上浮", 10, unrelated.y)
+        assertNoOverlap(moved.items)
+    }
+
+    @Test
+    fun `stackOnto wholeSourceStack merges every member in source order`() {
+        val page = WidgetPanelPage(
+            columnCount = 4,
+            rowCount = 8,
+            items = listOf(
+                // 列表顺序故意和 stackOrder 相反，验证按 stackOrder 追加。
+                item(2, 0, 0, spanX = 2, spanY = 2, stackId = "src", order = 1),
+                item(1, 0, 0, stackId = "src", order = 0),
+                item(3, 2, 3),
+            ),
+        )
+
+        val merged = WidgetPanelStackLogic.stackOnto(
+            page = page,
+            sourceId = 2,
+            targetId = 3,
+            wholeSourceStack = true,
+        ) { "stk_merged" }
+        val group = WidgetPanelStackLogic.stackItems(merged, "stk_merged")
+        assertEquals(listOf(3, 1, 2), group.map { it.appWidgetId })
+        assertEquals(listOf(0, 1, 2), group.map { it.stackOrder })
+        assertTrue(merged.items.none { it.stackId == "src" })
+        assertTrue(group.all { it.x == 2 && it.y == 3 })
+        assertEquals(2, group.first { it.appWidgetId == 2 }.spanX)
+        assertEquals(2, group.first { it.appWidgetId == 2 }.spanY)
+        assertEquals(1, group.first { it.appWidgetId == 1 }.spanX)
     }
 }

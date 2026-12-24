@@ -250,13 +250,8 @@ fun ActionDetailScreen(
         entry.testKind != ActionTestKind.DISABLED &&
         builtAction != null
     // 链接里带的是「当前表单里的参数」：填好再复制，外部调用就能直接执行；没填则只打开本页。
-    val deeplinkPayload = when (entry.testKind) {
-        ActionTestKind.OPEN_LINK,
-        ActionTestKind.SHELL,
-        ActionTestKind.KEY,
-        -> builtAction?.payload.orEmpty()
-        else -> ""
-    }
+    // 微件组件按组件展开成多条 entry，payload 就是具体组件类型，不能跟着表单类动作一起留空。
+    val deeplinkPayload = actionDeeplinkPayload(entry, builtAction)
     val deeplink = AppLinks.actionUriString(action.type.name, deeplinkPayload)
     // 只有这三类动作用户能在本页填参数，提示“先填参数”才有意义；
     // 启动器/轮盘/小组件要先去各自的配置页，别用同一句话误导。

@@ -1,6 +1,7 @@
 package com.slideindex.app.external
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -62,20 +63,20 @@ class ActionLinkDispatchActivity : ComponentActivity() {
 
         // 应用内「打开配置」用：跳过执行判断，直接落动作详情页
         if (intent?.getBooleanExtra(EXTRA_FORCE_PAGE, false) == true) {
-            openActionPage(type)
+            openActionPage(type, payload)
             return
         }
 
         when (ActionLinkRoute.decide(type, payload, entry?.testKind)) {
             ActionLinkTarget.IGNORE -> toast(R.string.action_link_unknown)
-            ActionLinkTarget.OPEN_PAGE -> openActionPage(type)
+            ActionLinkTarget.OPEN_PAGE -> openActionPage(type, payload)
             ActionLinkTarget.EXECUTE -> {
                 val actionType = type ?: return
                 // payload 是用户/自动化拼的，解析失败按“执行失败”处理，落回动作页让用户重填。
                 val action = runCatching { GestureAction.from(actionType, payload) }.getOrNull()
                 if (action == null) {
                     toast(R.string.action_center_test_failed)
-                    openActionPage(actionType)
+                    openActionPage(actionType, payload)
                     return
                 }
                 val result = ActionInvocation.invoke(
@@ -85,7 +86,7 @@ class ActionLinkDispatchActivity : ComponentActivity() {
                 )
                 if (result != ActionInvokeResult.EXECUTED) {
                     toast(result.messageRes())
-                    openActionPage(actionType)
+                    openActionPage(actionType, payload)
                 }
             }
         }
@@ -101,8 +102,18 @@ class ActionLinkDispatchActivity : ComponentActivity() {
      * 转发给主界面：仍然走 `EXTRA_NAV_ROUTE`，所以落栈与原来的深链完全一致
      * （库 tab → `[ActionCenter, ActionDetail]`）。
      */
-    private fun openActionPage(type: GestureActionType?) {
+    private fun openActionPage(type: GestureActionType?, payload: String = "") {
         type ?: return
+        // 微件组件靠 payload 区分具体组件；执行失败回落详情页时也要把它带过去，
+        // 否则会落到该 type 的默认组件，而不是链接指定的组件。
+        val route = buildString {
+            append(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX)
+            append(type.name)
+            if (type == GestureActionType.FLOAT_COMPONENT && payload.isNotBlank()) {
+                append('|')
+                append(Uri.encode(payload))
+            }
+        }
         // 主题会切换启用哪个 MainActivity*（基础 MainActivity 可能被禁用），
         // 硬编码类名会抛 ActivityNotFoundException；优先用系统解析到的启动 Intent。
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
@@ -111,7 +122,7 @@ class ActionLinkDispatchActivity : ComponentActivity() {
             launchIntent
                 .putExtra(
                     MainActivity.EXTRA_NAV_ROUTE,
-                    MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX + type.name,
+                    route,
                 )
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or

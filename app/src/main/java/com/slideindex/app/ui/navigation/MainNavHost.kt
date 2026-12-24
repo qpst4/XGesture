@@ -116,13 +116,31 @@ private val MainTabSwitchSlideOffset = 28.dp
 private const val MainTabSwitchInactiveScale = 0.98f
 private const val MainBottomNavHostFadeDurationMs = 150
 
+private data class ActionDetailDeepLink(
+    val type: GestureActionType,
+    /** 微件组件详情需要具体组件；旧链接 / 其它动作为 null。 */
+    val componentType: String?,
+)
+
 /** `xgesture://open/action?type=...` 被 [MainActivity] 转成的内部导航路由。 */
-private fun actionDetailTypeFromRoute(route: String?): GestureActionType? =
-    route
+private fun actionDetailFromRoute(route: String?): ActionDetailDeepLink? {
+    val raw = route
         ?.takeIf { it.startsWith(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX) }
         ?.removePrefix(MainActivity.NAV_ROUTE_ACTION_DETAIL_PREFIX)
         ?.takeIf { it.isNotBlank() }
-        ?.let { runCatching { GestureActionType.valueOf(it) }.getOrNull() }
+        ?: return null
+    val separator = raw.indexOf('|')
+    val typeName = if (separator >= 0) raw.substring(0, separator) else raw
+    val type = runCatching { GestureActionType.valueOf(typeName) }.getOrNull() ?: return null
+    val componentType = if (separator < 0) {
+        null
+    } else {
+        raw.substring(separator + 1)
+            .takeIf { it.isNotBlank() }
+            ?.let { android.net.Uri.decode(it) }
+    }
+    return ActionDetailDeepLink(type, componentType)
+}
 
 @Composable
 fun MainNavHost(
@@ -173,13 +191,13 @@ fun MainNavHost(
 
     val shakeBackStack = rememberNavBackStack<AppNavKey>(AppNavKey.ShakeGestures)
 
-    val deepLinkedAction = actionDetailTypeFromRoute(initialNavRoute)
+    val deepLinkedAction = actionDetailFromRoute(initialNavRoute)
     // 库 tab 的根是四个入口的 hub；动作深链直接压在「内置动作」页上，返回即回动作目录。
     val libraryInitial = if (deepLinkedAction != null) {
         arrayOf(
             AppNavKey.LibraryHub,
             AppNavKey.ActionCenter,
-            AppNavKey.ActionDetail(deepLinkedAction.name),
+            AppNavKey.ActionDetail(deepLinkedAction.type.name, deepLinkedAction.componentType),
         )
     } else {
         arrayOf(AppNavKey.LibraryHub)
@@ -382,7 +400,7 @@ fun MainNavHost(
                 savedBottomNavTab = libraryTab
             }
             if (deepLinkedAction != null) {
-                val target = AppNavKey.ActionDetail(deepLinkedAction.name)
+                val target = AppNavKey.ActionDetail(deepLinkedAction.type.name, deepLinkedAction.componentType)
                 if (libraryBackStack.lastOrNull() != target) {
                     libraryBackStack.clear()
                     libraryBackStack.add(AppNavKey.LibraryHub)

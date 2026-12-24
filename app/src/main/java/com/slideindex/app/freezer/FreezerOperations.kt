@@ -261,6 +261,26 @@ object FreezerOperations {
         }
 
     /**
+     * 启动前把目标从冻结 / 暂停恢复为启用，并记下原档位；供所有拉起应用的入口共用。
+     *
+     * 返回 false 表示确实需要恢复但恢复失败；已在 ACTIVE 或恢复成功返回 true。
+     */
+    suspend fun restoreForLaunch(context: Context, target: AppTarget): Boolean =
+        withContext(Dispatchers.IO) {
+            when (stateOf(context, target)) {
+                FreezerAppState.FROZEN -> {
+                    setFreezerIntent(context, keyOf(target), FreezerAppIntent.FROZEN)
+                    setFrozen(context, target, frozen = false)
+                }
+                FreezerAppState.PAUSED -> {
+                    setFreezerIntent(context, keyOf(target), FreezerAppIntent.PAUSE)
+                    setPaused(context, target, paused = false)
+                }
+                FreezerAppState.ACTIVE -> true
+            }
+        }
+
+    /**
      * 点击冰箱里的应用：按当前状态恢复（解冻 / 取消暂停）后再启动。
      *
      * 恢复前先把「它原本是冻结还是暂停」补进意图表：状态一被清成启用，系统那边就再也看不出
@@ -274,24 +294,9 @@ object FreezerOperations {
         fullscreen: Boolean = true
     ): Boolean = withContext(Dispatchers.IO) {
         val target = targetOf(app)
-        when (stateOf(context, target)) {
-            FreezerAppState.FROZEN -> {
-                setFreezerIntent(context, keyOf(target), FreezerAppIntent.FROZEN)
-                if (!setFrozen(context, target, frozen = false)) {
-                    return@withContext false
-                }
-            }
-            FreezerAppState.PAUSED -> {
-                setFreezerIntent(context, keyOf(target), FreezerAppIntent.PAUSE)
-                if (!setPaused(context, target, paused = false)) {
-                    return@withContext false
-                }
-            }
-            FreezerAppState.ACTIVE ->
-                // 已经是启用的：没有原状态可记（首次加入列表的成员就落在这里，由批量动作
-                // 按全局工作模式兜底），也不需要在启动前做任何恢复。
-                Unit
-        }
+        // 已经是启用的：没有原状态可记（首次加入列表的成员就落在这里，由批量动作
+        // 按全局工作模式兜底），也不需要在启动前做任何恢复。
+        if (!restoreForLaunch(context, target)) return@withContext false
         // 分身是另一个 user 下的独立实例：`launchApp` 的 `getLaunchIntentForPackage` 只能启动
         // 当前 user，跨 user 统一交给 CloneAppLauncher（有特权走 shell，没有特权走透明跳板）。
         if (app.isClone) {
