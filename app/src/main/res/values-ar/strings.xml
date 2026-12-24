@@ -5627,6 +5627,13 @@
     <string name="task_switcher_panel_width_desc">القيمة الافتراضية 226dp تطابق العرض الثابت السابق</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">وضع زر الإغلاق</string>
+    <string name="task_switcher_offset_x_title">الموضع الأفقي الثابت</string>
+    <string name="task_switcher_offset_y_title">الموضع العمودي الثابت</string>
+    <string name="task_switcher_cursor_title">مؤشر اللمس</string>
+    <string name="task_switcher_cursor_desc">عند التفعيل، يظهر مؤشر افتراضي داخل المبدّل. وعند تمرير إصبعك يتحرك المؤشر بنسبة تكبير، ما يتيح لك تحديد الخيارات الأبعد بدقة بحركة تمرير قصيرة.</string>
+    <string name="task_switcher_cursor_scale_title">نسبة تكبير المؤشر</string>
+    <string name="task_switcher_cursor_dismiss_title">إغلاق اللوحة إذا بقي المؤشر خارج اللوحة في جهة التمرير</string>
+    <string name="task_switcher_cursor_cancel_title">إخفاء المؤشر إذا بقي خارج اللوحة في الجوانب الثلاثة الأخرى</string>
     <string name="task_switcher_close_mode_desc">سلوك الإنهاء عند النقر على زر «X» في بطاقة المهمة</string>
     <string name="task_switcher_close_mode_dismiss_recents">إغلاق بطاقة التطبيقات الأخيرة</string>
     <string name="task_switcher_close_mode_force_stop">الإيقاف القسري فقط</string>

@@ -35,6 +35,18 @@ data class AppSettings(
     val taskSwitcherPanelWidthDp: Int = 226,
     /** 任务切换器“X”按钮的结束模式（划掉后台卡片 / 强行停止 / 两者同时）。 */
     val taskSwitcherCloseMode: TaskSwitcherCloseMode = TaskSwitcherCloseMode.DISMISS_RECENTS,
+    /** 任务切换器面板相对默认位置的固定水平偏移（dp，-100..100，0 为默认位置）。 */
+    val taskSwitcherOffsetXDp: Int = TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+    /** 任务切换器面板相对默认位置的固定垂直偏移（dp，-100..100，0 为默认位置）。 */
+    val taskSwitcherOffsetYDp: Int = TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+    /** 任务切换器触控光标：开启后显示虚拟光标，滑动按放大比例移动。 */
+    val taskSwitcherCursorEnabled: Boolean = false,
+    /** 触控光标放大比例（1.0–5.0）。 */
+    val taskSwitcherCursorScale: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
+    /** 光标持续处在收起侧（面板左/右边缘外）多久后收起面板（秒，0–1.5）。 */
+    val taskSwitcherCursorDismissSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+    /** 光标持续处在其余面板外侧多久后隐藏光标（秒，0–1.5）。 */
+    val taskSwitcherCursorCancelSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val previousAppMode: PreviousAppMode = PreviousAppMode.AUTO,
     /**

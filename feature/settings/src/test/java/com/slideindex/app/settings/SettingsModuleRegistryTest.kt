@@ -202,7 +202,12 @@ class SettingsModuleRegistryTest {
         //        expand_panel_bottom_margin_dp、expand_panel_centered、show_shortcut_badge、
         //        show_toggle_state_dots、show_toggle_state_toast）。
         // 876 = 875 + 1：补记已落库的既有 THEME_UI 键（此前快照漏计）。
-        const val EXPECTED_TOTAL_KEYS = 876
+        // 880 = 876 + 4：任务切换器位置与触控光标 4 个键
+        //        （`task_switcher_offset_x_dp` / `_offset_y_dp` / `_cursor_enabled` / `_cursor_scale`，
+        //        无匹配前缀，落 GENERAL）。
+        // 882 = 880 + 2：触控光标超时 2 个键
+        //        （`task_switcher_cursor_dismiss_sec` / `_cursor_cancel_sec`，同样落 GENERAL）。
+        const val EXPECTED_TOTAL_KEYS = 882
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -225,7 +230,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 23,
-            SettingsModule.GENERAL to 80,
+            SettingsModule.GENERAL to 86,
         )
     }
 }

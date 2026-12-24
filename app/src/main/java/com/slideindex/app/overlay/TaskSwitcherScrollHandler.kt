@@ -145,28 +145,19 @@ internal class TaskSwitcherScrollHandler(
     }
 
     fun applyEdgeAutoScroll(layout: TaskSwitcherPanelLayout, localY: Float): Boolean {
-        val edge = host.dp(20f)
-        val step = host.dp(10f)
-        when {
-            localY < layout.listRect.top + edge && ctrl.taskSwitcherScrollOffset > 0f -> {
-                val next = (ctrl.taskSwitcherScrollOffset - step).coerceAtLeast(0f)
-                if (next == ctrl.taskSwitcherScrollOffset) return false
-                ctrl.taskSwitcherScrollOffset = next
-                ctrl.taskSwitcherLayout = null
-                host.invalidate()
-                return true
-            }
-            localY > layout.listRect.bottom - edge &&
-                ctrl.taskSwitcherScrollOffset < layout.maxScrollOffset -> {
-                val next = (ctrl.taskSwitcherScrollOffset + step).coerceAtMost(layout.maxScrollOffset)
-                if (next == ctrl.taskSwitcherScrollOffset) return false
-                ctrl.taskSwitcherScrollOffset = next
-                ctrl.taskSwitcherLayout = null
-                host.invalidate()
-                return true
-            }
-            else -> return false
-        }
+        val next = resolveEdgeAutoScrollOffset(
+            currentOffset = ctrl.taskSwitcherScrollOffset,
+            maxOffset = layout.maxScrollOffset,
+            pointerY = localY,
+            listTop = layout.listRect.top,
+            listBottom = layout.listRect.bottom,
+            edgePx = host.dp(20f),
+            stepPx = host.dp(10f)
+        ) ?: return false
+        ctrl.taskSwitcherScrollOffset = next
+        ctrl.taskSwitcherLayout = null
+        host.invalidate()
+        return true
     }
 
     fun scrollToFollowFinger(localY: Float) {
@@ -396,6 +387,30 @@ internal class TaskSwitcherScrollHandler(
 
         internal fun mapTrackerVelocityToFling(velocityY: Float): Int =
             (-velocityY).roundToInt()
+
+        /**
+         * 边缘自动滚动：指针进入可见列表上/下边缘 [edgePx] 区域时按 [stepPx] 步进。
+         * 返回 null 表示本次不滚动（在中间区域、已到边界或无需滚动）。
+         */
+        internal fun resolveEdgeAutoScrollOffset(
+            currentOffset: Float,
+            maxOffset: Float,
+            pointerY: Float,
+            listTop: Float,
+            listBottom: Float,
+            edgePx: Float,
+            stepPx: Float
+        ): Float? {
+            if (maxOffset <= 0f) return null
+            val next = when {
+                pointerY < listTop + edgePx && currentOffset > 0f ->
+                    (currentOffset - stepPx).coerceAtLeast(0f)
+                pointerY > listBottom - edgePx && currentOffset < maxOffset ->
+                    (currentOffset + stepPx).coerceAtMost(maxOffset)
+                else -> return null
+            }
+            return next.takeIf { it != currentOffset }
+        }
 
         internal fun resolveFlingEdgeBounceVelocity(
             offset: Float,

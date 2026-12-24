@@ -287,6 +287,14 @@ class SettingsRepository @Inject constructor(
     suspend fun setPanelOpacity(value: Float) = edge.setPanelOpacity(value)
     suspend fun setTaskSwitcherPanelWidthDp(value: Int) = edge.setTaskSwitcherPanelWidthDp(value)
     suspend fun setTaskSwitcherCloseMode(mode: TaskSwitcherCloseMode) = edge.setTaskSwitcherCloseMode(mode)
+    suspend fun setTaskSwitcherOffsetXDp(value: Int) = edge.setTaskSwitcherOffsetXDp(value)
+    suspend fun setTaskSwitcherOffsetYDp(value: Int) = edge.setTaskSwitcherOffsetYDp(value)
+    suspend fun setTaskSwitcherCursorEnabled(enabled: Boolean) = edge.setTaskSwitcherCursorEnabled(enabled)
+    suspend fun setTaskSwitcherCursorScale(scale: Float) = edge.setTaskSwitcherCursorScale(scale)
+    suspend fun setTaskSwitcherCursorDismissSec(seconds: Float) =
+        edge.setTaskSwitcherCursorDismissSec(seconds)
+    suspend fun setTaskSwitcherCursorCancelSec(seconds: Float) =
+        edge.setTaskSwitcherCursorCancelSec(seconds)
     suspend fun setPreviousAppMode(mode: PreviousAppMode) = edge.setPreviousAppMode(mode)
 
     suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = edge.setScreenshotTrimStatusBar(enabled)

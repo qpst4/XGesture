@@ -727,6 +727,13 @@
     <string name="task_switcher_panel_width_desc">默认 226dp 与旧版固定宽度一致</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">关闭按钮模式</string>
+    <string name="task_switcher_offset_x_title">固定水平位置</string>
+    <string name="task_switcher_offset_y_title">固定垂直位置</string>
+    <string name="task_switcher_cursor_title">触控光标</string>
+    <string name="task_switcher_cursor_desc">开启后，切换器内会显示一个虚拟光标，手指滑动时光标会以放大比例移动，让你用短距离的滑动即可精准选中更远的选项。</string>
+    <string name="task_switcher_cursor_scale_title">光标放大比例</string>
+    <string name="task_switcher_cursor_dismiss_title">光标停在触发侧面板外收起面板</string>
+    <string name="task_switcher_cursor_cancel_title">光标停在面板其他三侧隐藏光标</string>
     <string name="task_switcher_close_mode_desc">点击任务卡片上“X”按钮时的结束行为</string>
     <string name="task_switcher_close_mode_dismiss_recents">划掉后台卡片</string>
     <string name="task_switcher_close_mode_force_stop">仅强行停止应用</string>
