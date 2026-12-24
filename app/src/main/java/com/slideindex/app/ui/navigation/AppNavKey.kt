@@ -481,6 +481,12 @@ sealed interface AppNavKey : NavKey {
     val pinned: Boolean,
     val pinCurrentApp: Boolean,
 ) : AppNavKey
+/** 共享动作选择器在宿主没有专用路由时，用来打开「模拟按键」配置页的通用路由。 */
+@Serializable data class SimulateKeyEventActionConfig(
+    val keyCode: Int,
+    val keyName: String,
+    val isLongPress: Boolean,
+) : AppNavKey
     @Serializable data class QuickWheelSlotEditor(
         val wheelId: String,
         /** `C` 中心容器 / `0:<i>` 一级 / `0:<i>>1:<j>` 二级。 */

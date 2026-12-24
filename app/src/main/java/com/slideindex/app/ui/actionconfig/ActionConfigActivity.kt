@@ -23,6 +23,7 @@ import com.slideindex.app.gesture.QuickWheelLaunchShape
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.MiuixPageBackdropHost
 import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
@@ -30,7 +31,7 @@ import com.slideindex.app.ui.miuix.theme.ModuleTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * 「快捷轮盘 / 快速启动器」动作参数配置页的独立宿主。
+ * 「快捷轮盘 / 快速启动器 / 模拟按键」动作参数配置页的独立宿主。
  *
  * 没有 MainNavHost 的入口（快速启动器添加、圆环、蜂窝、小组件、浮层）通过
  * `startActivityForResult` 打开它；结果仍是编码后的 [GestureAction]。
@@ -101,6 +102,12 @@ class ActionConfigActivity : ComponentActivity() {
                                             ),
                                         )
                                     },
+                                )
+
+                                is GestureAction.SimulateKeyEvent -> GestureSimulateKeyEventScreen(
+                                    initialAction = action,
+                                    onBack = { finish() },
+                                    onConfirm = { keyEvent -> finishWith(keyEvent) },
                                 )
 
                                 else -> finish()

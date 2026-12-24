@@ -132,7 +132,11 @@ fun GestureActionPickerScreen(
     onOpenPresetShortcuts: () -> Unit,
     onOpenPickApp: () -> Unit,
     onOpenExecuteShellCommand: (String) -> Unit,
-    onOpenSimulateKeyEvent: (GestureAction.SimulateKeyEvent) -> Unit = {},
+    /**
+     * 传了就由宿主自己的路由/状态机打开配置页；不传则走共享的 [AppNavKey.SimulateKeyEventActionConfig]
+     * 路由（没有 MainNav 的独立宿主走 `openFallbackActionConfig`），不再静默吞掉点击。
+     */
+    onOpenSimulateKeyEvent: ((GestureAction.SimulateKeyEvent) -> Unit)? = null,
     includePointerGestureActions: Boolean = false,
     includeCornerInnerZoneActions: Boolean = false,
     pinNoneAtTop: Boolean = true,
@@ -490,9 +494,22 @@ fun GestureActionPickerScreen(
                         },
                         onOpenOpenLink = { openLinkConfigVisible = true },
                         onOpenSimulateKeyEvent = {
-                            onOpenSimulateKeyEvent(
-                                current as? GestureAction.SimulateKeyEvent ?: GestureAction.SimulateKeyEvent()
-                            )
+                            val initial = current as? GestureAction.SimulateKeyEvent
+                                ?: GestureAction.SimulateKeyEvent()
+                            val hostHandler = onOpenSimulateKeyEvent
+                            val nav = mainNav
+                            when {
+                                hostHandler != null -> hostHandler(initial)
+                                nav != null -> nav.navigate(
+                                    AppNavKey.SimulateKeyEventActionConfig(
+                                        keyCode = initial.keyCode,
+                                        keyName = initial.keyName,
+                                        isLongPress = initial.isLongPress,
+                                    ),
+                                )
+                                // 独立宿主（ActionConfigNavHost）里没有 MainNav，走本地配置页。
+                                else -> openFallbackActionConfig(initial)
+                            }
                         },
                         onOpenQuickWheel = {
                             val nav = mainNav

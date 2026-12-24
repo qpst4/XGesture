@@ -5,6 +5,7 @@ import com.slideindex.app.gesture.QuickWheelAnchorMode
 import com.slideindex.app.gesture.QuickWheelLaunchShape
 import com.slideindex.app.ui.GestureQuickLauncherActionScreen
 import com.slideindex.app.ui.GestureQuickWheelActionScreen
+import com.slideindex.app.ui.GestureSimulateKeyEventScreen
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 
 /**
@@ -54,6 +55,21 @@ fun NavEntryBuilder.actionConfigNavEntries(ctx: MainNavContext) {
                     pinned = pinned,
                     pinCurrentApp = pinCurrentApp,
                 )
+                ctx.navigateBack()
+            },
+        )
+    }
+
+    hiltEntry<AppNavKey.SimulateKeyEventActionConfig> { key ->
+        GestureSimulateKeyEventScreen(
+            initialAction = GestureAction.SimulateKeyEvent(
+                keyCode = key.keyCode,
+                keyName = key.keyName,
+                isLongPress = key.isLongPress,
+            ),
+            onBack = { ctx.navigateBack() },
+            onConfirm = { action ->
+                ctx.pendingActionConfig.value = action
                 ctx.navigateBack()
             },
         )
