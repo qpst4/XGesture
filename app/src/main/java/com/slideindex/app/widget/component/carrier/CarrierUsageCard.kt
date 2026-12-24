@@ -2,6 +2,7 @@ package com.slideindex.app.widget.component.carrier
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
@@ -82,6 +83,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -161,6 +163,7 @@ fun CarrierUsageCard(
     bottomExtraPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val credVersion by CarrierCredentialStore.versionFlow.collectAsState()
     val prefHidePhone by CarrierPrefs.hidePhoneFlow.collectAsState()
@@ -300,8 +303,8 @@ fun CarrierUsageCard(
 
     var cardBounds by remember { mutableStateOf<Rect?>(null) }
     val activeSubPage = currentAccount?.let { pageByAccountId[it.id] ?: 0 } ?: 0
-    val activePageCount = remember(currentSnap, context) {
-        val profile = buildProfileData(context, currentSnap)
+    val activePageCount = remember(currentSnap, resources) {
+        val profile = buildProfileData(resources, currentSnap)
         if (profile.first != null || profile.second.isNotEmpty()) 3 else 2
     }
 
@@ -359,7 +362,7 @@ fun CarrierUsageCard(
                     1 -> stringResource(R.string.carrier_tab_details)
                     else -> stringResource(R.string.carrier_tab_profile)
                 }
-                val tabLabels = remember(accounts, context) { buildTopBarTabLabels(context, accounts) }
+                val tabLabels = remember(accounts, resources) { buildTopBarTabLabels(resources, accounts) }
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     CarrierMinimalTopBar(
@@ -400,7 +403,7 @@ fun CarrierUsageCard(
                         val snap = snapshotsById[acc.id]
                         val reauth = needReauthById[acc.id] == true
                         val hasAlert = reauth || (snap != null && statusTip != null)
-                        val profileData = remember(snap, context) { buildProfileData(context, snap) }
+                        val profileData = remember(snap, resources) { buildProfileData(resources, snap) }
                         val pageCount = if (profileData.first != null || profileData.second.isNotEmpty()) 3 else 2
                         val vPagerState = rememberPagerState(
                             initialPage = (pageByAccountId[acc.id] ?: 0).coerceIn(0, pageCount - 1),
@@ -535,7 +538,7 @@ private fun CarrierMinimalTopBar(
     onSelectAccount: (Int) -> Unit,
     onRefreshClick: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val timeText = remember(updatedAtMs) {
         if (updatedAtMs > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAtMs))
         else "--:--"
@@ -566,8 +569,8 @@ private fun CarrierMinimalTopBar(
         if (accounts.size <= 1) {
             val acc = accounts.firstOrNull()
             val accent = carrierAccent(acc?.type ?: CarrierType.MOBILE, tokens.isDark)
-            val fallbackLabel = acc?.type?.let { context.getString(it.shortNameRes()) }
-                ?: context.getString(R.string.carrier_preview_card_label)
+            val fallbackLabel = acc?.type?.let { resources.getString(it.shortNameRes()) }
+                ?: resources.getString(R.string.carrier_preview_card_label)
             val label = acc?.label?.ifBlank { fallbackLabel } ?: fallbackLabel
             val phone = acc?.phone.orEmpty().let { if (hidePhone) maskPhoneNumber(it) else it }
             Row(
@@ -819,7 +822,7 @@ private fun GaugeOverviewPage(
     tokens: CarrierTokens,
     scale: Float,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val diameter = (if (compactForAlert) 63f else 77f).dp * scale
     val dividerHeight = (if (compactForAlert) 8f else 10f).dp * scale
 
@@ -832,16 +835,16 @@ private fun GaugeOverviewPage(
         } else null
     }
     val dataGapLabel = when {
-        flowOver -> context.getString(R.string.carrier_over_quota)
-        flowPct != null -> context.getString(R.string.carrier_data_percent_label, flowPct)
-        else -> context.getString(R.string.carrier_metric_flow)
+        flowOver -> resources.getString(R.string.carrier_over_quota)
+        flowPct != null -> resources.getString(R.string.carrier_data_percent_label, flowPct)
+        else -> resources.getString(R.string.carrier_metric_flow)
     }
     val dataNote = when {
-        snapshot == null -> context.getString(R.string.carrier_no_usage_data)
-        flowOver -> context.getString(R.string.carrier_over_quota)
-        snapshot.flowUsedGb != null -> context.getString(R.string.carrier_used_gb_g, formatGbValue(snapshot.flowUsedGb))
-        snapshot.flowTotalGb != null -> context.getString(R.string.carrier_total_gb_g, formatGbValue(snapshot.flowTotalGb))
-        else -> context.getString(R.string.carrier_no_usage_data)
+        snapshot == null -> resources.getString(R.string.carrier_no_usage_data)
+        flowOver -> resources.getString(R.string.carrier_over_quota)
+        snapshot.flowUsedGb != null -> resources.getString(R.string.carrier_used_gb_g, formatGbValue(snapshot.flowUsedGb))
+        snapshot.flowTotalGb != null -> resources.getString(R.string.carrier_total_gb_g, formatGbValue(snapshot.flowTotalGb))
+        else -> resources.getString(R.string.carrier_no_usage_data)
     }
 
     // 仪表 1：话费余额
@@ -864,18 +867,18 @@ private fun GaugeOverviewPage(
         else -> "%.2f".format(Locale.US, bal)
     }
     val balGapLabel = if (balOver) {
-        context.getString(R.string.carrier_balance_overdue)
+        resources.getString(R.string.carrier_balance_overdue)
     } else {
-        context.getString(R.string.carrier_metric_fee)
+        resources.getString(R.string.carrier_metric_fee)
     }
     val balNote = if (monthFee != null) {
-        context.getString(R.string.carrier_this_month_amount, "%.2f".format(Locale.US, monthFee))
+        resources.getString(R.string.carrier_this_month_amount, "%.2f".format(Locale.US, monthFee))
     } else {
-        context.getString(R.string.carrier_this_month_empty)
+        resources.getString(R.string.carrier_this_month_empty)
     }
 
     // 仪表 2：动态第三仪表（语音 → 定向 → 短信 → 套餐 → 空）
-    val third = remember(snapshot, context) { buildThirdGaugeSpec(context, snapshot) }
+    val third = remember(snapshot, resources) { buildThirdGaugeSpec(resources, snapshot) }
     val thirdGapLabel = if (third.ratio != null && !third.isPlan) {
         "${third.title} ${(third.ratio * 100f).roundToInt().coerceIn(0, 100)}%"
     } else {
@@ -905,7 +908,7 @@ private fun GaugeOverviewPage(
         GaugeColumnDivider(height = dividerHeight, color = tokens.hairline, scale = scale)
         GaugeItem(
             value = balValue,
-            unit = context.getString(R.string.carrier_currency_unit),
+            unit = resources.getString(R.string.carrier_currency_unit),
             gapLabel = balGapLabel,
             shortNote = balNote,
             ratio = balRatio,
@@ -1079,8 +1082,8 @@ private fun DetailListPage(
     tokens: CarrierTokens,
     scale: Float,
 ) {
-    val context = LocalContext.current
-    val rows = remember(snapshot, context) { buildDetailRows(context, snapshot) }
+    val resources = LocalResources.current
+    val rows = remember(snapshot, resources) { buildDetailRows(resources, snapshot) }
     if (rows.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -1408,10 +1411,10 @@ private fun CarrierEmptyState(
     }
 }
 
-private fun buildTopBarTabLabels(context: android.content.Context, accounts: List<CarrierAccount>): List<String> {
+private fun buildTopBarTabLabels(resources: Resources, accounts: List<CarrierAccount>): List<String> {
     val countByType = accounts.groupingBy { it.type }.eachCount()
     val raw = accounts.map { acc ->
-        val base = context.getString(acc.type.shortNameRes())
+        val base = resources.getString(acc.type.shortNameRes())
         if ((countByType[acc.type] ?: 0) > 1) {
             acc.label.ifBlank { base }
         } else {
@@ -1426,10 +1429,10 @@ private fun buildTopBarTabLabels(context: android.content.Context, accounts: Lis
     }
 }
 
-private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot?): ThirdGaugeSpec {
-    val voiceTitle = context.getString(R.string.carrier_metric_voice)
-    val minutesUnit = context.getString(R.string.carrier_unit_minutes)
-    val noData = context.getString(R.string.carrier_no_data)
+private fun buildThirdGaugeSpec(resources: Resources, snapshot: CarrierUsageSnapshot?): ThirdGaugeSpec {
+    val voiceTitle = resources.getString(R.string.carrier_metric_voice)
+    val minutesUnit = resources.getString(R.string.carrier_unit_minutes)
+    val noData = resources.getString(R.string.carrier_no_data)
     if (snapshot == null) {
         return ThirdGaugeSpec(voiceTitle, "--", minutesUnit, null, noData, GaugePaletteKind.VOICE)
     }
@@ -1441,10 +1444,10 @@ private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot
         } else null
         val note = when {
             snapshot.voiceTotalMin != null ->
-                context.getString(R.string.carrier_total_minutes, snapshot.voiceTotalMin)
+                resources.getString(R.string.carrier_total_minutes, snapshot.voiceTotalMin)
             snapshot.voiceUsedMin != null ->
-                context.getString(R.string.carrier_used_minutes, snapshot.voiceUsedMin)
-            else -> context.getString(R.string.carrier_remaining)
+                resources.getString(R.string.carrier_used_minutes, snapshot.voiceUsedMin)
+            else -> resources.getString(R.string.carrier_remaining)
         }
         return ThirdGaugeSpec(voiceTitle, voiceRemain.toString(), minutesUnit, ratio, note, GaugePaletteKind.VOICE)
     }
@@ -1455,13 +1458,13 @@ private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot
         } else null
         val note = when {
             snapshot.specialUsedGb != null ->
-                context.getString(R.string.carrier_used_gb_g, formatGbValue(snapshot.specialUsedGb))
+                resources.getString(R.string.carrier_used_gb_g, formatGbValue(snapshot.specialUsedGb))
             snapshot.specialTotalGb != null ->
-                context.getString(R.string.carrier_total_gb_g, formatGbValue(snapshot.specialTotalGb))
-            else -> context.getString(R.string.carrier_remaining)
+                resources.getString(R.string.carrier_total_gb_g, formatGbValue(snapshot.specialTotalGb))
+            else -> resources.getString(R.string.carrier_remaining)
         }
         return ThirdGaugeSpec(
-            context.getString(R.string.carrier_gauge_directed),
+            resources.getString(R.string.carrier_gauge_directed),
             formatGbValue(snapshot.specialRemainGb),
             "GB",
             ratio,
@@ -1479,15 +1482,15 @@ private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot
         } else null
         val note = when {
             snapshot.smsTotal != null ->
-                context.getString(R.string.carrier_total_messages, snapshot.smsTotal)
+                resources.getString(R.string.carrier_total_messages, snapshot.smsTotal)
             snapshot.smsUsed != null ->
-                context.getString(R.string.carrier_used_messages, snapshot.smsUsed)
-            else -> context.getString(R.string.carrier_remaining)
+                resources.getString(R.string.carrier_used_messages, snapshot.smsUsed)
+            else -> resources.getString(R.string.carrier_remaining)
         }
         return ThirdGaugeSpec(
-            context.getString(R.string.carrier_gauge_sms),
+            resources.getString(R.string.carrier_gauge_sms),
             smsRemain.toString(),
-            context.getString(R.string.carrier_unit_messages),
+            resources.getString(R.string.carrier_unit_messages),
             ratio,
             note,
             GaugePaletteKind.VOICE,
@@ -1497,10 +1500,10 @@ private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot
     if (snapshot.flowTotalGb != null && snapshot.flowTotalGb > 0.0) {
         val ratio = snapshot.effectiveFlowFraction()
         val note = snapshot.flowUsedGb?.let {
-            context.getString(R.string.carrier_used_gb_g, formatGbValue(it))
-        } ?: context.getString(R.string.carrier_plan_total)
+            resources.getString(R.string.carrier_used_gb_g, formatGbValue(it))
+        } ?: resources.getString(R.string.carrier_plan_total)
         return ThirdGaugeSpec(
-            context.getString(R.string.carrier_gauge_plan),
+            resources.getString(R.string.carrier_gauge_plan),
             formatGbValue(snapshot.flowTotalGb),
             "GB",
             ratio,
@@ -1512,7 +1515,7 @@ private fun buildThirdGaugeSpec(context: Context, snapshot: CarrierUsageSnapshot
     return ThirdGaugeSpec(voiceTitle, "--", minutesUnit, null, noData, GaugePaletteKind.VOICE)
 }
 
-private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): List<DetailRowSpec> {
+private fun buildDetailRows(resources: Resources, snapshot: CarrierUsageSnapshot?): List<DetailRowSpec> {
     if (snapshot == null) return emptyList()
     val rows = ArrayList<DetailRowSpec>(4)
 
@@ -1523,13 +1526,13 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
         val used = snapshot.commonUsedGb ?: snapshot.flowUsedGb
         val ratio = if (total != null && total > 0.0) (commonRemain / total).toFloat().coerceIn(0f, 1f) else null
         val caption = listOfNotNull(
-            used?.let { context.getString(R.string.carrier_used_gb_full, formatGbValue(it)) },
-            total?.let { context.getString(R.string.carrier_total_gb_full, formatGbValue(it)) },
+            used?.let { resources.getString(R.string.carrier_used_gb_full, formatGbValue(it)) },
+            total?.let { resources.getString(R.string.carrier_total_gb_full, formatGbValue(it)) },
         ).joinToString(" · ").ifBlank { null }
         rows.add(
             DetailRowSpec(
-                label = context.getString(R.string.carrier_detail_common_flow),
-                prefix = if (commonRemain < 0) context.getString(R.string.carrier_over_quota) else "",
+                label = resources.getString(R.string.carrier_detail_common_flow),
+                prefix = if (commonRemain < 0) resources.getString(R.string.carrier_over_quota) else "",
                 number = formatGbValue(kotlin.math.abs(commonRemain)),
                 unit = "GB",
                 caption = caption,
@@ -1547,14 +1550,14 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
         val ratio = if (total != null && total > 0.0) (snapshot.specialRemainGb / total).toFloat().coerceIn(0f, 1f) else null
         rows.add(
             DetailRowSpec(
-                label = context.getString(R.string.carrier_detail_special_flow),
+                label = resources.getString(R.string.carrier_detail_special_flow),
                 prefix = "",
                 number = formatGbValue(snapshot.specialRemainGb),
                 unit = "GB",
                 caption = if (total != null && total > 0.0) {
-                    context.getString(R.string.carrier_total_gb_full, formatGbValue(total))
+                    resources.getString(R.string.carrier_total_gb_full, formatGbValue(total))
                 } else {
-                    context.getString(R.string.carrier_remaining)
+                    resources.getString(R.string.carrier_remaining)
                 },
                 ratio = ratio,
                 statusText = ratio?.let { "${(it * 100f).roundToInt()}%" },
@@ -1571,15 +1574,15 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
             (voiceRemain.toFloat() / snapshot.voiceTotalMin).coerceIn(0f, 1f)
         } else null
         val caption = listOfNotNull(
-            snapshot.voiceUsedMin?.let { context.getString(R.string.carrier_used_minutes, it) },
-            snapshot.voiceTotalMin?.let { context.getString(R.string.carrier_total_minutes, it) },
+            snapshot.voiceUsedMin?.let { resources.getString(R.string.carrier_used_minutes, it) },
+            snapshot.voiceTotalMin?.let { resources.getString(R.string.carrier_total_minutes, it) },
         ).joinToString(" · ").ifBlank { null }
         rows.add(
             DetailRowSpec(
-                label = context.getString(R.string.carrier_detail_voice),
+                label = resources.getString(R.string.carrier_detail_voice),
                 prefix = "",
                 number = voiceRemain.toString(),
-                unit = context.getString(R.string.carrier_unit_minutes),
+                unit = resources.getString(R.string.carrier_unit_minutes),
                 caption = caption,
                 ratio = ratio,
                 statusText = ratio?.let { "${(it * 100f).roundToInt()}%" },
@@ -1598,15 +1601,15 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
             (smsRemain.toFloat() / snapshot.smsTotal).coerceIn(0f, 1f)
         } else null
         val caption = listOfNotNull(
-            snapshot.smsUsed?.let { context.getString(R.string.carrier_used_messages, it) },
-            snapshot.smsTotal?.let { context.getString(R.string.carrier_total_messages, it) },
+            snapshot.smsUsed?.let { resources.getString(R.string.carrier_used_messages, it) },
+            snapshot.smsTotal?.let { resources.getString(R.string.carrier_total_messages, it) },
         ).joinToString(" · ").ifBlank { null }
         rows.add(
             DetailRowSpec(
-                label = context.getString(R.string.carrier_detail_sms),
+                label = resources.getString(R.string.carrier_detail_sms),
                 prefix = "",
                 number = smsRemain.toString(),
-                unit = context.getString(R.string.carrier_unit_messages),
+                unit = resources.getString(R.string.carrier_unit_messages),
                 caption = caption,
                 ratio = ratio,
                 statusText = ratio?.let { "${(it * 100f).roundToInt()}%" },
@@ -1630,18 +1633,18 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
             DetailRowSpec(
                 label = name,
                 prefix = if (isFreeFlow) {
-                    context.getString(R.string.carrier_used_prefix)
+                    resources.getString(R.string.carrier_used_prefix)
                 } else if (pkg.remainGb < 0) {
-                    context.getString(R.string.carrier_over_quota)
+                    resources.getString(R.string.carrier_over_quota)
                 } else {
                     ""
                 },
                 number = formatGbValue(if (isFreeFlow) pkg.usedGb else kotlin.math.abs(pkg.remainGb)),
                 unit = "GB",
                 caption = if (isFreeFlow) {
-                    context.getString(R.string.carrier_free_data_exclusive)
+                    resources.getString(R.string.carrier_free_data_exclusive)
                 } else {
-                    context.getString(
+                    resources.getString(
                         R.string.carrier_used_total_gb_full,
                         formatGbValue(pkg.usedGb),
                         formatGbValue(pkg.totalGb),
@@ -1649,7 +1652,7 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
                 },
                 ratio = ratio,
                 statusText = if (isFreeFlow) {
-                    context.getString(R.string.carrier_free_data)
+                    resources.getString(R.string.carrier_free_data)
                 } else {
                     ratio?.let { "${(it * 100f).roundToInt()}%" }
                 },
@@ -1662,7 +1665,7 @@ private fun buildDetailRows(context: Context, snapshot: CarrierUsageSnapshot?): 
 }
 
 private fun buildProfileData(
-    context: Context,
+    resources: Resources,
     snapshot: CarrierUsageSnapshot?,
 ): Pair<String?, List<ProfileCellSpec>> {
     if (snapshot == null) return null to emptyList()
@@ -1671,7 +1674,7 @@ private fun buildProfileData(
     snapshot.balanceYuan?.let { bal ->
         cells.add(
             ProfileCellSpec(
-                context.getString(R.string.carrier_profile_available),
+                resources.getString(R.string.carrier_profile_available),
                 "¥${"%.2f".format(Locale.US, bal)}",
             ),
         )
@@ -1679,7 +1682,7 @@ private fun buildProfileData(
     snapshot.monthFeeYuan?.let { fee ->
         cells.add(
             ProfileCellSpec(
-                context.getString(R.string.carrier_profile_this_month),
+                resources.getString(R.string.carrier_profile_this_month),
                 "¥${"%.2f".format(Locale.US, fee)}",
             ),
         )
@@ -1687,8 +1690,8 @@ private fun buildProfileData(
     if (snapshot.smsTotal != null && snapshot.smsTotal > 0) {
         cells.add(
             ProfileCellSpec(
-                context.getString(R.string.carrier_gauge_sms),
-                context.getString(
+                resources.getString(R.string.carrier_gauge_sms),
+                resources.getString(
                     R.string.carrier_profile_sms_usage,
                     snapshot.smsUsed ?: 0,
                     snapshot.smsTotal,
@@ -1698,7 +1701,7 @@ private fun buildProfileData(
     }
     if (snapshot.updatedAtMs > 0L) {
         val text = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(snapshot.updatedAtMs))
-        cells.add(ProfileCellSpec(context.getString(R.string.carrier_profile_updated), text))
+        cells.add(ProfileCellSpec(resources.getString(R.string.carrier_profile_updated), text))
     }
     return planTitle to cells.take(6)
 }
@@ -1735,6 +1738,7 @@ fun CarrierUsageSettingsBody(
     onSettingChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val credVersion by CarrierCredentialStore.versionFlow.collectAsState()
     var hidePhone by remember { mutableStateOf(CarrierPrefs.hidePhone(context)) }
     var accounts by remember(credVersion) {
@@ -1822,9 +1826,9 @@ fun CarrierUsageSettingsBody(
                                         Toast.makeText(
                                             context,
                                             if (ok) {
-                                                context.getString(R.string.carrier_account_deleted)
+                                                resources.getString(R.string.carrier_account_deleted)
                                             } else {
-                                                context.getString(R.string.carrier_account_delete_failed)
+                                                resources.getString(R.string.carrier_account_delete_failed)
                                             },
                                             Toast.LENGTH_SHORT,
                                         ).show()

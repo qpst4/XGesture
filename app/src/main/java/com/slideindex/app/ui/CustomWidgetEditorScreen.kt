@@ -50,6 +50,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -115,6 +116,7 @@ fun CustomWidgetEditorScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboard = LocalClipboardManager.current
     val latestConfig by rememberUpdatedState(config)
     val latestUpdateConfig by rememberUpdatedState(onUpdateConfig)
@@ -139,7 +141,7 @@ fun CustomWidgetEditorScreen(
         clipboard.setText(AnnotatedString(deeplink))
         Toast.makeText(
             context,
-            context.getString(R.string.action_center_deeplink_copied),
+            resources.getString(R.string.action_center_deeplink_copied),
             Toast.LENGTH_SHORT,
         ).show()
     }

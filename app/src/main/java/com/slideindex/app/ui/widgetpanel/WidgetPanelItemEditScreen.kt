@@ -3,6 +3,7 @@ package com.slideindex.app.ui.widgetpanel
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
+import android.content.res.Resources
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -113,7 +115,6 @@ fun WidgetPanelItemEditScreen(
     onPickAction: (isLongPress: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pageIndex = uiState.pages.indexOfFirst { it.id == pageId }
     val page = uiState.pages.getOrNull(pageIndex)
@@ -144,6 +145,7 @@ fun WidgetPanelItemEditScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pageId = editKey
     val appWidgetId = initialItem?.appWidgetId ?: -1
 
@@ -208,7 +210,7 @@ fun WidgetPanelItemEditScreen(
             longPressLaunchMode = longPressMode,
         )
         onSaveItem(updatedItem)
-        Toast.makeText(context, context.getString(R.string.widget_item_saved_toast), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.widget_item_saved_toast), Toast.LENGTH_SHORT).show()
         onBack()
     }
 
@@ -246,8 +248,8 @@ fun WidgetPanelItemEditScreen(
             return@SettingsLazyScreenScaffold
         }
 
-        val clickDisplay = resolveSlotDisplay(context, initialItem, clickPayload, isClickSlot = true)
-        val longPressDisplay = resolveSlotDisplay(context, initialItem, longPressPayload, isClickSlot = false)
+        val clickDisplay = resolveSlotDisplay(context, resources, initialItem, clickPayload, isClickSlot = true)
+        val longPressDisplay = resolveSlotDisplay(context, resources, initialItem, longPressPayload, isClickSlot = false)
         val effectiveClickPayload = effectiveSlotPayload(initialItem, clickPayload, isClickSlot = true)
 
         item(key = "click-slot-card") {
@@ -276,7 +278,7 @@ fun WidgetPanelItemEditScreen(
                     onClick = {
                         longPressPayload = effectiveClickPayload
                         longPressMode = clickMode
-                        Toast.makeText(context, context.getString(R.string.widget_item_synced_long), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.widget_item_synced_long), Toast.LENGTH_SHORT).show()
                     },
                 )
                 SyncActionTile(
@@ -292,7 +294,7 @@ fun WidgetPanelItemEditScreen(
                         longPressPayload = nextLongPayload
                         clickMode = nextClickMode
                         longPressMode = nextLongMode
-                        Toast.makeText(context, context.getString(R.string.widget_item_swapped), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.widget_item_swapped), Toast.LENGTH_SHORT).show()
                     },
                 )
                 SyncActionTile(
@@ -302,7 +304,7 @@ fun WidgetPanelItemEditScreen(
                     onClick = {
                         clickPayload = longPressPayload
                         clickMode = longPressMode
-                        Toast.makeText(context, context.getString(R.string.widget_item_synced_click), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.widget_item_synced_click), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -394,6 +396,7 @@ private fun effectiveSlotPayload(
 
 private fun resolveSlotDisplay(
     context: android.content.Context,
+    resources: Resources,
     item: WidgetPanelItem,
     rawPayload: String,
     isClickSlot: Boolean,
@@ -410,7 +413,7 @@ private fun resolveSlotDisplay(
                 (isClickSlot && item.cloneUserId > 0 && item.packageName == action.packageName)
             return ResolvedSlotDisplay(
                 title = label,
-                typeLabel = context.getString(R.string.widget_item_type_app),
+                typeLabel = resources.getString(R.string.widget_item_type_app),
                 appPackage = action.packageName,
                 action = action,
                 showCloneBadge = isSameDefaultClone,
@@ -428,7 +431,7 @@ private fun resolveSlotDisplay(
             }
             return ResolvedSlotDisplay(
                 title = title,
-                typeLabel = context.getString(R.string.widget_item_type_builtin),
+                typeLabel = resources.getString(R.string.widget_item_type_builtin),
                 appPackage = null,
                 action = action,
                 showCloneBadge = false,
@@ -440,7 +443,7 @@ private fun resolveSlotDisplay(
     if (isClickSlot && item.itemType == ITEM_TYPE_APP && item.packageName.isNotBlank()) {
         return ResolvedSlotDisplay(
             title = item.label.ifBlank { item.packageName },
-            typeLabel = context.getString(R.string.widget_item_type_app),
+            typeLabel = resources.getString(R.string.widget_item_type_app),
             appPackage = item.packageName,
             action = null,
             showCloneBadge = item.cloneUserId > 0,
@@ -453,7 +456,7 @@ private fun resolveSlotDisplay(
         if (defaultAction != null) {
             return ResolvedSlotDisplay(
                 title = item.label.ifBlank { defaultAction.type.name },
-                typeLabel = context.getString(R.string.widget_item_type_builtin),
+                typeLabel = resources.getString(R.string.widget_item_type_builtin),
                 appPackage = null,
                 action = defaultAction,
                 showCloneBadge = false,
@@ -465,7 +468,7 @@ private fun resolveSlotDisplay(
     if (isClickSlot && item.label.isNotBlank()) {
         return ResolvedSlotDisplay(
             title = item.label,
-            typeLabel = context.getString(R.string.widget_item_type_default),
+            typeLabel = resources.getString(R.string.widget_item_type_default),
             appPackage = item.packageName.ifBlank { null },
             action = null,
             showCloneBadge = item.cloneUserId > 0,
@@ -474,8 +477,8 @@ private fun resolveSlotDisplay(
         )
     }
     return ResolvedSlotDisplay(
-        title = context.getString(R.string.widget_item_type_none),
-        typeLabel = context.getString(R.string.widget_item_type_unset),
+        title = resources.getString(R.string.widget_item_type_none),
+        typeLabel = resources.getString(R.string.widget_item_type_unset),
         appPackage = null,
         action = null,
         showCloneBadge = false,

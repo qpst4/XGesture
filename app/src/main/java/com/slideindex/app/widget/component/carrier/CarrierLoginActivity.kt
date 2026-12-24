@@ -3,6 +3,7 @@ package com.slideindex.app.widget.component.carrier
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.provider.Settings
@@ -55,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -131,7 +133,7 @@ private fun CarrierLoginScreen(
     onBack: () -> Unit,
     onSuccess: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var selected by remember { mutableStateOf(initialCarrier) }
     val title = when (selected) {
         CarrierType.UNICOM -> stringResource(R.string.carrier_login_unicom_title)
@@ -153,9 +155,9 @@ private fun CarrierLoginScreen(
             }
         }
         when (selected) {
-            CarrierType.UNICOM -> unicomLoginItems(context, onSuccess = onSuccess)
-            CarrierType.TELECOM -> telecomLoginItems(context, onSuccess = onSuccess)
-            CarrierType.MOBILE -> mobileLoginItems(context, onSuccess = onSuccess)
+            CarrierType.UNICOM -> unicomLoginItems(resources, onSuccess = onSuccess)
+            CarrierType.TELECOM -> telecomLoginItems(resources, onSuccess = onSuccess)
+            CarrierType.MOBILE -> mobileLoginItems(resources, onSuccess = onSuccess)
         }
     }
 }
@@ -202,32 +204,33 @@ private fun MiuixCarrierTabBar(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.telecomLoginItems(
-    context: Context,
+    resources: Resources,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "telecom-account-title",
-        title = context.getString(R.string.carrier_login_telecom_account_section),
+        title = resources.getString(R.string.carrier_login_telecom_account_section),
     )
     item(key = "telecom-form") {
         TelecomLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "telecom-tip",
-        text = context.getString(R.string.carrier_login_telecom_tip),
+        text = resources.getString(R.string.carrier_login_telecom_tip),
     )
 }
 
 @Composable
 private fun TelecomLoginCard(onSuccess: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var useSmsMode by remember { mutableStateOf(true) }
     var phone by remember { mutableStateOf("") }
     var smsCode by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf(context.getString(R.string.carrier_login_telecom_fill_phone)) }
+    var status by remember { mutableStateOf(resources.getString(R.string.carrier_login_telecom_fill_phone)) }
 
     var smsSession by remember { mutableStateOf<TelecomSmsSession?>(null) }
     var sliderChallenge by remember { mutableStateOf<TelecomSliderChallenge?>(null) }
@@ -261,9 +264,9 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                         .clickable {
                             useSmsMode = isSms
                             status = if (isSms) {
-                                context.getString(R.string.carrier_login_telecom_fill_phone)
+                                resources.getString(R.string.carrier_login_telecom_fill_phone)
                             } else {
-                                context.getString(R.string.carrier_login_telecom_fill_phone_password)
+                                resources.getString(R.string.carrier_login_telecom_fill_phone_password)
                             }
                         }
                         .padding(vertical = 7.dp),
@@ -300,7 +303,7 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                 onClick = {
                     if (busy) return@TextButton
                     busy = true
-                    status = context.getString(R.string.carrier_login_telecom_slider_loading)
+                    status = resources.getString(R.string.carrier_login_telecom_slider_loading)
                     scope.launch {
                         val res = withContext(Dispatchers.IO) {
                             TelecomClient.prepareSliderChallenge(context, phone)
@@ -309,9 +312,9 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                             smsSession = session
                             sliderChallenge = challenge
                             smsSent = false
-                            status = context.getString(R.string.carrier_login_telecom_slider_prompt)
+                            status = resources.getString(R.string.carrier_login_telecom_slider_prompt)
                         }.onFailure { err ->
-                            status = err.message ?: context.getString(R.string.carrier_login_slider_fetch_failed)
+                            status = err.message ?: resources.getString(R.string.carrier_login_slider_fetch_failed)
                         }
                         busy = false
                     }
@@ -330,7 +333,7 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                     onSubmit = { ratio, startMs, endMs ->
                         val session = smsSession ?: return@ManualSliderCaptchaBox
                         busy = true
-                        status = context.getString(R.string.carrier_login_verifying_slider_sms)
+                        status = resources.getString(R.string.carrier_login_verifying_slider_sms)
                         scope.launch {
                             val verifyRes = withContext(Dispatchers.IO) {
                                 TelecomClient.verifySliderAndSendSms(context, session, challenge, ratio, startMs, endMs)
@@ -339,9 +342,9 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                                 smsSession = updatedSession
                                 sliderChallenge = null
                                 smsSent = true
-                                status = context.getString(R.string.carrier_login_code_sent)
+                                status = resources.getString(R.string.carrier_login_code_sent)
                             }.onFailure { err ->
-                                status = err.message ?: context.getString(R.string.carrier_login_slider_failed_retry)
+                                status = err.message ?: resources.getString(R.string.carrier_login_slider_failed_retry)
                                 val retry = withContext(Dispatchers.IO) {
                                     TelecomClient.prepareSliderChallenge(context, phone)
                                 }
@@ -375,19 +378,19 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                         val session = smsSession ?: return@TextButton
                         if (busy) return@TextButton
                         busy = true
-                        status = context.getString(R.string.carrier_login_signing_telecom)
+                        status = resources.getString(R.string.carrier_login_signing_telecom)
                         scope.launch {
                             val loginRes = withContext(Dispatchers.IO) {
                                 TelecomClient.loginWithSms(context, session, smsCode)
                             }
                             loginRes.onSuccess { account ->
-                                val nextLabel = context.getString(
+                                val nextLabel = resources.getString(
                                     R.string.carrier_account_label_number,
                                     CarrierCredentialStore.loadAccounts(context).size + 1,
                                 )
                                 val savedAccount = account.copy(label = nextLabel)
                                 if (!CarrierCredentialStore.upsertAccount(context, savedAccount)) {
-                                    status = context.getString(R.string.carrier_login_secure_storage_unavailable)
+                                    status = resources.getString(R.string.carrier_login_secure_storage_unavailable)
                                     Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                                 } else {
                                     val refreshRes = withContext(Dispatchers.IO) {
@@ -395,25 +398,25 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                                     }
                                     val tip = when (refreshRes) {
                                         is CarrierRefreshResult.Success ->
-                                            context.getString(R.string.carrier_login_telecom_saved_fetched)
+                                            resources.getString(R.string.carrier_login_telecom_saved_fetched)
                                         is CarrierRefreshResult.AuthExpired ->
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.carrier_login_telecom_saved_auth_failed,
                                                 refreshRes.message,
                                             )
                                         is CarrierRefreshResult.Failure ->
-                                            context.getString(
+                                            resources.getString(
                                                 R.string.carrier_login_telecom_saved_query_failed,
                                                 refreshRes.message,
                                             )
                                         is CarrierRefreshResult.CachedFallback ->
-                                            context.getString(R.string.carrier_login_telecom_saved)
+                                            resources.getString(R.string.carrier_login_telecom_saved)
                                     }
                                     Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                     onSuccess()
                                 }
                             }.onFailure { err ->
-                                status = err.message ?: context.getString(R.string.carrier_login_sms_login_failed)
+                                status = err.message ?: resources.getString(R.string.carrier_login_sms_login_failed)
                             }
                             busy = false
                         }
@@ -444,7 +447,7 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                 onClick = {
                     if (busy) return@TextButton
                     busy = true
-                    status = context.getString(R.string.carrier_login_signing_telecom)
+                    status = resources.getString(R.string.carrier_login_signing_telecom)
                     val androidId = runCatching {
                         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
                     }.getOrNull().orEmpty()
@@ -453,14 +456,14 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                             TelecomClient.login(context, phone, password, androidId)
                         }
                         result.onSuccess { account ->
-                            val nextLabel = context.getString(
+                            val nextLabel = resources.getString(
                                 R.string.carrier_account_label_number,
                                 CarrierCredentialStore.loadAccounts(context).size + 1,
                             )
                             val savedAccount = account.copy(label = nextLabel)
                             val savedOk = CarrierCredentialStore.upsertAccount(context, savedAccount)
                             if (!savedOk) {
-                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
+                                status = resources.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                             } else {
                                 val refreshRes = withContext(Dispatchers.IO) {
@@ -468,25 +471,25 @@ private fun TelecomLoginCard(onSuccess: () -> Unit) {
                                 }
                                 val tip = when (refreshRes) {
                                     is CarrierRefreshResult.Success ->
-                                        context.getString(R.string.carrier_login_telecom_saved_fetched)
+                                        resources.getString(R.string.carrier_login_telecom_saved_fetched)
                                     is CarrierRefreshResult.AuthExpired ->
-                                        context.getString(
+                                        resources.getString(
                                             R.string.carrier_login_telecom_saved_auth_failed,
                                             refreshRes.message,
                                         )
                                     is CarrierRefreshResult.Failure ->
-                                        context.getString(
+                                        resources.getString(
                                             R.string.carrier_login_telecom_saved_query_failed,
                                             refreshRes.message,
                                         )
                                     is CarrierRefreshResult.CachedFallback ->
-                                        context.getString(R.string.carrier_login_telecom_saved)
+                                        resources.getString(R.string.carrier_login_telecom_saved)
                                 }
                                 Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                 onSuccess()
                             }
                         }.onFailure { err ->
-                            status = err.message ?: context.getString(R.string.carrier_login_check_phone_password)
+                            status = err.message ?: resources.getString(R.string.carrier_login_check_phone_password)
                         }
                         busy = false
                     }
@@ -607,19 +610,19 @@ private fun ManualSliderCaptchaBox(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.unicomLoginItems(
-    context: Context,
+    resources: Resources,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "unicom-account-title",
-        title = context.getString(R.string.carrier_login_unicom_account_section),
+        title = resources.getString(R.string.carrier_login_unicom_account_section),
     )
     item(key = "unicom-form") {
         UnicomLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "unicom-tip",
-        text = context.getString(R.string.carrier_login_unicom_tip),
+        text = resources.getString(R.string.carrier_login_unicom_tip),
     )
 }
 
@@ -627,6 +630,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.unicomLoginItems(
 @Composable
 private fun UnicomLoginCard(onSuccess: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var phone by remember { mutableStateOf("") }
     var smsCode by remember { mutableStateOf("") }
@@ -634,7 +638,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
     var showCaptcha by remember { mutableStateOf(false) }
     var smsSent by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf(context.getString(R.string.carrier_login_unicom_fill_phone)) }
+    var status by remember { mutableStateOf(resources.getString(R.string.carrier_login_unicom_fill_phone)) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     DisposableEffect(Unit) {
@@ -704,7 +708,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
             onClick = {
                 if (busy) return@TextButton
                 busy = true
-                status = context.getString(R.string.carrier_login_initializing_unicom_slider)
+                status = resources.getString(R.string.carrier_login_initializing_unicom_slider)
                 scope.launch {
                     val res = withContext(Dispatchers.IO) {
                         UnicomClient.prepareSmsSession(context, phone)
@@ -713,9 +717,9 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                         session = newSession
                         smsSent = false
                         showCaptcha = true
-                        status = context.getString(R.string.carrier_login_complete_official_slider)
+                        status = resources.getString(R.string.carrier_login_complete_official_slider)
                     }.onFailure { err ->
-                        status = err.message ?: context.getString(R.string.carrier_login_init_unicom_verification_failed)
+                        status = err.message ?: resources.getString(R.string.carrier_login_init_unicom_verification_failed)
                     }
                     busy = false
                 }
@@ -748,7 +752,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                                     scope.launch {
                                         showCaptcha = false
                                         busy = true
-                                        status = context.getString(R.string.carrier_login_slider_passed_sending_sms)
+                                        status = resources.getString(R.string.carrier_login_slider_passed_sending_sms)
                                         val sendRes = withContext(Dispatchers.IO) {
                                             UnicomClient.submitCaptchaAndSendSms(context, cur, ticket, randStr)
                                         }
@@ -757,7 +761,7 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                                             smsSent = true
                                             status = tip
                                         }.onFailure { err ->
-                                            status = err.message ?: context.getString(
+                                            status = err.message ?: resources.getString(
                                                 R.string.carrier_login_slider_or_sms_failed,
                                             )
                                         }
@@ -768,14 +772,14 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                                 @JavascriptInterface
                                 fun onCaptchaCancel() {
                                     scope.launch {
-                                        status = context.getString(R.string.carrier_login_slider_cancelled)
+                                        status = resources.getString(R.string.carrier_login_slider_cancelled)
                                     }
                                 }
 
                                 @JavascriptInterface
                                 fun onCaptchaError(msg: String) {
                                     scope.launch {
-                                        status = context.getString(R.string.carrier_login_slider_load_failed, msg)
+                                        status = resources.getString(R.string.carrier_login_slider_load_failed, msg)
                                     }
                                 }
                             },
@@ -813,19 +817,19 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                     val cur = session ?: return@TextButton
                     if (busy) return@TextButton
                     busy = true
-                    status = context.getString(R.string.carrier_login_signing_unicom)
+                    status = resources.getString(R.string.carrier_login_signing_unicom)
                     scope.launch {
                         val loginRes = withContext(Dispatchers.IO) {
                             UnicomClient.loginWithSms(context, cur, smsCode)
                         }
                         loginRes.onSuccess { account ->
-                            val nextLabel = context.getString(
+                            val nextLabel = resources.getString(
                                 R.string.carrier_account_label_number,
                                 CarrierCredentialStore.loadAccounts(context).size + 1,
                             )
                             val savedAccount = account.copy(label = nextLabel)
                             if (!CarrierCredentialStore.upsertAccount(context, savedAccount)) {
-                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
+                                status = resources.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                             } else {
                                 val refreshRes = withContext(Dispatchers.IO) {
@@ -833,25 +837,25 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
                                 }
                                 val tip = when (refreshRes) {
                                     is CarrierRefreshResult.Success ->
-                                        context.getString(R.string.carrier_login_unicom_saved_fetched)
+                                        resources.getString(R.string.carrier_login_unicom_saved_fetched)
                                     is CarrierRefreshResult.AuthExpired ->
-                                        context.getString(
+                                        resources.getString(
                                             R.string.carrier_login_unicom_saved_auth_failed,
                                             refreshRes.message,
                                         )
                                     is CarrierRefreshResult.Failure ->
-                                        context.getString(
+                                        resources.getString(
                                             R.string.carrier_login_unicom_saved_query_failed,
                                             refreshRes.message,
                                         )
                                     is CarrierRefreshResult.CachedFallback ->
-                                        context.getString(R.string.carrier_login_unicom_saved)
+                                        resources.getString(R.string.carrier_login_unicom_saved)
                                 }
                                 Toast.makeText(context, tip, Toast.LENGTH_LONG).show()
                                 onSuccess()
                             }
                         }.onFailure { err ->
-                            status = err.message ?: context.getString(R.string.carrier_login_unicom_sms_login_failed)
+                            status = err.message ?: resources.getString(R.string.carrier_login_unicom_sms_login_failed)
                         }
                         busy = false
                     }
@@ -874,19 +878,19 @@ private fun UnicomLoginCard(onSuccess: () -> Unit) {
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.mobileLoginItems(
-    context: Context,
+    resources: Resources,
     onSuccess: () -> Unit,
 ) {
     settingsLazySmallTitle(
         key = "mobile-account-title",
-        title = context.getString(R.string.carrier_login_mobile_account_section),
+        title = resources.getString(R.string.carrier_login_mobile_account_section),
     )
     item(key = "mobile-form") {
         MobileLoginCard(onSuccess = onSuccess)
     }
     settingsLazyTipCard(
         key = "mobile-tip",
-        text = context.getString(R.string.carrier_login_mobile_tip),
+        text = resources.getString(R.string.carrier_login_mobile_tip),
     )
 }
 
@@ -894,10 +898,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.mobileLoginItems(
 @Composable
 private fun MobileLoginCard(onSuccess: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var label by remember { mutableStateOf("") }
     var status by remember {
-        mutableStateOf(context.getString(R.string.carrier_login_mobile_complete_on_page))
+        mutableStateOf(resources.getString(R.string.carrier_login_mobile_complete_on_page))
     }
     var capturedMainPlan by remember { mutableStateOf<String?>(null) }
     var capturedMargin by remember { mutableStateOf<String?>(null) }
@@ -1036,11 +1041,11 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                 val wv = webViewRef
                 val cookies = CookieManager.getInstance().getCookie("https://wx.10086.cn").orEmpty()
                 if (cookies.isBlank()) {
-                    status = context.getString(R.string.carrier_login_missing_mobile_cookie)
+                    status = resources.getString(R.string.carrier_login_missing_mobile_cookie)
                     return@TextButton
                 }
                 busy = true
-                status = context.getString(R.string.carrier_login_opening_mobile_page)
+                status = resources.getString(R.string.carrier_login_opening_mobile_page)
                 scope.launch {
                     // 若还没捕获到余量/余额接口，主动打开 newHome 并等待页面 JS 发出请求（最多 6s）
                     if (capturedMargin == null || capturedBalance == null) {
@@ -1060,7 +1065,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                     }
                     val freshCookies = CookieManager.getInstance()
                         .getCookie("https://wx.10086.cn").orEmpty().ifBlank { cookies }
-                    status = context.getString(R.string.carrier_login_reading_mobile_usage)
+                    status = resources.getString(R.string.carrier_login_reading_mobile_usage)
                     val script = """
                         (async () => {
                           try {
@@ -1092,7 +1097,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                                 runCatching { JSONObject(MobileClient.aesDecryptHexIfNeeded(it)) }.getOrNull()
                             }
                             val nextLabel = label.ifBlank {
-                                context.getString(
+                                resources.getString(
                                     R.string.carrier_account_label_number,
                                     CarrierCredentialStore.loadAccounts(context).size + 1,
                                 )
@@ -1106,7 +1111,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                                 mobileBalanceUrl = capturedBalanceUrl,
                             )
                             if (!CarrierCredentialStore.upsertAccount(context, account)) {
-                                status = context.getString(R.string.carrier_login_secure_storage_unavailable)
+                                status = resources.getString(R.string.carrier_login_secure_storage_unavailable)
                                 Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
                                 busy = false
                                 return@launch
@@ -1117,7 +1122,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                             }
                             Toast.makeText(
                                 context,
-                                context.getString(
+                                resources.getString(
                                     R.string.carrier_login_mobile_saved_captured,
                                     capturedNames.size,
                                 ),
