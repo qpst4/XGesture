@@ -210,4 +210,34 @@ class WidgetPanelGridLogicTest {
         assertSame(empty, WidgetPanelGridLogic.compactPage(empty))
         assertSame(single, WidgetPanelGridLogic.compactPage(single))
     }
+
+    @Test
+    fun `dense page falls back to insertion reflow instead of silently staying unchanged`() {
+        val original = WidgetPanelPage(
+            columnCount = 6,
+            rowCount = 12,
+            visibleRowCount = 12,
+            items = listOf(
+                item(1, 0, 1, spanX = 5, spanY = 3),
+                item(2, 0, 4, spanX = 5, spanY = 3),
+                item(3, 0, 7, spanX = 4, spanY = 4),
+            ),
+        )
+
+        val moved = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(
+            original,
+            original.items.first { it.appWidgetId == 1 },
+            targetX = 0,
+            targetY = 6,
+        )
+
+        assertTrue("级联推不开时也不能返回原页", moved !== original)
+        val byId = moved.items.associateBy { it.appWidgetId }
+        assertEquals(3, byId.getValue(1).y)
+        assertEquals(0, byId.getValue(2).y)
+        assertEquals(6, byId.getValue(3).y)
+        assertEquals(listOf(1, 2, 3), moved.items.map { it.appWidgetId })
+        assertNoOverlap(moved.items)
+        assertTrue(moved.items.all { it.y >= 0 && it.y + it.spanY <= 12 })
+    }
 }

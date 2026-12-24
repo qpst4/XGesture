@@ -34,7 +34,7 @@ class WidgetPanelStackLogicTest {
     }
 
     @Test
-    fun `overlap ratio requires center inside 14 percent inset and 55 percent overlap`() {
+    fun `overlap ratio requires center inside 28 percent inset and 70 percent overlap`() {
         val target = WidgetPanelStackLogic.RectF(0f, 0f, 100f, 100f)
         val centeredOverlap = WidgetPanelStackLogic.RectF(10f, 10f, 110f, 110f)
         val ratio = WidgetPanelStackLogic.computeStackOverlapRatio(centeredOverlap, target)
@@ -43,6 +43,14 @@ class WidgetPanelStackLogicTest {
 
         val smallOverlap = WidgetPanelStackLogic.RectF(55f, 0f, 155f, 100f)
         assertNull(WidgetPanelStackLogic.computeStackOverlapRatio(smallOverlap, target))
+
+        // 中心点落在 14% 内缩区、但已滑出 28% 内缩区，不能再抢普通换位。
+        val justOutsideCenterInset = WidgetPanelStackLogic.RectF(24f, 24f, 124f, 124f)
+        assertNull(WidgetPanelStackLogic.computeStackOverlapRatio(justOutsideCenterInset, target))
+
+        // 中心在目标内缩区正中，但重叠占比只有 0.6，不够 0.70。
+        val wideOverlap = WidgetPanelStackLogic.RectF(-40f, 20f, 140f, 80f)
+        assertNull(WidgetPanelStackLogic.computeStackOverlapRatio(wideOverlap, target))
     }
 
     @Test

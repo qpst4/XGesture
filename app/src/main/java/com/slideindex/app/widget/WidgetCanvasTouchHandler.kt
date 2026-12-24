@@ -247,10 +247,14 @@ internal class WidgetCanvasTouchHandler(
                     val oldHoverX = layout.hoverCellX
                     val oldHoverY = layout.hoverCellY
                     WidgetCanvasLayoutGeometry.updateHoverCell(layout, event.x, event.y)
+                    val hoverChanged =
+                        oldHoverX != layout.hoverCellX || oldHoverY != layout.hoverCellY
                     if (stackTargetId != null) {
                         cancelPendingReorder()
-                    } else if (oldHoverX != layout.hoverCellX || oldHoverY != layout.hoverCellY) {
-                        if (oldHoverX >= 0 && oldHoverY >= 0) {
+                    } else if (hoverChanged || oldStackTarget != null) {
+                        // 命中叠放时预览被取消；从叠放目标滑出来时即使 hoverCell 没变，
+                        // 也要立刻重新调度一次普通换位预览，不能等下一次跨格。
+                        if (hoverChanged && oldHoverX >= 0 && oldHoverY >= 0) {
                             child.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                         }
                         scheduleDragLiveReorderPreview()
@@ -273,15 +277,16 @@ internal class WidgetCanvasTouchHandler(
     /** 撤销尚未触发的拖动长按计时器。 */
     fun cancelPendingDrag() {
         cancelPendingReorder()
+        stopEdgeAutoScroll()
         layout.pendingDragLongPress?.let { layout.removeCallbacks(it) }
         layout.pendingDragLongPress = null
         layout.pendingDragChild = null
     }
 
+    /** 只取消待触发的换位预览；边缘自动滚动由拖动生命周期单独停止。 */
     private fun cancelPendingReorder() {
         pendingReorderRunnable?.let { layout.removeCallbacks(it) }
         pendingReorderRunnable = null
-        stopEdgeAutoScroll()
     }
 
     private fun stopEdgeAutoScroll() {
@@ -780,6 +785,7 @@ internal class WidgetCanvasTouchHandler(
 
     private fun endDrag(child: WidgetCardContainer) {
         cancelPendingReorder()
+        stopEdgeAutoScroll()
         val initialPage = layout.dragStartPage ?: layout.canvasPage
         val item = layout.draggingItem ?: run {
             child.animate().cancel()
@@ -871,6 +877,7 @@ internal class WidgetCanvasTouchHandler(
      */
     private fun cancelDrag(child: WidgetCardContainer) {
         cancelPendingReorder()
+        stopEdgeAutoScroll()
         child.animate().cancel()
         layout.updateInteractionActive(false)
         layout.requestDisallowInterceptAllParents(false)
@@ -932,6 +939,7 @@ internal class WidgetCanvasTouchHandler(
     private fun finishDragCleanup() {
         layout.dragStartPage = null
         cancelPendingReorder()
+        stopEdgeAutoScroll()
         layout.draggingChild = null
         layout.draggingItem = null
         layout.dragTouchOffsetX = 0f
@@ -966,6 +974,7 @@ internal class WidgetCanvasTouchHandler(
         layout.dragTouchOffsetY = 0f
         layout.dragStartPage = null
         cancelPendingReorder()
+        stopEdgeAutoScroll()
         layout.hoverCellX = -1
         layout.hoverCellY = -1
         if (staleChild != null) {

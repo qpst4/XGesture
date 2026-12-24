@@ -1002,14 +1002,40 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
         maxRowLimit = rowLimit,
         ignoreStackId = item.stackId.takeIf { it.isNotBlank() },
       )
-      val canDrop = directlyFree ||
-        (previewLeftCell == (unionBounds?.left ?: item.x) && previewTopCell == (unionBounds?.top ?: item.y)) ||
-        WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, item, hoverCellX, hoverCellY) != page
+      val samePlace = previewLeftCell == (unionBounds?.left ?: item.x) &&
+        previewTopCell == (unionBounds?.top ?: item.y)
+      val resolvedPage = if (directlyFree || samePlace) {
+        null
+      } else {
+        WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(page, item, hoverCellX, hoverCellY)
+      }
+      val canDrop = directlyFree || samePlace || resolvedPage != page
+      var drawLeftCell = previewLeftCell
+      var drawTopCell = previewTopCell
+      var drawSpanX = previewSpanX
+      var drawSpanY = previewSpanY
+      if (resolvedPage != null && resolvedPage != page) {
+        // 无解兜底按插入重排时，拖动项最终可能不在悬停那一格；
+        // 预览框要画在真正会落下的位置，保证“看到哪就落到哪”。
+        val movedBounds = if (item.isStacked) {
+          WidgetPanelStackLogic.stackBounds(resolvedPage, item.stackId)
+        } else {
+          resolvedPage.items.firstOrNull { it.appWidgetId == item.appWidgetId }?.let { moved ->
+            WidgetPanelStackLogic.GridRect(moved.x, moved.y, moved.x + moved.spanX, moved.y + moved.spanY)
+          }
+        }
+        if (movedBounds != null) {
+          drawLeftCell = movedBounds.left
+          drawTopCell = movedBounds.top
+          drawSpanX = movedBounds.spanX
+          drawSpanY = movedBounds.spanY
+        }
+      }
       dragPreviewPaint.color = if (canDrop) 0x664CAF50 else 0x66F44336
-      val left = paddingLeft + previewLeftCell * step
-      val top = paddingTop + previewTopCell * step
-      val right = left + previewSpanX * step
-      val bottom = top + previewSpanY * step
+      val left = paddingLeft + drawLeftCell * step
+      val top = paddingTop + drawTopCell * step
+      val right = left + drawSpanX * step
+      val bottom = top + drawSpanY * step
       dragPreviewRect.set(left, top, right, bottom)
       canvas.drawRoundRect(dragPreviewRect, cornerRadius, cornerRadius, dragPreviewPaint)
     }

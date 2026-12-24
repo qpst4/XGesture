@@ -436,6 +436,81 @@ object WidgetPanelGridLogic {
         return units
     }
 
+    /**
+     * 兜底：把拖动项拿出来，其余组件按阅读顺序排好，再按目标格在顺序里的位置
+     * 插入拖动项，最后从左上角依次找空位重新落位。
+     *
+     * 这与快速启动器的「原位置变空洞、按插入位置让位」一致：页面排满、
+     * 级联推不开时仍给出一份可执行的重排结果，而不是静默返回原页。
+     */
+    private fun solveInsertionReflow(
+        page: WidgetPanelPage,
+        baseUnits: List<MoveUnit>,
+        dragKey: String,
+        targetLeft: Int,
+        targetTop: Int,
+        rowLimit: Int,
+    ): List<MoveUnit>? {
+        val dragged = baseUnits.firstOrNull { it.key == dragKey } ?: return null
+        val columns = page.columnCount
+        val targetCenterAnchor = unitCenterAnchor(
+            left = targetLeft,
+            top = targetTop,
+            spanX = dragged.spanX,
+            spanY = dragged.spanY,
+            columns = columns,
+        )
+        val others = baseUnits
+            .filter { it.key != dragKey }
+            .map { it.copy() }
+            .sortedWith(
+                compareBy<MoveUnit> { unitCenterAnchor(it.left, it.top, it.spanX, it.spanY, columns) }
+                    .thenBy { it.top }
+                    .thenBy { it.left },
+            )
+        // 快速启动器要求“越过目标中心才换位”：这里用单元中心在阅读顺序里的位置比较。
+        val insertIndex = others.count {
+            unitCenterAnchor(it.left, it.top, it.spanX, it.spanY, columns) < targetCenterAnchor
+        }
+        val ordered = ArrayList<MoveUnit>(others.size + 1)
+        ordered.addAll(others.subList(0, insertIndex))
+        ordered.add(dragged.copy())
+        ordered.addAll(others.subList(insertIndex, others.size))
+
+        val placed = ArrayList<MoveUnit>(ordered.size)
+        for (unit in ordered) {
+            val slot = findFirstFreeUnitSlot(placed, columns, unit.spanX, unit.spanY, rowLimit) ?: return null
+            unit.left = slot.first
+            unit.top = slot.second
+            placed.add(unit)
+        }
+        return placed
+    }
+
+    private fun findFirstFreeUnitSlot(
+        placed: List<MoveUnit>,
+        columns: Int,
+        spanX: Int,
+        spanY: Int,
+        rowLimit: Int,
+    ): Pair<Int, Int>? {
+        if (spanX > columns || spanY > rowLimit) return null
+        val maxX = (columns - spanX).coerceAtLeast(0)
+        val maxY = (rowLimit - spanY).coerceAtLeast(0)
+        for (y in 0..maxY) {
+            for (x in 0..maxX) {
+                val free = placed.none {
+                    rectsOverlap(x, y, spanX, spanY, it.left, it.top, it.spanX, it.spanY)
+                }
+                if (free) return x to y
+            }
+        }
+        return null
+    }
+
+    private fun unitCenterAnchor(left: Int, top: Int, spanX: Int, spanY: Int, columns: Int): Float =
+        (top + spanY / 2f) * columns + (left + spanX / 2f)
+
     fun moveItemWithAutoSwapOrShift(
         page: WidgetPanelPage,
         targetItem: WidgetPanelItem,
@@ -466,7 +541,8 @@ object WidgetPanelGridLogic {
         }
 
         // 有冲突时先沿拖动方向级联推开：拖向下方先试向上顶，其它方向先试向下推；
-        // 反方向再兜底一次，最后才按曼哈顿距离给冲突项找最近空位。
+        // 反方向再兜底一次，再按曼哈顿距离给冲突项找最近空位；
+        // 都失败时改用“按阅读顺序插入”的重排兜底，保证页面排满时也有可落位的反馈。
         // 不看“只压到一个同尺寸组件”就 1:1 互换 —— 那会把两张卡片放到重叠的位置。
         val movingDown = clampedTop > dragged.origTop
         val candidates = listOfNotNull(
@@ -474,7 +550,9 @@ object WidgetPanelGridLogic {
             solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = !movingDown),
             solveNearestFreeSlots(units, dragKey, clampedLeft, clampedTop, page.columnCount, rowLimit),
         )
-        val best = candidates.firstOrNull() ?: return page
+        val best = candidates.firstOrNull()
+            ?: solveInsertionReflow(page, units, dragKey, clampedLeft, clampedTop, rowLimit)
+            ?: return page
         return applyUnitsToPage(page, best)
     }
 

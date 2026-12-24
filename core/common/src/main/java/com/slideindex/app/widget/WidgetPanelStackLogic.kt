@@ -8,11 +8,16 @@ import kotlin.math.min
  * 网格组件堆叠纯逻辑（对齐 `e41.o` 判定、`d62/c62` 翻页与 `zq0` 解散/删除语义）。
  */
 object WidgetPanelStackLogic {
-    /** 中心点必须落在目标矩形四边各内缩 14% 的区域内。 */
-    const val CENTER_INSET_RATIO = 0.14f
+    /**
+     * 中心点必须落在目标矩形四边各内缩 28% 的区域内。
+     *
+     * 过宽（如 14%）会把目标中间 72%×72% 的大块区域都判成叠放，
+     * 拖动大组件时还没进入普通换位求解就被抢走，体感像“没有让位”。
+     */
+    const val CENTER_INSET_RATIO = 0.28f
 
-    /** 交集面积 / min(当前面积, 目标面积) >= 0.55 才认定为有效叠放候选。 */
-    const val MIN_OVERLAP_RATIO = 0.55f
+    /** 交集面积 / min(当前面积, 目标面积) >= 0.70 才认定为有效叠放候选。 */
+    const val MIN_OVERLAP_RATIO = 0.70f
 
     data class RectF(
         val left: Float,
@@ -29,8 +34,8 @@ object WidgetPanelStackLogic {
 
     /**
      * 计算 [moving] 是否可叠放到 [target]：
-     * 1. [moving] 中心点在 [target] 四边内缩 14% 的区域内；
-     * 2. 重叠面积 / min(双方各自面积) >= 0.55。
+     * 1. [moving] 中心点在 [target] 四边内缩 28% 的区域内；
+     * 2. 重叠面积 / min(双方各自面积) >= 0.70。
      * 满足时返回重叠占比，否则返回 null。
      */
     fun computeStackOverlapRatio(moving: RectF, target: RectF): Float? {
