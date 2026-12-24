@@ -1,0 +1,361 @@
+package com.slideindex.app.ui.viewmodel
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.slideindex.app.R
+import com.slideindex.app.appcontrol.AppDrainReport
+import com.slideindex.app.appcontrol.AppDrainScanner
+import com.slideindex.app.appcontrol.AppNetworkControl
+import com.slideindex.app.appcontrol.NetworkChangeFailure
+import com.slideindex.app.data.AppInfo
+import com.slideindex.app.data.AppRepository
+import com.slideindex.app.freezer.FreezerOperations
+import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.util.TaskManagerUtil
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal data class AppControlUiState(
+    val loading: Boolean = true,
+    val privileged: Boolean = false,
+    val networkSupported: Boolean = true,
+    /** 只列可启动且申请了 INTERNET 权限的应用，避免把上百个无界面系统服务塞进规则页。 */
+    val networkApps: List<AppInfo> = emptyList(),
+    /** 诊断结果可来自非启动器后台进程，因而保存所有已安装包。 */
+    val appsByPackage: Map<String, AppInfo> = emptyMap(),
+    /** 所有已安装包中真正申请到 INTERNET 权限的集合，用于判断「断网」按钮是否有意义。 */
+    val internetPackages: Set<String> = emptySet(),
+    /** 本应用、系统核心、桌面等不可冻结/强停/断网的包；页面只为一行判断，不重复查 PackageManager。 */
+    val protectedPackages: Set<String> = emptySet(),
+    val blockedPackages: Set<String> = emptySet(),
+    val networkRulesLoading: Boolean = false,
+    val networkRulesFailed: Boolean = false,
+    val drainReport: AppDrainReport? = null,
+    val drainLoading: Boolean = false,
+    val drainFailed: Boolean = false,
+    val busyPackages: Set<String> = emptySet(),
+    /** 冻结/解冻后让 Compose 重新查一次实时 PackageManager 状态。 */
+    val revision: Int = 0,
+)
+
+@HiltViewModel
+class AppControlCenterViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val appRepository: AppRepository,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(AppControlUiState())
+    internal val state: StateFlow<AppControlUiState> = _state.asStateFlow()
+
+    /** 一次性操作结果，由页面 Toast 消费；不进入可恢复状态。 */
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    internal val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private var loadJob: Job? = null
+
+    init {
+        load(force = false)
+    }
+
+    fun refreshNetworkRules() {
+        if (loadJob?.isActive == true) return
+        load(force = true)
+    }
+
+    fun ensureDrainScan() {
+        if (!_state.value.privileged) return
+        if (_state.value.drainReport != null || _state.value.drainLoading) return
+        refreshDrain()
+    }
+
+    fun refreshDrain() {
+        if (_state.value.drainLoading) return
+        if (!_state.value.privileged) {
+            // 用户可能是刚去补了 Shizuku/Root 权限再回来点刷新；重新走一次权限探测。
+            refreshNetworkRules()
+            return
+        }
+        viewModelScope.launch {
+            _state.update {
+                it.copy(drainLoading = true, drainFailed = false, drainReport = null)
+            }
+            val apps = _state.value.appsByPackage.values.toList()
+            val report = withContext(Dispatchers.IO) {
+                runCatching { AppDrainScanner.scan(context, apps) }
+            }.getOrNull()
+            _state.update {
+                it.copy(
+                    drainLoading = false,
+                    drainReport = report?.takeIf { result -> result.anyAvailable },
+                    drainFailed = report == null || !report.anyAvailable,
+                )
+            }
+        }
+    }
+
+    fun setNetworkBlocked(app: AppInfo, blocked: Boolean) {
+        val packageName = app.packageName
+        if (packageName in _state.value.busyPackages) return
+        viewModelScope.launch {
+            setBusy(packageName, true)
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { AppNetworkControl.setBlocked(packageName, blocked) }
+                        .getOrElse {
+                            com.slideindex.app.appcontrol.NetworkToggleResult(
+                                success = false,
+                                blocked = blocked,
+                                failure = NetworkChangeFailure.COMMAND_FAILED,
+                                detail = it.message.orEmpty(),
+                            )
+                        }
+                }
+                if (result.success) {
+                    _state.update { state ->
+                        val next = state.blockedPackages.toMutableSet()
+                        if (blocked) next += packageName else next -= packageName
+                        state.copy(blockedPackages = next)
+                    }
+                    _messages.tryEmit(
+                        context.getString(
+                            if (blocked) R.string.app_control_network_blocked_toast
+                            else R.string.app_control_network_allowed_toast,
+                            app.label,
+                        ),
+                    )
+                } else {
+                    Log.w(TAG, "network ${if (blocked) "block" else "allow"} failed for $packageName: ${result.detail}")
+                    _messages.tryEmit(
+                        when (result.failure) {
+                            NetworkChangeFailure.UNSUPPORTED ->
+                                context.getString(R.string.app_control_network_unsupported)
+                            NetworkChangeFailure.NO_PRIVILEGE ->
+                                context.getString(R.string.app_control_permission_required)
+                            else -> context.getString(
+                                R.string.app_control_network_toggle_failed,
+                                app.label,
+                            )
+                        },
+                    )
+                }
+            } finally {
+                setBusy(packageName, false)
+            }
+        }
+    }
+
+    /**
+     * 在现有冰箱之上做「加入成员 → 冻结」；冻结失败不回滚成员，方便用户到冰箱页重试或批量处理。
+     * 解除冻结仍保留冰箱成员身份，与冰箱页的语义一致。
+     */
+    fun setFrozen(app: AppInfo, frozen: Boolean) {
+        val packageName = app.packageName
+        if (packageName in _state.value.busyPackages) return
+        if (!_state.value.privileged) {
+            _messages.tryEmit(context.getString(R.string.app_control_permission_required))
+            return
+        }
+        if (FreezerOperations.isProtectedPackage(context, packageName)) {
+            _messages.tryEmit(context.getString(R.string.app_control_protected_app))
+            return
+        }
+        viewModelScope.launch {
+            setBusy(packageName, true)
+            try {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        if (frozen &&
+                            packageName !in settingsRepository.readSnapshot().freezerAppPackages
+                        ) {
+                            settingsRepository.addFreezerApp(packageName)
+                        }
+                        FreezerOperations.setFrozen(context, app, frozen)
+                    }.getOrElse {
+                        Log.w(TAG, "freezer action failed for $packageName", it)
+                        false
+                    }
+                }
+                if (ok) {
+                    _state.update { it.copy(revision = it.revision + 1) }
+                    _messages.tryEmit(
+                        context.getString(
+                            if (frozen) R.string.app_control_toast_frozen
+                            else R.string.app_control_toast_unfrozen,
+                            app.label,
+                        ),
+                    )
+                } else {
+                    // FreezerOperations 失败时已有面向用户的提示；这里只记日志，避免双 Toast。
+                    Log.w(TAG, "freezer action returned false for $packageName (frozen=$frozen)")
+                }
+            } finally {
+                setBusy(packageName, false)
+            }
+        }
+    }
+
+    fun forceStop(app: AppInfo) {
+        val packageName = app.packageName
+        if (packageName in _state.value.busyPackages) return
+        if (!_state.value.privileged) {
+            _messages.tryEmit(context.getString(R.string.app_control_permission_required))
+            return
+        }
+        if (FreezerOperations.isProtectedPackage(context, packageName)) {
+            _messages.tryEmit(context.getString(R.string.app_control_protected_app))
+            return
+        }
+        viewModelScope.launch {
+            setBusy(packageName, true)
+            try {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { TaskManagerUtil.forceStopPackage(packageName) }.getOrDefault(false)
+                }
+                if (ok) {
+                    _state.update { it.copy(revision = it.revision + 1) }
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_toast_force_stopped, app.label),
+                    )
+                } else {
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_toast_action_failed, app.label),
+                    )
+                }
+            } finally {
+                setBusy(packageName, false)
+            }
+        }
+    }
+
+    private fun load(force: Boolean) {
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(loading = true) }
+            val privileged = withContext(Dispatchers.IO) {
+                runCatching { TaskManagerUtil.hasPrivilegedAccess() }.getOrDefault(false)
+            }
+            val launcherApps = withContext(Dispatchers.IO) {
+                runCatching { appRepository.loadApps(force = force) }
+            }.getOrNull()
+            val allInstalled = withContext(Dispatchers.IO) {
+                runCatching { appRepository.loadFreezerApps(force = force) }
+            }.getOrNull()
+            val previous = _state.value
+            val appsForRules = launcherApps ?: previous.networkApps
+            val baseInstalled = allInstalled ?: previous.appsByPackage.values.toList()
+            val allAppsForPermission = (baseInstalled + appsForRules).associateBy { it.packageName }.values
+            val internetPackages = withContext(Dispatchers.IO) {
+                allAppsForPermission
+                    .asSequence()
+                    .filter { hasInternetPermission(it.packageName) }
+                    .mapTo(mutableSetOf()) { it.packageName }
+            }
+            val homePackage = withContext(Dispatchers.IO) {
+                runCatching {
+                    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        context.packageManager.resolveActivity(
+                            intent,
+                            PackageManager.ResolveInfoFlags.of(0L),
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        context.packageManager.resolveActivity(intent, 0)
+                    }
+                    resolved?.activityInfo?.packageName
+                }.getOrNull()
+            }
+            val protectedPackages = buildSet {
+                add(context.packageName)
+                add("android")
+                add("com.android.systemui")
+                homePackage?.let(::add)
+            }
+            val networkApps = withContext(Dispatchers.IO) {
+                appsForRules
+                    .asSequence()
+                    .filter { it.packageName in internetPackages }
+                    .sortedWith(compareBy<AppInfo> { it.isSystem }.thenBy { it.pinyinKey })
+                    .toList()
+            }
+            val appsByPackage = (baseInstalled + appsForRules).associateBy { it.packageName }
+            val networkReady = privileged && AppNetworkControl.isSupported()
+            _state.update {
+                it.copy(
+                    loading = false,
+                    privileged = privileged,
+                    networkSupported = AppNetworkControl.isSupported(),
+                    networkApps = networkApps,
+                    appsByPackage = appsByPackage,
+                    internetPackages = internetPackages,
+                    protectedPackages = protectedPackages,
+                    networkRulesLoading = networkReady,
+                    networkRulesFailed = false,
+                )
+            }
+            if (networkReady) {
+                readNetworkRules()
+            }
+        }
+    }
+
+    private fun readNetworkRules() {
+        val packages = _state.value.networkApps.map { it.packageName }
+        viewModelScope.launch {
+            _state.update { it.copy(networkRulesLoading = true, networkRulesFailed = false) }
+            val snapshot = withContext(Dispatchers.IO) {
+                runCatching { AppNetworkControl.readBlockedPackages(packages) }
+            }.getOrNull()
+            if (snapshot == null || snapshot.failure != null) {
+                Log.w(TAG, "read network rules failed: ${snapshot?.detail.orEmpty().take(240)}")
+                _state.update { it.copy(networkRulesLoading = false, networkRulesFailed = true) }
+            } else {
+                if (snapshot.detail.isNotBlank()) Log.w(TAG, "read network rules partial: ${snapshot.detail}")
+                _state.update {
+                    it.copy(
+                        networkRulesLoading = false,
+                        networkRulesFailed = false,
+                        blockedPackages = snapshot.blockedPackages,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun hasInternetPermission(packageName: String): Boolean = runCatching {
+        context.packageManager.checkPermission(
+            Manifest.permission.INTERNET,
+            packageName,
+        ) == PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
+
+    private fun setBusy(packageName: String, busy: Boolean) {
+        _state.update { state ->
+            val next = state.busyPackages.toMutableSet()
+            if (busy) next += packageName else next -= packageName
+            state.copy(busyPackages = next)
+        }
+    }
+
+    private companion object {
+        const val TAG = "AppControlCenterVM"
+    }
+}

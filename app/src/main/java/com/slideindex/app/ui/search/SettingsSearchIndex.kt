@@ -235,6 +235,7 @@ internal object SettingsSearchIndex {
         )
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
+        page(R.string.app_control_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionAppControlCenter)
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)
         page(R.string.freezer_manage_apps, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezerApps, parent = AppNavKey.ExtensionFreezer)
         page(R.string.freezer_settings_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezerSettings, parent = AppNavKey.ExtensionFreezerApps)

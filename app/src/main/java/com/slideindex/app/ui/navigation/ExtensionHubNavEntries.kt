@@ -26,6 +26,7 @@ import com.slideindex.app.gesture.GestureActionPermissionAuditor
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.ActionCenterCatalog
+import com.slideindex.app.ui.AppControlCenterScreen
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.ui.ActionCenterScreen
 import com.slideindex.app.ui.ActionDetailScreen
@@ -67,6 +68,7 @@ import com.slideindex.app.ui.ThirdPartyNoticesScreen
 import com.slideindex.app.ui.ToastHistoryScreen
 import com.slideindex.app.ui.viewmodel.CloudBackupViewModel
 import com.slideindex.app.ui.viewmodel.CloudStorageSettingsViewModel
+import com.slideindex.app.ui.viewmodel.AppControlCenterViewModel
 import com.slideindex.app.ui.viewmodel.DiagnosticLogViewModel
 import com.slideindex.app.ui.viewmodel.ExtensionHubViewModel
 import com.slideindex.app.ui.viewmodel.NotificationHubViewModel
@@ -106,6 +108,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
+            onOpenAppControlCenter = { ctx.navigate(AppNavKey.ExtensionAppControlCenter) },
             onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
@@ -756,6 +759,14 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             settingsRepository = ctx.deps.settingsRepository,
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
             onOpenManageApps = { ctx.navigate(AppNavKey.ExtensionFreezerApps) },
+        )
+    }
+
+    hiltEntry<AppNavKey.ExtensionAppControlCenter> {
+        val viewModel: AppControlCenterViewModel = hiltViewModel()
+        AppControlCenterScreen(
+            viewModel = viewModel,
+            onBack = { ctx.navigateBackTo(AppNavKey.ExtensionHub) },
         )
     }
 

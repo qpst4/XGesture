@@ -802,6 +802,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.drag_drop_flow_title,
         R.string.link_dispatch_title,
         R.string.extension_freezer_title,
+        R.string.app_control_title,
         R.string.gesture_action_inject_text,
         R.string.share_sheet_settings_title,
         R.string.extension_icon_theme_title,

@@ -51,6 +51,7 @@ fun ExtensionHubScreen(
     onOpenIconLibrary: () -> Unit = {},
     onOpenIconTheme: () -> Unit = {},
     onOpenFreezer: () -> Unit = {},
+    onOpenAppControlCenter: () -> Unit = {},
     onOpenInjectText: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
     onOpenNativeEnginePacks: () -> Unit,
@@ -167,6 +168,16 @@ fun ExtensionHubScreen(
                             title = stringResource(R.string.extension_freezer_title),
                             subtitle = stringResource(R.string.extension_freezer_subtitle),
                             onClick = onOpenFreezer
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("app-control-center") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Security", contentDescription = label) },
+                            title = stringResource(R.string.app_control_title),
+                            subtitle = stringResource(R.string.extension_app_control_subtitle),
+                            onClick = onOpenAppControlCenter,
                         )
                     }
                 )
