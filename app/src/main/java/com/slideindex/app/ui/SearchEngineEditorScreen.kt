@@ -392,103 +392,101 @@ fun SearchEngineEditorScreen(
                         )
                     }
 
-                    if (!isShareImageType) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // 「用应用图标」时说明图标是跟随某个应用的，图标库改图会自动跟着变。
-                            pendingIconSourcePackage?.let { sourcePackage ->
-                                MiuixHintText(
-                                    text = stringResource(
-                                        R.string.search_engine_icon_following_app,
-                                        sourcePackage,
-                                    ),
-                                    horizontalPadding = 0.dp,
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                IconSourceButton(
-                                    onClick = { iconPicker.launch("image/*") },
-                                    enabled = true,
-                                    isLoading = false,
-                                    icon = MiuixIcons.Symbol.Image.at(330f),
-                                    label = stringResource(R.string.search_engine_pick_icon),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconSourceButton(
-                                    onClick = {
-                                        onPickApp(
-                                            "APP_ICON",
-                                            R.string.search_engine_pick_app_icon_title,
-                                            "",
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // 「用应用图标」时说明图标是跟随某个应用的，图标库改图会自动跟着变。
+                        pendingIconSourcePackage?.let { sourcePackage ->
+                            MiuixHintText(
+                                text = stringResource(
+                                    R.string.search_engine_icon_following_app,
+                                    sourcePackage,
+                                ),
+                                horizontalPadding = 0.dp,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IconSourceButton(
+                                onClick = { iconPicker.launch("image/*") },
+                                enabled = true,
+                                isLoading = false,
+                                icon = MiuixIcons.Symbol.Image.at(330f),
+                                label = stringResource(R.string.search_engine_pick_icon),
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconSourceButton(
+                                onClick = {
+                                    onPickApp(
+                                        "APP_ICON",
+                                        R.string.search_engine_pick_app_icon_title,
+                                        "",
+                                    )
+                                },
+                                enabled = true,
+                                isLoading = false,
+                                icon = MiuixIcons.Symbol.GridView.at(330f),
+                                label = stringResource(R.string.search_engine_pick_app_icon),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IconSourceButton(
+                                onClick = {
+                                    if (isFetchingFavicon) return@IconSourceButton
+                                    scope.launch {
+                                        isFetchingFavicon = true
+                                        val iconPath = SearchEngineFaviconFetcher.fetchAndSave(
+                                            context = context,
+                                            searchLink = searchLink.trim(),
                                         )
-                                    },
-                                    enabled = true,
-                                    isLoading = false,
-                                    icon = MiuixIcons.Symbol.GridView.at(330f),
-                                    label = stringResource(R.string.search_engine_pick_app_icon),
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                IconSourceButton(
-                                    onClick = {
-                                        if (isFetchingFavicon) return@IconSourceButton
-                                        scope.launch {
-                                            isFetchingFavicon = true
-                                            val iconPath = SearchEngineFaviconFetcher.fetchAndSave(
-                                                context = context,
-                                                searchLink = searchLink.trim(),
+                                        isFetchingFavicon = false
+                                        if (iconPath != null) {
+                                            discardPendingIconPath(
+                                                context,
+                                                pendingIconPath,
+                                                initialEngine?.iconPath,
                                             )
-                                            isFetchingFavicon = false
-                                            if (iconPath != null) {
-                                                discardPendingIconPath(
-                                                    context,
-                                                    pendingIconPath,
-                                                    initialEngine?.iconPath,
+                                            onUpdateDraft {
+                                                it.copy(
+                                                    pendingIconUri = null,
+                                                    pendingTextIcon = null,
+                                                    pendingIconPath = iconPath,
+                                                    pendingIconSourcePackage = null,
                                                 )
-                                                onUpdateDraft {
-                                                    it.copy(
-                                                        pendingIconUri = null,
-                                                        pendingTextIcon = null,
-                                                        pendingIconPath = iconPath,
-                                                        pendingIconSourcePackage = null,
-                                                    )
-                                                }
-                                            } else {
-                                                Toast.makeText(
-                                                    context,
-                                                    fetchFaviconFailedMessage,
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
                                             }
-                                        }
-                                    },
-                                    enabled = canFetchFavicon,
-                                    isLoading = isFetchingFavicon,
-                                    icon = MiuixIcons.Symbol.Download.at(330f),
-                                    label = stringResource(
-                                        if (isFetchingFavicon) {
-                                            R.string.search_engine_fetch_favicon_loading
                                         } else {
-                                            R.string.search_engine_fetch_favicon
-                                        },
-                                    ),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconSourceButton(
-                                    onClick = { showTextIconDialog = true },
-                                    enabled = true,
-                                    isLoading = false,
-                                    icon = MiuixIcons.Symbol.File.at(330f),
-                                    label = stringResource(R.string.search_engine_text_icon),
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                                            Toast.makeText(
+                                                context,
+                                                fetchFaviconFailedMessage,
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                enabled = canFetchFavicon,
+                                isLoading = isFetchingFavicon,
+                                icon = MiuixIcons.Symbol.Download.at(330f),
+                                label = stringResource(
+                                    if (isFetchingFavicon) {
+                                        R.string.search_engine_fetch_favicon_loading
+                                    } else {
+                                        R.string.search_engine_fetch_favicon
+                                    },
+                                ),
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconSourceButton(
+                                onClick = { showTextIconDialog = true },
+                                enabled = true,
+                                isLoading = false,
+                                icon = MiuixIcons.Symbol.File.at(330f),
+                                label = stringResource(R.string.search_engine_text_icon),
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
