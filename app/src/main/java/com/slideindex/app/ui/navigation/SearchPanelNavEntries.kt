@@ -2,6 +2,7 @@ package com.slideindex.app.ui.navigation
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
@@ -117,6 +118,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionPick> {
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
         fun appendAction(action: GestureAction) {
@@ -129,7 +131,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
             if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                    resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {
@@ -165,6 +167,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionMyShortcuts> {
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val extensionViewModel: ExtensionSettingsViewModel = hiltViewModel()
         val appSettings by extensionViewModel.settings.collectAsStateWithLifecycle()
@@ -180,7 +183,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
                 if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                        resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
@@ -193,6 +196,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionPresetShortcuts> {
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
         PresetShortcutsFolderScreen(
@@ -204,7 +208,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
                 if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                        resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
@@ -226,6 +230,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionPickActivity> { key ->
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
         ActivityShortcutPickActivityScreen(
@@ -241,7 +246,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
                 if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                        resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
@@ -254,6 +259,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionShellCommand> { key ->
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
         val extensionViewModel: ExtensionSettingsViewModel = hiltViewModel()
@@ -269,7 +275,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
                 if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                        resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
@@ -282,6 +288,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
 
     hiltEntry<AppNavKey.SearchPanelPinnedActionSimulateKeyEvent> { key ->
         val context = LocalContext.current
+        val resources = LocalResources.current
         val viewModel: SearchEngineSettingsViewModel = hiltViewModel()
         val overlaySettings by viewModel.overlaySettings.collectAsStateWithLifecycle()
         GestureSimulateKeyEventScreen(
@@ -297,7 +304,7 @@ fun NavEntryBuilder.searchPanelNavEntries(ctx: MainNavContext) {
                 if (encoded !in current && current.size >= SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
+                        resources.getString(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
