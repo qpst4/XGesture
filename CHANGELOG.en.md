@@ -8,11 +8,71 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
-## [Unreleased]
+## [1.99.5] - 2026-12-24
+
+### Added
+- Added the "Carrier usage" widget for China Unicom, China Telecom and China Mobile accounts, showing balance, data and voice usage, with multiple saved accounts, refresh and a hide-phone-number option
+- Added the "Brightness & volume" widget with brightness and volume sliders, auto-brightness and ringer mode switching, and horizontal or vertical layouts
+- Added a Layout adjust mode to the widget panel for columns, total rows, visible rows, cell width, and top and left margins, with syncing of position and size or grid rows and columns to other panels
+- Widget panel settings now include landscape options, with separate visible row count, cell width, and top and left margins for portrait and landscape
+- Added widget stacking: drag a widget onto the center of another to stack it, swipe left or right in browse mode to switch, with loop cycling, drag reordering, add, eject, edit, delete and dissolve
+- Added a widget cell configuration page to set separate tap and long-press actions and window modes, with sync and swap options
+- Added multi-instance "Custom components": custom name, grid size, app label visibility and card background; add apps, actions, shortcuts and system widgets; supports floating preview, editing and deletion
+- Added seamless circular paging to the widget panel and constrained dragging and layout adjustment to the configured total row count
+- Added the "Interface theme" settings page with M2 accent colors, CMF, Material 3 (2026) and custom color schemes, light/dark previews, wallpaper color extraction and UI scaling
+- App index customization can rename apps, change index icons, and add custom entries that run any action
+- Added an action link generator to the External invocation help page: enter an action type and optional payload to generate and copy an `xgesture://` action link
+- Opening a link now restores a frozen or suspended target app before launch so it can open normally
+- Inject text now supports tag hierarchies and group and tag visibility management, selectable injection methods and priorities, plus fallback and timeout settings (thanks @cszcszv163)
+- Added a regex trigger-word quick input floating window to Inject text with dragging, resizing and entry-height settings (thanks @cszcszv163)
+- Search panel fixed items now support actions and shortcuts, with long-press small-window launch for shortcuts; the Fixed items picker can add actions and shortcuts and reorder them by dragging
+- Added a default-on "Circular paging" switch to the quick launcher, wrapping seamlessly from the first page to the last and back (thanks @fokgaho)
+- Added system toggle status feedback: a swipe-dismissable toast at the bottom after a toggle action and optional on/off dots on supported toggle icons, each with its own switch
+- Added a shortcut badge visibility switch for the lightning badge across launchers, pickers and quick wheels
+- Added drag handles to the region long-screenshot selection to adjust the horizontal or vertical capture area by dragging an edge
+- Added Markdown sharing for rich notes: plain-text notes become Markdown files, and notes with images or audio are packaged as a ZIP with relative attachment references
+- Link capsules now support "Multiple text matches" for regex rules, generating one candidate per match that can be run from "More"; rule names support action variable expansion
+- Added a text source preference for text picking (Auto, Accessibility first, OCR first) and a minimal style for the Text/Screenshot tabs
+- Added center positioning and a bottom margin setting for the extension panel
+- Added a reverse swipe direction and a vertical card style to the app carousel
+- Added the "Dock master switch" action and a default open tab setting for the sidebar
+- Search history entries can now be deleted individually
+- Aggregated image search engines now support custom icons
+
+### Changed
+- Aligned the Quick Share and Circle to Search action icon stroke weights, and switched Circle to Search to the same monochrome icon used by MiCTS
+- Refined empty-slot visuals and toolbar vector icons in ring launcher edit mode
+- Aligned widget panel dot-grid edges, icon font sizes and built-in card padding
+- Local shortcut images are saved as private app copies and included in backup, with Quick Launcher references updated on save; orientation options now use a dropdown and image URL entry uses a form dialog
+- Dock menus now support sliding to another icon without lifting and settle correctly on release
+- The shortcut badge setting is now a positive show switch, related toggle feedback settings share clearer names, and the toggle status toast delay is shortened to 250 ms
+- Long-pressing the search panel input without a selection now also shows Paste and Select all
 
 ### Fixed
-- Fixed the app launch window mode and clone selection being lost when saving composite actions (thanks @fokgaho)
-- Fixed unsaved steps in the composite action editor being lost after returning from the action picker, shell command, or simulated key event subpages (thanks @fokgaho)
+- Fixed Circle to Search not triggering on Android 17 or China HyperOS due to hook compatibility issues (thanks @susan8991)
+- Fixed Dock position, toolbar and popup layouts under Arabic RTL
+- Fixed language restoration, OCR and target-language matching for Arabic screen translation
+- Fixed the Dock and its popup menus still showing the old language after changing the in-app language
+- Fixed the first combined search in the search panel clearing image search mode
+- Fixed floating-pointer real-time scrolling stopping after the first movement
+- Fixed a lost tap on the first edge release in floating-ball joystick hold mode
+- Fixed the missing title top bar on a single-panel quick launcher and automatic removal of a newly created empty panel
+- Fixed edge-flush message cards exposing the next line or clipping text at the bottom (thanks @4Cwanzi)
+- Fixed Quick Wheel secondary-level editing where the blank/deletion controls covered the secondary container, and the full-circle secondary level not mirroring the primary side (thanks @looper-w)
+- Fixed the selection toolbar remaining hidden after long-press text selection when "Show editing capsule on select-all" is off
+- Fixed "Simulate key event" doing nothing when tapped in the action picker
+- Fixed the launch window mode and clone selection being lost after saving composite actions (thanks @fokgaho)
+- Fixed per-app shake actions being truncated when they contain launch window modes, shortcuts or composite steps (thanks @fokgaho)
+- Fixed unsaved steps in the composite action editor being lost after returning from the action picker, shell command or simulated key event subpages (thanks @fokgaho)
+- Fixed the widget component parameter being lost when an action link fails and falls back to the detail page
+- Fixed the widget panel not making way when dragging down onto large widgets, not restoring the reorder preview after leaving a stack target, and having no valid drop position in dense layouts
+- Fixed icon order becoming scrambled when dragging an icon across cells in a widget panel row
+- Fixed the widget panel scrolling back to the top after adding a widget
+- Fixed nested scrolling and icon refresh in custom components
+- Fixed both upper and lower touch buttons moving with the keyboard; only the left and right buttons now follow it
+- Fixed toggle state reading for the hot news action
+- Fixed OCR-first text picking showing "No text recognized" and closing the panel before OCR results arrive
+- Fixed live refresh of data, voice and SMS usage in the China Mobile "Carrier usage" widget
 
 ## [1.99.0] - 2026-12-20
 
