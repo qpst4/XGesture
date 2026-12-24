@@ -8,10 +8,13 @@ import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.widget.Toast
 import android.graphics.Bitmap
 import com.slideindex.app.R
 import com.slideindex.app.autofill.OtpAutoInputNodeHelper
+import com.slideindex.app.freezer.FreezerOperations
+import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.overlay.FloatBallTextPick
 import com.slideindex.app.overlay.pickresult.PickResultUrl
 import com.slideindex.app.privilege.PrivilegeUiStrings
@@ -26,10 +29,15 @@ import com.slideindex.app.settings.shouldLaunchFullscreen
 import com.slideindex.app.util.FreeWindowLauncher
 import com.slideindex.app.util.PackageActivityResolver
 import com.slideindex.app.util.TaskManagerUtil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object SearchEngineLauncher {
+    private const val TAG = "SearchEngineLauncher"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val freezerLaunchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     fun launchImageShare(
         context: Context,
@@ -46,13 +54,15 @@ object SearchEngineLauncher {
         if (engine.engineType != SearchEngineType.SHARE_IMAGE_TO_APP) return false
         val pkg = engine.targetPackage?.takeIf { it.isNotBlank() } ?: return false
         val activity = engine.targetActivity?.takeIf { it.isNotBlank() } ?: return false
-        return FloatBallTextPick.shareScreenshotTo(
-            context,
-            bitmap,
-            ComponentName(pkg, activity),
-            settings,
-            fullscreen,
-        )
+        return launchImageShareWithFreezerRestore(context, engine, bitmap) { sourceBitmap ->
+            FloatBallTextPick.shareScreenshotTo(
+                context,
+                sourceBitmap,
+                ComponentName(pkg, activity),
+                settings,
+                fullscreen,
+            )
+        }
     }
 
     fun launchTextShare(
@@ -67,13 +77,15 @@ object SearchEngineLauncher {
         // 无法区分"没配置"和"用户取消"，不提示就又是一次"松手没反应"。
         val pkg = engine.targetPackage?.takeIf { it.isNotBlank() } ?: return launchFailed(context)
         val activity = engine.targetActivity?.takeIf { it.isNotBlank() } ?: return launchFailed(context)
-        return FloatBallTextPick.shareTextTo(
-            context,
-            text,
-            ComponentName(pkg, activity),
-            settings,
-            fullscreen,
-        )
+        return launchWithFreezerRestore(context, engine) {
+            FloatBallTextPick.shareTextTo(
+                context,
+                text,
+                ComponentName(pkg, activity),
+                settings,
+                fullscreen,
+            )
+        }
     }
 
     /**
@@ -123,14 +135,16 @@ object SearchEngineLauncher {
         text: String,
         settings: AppSettings,
         longPressTriggered: Boolean = false,
-    ): Boolean = dispatchTextEngine(
-        context = context,
-        engine = engine,
-        text = text,
-        settings = settings,
-        longPressTriggered = longPressTriggered,
-        fullscreenOverride = null,
-    )
+    ): Boolean = launchWithFreezerRestore(context, engine) {
+        dispatchTextEngine(
+            context = context,
+            engine = engine,
+            text = text,
+            settings = settings,
+            longPressTriggered = longPressTriggered,
+            fullscreenOverride = null,
+        )
+    }
 
     /**
      * 同 [launchText]，但由调用方指定窗口形态（取词面板长按直搜用）。
@@ -142,14 +156,83 @@ object SearchEngineLauncher {
         text: String,
         settings: AppSettings,
         fullscreen: Boolean,
-    ): Boolean = dispatchTextEngine(
-        context = context,
-        engine = engine,
-        text = text,
-        settings = settings,
-        longPressTriggered = false,
-        fullscreenOverride = fullscreen,
-    )
+    ): Boolean = launchWithFreezerRestore(context, engine) {
+        dispatchTextEngine(
+            context = context,
+            engine = engine,
+            text = text,
+            settings = settings,
+            longPressTriggered = false,
+            fullscreenOverride = fullscreen,
+        )
+    }
+
+    /**
+     * 指向 App 的搜索引擎：目标被冰箱冻结（停用）或暂停（挂起）时，先恢复再启动。
+     *
+     * 搜索面板的 App 搜索结果、普通应用启动、链接规则跳转都已经在启动前走
+     * [FreezerOperations.restoreForLaunch]；搜索引擎以前漏了这一步，冻结的 App 会直接
+     * 解析不到 Activity 或 `startActivity` 失败。
+     *
+     * 目标正常时照旧同步执行，返回值和时序不变；确实需要恢复时才异步排队，恢复成功后
+     * 回到主线程执行原启动。返回 true 表示请求已被受理（与其它异步启动入口一致）。
+     */
+    private fun launchWithFreezerRestore(
+        context: Context,
+        engine: SearchEngineConfig,
+        launch: () -> Boolean,
+    ): Boolean {
+        val target = freezerTargetNeedingRestore(context, engine) ?: return launch()
+        val appContext = context.applicationContext
+        freezerLaunchScope.launch {
+            if (!restoreFrozenTarget(appContext, target)) return@launch
+            launch()
+        }
+        return true
+    }
+
+    /**
+     * 图片分享版本的冻结恢复：调用方拿到 true 会立刻收起面板并 recycle 位图，
+     * 而恢复是异步的，所以排队前先留一份稳定副本。
+     */
+    private fun launchImageShareWithFreezerRestore(
+        context: Context,
+        engine: SearchEngineConfig,
+        bitmap: Bitmap,
+        launch: (Bitmap) -> Boolean,
+    ): Boolean {
+        val target = freezerTargetNeedingRestore(context, engine) ?: return launch(bitmap)
+        val stableBitmap = runCatching {
+            bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
+        }.getOrNull() ?: return false
+        val appContext = context.applicationContext
+        freezerLaunchScope.launch {
+            try {
+                if (restoreFrozenTarget(appContext, target)) launch(stableBitmap)
+            } finally {
+                stableBitmap.recycle()
+            }
+        }
+        return true
+    }
+
+    private fun freezerTargetNeedingRestore(
+        context: Context,
+        engine: SearchEngineConfig,
+    ): AppTarget? {
+        val packageName = searchEngineTargetAppPackage(engine) ?: return null
+        val target = AppTarget(packageName)
+        val state = runCatching { FreezerOperations.stateOf(context, target) }
+            .onFailure { Log.w(TAG, "freezer state lookup failed: $target", it) }
+            .getOrNull()
+            ?: return null
+        return target.takeUnless { state.isActive }
+    }
+
+    private suspend fun restoreFrozenTarget(context: Context, target: AppTarget): Boolean =
+        runCatching { FreezerOperations.restoreForLaunch(context, target) }
+            .onFailure { Log.w(TAG, "restore before search launch failed: $target", it) }
+            .getOrDefault(false)
 
     /**
      * 文字引擎唯一的执行入口：类型 → 执行方式只在这里判定。
@@ -651,6 +734,27 @@ object SearchEngineLauncher {
  * 而这种错误编译器不会报（[SearchEngineLauncher.launch] 返回 Boolean，漏了也是合法返回）。
  */
 internal enum class TextLaunchKind { OPEN, SHARE_TEXT, GROUP, UNSUPPORTED }
+
+/**
+ * 搜索引擎这次启动需要优先解除冻结的目标 App 包名。
+ *
+ * 只认引擎里明确配置给这次启动的 App：分享 / 跳转 Activity 用 targetPackage；
+ * URL / 应用深链优先 targetPackage，旧数据回退 externJumpPackage（与 launchDirectLink 同口径）。
+ * 搜索组由成员各自进入启动器时处理；文件分享不经本启动器，返回 null。
+ */
+internal fun searchEngineTargetAppPackage(engine: SearchEngineConfig): String? = when (engine.engineType) {
+    SearchEngineType.SHARE_IMAGE_TO_APP,
+    SearchEngineType.SHARE_TO_APP,
+    SearchEngineType.JUMP_TO_ACTIVITY,
+    -> engine.targetPackage?.takeIf { it.isNotBlank() }
+    SearchEngineType.DIRECT_LINK,
+    SearchEngineType.EXTERN_JUMP_LINK,
+    -> engine.targetPackage?.takeIf { it.isNotBlank() }
+        ?: engine.externJumpPackage?.takeIf { it.isNotBlank() }
+    SearchEngineType.SHARE_FILE_TO_APP,
+    SearchEngineType.SEARCH_GROUP,
+    -> null
+}
 
 internal fun textLaunchKind(type: SearchEngineType): TextLaunchKind = when (type) {
     SearchEngineType.SHARE_TO_APP -> TextLaunchKind.SHARE_TEXT
