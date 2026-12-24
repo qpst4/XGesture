@@ -541,19 +541,24 @@ object WidgetPanelGridLogic {
         }
 
         // 有冲突时先沿拖动方向级联推开：拖向下方先试向上顶，其它方向先试向下推；
-        // 反方向再兜底一次，再按曼哈顿距离给冲突项找最近空位；
-        // 都失败时改用“按阅读顺序插入”的重排兜底，保证页面排满时也有可落位的反馈。
+        // 反方向再试一次，仍无解时按阅读顺序插入重排。
+        // 「最近空位」只能放最后：它会把单个冲突项直接扔到最近空格，
+        // 不保证中间图标顺移（5 个图标行会得到 a b e d c 而不是 a b e c d）。
         // 不看“只压到一个同尺寸组件”就 1:1 互换 —— 那会把两张卡片放到重叠的位置。
         val movingDown = clampedTop > dragged.origTop
-        val candidates = listOfNotNull(
-            solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = movingDown),
-            solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = !movingDown),
-            solveNearestFreeSlots(units, dragKey, clampedLeft, clampedTop, page.columnCount, rowLimit),
-        )
-        val best = candidates.firstOrNull()
-            ?: solveInsertionReflow(page, units, dragKey, clampedLeft, clampedTop, rowLimit)
+        val cascade = solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = movingDown)
+            ?: solveCascade(units, dragKey, clampedLeft, clampedTop, rowLimit, preferPushUp = !movingDown)
+        if (cascade != null) return applyUnitsToPage(page, cascade)
+
+        val inserted = solveInsertionReflow(page, units, dragKey, clampedLeft, clampedTop, rowLimit)
+        if (inserted != null) {
+            val insertedPage = applyUnitsToPage(page, inserted)
+            if (insertedPage != page) return insertedPage
+        }
+
+        val nearest = solveNearestFreeSlots(units, dragKey, clampedLeft, clampedTop, page.columnCount, rowLimit)
             ?: return page
-        return applyUnitsToPage(page, best)
+        return applyUnitsToPage(page, nearest)
     }
 
     private fun rectsOverlap(

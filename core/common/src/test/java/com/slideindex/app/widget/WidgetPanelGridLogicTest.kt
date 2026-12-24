@@ -240,4 +240,35 @@ class WidgetPanelGridLogicTest {
         assertNoOverlap(moved.items)
         assertTrue(moved.items.all { it.y >= 0 && it.y + it.spanY <= 12 })
     }
+
+    @Test
+    fun `dragging icon left over a nonadjacent icon shifts intervening icons in reading order`() {
+        val original = WidgetPanelPage(
+            columnCount = 6,
+            rowCount = 6,
+            visibleRowCount = 6,
+            items = listOf(
+                item(1, 0, 0),
+                item(2, 1, 0),
+                item(3, 2, 0),
+                item(4, 3, 0),
+                item(5, 4, 0),
+                // 第 1 行到末行都被整行占住，级联上下都推不开，会走到兜底分支。
+                item(6, 0, 1, spanX = 6, spanY = 5),
+            ),
+        )
+        val dragged = original.items.first { it.appWidgetId == 5 }
+
+        fun topRowIds(page: WidgetPanelPage): List<Int> = page.items
+            .filter { it.y == 0 }
+            .sortedBy { it.x }
+            .map { it.appWidgetId }
+
+        val overD = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(original, dragged, targetX = 3, targetY = 0)
+        assertEquals("e -> d", listOf(1, 2, 3, 5, 4), topRowIds(overD))
+
+        val overC = WidgetPanelGridLogic.moveItemWithAutoSwapOrShift(original, dragged, targetX = 2, targetY = 0)
+        assertEquals("e -> c 时 c/d 不能被最近空位拆开", listOf(1, 2, 5, 3, 4), topRowIds(overC))
+        assertNoOverlap(overC.items)
+    }
 }
